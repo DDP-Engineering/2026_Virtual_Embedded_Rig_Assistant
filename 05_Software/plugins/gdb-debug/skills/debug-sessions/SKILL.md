@@ -18,7 +18,8 @@ programs are blocked.
 
 - The probe must be in `lab/resources.json` as `{"alias", "kind": "probe", "resource":
   "VID:PID:SERIAL", "profile"}`. `probe-rs list` shows VID:PID:serial; never guess a serial.
-- Profiles: `stm32f4-stlink` (Cortex-M4F), `stm32g0-stlink` (Cortex-M0+). `gdb-debug tools` shows
+- Profiles are named after the target and the probe: `stm32f4-` (Cortex-M4F) or `stm32g0-` (Cortex-M0+), then
+  `stlink`, `cmsis-dap` (any CMSIS-DAP or DAPLink probe, whatever its USB IDs) or `jlink`. `gdb-debug tools` shows
   the installed GDB/OpenOCD and which profile architectures GDB supports.
 - Ask what the firmware drives (relays, motors, heaters, outputs). Then choose:
   - `--firmware-effect actuates` when halting or running it can act on hardware (irreversible

@@ -101,11 +101,11 @@ def check_image(image: elf.Elf, profile: profiles.Profile) -> list[str]:
 def live(args: argparse.Namespace, cwd: Path, spelled: Path, lifecycle: Lifecycle) -> int:
     probe, _digest = registry.read(args.probe)
     profile = profiles.load(PLUGIN / "profiles", probe.profile)
-    if probe.vid != profile.vid or probe.pid not in profile.pids:
+    if not profile.accepts(probe.vid, probe.pid):
         raise Refused(
             "profile",
             f"Probe {probe.alias} ({probe.vid}:{probe.pid}) is not a probe profile {profile.id} supports "
-            f"({profile.vid}:{'/'.join(profile.pids)}).",
+            f"({profile.probes}).",
         )
     try:
         path = regular_file(cwd, args.elf, "--elf", spelled)

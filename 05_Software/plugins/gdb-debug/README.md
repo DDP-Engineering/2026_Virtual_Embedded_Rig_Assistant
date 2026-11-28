@@ -34,10 +34,22 @@ stopped. Specification: `.agentic/specs/REQ-DATA-d7da2a71.md`.
    ```
 
    The serial is required: VERA never attaches to "the first probe found". `probe-rs list` shows VID:PID:serial.
+   A CMSIS-DAP probe is declared the same way with its own IDs, for example
+   `"resource": "c251:f001:LU_2022_8888", "profile": "stm32f4-cmsis-dap"`.
 
-Profiles (`profiles/*.json`, all `unverified` until a recorded board run): `stm32f4-stlink` (Cortex-M4F, armv7e-m)
-and `stm32g0-stlink` (Cortex-M0+, armv6-m). A profile names OpenOCD's own interface and target scripts, the GDB
-architecture, the expected CPUID part number, the fault model and the flash and RAM regions GDB may read.
+Profiles (`profiles/*.json`, all `unverified` until a recorded board run) are named after the target and the probe:
+
+| Target | ST-LINK | CMSIS-DAP | J-Link |
+|---|---|---|---|
+| STM32F4 (Cortex-M4F, armv7e-m) | `stm32f4-stlink` | `stm32f4-cmsis-dap` | `stm32f4-jlink` |
+| STM32G0 (Cortex-M0+, armv6-m) | `stm32g0-stlink` | `stm32g0-cmsis-dap` | `stm32g0-jlink` |
+
+A profile names OpenOCD's own interface and target scripts, the transport when the interface does not choose one
+(SWD for CMSIS-DAP and J-Link), the GDB architecture, the expected CPUID part number, the fault model and the flash
+and RAM regions GDB may read. An ST-LINK profile takes ST's listed product IDs, a J-Link profile any SEGGER product
+(vendor `1366`) and a CMSIS-DAP profile any USB ID, because many vendors build such probes (DAPLink `0d28:0204`,
+generic `c251:f001`, a WCH-Link in ARM mode). On Windows OpenOCD reaches a CMSIS-DAP probe without a driver and a
+J-Link only on the WinUSB driver (Zadig), which SEGGER's own tools do not use.
 
 ## What the helper guarantees
 
@@ -66,8 +78,11 @@ architecture, the expected CPUID part number, the fault model and the flash and 
 
 - No probe or board was available while this package was built. The session logic was run against a real GDB
   (xPack arm-none-eabi-gdb 16.3.90) connected to a stand-in target that serves the fixture firmware over GDB's remote
-  protocol, and against a real OpenOCD (xPack 0.12.0-7) up to the missing probe; OpenOCD's detach handling on a core,
-  real fault timing and each profile's board stay to be recorded.
+  protocol, and against a real OpenOCD (xPack 0.12.0-7) up to the missing probe, for each of the six profiles: it
+  accepts every command and is left no transport to guess. With a real CMSIS-DAP probe (`c251:f001`) and no target
+  on Windows 11 (2026-11-28), OpenOCD run with the arguments of `stm32f4-cmsis-dap` opened the probe by its serial
+  number, initialised SWD at the profile's 1000 kHz and stopped at `cannot read IDR`. OpenOCD's detach handling on a
+  core, real fault timing, an ST-LINK and a J-Link through OpenOCD and each profile's board stay to be recorded.
 - No RTOS awareness, no peripheral register view, no memory or flash writes, no semihosting, no SWO/ITM.
 - One session per call; a halted core stays halted between calls (`--on-exit halted`), which lets a breakpoint or a
   step follow a snapshot.

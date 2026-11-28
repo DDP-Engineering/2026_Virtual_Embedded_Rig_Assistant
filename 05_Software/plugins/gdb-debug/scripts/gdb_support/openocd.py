@@ -30,12 +30,15 @@ def free_port() -> int:
 
 def arguments(executable: str, profile: Profile, probe: Probe, port: int, policy: str) -> list[str]:
     action = "halt" if policy == "halted" else "resume"
-    args = [executable, "-f", profile.interface, "-c", f"adapter serial {probe.serial}"]
+    args = [executable, "-f", profile.interface]
+    # A CMSIS-DAP probe and a J-Link speak SWD and JTAG: OpenOCD must be told which, before the target script.
+    if profile.transport is not None:
+        args += ["-c", f"transport select {profile.transport}"]
+    args += ["-c", f"adapter serial {probe.serial}", "-f", profile.target]
+    # After the target script: OpenOCD's target scripts set a speed of their own, which would replace the profile's.
     if profile.speed is not None:
         args += ["-c", f"adapter speed {profile.speed}"]
     args += [
-        "-f",
-        profile.target,
         "-c",
         "bindto 127.0.0.1",
         "-c",

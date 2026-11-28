@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- gdb-debug 0.3.0: Debug an STM32F4 or STM32G0 through a CMSIS-DAP probe or a J-Link, not only an ST-LINK.
 - ble-tools 0.2.2: Add a profile of a real device, the serial service of a WCH CH9143 bridge.
 - serial-monitor 0.3.1: Tell the two ports of one USB adapter apart by their interface number.
 - serial-monitor 0.3.1: Recognise CMSIS-DAP and WCH-Link probes and the CH9143 and CH347 bridges.
@@ -113,6 +114,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- gdb-debug 0.3.0: Apply the adapter speed a profile names; OpenOCD's target script used to replace it.
 - serial-monitor 0.3.1: Report no serial number for an FTDI port that has none, instead of a digit from its USB socket.
 - serial-monitor 0.3.1: Say when a capture held only zero bytes, which showed as an empty line.
 - serial-monitor 0.3.1: Stop advising `--reset` when `--baud auto` found no data although it was given.

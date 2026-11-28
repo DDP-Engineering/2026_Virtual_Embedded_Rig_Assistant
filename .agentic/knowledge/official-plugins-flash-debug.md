@@ -68,7 +68,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   single fuse changes. Opt-in VERA_MCU_UV provisions real pymcuprog, converts a hex file and fails a ping on a
   missing port; board acceptance is pending hardware.
 
-- `gdb-debug` 0.2.0, ecosystem `lab` (pack Embedded lab, group Debugging (GDB and OpenOCD), default on; activities
+- `gdb-debug` 0.3.0, ecosystem `lab` (pack Embedded lab, group Debugging (GDB and OpenOCD), default on; activities
   `debug`, `firmware-analysis`), Windows x64/Linux x64. `gdb-elf inspect <elf>` and `gdb-elf diagnose <run> [--elf]`
   (safe, standard library, no process): SHA-256, class, machine, ARM Tag_CPU_name/arch/profile, float ABI, entry,
   segments, symbol counts, GNU build id, DWARF 2-5 unit versions, producers, languages and the `-O` level when a
@@ -77,8 +77,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   <alias> --elf <elf> --firmware-effect none|actuates --on-exit halted|resume [--read VAR]... [--frames 1-64]` (break:
   `--at <function|file:line|*0xflash>` `--timeout 1-3000`; step: `--count 1-100` `[--instruction]`; device-write,
   irreversible with `actuates`; rule timeout 3600 for break) and the cleanup `release --probe` (safe, touches nothing,
-  physical unknown). Profiles `stm32f4-stlink` (Cortex-M4F, v7m faults) and `stm32g0-stlink` (Cortex-M0+, v6m), both
-  `unverified`. Results in `embedded-lab-results/<run-id>/` (result.json kind `gdb-debug-result`, mi.log,
+  physical unknown). Profiles are named target-probe: `stm32f4-` (Cortex-M4F, v7m faults) and `stm32g0-` (Cortex-M0+,
+  v6m) for `stlink`, `cmsis-dap` and `jlink`, all `unverified`. A profile's `probe` is `{vid, pids}` (ST-LINK),
+  `{vid}` (any product: J-Link, `1366`) or `{any: true}` (CMSIS-DAP, whatever its USB IDs); `openocd.transport`
+  (`swd` for CMSIS-DAP and J-Link) becomes `-c "transport select swd"` right after the interface script, because
+  OpenOCD otherwise guesses (and picks JTAG for a J-Link). `adapter speed` is given after the target script: the
+  STM32 target scripts set 2000 kHz themselves, which replaced a profile's speed given earlier. With a real
+  `c251:f001` probe and no target, OpenOCD opened the probe through the `stm32f4-cmsis-dap` arguments at 1000 kHz. Results in `embedded-lab-results/<run-id>/` (result.json kind `gdb-debug-result`, mi.log,
   openocd.log). Exit 0 pass, 2 refused before any process, 3 incomplete/blocked/error. Evidence: Windows 11 offline
   (fixture ELFs from zig cc 0.13.0, pyelftools 0.32 oracle, GDB/OpenOCD stand-ins, VERA's real runner); no
   real GDB, OpenOCD, probe, board or native Ubuntu run yet.
@@ -148,5 +153,5 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - `05_Software/plugins/microchip-pymcuprog/` — manifest, README (risk table, argument parsing, limits), skills microchip-flash and microchip-fuses.
 - `05_Software/src/libraries/shared/src/pymcuprog-options.ts`, `05_Software/tests/plugins/microchip-pymcuprog.test.ts`, `tests/fixtures/microchip/app.hex` — projection, matrix, gate, opt-in real run.
 
-- `05_Software/plugins/gdb-debug/` — manifest, README (operations, guarantees, limits), profiles `stm32f4-stlink.json` and `stm32g0-stlink.json`, skill debug-sessions, `scripts/gdb_elf.py` and `scripts/gdb_debug.py` (entries), `scripts/gdb_support/` (`elf`, `dwarf`, `symbols`, `faults`, `validate`, `profiles`, `registry`, `mi`, `session`, `openocd`, `operations`, `lifecycle`, `report`, `errors`, `cli_elf`, `cli_debug`, `workspace` shared).
+- `05_Software/plugins/gdb-debug/` — manifest, README (operations, guarantees, limits), six profiles (`stm32f4-` and `stm32g0-` for `stlink`, `cmsis-dap`, `jlink`), skill debug-sessions, `scripts/gdb_elf.py` and `scripts/gdb_debug.py` (entries), `scripts/gdb_support/` (`elf`, `dwarf`, `symbols`, `faults`, `validate`, `profiles`, `registry`, `mi`, `session`, `openocd`, `operations`, `lifecycle`, `report`, `errors`, `cli_elf`, `cli_debug`, `workspace` shared).
 - `05_Software/tests/plugins/gdb-debug.test.ts`, `tests/fixtures/gdb-debug/` (`firmware/` sources, linker scripts, `build.py` and the four ELFs; `fake_gdb.py`, `fake_openocd.py`, `make_tools.py`, `internals.py`).

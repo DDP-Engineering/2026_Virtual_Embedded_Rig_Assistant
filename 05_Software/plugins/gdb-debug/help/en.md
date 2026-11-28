@@ -6,7 +6,7 @@ GDB debugging lets the agent debug Cortex-M firmware with symbols, without a deb
 
 - **arm-none-eabi-gdb** 12 or newer and **OpenOCD** 0.12.0 or newer, which you install yourself (for example the xPack builds, or `gdb-multiarch` and `openocd` on Ubuntu); then use **Check dependencies** on the plugin page. Probe drivers and USB permissions are yours to set up.
 - **gdb-elf** and **gdb-debug**: scripts installed automatically.
-- For live sessions, a debug probe declared in `lab/resources.json` (parameter `lab-resources`, optional) by USB VID, PID and serial, with a profile: `stm32f4-stlink` (Cortex-M4F) or `stm32g0-stlink` (Cortex-M0+). The plugin page's **Configuration** section shows its state.
+- For live sessions, a debug probe declared in `lab/resources.json` (parameter `lab-resources`, optional) by USB VID, PID and serial, with a profile named after the target and the probe: `stm32f4-` (Cortex-M4F) or `stm32g0-` (Cortex-M0+) followed by `stlink`, `cmsis-dap` or `jlink`. The plugin page's **Configuration** section shows its state.
 - The ELF of exactly the image on the board.
 
 ## How to use it
@@ -28,6 +28,6 @@ The agent asks what the firmware drives (relays, motors, heaters) before a live 
 
 ## Limits
 
-- Windows x64 and Linux x64. Not yet run against a real probe and board; both profiles are unverified.
+- Windows x64 and Linux x64. Not yet run against a real probe and board; every profile is unverified. A J-Link needs the WinUSB driver on Windows for OpenOCD.
 - No RTOS awareness, peripheral registers, memory writes, semihosting, SWO/ITM or standalone continue. Memory is read only as named variables, the stacked frame and fault registers.
 - References: https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI.html and https://openocd.org/doc/html/GDB-and-OpenOCD.html

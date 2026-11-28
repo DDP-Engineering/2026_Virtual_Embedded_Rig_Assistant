@@ -257,12 +257,12 @@ afterEach(async () => {
 });
 
 describe("package", () => {
-  it("publishes the official gdb-debug package, its pack group, metadata, skill and two unverified profiles", async () => {
+  it("publishes the official gdb-debug package, its pack group, metadata, skill and its unverified profiles", async () => {
     const m = manifest();
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "gdb-debug",
-      version: "0.2.1",
+      version: "0.3.0",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -471,11 +471,21 @@ describe("gdb_support internals (MI parser, session tokens, faults, validation, 
     });
     expect(run.status, run.stderr).toBe(0);
     const out = JSON.parse(run.stdout);
-    expect(out).toMatchObject({ mi: "ok", validate: "ok", faults: "ok", elf: "ok", profileRefusals: 9 });
+    expect(out).toMatchObject({ mi: "ok", validate: "ok", faults: "ok", elf: "ok", profileRefusals: 12 });
     expect(out.profiles).toEqual([
+      ["stm32f4-cmsis-dap", "unverified", "cortex-m4", "v7m"],
+      ["stm32f4-jlink", "unverified", "cortex-m4", "v7m"],
       ["stm32f4-stlink", "unverified", "cortex-m4", "v7m"],
+      ["stm32g0-cmsis-dap", "unverified", "cortex-m0+", "v6m"],
+      ["stm32g0-jlink", "unverified", "cortex-m0+", "v6m"],
       ["stm32g0-stlink", "unverified", "cortex-m0+", "v6m"],
     ]);
+    // Which probe each kind of profile takes: any USB ID, any product of one vendor, or listed products.
+    expect(out.probes).toEqual({
+      "stm32f4-cmsis-dap": ["any USB ID", "swd", [true, true, true]],
+      "stm32f4-jlink": ["1366, any product", "swd", [false, true, false]],
+      "stm32f4-stlink": ["0483:3748/374b/374e/374f/3752/3753/3754", null, [false, false, true]],
+    });
   }, 70000);
 });
 
@@ -620,6 +630,59 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
     ]);
   });
 
+  it("selects SWD for a CMSIS-DAP probe and a J-Link, whatever USB ID the CMSIS-DAP probe has", async () => {
+    const registry = JSON.parse(readFileSync(paths().registry, "utf8"));
+    registry.resources.push(
+      // Two CMSIS-DAP probes as they were seen: a generic one and a DAPLink.
+      { alias: "dap1", kind: "probe", resource: "c251:f001:LU_2022_8888", profile: "stm32f4-cmsis-dap" },
+      { alias: "dap2", kind: "probe", resource: "0d28:0204:0000008000330012", profile: "stm32f4-cmsis-dap" },
+      { alias: "jlink1", kind: "probe", resource: "1366:1015:000261009999", profile: "stm32f4-jlink" },
+      { alias: "wrong", kind: "probe", resource: PROBE, profile: "stm32f4-jlink" },
+    );
+    await writeFile(paths().registry, JSON.stringify(registry));
+    const snapshot = (alias: string) =>
+      debug([
+        "snapshot",
+        "--probe",
+        alias,
+        "--elf",
+        "build/app.elf",
+        "--firmware-effect",
+        "none",
+        "--on-exit",
+        "halted",
+      ]);
+    for (const [alias, interface_, serial] of [
+      ["dap1", "interface/cmsis-dap.cfg", "LU_2022_8888"],
+      ["dap2", "interface/cmsis-dap.cfg", "0000008000330012"],
+      ["jlink1", "interface/jlink.cfg", "000261009999"],
+    ] as const) {
+      await rm(paths().ocdLog, { force: true });
+      const run = snapshot(alias);
+      expect(run.code, `${alias}: ${run.stdout}`).toBe(0);
+      const argv: string[] = (ocdSession() as Json).argv;
+      // The transport comes before the target script, which is written for whichever was chosen.
+      expect(argv.slice(0, 6), alias).toEqual([
+        "-f",
+        interface_,
+        "-c",
+        "transport select swd",
+        "-c",
+        `adapter serial ${serial}`,
+      ]);
+      expect(argv.filter((_arg, i) => argv[i - 1] === "-f")).toEqual([interface_, "target/stm32f4x.cfg"]);
+      // The speed follows the target script, which sets one of its own that would replace the profile's.
+      expect(argv.indexOf("adapter speed 1000")).toBeGreaterThan(argv.indexOf("target/stm32f4x.cfg"));
+    }
+    // An ST-LINK chooses its transport itself, and a J-Link profile takes only SEGGER's vendor ID.
+    await rm(paths().ocdLog, { force: true });
+    expect(live("snapshot").code).toBe(0);
+    expect((ocdSession() as Json).argv.join(" ")).not.toContain("transport select");
+    const wrong = snapshot("wrong");
+    expect(wrong.code).toBe(2);
+    expect(wrong.json.problems[0]).toMatchObject({ code: "profile" });
+    expect(wrong.json.problems[0].message).toContain("1366, any product");
+  });
   it("resumes the core at exit only when asked, and confirms it from OpenOCD (REQ-REL-d5f06a9b)", () => {
     const run = live("snapshot", [], "resume");
     const result = resultOf(run);
@@ -1088,12 +1151,23 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
       openocd: { version: "0.12.0" },
     });
     expect(run.json.profiles.map((p: Json) => [p.id, p.gdbSupports, p.status])).toEqual([
+      ["stm32f4-cmsis-dap", true, "unverified"],
+      ["stm32f4-jlink", true, "unverified"],
       ["stm32f4-stlink", true, "unverified"],
+      ["stm32g0-cmsis-dap", true, "unverified"],
+      ["stm32g0-jlink", true, "unverified"],
       ["stm32g0-stlink", true, "unverified"],
     ]);
     await scenario({ architectures: ["armv7e-m"] });
     run = debug(["tools"]);
-    expect(run.json.profiles.map((p: Json) => p.gdbSupports)).toEqual([true, false]);
+    expect(run.json.profiles.map((p: Json) => p.gdbSupports)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
     expect(lines(paths().ocdLog).every((entry) => entry.argv.includes("--version"))).toBe(true);
     expect(gdbCommands()).toEqual([]);
   });
@@ -1288,6 +1362,10 @@ describe.skipIf(!realGdb)(
       expect(run.json.gdb.target).toBeTruthy();
       expect(run.json.profiles.map((p: Json) => [p.architecture, p.gdbSupports])).toEqual([
         ["armv7e-m", true],
+        ["armv7e-m", true],
+        ["armv7e-m", true],
+        ["armv6-m", true],
+        ["armv6-m", true],
         ["armv6-m", true],
       ]);
     });
@@ -1379,55 +1457,63 @@ describe.skipIf(!realOpenOcd)(
   "gdb-debug with a real OpenOCD and no probe (opt-in)",
   { timeout: 120_000 },
   () => {
-    it("accepts every configuration command, finds no probe and ends with the target untouched", async () => {
-      // A serial no probe has: a board that happens to be attached is never opened.
-      await writeFile(
-        paths().registry,
-        JSON.stringify({
-          format: 1,
-          resources: [
-            {
-              alias: "stlink1",
-              kind: "probe",
-              resource: "0483:374b:VERA-NO-SUCH-PROBE",
-              profile: "stm32f4-stlink",
-            },
+    it.each([
+      ["stm32f4-stlink", "0483:374b"],
+      ["stm32g0-stlink", "0483:374b"],
+      ["stm32f4-cmsis-dap", "c251:f001"],
+      ["stm32g0-cmsis-dap", "0d28:0204"],
+      ["stm32f4-jlink", "1366:0105"],
+      ["stm32g0-jlink", "1366:0105"],
+    ])(
+      "accepts every configuration command of %s, finds no probe and ends with the target untouched",
+      async (profile, ids) => {
+        // A serial no probe has: a board that happens to be attached is never opened.
+        await writeFile(
+          paths().registry,
+          JSON.stringify({
+            format: 1,
+            resources: [{ alias: "stlink1", kind: "probe", resource: `${ids}:VERA-NO-SUCH-PROBE`, profile }],
+          }),
+        );
+        // The fixture firmware is a Cortex-M4 image; the Cortex-M0+ profiles get the v6-M one.
+        if (profile.startsWith("stm32g0"))
+          await copyFile(join(firmware, "fault-m0.elf"), join(root, "build", "app.elf"));
+        const listed = debug(["tools"], { VERA_PROGRAM_OPENOCD: realOpenOcd });
+        expect(listed.json.openocd.version).toMatch(/^0\.(1[2-9])\.|^[1-9]/);
+        const run = debug(
+          [
+            "snapshot",
+            "--probe",
+            "stlink1",
+            "--elf",
+            "build/app.elf",
+            "--firmware-effect",
+            "none",
+            "--on-exit",
+            "halted",
           ],
-        }),
-      );
-      const listed = debug(["tools"], { VERA_PROGRAM_OPENOCD: realOpenOcd });
-      expect(listed.json.openocd.version).toMatch(/^0\.(1[2-9])\.|^[1-9]/);
-      const run = debug(
-        [
-          "snapshot",
-          "--probe",
-          "stlink1",
-          "--elf",
-          "build/app.elf",
-          "--firmware-effect",
-          "none",
-          "--on-exit",
-          "halted",
-        ],
-        { VERA_PROGRAM_OPENOCD: realOpenOcd },
-      );
-      expect(run.code).toBe(3);
-      const result = resultOf(run);
-      expect(result).toMatchObject({
-        status: "error",
-        problems: [{ code: "openocd" }],
-        lifecycle: { physical: "unchanged" },
-      });
-      expect(gdbSession()).toBeUndefined();
-      const log = readFileSync(join(root, "embedded-lab-results", result.runId, "openocd.log"), "utf8");
-      // Every -c command ran before init: an error in one would end OpenOCD before it looked for the adapter.
-      expect(log).toMatch(/force hard breakpoints/);
-      expect(log).toMatch(/tcl server disabled/);
-      expect(log).toMatch(/telnet server disabled/);
-      expect(log).not.toMatch(/invalid command|wrong # args|unknown command|syntax error/i);
-      expect(log).not.toMatch(/Listening on port/);
-      expectNoToolLeft();
-    });
+          { VERA_PROGRAM_OPENOCD: realOpenOcd },
+        );
+        expect(run.code).toBe(3);
+        const result = resultOf(run);
+        expect(result).toMatchObject({
+          status: "error",
+          problems: [{ code: "openocd" }],
+          lifecycle: { physical: "unchanged" },
+        });
+        expect(gdbSession()).toBeUndefined();
+        const log = readFileSync(join(root, "embedded-lab-results", result.runId, "openocd.log"), "utf8");
+        // Every -c command ran before init: an error in one would end OpenOCD before it looked for the adapter.
+        expect(log).toMatch(/force hard breakpoints/);
+        expect(log).toMatch(/tcl server disabled/);
+        expect(log).toMatch(/telnet server disabled/);
+        expect(log).not.toMatch(/invalid command|wrong # args|unknown command|syntax error/i);
+        // No transport is left for OpenOCD to guess where the profile names one.
+        if (!profile.endsWith("stlink")) expect(log).not.toMatch(/auto-selecting transport/);
+        expect(log).not.toMatch(/Listening on port/);
+        expectNoToolLeft();
+      },
+    );
   },
 );
 

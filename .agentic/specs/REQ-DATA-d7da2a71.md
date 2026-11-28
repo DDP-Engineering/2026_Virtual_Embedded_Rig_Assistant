@@ -53,8 +53,15 @@ line 1...999999) or `*0x<hex>` inside a profile flash region. Anything else is r
 Unknown fields, script names outside `interface/` or `target/` with characters other than `[a-z0-9_./-]`, `..`,
 overlapping regions or an unknown fault model refuse the profile. Fault models: `v6m` (no fault status registers),
 `v7m` (CFSR/HFSR/MMFAR/BFAR), `v8m` (v7m plus STKOF). Status `unverified` is reported in every result until a real
-board run records it verified. The registry probe's VID must equal `probe.vid` and its PID be listed in
-`probe.pids`.
+board run records it verified.
+
+`probe` is one of three forms: `{vid, pids}` (the registry probe's VID must equal `vid` and its PID be listed; the
+ST-LINK profiles), `{vid}` (any product of that vendor; the J-Link profiles, vendor `1366`) or `{"any": true}` (any
+USB ID; the CMSIS-DAP profiles, a probe class many vendors build). `openocd.transport` (`swd` or `jtag`, optional)
+is given where the interface script does not choose a transport: OpenOCD then gets `-c "transport select <t>"`
+right after `-f <interface>` and before `adapter serial`. The package ships `stm32f4-` and `stm32g0-` profiles for
+`stlink` (`interface/stlink.cfg`, no transport), `cmsis-dap` (`interface/cmsis-dap.cfg`, `swd`, 1000 kHz) and
+`jlink` (`interface/jlink.cfg`, `swd`, 1000 kHz).
 
 ## 4 Registry kind `probe` (REQ-DATA-ea470ec1)
 
@@ -71,12 +78,13 @@ selector BUSY too).
    profile and ELF (`inspect` facts: EM_ARM, ELF32, little endian, M profile, arch not above the profile's) - else
    exit 2, nothing started.
 2. Create `embedded-lab-results/<run-id>/` (exclusive; run id ULID-like unless `--run-id`).
-3. Start OpenOCD: `-f <interface> -c "adapter serial <serial>" [-c "adapter speed <khz>"] -f <target>
-   -c "bindto 127.0.0.1" -c "gdb_port <p>" -c "telnet_port disabled" -c "tcl_port disabled"
+3. Start OpenOCD: `-f <interface> [-c "transport select <t>"] -c "adapter serial <serial>" -f <target>
+   [-c "adapter speed <khz>"] -c "bindto 127.0.0.1" -c "gdb_port <p>" -c "telnet_port disabled" -c "tcl_port disabled"
    -c "gdb_memory_map enable" -c "gdb_flash_program disable" -c "gdb_breakpoint_override hard"
    -c "[target current] configure -event gdb-attach { halt }"
    -c "[target current] configure -event gdb-detach { catch {<halt|resume>}; echo \"VERA-DETACH [[target current]
-   curstate]\" }"`. `<p>` is a free loopback port the helper picked. Ready when the output shows `Listening on port <p>
+   curstate]\" }"`. The speed follows the target script, whose own `adapter speed` would replace it. `<p>` is a free
+   loopback port the helper picked. Ready when the output shows `Listening on port <p>
    for gdb connections` (20 s), else error. stdout and stderr go to `openocd.log`. OpenOCD's working folder is a new
    empty temporary folder outside the workbench (it resolves `-f` scripts there first), removed after the run; a
    missing or unstartable OpenOCD or GDB executable is an `openocd`/`gdb` error with a result.

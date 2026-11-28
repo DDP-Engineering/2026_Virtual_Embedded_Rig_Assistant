@@ -167,12 +167,20 @@ variants = {
     "overlap": {**good, "memory": {"flash": [{"start": "0x08000000", "size": 4096}], "ram": [{"start": "0x08000800", "size": 1024}]}},
     "rtos": {**good, "rtos": "freertos"},
     "faults": {**good, "core": {**good["core"], "faults": "v9m"}},
+    "transport": {**good, "openocd": {**good["openocd"], "transport": "usb"}},
+    "anyfalse": {**good, "probe": {"any": False}},
+    "nopids": {**good, "probe": {"vid": "0483", "pids": []}},
 }
 for name, body in variants.items():
     (folder / f"{name}.json").write_text(json.dumps({**body, "id": name}), encoding="utf-8")
     refused(lambda name=name: profiles.load(folder, name))
 refused(lambda: profiles.load(folder, "../profiles/stm32f4-stlink"))
 out["profileRefusals"] = len(variants) + 1
+out["probes"] = {
+    p.id: [p.probes, p.transport, [p.accepts("c251", "f001"), p.accepts("1366", "0105"), p.accepts("0483", "374b")]]
+    for p in shipped
+    if p.id.startswith("stm32f4")
+}
 
 # --- session correlation against the GDB stand-in (REQ-FUNC-74347f3b) ---------------------------------------------
 scenario = scratch / "session.json"

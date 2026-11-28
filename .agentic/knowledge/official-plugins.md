@@ -120,7 +120,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `circuitpython` | 0.2.2 | real circup 3.1.0 on simulated volumes; real board and bundle download open |
 | `esp32-efuse` | 0.2.1 | real esptool 5.6.0 against virtual eFuses; real chip open (never burnt) |
 | `esp32-esptool` | 0.2.2 | real esptool 5.6.0 provisioned and run; identify/flash on real ESP32 boards open |
-| `gdb-debug` | 0.2.1 | real xPack GDB and OpenOCD without a probe; probe and board open |
+| `gdb-debug` | 0.3.0 | real xPack GDB and OpenOCD without a probe, all six profiles accepted by OpenOCD; a real probe of each kind and a board open |
 | `hil-testing` | 0.2.1 | real helper processes and runner; real board and probe open |
 | `lab-validation` | 0.3.1 | real runner and uv provisioning; a real capture of a real circuit open |
 | `microchip-pymcuprog` | 0.2.0 | real pymcuprog: hex conversion, failed ping on a missing port; UPDI board open |

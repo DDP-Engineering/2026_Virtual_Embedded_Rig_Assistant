@@ -6,7 +6,7 @@ GDB-Debugging ermöglicht dem Agenten, Cortex-M-Firmware mit Symbolen zu debugge
 
 - **arm-none-eabi-gdb** 12 oder neuer und **OpenOCD** 0.12.0 oder neuer, die Sie selbst installieren (zum Beispiel die xPack-Builds oder `gdb-multiarch` und `openocd` unter Ubuntu); verwenden Sie dann **Abhängigkeiten prüfen** auf der Plugin-Seite. Probe-Treiber und USB-Berechtigungen richten Sie selbst ein.
 - **gdb-elf** und **gdb-debug**: Skripte, die automatisch installiert werden.
-- Für Live-Sitzungen eine Debug-Probe, die in `lab/resources.json` (Parameter `lab-resources`, optional) über USB-VID, PID und Seriennummer deklariert ist, mit einem Profil: `stm32f4-stlink` (Cortex-M4F) oder `stm32g0-stlink` (Cortex-M0+). Der Abschnitt **Konfiguration** der Plugin-Seite zeigt ihren Zustand.
+- Für Live-Sitzungen eine Debug-Probe, die in `lab/resources.json` (Parameter `lab-resources`, optional) über USB-VID, PID und Seriennummer deklariert ist, mit einem Profil, das nach Ziel und Probe benannt ist: `stm32f4-` (Cortex-M4F) oder `stm32g0-` (Cortex-M0+), gefolgt von `stlink`, `cmsis-dap` oder `jlink`. Der Abschnitt **Konfiguration** der Plugin-Seite zeigt ihren Zustand.
 - Das ELF genau des Images auf dem Board.
 
 ## Verwendung
@@ -28,6 +28,6 @@ Der Agent fragt vor einer Live-Sitzung, was die Firmware ansteuert (Relais, Moto
 
 ## Grenzen
 
-- Windows x64 und Linux x64. Noch nicht mit echter Probe und echtem Board ausgeführt; beide Profile sind ungeprüft.
+- Windows x64 und Linux x64. Noch nicht mit echter Probe und echtem Board ausgeführt; alle Profile sind ungeprüft. Ein J-Link braucht unter Windows den WinUSB-Treiber für OpenOCD.
 - Keine RTOS-Unterstützung, keine Peripherieregister, keine Speicherschreibvorgänge, kein Semihosting, kein SWO/ITM und kein eigenständiges Continue. Speicher wird nur als benannte Variablen, gestapelter Frame und Fault-Register gelesen.
 - Referenzen: https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI.html und https://openocd.org/doc/html/GDB-and-OpenOCD.html

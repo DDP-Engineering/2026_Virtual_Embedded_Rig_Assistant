@@ -6,7 +6,7 @@ Débogage GDB permet à l’agent de déboguer un firmware Cortex-M avec ses sym
 
 - **arm-none-eabi-gdb** 12 ou plus récent et **OpenOCD** 0.12.0 ou plus récent, que vous installez vous-même (par exemple les builds xPack, ou `gdb-multiarch` et `openocd` sous Ubuntu) ; utilisez ensuite **Vérifier les dépendances** sur la page du plugin. Les pilotes de sonde et les autorisations USB sont à votre charge.
 - **gdb-elf** et **gdb-debug** : des scripts installés automatiquement.
-- Pour les sessions en direct, une sonde de débogage déclarée dans `lab/resources.json` (paramètre `lab-resources`, facultatif) par VID, PID et numéro de série USB, avec un profil : `stm32f4-stlink` (Cortex-M4F) ou `stm32g0-stlink` (Cortex-M0+). La section **Configuration** de la page du plugin indique son état.
+- Pour les sessions en direct, une sonde de débogage déclarée dans `lab/resources.json` (paramètre `lab-resources`, facultatif) par VID, PID et numéro de série USB, avec un profil nommé d’après la cible et la sonde : `stm32f4-` (Cortex-M4F) ou `stm32g0-` (Cortex-M0+), suivi de `stlink`, `cmsis-dap` ou `jlink`. La section **Configuration** de la page du plugin indique son état.
 - L’ELF correspondant exactement à l’image présente sur la carte.
 
 ## Utilisation
@@ -28,6 +28,6 @@ L’agent demande ce que pilote le firmware (relais, moteurs, éléments chauffa
 
 ## Limites
 
-- Windows x64 et Linux x64. Pas encore exécuté avec une vraie sonde et une vraie carte ; les deux profils ne sont pas vérifiés.
+- Windows x64 et Linux x64. Pas encore exécuté avec une vraie sonde et une vraie carte ; aucun profil n’est vérifié. Sous Windows, un J-Link a besoin du pilote WinUSB pour OpenOCD.
 - Pas de prise en charge des RTOS, des registres de périphériques, des écritures en mémoire, du semihosting, de SWO/ITM ni de reprise autonome. La mémoire n’est lue que sous forme de variables nommées, de la trame empilée et des registres de faute.
 - Références : https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI.html et https://openocd.org/doc/html/GDB-and-OpenOCD.html

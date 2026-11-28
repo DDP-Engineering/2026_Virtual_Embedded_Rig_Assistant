@@ -6,7 +6,7 @@ Depanarea GDB îi permite agentului să depaneze firmware Cortex-M cu simboluri,
 
 - **arm-none-eabi-gdb** 12 sau mai nou și **OpenOCD** 0.12.0 sau mai nou, pe care le instalezi singur (de exemplu build-urile xPack sau `gdb-multiarch` și `openocd` pe Ubuntu); apoi folosește **Verifică dependențele** pe pagina pluginului. Driverele pentru probe și permisiunile USB le configurezi tu.
 - **gdb-elf** și **gdb-debug**: scripturi instalate automat.
-- Pentru sesiunile live, un probe de depanare declarat în `lab/resources.json` (parametrul `lab-resources`, opțional) prin VID, PID și numărul de serie USB, cu un profil: `stm32f4-stlink` (Cortex-M4F) sau `stm32g0-stlink` (Cortex-M0+). Secțiunea **Configurare** de pe pagina pluginului îi arată starea.
+- Pentru sesiunile live, un probe de depanare declarat în `lab/resources.json` (parametrul `lab-resources`, opțional) prin VID, PID și numărul de serie USB, cu un profil numit după țintă și după probe: `stm32f4-` (Cortex-M4F) sau `stm32g0-` (Cortex-M0+), urmat de `stlink`, `cmsis-dap` sau `jlink`. Secțiunea **Configurare** de pe pagina pluginului îi arată starea.
 - ELF-ul exact al imaginii de pe placă.
 
 ## Cum se folosește
@@ -28,6 +28,6 @@ Depanarea GDB îi permite agentului să depaneze firmware Cortex-M cu simboluri,
 
 ## Limitări
 
-- Windows x64 și Linux x64. Încă nerulat cu un probe și o placă reale; ambele profiluri sunt neverificate.
+- Windows x64 și Linux x64. Încă nerulat cu un probe și o placă reale; toate profilurile sunt neverificate. Pe Windows, un J-Link are nevoie de driverul WinUSB pentru OpenOCD.
 - Fără suport RTOS, registre de periferice, scrieri în memorie, semihosting, SWO/ITM sau continue independent. Memoria se citește doar ca variabile cu nume, cadrul salvat pe stivă și registrele de fault.
 - Referințe: https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI.html și https://openocd.org/doc/html/GDB-and-OpenOCD.html

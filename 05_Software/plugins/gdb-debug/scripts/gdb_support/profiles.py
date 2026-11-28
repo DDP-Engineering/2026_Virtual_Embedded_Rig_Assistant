@@ -1,7 +1,9 @@
 """Board and probe profiles of the gdb-debug package (spec REQ-DATA-d7da2a71 section 3, REQ-SEC-593220cf).
 
 A profile is data: the OpenOCD interface and target script names (from OpenOCD's own scripts folder, never a project
-file), the GDB architecture, the expected core, its fault model and the memory regions GDB may read.
+file), the transport when the interface does not choose one, the GDB architecture, the expected core, its fault model
+and the memory regions GDB may read. The probe it is for is a USB vendor with listed products (ST-LINK), a vendor
+with any product (J-Link) or any USB ID at all (CMSIS-DAP, a class many vendors build).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from .faults import MODELS
 PROFILE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 SCRIPT = re.compile(r"(?:interface|target|board)/[a-z0-9_][a-z0-9_.-]{0,63}\.cfg")
 HEX4 = re.compile(r"[0-9a-f]{4}")
+TRANSPORTS = ("swd", "jtag")
 ARCHITECTURES = {"armv6-m", "armv7-m", "armv7e-m", "armv8-m.base", "armv8-m.main"}
 # ELF Tag_CPU_arch names each profile architecture can run.
 RUNS = {
@@ -34,7 +37,8 @@ class Profile:
     id: str
     status: str
     description: str
-    vid: str
+    # None: any USB ID (CMSIS-DAP). An empty `pids`: any product of the vendor (J-Link).
+    vid: str | None
     pids: tuple[str, ...]
     interface: str
     target: str
@@ -46,6 +50,16 @@ class Profile:
     faults: str
     flash: tuple[tuple[int, int], ...]
     ram: tuple[tuple[int, int], ...]
+    transport: str | None = None
+
+    def accepts(self, vid: str, pid: str) -> bool:
+        return self.vid is None or (vid == self.vid and (not self.pids or pid in self.pids))
+
+    @property
+    def probes(self) -> str:
+        if self.vid is None:
+            return "any USB ID"
+        return f"{self.vid}:{'/'.join(self.pids)}" if self.pids else f"{self.vid}, any product"
 
     def in_ram(self, address: int, size: int) -> bool:
         return any(start <= address and address + size <= start + length for start, length in self.ram)
@@ -89,13 +103,18 @@ def load(folder: Path, name: str) -> Profile:
     if raw["status"] not in ("unverified", "verified") or not isinstance(raw["description"], str):
         raise _bad(name, "status is unverified or verified and description is text")
     probe, openocd, gdb, core, memory = (raw[key] for key in ("probe", "openocd", "gdb", "core", "memory"))
-    if not isinstance(probe, dict) or set(probe) != {"vid", "pids"} or not HEX4.fullmatch(str(probe["vid"])):
-        raise _bad(name, "probe has a vid and pids of four lower-case hex digits")
-    pids = probe["pids"]
-    if not isinstance(pids, list) or not pids or not all(isinstance(p, str) and HEX4.fullmatch(p) for p in pids):
-        raise _bad(name, "probe.pids lists four-digit lower-case hex product ids")
-    if not isinstance(openocd, dict) or not {"interface", "target"} <= set(openocd) <= {"interface", "target", "speedKhz"}:
-        raise _bad(name, "openocd names interface, target and optionally speedKhz")
+    if probe == {"any": True}:
+        vid, pids = None, []
+    elif isinstance(probe, dict) and set(probe) in ({"vid", "pids"}, {"vid"}) and HEX4.fullmatch(str(probe["vid"])):
+        vid, pids = probe["vid"], probe.get("pids", [])
+        if "pids" in probe and (not isinstance(pids, list) or not pids or not all(isinstance(p, str) and HEX4.fullmatch(p) for p in pids)):
+            raise _bad(name, "probe.pids lists four-digit lower-case hex product ids")
+    else:
+        raise _bad(name, "probe has a vid of four lower-case hex digits, with pids or for any product, or is {any: true}")
+    if not isinstance(openocd, dict) or not {"interface", "target"} <= set(openocd) <= {"interface", "target", "speedKhz", "transport"}:
+        raise _bad(name, "openocd names interface, target and optionally speedKhz and transport")
+    if openocd.get("transport") is not None and openocd["transport"] not in TRANSPORTS:
+        raise _bad(name, "openocd.transport is swd or jtag")
     for key in ("interface", "target"):
         value = openocd[key]
         if not isinstance(value, str) or ".." in value or not SCRIPT.fullmatch(value):
@@ -127,7 +146,7 @@ def load(folder: Path, name: str) -> Profile:
         name,
         raw["status"],
         raw["description"],
-        probe["vid"],
+        vid,
         tuple(pids),
         openocd["interface"],
         openocd["target"],
@@ -139,6 +158,7 @@ def load(folder: Path, name: str) -> Profile:
         core["faults"],
         flash,
         ram,
+        openocd.get("transport"),
     )
 
 
