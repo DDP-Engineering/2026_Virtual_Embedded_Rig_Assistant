@@ -34,4 +34,4 @@ Agentul folosește skill-urile `probe-rs-connect`, `probe-rs-flash`, `probe-rs-r
 - Programarea, verificarea, ștergerea, citirea memoriei și profilarea pot dura 30 de minute, testele și logurile o oră, orice altă comandă 2 minute.
 - O captură de log oprește ținta la un HardFault și la un reset, ca să arate unde s-a întâmplat; agentul poate dezactiva asta ca să urmărească logul peste reseturi.
 - Intrarea RTT nu este suportată; firmware-ul cu canale RTT descendente nu este încă verificat în laborator.
-- Pluginul nu a fost încă verificat cu un probe și o placă reale.
+- Verificat cu sonde reale pe Windows 11 (CMSIS-DAP se deschide fără driver, ST-Link cu driverul ST; FTDI și WCH-Link cer WinUSB), încă nu și cu o placă-țintă.

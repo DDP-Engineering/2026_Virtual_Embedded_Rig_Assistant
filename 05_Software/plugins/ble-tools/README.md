@@ -6,8 +6,9 @@ its own uv.
 
 The helper uses only the BLE central role. There is no pairing, PIN entry, unpairing, raw write, firmware update
 (DFU), advertising, Bluetooth Classic or change of the adapter or the operating system's Bluetooth settings. It has
-been verified against a simulated Bleak and with a real passive scan on Windows 11; it has not read from, subscribed
-to or written to a real device yet, and it has not run on Linux.
+been verified against a simulated Bleak and, on Windows 11 (2026-11-28), with one real device, a WCH CH9143
+USB/BLE/UART bridge: an active scan, service discovery, notifications and an acknowledged write, checked byte for
+byte against the bridge's USB serial port. A characteristic read, pairing and Linux have not been run.
 
 ## Platforms
 
@@ -34,7 +35,9 @@ the CLI gets BUSY:
 
 ## Device profile
 
-A JSON file in the workbench (example in `profiles/bench-thermometer.json`), bound to the approval by its hash. It
+A JSON file in the workbench (examples in `profiles/`: `bench-thermometer.json`, an invented device, and
+`ch9143-uart.json`, the serial service of a real bridge that advertises a name and no service UUID), bound to the
+approval by its hash. It
 declares services and characteristics by UUID with the GATT properties they must have, the operations allowed on
 each (`read`, `notify`, `write`), `sideEffects` (`none` or `changes-state`, decided by the author: a standard UUID or a
 read property never proves a read is harmless), the payload (`int`/`uint`/`float` with size and byte order, scale,

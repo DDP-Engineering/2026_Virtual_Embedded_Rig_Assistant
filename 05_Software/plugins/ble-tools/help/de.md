@@ -33,5 +33,5 @@ Im Modus Nachfragen fragt VERA vor jedem Befehl der Stufen Gerät lesen und Ger�
 
 - Windows x64 und Linux x64; Windows 10 wird nicht unterstützt. Unter Linux muss eine Suche aktiv sein (`--active`), und ein Schreibvorgang mit Antwort ist auf 20 Bytes begrenzt.
 - Kein Pairing, keine PIN-Eingabe, kein Raw-Write, kein Firmware-Update, kein Advertising, kein Bluetooth Classic und keine Änderung von Bluetooth-Einstellungen.
-- Geprüft sind nur ein simuliertes Backend und eine echte passive Suche unter Windows 11; Operationen mit echten Geräten und Linux sind noch nicht nachgewiesen.
+- Geprüft mit einem simulierten Backend und unter Windows 11 mit einem echten Gerät (Suche, Diensterkennung, Benachrichtigungen und ein Schreibvorgang); Pairing und Linux sind noch nicht nachgewiesen.
 - Referenz: https://bleak.readthedocs.io/en/latest/

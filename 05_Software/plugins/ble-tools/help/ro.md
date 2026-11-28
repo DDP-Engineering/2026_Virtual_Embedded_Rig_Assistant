@@ -33,5 +33,5 @@ Agentul te întreabă care adresă este dispozitivul; nu alege niciodată una du
 
 - Windows x64 și Linux x64; Windows 10 nu este suportat. Pe Linux, scanarea trebuie să fie activă (`--active`), iar o scriere cu răspuns este limitată la 20 de octeți.
 - Fără asociere, introducerea PIN-ului, scriere brută, actualizare de firmware, advertising, Bluetooth Classic sau modificarea setărilor Bluetooth.
-- Sunt verificate doar un backend simulat și o scanare pasivă reală pe Windows 11; operațiile pe dispozitive reale și Linux nu sunt încă dovedite.
+- Verificat cu un backend simulat și, pe Windows 11, cu un dispozitiv real (scanare, citirea serviciilor, notificări și o scriere); împerecherea și Linux nu sunt încă dovedite.
 - Referință: https://bleak.readthedocs.io/en/latest/

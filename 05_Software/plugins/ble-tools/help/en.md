@@ -33,5 +33,5 @@ In Ask mode VERA asks before each device-read and device-write command; Auto-edi
 
 - Windows x64 and Linux x64; Windows 10 is not supported. On Linux a scan must be active (`--active`), and a write with response is limited to 20 bytes.
 - No pairing, PIN entry, raw write, firmware update, advertising, Bluetooth Classic or Bluetooth setting change.
-- Only a simulated backend and a real passive scan on Windows 11 are verified; real-device operations and Linux are not yet proven.
+- Verified with a simulated backend and, on Windows 11, with one real device (scan, service discovery, notifications and a write); pairing and Linux are not yet proven.
 - Reference: https://bleak.readthedocs.io/en/latest/

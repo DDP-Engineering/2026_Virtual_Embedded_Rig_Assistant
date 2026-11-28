@@ -13,6 +13,7 @@ class ListPortInfo:
         self.manufacturer = entry.get("manufacturer")
         self.product = entry.get("product")
         self.hwid = entry.get("hwid", "n/a")
+        self.location = entry.get("location")
 
 
 def comports(include_links=False):

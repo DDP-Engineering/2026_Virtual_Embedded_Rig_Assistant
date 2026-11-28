@@ -1,6 +1,6 @@
 format: 1
 id: ble-tools
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: BLE tools (discovery and GATT)
 summary: Scan for Bluetooth Low Energy devices and run controlled GATT reads, writes and notifications on known profiles.

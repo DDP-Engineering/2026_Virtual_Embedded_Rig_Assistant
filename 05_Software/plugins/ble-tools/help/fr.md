@@ -33,5 +33,5 @@ En mode Demander, VERA demande avant chaque commande de lecture appareil et d’
 
 - Windows x64 et Linux x64 ; Windows 10 n’est pas pris en charge. Sous Linux, une recherche doit être active (`--active`), et une écriture avec réponse est limitée à 20 octets.
 - Pas d’appairage, de saisie de code PIN, d’écriture brute, de mise à jour de firmware, d’advertising, de Bluetooth Classic ni de modification des paramètres Bluetooth.
-- Seuls un backend simulé et une vraie recherche passive sous Windows 11 sont vérifiés ; les opérations sur de vrais appareils et Linux ne sont pas encore prouvés.
+- Vérifié avec un backend simulé et, sous Windows 11, avec un vrai appareil (recherche, découverte des services, notifications et une écriture) ; l’appairage et Linux ne sont pas encore prouvés.
 - Référence : https://bleak.readthedocs.io/en/latest/

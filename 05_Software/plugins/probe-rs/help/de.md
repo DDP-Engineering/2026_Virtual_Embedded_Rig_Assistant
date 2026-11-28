@@ -34,4 +34,4 @@ Der Agent verwendet die Skills `probe-rs-connect`, `probe-rs-flash`, `probe-rs-r
 - Flashen, Verifizieren, Löschen, Speicherlesen und Profilerstellung dürfen 30 Minuten laufen, Tests und Logs eine Stunde, jeder andere Befehl 2 Minuten.
 - Eine Log-Aufzeichnung hält das Target bei einem HardFault und bei einem Reset an, um zu zeigen, wo es passiert ist; der Agent kann das abschalten, um über Resets hinweg zu loggen.
 - RTT-Eingabe wird nicht unterstützt; Firmware mit RTT-Down-Kanälen ist noch nicht im Labor geprüft.
-- Das Plugin wurde noch nicht mit einer echten Probe und einem echten Board geprüft.
+- Mit echten Probes unter Windows 11 geprüft (CMSIS-DAP öffnet sich ohne Treiber, ST-Link mit dem Treiber von ST; FTDI und WCH-Link brauchen WinUSB), noch nicht mit einem Ziel-Board.

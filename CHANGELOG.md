@@ -8,6 +8,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- ble-tools 0.2.2: Add a profile of a real device, the serial service of a WCH CH9143 bridge.
+- serial-monitor 0.3.1: Tell the two ports of one USB adapter apart by their interface number.
+- serial-monitor 0.3.1: Recognise CMSIS-DAP and WCH-Link probes and the CH9143 and CH347 bridges.
 - arduino-cli 0.3.0: Compile a sketch, upload it and read what the board prints in one call.
 - arduino-cli 0.3.0: Remember a sketch's board and port in its `sketch.yaml`, and use them when a call names none.
 - arduino-cli 0.3.0: Find the board and the port by themselves when only one fits.
@@ -56,6 +59,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- probe-rs 0.3.0: Explain the driver a WCH-Link needs on Windows and what a probe without a target answers.
+- arduino-cli 0.3.0: Say that a USBasp needs a driver on Windows before an upload through it.
 - arduino-cli 0.3.0: Install the latest version of a core or library unless one is named, with a library's dependencies.
 - arduino-cli 0.3.0: Compile without listing the libraries a sketch uses; the result records them.
 - arduino-cli 0.3.0: Rebuild only what changed on a repeated compile (Blink for the Uno: 3.4 s, then 1.1 s).
@@ -108,6 +113,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- serial-monitor 0.3.1: Report no serial number for an FTDI port that has none, instead of a digit from its USB socket.
+- serial-monitor 0.3.1: Say when a capture held only zero bytes, which showed as an empty line.
+- serial-monitor 0.3.1: Stop advising `--reset` when `--baud auto` found no data although it was given.
+- ble-tools 0.2.2: Tell a profile with an empty list of advertised services to leave the list out.
 - arduino-cli 0.3.0: Print a result that holds characters outside the Windows code page instead of failing.
 - wireshark-tshark 0.11.0: Say what TShark refused in a filter or a field name.
 - wireshark-tshark 0.11.0: Offer a way to cut down a capture that is too large to derive from.

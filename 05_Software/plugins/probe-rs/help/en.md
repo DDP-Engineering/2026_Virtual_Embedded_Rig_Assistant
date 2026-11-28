@@ -34,4 +34,4 @@ The agent uses the `probe-rs-connect`, `probe-rs-flash`, `probe-rs-rtt`, `probe-
 - Flashing, verifying, erasing, reading memory and profiling may run for 30 minutes, tests and logs for one hour, every other command for 2 minutes.
 - A log capture stops the target on a HardFault and on a reset, to show where it happened; the agent can turn that off to log across resets.
 - RTT input is not supported; firmware with RTT down channels is not yet checked on a bench.
-- The plugin has not yet been checked with a real probe and board.
+- Checked with real probes on Windows 11 (CMSIS-DAP opens without a driver and ST-Link with ST's own; FTDI and WCH-Link need WinUSB), not yet with a target board.

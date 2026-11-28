@@ -31,7 +31,8 @@ the sketch.yaml's `default_port_config`). VERA asks before an upload, in Ask and
 - `arduino-tool upload --build arduino-iot-results/<compile-run>/result.json [--port <port>] [--watch 5]` uploads an
   earlier build as it was compiled; it refuses with `conflict` when the sketch changed since.
 - `--verify` reads the flash back after writing. `--programmer <id>` uploads through a programmer and overwrites the
-  bootloader: only on the user's explicit request.
+  bootloader: only on the user's explicit request. On Windows a USBasp (`--programmer usbasp`) needs a libusb or
+  WinUSB driver that the user installs with Zadig; without it the upload fails with `could not find USB device`.
 
 ## Over the network, and anything else
 

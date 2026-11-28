@@ -10,6 +10,12 @@ A port is a device name, or a simulator's pseudo-terminal (`/dev/pts/N`), `socke
 otherwise; `--baud auto` listens at the usual rates and keeps the one that reads as text. A foreground
 capture may run one hour.
 
+`serial list` gives each port's `vid_pid`, `serial_number`, `family` and, for a USB port whose interface is
+known, `usb_interface`: the two ports of one adapter (CH347, FT2232H) share the IDs and the serial number and
+differ only there. An FTDI port without a serial number of its own reports `null`, not the digit Windows derives
+from the socket it is plugged into. A capture whose bytes were all `0x00` says so in its last line, because a
+floating RX line reads as zero bytes that a console shows as nothing.
+
 A running capture owns its port and leaves its address in the user's temporary folder
 (`vera-serial-monitor`). `send` without `--port` hands its bytes to that capture over a local socket: the
 capture writes them, notes `[serial-monitor] sent ...` in its own output and copies what it reads back

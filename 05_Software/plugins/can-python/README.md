@@ -49,7 +49,10 @@ driver hint).
 ## Limits
 
 Real adapters and Linux vcan0 have not been exercised by VERA's tests; the
-opt-in acceptance uses udp_multicast. Listen-only is requested from the
+opt-in acceptance uses udp_multicast. By hand, on Windows 11 (2026-11-28),
+`can capture --interface slcan --channel COM16 --bitrate 500000` opened a WeAct
+USB2CAN adapter listen-only and closed it again with no bus attached; no frame
+has crossed a real bus. Listen-only is requested from the
 backend as documented by python-can and is not read back from the adapter. A
 background `.blf` capture that is stopped before its duration can be
 incomplete; `.asc` and `.log` are written frame by frame. A capture with only

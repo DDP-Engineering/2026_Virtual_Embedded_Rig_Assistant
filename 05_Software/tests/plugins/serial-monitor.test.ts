@@ -295,6 +295,11 @@ describe("list", () => {
       [0x0483, 0x374e, "ST-Link V3 virtual COM port"],
       [0x1366, 0x0105, "SEGGER J-Link virtual COM port"],
       [0x0d28, 0x0204, "CMSIS-DAP (DAPLink) virtual COM port"],
+      // Seen on real hardware: a generic CMSIS-DAP probe, a WCH-Link and WCH's BLE and high-speed bridges.
+      [0xc251, 0xf001, "CMSIS-DAP virtual COM port"],
+      [0x1a86, 0x8010, "WCH-Link virtual COM port (RISC-V mode)"],
+      [0x1a86, 0x55d6, "WCH CH9143 (USB/BLE serial)"],
+      [0x1a86, 0x55da, "WCH CH347"],
       [0x0483, 0x3748, null],
       [0x1234, 0x5678, null],
     ];
@@ -306,6 +311,42 @@ describe("list", () => {
     expect(families).toEqual({
       ...Object.fromEntries(ids.map(([, , family], i) => [`COM${10 + i}`, family])),
       COM99: null,
+    });
+  });
+  it("tells the ports of one adapter apart and reports no serial number the system made up", async () => {
+    const ports = [
+      // A CH347 in its two-port mode: one device, two interfaces, one serial number.
+      { device: "COM11", vid: 0x1a86, pid: 0x55da, serial_number: "0123456789", location: "1-7:x.0" },
+      { device: "COM12", vid: 0x1a86, pid: 0x55da, serial_number: "0123456789", location: "1-7:x.2" },
+      // Linux writes the interface the same way, after the configuration.
+      {
+        device: "/dev/ttyACM1",
+        vid: 0x1a86,
+        pid: 0x55da,
+        serial_number: "0123456789",
+        location: "1-1.2:1.2",
+      },
+      // An FT232H without a serial number: Windows names it by its socket and pyserial reads "5" out of that.
+      { device: "COM9", vid: 0x0403, pid: 0x6014, serial_number: "5" },
+      { device: "COM8", vid: 0x0403, pid: 0x6014, serial_number: "FT4XYZ12" },
+      { device: "COM14", vid: 0x1a86, pid: 0x7523, location: "1-7" },
+    ];
+    const result = await serial(["list"], { ports });
+    const listed = Object.fromEntries(
+      JSON.parse(result.stdout).map(
+        (p: { port: string; serial_number: string | null; usb_interface?: number }) => [
+          p.port,
+          [p.serial_number, p.usb_interface],
+        ],
+      ),
+    );
+    expect(listed).toEqual({
+      COM11: ["0123456789", 0],
+      COM12: ["0123456789", 2],
+      "/dev/ttyACM1": ["0123456789", 2],
+      COM9: [null, undefined],
+      COM8: ["FT4XYZ12", undefined],
+      COM14: [null, undefined],
     });
   });
   it("reports the /dev/serial/by-id link of a Linux port (REQ-PLAT-19d5189a)", async () => {
@@ -449,6 +490,25 @@ describe("capture", () => {
       ].join("\n"),
     );
     expect(result.stderr).toContain("COM7: 29 bytes");
+    expect(result.stderr).not.toContain("0x00");
+  });
+  it("says when every byte was zero, which a console shows as nothing", async () => {
+    // What a floating RX line reads as: a zero byte for every pulse of mains hum.
+    const floating = await serial(["capture", "--port", "COM5", "--duration", "0.3"], {
+      chunks: [{ hex: "00".repeat(40) }, { hex: "00".repeat(12) }],
+    });
+    expect(floating.code).toBe(0);
+    expect(floating.stderr).toContain("COM5: 52 bytes, stopped by duration; every byte was 0x00");
+    expect(floating.stderr).toContain("RX line is probably unconnected");
+    // A few zero bytes among others, or too few to tell, are not remarked on.
+    const mixed = await serial(["capture", "--port", "COM5", "--duration", "0.3"], {
+      chunks: [{ hex: "00004f4b0d0a0000" }],
+    });
+    expect(mixed.stderr).not.toContain("0x00");
+    const few = await serial(["capture", "--port", "COM5", "--duration", "0.3"], {
+      chunks: [{ hex: "000000" }],
+    });
+    expect(few.stderr).not.toContain("0x00");
   });
   it("opens the port with the frame format that was asked for", async () => {
     const args = ["capture", "--port", "COM7", "--duration", "0.1"];
@@ -526,7 +586,13 @@ describe("capture", () => {
     expect(silent.code).toBe(3);
     expect(silent.stdout).toBe("");
     expect(silent.stderr).toContain("No bytes arrived at any baud rate");
+    expect(silent.stderr).toContain("add --reset");
     expect(silent.records.at(-1)).toEqual({ op: "close" });
+    // With --reset already given, the advice is the wiring, not the option.
+    const restarted = await serial([...args, "--reset"], {});
+    expect(restarted.code).toBe(3);
+    expect(restarted.stderr).toContain("also right after the board was restarted");
+    expect(restarted.stderr).not.toContain("add --reset");
     // A send speaks first, so its rate cannot be listened for.
     const send = await serial(["send", "--port", "COM7", "--baud", "auto", "--text", "x"]);
     expect(send.code).toBe(2);

@@ -22,9 +22,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `serial-monitor` 0.3.0, ecosystem `general`, platforms `windows-x64`, `linux-x64`, program `serial` with
+- `serial-monitor` 0.3.1, ecosystem `general`, platforms `windows-x64`, `linux-x64`, program `serial` with
   `install: { script: scripts/serial_monitor.py }` (pyserial 3.5), probed with `--version`
-  (`serial-monitor <version>`).
+  (`serial-monitor <version>`). `list` adds `usb_interface` (from the end of pyserial's location) when it is known,
+  which is what tells the two ports of one adapter apart, and reports `null` for an FTDI serial number shorter than
+  three characters (Windows derives it from the socket). A capture whose bytes were all `0x00` says so in its last
+  line (a floating RX line), and `--baud auto --reset` without data names the wiring instead of `--reset`. Seen on
+  Windows 11 on 2026-11-28 with a CH340, two CH343, a CH347, a CH9143, an FT232H, a WCH-Link and three CMSIS-DAP
+  probes; a capture and a send carried real bytes through the CH9143.
 - Commands (spec `.agentic/specs/REQ-FUNC-42818bb7.md`): `serial list` prints a JSON array of `{port, vid_pid,
   serial_number, family, description, by_id}` sorted by port; `serial capture --port P [--baud 115200]
   [--duration 10] [--until REGEX] [--max-bytes 1048576] [--reset]` streams console bytes to stdout and ends with

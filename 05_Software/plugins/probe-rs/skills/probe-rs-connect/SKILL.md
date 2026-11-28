@@ -44,5 +44,10 @@ VERA installs no drivers and no system rules and never elevates: show the remedy
 - Windows ST-Link: ST's driver `STSW-LINK009`. J-Link: switch it to WinUSB with J-Link Configurator or
   Zadig. FTDI: WinUSB with Zadig (the serial-port driver does not work). CMSIS-DAP and ESP32 USB-JTAG
   normally need nothing; Zadig on the debug interface only, so the serial port keeps working.
+- Windows WCH-Link: `probe-rs list` shows it, yet opening it fails with `could not determine driver for
+  interface`: its debug interface (interface 0) has no driver. WinUSB with Zadig on that interface; its serial
+  port keeps the system's driver. An FTDI probe says `incompatible driver is installed` in the same case.
+- A listed probe is not yet an opened one: `list` only reads the USB IDs. `No target responded` or
+  `JtagGetIdcodeError` after that means the probe works and nothing answers on its SWD or JTAG pins.
 - `debug`, `gdb`, `dap-server`, `serve`, `complete` and `--host` are blocked. For breakpoints and stepping use the
   gdb-debug plugin.

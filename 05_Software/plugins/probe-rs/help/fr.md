@@ -34,4 +34,4 @@ L’agent utilise les compétences `probe-rs-connect`, `probe-rs-flash`, `probe-
 - Le flashage, la vérification, l’effacement, la lecture de la mémoire et le profilage peuvent durer 30 minutes, les tests et les journaux une heure, toute autre commande 2 minutes.
 - Une capture de journal arrête la cible sur un HardFault et sur une réinitialisation, pour montrer où cela s’est produit ; l’agent peut désactiver ce comportement pour suivre le journal au-delà des réinitialisations.
 - L’entrée RTT n’est pas prise en charge ; un firmware avec des canaux RTT descendants n’a pas encore été vérifié sur un banc.
-- Le plugin n’a pas encore été vérifié avec une vraie sonde et une vraie carte.
+- Vérifié avec de vraies sondes sous Windows 11 (CMSIS-DAP s’ouvre sans pilote, ST-Link avec celui de ST ; FTDI et WCH-Link demandent WinUSB), pas encore avec une carte cible.

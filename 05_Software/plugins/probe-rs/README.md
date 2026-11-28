@@ -117,13 +117,17 @@ Follow [upstream probe setup](https://probe.rs/docs/getting-started/probe-setup/
 installs `69-probe-rs.rules` in `/etc/udev/rules.d/`, reloads/triggers udev and configures `plugdev`
 membership. VERA does not install rules/drivers or elevate. On Windows use the official STSW-LINK009
 for ST-Link; J-Link Configurator or Zadig for J-Link WinUSB; Zadig WinUSB for FTDI (VCP/D2xx is
-insufficient); CMSIS-DAP normally needs no additional driver. ESP32 USB-JTAG normally needs none;
+insufficient) and for the debug interface of a WCH-Link (interface 0; opening it without one fails with
+`could not determine driver for interface`); CMSIS-DAP normally needs no additional driver. ESP32 USB-JTAG normally needs none;
 Zadig can remedy a missing DeviceInterfaceGUIDs on the correct interface.
 
 ## Acceptance still requiring a bench
 
-No probe was reported by the Windows CLI or Windows USB inventory; Ubuntu WSL exposes no USB bus
-in sysfs. These observations do not identify or validate any board. For **each** of Windows x64
+On Windows 11 (2026-11-28) probe-rs 0.32.0 listed and opened three CMSIS-DAP probes (`c251:f001` twice,
+told apart by serial number, and a DAPLink `0d28:0204`) without any driver and an ST-LINK/V2 (`0483:3748`,
+listed with an empty serial number) with ST's driver; it listed an FT232H and a WCH-Link and could open
+neither until WinUSB is bound. No target was attached to any of them, so these observations validate no
+board. Ubuntu WSL exposes no USB bus in sysfs. For **each** of Windows x64
 and Linux x64, real acceptance still requires STM32 Nucleo/ST-Link, RP2040/CMSIS-DAP and
 ESP32-C3/USB-JTAG: identify, flash the matching build ELF, verify, reset, read a documented peripheral
 register and start/read/stop background RTT. Include firmware with RTT down channels to settle its

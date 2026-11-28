@@ -30,7 +30,7 @@ Im Modus Nachfragen fragt VERA vor jeder Aufzeichnung nach; Auto-Edit führt Auf
 ## Grenzen
 
 - Windows x64 und Linux x64.
-- Echte Adapter und Linux-`vcan0` werden von VERAs Tests noch nicht abgedeckt; der Listen-only-Modus wird beim Backend angefordert und nicht vom Adapter zurückgelesen.
+- VERAs Tests decken echte Adapter und Linux-`vcan0` nicht ab; ein slcan-Adapter wurde unter Windows 11 von Hand im Listen-only-Modus geöffnet. Der Listen-only-Modus wird beim Backend angefordert und nicht vom Adapter zurückgelesen.
 - Eine nur durch eine Frame-Anzahl begrenzte Aufzeichnung endet spätestens nach 240 Sekunden; für eine längere Aufzeichnung eine Dauer angeben.
 - Eine `.blf`-Aufzeichnung, die vor Ablauf ihrer Dauer gestoppt wird, kann unvollständig sein; `.asc` und `.log` werden Frame für Frame geschrieben.
 - Buseinstellungen kommen nur von der Befehlszeile; `~/.canrc`, `can.ini` und `CAN_*`-Variablen werden ignoriert.

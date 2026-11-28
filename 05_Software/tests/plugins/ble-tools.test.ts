@@ -237,7 +237,7 @@ describe("package", () => {
   it("publishes the official ble-tools package with one pinned helper, a supervised device, skills, catalog and pack", async () => {
     const m = manifest();
     expect(validatePluginManifest(m).issues).toEqual([]);
-    expect(m).toMatchObject({ id: "ble-tools", version: "0.2.1", platforms: ["windows-x64", "linux-x64"] });
+    expect(m).toMatchObject({ id: "ble-tools", version: "0.2.2", platforms: ["windows-x64", "linux-x64"] });
     expect(Object.keys(m.programs)).toEqual(["ble-tool"]);
     const program = m.programs["ble-tool"];
     expect(program?.install).toEqual({ script: "scripts/ble_tool.py" });
@@ -316,6 +316,23 @@ describe("package", () => {
       "default-level",
     ]);
     expect(caps.json.engine).toMatchObject({ bleak: "3.1.0", windowsMinBuild: 22000 });
+    // The second example is a real bridge that advertises a name and no service: the hint is left out, and a
+    // profile that gives an empty list is told so.
+    const bridge = readFileSync(join(pluginFolder, "profiles", "ch9143-uart.json"), "utf8");
+    await writeFile(join(root, "ble", "bridge.json"), bridge);
+    const real = bt(["capabilities", "--profile", "ble/bridge.json"]);
+    expect(real.code, real.stdout).toBe(0);
+    expect(real.json.profile.characteristics.map((char: Json) => char.name)).toEqual([
+      "from-device",
+      "to-device",
+    ]);
+    await writeFile(
+      join(root, "ble", "empty.json"),
+      bridge.replace('"advertisement": { "localName"', '"advertisement": { "serviceUuids": [], "localName"'),
+    );
+    const empty = bt(["capabilities", "--profile", "ble/empty.json"]);
+    expect(empty.code).toBe(2);
+    expect(JSON.stringify(empty.json.errors)).toContain("leave it out when the device advertises none");
     expect(events()).toEqual([]);
   });
 
@@ -393,7 +410,7 @@ describe("package", () => {
       "advertis(e|ing)_start",
     ])
       expect(source).not.toContain(call);
-    expect(bt(["--version"]).stdout.trim()).toBe("ble-tool 0.2.1");
+    expect(bt(["--version"]).stdout.trim()).toBe("ble-tool 0.2.2");
     expect(events()).toEqual([]);
   });
 
@@ -403,7 +420,11 @@ describe("package", () => {
         "workspace.py",
         join(software, "plugins", "circuitpython", "scripts", "circuitpython_support", "workspace.py"),
       ],
-      ["lifecycle.py", join(software, "plugins", "bus-tools", "scripts", "bus_support", "lifecycle.py")],
+      // bus-tools keeps its own since 0.2.0: it no longer waits for a release after an unknown state.
+      [
+        "lifecycle.py",
+        join(software, "plugins", "scpi-instruments", "scripts", "scpi_support", "lifecycle.py"),
+      ],
     ] as const;
     const ours = await readFile(join(scripts, "ble_support", pairs[0][0]));
     expect(ours.equals(await readFile(pairs[0][1]))).toBe(true);

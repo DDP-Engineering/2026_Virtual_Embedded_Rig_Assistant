@@ -41,7 +41,9 @@ that every command it lists is classified.
 carry option-byte or OTP segments that `-w` programs too: check an image's
 segments before flashing it. No test has connected to a board or changed option
 bytes; the default tests run `--version`, `-l st-link-only`, `-fchecksum` and a
-connection to a probe serial number that does not exist. Commands added by later
+connection to a probe serial number that does not exist. By hand, on Windows 11
+(2026-11-28), `-l st-link-only` listed a connected ST-LINK/V2 with its serial
+number and firmware version. Commands added by later
 CubeProgrammer releases count as unknown (device-write) until the rules list
 them. Host files written by `-r`/`-u`, `-log`, `-regdump`, `-swv`, `-gc`, `-sl`
 or `-ms` (which edits an ELF in place) need no separate approval. OpenOCD is a

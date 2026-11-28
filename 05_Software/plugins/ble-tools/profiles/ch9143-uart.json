@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "kind": "ble-tools-profile",
+  "id": "ch9143-uart",
+  "name": "WCH CH9143 USB/BLE/UART bridge, transparent serial service",
+  "pairing": "none",
+  "advertisement": { "localName": "CH9143BLE2U" },
+  "limits": {
+    "connectTimeoutS": 20,
+    "operationTimeoutS": 10,
+    "maxNotificationsPerSecond": 50,
+    "maxNotifications": 1000,
+    "maxBytes": 65536
+  },
+  "services": [
+    {
+      "uuid": "fff0",
+      "characteristics": [
+        {
+          "name": "from-device",
+          "uuid": "fff1",
+          "properties": ["read", "notify"],
+          "operations": ["notify"],
+          "sideEffects": "none",
+          "payload": { "type": "utf8", "minLength": 0, "maxLength": 244, "unit": "none" }
+        },
+        {
+          "name": "to-device",
+          "uuid": "fff2",
+          "properties": ["write", "write-without-response"],
+          "operations": ["write"],
+          "sideEffects": "none",
+          "payload": { "type": "utf8", "minLength": 1, "maxLength": 244, "unit": "none" },
+          "writes": [
+            { "name": "hello", "class": "actuate", "value": "fixed", "data": "564552412d424c450a", "response": true }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -265,7 +265,7 @@ def validate(document: Any, path: str) -> Profile:
         ad = _object(data["advertisement"], "advertisement", {"serviceUuids", "localName", "manufacturerId"})
         if "serviceUuids" in ad:
             if not isinstance(ad["serviceUuids"], list) or not 1 <= len(ad["serviceUuids"]) <= 8:
-                raise _bad("advertisement.serviceUuids", "must list 1 to 8 UUIDs")
+                raise _bad("advertisement.serviceUuids", "must list 1 to 8 UUIDs; leave it out when the device advertises none")
             advertisement["serviceUuids"] = [_uuid(value, "advertisement.serviceUuids") for value in ad["serviceUuids"]]
         if "localName" in ad:
             if not isinstance(ad["localName"], str) or not 1 <= len(ad["localName"]) <= 64:

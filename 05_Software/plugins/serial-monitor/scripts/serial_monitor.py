@@ -30,7 +30,7 @@ import time
 import serial
 from serial.tools import list_ports
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 BY_ID = "/dev/serial/by-id"
 SYS_TTY = "/sys/class/tty"
 # The partial line searched by --until keeps at most this many characters.
@@ -57,6 +57,10 @@ FAMILIES = {
     (0x1A86, 0x5523): "WCH CH341",
     (0x1A86, 0x55D3): "WCH CH343",
     (0x1A86, 0x55D4): "WCH CH9102",
+    (0x1A86, 0x55D6): "WCH CH9143 (USB/BLE serial)",
+    (0x1A86, 0x55DA): "WCH CH347",
+    (0x1A86, 0x8010): "WCH-Link virtual COM port (RISC-V mode)",
+    (0x1A86, 0x8012): "WCH-Link virtual COM port (ARM mode)",
     (0x0403, 0x6001): "FTDI FT232R",
     (0x0403, 0x6010): "FTDI FT2232H (ESP-Prog)",
     (0x0403, 0x6011): "FTDI FT4232H",
@@ -75,6 +79,7 @@ FAMILIES = {
     (0x0483, 0x5740): "STM32 USB CDC",
     (0x1366, None): "SEGGER J-Link virtual COM port",
     (0x0D28, 0x0204): "CMSIS-DAP (DAPLink) virtual COM port",
+    (0xC251, 0xF001): "CMSIS-DAP virtual COM port",
     (0x0451, 0xBEF3): "Texas Instruments XDS110",
     (0x1915, None): "Nordic Semiconductor",
     (0x1FC9, None): "NXP",
@@ -97,6 +102,15 @@ NO_DATA = (
     "No bytes arrived at any baud rate, so the rate cannot be detected. The board must be printing while it is "
     "listened to: add --reset, or give the rate with --baud."
 )
+NO_DATA_RESET = (
+    "No bytes arrived at any baud rate, also right after the board was restarted through DTR and RTS, so nothing "
+    "is printing on this port. Check that the board's TX reaches the adapter's RX and that the firmware prints, "
+    "or give the rate with --baud."
+)
+ONLY_ZEROS = (
+    "every byte was 0x00: the RX line is probably unconnected or held low, or the baud rate is far too high for "
+    "what is sending"
+)
 NO_CAPTURE = "No capture is running to send through. Give the port with --port, or start a capture first."
 NO_LINES = (
     "--reset needs the DTR and RTS lines, which this port does not have (a simulator's terminal or socket). "
@@ -108,6 +122,25 @@ def family(vid, pid):
     if vid is None or pid is None:
         return None
     return FAMILIES.get((vid, pid)) or FAMILIES.get((vid, None))
+
+
+def serial_number(info):
+    """The device's own serial number, or None when what the system reports is not one.
+
+    Windows names an FTDI port without a serial number by where it is plugged in ("5&393a40ce&0&7"), and
+    pyserial reads the first digits of that as the serial number. A real FTDI serial number is longer.
+    """
+    text = info.serial_number or None
+    if text and info.vid == 0x0403 and len(text) < 3:
+        return None
+    return text
+
+
+def usb_interface(info):
+    """The USB interface number of a port, which tells the ports of one adapter apart: pyserial ends the
+    location with it ("1-7:x.2" on Windows, "1-1.2:1.2" on Linux)."""
+    match = re.search(r":[0-9x]+\.(\d+)$", getattr(info, "location", None) or "")
+    return int(match.group(1)) if match else None
 
 
 def by_id_links():
@@ -138,16 +171,18 @@ def list_command():
         if absent(info.device):
             continue
         usb = info.vid is not None and info.pid is not None
-        ports.append(
-            {
-                "port": info.device,
-                "vid_pid": f"{info.vid:04X}:{info.pid:04X}" if usb else None,
-                "serial_number": info.serial_number or None,
-                "family": family(info.vid, info.pid),
-                "description": info.description if info.description not in (None, "", "n/a") else None,
-                "by_id": links.get(os.path.realpath(info.device)) if links else None,
-            }
-        )
+        entry = {
+            "port": info.device,
+            "vid_pid": f"{info.vid:04X}:{info.pid:04X}" if usb else None,
+            "serial_number": serial_number(info) if usb else info.serial_number or None,
+            "family": family(info.vid, info.pid),
+            "description": info.description if info.description not in (None, "", "n/a") else None,
+            "by_id": links.get(os.path.realpath(info.device)) if links else None,
+        }
+        # Only an adapter with several ports needs it: its ports share the USB IDs and the serial number.
+        if usb and usb_interface(info) is not None:
+            entry["usb_interface"] = usb_interface(info)
+        ports.append(entry)
     print(json.dumps(ports, indent=2))
     return 0
 
@@ -441,6 +476,31 @@ class Text:
         pass
 
 
+class Watched:
+    """A sink that also notes whether anything but 0x00 arrived: a floating RX line reads as zero bytes, which a
+    console shows as nothing at all."""
+
+    def __init__(self, sink):
+        self.sink = sink
+        self.total = 0
+        self.other = False
+
+    def write(self, chunk):
+        self.total += len(chunk)
+        self.other = self.other or any(chunk)
+        self.sink.write(chunk)
+
+    def idle(self):
+        self.sink.idle()
+
+    def close(self):
+        self.sink.close()
+
+    @property
+    def only_zeros(self):
+        return self.total >= 8 and not self.other
+
+
 class Hex:
     """Bytes as offset, hexadecimal and printable text, 16 to a row; a pause in the data ends the row."""
 
@@ -681,7 +741,7 @@ def main(argv=None):
         if detect:
             found = detect_baud(port, args.reset)
             if found is None:
-                print(f"serial-monitor: {NO_DATA}", file=sys.stderr)
+                print(f"serial-monitor: {NO_DATA_RESET if args.reset else NO_DATA}", file=sys.stderr)
                 return 3
             share, port.baudrate = found
             note = "" if share >= 0.7 else "; little of it reads as text, the data may be binary: look at it with --hex"
@@ -699,6 +759,7 @@ def main(argv=None):
             # A capture that cannot offer the hand-off still captures.
             with contextlib.suppress(OSError):
                 relay = Relay(args.port, args.name)
+        sink = Watched(sink)
         reason, total, matched = read(port, sink, args.duration, args.until, args.max_bytes, relay)
         sink.close()
     except Exception as error:
@@ -710,7 +771,8 @@ def main(argv=None):
             relay.close()
         with contextlib.suppress(Exception):
             port.close()
-    print(f"[serial-monitor] {args.port}: {total} bytes, stopped by {reason}", file=sys.stderr)
+    note = f"; {ONLY_ZEROS}" if sink.only_zeros else ""
+    print(f"[serial-monitor] {args.port}: {total} bytes, stopped by {reason}{note}", file=sys.stderr)
     return 4 if args.until and not matched else 0
 
 

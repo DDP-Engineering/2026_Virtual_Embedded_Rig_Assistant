@@ -62,7 +62,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   Results `arduino-iot-results/<run-id>/` (`mqtt-tool-result`, `report.md`, `messages.jsonl`); exit 0/1/2/3. Evidence:
   the local test broker only; no product broker or device yet, native Ubuntu not run.
 
-- `ble-tools` 0.2.0, ecosystem `iot` (Arduino pack, group "BLE devices (GATT)", default on; activities `testing`,
+- `ble-tools` 0.2.2 (second example profile `profiles/ch9143-uart.json`, a real bridge that advertises a name and no
+  service UUID, so its `advertisement` has no `serviceUuids`; scan, discover-services, subscribe-notifications and
+  write-characteristic passed against it on Windows 11 on 2026-11-28, checked against the bridge's USB serial port
+  through serial-monitor), ecosystem `iot` (Arduino pack, group "BLE devices (GATT)", default on; activities `testing`,
   `communication`), Windows x64 and Linux x64. Program `ble-tool` = `scripts/ble_tool.py` (PEP 723, `bleak==3.1.0` with
   `winrt-runtime==4.1.0`, eight `winrt-windows-*==4!10.0.28000.2957` projections and `typing-extensions==4.16.0` on win32,
   `dbus-fast==5.2.0` on linux), timeout 120 s, env `BLE_REGISTRY=${workbench}/lab/resources.json`,
