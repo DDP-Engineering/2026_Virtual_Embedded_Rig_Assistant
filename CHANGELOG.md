@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- electrical-network 0.3.0: Each circuit gets a proposed breaker rating, a protective conductor size, parallel cables when one cable is not enough, its maximum length for voltage drop and disconnection, and the voltage dip when a motor starts.
+- electrical-network 0.3.0: A load's third-harmonic share (`thirdHarmonicShare`) sizes three-phase circuits on their neutral current.
 - electrical-network 0.2.0: The network report opens with one summary row per circuit, and a fault duration can be set per circuit.
 - electronics-calc 0.4.0: Round a computed resistor or capacitor to E6-E96 standard values and see the divider output the standard part gives.
 - electronics-calc 0.4.0: Size buck and boost converters (duty, inductor ripple, component currents, output ripple), with a warning when the ripple leaves continuous conduction.
@@ -83,6 +85,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- electrical-network 0.3.0: Without a stated PE section the cable gets the IEC 60364-5-54 Table 54.2 size instead of a PE equal to the phase, and a proposed cable must carry the proposed breaker rating.
 - electrical-network 0.2.0: Every argument is optional, and missing data such as power factor, motor efficiency, installation method, ambient temperature, grouping, reactance, transformer losses or fault level takes a standard value listed as an assumption instead of leaving results unknown.
 - protection-coordination: A cable table without k gives the adiabatic k of IEC 60364-5-54, the same the network uses, instead of an unknown let-through check.
 - electronics-calc 0.4.0: Compute a linear regulator without a quiescent current as 0 A with a warning instead of refusing.
@@ -161,6 +164,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- electrical-network 0.3.0: Equal cables in parallel on one circuit are calculated instead of being left not evaluated, and protection-coordination reads them as one Iz and n times the section.
+- electrical-network 0.3.0: Changing a breaker's curve or device kind marks the network result stale, since the disconnection length depends on it.
 - electrical-network 0.2.0: A given cable that fails a check is marked failed with the size that would pass, proposed feeders leave room for the final circuits' voltage drop, a breaker on the cable sets its required rating, and large networks no longer lose values after about a dozen circuits.
 - electronics-calc 0.4.0: Count only the ripple current in a capacitor's ESR loss, so a pulsed current no longer doubles the loss.
 - electronics-calc 0.4.0: Include the nominal point in the worst-case maximum and minimum of an output that is not monotonic.

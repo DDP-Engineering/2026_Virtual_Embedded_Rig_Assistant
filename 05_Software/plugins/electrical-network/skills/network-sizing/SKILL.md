@@ -14,18 +14,23 @@ The host tool `electrical_network` calculates and stores a result; it never chan
   properties `ratedVoltage`, `phases` (3); transformer `apparentPower`, `impedanceVoltage` (%), `loadLosses`,
   `networkShortCircuitPower` and `networkShortCircuitPowerMin` (MVA); supply `shortCircuitCurrent`,
   `shortCircuitCurrentMin`, `resistanceReactanceRatio`, `earthFaultLoopImpedance`.
-- circuit: `phases` and attribute `phase` (L1/L2/L3) for single-phase circuits; exactly one cable `routes` it.
+- circuit: `phases` and attribute `phase` (L1/L2/L3) for single-phase circuits; one cable `routes` it, or
+  several equal ones in parallel (same section, length and installation method).
 - cable: `length`, `crossSection` (null: the engine proposes one), attribute `installationMethod` (a method id of
   the table), `ambientTemperature`, `groupedCircuits`, optional `protectiveConductorCrossSection`.
 - load: `power` or `apparentPower`, `powerFactor`, `phases`, optional `demandFactor`, attribute `category`
   (`lighting` uses the lighting voltage-drop limit, `heating` takes cos phi 1); motor: `ratedPower`,
-  `efficiency`, `powerFactor` or `ratedCurrent`; protection that `protects` the circuit or its cable:
-  `ratedCurrent` (the cable must carry it).
+  `efficiency`, `powerFactor` or `ratedCurrent`, `startingCurrentRatio` (Ist/In for the start dip); a load's
+  `thirdHarmonicShare` (%) sizes a three-phase circuit on its neutral; protection that `protects` the circuit or
+  its cable: `ratedCurrent` (the cable must carry it), attributes `curveCode` (B, C, D) and `category` (a fuse
+  gives no disconnection length).
 
 Do not hold the run for missing data: the engine takes a standard value or a stated default (power factor 0.9,
 IE3 efficiency, the table's only method, its reference ambient, one circuit, 0.08 Ω/km, Dyn11, EN 50588-1 losses,
-an infinite upstream network) and lists each as an assumption. Only the source's rated voltage, cable lengths and
-load powers have no default. After the run, show the user the assumptions that matter and offer to record the
+an infinite upstream network, PE of IEC 60364-5-54 Table 54.2, curve C, Ist 7 x In) and lists each as an
+assumption. When a power_quality result gives a load's third-harmonic current share, propose copying it into the
+load's `thirdHarmonicShare` with `electrical_model_change`; the network does not read power_quality results.
+Only the source's rated voltage, cable lengths and load powers have no default. After the run, show the user the assumptions that matter and offer to record the
 real values with `electrical_model_change`.
 
 ## 2. Choose the cable table and the scenarios
@@ -36,7 +41,8 @@ revision you use. Every argument is optional: without them the run takes one nor
 drop limits 5 % (3 % lighting) and lists those as assumptions. Add scenarios (peak, one machine stopped) and
 simultaneity factors per board when the user names them. `faultDuration` (or `faultDurations` per circuit)
 adds the adiabatic withstand check; without it protection_coordination checks the let-through energy.
-`feederDropShare` (default 0.5) is the share of the drop limit a proposed feeder may use.
+`feederDropShare` (default 0.5) is the share of the drop limit a proposed feeder may use;
+`motorStartDipLimit` (default 15 %) the largest dip at a motor's terminals during its start.
 
 ```text
 electrical_network {}
@@ -48,8 +54,9 @@ electrical_network {"scenarios": [{"id": "normal", "title": "Normal operation", 
 ## 3. Explain the result
 
 Read the returned report (or `electrical_model {"view": "report", "runId": "<run>"}`). It opens with the
-verdict counts, what needs attention and a summary row per circuit (Ib, In, section, Iz, drop at the end, Ik3max,
-Ik1min, governing criterion, verdict); start from those:
+verdict counts, what needs attention and a summary row per circuit (Ib, In, section, PE, Iz, drop at the end,
+maximum length, Ik3max, Ik1min, start dip, governing criterion, verdict); start from those. "proposed" marks a
+device rating, section or PE the engine chose; "2 x 35" cables in parallel:
 
 - per scenario the boards' P, Q, S, phase and neutral currents;
 - per circuit the design current, the checked or proposed cross-section and the governing criterion

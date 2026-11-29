@@ -35,7 +35,7 @@ checked as refinements. Only `circuits` is required.
   electrical-network result ...`); without any: `The workbench has no electrical-network result: run
   electrical_network first.` A named result must exist, be valid and come from `producer.plugin`
   `electrical-network` / operation `network`. A result whose changed inputs differ only in data the network
-  calculation does not read - attribute `rcdTypes`, and of a protection object everything but `ratedCurrent` - is
+  calculation does not read - attribute `rcdTypes`, and of a protection object everything but `ratedCurrent`, attributes `curveCode` and `category` - is
   used: those inputs carry the current entity in the protection result and a message names them. Otherwise:
   `The result <id> does not exist.` / `... is invalid: ...`, `The result <id> was not produced by
   electrical-network.`, `The network result <id> is stale (changed: ...; removed: ...): run electrical_network
@@ -114,7 +114,8 @@ Coordination tables read by `kind` (case-insensitive):
 | `breaker coordination type 1` / `type 2` | breaker, contactor | (entry = tested combination) | `voltage`, `circuit` power, `prospectiveCurrent` |
 
 Model inputs: circuit `phases` (else 3 when it feeds a board, a busbar or a three-phase load, 1 when every fed load
-is single-phase), the cable that `routes` the circuit, loads and motors the circuit feeds with attribute `rcdTypes`
+is single-phase), the cable that `routes` the circuit (equal cables in parallel: Iz of all together and n x S from
+the network result's `parallelCables`), loads and motors the circuit feeds with attribute `rcdTypes`
 (comma list of allowed RCD types stated by the equipment). A circuit that feeds no board or busbar is a final
 circuit.
 

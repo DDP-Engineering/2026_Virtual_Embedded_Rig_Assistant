@@ -138,7 +138,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
 | `esp32-idf` | 0.1.0 | EIM transport only; no ESP-IDF installation or board found, real build/flash/panic open |
-| `electrical-network` | 0.2.0 | offline engine and fixture tests, a 44-circuit network; real projects and native Ubuntu open |
+| `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
 | `lighting-design` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
 | `motor-drives` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |

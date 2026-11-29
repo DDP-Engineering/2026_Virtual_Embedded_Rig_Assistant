@@ -10,8 +10,9 @@ project model.
   model, a schematic or an approved selection. `electrical_model` view `report` shows a stored result again with
   its freshness: a result whose inputs changed in the model is stale.
 - **Scope**: one transformer (Dyn for earth faults) or LV supply point, three-phase AC up to 1000 V, radial feeds
-  (board, busbar, circuit, load, motor), one cable per circuit. Meshed networks, ties between busbars, parallel
-  cables, generators, UPS, PV and DC are reported as not evaluated or block the run.
+  (board, busbar, circuit, load, motor), one cable or equal parallel cables per circuit. Meshed networks, ties
+  between busbars, unequal parallel cables, generators, UPS, PV and DC are reported as not evaluated or block the
+  run.
 - **Method** (shown in each result): load balance per scenario with demand, load and simultaneity factors; phase
   and neutral currents; design currents; cable cross-sections checked or proposed from the table with its
   temperature and grouping factors (next tabulated point, never interpolated; IEC 60364-5-52's formula or Table
@@ -21,11 +22,18 @@ project model.
   and the transformer correction KT of IEC 60909-0:2016: Ik3 max and peak at boards and circuit origins, Ik3 min
   and, in TN systems, Ik1 min at circuit ends; with a fault duration (global or per circuit), the adiabatic
   withstand S ≥ I·√t/k.
+- **Proposals and checks per circuit**: the device rating from the standard series with Ib ≤ In ≤ Iz when no
+  protection gives In; the protective conductor of IEC 60364-5-54 Table 54.2 when none is given; up to 4 equal
+  cables in parallel when the largest section cannot carry the current; sizing on the neutral current with third
+  harmonics (`thirdHarmonicShare` of a load, IEC 60364-5-52 Annex E); the maximum length for the voltage drop and,
+  in TN systems, for disconnection (Ik1 min ≥ 5/10/20 x In for curve B/C/D); and the voltage dip at a three-phase
+  motor's start at its terminals and board, against `motorStartDipLimit` (default 15 %).
 - **Defaults**: every request field is optional (the only cable table, tolerance 10 %, one scenario, drop limits 5 %
   and 3 % of IEC 60364-5-52 Annex G). Missing model data takes a standard value or a stated default - power
   factor 0.9, IE3 motor efficiency, the table's only installation method, its reference ambient, one circuit,
-  0.08 Ω/km, k of IEC 60364-5-54 Annex A, Dyn11, EN 50588-1 load losses, an infinite upstream network - and
-  each is listed as an assumption. The report opens with a summary row per circuit.
+  0.08 Ω/km, k of IEC 60364-5-54 Annex A, Dyn11, EN 50588-1 load losses, an infinite upstream network, PE of
+  Table 54.2, curve C for the disconnection length, a starting current of 7 x In - and each is listed as an
+  assumption. The report opens with a summary row per circuit.
 - **Cable tables** are workbench files `electrical-automation-tables/<id>.json` (kind `vera-cable-table`, format
   1): the cable's material, insulation and temperatures, conductor resistance and reactance per cross-section,
   ratings per installation method and loaded conductors, and the temperature and grouping factors, all from one

@@ -28,11 +28,11 @@ request; its write tool prepares one new result file on the shared write flow an
   now, ...})` -> ElectricalResult with `networkRequestSchema`, every field optional {cableTable? (the only
   table), source?, voltageTolerance? 6|10 (10), scenarios? 1..8 {id, title, simultaneity?, loads?} (one `normal`),
   voltageDropLimit? (5 %), voltageDropLimitLighting? (3 %), faultDuration?, faultDurations? {circuit: duration}
-  (<=500, overrides the global one), assumedReactance? (0.08 Ω/km), feederDropShare? (0.5)}; stable intermediate names (`designCurrent`, `ik3MaxStart`, `ik3MinEnd`, `ik1MinEnd`,
+  (<=500, overrides the global one), assumedReactance? (0.08 Ω/km), feederDropShare? (0.5), motorStartDipLimit? (15 %)}; stable intermediate names (`designCurrent`, `ik3MaxStart`, `ik3MinEnd`, `ik1MinEnd`,
   `crossSection`, `currentCapacity`, `activePower:<s>`, `ik3Max`, ...) and criteria `current-capacity`,
   `voltage-drop`, `short-circuit-withstand`, `cable-section`, `short-circuit`. The result carries a `summary`
-  (one row per circuit: Ib, In, section, Iz, drop at the end, Ik3max at the start, Ik1min at the end, governing
-  criterion, worst verdict), which the report renders right after
+  (one row per circuit, 12 columns: Ib, In (or "proposed"), section, PE, Iz, drop at the end, maximum length,
+  Ik3max at the start, Ik1min at the end, motor start dip, governing criterion, worst verdict), which the report renders right after
   "Needs attention", so a network of hundreds of circuits stays readable even when the 64 KiB report cuts the
   values table. Result lists hold 2000 entries (`electricalLimits.resultList`), summary rows 500.
 - Tool `electrical_network` (write): runs the engine and prepares one new
@@ -58,8 +58,10 @@ request; its write tool prepares one new result file on the shared write flow an
   band points through `findItems`; tables through `coordinationFor`.
 - Tool `protection_coordination` (write): reads the model, the named or newest usable network result
   (`readResultFile`; refuses a missing, invalid or foreign one, and a stale one unless it changed only in data the
-  network calculation does not read: `rcdTypes`, and of a protection object anything but its rated current), the catalog and the cable table the network result names (k only when its
-  sha256 prefix still matches; a table without k gives the same adiabatic k as the network) and prepares one new result through `prepareResultChange` (`result-change.ts`, shared
+  network calculation does not read: `rcdTypes`, and of a protection object anything but its rated current,
+  `curveCode` and `category`), the catalog and the cable table the network result names (k only when its
+  sha256 prefix still matches; a table without k gives the same adiabatic k as the network; parallel cables give
+  the stored Iz of all together and n x S) and prepares one new result through `prepareResultChange` (`result-change.ts`, shared
   with `electrical_network`: `newRun()`, checked result, one new file, report). The result copies the network
   result's inputs, so it goes stale with them.
 
@@ -77,7 +79,18 @@ request; its write tool prepares one new result file on the shared write flow an
   device); a given section that fails a check fails `cable-section` and names the smallest passing section; a
   proposed feeder keeps its drop within `feederDropShare` of the strictest downstream limit (else the full limit);
   when no section meets everything, the smallest that carries the current is proposed with a fail and the fault
-  currents downstream are still computed.
+  currents downstream are still computed. Since 0.3.0 the engine also proposes, per circuit: the breaker rating
+  (`proposedRatedCurrent`, smallest standard rating >= Ib, 6..6300 A, when no protection gives In; a proposed cable
+  must carry it); the PE (`protectiveConductorSection`, IEC 60364-5-54 Table 54.2 when the cable gives none, S/2
+  rounded up to a table section, and used for Ik1); `maximumLengthVoltageDrop` and, in TN,
+  `maximumLengthDisconnection` (Ik1min = Ia, Ia 5/10/20 x In by `curveCode`, C assumed; none for a fuse);
+  `startDipTerminals`/`startDipBoard` of three-phase motors (Ist `startingCurrentRatio` x In, 7 assumed, cos 0.35,
+  source without c or KT, cables at 70 °C; criterion `motor-start-dip` against 15 %, a design rule, not a
+  standard clause; motor_drives does not compute dips). Equal cables routing one circuit (section, length,
+  method) are n in parallel (`parallelCables`; Iz n x, each cable one circuit of the group, Z/n, withstand n x S);
+  unequal ones are not evaluated; 2..4 parallel cables are proposed only when the largest section cannot carry the
+  current. A load's `thirdHarmonicShare` (%) applies IEC 60364-5-52 Annex E bands on three-phase circuits
+  (`neutralDesignCurrent` IN = 3 h Ib, `harmonicFactor`); the network never reads power_quality results.
 - Fault currents follow the equivalent voltage source with cmax 1.05/1.10, cmin 0.95, feeder cQ 1.1/1.0 and KT
   for max and min, as pandapower 3.1.2 does; results state the method, edition and simplifications
   (REQ-FUNC-6a025b48). `electrical_network` writes only a new result file, never the model (REQ-FUNC-f4654788).

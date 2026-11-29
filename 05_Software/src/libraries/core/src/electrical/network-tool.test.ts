@@ -110,7 +110,9 @@ describe("electrical_network (REQ-FUNC-f4654788)", () => {
     const report = String(applied.report);
     expect(report.indexOf("## Summary")).toBeGreaterThan(0);
     expect(report.indexOf("## Summary")).toBeLessThan(report.indexOf("## Assumptions"));
-    expect(report).toMatch(/\| C1 \(cir-m1\) \| 20\.8 \| - \| 2\.5 proposed \| 25 \|/);
+    expect(report).toMatch(
+      /\| C1 \(cir-m1\) \| 20\.8 \| 25 proposed \| 2\.5 proposed \| 2\.5 proposed \| 25 \|/,
+    );
     const second = JSON.parse(await readFile(join(root, TABLE), "utf8"));
     second.id = "tbl-second-cu";
     await writeFile(join(root, "electrical-automation-tables/tbl-second-cu.json"), JSON.stringify(second));

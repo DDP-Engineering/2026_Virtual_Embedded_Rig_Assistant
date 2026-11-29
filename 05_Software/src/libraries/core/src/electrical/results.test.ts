@@ -111,6 +111,11 @@ describe("freshness (REQ-FUNC-7f4b0a41)", () => {
     const current = rated.objects.find((item) => item.id === "prt-qf1")?.properties?.ratedCurrent;
     if (current) current.value = 50;
     expect(resultFreshness(network, rated).changed).toEqual(["prt-qf1"]);
+    // The curve sets the maximum disconnection length, so the network reads it too.
+    const curve = structuredClone(edited);
+    const breaker = curve.objects.find((item) => item.id === "prt-qf1");
+    if (breaker) breaker.attributes = { ...(breaker.attributes ?? {}), curveCode: "B" };
+    expect(resultFreshness(network, curve).changed).toEqual(["prt-qf1"]);
   });
 
   it("marks exactly the results that read a changed or removed entity stale", async () => {

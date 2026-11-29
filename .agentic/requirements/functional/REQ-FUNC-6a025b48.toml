@@ -7,10 +7,10 @@ title = "Compute maximum and minimum short-circuit currents on radial LV network
 status = "active"
 
 requirement = """
-When the source is a transformer or an LV supply point of a radial three-phase AC network up to 1000 V, VERA shall compute the maximum three-phase fault current and peak current at each board and at each circuit's origin, and the minimum three-phase and, in TN systems, minimum line-to-protective-conductor fault current at each circuit's end, by the impedance method with the voltage factors and transformer correction of IEC 60909-0:2016, and shall state that method, its edition and its simplifications in the result.
+When the source is a transformer or an LV supply point of a radial three-phase AC network up to 1000 V, VERA shall compute the maximum three-phase fault current and peak current at each board and at each circuit's origin, and the minimum three-phase and, in TN systems, minimum line-to-protective-conductor fault current at each circuit's end, by the impedance method with the voltage factors and transformer correction of IEC 60909-0:2016, with the protective conductor of IEC 60364-5-54 Table 54.2 when the cable gives none, and the longest cable at which the minimum line-to-protective-conductor current still reaches the instantaneous trip current of a breaker (5, 10 or 20 x In for curve B, C or D, curve C when not given); it shall state that method, its edition and its simplifications in the result.
 """
 
-verification = "Core unit tests: a 630 kVA Dyn11 transformer network and a supply point give fault currents within the preset tolerance of independent references (pandapower 3.1.2 IEC 60909 values and hand calculation); the result's method and assumptions name IEC 60909-0:2016, the c factors and the simplifications; an opt-in test recomputes the references with pandapower."
+verification = "Core unit tests: a 630 kVA Dyn11 transformer network and a supply point give fault currents within the preset tolerance of independent references (pandapower 3.1.2 IEC 60909 values and hand calculation); the result's method and assumptions name IEC 60909-0:2016, the c factors and the simplifications; an opt-in test recomputes the references with pandapower; C3 with a proposed 13 A curve C device may be 55.4 m long by hand calculation, longer with curve B, with no disconnection length for a fuse or in TT."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/network.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

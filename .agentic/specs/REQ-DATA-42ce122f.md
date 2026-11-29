@@ -69,11 +69,11 @@ recorded as an assumption (the same default on several objects is one line namin
 | transformer | `networkResistanceReactanceRatio` (1), attr `vectorGroup` | RQ/XQ; Dyn* for earth faults | 0.1; Dyn11 |
 | supply | `shortCircuitCurrent`, `shortCircuitCurrentMin`, `resistanceReactanceRatio`, `earthFaultLoopImpedance` | Ik3 at the origin, R/X, Ze | Ik3: no fault currents; min: Ik3 with a message; R/X 0.1 (RQ = 0.1 XQ); Ze = 3 Z1min |
 | circuit | `phases` (1 or 3), attr `phase` (`L1`/`L2`/`L3`) | single-phase circuits name their phase | phases from the loads; phase: see load |
-| cable (routes the circuit) | `length`, `crossSection`, `ambientTemperature`, `groupedCircuits`, `protectiveConductorCrossSection` | absent/null section: the engine proposes one | length: unknown; ambient the method's reference temperature; grouping 1; PE = phase |
+| cable (routes the circuit) | `length`, `crossSection`, `ambientTemperature`, `groupedCircuits`, `protectiveConductorCrossSection` | absent/null section: the engine proposes one; equal cables routing one circuit are in parallel | length: unknown; ambient the method's reference temperature; grouping 1; PE of IEC 60364-5-54 Table 54.2 |
 | cable | attr `installationMethod` | a method id of the table | the table's only method; with several: unknown |
-| load | `power` or `apparentPower`, `powerFactor`, `phases`, `demandFactor`, attr `category`, `phase` | `lighting` uses the lighting limit | pf 0.9 (1 for `heating`); phases 1 up to 3.68 kW, else 3; single-phase without phase on the most loaded phase of its board (worst case); demand 1 |
-| motor | `ratedPower`, `efficiency`, `powerFactor` or `ratedCurrent`, `phases`, `demandFactor` | input P = Pn / eta | eta IE3 4-pole 50 Hz of IEC 60034-30-1 at Pn, interpolated; pf 0.9; phases 3 |
-| protection (protects the circuit or its cable) | `ratedCurrent` | In: Iz must reach it | Ib only |
+| load | `power` or `apparentPower`, `powerFactor`, `phases`, `demandFactor`, `thirdHarmonicShare` (%), attr `category`, `phase` | `lighting` uses the lighting limit; third-harmonic share of the phase current | pf 0.9 (1 for `heating`); phases 1 up to 3.68 kW, else 3; single-phase without phase on the most loaded phase of its board (worst case); demand 1 |
+| motor | `ratedPower`, `efficiency`, `powerFactor` or `ratedCurrent`, `phases`, `demandFactor`, `startingCurrentRatio` | input P = Pn / eta; Ist/In for the start dip | eta IE3 4-pole 50 Hz of IEC 60034-30-1 at Pn, interpolated; pf 0.9; phases 3; Ist/In 7 |
+| protection (protects the circuit or its cable) | `ratedCurrent`, attr `curveCode` (B/C/D), attr `category` | In: Iz must reach it; Ia for the disconnection length (a fuse: none) | In proposed from the standard series; curve C |
 
 A board, busbar or circuit feeds through `feeds`; a circuit's cable is the cable that `routes` it.
 Board and busbar connections have no impedance. A circuit's phases default to 3 when it feeds a board.
@@ -86,7 +86,7 @@ Board and busbar connections have no impedance. A circuit's phases default to 3 
                 "loads": {"mot-p2": 0}}],
  "voltageDropLimit": {"value": 5, "unit": "%"}, "voltageDropLimitLighting": {"value": 3, "unit": "%"},
  "faultDuration": {"value": 0.1, "unit": "s"}, "faultDurations": {"cir-m1": {"value": 10, "unit": "ms"}},
- "feederDropShare": 0.5}
+ "feederDropShare": 0.5, "motorStartDipLimit": {"value": 15, "unit": "%"}}
 ```
 
 Every field is optional; each default the run takes is recorded as an assumption.
@@ -106,6 +106,8 @@ Every field is optional; each default the run takes is recorded as an assumption
 - `feederDropShare` (0 < x <= 1, default 0.5): a proposed feeder (a circuit that feeds a board or
   busbar) keeps its cumulative drop within this share of the strictest limit of the final circuits it
   feeds; when no table section reaches it, the section that keeps the full limit is proposed.
+- `motorStartDipLimit` (%, default 15): the largest voltage dip at a three-phase motor's terminals while
+  it starts (at least 85 % of the rated voltage, the usual design rule).
 - `source` names the source when the model has more than one; each run covers the tree of one source.
 
 ## Method (implemented)
@@ -131,6 +133,27 @@ Every field is optional; each default the run takes is recorded as an assumption
   carries the current (else the largest) is proposed with `cable-section` fail naming the failing
   criteria, and the fault currents downstream are still computed. A final circuit that fails its drop
   names the share of the limit used upstream.
+- Device rating (no protection object gives In): the smallest of 6, 10, 13, 16, 20, 25, 32, 40, 50, 63,
+  80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000,
+  6300 A at or above Ib; a proposed section must carry it (Ib <= In <= Iz); a given section whose Iz lies
+  below it gets a note.
+- Parallel cables: cables routing one circuit with equal section, length and installation method are n
+  in parallel: Iz = n x Itable x k_theta x k_g with the group counted as `groupedCircuits` + n - 1
+  circuits, impedances / n, withstand on n·S. Unequal ones are not evaluated. When the largest table
+  section cannot carry the current alone, the fewest cables (2..4) of the smallest section that meets
+  every criterion are proposed.
+- Third harmonics (IEC 60364-5-52 Annex E), three-phase circuits: h = the load-weighted
+  `thirdHarmonicShare`; up to 15 % no change; 15..33 % Iz x 0.86 on Ib; 33..45 % Iz x 0.86 on the neutral
+  current IN = 3·h·Ib; above 45 % Iz on IN.
+- Protective conductor without `protectiveConductorCrossSection`: IEC 60364-5-54 Table 54.2, same
+  material (S <= 16: S; S <= 35: 16; else S/2 at the next table section); it is used for Ik1.
+- Maximum length: for the drop, (limit - upstream drop) / drop per metre, worst scenario; for
+  disconnection (TN only), the length where Ik1min = Ia, Ia = 5/10/20 x In for curve B/C/D (IEC 60898-1
+  upper band; curve C when the device states none; no length for a fuse or another device).
+- Motor start (three-phase motors): Ist = `startingCurrentRatio` x In, cos phi 0.35, dip =
+  sqrt(3)·Ist·(R cos phi + X sin phi)/Un over the transformer without KT on the weakest network (or the
+  supply's minimum fault level) and the cables at their operating temperature, at the motor terminals and
+  at its board; other loads ignored.
 - Fault currents: equivalent voltage source c·Un/sqrt(3) (IEC 60909-0:2016 principle), far from
   generator, no motor contribution, no fault impedance. Network feeder ZQ = cQ·Un²/S''kQ (cQ 1.1 max /
   1.0 min) with RQ/XQ; transformer ZT = ukr·Un²/(100 SrT), RT = PkrT·Un²/SrT², KT =
@@ -138,7 +161,7 @@ Every field is optional; each default the run takes is recorded as an assumption
   short-circuit temperature with alpha 0.004 (min). Ik3 = c·Un/(sqrt(3)|Z1|); ip = kappa·sqrt(2)·Ik3,
   kappa = 1.02 + 0.98·e^(-3R/X). Ik1 (TN systems with a Dyn transformer or a supply with Ze) =
   sqrt(3)·cmin·Un/|2 Z1 + Z0|, Z0T = Z1T, cable Z0 = Z_L + 3 Z_PE with X_PE = X_L; the PE section is
-  the cable's `protectiveConductorCrossSection`, else the phase section (assumption recorded).
+  the cable's `protectiveConductorCrossSection`, else that of Table 54.2 (assumption recorded).
   Supply point: Z1 = c·Un/(sqrt(3)·Ik3 at origin) with its R/X; Ik1 source part = Ze. TT and IT: no
   Ik1 (earth faults are left to RCDs).
 
@@ -157,13 +180,15 @@ Stable intermediate names (subject = entity ID; `:<scenario>` suffix per scenari
 |---|---|
 | source (transformer) | `transformerCorrectionFactor` 1 (KT) |
 | board, busbar | `activePower:<s>` kW, `reactivePower:<s>` kvar, `apparentPower:<s>` kVA, `current:<s>` A, `phaseCurrentL1..L3:<s>` A, `neutralCurrent:<s>` A, `ik3Max` kA, `peakCurrent` kA |
-| circuit | `designCurrent` A (governing), `designCurrent:<s>` A (only with several scenarios), `voltageDrop:<s>` % (cumulative at its end), `ik3MaxStart` kA, `peakCurrentStart` kA, `ik3MinEnd` kA, `ik1MinEnd` kA |
-| cable | `crossSection` mm² (checked or proposed), `currentCapacity` A (corrected Iz), `tableCurrent` A, `temperatureFactor` 1, `groupingFactor` 1, `thermalMinimumSection` mm² (only with a fault duration) |
+| circuit | `designCurrent` A (governing), `designCurrent:<s>` A (only with several scenarios), `voltageDrop:<s>` % (cumulative at its end), `ik3MaxStart` kA, `peakCurrentStart` kA, `ik3MinEnd` kA, `ik1MinEnd` kA, `proposedRatedCurrent` A (without a protection), `maximumLengthVoltageDrop` m, `maximumLengthDisconnection` m (TN, breaker), `parallelCables` 1 (n > 1), `neutralDesignCurrent` A and `harmonicFactor` 1 (with third harmonics) |
+| cable | `crossSection` mm² (checked or proposed, on each parallel cable), `currentCapacity` A (corrected Iz of all parallel cables), `tableCurrent` A, `temperatureFactor` 1, `groupingFactor` 1, `thermalMinimumSection` mm² (only with a fault duration), `protectiveConductorSection` mm² (Table 54.2, when not given) |
+| motor | `startDipTerminals` %, `startDipBoard` % |
 
 Unknown values are `value: null`. Criteria per circuit: `current-capacity` (measured Iz, limit
 max(Ib, In)), `voltage-drop` (measured worst cumulative %, limit), `short-circuit-withstand` (with a
 fault duration: measured section, limit thermal minimum), `cable-section` (note "Proposed|Checked <S>
-mm², governing <criterion>, scenario <s>"; fail as described under cable sizing). Run-level criteria
+mm², governing <criterion>, scenario <s>"; fail as described under cable sizing); per three-phase motor
+`motor-start-dip` (subject the motor; measured terminal dip, limit `motorStartDipLimit`). Run-level criteria
 (subject the source): `short-circuit` `not-evaluated` when the source kind or data does not allow fault
 currents; `earth-fault` `not-evaluated` when line-to-earth faults cannot be computed (a transformer that
 is not Dyn, an earthing that is not TN, TT or IT), and in TT or IT with the note "Not applicable in
@@ -177,9 +202,11 @@ when every criterion is pass or fail, apart from the TT/IT `earth-fault` and the
 status `incomplete` and a message; a result over 4 MiB is refused.
 
 `summary` (optional in every result, at most 500 rows): `columns` and one row per circuit with
-`subject` and one cell per column - Ib A, In A, Section mm² ("proposed" when proposed), Iz A, Drop at
-end % (worst scenario / limit), Ik3max start kA, Ik1min end kA, Governing (criterion, or the failing
-ones), Verdict (the worst of the circuit's criteria).
+`subject` and one cell per column (at most 16) - Ib A, In A, Section mm² ("n x S" in parallel), PE mm²,
+Iz A, Drop at end % (worst scenario / limit), Max length m (the shorter of drop and disconnection),
+Ik3max start kA, Ik1min end kA, Start dip % (the circuit's motors, at the terminals), Governing
+(criterion, or the failing ones), Verdict (the worst of the circuit's criteria); "proposed" marks a
+value the engine chose.
 
 ## Refusals and not-evaluated cases
 
@@ -188,8 +215,8 @@ and how to name one), the source not three-phase AC, ratedVoltage outside 50..10
 that `connects` two busbars or boards of the analysed source's tree (tie, not radial; a tie elsewhere in
 the model is ignored). An invalid or missing table refuses the call (nothing is prepared); a method the
 table lacks makes that cable's criteria unknown. Not evaluated: source kind other than
-transformer/supply (fault currents, withstand), a circuit routed by no cable or by two or more
-(parallel), objects not reached from the source (listed in messages). Unknown: an input without a
+transformer/supply (fault currents, withstand), a circuit routed by no cable or by parallel cables that
+differ in section, length or installation method, objects not reached from the source (listed in messages). Unknown: an input without a
 default (cable length, rated voltage, a load's power) is absent or `null`.
 
 ## Report (`electrical_model` view `report`, `runId`)

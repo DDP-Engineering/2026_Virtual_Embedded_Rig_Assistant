@@ -129,6 +129,36 @@ describe("network A inputs the oracles start from", () => {
     expect(storedValue(network, "currentCapacity", "cbl-w3")).toBe(30);
     expect(storedValue(network, "designCurrent", "cir-m1")).toBeCloseTo(20.7544, 3);
   });
+
+  it("reads equal parallel cables as one Iz and n x S for the thermal withstand", async () => {
+    const copy = structuredClone(model);
+    const w4 = copy.objects.find((object) => object.id === "cbl-w4");
+    if (!w4) throw Error("no cbl-w4");
+    copy.objects.push({ ...structuredClone(w4), id: "cbl-w5", ref: "W5" });
+    copy.relations.push({ id: "rel-99", type: "routes", from: "cbl-w5", to: "cir-s1" });
+    const table = parseCableTable(
+      await readFile(new URL("electrical-network/tbl-test-cu-pvc.json", fixtures), "utf8"),
+      "tbl-test-cu-pvc",
+    );
+    const parallel = analyzeNetwork({
+      model: copy,
+      modelPath: "electrical-automation-model.json",
+      modelSha256: "0".repeat(64),
+      table,
+      tableStamp: { id: table.id, version: table.version, sha256: "a".repeat(64), path: "t" },
+      request: { cableTable: "tbl-test-cu-pvc", voltageDropLimit: { value: 4, unit: "%" } },
+      runId: "20261115-100000-aaaa",
+      now: "2026-11-15T10:00:00Z",
+    });
+    expect(storedValue(parallel, "parallelCables", "cir-s1")).toBe(2);
+    const result = run(
+      { circuits: [{ circuit: "cir-s1", candidates: ["itm-c10g20"] }] },
+      { model: copy, network: parallel },
+    );
+    expect(result.messages.join(" ")).not.toContain("no cable routes it");
+    // Two 2.5 mm² conductors share the fault current: k²(nS)² = 115² x (2 x 2.5)² = 330 625 A²s.
+    expect(storedValue(result, "thermalWithstand", "cir-s1")).toBe(330625);
+  });
 });
 
 describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {

@@ -10,7 +10,7 @@ requirement = """
 If the named or newest network result does not exist, is invalid, was not produced by electrical-network, or has an input whose change the network calculation reads, then VERA shall refuse the run, naming the result and the changed inputs; a result whose changed inputs differ only in data the network calculation does not read (RCD types, protection-object data other than the rated current) shall be used with a message and with the current entities as inputs; a circuit missing values gives the affected criteria unknown, and VERA shall never use a result of another producer.
 """
 
-verification = "Core tool tests: a run naming a missing run id or a result of another producer throws; after a cable length change the network result throws 'is stale' and nothing is prepared; after adding rcdTypes to a motor and an attribute to a protection object the run proceeds with a message and the protection result is current; after changing the protection object's rated current it throws 'is stale'; a circuit with a null designCurrent gives overload unknown."
+verification = "Core tool tests: a run naming a missing run id or a result of another producer throws; after a cable length change the network result throws 'is stale' and nothing is prepared; after adding rcdTypes to a motor and an attribute to a protection object the run proceeds with a message and the protection result is current; after changing the protection object's rated current it throws 'is stale' (core results test: a changed curveCode makes the network result stale too); a circuit with a null designCurrent gives overload unknown."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts", "05_Software/src/libraries/core/src/electrical/protection-tool.ts"]
 

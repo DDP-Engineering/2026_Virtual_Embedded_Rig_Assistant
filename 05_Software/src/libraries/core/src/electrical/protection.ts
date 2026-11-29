@@ -367,10 +367,12 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     if (list.length && list.every((child) => loadPhases(child) === 1)) return 1;
     return null;
   };
-  const cableOf = (circuit: string) => {
-    const routes = relations("routes").filter((relation) => relation.to === circuit);
-    return routes.length === 1 ? objects.get(routes[0]?.from ?? "") : undefined;
-  };
+  // One cable, or equal cables in parallel: the network writes Iz (of all together) on one of them.
+  const cablesOf = (circuit: string) =>
+    relations("routes")
+      .filter((relation) => relation.to === circuit)
+      .map((relation) => objects.get(relation.from))
+      .filter((object): object is ElectricalObject => object !== undefined);
   const voltageOf = new Map<string, Num>();
   const phasesIn = new Map<string, 1 | 3 | null>();
   for (const { circuit } of circuits) {
@@ -563,14 +565,17 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     const phases = phasesIn.get(circuit.id) ?? null;
     const u = voltageOf.get(circuit.id) ?? null;
     value("voltage", circuit.id, u, "V");
-    const cable = cableOf(circuit.id);
-    if (!cable)
-      messages.push(`${label(circuit)}: no single cable routes it; Iz and the cable section are unknown.`);
+    const cables = cablesOf(circuit.id);
+    const cable = cables[0];
+    if (!cable) messages.push(`${label(circuit)}: no cable routes it; Iz and the cable section are unknown.`);
     const ib = stored("designCurrent", circuit.id);
     const ik3 = stored("ik3MaxStart", circuit.id);
     const ik1 = stored("ik1MinEnd", circuit.id);
-    const iz = cable ? stored("currentCapacity", cable.id) : null;
-    const section = cable ? stored("crossSection", cable.id) : null;
+    const iz = cables.map((each) => stored("currentCapacity", each.id)).find((each) => each !== null) ?? null;
+    // n parallel conductors share the fault current: (I/n)²t <= k²S² is I²t <= k²(nS)².
+    const parallel = stored("parallelCables", circuit.id) ?? 1;
+    const single = cable ? stored("crossSection", cable.id) : null;
+    const section = single === null ? null : single * parallel;
     const k = input.cable.k;
     const withstand = k === null || section === null ? null : k * k * section * section;
     value("thermalWithstand", circuit.id, withstand, "A²s");

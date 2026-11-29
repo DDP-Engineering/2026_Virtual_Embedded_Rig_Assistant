@@ -144,6 +144,11 @@
           "value": 60,
           "unit": "m",
           "basis": "input"
+        },
+        "protectiveConductorCrossSection": {
+          "value": 35,
+          "unit": "mm²",
+          "basis": "input"
         }
       }
     },

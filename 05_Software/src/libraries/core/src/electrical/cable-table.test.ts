@@ -165,8 +165,8 @@ describe("the cited Nexans NYM-J table (PWR-02-C)", () => {
     const section = (result: ReturnType<typeof run>) =>
       result.intermediate.find((entry) => entry.name === "crossSection" && entry.subject === "cbl-w2")?.value;
     const cool = run(30);
-    // M1 Ib 20.75 A: 2.5 mm² 5G is rated 24 A in air at 30 °C.
-    expect(section(cool)).toBe(2.5);
+    // M1 Ib 20.75 A -> proposed In 25 A: 2.5 mm² 5G is rated 24 A in air at 30 °C, 4 mm² 32 A.
+    expect(section(cool)).toBe(4);
     expect(cool.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*assumedReactance/);
     // Without an agreed reactance the typical 0.08 Ω/km stands in, as an assumption.
     const noX = run(30, null);
@@ -174,14 +174,15 @@ describe("the cited Nexans NYM-J table (PWR-02-C)", () => {
       noX.criteria.find((entry) => entry.id === "cable-section" && entry.subject === "cir-m1")?.verdict,
     ).toBe("pass");
     expect(noX.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*CLC\/TR 50480/);
-    // 35 °C is beyond the page's 30 °C point: k_theta = sqrt(35/40) = 0.935, 24 x 0.935 = 22.4 A >= 20.75 A.
+    // 35 °C is beyond the page's 30 °C point: k_theta = sqrt(35/40) = 0.935, 2.5 mm²: 24 x 0.935 = 22.4 A
+    // < 25 A; 4 mm²: 32 x 0.935 = 29.9 A.
     const warm = run(35);
-    expect(section(warm)).toBe(2.5);
+    expect(section(warm)).toBe(4);
     const capacity = warm.criteria.find(
       (entry) => entry.id === "current-capacity" && entry.subject === "cir-m1",
     );
     expect(capacity?.verdict).toBe("pass");
-    expect(capacity?.measured?.value).toBeCloseTo(22.45, 2);
+    expect(capacity?.measured?.value).toBeCloseTo(29.93, 2);
     expect(warm.assumptions.join(" ")).toMatch(/Temperature factor sqrt.*W2 \(cbl-w2\) 35 °C -> 0\.935/);
   });
 });

@@ -64,8 +64,15 @@ export function networkView(entity: unknown): unknown {
     attributes?: Record<string, unknown>;
     properties?: Record<string, unknown>;
   };
+  // The network reads In for sizing and the curve or device kind for the maximum disconnection length.
   if (copy.type === "protection")
-    return { id: copy.id, type: copy.type, ratedCurrent: copy.properties?.ratedCurrent ?? null };
+    return {
+      id: copy.id,
+      type: copy.type,
+      ratedCurrent: copy.properties?.ratedCurrent ?? null,
+      curveCode: copy.attributes?.curveCode ?? null,
+      category: copy.attributes?.category ?? null,
+    };
   if (copy.attributes) {
     delete copy.attributes.rcdTypes;
     if (!Object.keys(copy.attributes).length) delete copy.attributes;
