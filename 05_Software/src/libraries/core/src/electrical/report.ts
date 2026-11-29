@@ -1,7 +1,8 @@
 // The Markdown report of a stored electrical result (spec REQ-DATA-42ce122f "Report"): one renderer for every
 // plugin's result, built only from the result document and its freshness against the current model.
 // The agent may see only the beginning of a long report, so what decides the next step comes first: the verdict
-// counts, the criteria that did not pass and the messages; conditions, sources and provenance come last.
+// counts, the criteria that did not pass, the summary table and the messages; conditions, sources and provenance
+// come last.
 import type { ElectricalModel, ElectricalResult } from "@vera/shared";
 import type { Freshness } from "./results.js";
 
@@ -64,6 +65,18 @@ export function renderResultReport(
         lines.push(`- … ${attention.length - ATTENTION_ROWS} more in the criteria table below.`);
       lines.push("");
     }
+  }
+  if (result.summary?.rows.length) {
+    lines.push(
+      "## Summary",
+      "",
+      `| Subject | ${result.summary.columns.map(cell).join(" | ")} |`,
+      `|---|${result.summary.columns.map(() => "---").join("|")}|`,
+      ...result.summary.rows.map(
+        (row) => `| ${cell(subject(row.subject))} | ${row.cells.map(cell).join(" | ")} |`,
+      ),
+      "",
+    );
   }
   list("Messages", result.messages);
   list("Assumptions", result.assumptions);

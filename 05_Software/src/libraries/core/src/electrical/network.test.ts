@@ -225,8 +225,18 @@ describe("cable sizing (PWR-02-C)", () => {
     });
     expect(criterionOf(small, "cable-section", "cir-m1")?.note).toMatch(/^Checked 1\.5 mm²/);
   });
-  it("proposes nothing without installation method, ambient temperature or grouping", () => {
-    for (const drop of ["installationMethod", "ambientTemperature", "groupedCircuits"]) {
+  it("takes the only method, the reference ambient and one circuit when the cable does not say (R7)", () => {
+    for (const [drop, text] of [
+      [
+        "installationMethod",
+        /Installation method air, the only method of table tbl-test-cu-pvc .*W2 \(cbl-w2\)/,
+      ],
+      [
+        "ambientTemperature",
+        /Ambient temperature 30 °C, the reference temperature of method air .*W2 \(cbl-w2\)/,
+      ],
+      ["groupedCircuits", /One circuit, no grouping .*W2 \(cbl-w2\)/],
+    ] as const) {
       const result = run(
         networkA((o) => {
           const w2 = o.get("cbl-w2") as ElectricalObject;
@@ -234,11 +244,42 @@ describe("cable sizing (PWR-02-C)", () => {
           else if (w2.properties) delete w2.properties[drop];
         }),
       );
-      expect(valueAt(result, "crossSection", "cbl-w2"), drop).toBeNull();
-      expect(criterionOf(result, "cable-section", "cir-m1")?.verdict, drop).toBe("unknown");
-      expect(criterionOf(result, "current-capacity", "cir-m1")?.verdict, drop).toBe("unknown");
-      expect(result.status).toBe("incomplete");
+      expect(valueAt(result, "crossSection", "cbl-w2"), drop).toBe(2.5);
+      expect(criterionOf(result, "cable-section", "cir-m1")?.verdict, drop).toBe("pass");
+      expect(result.assumptions.join(" "), drop).toMatch(text);
     }
+    // Two methods and none named: still no guess.
+    const two = testTable();
+    two.methods.push({ ...(two.methods[0] as CableTable["methods"][number]), id: "ground" });
+    const result = run(
+      networkA((o) => ((o.get("cbl-w2") as ElectricalObject).attributes = {})),
+      requestA(),
+      two,
+    );
+    expect(criterionOf(result, "cable-section", "cir-m1")?.verdict).toBe("unknown");
+  });
+  it("uses IEC 60364-5-52's formula and Table B.52.17 where the table has no factors (R7)", () => {
+    const bare = testTable();
+    bare.temperatureFactors = [];
+    bare.groupingFactors = [];
+    // 42 °C: sqrt((70 - 42) / 40) = 0.83666; 3 circuits 0.70 -> 0.58566: 2.5 mm² 14.6 A, 4 mm² 19.9 A < 20.75 A;
+    // 6 mm² 43 A x 0.58566 = 25.2 A.
+    const result = run(
+      networkA((o) => {
+        setProp(o, "cbl-w2", "ambientTemperature", q(42, "°C"));
+        setProp(o, "cbl-w2", "groupedCircuits", q(3, "1"));
+      }),
+      requestA(),
+      bare,
+    );
+    near(valueAt(result, "temperatureFactor", "cbl-w2"), 0.83666, TOL_BALANCE);
+    expect(valueAt(result, "groupingFactor", "cbl-w2")).toBe(0.7);
+    expect(valueAt(result, "crossSection", "cbl-w2")).toBe(6);
+    expect(result.assumptions.join(" ")).toMatch(/Table B\.52\.17 row 1 .*W2 \(cbl-w2\) 3 circuits -> 0\.7/);
+    // At the reference temperature and one circuit the factor is 1 by definition: no assumption.
+    const plain = run(networkA(), requestA(), bare);
+    expect(valueAt(plain, "temperatureFactor", "cbl-w2")).toBe(1);
+    expect(plain.assumptions.join(" ")).not.toMatch(/Temperature factor sqrt/);
   });
   it("checks the thermal withstand with a fault duration and k", () => {
     // 0.2 s at the SDB (6.3986 kA): S >= 6398.6 x sqrt(0.2) / 115 = 24.88 mm² -> 25 mm² for M1.
@@ -247,7 +288,29 @@ describe("cable sizing (PWR-02-C)", () => {
     expect(valueAt(result, "crossSection", "cbl-w2")).toBe(25);
     expect(criterionOf(result, "cable-section", "cir-m1")?.note).toMatch(/governing short-circuit-withstand/);
     expect(criterionOf(result, "short-circuit-withstand", "cir-l1")?.verdict).toBe("fail");
-    expect(criterionOf(run(networkA()), "short-circuit-withstand", "cir-l1")?.verdict).toBe("not-evaluated");
+  });
+  it("leaves the withstand to protection coordination without a fault duration, run still complete (R2)", () => {
+    const result = run(networkA());
+    expect(criterionOf(result, "short-circuit-withstand", "cir-l1")).toBeUndefined();
+    expect(criterionOf(result, "short-circuit-withstand", "sup-t1")).toMatchObject({
+      verdict: "not-evaluated",
+      note: expect.stringMatching(/4 circuits without a fault duration.*protection_coordination/),
+    });
+    expect(valueAt(result, "thermalMinimumSection", "cbl-w2")).toBeUndefined();
+    expect(result.status).toBe("completed");
+  });
+  it("takes a fault duration per circuit over the global one (R14)", () => {
+    // M1 at 10 ms: 6398.6 x sqrt(0.01) / 115 = 5.564 mm² -> 6 mm²; the others keep 0.2 s.
+    const result = run(
+      networkA(),
+      requestA({
+        faultDuration: { value: 0.2, unit: "s" },
+        faultDurations: { "cir-m1": { value: 10, unit: "ms" } },
+      }),
+    );
+    near(valueAt(result, "thermalMinimumSection", "cbl-w2"), 5.564, TOL_FAULT);
+    expect(valueAt(result, "crossSection", "cbl-w2")).toBe(6);
+    near(valueAt(result, "thermalMinimumSection", "cbl-w3"), 24.88, TOL_FAULT);
   });
 });
 
@@ -336,7 +399,7 @@ describe("fault currents (PWR-02-B, pandapower 3.1.2 and hand calculation)", () 
     );
     near(valueAt(supply, "ik3Max", "brd-main"), 10, TOL_BALANCE);
     near(valueAt(supply, "ik3Min", "brd-main"), 6, TOL_BALANCE);
-    expect(supply.assumptions.join(" ")).toMatch(/Ze of T1 \(sup-t1\) .* short-circuit R\/X ratio 0\.5/);
+    expect(supply.assumptions.join(" ")).toMatch(/Ze split .* short-circuit R\/X ratio 0\.5.*T1 \(sup-t1\)/);
     // Ik1 at the end of W4 = 0.95 x 230.94 / |Ze + Z_L(160 °C) + Z_PE(160 °C)| with Ze 50 mΩ at R/X 0.5:
     // Ze = 22.361 + j44.721 mΩ; L: 7.41 x 0.02 x 1.56 = 231.19 mΩ + j2 mΩ; PE: 12.1 x 0.02 x 1.56 = 377.52 mΩ + j2 mΩ;
     // |Z| = 632.95 mΩ -> 0.34662 kA.
@@ -416,13 +479,27 @@ describe("unsupported networks and missing data never pass (PWR-02-C)", () => {
         name,
       ).toEqual([]);
     }
-    const tied = networkA((o) => {
+    // A tie between two boards of this tree blocks.
+    const tied = networkA((o) => o.set("cbl-t", { id: "cbl-t", type: "cable" }));
+    tied.relations.push(rel("connects", "cbl-t", "brd-main"), rel("connects", "cbl-t", "brd-sub"));
+    expect(run(tied).status).toBe("blocked");
+    expect(run(tied).messages.join(" ")).toMatch(/tie between boards or busbars/);
+  });
+  it("ignores a tie in another source's tree (R12)", () => {
+    const other = networkA((o) => {
+      o.set("sup-t2", { id: "sup-t2", type: "source", ref: "T2" });
       o.set("bus-a", { id: "bus-a", type: "busbar" });
       o.set("bus-b", { id: "bus-b", type: "busbar" });
+      o.set("cbl-t", { id: "cbl-t", type: "cable" });
     });
-    tied.relations.push(rel("connects", "cbl-w1", "bus-a"), rel("connects", "cbl-w1", "bus-b"));
-    expect(run(tied).status).toBe("blocked");
-    expect(run(tied).messages.join(" ")).toMatch(/tie between busbars/);
+    other.relations.push(
+      rel("feeds", "sup-t2", "bus-a"),
+      rel("connects", "cbl-t", "bus-a"),
+      rel("connects", "cbl-t", "bus-b"),
+    );
+    const result = run(other, requestA({ source: "sup-t1" }));
+    expect(result.status).not.toBe("blocked");
+    expect(valueAt(result, "crossSection", "cbl-w2")).toBe(2.5);
   });
   it("does not evaluate parallel cables or a circuit without cable", () => {
     const parallel = networkA((o) => o.set("cbl-w5", cable("cbl-w5", 60, 35)));
@@ -435,13 +512,41 @@ describe("unsupported networks and missing data never pass (PWR-02-C)", () => {
     bare.relations = bare.relations.filter((entry) => !(entry.type === "routes" && entry.to === "cir-s1"));
     expect(criterionOf(run(bare), "cable-section", "cir-s1")?.verdict).toBe("not-evaluated");
   });
-  it("keeps an unknown motor efficiency unknown, never zero", () => {
+  it("takes an unknown motor efficiency from IE3, never zero (R6)", () => {
+    // 11 kW IE3 4-pole 50 Hz: 91.4 % -> P = 12.035 kW, I = 12035 / (sqrt3 x 400 x 0.85) = 20.437 A.
     const result = run(networkA((o) => setProp(o, "mot-p1", "efficiency", q(null, "%"))));
-    expect(valueAt(result, "designCurrent", "cir-m1")).toBeNull();
-    expect(valueAt(result, "activePower:normal", "brd-sub")).toBeNull();
-    expect(criterionOf(result, "current-capacity", "cir-m1")?.verdict).toBe("unknown");
-    expect(criterionOf(result, "current-capacity", "cir-f1")?.verdict).toBe("unknown");
-    expect(result.status).toBe("incomplete");
+    near(valueAt(result, "designCurrent", "cir-m1"), 20.437, TOL_BALANCE);
+    expect(result.assumptions.join(" ")).toMatch(/Efficiency IE3, 4 poles, 50 Hz .*M1 \(mot-p1\) 91\.4 %/);
+    // 5 kW lies between 4 kW (88.6 %) and 5.5 kW (89.6 %): 89.2667 %.
+    const between = run(
+      networkA((o) => {
+        setProp(o, "mot-p1", "efficiency", q(null, "%"));
+        setProp(o, "mot-p1", "ratedPower", q(5, "kW"));
+      }),
+    );
+    expect(between.assumptions.join(" ")).toMatch(/M1 \(mot-p1\) 89\.2667 %/);
+  });
+  it("defaults the power factor, the motor phases and a small load's phases (R6)", () => {
+    const result = run(
+      networkA((o) => {
+        delete (o.get("lod-e1") as ElectricalObject).properties?.powerFactor;
+        delete (o.get("mot-p1") as ElectricalObject).properties?.phases;
+        delete (o.get("lod-s1") as ElectricalObject).properties?.phases;
+        delete (o.get("lod-s1") as ElectricalObject).properties?.powerFactor;
+        (o.get("lod-s1") as ElectricalObject).attributes = { category: "heating" };
+        (o.get("cir-s1") as ElectricalObject).properties = {};
+      }),
+    );
+    // E1 2 kW at 0.9 on L1: S = 2.2222 kVA, I = 9.6225 A; X1 3 kW heating cos 1, single-phase: 12.990 A.
+    near(valueAt(result, "designCurrent", "cir-l1"), 9.6225, TOL_BALANCE);
+    near(valueAt(result, "designCurrent", "cir-s1"), 12.9904, TOL_BALANCE);
+    near(valueAt(result, "designCurrent", "cir-m1"), 20.7544, TOL_BALANCE);
+    const text = result.assumptions.join(" ");
+    expect(text).toMatch(/Power factor 0\.9 \(powerFactor not given\): E1 \(lod-e1\)/);
+    expect(text).toMatch(/Power factor 1 for resistive heating .*X1 \(lod-s1\)/);
+    expect(text).toMatch(/Three-phase motor \(phases not given\): M1 \(mot-p1\)/);
+    expect(text).toMatch(/single-phase up to 3\.68 kW, else three-phase: X1 \(lod-s1\) 1-phase/);
+    expect(criterionOf(result, "current-capacity", "cir-f1")?.verdict).toBe("pass");
   });
   it("names a motor whose rated voltage is not the supply's and still computes its power", () => {
     // 230 V winding data with 36 A on the 400 V network: P = sqrt3 x 230 x 36 x 0.85 = 12.1902 kW, as before.
@@ -464,11 +569,18 @@ describe("unsupported networks and missing data never pass (PWR-02-C)", () => {
     );
     expect(close.messages.join(" ")).not.toMatch(/rated voltage/);
   });
-  it("keeps P, Q and S but not the phase currents when a single-phase load has no phase", () => {
+  it("puts a single-phase load without a phase on its board's most loaded phase (R6)", () => {
+    // MDB's subtree has E1 on L1, so X1 joins L1: MDB L1 = 0.9 x |SDB L1 + 0.5 X1| as phasors.
     const result = run(networkA((o) => ((o.get("cir-s1") as ElectricalObject).attributes = {})));
     near(valueAt(result, "activePower:normal", "brd-main"), 14.15, TOL_BALANCE);
-    expect(valueAt(result, "phaseCurrentL1:normal", "brd-main")).toBeUndefined();
-    expect(valueAt(result, "current:normal", "brd-main")).toBeNull();
+    expect(valueAt(result, "phaseCurrentL1:normal", "brd-main") as number).toBeGreaterThan(26.7233);
+    expect(valueAt(result, "current:normal", "brd-main")).toBe(
+      valueAt(result, "phaseCurrentL1:normal", "brd-main"),
+    );
+    expect(result.assumptions.join(" ")).toMatch(/most loaded phase of its board .*X1 \(lod-s1\) on L1/);
+    // Under the SDB the feeder's design current stays known.
+    const sub = run(networkA((o) => ((o.get("cir-l1") as ElectricalObject).attributes = {})));
+    near(valueAt(sub, "designCurrent", "cir-f1"), 29.6925, TOL_BALANCE);
   });
 });
 
@@ -478,23 +590,26 @@ describe("unknown stays unknown and the status says so (review round 1)", () => 
     expect(result.criteria.every((entry) => entry.verdict === "pass" || entry.verdict === "fail")).toBe(true);
     expect(result.status).toBe("completed");
   });
-  it("does not pass a given section whose capacity inputs are missing", () => {
-    const result = run(networkA((o) => ((o.get("cbl-w1") as ElectricalObject).attributes = {})));
+  it("does not pass a given section whose method the table lacks", () => {
+    const result = run(
+      networkA((o) => ((o.get("cbl-w1") as ElectricalObject).attributes = { installationMethod: "ground" })),
+    );
     expect(criterionOf(result, "cable-section", "cir-f1")).toMatchObject({ verdict: "unknown" });
     expect(criterionOf(result, "cable-section", "cir-f1")?.note).toMatch(
-      /not established: installationMethod/,
+      /not established: method ground \(not in table/,
     );
     expect(result.status).toBe("incomplete");
   });
-  it("gives unknown, not fail, when the reactance or a rating is unknown", () => {
+  it("takes 0.08 Ω/km for an unknown reactance and gives unknown, not fail, for a missing rating (R8)", () => {
     const noX = testTable();
     for (const conductor of noX.conductors) conductor.reactance = null;
     const result = run(networkA(), requestA(), noX);
-    expect(criterionOf(result, "cable-section", "cir-m1")).toMatchObject({ verdict: "unknown" });
-    expect(criterionOf(result, "cable-section", "cir-m1")?.note).toMatch(/voltage drop .* unknown/);
-    expect(valueAt(result, "ik3Max", "brd-sub")).toBeNull();
-    const withX = run(networkA(), requestA({ assumedReactance: 0.08 }), noX);
+    expect(criterionOf(result, "cable-section", "cir-m1")).toMatchObject({ verdict: "pass" });
+    expect(valueAt(result, "ik3Max", "brd-sub")).not.toBeNull();
+    expect(result.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*CLC\/TR 50480\): 2\.5, 35 mm²/);
+    const withX = run(networkA(), requestA({ assumedReactance: 0.1 }), noX);
     expect(valueAt(withX, "crossSection", "cbl-w2")).toBe(2.5);
+    expect(withX.assumptions.join(" ")).toMatch(/reactance 0\.1 Ω\/km .*assumedReactance/);
     const noTwo = testTable();
     for (const method of noTwo.methods)
       method.ratings = method.ratings.filter((rating) => rating.loadedConductors === 3);
@@ -523,20 +638,31 @@ describe("unknown stays unknown and the status says so (review round 1)", () => 
           }),
       ),
     );
+    // R15: not applicable in TT and IT, and no reason for an incomplete run.
     expect(criterionOf(isolated, "earth-fault", "sup-t1")).toMatchObject({
       verdict: "not-evaluated",
-      note: "Not evaluated: earthing IT is not TN.",
+      note: "Not applicable in IT; earth-fault protection by RCD.",
     });
-    expect(isolated.status).toBe("incomplete");
+    expect(isolated.status).toBe("completed");
+    const tt = run(
+      networkA(
+        (o) => ((o.get("sup-t1") as ElectricalObject).attributes = { kind: "transformer", system: "TT" }),
+      ),
+    );
+    expect(criterionOf(tt, "earth-fault", "sup-t1")?.note).toBe(
+      "Not applicable in TT; earth-fault protection by RCD.",
+    );
+    expect(valueAt(tt, "ik1MinEnd", "cir-s1")).toBeNull();
+    // R9: the maximum network fault level stands in for a missing minimum (ZQ 0.352 instead of 0.64 mΩ).
     const noMin = run(
       networkA((o) => {
         delete (o.get("sup-t1") as ElectricalObject).properties?.networkShortCircuitPowerMin;
       }),
     );
-    expect(criterionOf(noMin, "short-circuit-minimum", "sup-t1")?.verdict).toBe("unknown");
-    expect(valueAt(noMin, "ik3MinEnd", "cir-m1")).toBeNull();
-    expect(valueAt(noMin, "ik3Min", "brd-main")).toBeNull();
-    expect(valueAt(noMin, "ik3Max", "brd-main")).not.toBeNull();
+    expect(criterionOf(noMin, "short-circuit-minimum", "sup-t1")).toBeUndefined();
+    expect(valueAt(noMin, "ik3Min", "brd-main") as number).toBeGreaterThan(PANDAPOWER_A.origin.ik3Min);
+    expect(noMin.assumptions.join(" ")).toMatch(/maximum network short-circuit power stands in/);
+    expect(noMin.status).toBe("completed");
     const parallel = networkA((o) => o.set("cbl-w5", cable("cbl-w5", 60, 35)));
     parallel.relations.push(rel("routes", "cbl-w5", "cir-f1"));
     expect(run(parallel).status).toBe("incomplete");
@@ -576,7 +702,8 @@ describe("unknown stays unknown and the status says so (review round 1)", () => 
   it("chooses one of several sources, refuses control characters and keeps long table texts valid", () => {
     const two = networkA((o) => o.set("sup-t2", { id: "sup-t2", type: "source", ref: "T2" }));
     expect(run(two).status).toBe("blocked");
-    expect(run(two, requestA({ source: "sup-t1" })).status).toBe("incomplete");
+    expect(run(two).messages.join(" ")).toMatch(/several sources \(sup-t1, sup-t2\): .*"source": "sup-t1"/);
+    expect(run(two, requestA({ source: "sup-t1" })).status).toBe("completed");
     expect(
       networkRequestSchema.safeParse(requestA({ scenarios: [{ id: "a", title: "two\nlines" }] })).success,
     ).toBe(false);
@@ -584,5 +711,189 @@ describe("unknown stays unknown and the status says so (review round 1)", () => 
     long.version = "v".repeat(180);
     const result = run(networkA(), requestA(), long);
     expect("result" in checkResult(result, result.runId)).toBe(true);
+  });
+});
+
+describe("second-opinion review: sizing that serves the engineer (R1-R15)", () => {
+  it("fails a given section that fails a check and names the section that would pass (R3)", () => {
+    const small = run(networkA((o) => setProp(o, "cbl-w2", "crossSection", q(1.5, "mm²"))));
+    expect(criterionOf(small, "cable-section", "cir-m1")).toMatchObject({
+      verdict: "fail",
+      note: "Checked 1.5 mm²: current-capacity fail; 2.5 mm² meets every criterion.",
+    });
+  });
+  it("sizes a cable for the device that protects it (R11)", () => {
+    // Q2 32 A on W2: Iz >= 32 A -> 4 mm² (34 A) instead of 2.5 mm² for Ib 20.75 A.
+    const model = networkA((o) =>
+      o.set("prt-q2", {
+        id: "prt-q2",
+        type: "protection",
+        ref: "Q2",
+        properties: { ratedCurrent: q(32, "A") },
+      }),
+    );
+    model.relations.push(rel("protects", "prt-q2", "cbl-w2"));
+    const result = run(model);
+    expect(criterionOf(result, "current-capacity", "cir-m1")).toMatchObject({
+      verdict: "pass",
+      limit: { value: 32 },
+      note: expect.stringMatching(
+        /required max\(Ib, In 32 A of the device that protects cable W2 \(cbl-w2\)\)/,
+      ),
+    });
+    expect(valueAt(result, "crossSection", "cbl-w2")).toBe(4);
+    expect(result.summary?.rows.find((row) => row.subject === "cir-m1")?.cells.slice(0, 3)).toEqual([
+      "20.8",
+      "32",
+      "4 proposed",
+    ]);
+  });
+  it("completes a 44-circuit network with every section and one summary row per circuit (R1, N1)", () => {
+    const big = networkA((o) => {
+      for (let i = 1; i <= 40; i++) {
+        o.set(`cir-x${i}`, { id: `cir-x${i}`, type: "circuit", ref: `CX${i}` });
+        o.set(`cbl-x${i}`, cable(`cbl-x${i}`, 20, null));
+        o.set(`lod-x${i}`, {
+          id: `lod-x${i}`,
+          type: "load",
+          ref: `LX${i}`,
+          properties: { power: q(2, "kW"), powerFactor: q(0.9, "1"), phases: q(3, "1") },
+        });
+      }
+    });
+    for (let i = 1; i <= 40; i++)
+      big.relations.push(
+        rel("feeds", "brd-main", `cir-x${i}`),
+        rel("feeds", `cir-x${i}`, `lod-x${i}`),
+        rel("routes", `cbl-x${i}`, `cir-x${i}`),
+      );
+    const result = run(big);
+    expect(result.status).toBe("completed");
+    expect(result.intermediate.length).toBeGreaterThan(200);
+    expect(result.messages.join(" ")).not.toMatch(/left out/);
+    const circuits = big.objects.filter((object) => object.type === "circuit");
+    expect(circuits).toHaveLength(44);
+    expect(result.summary?.rows.map((row) => row.subject).sort()).toEqual(
+      circuits.map((circuit) => circuit.id).sort(),
+    );
+    for (const id of big.objects.filter((object) => object.type === "cable").map((object) => object.id))
+      expect(valueAt(result, "crossSection", id), id).not.toBeNull();
+    expect("result" in checkResult(result, result.runId)).toBe(true);
+    // One scenario: the per-scenario design current would only repeat the governing one.
+    const one = run(big, requestA({ scenarios: [{ id: "normal", title: "Normal" }] }));
+    expect(valueAt(one, "designCurrent:normal", "cir-x1")).toBeUndefined();
+    near(valueAt(one, "designCurrent", "cir-x1"), 2000 / 0.9 / (Math.sqrt(3) * 400), TOL_BALANCE);
+  });
+  it("writes one assumption line per default with the objects it applies to (R13)", () => {
+    const result = run(networkA());
+    const lines = result.assumptions.filter((text) => text.startsWith("Demand factor 1"));
+    expect(lines).toEqual(["Demand factor 1 (demandFactor not given): M1 (mot-p1), E1 (lod-e1)."]);
+    expect(result.assumptions.filter((text) => text.startsWith("Protective conductor equal"))).toHaveLength(
+      1,
+    );
+  });
+  it("proposes a feeder within its drop share so the final circuits keep their limit (R5)", () => {
+    // F1 Ib 29.69 A, In 40 A: 6 mm² carries it but drops 2.495 %; the lighting limit 3 % x 0.5 = 1.5 % gives
+    // 10 mm² (1.495 %). C2 (2 kW lighting) then gets 6 mm²: 1.114 % -> 2.609 % at its end.
+    const both = run(
+      networkA((o) => {
+        setProp(o, "cbl-w1", "crossSection", q(null, "mm²", "proposal"));
+        setProp(o, "cbl-w3", "crossSection", q(null, "mm²", "proposal"));
+      }),
+    );
+    expect(valueAt(both, "crossSection", "cbl-w1")).toBe(10);
+    near(valueAt(both, "voltageDrop:normal", "cir-f1"), 1.495, TOL_DROP);
+    expect(criterionOf(both, "voltage-drop", "cir-f1")?.limit).toEqual({ value: 3, unit: "%" });
+    expect(criterionOf(both, "cable-section", "cir-f1")?.note).toMatch(
+      /feederDropShare 0\.5 of the 3 % limit/,
+    );
+    expect(valueAt(both, "crossSection", "cbl-w3")).toBe(6);
+    near(valueAt(both, "voltageDrop:normal", "cir-l1"), 2.609, TOL_DROP);
+    expect(criterionOf(both, "voltage-drop", "cir-l1")?.verdict).toBe("pass");
+    expect(both.assumptions.join(" ")).toMatch(/within 0\.5 of the strictest limit .*W1 \(cbl-w1\)/);
+    // A given final section that fails names the share used upstream.
+    const given = run(networkA((o) => setProp(o, "cbl-w1", "crossSection", q(null, "mm²", "proposal"))));
+    expect(criterionOf(given, "voltage-drop", "cir-l1")?.note).toMatch(
+      /1\.49\d* % of the 3 % limit is already used upstream of this cable/,
+    );
+  });
+  it("proposes the best section when none meets every criterion and keeps computing downstream (R4)", () => {
+    // 0.4 s at the SDB needs 88.8 mm²: beyond the table; 2.5 mm² carries the current.
+    const result = run(networkA(), requestA({ faultDuration: { value: 0.4, unit: "s" } }));
+    expect(valueAt(result, "crossSection", "cbl-w2")).toBe(2.5);
+    expect(criterionOf(result, "cable-section", "cir-m1")).toMatchObject({
+      verdict: "fail",
+      note: expect.stringMatching(
+        /proposed 2\.5 mm², the smallest that carries the current: short-circuit-withstand fail/,
+      ),
+    });
+    expect(criterionOf(result, "current-capacity", "cir-m1")?.verdict).toBe("pass");
+    near(valueAt(result, "ik1MinEnd", "cir-m1"), PANDAPOWER_A.motor.ik1Min, TOL_FAULT);
+  });
+  it("defaults the source's phases, vector group, losses and network fault level (R9)", () => {
+    const loose = run(
+      networkA((o) => {
+        const t1 = o.get("sup-t1") as ElectricalObject;
+        t1.attributes = { kind: "transformer", system: "TN-S" };
+        delete t1.properties?.phases;
+      }),
+    );
+    expect(loose.status).toBe("completed");
+    near(valueAt(loose, "ik1MinEnd", "cir-s1"), PANDAPOWER_A.socket.ik1Min, TOL_FAULT);
+    expect(loose.assumptions.join(" ")).toMatch(/Three-phase source .*T1 \(sup-t1\)/);
+    expect(loose.assumptions.join(" ")).toMatch(/Vector group Dyn11 .*T1 \(sup-t1\)/);
+    const noPk = run(networkA((o) => delete (o.get("sup-t1") as ElectricalObject).properties?.loadLosses));
+    expect(noPk.assumptions.join(" ")).toMatch(/load losses 4600 W, EN 50588-1 tier Ak at 630 kVA/);
+    near(valueAt(noPk, "ik3Max", "brd-main"), 16.154, TOL_FAULT);
+    // Infinite network for the maximum: ZT x KT = 2.6445 + j15.1494 mΩ -> 1.1 x 400 / (sqrt3 x 15.3785 mΩ) = 16.519 kA.
+    const noSk = run(
+      networkA((o) => {
+        delete (o.get("sup-t1") as ElectricalObject).properties?.networkShortCircuitPower;
+        delete (o.get("sup-t1") as ElectricalObject).properties?.networkShortCircuitPowerMin;
+      }),
+    );
+    near(valueAt(noSk, "ik3Max", "brd-main"), 16.519, TOL_FAULT);
+    expect(noSk.messages.join(" ")).toMatch(/minimum fault currents .* not conservative/);
+    const supply = run(
+      networkA((o) =>
+        o.set("sup-t1", {
+          id: "sup-t1",
+          type: "source",
+          ref: "T1",
+          attributes: { system: "TN-C-S" },
+          properties: { ratedVoltage: q(400, "V"), shortCircuitCurrent: q(10, "kA") },
+        }),
+      ),
+    );
+    near(valueAt(supply, "ik3Max", "brd-main"), 10, TOL_BALANCE);
+    expect(valueAt(supply, "ik1MinEnd", "cir-s1")).not.toBeNull();
+    expect(supply.assumptions.join(" ")).toMatch(/Source kind supply/);
+    expect(supply.assumptions.join(" ")).toMatch(/Supply R\/X 0\.1 \(RQ = 0\.1 XQ/);
+  });
+  it("derives k from IEC 60364-5-54 Annex A when the table gives none (R8)", () => {
+    const noK = testTable();
+    noK.cable.k = null;
+    const result = run(networkA(), requestA({ faultDuration: { value: 200, unit: "ms" } }), noK);
+    near(valueAt(result, "thermalMinimumSection", "cbl-w2"), 24.88, TOL_FAULT);
+    expect(result.assumptions.join(" ")).toMatch(/k 115\.0\d* from IEC 60364-5-54 Annex A/);
+  });
+  it("runs with an empty request on the standard defaults (R10)", () => {
+    const result = run(networkA(), networkRequestSchema.parse({}));
+    expect(result.conditions).toMatchObject({
+      voltageTolerance: { value: 10, unit: "%" },
+      cMax: { value: 1.1, unit: "1" },
+      voltageDropLimit: { value: 5, unit: "%" },
+      voltageDropLimitLighting: { value: 3, unit: "%" },
+      scenario1: { text: "normal: Normal operation" },
+    });
+    expect(criterionOf(result, "voltage-drop", "cir-l1")?.limit).toEqual({ value: 3, unit: "%" });
+    const text = result.assumptions.join(" ");
+    for (const pattern of [
+      /Voltage tolerance 10 %/,
+      /One scenario, normal/,
+      /limit 5 %/,
+      /limit 3 % for lighting/,
+    ])
+      expect(text).toMatch(pattern);
   });
 });

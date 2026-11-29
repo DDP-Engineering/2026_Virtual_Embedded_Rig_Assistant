@@ -123,7 +123,8 @@ circuit.
 Circuit voltage U: Un from the network result (`nominalVoltage`) for three-phase circuits; for single-phase circuits
 the phase voltage of the standard pair 230/400, 400/690 or 277/480 V, else Un/sqrt(3). From the network result:
 `designCurrent` Ib, `ik3MaxStart`, `ik1MinEnd` of the circuit; `currentCapacity` Iz and `crossSection` S of its
-cable; `earthing`; k of the cable table the result names (its sha256 prefix must still match, else k is unknown).
+cable; `earthing`; k of the cable table the result names, else, like the network, the adiabatic k of IEC 60364-5-54 Annex A from the
+cable's operating and short-circuit temperatures (its sha256 prefix must still match, else k is unknown).
 
 Per candidate (criterion id `<name>:<orderCode>`, subject the circuit):
 
@@ -187,5 +188,5 @@ every input of the network result plus the protection objects, loads, motors and
 values: per circuit
 `voltage` V and `thermalWithstand` A²s; per candidate `breakingCapacity:<code>` kA, `ratedCurrent:<code>` A,
 `conventionalTrippingCurrent:<code>` A, `disconnectionCurrent:<code>` A, `letThroughEnergy:<code>` A²s.
-Status: `completed` when every criterion is pass or fail, `incomplete` otherwise; lists over 200 entries and inputs
+Status: `completed` when every criterion is pass or fail, `incomplete` otherwise; lists over 2000 entries and inputs
 over 1000 are cut with the status `incomplete` and a message; a result over 4 MiB is refused.

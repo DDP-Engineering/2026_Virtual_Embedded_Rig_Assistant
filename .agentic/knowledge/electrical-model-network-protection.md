@@ -25,11 +25,16 @@ request; its write tool prepares one new result file on the shared write flow an
   units mm², A, °C, Ω/km), `cableTableDir` (`electrical-automation-tables`); core `checkCableTable`/
   `parseCableTable`, `readCableTableFile(root, id)` -> {table, stamp}, `temperatureFactor`/`groupingFactor`/
   `tableRating` (next tabulated point, never interpolated); pure `analyzeNetwork({model, table, request, runId,
-  now, ...})` -> ElectricalResult with `networkRequestSchema` {cableTable, source?, voltageTolerance 6|10,
-  scenarios 1..8 {id, title, simultaneity?, loads?}, voltageDropLimit, voltageDropLimitLighting?, faultDuration?,
-  assumedReactance?}; stable intermediate names (`designCurrent`, `ik3MaxStart`, `ik3MinEnd`, `ik1MinEnd`,
+  now, ...})` -> ElectricalResult with `networkRequestSchema`, every field optional {cableTable? (the only
+  table), source?, voltageTolerance? 6|10 (10), scenarios? 1..8 {id, title, simultaneity?, loads?} (one `normal`),
+  voltageDropLimit? (5 %), voltageDropLimitLighting? (3 %), faultDuration?, faultDurations? {circuit: duration}
+  (<=500, overrides the global one), assumedReactance? (0.08 Ω/km), feederDropShare? (0.5)}; stable intermediate names (`designCurrent`, `ik3MaxStart`, `ik3MinEnd`, `ik1MinEnd`,
   `crossSection`, `currentCapacity`, `activePower:<s>`, `ik3Max`, ...) and criteria `current-capacity`,
-  `voltage-drop`, `short-circuit-withstand`, `cable-section`, `short-circuit`.
+  `voltage-drop`, `short-circuit-withstand`, `cable-section`, `short-circuit`. The result carries a `summary`
+  (one row per circuit: Ib, In, section, Iz, drop at the end, Ik3max at the start, Ik1min at the end, governing
+  criterion, worst verdict), which the report renders right after
+  "Needs attention", so a network of hundreds of circuits stays readable even when the 64 KiB report cuts the
+  values table. Result lists hold 2000 entries (`electricalLimits.resultList`), summary rows 500.
 - Tool `electrical_network` (write): runs the engine and prepares one new
   `electrical-automation-results/<run-id>/result.json` (run ID `YYYYMMDD-HHMMSS-<4 hex>`, before = absent) through
   `commitChange`; apply returns {path, runId, sha256, bytes, status, criteria counts, report}. `electrical_model`
@@ -54,7 +59,7 @@ request; its write tool prepares one new result file on the shared write flow an
 - Tool `protection_coordination` (write): reads the model, the named or newest usable network result
   (`readResultFile`; refuses a missing, invalid or foreign one, and a stale one unless it changed only in data the
   network calculation does not read: `rcdTypes`, and of a protection object anything but its rated current), the catalog and the cable table the network result names (k only when its
-  sha256 prefix still matches) and prepares one new result through `prepareResultChange` (`result-change.ts`, shared
+  sha256 prefix still matches; a table without k gives the same adiabatic k as the network) and prepares one new result through `prepareResultChange` (`result-change.ts`, shared
   with `electrical_network`: `newRun()`, checked result, one new file, report). The result copies the network
   result's inputs, so it goes stale with them.
 
@@ -62,11 +67,17 @@ request; its write tool prepares one new result file on the shared write flow an
 
 - The network engine evaluates only a radial three-phase AC LV network (50..1000 V) from one transformer or
   supply point; a tie between busbars, another phase count, DC or an unknown voltage blocks the run; another
-  source kind, TT/IT earth faults, a circuit with no or parallel cables are not evaluated; an absent or null input
-  makes the value null and its criteria unknown (`cable-section` fails only when every table cross-section was
-  evaluated and none fits; `earth-fault`, `short-circuit-minimum` and `network-coverage` criteria keep such runs
-  incomplete); a cross-section is proposed only with installation method,
-  ambient temperature and grouping covered by the table (REQ-REL-60a7e063, REQ-FUNC-bc6a2e50).
+  source kind and a circuit with no or parallel cables are not evaluated; TT/IT earth faults are `not-evaluated`
+  as expected (RCD protection) and do not make the run incomplete. Missing data takes a standard default recorded
+  as an assumption (spec table "Absent"): pf 0.9 (heating 1), IE3 motor efficiency, phases from the load power,
+  the table's only installation method, the method's reference ambient, one circuit, IEC temperature formula and
+  Table B.52.17 grouping, adiabatic k (`adiabaticK`, IEC 60364-5-54 Annex A), reactance 0.08 Ω/km, ukr 4/6 %,
+  EN 50588-1 losses, TN earthing, supply Ze = 3 Z1min. Only a length or a source rating that is really absent
+  leaves values unknown (REQ-REL-60a7e063). Sizing (REQ-FUNC-bc6a2e50): Iz >= max(Ib, In of the protecting
+  device); a given section that fails a check fails `cable-section` and names the smallest passing section; a
+  proposed feeder keeps its drop within `feederDropShare` of the strictest downstream limit (else the full limit);
+  when no section meets everything, the smallest that carries the current is proposed with a fail and the fault
+  currents downstream are still computed.
 - Fault currents follow the equivalent voltage source with cmax 1.05/1.10, cmin 0.95, feeder cQ 1.1/1.0 and KT
   for max and min, as pandapower 3.1.2 does; results state the method, edition and simplifications
   (REQ-FUNC-6a025b48). `electrical_network` writes only a new result file, never the model (REQ-FUNC-f4654788).

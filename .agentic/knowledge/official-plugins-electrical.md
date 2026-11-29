@@ -36,10 +36,11 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   applied only through `electrical_model_change`. Loading it enables `electrical_model`, `electrical_model_change`
   and its own `industrial_catalog`; each other electrical plugin tool needs its own plugin. Live supplier offers stay with parts-search; this plugin holds no
   credentials. Format and tool: [electrical model](electrical-model.md), spec REQ-DATA-d7e27def.
-- `electrical-network` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
+- `electrical-network` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
   sizing and short circuit, default on; activity `design`), Windows x64/Linux x64, no program. Skill
-  `network-sizing`: model inputs checked, a cited cable table and scenarios agreed, VERA's `electrical_network`
-  tool run, the governing criterion, unknowns and limits explained, a proposed section applied only through
+  `network-sizing`: the tool run first with what the model has (every argument optional, defaults listed as
+  assumptions; the user is asked only for a missing length, a source rating or a choice between several tables),
+  the summary table read first, the governing criterion, unknowns and limits explained, a proposed section applied only through
   `electrical_model_change`. Engine, table format and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-42ce122f.
 - `protection-coordination` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Protection

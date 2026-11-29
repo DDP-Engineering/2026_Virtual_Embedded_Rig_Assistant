@@ -7,7 +7,7 @@ Rețeaua electrică și dimensionarea cablurilor îi permit agentului să calcul
 - Niciun program și nimic de instalat: pluginul nu are. Agentul folosește instrumentul integrat `electrical_network` al VERA, oferit doar cât timp pluginul este activat și niciodată în sesiuni Doar citire.
 - Un model electric în workbench, `electrical-automation-model.json`, cu un transformator sau un punct de alimentare JT, circuitele, cablurile și consumatorii lui.
 - Un tabel de cabluri în `electrical-automation-tables/`, cu valori citate. VERA nu livrează niciun tabel IEC 60364-5-52; introdu valori dintr-un datasheet sau dintr-un standard pe care îl deții.
-- Modul de pozare, temperatura ambiantă, grupările și nivelul de defect. Agentul cere o valoare lipsă în loc să o inventeze.
+- Altceva nu e necesar dinainte: un mod de pozare, o temperatură ambiantă, o grupare, un factor de putere, un randament de motor, pierderile transformatorului sau un nivel de defect lipsă primesc o valoare standard sau o valoare implicită declarată, iar fiecare apare ca ipoteză în rezultat, ca să o confirmi sau să o corectezi.
 
 ## Cum se folosește
 
@@ -18,7 +18,7 @@ Rețeaua electrică și dimensionarea cablurilor îi permit agentului să calcul
 - „Care sunt curenții de defect maximi și minimi la tablou și la capetele circuitelor?”
 - „Arată din nou rezultatul stocat și spune-mi dacă este învechit.”
 
-Un rezultat este stocat ca un nou `electrical-automation-results/<run-id>/result.json`, împreună cu intrările lui, așa că o modificare ulterioară a modelului îl marchează ca învechit. O secțiune propusă este doar o propunere; acceptarea ei trece printr-o modificare a modelului pe care o aprobi.
+Raportul începe cu numărul de verdicte, ce necesită atenție și câte un rând de sinteză pe circuit (curent de calcul, curentul nominal al aparatului, secțiune, curent admisibil, cădere de tensiune, curenți de defect, criteriu determinant, verdict). Un rezultat este stocat ca un nou `electrical-automation-results/<run-id>/result.json`, împreună cu intrările lui, așa că o modificare ulterioară a modelului îl marchează ca învechit. O secțiune propusă este doar o propunere; acceptarea ei trece printr-o modificare a modelului pe care o aprobi.
 
 ## Risc și aprobări
 
@@ -28,6 +28,6 @@ Un rezultat este stocat ca un nou `electrical-automation-results/<run-id>/result
 
 - Windows x64 și Linux x64. Verificat pe Windows x64 și WSL2; încă nerulat pe Ubuntu x64 nativ.
 - Un transformator (Dyn pentru defecte la pământ) sau un punct de alimentare JT, curent alternativ trifazat până la 1000 V, alimentări radiale, un cablu pe circuit. Rețelele buclate, cuplele între bare, cablurile în paralel, generatoarele, UPS-urile, PV și curentul continuu nu sunt evaluate sau opresc rularea.
-- Datele lipsă rămân necunoscute și nu trec niciodată; sursele sau topologiile neacceptate nu sunt evaluate. Factorii se iau la următorul punct tabelat, niciodată interpolat.
-- Fixturile sunt mici și citate; nu se livrează tabele IEC și nici cataloage complete de producători. Un tabel fără reactanță cere o valoare asumată convenită, înregistrată ca ipoteză.
+- Datele fără valoare implicită (tensiunea nominală, lungimea cablului, puterea unui consumator) rămân necunoscute și nu trec niciodată; sursele sau topologiile neacceptate nu sunt evaluate. Factorii se iau la următorul punct tabelat, niciodată interpolat; unde tabelul nu are, se folosesc formula sau tabelul B.52.17 din IEC 60364-5-52. O coloană de alimentare propusă își păstrează căderea de tensiune sub jumătate din limita circuitelor pe care le alimentează (reglabil), ca circuitele finale să păstreze restul. În sistemele TT și IT, defectele la pământ rămân în grija dispozitivelor diferențiale.
+- Fixturile sunt mici și citate; nu se livrează tabele IEC și nici cataloage complete de producători. Un tabel fără reactanță folosește 0,08 Ω/km, dacă nu convii altă valoare; un tabel fără k folosește k din IEC 60364-5-54 anexa A. Ambele sunt înregistrate ca ipoteze.
 - Rezultatele sunt suport ingineresc preliminar, nu un proiect verificat, o declarație de conformitate sau o certificare de siguranță. Alegerea aparatelor de protecție, timpii de deconectare și selectivitatea țin de coordonarea protecțiilor.

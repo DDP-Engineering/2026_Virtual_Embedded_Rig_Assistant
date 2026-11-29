@@ -190,6 +190,25 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     expect(letThrough.note).toContain("Pass by IEC 60364-4-43 §435.1");
   });
 
+  it("takes the adiabatic k, like the network, when the cable table gives none", async () => {
+    const path = join(root, "electrical-automation-tables/tbl-test-cu-pvc.json");
+    const table = JSON.parse(await readFile(path, "utf8"));
+    table.cable.k = null;
+    await writeFile(path, JSON.stringify(table));
+    const network = await networkRun();
+    const prepared = await api.prepareProtectionCoordination(context(), request(network), signal());
+    await prepared.apply(signal());
+    const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
+    // Copper PVC 70 -> 160 °C: 226 * sqrt(ln(1 + 90 / 304.5)) = 115.0, the IEC table value.
+    expect(written.conditions.cableTable.text).toMatch(
+      /^tbl-test-cu-pvc 1 sha256 [0-9a-f]{16} \(k 115\.0 adiabatic from 70-160 °C; the table gives none\)$/,
+    );
+    const letThrough = written.criteria.find(
+      (entry: { id: string }) => entry.id === "let-through-energy:C10G20",
+    );
+    expect(letThrough.note).not.toContain("k unknown");
+  });
+
   it("defaults the network result and the only catalog and lists both as assumptions", async () => {
     await expect(
       api.prepareProtectionCoordination(context(), { circuits: request("x").circuits }, signal()),

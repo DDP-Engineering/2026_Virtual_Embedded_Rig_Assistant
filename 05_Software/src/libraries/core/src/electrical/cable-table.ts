@@ -1,8 +1,8 @@
 // Cable tables (spec REQ-DATA-42ce122f "Cable table file"): strict format-1 reading, lookups and the confined
 // file access. A rating and its factors are looked up at the next tabulated value at or above the input, never
-// interpolated; an input beyond the table is not covered.
+// interpolated; where the table gives no factor, the standard's formula or table stands in (the caller records it).
 import { createHash } from "node:crypto";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { type CableTable, cableTableDir, cableTableLimits, cableTableSchema } from "@vera/shared";
 import { PathGuard } from "../workbench/path-guard.js";
 import { linkProblem } from "./catalog.js";
@@ -111,6 +111,32 @@ export function parseCableTable(text: string, fileId?: string): CableTable {
   return checked.table;
 }
 
+const TABLE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
+
+/** The table ids of the workbench's table folder (file names only; reading checks each table). */
+export async function listCableTables(
+  root: string,
+  excludedRoots: readonly string[] = [],
+  inputGuard?: PathGuard,
+): Promise<string[]> {
+  const guard = inputGuard ?? (await PathGuard.create(root, root, "workbench", undefined, excludedRoots));
+  const folder = await guard.resolve(cableTableDir);
+  let names: string[];
+  try {
+    names = await readdir(folder.absolute);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+  inputGuard?.assertAuthorized();
+  return names
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => name.slice(0, -".json".length))
+    .filter((id) => TABLE_ID.test(id) && id.length <= 64)
+    .sort()
+    .slice(0, cableTableLimits.files);
+}
+
 /** Reads `electrical-automation-tables/<id>.json` strictly, using the host input guard (confined by default). */
 export async function readCableTableFile(
   root: string,
@@ -118,7 +144,7 @@ export async function readCableTableFile(
   excludedRoots: readonly string[] = [],
   inputGuard?: PathGuard,
 ): Promise<{ table: CableTable; stamp: CableTableStamp }> {
-  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(id) || id.length > 64)
+  if (!TABLE_ID.test(id) || id.length > 64)
     throw Error(`The cable table id ${JSON.stringify(id)} is not a valid id.`);
   const path = `${cableTableDir}/${id}.json`;
   const target = await (
@@ -188,4 +214,46 @@ export function tableRating(
     ?.ratings.find(
       (rating) => rating.crossSection === crossSection && rating.loadedConductors === loadedConductors,
     )?.current;
+}
+
+/** IEC 60364-5-52 (B.52.14 basis): sqrt((thetaMax - thetaA) / (thetaMax - thetaRef)); undefined at or above
+ * the maximum conductor temperature. */
+export function temperatureFactorFormula(
+  table: CableTable,
+  method: string,
+  ambient: number,
+): number | undefined {
+  const reference = table.methods.find((candidate) => candidate.id === method)?.referenceTemperature;
+  const max = table.cable.maxConductorTemperature;
+  if (reference === undefined || ambient >= max || reference >= max) return undefined;
+  return Math.sqrt((max - ambient) / (max - reference));
+}
+
+/** IEC 60364-5-52 Table B.52.17 row 1 (bunched in air, on a surface, embedded or enclosed); a count between two
+ * columns takes the next higher one; beyond 20 circuits stays at 20. */
+const B52_17: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [2, 0.8],
+  [3, 0.7],
+  [4, 0.65],
+  [5, 0.6],
+  [6, 0.57],
+  [7, 0.54],
+  [8, 0.52],
+  [9, 0.5],
+  [12, 0.45],
+  [16, 0.41],
+  [20, 0.38],
+];
+export function standardGroupingFactor(circuits: number): number {
+  return (B52_17.find(([count]) => count >= circuits) ?? B52_17[B52_17.length - 1])?.[1] as number;
+}
+
+/** IEC 60364-5-54 Annex A: k = K * sqrt(ln(1 + (thetaF - thetaI) / (beta + thetaI))), copper K 226, beta 234.5,
+ * aluminium K 148, beta 228; thetaI the maximum operating and thetaF the short-circuit temperature. */
+export function adiabaticK(table: CableTable): number {
+  const [constant, beta] = table.cable.material === "copper" ? [226, 234.5] : [148, 228];
+  const initial = table.cable.maxConductorTemperature;
+  const final = table.cable.shortCircuitTemperature;
+  return constant * Math.sqrt(Math.log(1 + (final - initial) / (beta + initial)));
 }

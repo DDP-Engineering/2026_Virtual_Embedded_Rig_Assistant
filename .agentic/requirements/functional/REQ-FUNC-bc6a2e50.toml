@@ -7,10 +7,10 @@ title = "Size or check cables from the cable table with installation method, tem
 status = "active"
 
 requirement = """
-When a circuit's cable has an installation method, ambient temperature and number of grouped circuits covered by the cable table, VERA shall correct the table rating by the table's temperature and grouping factors and either check the given cross-section or propose the smallest table cross-section that meets the current, voltage-drop and, with a fault duration, short-circuit withstand criteria, naming the governing criterion; without those inputs it shall propose no cross-section and give the criteria the verdict unknown.
+When the network tool sizes a circuit's cable, VERA shall correct the table rating by the temperature and grouping factors - from the cable table, else IEC 60364-5-52's temperature formula and Table B.52.17, with the table's only installation method, the method's reference ambient temperature and one circuit when the cable gives none, each recorded as an assumption - and require Iz >= max(Ib, In of a device that protects the circuit or its cable); it shall check a given cross-section, failing it with the failing checks and the smallest table section that meets them all, or propose the smallest table cross-section that meets the current, voltage-drop and, with a fault duration, short-circuit withstand criteria with the governing criterion, keeping a proposed feeder's drop within feederDropShare of the strictest limit of the circuits it feeds; when no section meets every criterion it shall propose the smallest that carries the current with the verdict fail and keep computing downstream.
 """
 
-verification = "Core unit tests: a higher ambient temperature or more grouped circuits lowers the corrected rating by the table factors and raises the proposed section; a long cable is governed by voltage drop and a short one by current; a given section that is too small fails current capacity; a cable without installation method, ambient temperature or grouping gets no proposal and unknown verdicts."
+verification = "Core unit tests: a higher ambient temperature or more grouped circuits lowers the corrected rating by the table factors and raises the proposed section; a table without factors uses the formula and Table B.52.17 with assumptions; a cable without installation method, ambient temperature or grouping is sized on the defaults with assumptions, two methods without a choice stay unknown; a long cable is governed by voltage drop; a given 1.5 mm² fails naming 2.5 mm²; a device protecting the cable raises the required Iz to its In; a feeder and its lighting circuit proposed together keep 1.495 % and 2.61 % within 1.5 % and 3 %; a withstand beyond the table proposes the smallest current-carrying section with fail and fault currents downstream."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/network.ts", "05_Software/src/libraries/core/src/electrical/cable-table.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

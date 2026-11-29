@@ -18,31 +18,38 @@ The host tool `electrical_network` calculates and stores a result; it never chan
 - cable: `length`, `crossSection` (null: the engine proposes one), attribute `installationMethod` (a method id of
   the table), `ambientTemperature`, `groupedCircuits`, optional `protectiveConductorCrossSection`.
 - load: `power` or `apparentPower`, `powerFactor`, `phases`, optional `demandFactor`, attribute `category`
-  (`lighting` uses the lighting voltage-drop limit); motor: `ratedPower`, `efficiency`, `powerFactor` or
-  `ratedCurrent`; protection that `protects` the circuit: `ratedCurrent`.
+  (`lighting` uses the lighting voltage-drop limit, `heating` takes cos phi 1); motor: `ratedPower`,
+  `efficiency`, `powerFactor` or `ratedCurrent`; protection that `protects` the circuit or its cable:
+  `ratedCurrent` (the cable must carry it).
 
-Ask the user for every missing value; never invent an installation method, an ambient temperature, a grouping or
-a fault level. A missing value is reported unknown, never as a pass.
+Do not hold the run for missing data: the engine takes a standard value or a stated default (power factor 0.9,
+IE3 efficiency, the table's only method, its reference ambient, one circuit, 0.08 Ω/km, Dyn11, EN 50588-1 losses,
+an infinite upstream network) and lists each as an assumption. Only the source's rated voltage, cable lengths and
+load powers have no default. After the run, show the user the assumptions that matter and offer to record the
+real values with `electrical_model_change`.
 
 ## 2. Choose the cable table and the scenarios
 
-Cable tables are files in `electrical-automation-tables/` (`list` the folder, read the one that matches the cable
-type). Each value cites its source; tell the user which table and revision you use, and that factors outside the
-table are not covered. Agree with the user on the scenarios (normal, peak, one machine stopped), the simultaneity
-factors per board, the voltage-drop limits and whether to check the short-circuit withstand (`faultDuration`).
-When the table gives no reactance (for example a product page), agree an `assumedReactance` in Ω/km with the
-user (it is recorded as an assumption); without it the voltage drop and fault currents stay unknown.
+Cable tables are files in `electrical-automation-tables/`; with one table `cableTable` may be left out, with
+several name the one that matches the cable type. Each value cites its source; tell the user which table and
+revision you use. Every argument is optional: without them the run takes one normal scenario, tolerance 10 %,
+drop limits 5 % (3 % lighting) and lists those as assumptions. Add scenarios (peak, one machine stopped) and
+simultaneity factors per board when the user names them. `faultDuration` (or `faultDurations` per circuit)
+adds the adiabatic withstand check; without it protection_coordination checks the let-through energy.
+`feederDropShare` (default 0.5) is the share of the drop limit a proposed feeder may use.
 
 ```text
-electrical_network {"cableTable": "<id>", "voltageTolerance": 10,
-  "scenarios": [{"id": "normal", "title": "Normal operation", "simultaneity": {"brd-main": 0.9}},
-                {"id": "pump-off", "title": "Pump stopped", "loads": {"mot-p1": 0}}],
-  "voltageDropLimit": {"value": 4, "unit": "%"}, "voltageDropLimitLighting": {"value": 3, "unit": "%"}}
+electrical_network {}
+electrical_network {"scenarios": [{"id": "normal", "title": "Normal operation", "simultaneity": {"brd-main": 0.9}},
+                                  {"id": "pump-off", "title": "Pump stopped", "loads": {"mot-p1": 0}}],
+  "voltageDropLimit": {"value": 4, "unit": "%"}}
 ```
 
 ## 3. Explain the result
 
-Read the returned report (or `electrical_model {"view": "report", "runId": "<run>"}`):
+Read the returned report (or `electrical_model {"view": "report", "runId": "<run>"}`). It opens with the
+verdict counts, what needs attention and a summary row per circuit (Ib, In, section, Iz, drop at the end, Ik3max,
+Ik1min, governing criterion, verdict); start from those:
 
 - per scenario the boards' P, Q, S, phase and neutral currents;
 - per circuit the design current, the checked or proposed cross-section and the governing criterion
@@ -50,6 +57,8 @@ Read the returned report (or `electrical_model {"view": "report", "runId": "<run
   temperature and grouping factors, and the cumulative voltage drop against its limit;
 - the fault currents Ik3 max and peak at boards and circuit origins (for breaking capacity) and Ik3 min / Ik1 min
   at circuit ends (for disconnection, checked by protection coordination);
+- a failing section with the section the note names, and a final circuit whose drop fails because of the
+  share used upstream (a larger feeder helps);
 - every `unknown` and `not-evaluated` criterion with its reason, the assumptions and the method's limits.
 
 Say that the result is preliminary and not a conformity statement. A proposed cross-section is a proposal: when the

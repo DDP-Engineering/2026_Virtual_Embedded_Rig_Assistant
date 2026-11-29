@@ -72,6 +72,23 @@ describe("electrical result report", () => {
     expect(report).toContain("Freshness: current");
   });
 
+  it("shows the summary table after what needs attention and before the messages", () => {
+    const base = result([{ id: "overload:B16", title: "Overload", subject: "cir-f1", verdict: "fail" }]);
+    const report = renderResultReport(
+      {
+        ...base,
+        summary: { columns: ["Ib A", "Verdict"], rows: [{ subject: "cir-f1", cells: ["14", "fail|x"] }] },
+      },
+      CURRENT,
+      null,
+    );
+    const at = (text: string) => report.indexOf(text);
+    expect(report).toContain("| Subject | Ib A | Verdict |\n|---|---|---|\n| cir-f1 | 14 | fail\\|x |");
+    expect(at("## Needs attention")).toBeLessThan(at("## Summary"));
+    expect(at("## Summary")).toBeLessThan(at("## Messages"));
+    expect(renderResultReport(base, CURRENT, null)).not.toContain("## Summary");
+  });
+
   it("caps the list of open criteria and points to the table for the rest", () => {
     const many = Array.from({ length: 45 }, (_, index) => ({
       id: `rated-current:C${index}`,

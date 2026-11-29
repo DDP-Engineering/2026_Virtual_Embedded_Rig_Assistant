@@ -7,7 +7,7 @@ Elektrisches Netz und Kabeldimensionierung lässt den Agenten ein radiales Niede
 - Keine Programme und nichts zu installieren: Das Plugin hat keine. Der Agent nutzt das integrierte VERA-Werkzeug `electrical_network`, das nur angeboten wird, solange das Plugin aktiviert ist, und nie in Sitzungen im Modus Nur lesen.
 - Ein elektrisches Modell in der Workbench, `electrical-automation-model.json`, mit einem Transformator oder NS-Einspeisepunkt, seinen Stromkreisen, Kabeln und Lasten.
 - Eine Kabeltabelle in `electrical-automation-tables/` mit zitierten Werten. VERA liefert keine Tabelle nach IEC 60364-5-52; tragen Sie Werte aus einem Datenblatt oder einer Norm ein, die Sie besitzen.
-- Verlegeart, Umgebungstemperatur, Häufung und Fehlerniveau. Der Agent fragt nach einem fehlenden Wert, statt ihn zu erfinden.
+- Sonst ist vorab nichts nötig: Fehlen Verlegeart, Umgebungstemperatur, Häufung, Leistungsfaktor, Motorwirkungsgrad, Transformatorverluste oder Fehlerniveau, gilt ein Normwert oder ein genannter Standardwert, und jeder wird im Ergebnis als Annahme aufgeführt, damit Sie ihn bestätigen oder korrigieren.
 
 ## Verwendung
 
@@ -18,7 +18,7 @@ Elektrisches Netz und Kabeldimensionierung lässt den Agenten ein radiales Niede
 - „Wie groß sind die maximalen und minimalen Fehlerströme an der Verteilung und an den Enden der Stromkreise?“
 - „Zeigen Sie das gespeicherte Ergebnis erneut und sagen Sie mir, ob es veraltet ist.“
 
-Ein Ergebnis wird mit seinen Eingaben als neue `electrical-automation-results/<run-id>/result.json` gespeichert; eine spätere Modelländerung markiert es daher als veraltet. Ein vorgeschlagener Querschnitt ist nur ein Vorschlag; seine Übernahme läuft über eine Modelländerung, die Sie freigeben.
+Der Bericht beginnt mit der Zahl der Bewertungen, dem, was Aufmerksamkeit braucht, und einer Übersichtszeile je Stromkreis (Bemessungsstrom, Gerätenennstrom, Querschnitt, Belastbarkeit, Spannungsfall, Fehlerströme, maßgebendes Kriterium, Bewertung). Ein Ergebnis wird mit seinen Eingaben als neue `electrical-automation-results/<run-id>/result.json` gespeichert; eine spätere Modelländerung markiert es daher als veraltet. Ein vorgeschlagener Querschnitt ist nur ein Vorschlag; seine Übernahme läuft über eine Modelländerung, die Sie freigeben.
 
 ## Risiko und Freigaben
 
@@ -28,6 +28,6 @@ Ein Ergebnis wird mit seinen Eingaben als neue `electrical-automation-results/<r
 
 - Windows x64 und Linux x64. Geprüft unter Windows x64 und WSL2; unter nativem Ubuntu x64 noch nicht ausgeführt.
 - Ein Transformator (Dyn für Erdschlüsse) oder NS-Einspeisepunkt, dreiphasiger Wechselstrom bis 1000 V, radiale Speisung, ein Kabel je Stromkreis. Vermaschte Netze, Sammelschienenkupplungen, parallele Kabel, Generatoren, USV, PV und Gleichstrom werden nicht ausgewertet oder blockieren den Lauf.
-- Fehlende Daten bleiben unbekannt und gelten nie als bestanden; nicht unterstützte Quellen oder Topologien werden nicht ausgewertet. Faktoren werden am nächsten tabellierten Punkt entnommen, nie interpoliert.
-- Die Fixtures sind klein und zitiert; es werden keine IEC-Tabellen und keine vollständigen Herstellerkataloge mitgeliefert. Eine Tabelle ohne Reaktanz braucht einen vereinbarten Annahmewert, der als Annahme festgehalten wird.
+- Daten ohne Standardwert (Bemessungsspannung, Kabellänge, Leistung einer Last) bleiben unbekannt und gelten nie als bestanden; nicht unterstützte Quellen oder Topologien werden nicht ausgewertet. Faktoren werden am nächsten tabellierten Punkt entnommen, nie interpoliert; wo die Tabelle keinen hat, gilt die Formel oder Tabelle B.52.17 der IEC 60364-5-52. Ein vorgeschlagenes Zuleitungskabel hält seinen Spannungsfall innerhalb der Hälfte der Grenze der Stromkreise, die es speist (einstellbar), sodass den Endstromkreisen der Rest bleibt. In TT- und IT-Systemen bleiben Erdschlüsse den RCDs überlassen.
+- Die Fixtures sind klein und zitiert; es werden keine IEC-Tabellen und keine vollständigen Herstellerkataloge mitgeliefert. Eine Tabelle ohne Reaktanz verwendet 0,08 Ω/km, sofern Sie keinen anderen Wert vereinbaren; eine Tabelle ohne k verwendet k nach IEC 60364-5-54 Anhang A. Beides wird als Annahme festgehalten.
 - Die Ergebnisse sind vorläufige Ingenieurunterstützung, kein verifiziertes Design, keine Konformitätserklärung und keine Sicherheitszertifizierung. Auswahl der Schutzgeräte, Abschaltzeiten und Selektivität gehören zur Schutzkoordination.

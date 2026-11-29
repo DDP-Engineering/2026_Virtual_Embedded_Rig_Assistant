@@ -83,7 +83,7 @@ describe("electrical_network (REQ-FUNC-f4654788)", () => {
     );
     expect(api.electricalNetworkTool.class).toBe("write");
     const applied = await prepared.apply(signal());
-    expect(applied).toMatchObject({ path: pathOf(prepared), status: "incomplete" });
+    expect(applied).toMatchObject({ path: pathOf(prepared), status: "completed" });
     expect(String(applied.report)).toContain("Radial LV network");
     const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
     const runId = pathOf(prepared).split("/")[1] as string;
@@ -98,6 +98,25 @@ describe("electrical_network (REQ-FUNC-f4654788)", () => {
       freshness: "current",
       producer: { plugin: "electrical-network" },
     });
+  });
+
+  it("uses the only cable table when the request names none, and names the tables when there are several", async () => {
+    const prepared = await api.prepareElectricalNetwork(context(), {}, signal());
+    const applied = await prepared.apply(signal());
+    const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
+    expect(written.assumptions).toContain(
+      "Cable table tbl-test-cu-pvc: the only table of the workbench (cableTable not given).",
+    );
+    const report = String(applied.report);
+    expect(report.indexOf("## Summary")).toBeGreaterThan(0);
+    expect(report.indexOf("## Summary")).toBeLessThan(report.indexOf("## Assumptions"));
+    expect(report).toMatch(/\| C1 \(cir-m1\) \| 20\.8 \| - \| 2\.5 proposed \| 25 \|/);
+    const second = JSON.parse(await readFile(join(root, TABLE), "utf8"));
+    second.id = "tbl-second-cu";
+    await writeFile(join(root, "electrical-automation-tables/tbl-second-cu.json"), JSON.stringify(second));
+    await expect(api.prepareElectricalNetwork(context(), {}, signal())).rejects.toThrow(
+      /Name the cable table in cableTable: the workbench has tbl-second-cu, tbl-test-cu-pvc/,
+    );
   });
 
   it("lists the result stale after a cable change, naming the cable", async () => {

@@ -7,10 +7,10 @@ title = "Compute design currents and single- and three-phase voltage drop along 
 status = "active"
 
 requirement = """
-When the network tool runs, VERA shall compute each circuit's design current per scenario and the voltage drop at its end, as the three-phase drop sqrt(3) I L (R cos phi + X sin phi) relative to the line voltage or the single-phase loop drop 2 I L (R cos phi + X sin phi) relative to the phase voltage, summed along the radial path from the source, and shall compare the worst scenario with the request's voltage-drop limit.
+When the network tool runs, VERA shall compute each circuit's design current per scenario and the voltage drop at its end, as the three-phase drop sqrt(3) I L (R cos phi + X sin phi) relative to the line voltage or the single-phase loop drop 2 I L (R cos phi + X sin phi) relative to the phase voltage, summed along the radial path from the source, and shall compare the worst scenario with the circuit's limit - the lighting or general limit of the request (default 3 % and 5 %, IEC 60364-5-52 Annex G) for a final circuit, the strictest limit of the final circuits it feeds for a feeder - naming the share used upstream when a final circuit fails.
 """
 
-verification = "Core unit tests against hand calculations: a 400 V three-phase circuit and a 230 V single-phase circuit with given section and length give the hand-computed design current and voltage drop within 0.5 %, a downstream circuit adds its upstream drop, units kW/W, km/m and kVA convert; a drop above the limit gives the verdict fail, below it pass."
+verification = "Core unit tests against hand calculations: a 400 V three-phase circuit and a 230 V single-phase circuit with given section and length give the hand-computed design current and voltage drop within 0.5 %, a downstream circuit adds its upstream drop, units kW/W, km/m and kVA convert; a drop above the limit gives the verdict fail with the upstream share, below it pass; an empty request uses 5 % and 3 %."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/network.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

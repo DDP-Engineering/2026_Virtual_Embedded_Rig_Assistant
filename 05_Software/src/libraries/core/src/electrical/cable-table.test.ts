@@ -8,11 +8,15 @@ import { fileURLToPath } from "node:url";
 import type { CableTable, ElectricalModel, ElectricalObject } from "@vera/shared";
 import { describe, expect, it } from "vitest";
 import {
+  adiabaticK,
   checkCableTable,
   groupingFactor,
+  listCableTables,
   readCableTableFile,
+  standardGroupingFactor,
   tableRating,
   temperatureFactor,
+  temperatureFactorFormula,
 } from "./cable-table.js";
 import { analyzeNetwork } from "./network.js";
 
@@ -77,6 +81,20 @@ describe("cable table format (REQ-DATA-42ce122f)", () => {
     expect(tableRating(table, "air", 2.5, 2)).toBe(30);
     expect(tableRating(table, "ground", 2.5, 2)).toBeUndefined();
   });
+  it("gives the standard's factors and k where a table has none", () => {
+    const table = test();
+    // sqrt((70 - 35) / (70 - 30)) = 0.93541 (IEC 60364-5-52 B.52.14 gives 0.94 for PVC); 70 °C and above: none.
+    expect(temperatureFactorFormula(table, "air", 35)).toBeCloseTo(0.93541, 5);
+    expect(temperatureFactorFormula(table, "air", 30)).toBe(1);
+    expect(temperatureFactorFormula(table, "air", 70)).toBeUndefined();
+    // Table B.52.17 row 1: 5 -> 0.60, 10 -> the 12 column 0.45, 30 -> the 20 column 0.38.
+    expect([1, 5, 9, 10, 13, 30].map(standardGroupingFactor)).toEqual([1, 0.6, 0.5, 0.45, 0.41, 0.38]);
+    // IEC 60364-5-54 Annex A, 70 -> 160 °C: copper 115, aluminium 76 (Table 43A).
+    expect(adiabaticK(table)).toBeCloseTo(115, 0);
+    const aluminium = test();
+    aluminium.cable.material = "aluminium";
+    expect(adiabaticK(aluminium)).toBeCloseTo(76, 0);
+  });
   it("reads a table file confined to the workbench, strictly", async () => {
     const root = await mkdtemp(join(tmpdir(), "vera-table-"));
     try {
@@ -93,8 +111,13 @@ describe("cable table format (REQ-DATA-42ce122f)", () => {
       });
       await expect(readCableTableFile(root, "../x")).rejects.toThrow(/not a valid id/);
       await expect(readCableTableFile(root, "tbl-none")).rejects.toThrow(/does not exist/);
+      expect(await listCableTables(root)).toEqual(["tbl-test-cu-pvc"]);
       await writeFile(join(root, "electrical-automation-tables/tbl-broken.json"), "{");
+      await writeFile(join(root, "electrical-automation-tables/Notes.json"), "{}");
       await expect(readCableTableFile(root, "tbl-broken")).rejects.toThrow(/Invalid cable table/);
+      expect(await listCableTables(root)).toEqual(["tbl-broken", "tbl-test-cu-pvc"]);
+      await mkdir(join(root, "empty"));
+      expect(await listCableTables(join(root, "empty"))).toEqual([]);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -113,7 +136,7 @@ describe("the cited Nexans NYM-J table (PWR-02-C)", () => {
     expect(tableRating(table, "pipe-air", 2.5, 3)).toBe(20);
     expect(tableRating(table, "air", 35, 3)).toBe(119);
   });
-  it("sizes a circuit at 30 °C and gives unknown where the page has no factors", () => {
+  it("sizes a circuit with the standard's reactance and temperature factor where the page has none", () => {
     const model = load("network-a.json") as ElectricalModel;
     const run = (ambient: number, assumedReactance: number | null = 0.08) => {
       const copy = structuredClone(model);
@@ -139,23 +162,26 @@ describe("the cited Nexans NYM-J table (PWR-02-C)", () => {
         now: "2026-11-15T12:00:00Z",
       });
     };
+    const section = (result: ReturnType<typeof run>) =>
+      result.intermediate.find((entry) => entry.name === "crossSection" && entry.subject === "cbl-w2")?.value;
     const cool = run(30);
     // M1 Ib 20.75 A: 2.5 mm² 5G is rated 24 A in air at 30 °C.
-    expect(
-      cool.intermediate.find((entry) => entry.name === "crossSection" && entry.subject === "cbl-w2")?.value,
-    ).toBe(2.5);
-    expect(cool.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km/);
-    // Without an agreed reactance the page's data give no voltage drop: unknown, not fail.
+    expect(section(cool)).toBe(2.5);
+    expect(cool.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*assumedReactance/);
+    // Without an agreed reactance the typical 0.08 Ω/km stands in, as an assumption.
     const noX = run(30, null);
     expect(
       noX.criteria.find((entry) => entry.id === "cable-section" && entry.subject === "cir-m1")?.verdict,
-    ).toBe("unknown");
+    ).toBe("pass");
+    expect(noX.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*CLC\/TR 50480/);
+    // 35 °C is beyond the page's 30 °C point: k_theta = sqrt(35/40) = 0.935, 24 x 0.935 = 22.4 A >= 20.75 A.
     const warm = run(35);
-    expect(
-      warm.intermediate.find((entry) => entry.name === "crossSection" && entry.subject === "cbl-w2")?.value,
-    ).toBeNull();
-    expect(
-      warm.criteria.find((entry) => entry.id === "current-capacity" && entry.subject === "cir-m1")?.verdict,
-    ).toBe("unknown");
+    expect(section(warm)).toBe(2.5);
+    const capacity = warm.criteria.find(
+      (entry) => entry.id === "current-capacity" && entry.subject === "cir-m1",
+    );
+    expect(capacity?.verdict).toBe("pass");
+    expect(capacity?.measured?.value).toBeCloseTo(22.45, 2);
+    expect(warm.assumptions.join(" ")).toMatch(/Temperature factor sqrt.*W2 \(cbl-w2\) 35 °C -> 0\.935/);
   });
 });

@@ -82,7 +82,9 @@ export const electricalLimits = {
   modelBytes: 8 * 1024 * 1024,
   resultBytes: 4 * 1024 * 1024,
   resultInputs: 1000,
-  resultList: 200,
+  resultList: 2000,
+  /** Rows of a result's summary table. */
+  resultSummaryRows: 500,
 } as const;
 
 const CONTROL = /\p{Cc}/u;
@@ -204,6 +206,24 @@ export const electricalAssemblySchema = z.strictObject({
   ),
 });
 export type ElectricalAssembly = z.infer<typeof electricalAssemblySchema>;
+const summaryCell = z
+  .string()
+  .max(200)
+  .refine((value) => !CONTROL.test(value), "must not contain control characters");
+/** One row per subject with the figures an engineer reads first; the report shows it before the details. */
+export const electricalSummarySchema = z
+  .strictObject({
+    columns: z.array(short).min(1).max(16),
+    rows: bounded(
+      z.strictObject({ subject: electricalIdSchema, cells: z.array(summaryCell).max(16) }),
+      electricalLimits.resultSummaryRows,
+    ),
+  })
+  .refine(
+    (summary) => summary.rows.every((row) => row.cells.length === summary.columns.length),
+    "every summary row must have one cell per column",
+  );
+export type ElectricalSummary = z.infer<typeof electricalSummarySchema>;
 export const electricalResultSchema = z.strictObject({
   kind: z.literal("vera-electrical-result"),
   format: z.literal(1),
@@ -246,6 +266,7 @@ export const electricalResultSchema = z.strictObject({
   limits: bounded(long, electricalLimits.resultList),
   messages: bounded(long, electricalLimits.resultList),
   assemblies: bounded(electricalAssemblySchema, 16).optional(),
+  summary: electricalSummarySchema.optional(),
 });
 export type ElectricalResult = z.infer<typeof electricalResultSchema>;
 export type ElectricalFreshness = "current" | "stale" | "invalid";

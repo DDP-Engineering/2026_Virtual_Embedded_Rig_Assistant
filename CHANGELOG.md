@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- electrical-network 0.2.0: The network report opens with one summary row per circuit, and a fault duration can be set per circuit.
 - electronics-calc 0.4.0: Round a computed resistor or capacitor to E6-E96 standard values and see the divider output the standard part gives.
 - electronics-calc 0.4.0: Size buck and boost converters (duty, inductor ripple, component currents, output ripple), with a warning when the ripple leaves continuous conduction.
 - electronics-calc 0.4.0: Find the largest power or the highest ambient a part can take for its maximum junction temperature.
@@ -82,6 +83,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- electrical-network 0.2.0: Every argument is optional, and missing data such as power factor, motor efficiency, installation method, ambient temperature, grouping, reactance, transformer losses or fault level takes a standard value listed as an assumption instead of leaving results unknown.
+- protection-coordination: A cable table without k gives the adiabatic k of IEC 60364-5-54, the same the network uses, instead of an unknown let-through check.
 - electronics-calc 0.4.0: Compute a linear regulator without a quiescent current as 0 A with a warning instead of refusing.
 - electronics-calc 0.4.0: Use seed 1 and a uniform distribution when a Monte Carlo run names none.
 - electronics-calc 0.4.0: Solve the missing divider resistor when the target voltage and one resistor are given.
@@ -158,6 +161,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- electrical-network 0.2.0: A given cable that fails a check is marked failed with the size that would pass, proposed feeders leave room for the final circuits' voltage drop, a breaker on the cable sets its required rating, and large networks no longer lose values after about a dozen circuits.
 - electronics-calc 0.4.0: Count only the ripple current in a capacitor's ESR loss, so a pulsed current no longer doubles the loss.
 - electronics-calc 0.4.0: Include the nominal point in the worst-case maximum and minimum of an output that is not monotonic.
 - electronics-calc 0.4.0: List the spellings a field accepts when a unit is refused.

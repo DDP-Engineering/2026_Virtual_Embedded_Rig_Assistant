@@ -16,7 +16,7 @@ import {
   toolSignal,
 } from "../tools/context.js";
 import type { PathGuard } from "../workbench/path-guard.js";
-import { readCableTableFile } from "./cable-table.js";
+import { adiabaticK, readCableTableFile } from "./cable-table.js";
 import { listCatalogs, readCatalogFile } from "./catalog-tool.js";
 import { analyzeProtection, protectionRequestSchema } from "./protection.js";
 import { newRun, prepareResultChange } from "./result-change.js";
@@ -37,9 +37,12 @@ async function cableK(
     const { table, stamp } = await readCableTableFile(root, id, excludedRoots, inputGuard);
     if (stamp.sha256.slice(0, 16) !== prefix)
       return { k: null, text: `cable table ${id} changed since the network run` };
+    // Same k as electrical_network: the table's, else the adiabatic k of IEC 60364-5-54 Annex A.
+    if (table.cable.k !== null) return { k: table.cable.k, text: `${text} (k ${table.cable.k})` };
+    const k = adiabaticK(table);
     return {
-      k: table.cable.k,
-      text: table.cable.k === null ? `cable table ${id} gives no k` : `${text} (k ${table.cable.k})`,
+      k,
+      text: `${text} (k ${k.toFixed(1)} adiabatic from ${table.cable.maxConductorTemperature}-${table.cable.shortCircuitTemperature} °C; the table gives none)`,
     };
   } catch (error) {
     return {

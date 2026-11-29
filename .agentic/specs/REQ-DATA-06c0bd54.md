@@ -179,7 +179,9 @@ whitespace. The project's entity ID is its `project.id`.
   read (the `project` object for the project ID).
 - `intermediate` values and criterion `measured`/`limit` use `{value: number|null, unit}` from the
   unit table; `subject` is an entity ID.
-- Lists hold at most 200 entries; result files at most 4 MiB.
+- Lists hold at most 2000 entries; result files at most 4 MiB.
+- `summary` (optional): `{columns (1..16 short texts), rows: [{subject, cells}] (<=500)}`, one cell per
+  column; a report renders it as one table right after the entries that need attention.
 
 Freshness: `stale` when an input's snapshot hash differs from the current entity's hash (`changed`) or
 the entity is gone (`removed`); `current` otherwise. Without a model file every valid result is stale
