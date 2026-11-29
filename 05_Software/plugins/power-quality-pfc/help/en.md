@@ -5,9 +5,9 @@ Power quality and reactive compensation gives the agent VERA's built-in `power_q
 ## What it needs
 
 - No programs: the plugin brings a skill, and the agent uses VERA's built-in tool, which is offered only while the plugin is enabled. There is nothing to install.
-- The board in the electrical project model, ideally with a current network result (skill `network-sizing`), which gives the board's P and Q per scenario and its fault level for the resonance check.
-- A measurement file with its declared time, units and sign conventions. When the export does not say whether Q is fundamental or which sign it has, you state the assumption; the agent never guesses it.
-- The target and limits that only you can set: target power factor, voltage tolerance, resonance margin, the regulator's outputs. Cited catalog data (capacitors, reactors, contactors, protection) for the equipment checks.
+- The board in the electrical project model, with a current network result (skill `network-sizing`), a measurement file, or both. The fault level for the resonance check comes from the fault level you state, else the network result, else the supplying transformer.
+- For measurements: the CSV exactly as your power analyser or energy meter exports it (`;` or `,`, decimal comma, local time and kWh/kvarh interval data are fine), described by a small file with the board, interval, nominal voltage and the column names and units. What the export does not state (sign conventions, frequency, whether Q is fundamental) takes a default that the result lists as an assumption.
+- The target power factor from your tariff and, when you know them, the regulator's outputs and the power of the non-linear loads. Voltage tolerance (10 %), resonance margin (10 %) and harmonic threshold (0.5 %) have defaults you can change. Cited catalog data (capacitors, reactors, contactors, protection) for the equipment checks.
 
 ## How to use it
 
@@ -16,7 +16,7 @@ Power quality and reactive compensation gives the agent VERA's built-in `power_q
 - "Propose a fixed or automatic bank and explain why, including overcompensation at the lightest load."
 - "Check these capacitors, detuned reactors and contactors against the catalog."
 - "Does the bank resonate near a measured harmonic order with a 20 MVA fault level?"
-- "Treat the Q in this file as fundamental, and note that assumption in the result."
+- "The analyser measures fundamental Q: declare it so in the measurement file."
 
 Measurement files go to `electrical-automation-measurements/` and each result to `electrical-automation-results/<run-id>/`; a result never overwrites an earlier one and is marked stale when the model changes.
 
@@ -28,5 +28,5 @@ The tool is a write tool: it is not offered in Read-only sessions, and VERA asks
 
 - Windows x64 and Linux x64. Verified on Windows x64 and WSL2; not yet run on native Ubuntu x64.
 - Preliminary engineering support: no verified design, no conformity statement and no full power-quality report. Capacitors correct the displacement part only.
-- Missing data stays unknown and never passes: without a fault level, margin or harmonic data the resonance verdict is unknown, and a capacitor and reactor pairing is accepted only from a cited table.
+- Defaults are listed as assumptions in every result. Without harmonic measurements or any fault level the resonance verdict is unknown; harmonic orders that were not measured are noted, not judged. A capacitor and reactor pair's output is accepted only from a cited table.
 - No filter design and no switching transients. Resonance is checked at the maximum fault level and, when the network result holds it, at the minimum.

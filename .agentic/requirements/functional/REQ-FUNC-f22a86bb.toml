@@ -7,10 +7,10 @@ title = "Import a power export file as a normalized capture"
 status = "active"
 
 requirement = """
-When import runs on a CSV export with declared time, current and voltage columns and units, the analyzer shall write a normalized capture folder with the same samples on their own time axis, empty cells kept as missing samples, and the meter identity recorded as declared, not measured.
+When import runs on a CSV export from a power meter, an oscilloscope, a current logger or a multimeter, the analyzer shall write a normalized capture folder with the same samples on their own time axis, detecting and recording the delimiter, a decimal comma, lines before the header, a units row, units in cells, date-time and repeated time stamps, taking the voltage from its column, from a declared constant or not at all (current and charge only), averaging files beyond the 1 000 000-sample budget (up to 5 000 000 rows) into groups that keep the charge, keeping empty cells as missing samples, recording every default it took as a note and the meter identity as declared, not measured; a refusal of the columns shall show the header it found and name --rate.
 """
 
-verification = "Tests import a uniform and a non-uniform CSV and check samples, gaps and the declared identity; a non-increasing time or a non-number cell is refused with its row."
+verification = "Tests import uniform and non-uniform CSVs, a current-only logger export with semicolons, a decimal comma, a preamble and a units row (charge and RMS against the closed form, energy null, then with --voltage), unit suffixes in cells, date-time stamps, repeated millisecond stamps with a bit-string marker, a decimated file and a file beyond the sample budget (charge kept); a wrong column name shows the header and --rate; a time that goes back or a non-number cell is refused with its row."
 
 affected_paths = ["05_Software/plugins/power-profiler/scripts/power_support/importer.py", "05_Software/plugins/power-profiler/scripts/power_support/capfile.py", "05_Software/plugins/power-profiler/scripts/power_support/cli_analyze.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-29

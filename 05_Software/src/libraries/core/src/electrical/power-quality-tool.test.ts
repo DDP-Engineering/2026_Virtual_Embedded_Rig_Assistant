@@ -122,7 +122,8 @@ describe("power_quality (REQ-FUNC-7c320847)", () => {
     expect(prepared.request).toMatchObject({ tool: "power_quality", existed: false, beforeSha256: null });
     expect(api.powerQualityTool.class).toBe("write");
     const result = await prepared.apply(signal());
-    expect(result).toMatchObject({ path: pathOf(prepared), status: "incomplete" });
+    // Every criterion is decided (the fixture fuse's inrush is a stated limit, not an open criterion).
+    expect(result).toMatchObject({ path: pathOf(prepared), status: "completed" });
     expect(String(result.report)).toContain("Power factor correction");
     expect(String(result.report)).toMatch(/resonance:BLRCH125A150B48 \| fail/);
     const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));

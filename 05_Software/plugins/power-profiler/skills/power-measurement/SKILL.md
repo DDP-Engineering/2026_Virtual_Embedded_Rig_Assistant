@@ -27,7 +27,7 @@ note. Choose:
 - current range `auto` unless the user knows the range; a too-small manual range saturates (overflow);
 - markers: a GPIO the firmware toggles at event boundaries, wired to a GPI input. This is the precise
   synchronisation: the meter samples it on the current's own clock. A UART log's arrival time on the PC is
-  never a synchronisation source.
+  only approximate: segment accepts it, marked external, with edges uncertain by the clock offset.
 
 ## 3. Capture
 

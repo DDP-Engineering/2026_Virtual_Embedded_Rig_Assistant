@@ -151,6 +151,12 @@ const close = (actual: number, expected: number, relative = 1e-9) =>
     relative * Math.abs(expected) + 1e-15,
   );
 
+// Sleep/wake fixture A split at 1 mA: the 19 burst edges in [0, 0.9995] s (9 rising, 10 falling) each give the sleep
+// state the share f0 of their interval, where the straight line between 10 uA and 20 mA runs below 1 mA.
+const sleepMean = (seconds: number) => {
+  const edges = 19 * 0.0005 * ((1e-3 - 1e-5) / (0.02 - 1e-5));
+  return (1e-5 * (seconds - edges) + (edges * (1e-5 + 1e-3)) / 2) / seconds;
+};
 const importArgs = (file: string, id: string, extra: string[] = []) => [
   "import",
   "--csv",
@@ -248,6 +254,13 @@ describe("package, catalog and skills", () => {
       ["safe", "power-analyze", ["compare", "--a", "x", "--b", "y"]],
       ["safe", "power-analyze", ["battery", "--profile", "x", "--battery", "b.json"]],
       ["safe", "power-analyze", ["report", "--run", "x"]],
+      ["safe", "power-analyze", ["segment", "--help"]],
+      ["safe", "power-analyze", ["battery", "--profile", "x", "--capacity", "225", "--usable", "0.8"]],
+      [
+        "safe",
+        "power-analyze",
+        ["import", "--csv", "x.csv", "--current-column", "i", "--rate", "10", "--decimate", "4"],
+      ],
     ];
     for (const [expected, program, args] of cases)
       expect(classifyCommand(rules, program, args).risk, `${program} ${args.join(" ")}`).toBe(expected);
@@ -381,7 +394,7 @@ describe("integrals on offline fixtures (L05-B, REQ-FUNC-4995f945, REQ-REL-d02aa
     close(off.metrics.charge.value, 0.009);
     close(off.metrics.energy.value, 3.3 * 0.009);
     expect(off.corrections).toEqual({ sign: 1, currentOffset: 0.001, offsetSource: "open-circuit capture" });
-    expect((await result("rev")).problems.map((p: Json) => p.code)).toContain("offset-not-corrected");
+    expect((await result("rev")).notes.map((p: Json) => p.code)).toContain("offset-not-corrected");
   });
 
   it("refuses an import with a time that does not increase or a cell that is not a number", async () => {
@@ -396,17 +409,20 @@ describe("integrals on offline fixtures (L05-B, REQ-FUNC-4995f945, REQ-REL-d02aa
     expect(existsSync(join(root, "embedded-lab-results", "bad"))).toBe(false);
   });
 
-  it("refuses an import one row past the limit, before it reads the rest of the file", async () => {
-    // The row after the limit is refused; the malformed rows behind it are never reached.
-    const rows = Array.from({ length: 1_000_001 }, (_, k) => `${k},1,3,3`);
-    await writeFile(join(root, "data", "long.csv"), `t,i_mA,v,p_mW\n${rows.join("\n")}\nx,y\nx,y\n`);
+  it("decimates a file beyond the 1 000 000-sample budget instead of refusing it, keeping the charge (R4)", async () => {
+    // 1 000 002 rows of 1 mA at 1 kHz: two rows per stored sample, the charge the same as the file's.
+    const rows = Array.from({ length: 1_000_002 }, (_, k) => `${k / 1000},1,3,3`);
+    await writeFile(join(root, "data", "long.csv"), `t,i_mA,v,p_mW\n${rows.join("\n")}\n`);
     const long = analyze(importArgs("long.csv", "long"));
-    expect(long.code).toBe(2);
-    expect(long.json.problems[0]).toMatchObject({
-      code: "limit",
-      message: "--csv holds more than 1000000 rows.",
-    });
-    expect(existsSync(join(root, "embedded-lab-results", "long"))).toBe(false);
+    expect(long.code, long.stdout).toBe(0);
+    const doc = await result("long");
+    expect(doc.timebase).toMatchObject({ samples: 500_001, sourceRows: 1_000_002, decimate: 2 });
+    expect(doc.notes.find((n: Json) => n.code === "decimated").message).toMatch(/Chosen automatically/);
+    expect(
+      analyze(["measure-energy", "--capture", "embedded-lab-results/long", "--run-id", "m-long"]).code,
+    ).toBe(0);
+    // Bin centres run from 0.0005 s to 1000.0005 s: 1000 s of 1 mA.
+    close((await result("m-long")).metrics.charge.value, 1.0, 1e-9);
   });
 
   it("records an import's meter identity as declared, never as measured", async () => {
@@ -473,7 +489,12 @@ describe("events and states (L05-C offline, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb)
     expect(thr.sync.method).toBe("threshold");
     expect(thr.statistics.complete).toBe(9);
     close(thr.statistics.energy.mean, 3 * event.charge);
-    close(thr.states.states.active.seconds, 0.2);
+    // A transition interval is split where the current crosses 1 mA (R6): each of the 9 whole bursts gets 39 whole
+    // intervals and the crossing share f of its rising and falling ones; the burst at t = 0 has no rising one.
+    const f = (0.02 - 1e-3) / (0.02 - 1e-5);
+    close(thr.states.states.active.seconds, 0.0005 * (9 * (39 + 2 * f) + 39 + f));
+    close(thr.states.states.sleep.meanCurrent, sleepMean(thr.states.states.sleep.seconds));
+    close(thr.states.states.sleep.charge + thr.states.states.active.charge, thr.metrics.charge.value);
     const captureSha = sha256(await readFile(join(root, "embedded-lab-results", "a", "result.json")));
     const events = Array.from({ length: 9 }, (_, m) => ({ from: (m + 1) * 0.1, to: (m + 1) * 0.1 + 0.02 }));
     const file = (clock: string, capture = captureSha) =>
@@ -504,7 +525,7 @@ describe("events and states (L05-C offline, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb)
       provenance: "firmware trace decoded on the meter clock",
     });
     close(ts.statistics.energy.mean, 3 * event.charge);
-    // The PC's arrival time of a UART line is not the meter's clock; another capture's timestamps neither.
+    // Another clock (the PC's arrival time of a UART line) or another capture's hash is used and noted (R12).
     await file("host-receive");
     const uart = analyze([
       "segment",
@@ -515,8 +536,11 @@ describe("events and states (L05-C offline, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb)
       "--run-id",
       "u1",
     ]);
-    expect(uart.code).toBe(2);
-    expect(uart.json.problems[0].code).toBe("sync");
+    expect(uart.code, uart.stdout).toBe(0);
+    const u1 = await result("u1");
+    expect(u1.sync).toMatchObject({ method: "timestamps", clock: "host-receive", external: true });
+    expect(u1.notes.map((n: Json) => n.code)).toContain("sync-external");
+    close(u1.statistics.energy.mean, 3 * event.charge);
     await file("file", "0".repeat(64));
     const other = analyze([
       "segment",
@@ -527,9 +551,8 @@ describe("events and states (L05-C offline, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb)
       "--run-id",
       "u2",
     ]);
-    expect(other.code).toBe(2);
-    expect(other.json.problems[0].code).toBe("sync");
-    expect(existsSync(join(root, "embedded-lab-results", "u1"))).toBe(false);
+    expect(other.code).toBe(0);
+    expect((await result("u2")).notes.map((n: Json) => n.code)).toContain("timestamps-other-capture");
   });
 });
 
@@ -656,7 +679,7 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
   const usable = { min: 0.8, max: 0.9 };
   const capacity = { min: 220, max: 240, unit: "mAh" };
 
-  it("estimates a linear regulator in charge as an interval rounded outwards (hand-computed example)", async () => {
+  it("estimates a linear regulator in charge: the central value first, the range beside it (hand-computed example)", async () => {
     await profile();
     const run = await battery(
       { capacity, usable, conversion: { kind: "linear", quiescent: { min: 1, max: 2, unit: "uA" } } },
@@ -664,18 +687,31 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
     );
     expect(run.code, run.stdout).toBe(0);
     const estimate = (await result("lin")).estimate;
-    // low = 0.8 x 792 C / (4.008 mA + 2 uA) = 158 005 s; high = 0.9 x 864 C / (4.008 mA + 1 uA) = 193 964 s.
+    // low = 0.8 x 792 C / (4.008 mA + 2 uA) = 158 005 s; central = 0.85 x 828 C / (4.008 mA + 1.5 uA) = 175 533 s;
+    // high = 0.9 x 864 C / (4.008 mA + 1 uA) = 193 964 s; two significant figures to nearest (R9).
     expect(estimate).toMatchObject({ domain: "charge", conversion: "linear" });
     expect(estimate.life).toMatchObject({
-      min: 150000,
-      max: 200000,
-      minHours: 43,
+      value: 180000,
+      min: 160000,
+      max: 190000,
+      hours: 49,
+      minHours: 44,
       maxHours: 54,
+      days: 2,
       minDays: 1.8,
-      maxDays: 2.3,
+      maxDays: 2.2,
     });
     expect(estimate.assumptions.join(" ")).toMatch(/repeats unchanged/);
-    expect(estimate.life).not.toHaveProperty("value");
+    // The capacity stays in the unit it was given, the coulombs beside it under their own name (R7).
+    expect(estimate.inputs.capacity).toEqual({
+      min: 220,
+      max: 240,
+      unit: "mAh",
+      minCoulombs: 792,
+      maxCoulombs: 864,
+    });
+    expect(estimate.inputs.quiescent).toMatchObject({ min: 1, max: 2, unit: "uA" });
+    close(estimate.inputs.quiescent.maxAmperes, 2e-6);
   });
 
   it("estimates a buck converter in energy with efficiency, quiescent current and self-discharge", async () => {
@@ -701,16 +737,16 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
     const eHi = 240 * 3.6 * 3.8;
     const low = (0.8 * eLo) / (0.012024 / 0.85 + 3.8 * 5e-6 + (eLo * 0.03) / month);
     const high = (0.9 * eHi) / (0.012024 / 0.9 + 3.6 * 2e-6 + (eHi * 0.01) / month);
-    const hours = (value: number, up: boolean) => {
-      const scale = 10 ** (Math.floor(Math.log10(value / 3600)) - 1);
-      return (up ? Math.ceil(value / 3600 / scale) : Math.floor(value / 3600 / scale)) * scale;
-    };
-    expect(life.minHours).toBeCloseTo(hours(low, false), 9);
-    expect(life.maxHours).toBeCloseTo(hours(high, true), 9);
-    expect(life.precision).toBe("two significant figures");
+    const eMid = (eLo + eHi) / 2;
+    const central = (0.85 * eMid) / (0.012024 / 0.875 + 3.7 * 3.5e-6 + (eMid * 0.02) / month);
+    const hours = (value: number) => Number((value / 3600).toPrecision(2));
+    expect(life.minHours).toBe(hours(low));
+    expect(life.hours).toBe(hours(central));
+    expect(life.maxHours).toBe(hours(high));
+    expect(life.rounding).toBe("two significant figures, to nearest");
   });
 
-  it("refuses an estimate a missing efficiency, voltage or event count cannot support", async () => {
+  it("refuses an estimate a missing efficiency or battery voltage cannot support", async () => {
     await profile();
     const cases: [Json, RegExp][] = [
       [{ capacity, usable, conversion: { kind: "switching" } }, /efficiency/],
@@ -726,7 +762,6 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
         { capacity, usable, conversion: { kind: "linear", efficiency: { min: 0.8, max: 0.9 } } },
         /switching converter only/,
       ],
-      [{ capacity, conversion: { kind: "direct" } }, /usable/],
       [{ capacity, usable: { min: 0.9, max: 0.8 }, conversion: { kind: "direct" } }, /min is larger/],
     ];
     for (const [document, reason] of cases) {
@@ -737,11 +772,14 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
     expect(existsSync(join(root, "embedded-lab-results", "bad"))).toBe(false);
   });
 
-  it("refuses a profile with fewer than three whole events", async () => {
-    await profile(["--to", "0.25"]);
+  it("estimates from a profile without whole periods as a steady load, said in the assumptions (R8)", async () => {
+    // One whole event and no period: the load is the window's mean current.
+    await profile(["--to", "0.15"]);
     const run = await battery({ capacity, usable, conversion: { kind: "direct" } }, "few");
-    expect(run.code).toBe(2);
-    expect(run.json.problems[0].message).toMatch(/at least three/);
+    expect(run.code, run.stdout).toBe(0);
+    const estimate = (await result("few")).estimate;
+    expect(estimate.load.source).toBe("steady");
+    expect(estimate.assumptions[0]).toMatch(/steady load.*no whole period/);
   });
 });
 
@@ -1450,5 +1488,371 @@ describe("review round 1 cases (REQ-SEC-f040d125, REQ-REL-a711fe43, REQ-REL-6447
       },
     );
     expect(check.stdout).toMatch(/^refused .*exactly the fields/);
+  });
+});
+
+describe("other instruments' files and defaults that are noted, not refused (R1-R15)", {
+  timeout: 60_000,
+}, () => {
+  const write = (name: string, text: string) => writeFile(join(root, "data", name), text);
+  const codes = (doc: Json, key = "notes") => doc[key].map((entry: Json) => entry.code);
+  const bursts = (k: number) => k % 1000 >= 200 && k % 1000 < 250;
+
+  it("imports a current-only export with a decimal comma, a preamble and a units row: charge without energy (R1, R2, R15)", async () => {
+    // 1 kHz for 10 s, 10 uA with 20 mA for 50 ms each second, as a German logger writes it.
+    const rows = Array.from(
+      { length: 10001 },
+      (_, k) => `${(k / 1000).toFixed(3).replace(".", ",")};${bursts(k) ? "20,000" : "0,010"}`,
+    );
+    await write("logger.csv", `Logger export\n\nZeit;Strom\ns;mA\n${rows.join("\n")}\n`);
+    const base = ["import", "--csv", "data/logger.csv", "--time-column", "Zeit", "--current-column", "Strom"];
+    const run = analyze([...base, "--run-id", "lg"]);
+    expect(run.code, run.stdout).toBe(0);
+    const imp = await result("lg");
+    expect(imp.inputs.detected).toMatchObject({
+      delimiter: ";",
+      headerLine: 3,
+      unitsRow: true,
+      decimalComma: true,
+    });
+    expect(imp.timebase).toMatchObject({ rate: 1000, uniform: false, samples: 10001 });
+    expect(codes(imp)).toEqual(expect.arrayContaining(["format-detected", "uniform-default", "no-voltage"]));
+    expect(analyze(["measure-energy", "--capture", "embedded-lab-results/lg", "--run-id", "lg-m"]).code).toBe(
+      0,
+    );
+    const m = await result("lg-m");
+    expect(m.status).toBe("pass");
+    // Trapezoid: dt x (sum of the samples - half the two ends) = 1 ms x (500 x 20 mA + 9501 x 10 uA - 10 uA).
+    const charge = 1e-3 * (500 * 0.02 + 9500 * 1e-5);
+    close(m.metrics.charge.value, charge);
+    close(m.metrics.charge.mAh, charge / 3.6);
+    close(m.metrics.current.mean, charge / 10);
+    close(m.metrics.current.rms, Math.sqrt((1e-3 * (500 * 0.02 ** 2 + 9500 * 1e-10)) / 10));
+    expect(m.metrics.energy).toMatchObject({ value: null, mWh: null });
+    expect(m.metrics.energySource).toBe("none");
+    expect(codes(m)).toContain("no-voltage");
+    // A declared constant rail gives the energy, said in a note.
+    expect(analyze([...base, "--voltage", "3.3", "--run-id", "lg3"]).code).toBe(0);
+    expect(codes(await result("lg3"))).toContain("voltage-declared");
+    analyze(["measure-energy", "--capture", "embedded-lab-results/lg3", "--run-id", "lg3-m"]);
+    const e = (await result("lg3-m")).metrics;
+    close(e.energy.value, 3.3 * charge);
+    close(e.energy.mWh, (3.3 * charge) / 3.6);
+  });
+
+  it("reads unit suffixes, date-times, repeated stamps and bit-string markers, and a refusal shows the header (R2)", async () => {
+    await write("units.csv", `t,i,v\n${[0, 1, 2, 3].map((k) => `${k},12.5 mA,3.30 V`).join("\n")}\n`);
+    const units = [
+      "--time-column",
+      "t",
+      "--time-unit",
+      "s",
+      "--current-column",
+      "i",
+      "--voltage-column",
+      "v",
+    ];
+    expect(analyze(["import", "--csv", "data/units.csv", ...units, "--run-id", "un"]).code).toBe(0);
+    analyze(["measure-energy", "--capture", "embedded-lab-results/un", "--run-id", "un-m"]);
+    close((await result("un-m")).metrics.charge.value, 0.0125 * 3);
+    const stamps = Array.from(
+      { length: 60 },
+      (_, k) => `2026-11-28 10:00:${String(k).padStart(2, "0")},0.012`,
+    );
+    await write("iso.csv", `timestamp,current_A\n${stamps.join("\n")}\n`);
+    const iso = ["import", "--csv", "data/iso.csv", "--current-column", "current_A", "--current-unit", "A"];
+    expect(analyze([...iso, "--time-column", "timestamp", "--run-id", "iso"]).code).toBe(0);
+    const isoDoc = await result("iso");
+    expect(isoDoc.inputs.detected).toMatchObject({ time: "date-time", firstStamp: "2026-11-28 10:00:00" });
+    expect(isoDoc.timebase.rate).toBe(1);
+    // millis() stamps at 2 kHz: every second row repeats; all rows are kept, spaced over the file's span.
+    const millis = Array.from(
+      { length: 400 },
+      (_, k) => `${Math.floor(k / 2)},12.5,${k % 50 < 5 ? "00000010" : "00000000"}`,
+    );
+    await write("millis.csv", `ms,mA,D0-D7\n${millis.join("\n")}\n`);
+    const rep = analyze([
+      "import",
+      "--csv",
+      "data/millis.csv",
+      "--time-column",
+      "ms",
+      "--time-unit",
+      "ms",
+      "--current-column",
+      "mA",
+      "--current-unit",
+      "mA",
+      "--marker",
+      "1=D0-D7:6",
+      "--run-id",
+      "ms",
+    ]);
+    expect(rep.code, rep.stdout).toBe(0);
+    const ms = await result("ms");
+    expect(ms.timebase).toMatchObject({ samples: 400, uniform: true, rebuilt: { repeatedRows: 200 } });
+    close(ms.timebase.rate, 399 / 0.199, 1e-6);
+    expect(codes(ms)).toContain("repeated-timestamps");
+    const samples = (await readFile(join(root, "embedded-lab-results", "ms", "samples.csv"), "utf8")).split(
+      "\n",
+    );
+    expect(samples[0]).toBe("t_s,current_A,gpi1,flags");
+    expect(samples[1]).toMatch(/,1,$/);
+    expect(samples[6]).toMatch(/,0,$/);
+    const wrong = analyze([...iso, "--time-column", "Time"]);
+    expect(wrong.code).toBe(2);
+    expect(wrong.json.problems[0].message).toMatch(/Header found \(line 1\): timestamp, current_A.*--rate/);
+  });
+
+  it("keeps a logger's uneven steps as data by default and names --uniform false when a uniform read makes gaps (R3)", async () => {
+    // 1 s steps with a 2 s step every 20th row (a late reading).
+    const rows: string[] = [];
+    let t = 0;
+    for (let k = 0; k < 200; k++) {
+      rows.push(`${t},1.5,3`);
+      t += (k + 1) % 20 ? 1 : 2;
+    }
+    await write("dmm.csv", `time_s,current_mA,volt\n${rows.join("\n")}\n`);
+    const args = [
+      "import",
+      "--csv",
+      "data/dmm.csv",
+      "--time-column",
+      "time_s",
+      "--time-unit",
+      "s",
+      "--current-column",
+      "current_mA",
+      "--current-unit",
+      "mA",
+      "--voltage-column",
+      "volt",
+      "--voltage-unit",
+      "V",
+    ];
+    expect(analyze([...args, "--run-id", "dm"]).code).toBe(0);
+    analyze(["measure-energy", "--capture", "embedded-lab-results/dm", "--run-id", "dm-m"]);
+    const m = await result("dm-m");
+    expect(m.status).toBe("pass");
+    close(m.metrics.charge.value, 0.0015 * (t - 2));
+    const strict = analyze([...args, "--uniform", "true", "--run-id", "dmu"]);
+    expect(strict.code).toBe(3);
+    expect((await result("dmu")).problems[0].message).toMatch(/--uniform false/);
+    analyze(["measure-energy", "--capture", "embedded-lab-results/dmu", "--run-id", "dmu-m"]);
+    const gaps = (await result("dmu-m")).problems.find((p: Json) => p.code === "gaps");
+    expect(gaps.message).toMatch(/withheld for the gaps.*--uniform false/);
+  });
+
+  it("stores the mean of each group of rows with --decimate, which keeps the charge (R4)", async () => {
+    expect(analyze(importArgs("uniform-constant.csv", "dc", ["--decimate", "10"])).code).toBe(0);
+    const doc = await result("dc");
+    expect(doc.timebase).toMatchObject({ samples: 101, sourceRows: 1001, decimate: 10 });
+    expect(codes(doc)).toContain("decimated");
+    analyze(["measure-energy", "--capture", "embedded-lab-results/dc", "--run-id", "dc-m"]);
+    close((await result("dc-m")).metrics.current.mean, 0.01);
+  });
+
+  it("calls two imports of one setup equal although their time stamps carry rounding noise (R5)", async () => {
+    const lines = (await readFile(join(root, "data", "sleepwake-a.csv"), "utf8")).trim().split("\n");
+    const noisy = lines.map((line, k) =>
+      k === 0 ? line : line.replace(/^[^,]+/, String((k - 1) * 0.0005000000001)),
+    );
+    await write("sleepwake-noisy.csv", `${noisy.join("\n")}\n`);
+    const board = ["--board", "node rev B"];
+    imported("sleepwake-a.csv", "ra", ["--firmware", "fw/a.elf", ...board]);
+    imported("sleepwake-noisy.csv", "rb", ["--firmware", "fw/b.elf", ...board]);
+    expect((await result("rb")).timebase.rate).toBe(2000);
+    for (const id of ["ra", "rb"])
+      analyze([
+        "segment",
+        "--capture",
+        `embedded-lab-results/${id}`,
+        "--markers",
+        "0",
+        "--event",
+        "high",
+        "--run-id",
+        `s-${id}`,
+      ]);
+    analyze([
+      "compare",
+      "--a",
+      "embedded-lab-results/s-ra",
+      "--b",
+      "embedded-lab-results/s-rb",
+      "--run-id",
+      "rab",
+    ]);
+    const doc = await result("rab");
+    expect(doc.comparison.setupDifferences).toEqual([]);
+    expect(doc.comparison.classification).toBe("firmware-change");
+  });
+
+  it("clamps a window past the capture's ends with a note (R10)", async () => {
+    imported("uniform-constant.csv", "uc");
+    const run = analyze([
+      "measure-energy",
+      "--capture",
+      "embedded-lab-results/uc",
+      "--from",
+      "-1",
+      "--to",
+      "12",
+      "--run-id",
+      "cl",
+    ]);
+    expect(run.code, run.stdout).toBe(0);
+    const doc = await result("cl");
+    expect(doc.window).toEqual({ from: 0, to: 1, seconds: 1 });
+    expect(codes(doc).filter((code: string) => code === "window-clamped")).toHaveLength(2);
+    close(doc.metrics.charge.value, 0.01);
+  });
+
+  it("counts one-sample spikes above the threshold in a note instead of as events (R11)", async () => {
+    const lines = (await readFile(join(root, "data", "sleepwake-a.csv"), "utf8")).trim().split("\n");
+    const spiked = lines.map((line, k) =>
+      k > 0 && (k - 1) % 200 === 100
+        ? line.replace(/^([^,]+),[^,]+,([^,]+),[^,]+/, "$1,0.0015,$2,0.0045")
+        : line,
+    );
+    await write("sleepwake-spikes.csv", `${spiked.join("\n")}\n`);
+    imported("sleepwake-spikes.csv", "sp");
+    const segment = (id: string, extra: string[] = []) =>
+      analyze([
+        "segment",
+        "--capture",
+        "embedded-lab-results/sp",
+        "--threshold",
+        "0.001",
+        ...extra,
+        "--run-id",
+        id,
+      ]);
+    expect(segment("sp-s").code).toBe(0);
+    const doc = await result("sp-s");
+    expect(doc.statistics.complete).toBe(9);
+    expect(doc.sync).toMatchObject({ minDurationSource: "default: two samples", shorterExcursions: 10 });
+    close(doc.sync.minDuration, 0.001);
+    expect(codes(doc)).toContain("short-excursions");
+    segment("sp-0", ["--min-duration", "0"]);
+    expect((await result("sp-0")).statistics.events).toBe(19);
+  });
+
+  it("takes timestamps as plain text lines and notes what they do not say (R12)", async () => {
+    imported("sleepwake-a.csv", "a");
+    await write("ts.csv", "from,to\n0.1,0.12\n0.2,0.22\n0.3,0.32\n");
+    const run = analyze([
+      "segment",
+      "--capture",
+      "embedded-lab-results/a",
+      "--timestamps",
+      "data/ts.csv",
+      "--run-id",
+      "tl",
+    ]);
+    expect(run.code, run.stdout).toBe(0);
+    const doc = await result("tl");
+    expect(doc.statistics.complete).toBe(3);
+    expect(doc.sync).toMatchObject({
+      method: "timestamps",
+      clock: "file",
+      external: false,
+      provenance: null,
+    });
+    expect(codes(doc)).toContain("timestamps-unverified");
+  });
+
+  it("gives the state breakdown alone, without an event source (R13)", async () => {
+    imported("sleepwake-a.csv", "a");
+    const run = analyze([
+      "segment",
+      "--capture",
+      "embedded-lab-results/a",
+      "--states",
+      "sleep:0.001,active",
+      "--run-id",
+      "st",
+    ]);
+    expect(run.code, run.stdout).toBe(0);
+    const doc = await result("st");
+    expect(doc.sync).toEqual({ method: "none" });
+    expect(doc.statistics.events).toBe(0);
+    close(doc.states.states.sleep.meanCurrent, sleepMean(doc.states.states.sleep.seconds));
+    close(doc.states.states.sleep.charge + doc.states.states.active.charge, doc.metrics.charge.value);
+  });
+
+  it("prints an operation's own usage for <operation> --help (R14)", () => {
+    for (const [operation, text] of [
+      ["segment", /--min-duration/],
+      ["battery", /"capacity": 225 is 225 mAh/],
+      ["import", /--decimate <rows>/],
+    ] as const) {
+      const run = analyze([operation, "--help"]);
+      expect(run.code, operation).toBe(0);
+      expect(run.stdout).toMatch(new RegExp(`^Usage: power-analyze ${operation} `));
+      expect(run.stdout).toMatch(text);
+    }
+    expect(existsSync(join(root, "embedded-lab-results"))).toBe(false);
+  });
+
+  it("estimates a battery from an import with flags only, every default an assumption (R7, R8, R9)", async () => {
+    imported("uniform-constant.csv", "uc");
+    const run = analyze([
+      "battery",
+      "--profile",
+      "embedded-lab-results/uc",
+      "--capacity",
+      "225",
+      "--run-id",
+      "bf",
+    ]);
+    expect(run.code, run.stdout).toBe(0);
+    const estimate = (await result("bf")).estimate;
+    // 225 mAh = 810 C at a steady 10 mA: 81 000 s = 22.5 h, to two significant figures 22 h (a tie rounds to even).
+    expect(estimate.load).toMatchObject({ source: "steady" });
+    expect(estimate.life).toMatchObject({ value: 81000, min: 81000, max: 81000, hours: 22 });
+    expect(estimate.inputs.capacity).toEqual({
+      min: 225,
+      max: 225,
+      unit: "mAh",
+      minCoulombs: 810,
+      maxCoulombs: 810,
+    });
+    const assumed = estimate.assumptions.join(" | ");
+    for (const text of [/steady load/, /without a unit: taken in mAh/, /taken as 100 %/, /taken as direct/])
+      expect(assumed).toMatch(text);
+    await write("cell.json", JSON.stringify({ capacity: 225, usable: 0.9 }));
+    const file = analyze([
+      "battery",
+      "--profile",
+      "embedded-lab-results/uc",
+      "--battery",
+      "data/cell.json",
+      "--run-id",
+      "bs",
+    ]);
+    expect(file.code, file.stdout).toBe(0);
+    expect((await result("bs")).estimate.life.value).toBe(73000);
+  });
+
+  it("reports an import's meter as imported, the rate with sensible digits, RMS and mAh (R15)", async () => {
+    imported("sleepwake-a.csv", "a");
+    analyze(["measure-energy", "--capture", "embedded-lab-results/a", "--run-id", "am"]);
+    const run = analyze([
+      "report",
+      "--run",
+      "embedded-lab-results/a",
+      "--run",
+      "embedded-lab-results/am",
+      "--run-id",
+      "ar",
+    ]);
+    expect(run.code, run.stdout).toBe(0);
+    const md = await readFile(join(root, "embedded-lab-results", "ar", "report.md"), "utf8");
+    expect(md).toContain("- meter: imported (the file names no instrument)");
+    expect(md).toContain("file clock, 2000 Hz,");
+    expect(md).toMatch(/RMS [\d.]+ mA/);
+    expect(md).toMatch(/\([\d.]+ mAh\)/);
+    expect(md).not.toContain("None");
   });
 });

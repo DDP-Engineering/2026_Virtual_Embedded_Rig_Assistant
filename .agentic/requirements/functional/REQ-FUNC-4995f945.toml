@@ -7,10 +7,10 @@ title = "Measure current, power, energy and charge over a window"
 status = "active"
 
 requirement = """
-When measure-energy runs over a capture and a window, the analyzer shall report mean, minimum and maximum current, mean power, energy as the trapezoid integral of voltage times current and charge as the trapezoid integral of current, in A, W, J and C, on the capture's own time axis whether uniform or not.
+When measure-energy runs over a capture and a window, the analyzer shall report mean, RMS, minimum and maximum current, mean power, energy as the trapezoid integral of voltage times current and charge as the trapezoid integral of current, in A, W, J and C with charge also in mAh and energy in mWh, on the capture's own time axis whether uniform or not; a window edge outside the capture shall be moved to the capture's edge with a note, and a capture without voltage shall give current and charge with power and energy null and a note.
 """
 
-verification = "Offline fixtures with closed-form integrals (uniform constant load with mean current and power, a ramp on a non-uniform grid, the sleep/wake profile) match the expected energy and charge to 1e-9 relative; units are J and C."
+verification = "Offline fixtures with closed-form integrals (uniform constant load with mean current and power, a ramp on a non-uniform grid, the sleep/wake profile, a current-only logger export with its RMS) match the expected energy, charge, mAh and mWh to 1e-9 relative; a window from -1 s to 12 s over a 1 s capture is clamped with two notes."
 
 affected_paths = ["05_Software/plugins/power-profiler/scripts/power_support/measure.py", "05_Software/plugins/power-profiler/scripts/power_support/signals.py", "05_Software/plugins/power-profiler/scripts/power_support/series.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-29

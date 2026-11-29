@@ -1,12 +1,14 @@
 // Power measurement file, format 1 (spec REQ-DATA-4dc5e2c7 "Measurement file"): a P/Q/S and harmonic profile at
-// one board with declared time, units and sign conventions; rows inline or in a CSV file next to it. The schema checks
-// the shape; core/src/electrical/measurements.ts checks units, columns, rows and timestamps on top of it.
+// one board with its units; origin, licence, conventions and frequency are optional and get stated defaults. Rows are
+// inline or in a CSV file next to it. The schema checks the shape; core/src/electrical/measurements.ts checks units,
+// columns, rows and timestamps on top of it and reads the CSV as an analyser or meter exports it.
 import { z } from "zod";
 import { electricalIdSchema } from "./electrical-model.js";
 
 /** Measurement files, `<id>.json` (and an optional `<id>.csv`), in this workbench folder. */
 export const powerMeasurementsDir = "electrical-automation-measurements";
-export const powerMeasurementLimits = { columns: 64, rows: 20000, fileBytes: 4 * 1024 * 1024 } as const;
+// One year of 1-minute data does not fit; one year of 5-minute data and several years of 15-minute data do.
+export const powerMeasurementLimits = { columns: 64, rows: 200000, fileBytes: 64 * 1024 * 1024 } as const;
 export const measurementQuantities = [
   "time",
   "activePower",
@@ -49,13 +51,13 @@ export const powerMeasurementsSchema = z
     format: z.literal(1),
     id: electricalIdSchema,
     title: short,
-    origin: z.enum(["measured", "fictional"]),
+    origin: z.enum(["measured", "fictional"]).optional(),
     source: z.strictObject({
       title: short,
       publisher: short.optional(),
       revision: short.optional(),
       uri: text(2000).optional(),
-      license: short,
+      license: short.optional(),
       readAt: z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date YYYY-MM-DD")
@@ -64,14 +66,16 @@ export const powerMeasurementsSchema = z
     }),
     board: electricalIdSchema,
     interval: z.strictObject({ value: z.number().positive(), unit: z.enum(["s", "min", "h"]) }),
-    conventions: z.strictObject({
-      power: z.enum(["load", "generator"]),
-      reactive: z.enum(["fundamental", "nonactive", "undeclared"]),
-      reactiveSign: z.enum(["inductive-positive", "capacitive-positive"]),
-      powerFactor: z.enum(["unsigned", "lead-negative"]),
-    }),
+    conventions: z
+      .strictObject({
+        power: z.enum(["load", "generator"]).optional(),
+        reactive: z.enum(["fundamental", "nonactive", "undeclared"]).optional(),
+        reactiveSign: z.enum(["inductive-positive", "capacitive-positive"]).optional(),
+        powerFactor: z.enum(["unsigned", "lead-negative"]).optional(),
+      })
+      .optional(),
     nominalVoltage: amount,
-    frequency: z.strictObject({ value: z.number().positive(), unit: z.literal("Hz") }),
+    frequency: z.strictObject({ value: z.number().positive(), unit: z.literal("Hz") }).optional(),
     columns: z.array(powerMeasurementColumnSchema).min(2).max(powerMeasurementLimits.columns),
     rows: z
       .array(z.array(z.union([z.string().max(64), z.number(), z.null()])))

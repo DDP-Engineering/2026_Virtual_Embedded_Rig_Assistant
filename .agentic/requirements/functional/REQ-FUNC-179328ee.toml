@@ -10,7 +10,7 @@ requirement = """
 When motor_drives has evaluated a motor's methods, VERA shall propose the first passing method in the order dol, reversing, star-delta, softstarter, vfd, shall mark the proposal unknown (conditional) when an earlier method or the proposed assembly is not established, and shall fail it when every method fails.
 """
 
-verification = "Core engine tests: the three load fixtures propose dol, star-delta and vfd; with the fan's pull-up torque removed the fan proposal is conditional; with speed control and no drive item the proposal is unknown, not pass."
+verification = "Core engine tests: the fan, the pump started against a closed valve and the conveyor propose dol, star-delta and vfd, each pass or conditional as their copied protective-device verdict; the loaded pump's star-delta fails on the delta-stage current and the proposal moves on; with the fan's pull-up torque removed the fan proposal is conditional; with speed control and no drive item the proposal is unknown, not pass."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

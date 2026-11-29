@@ -119,19 +119,28 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `hil-test-result`, events.jsonl, steps/). Evidence: Windows 11 offline and with real helper processes;
   no real board, probe or native Ubuntu run yet.
 
-- `power-profiler` 0.2.0, ecosystem `lab` (pack Embedded lab, group Power profiling (Joulescope), default on; activity
+- `power-profiler` 0.3.0, ecosystem `lab` (pack Embedded lab, group Power profiling (Joulescope), default on; activity
   `measurement`), Windows x64/Linux x64. `power-profile` (PEP 723, Python >= 3.12, `pyjoulescope_driver==2.5.5`):
   `tools` (safe; driver version, WinUSB DLL / Joulescope udev rule, nothing changed), `tools --list` (device-read;
   device paths), `identify --meter <alias>` (device-read), `capture --meter <alias> --duration <0.01-3500> --rate
   <profile rate> [--current-range auto|<label>] [--voltage-range <label>] [--markers 0..3] [--firmware] [--board]
   [--condition]... [--label]` (device-write, rule timeout 3600; at most 1 000 000 samples) and the cleanup `release
   --meter` (device-write; signals off, current range auto, read back). `power-analyze` (standard library, all safe):
-  `acquisition`, `import`, `inspect`, `measure-energy`, `segment`, `compare`, `battery`, `report`. Profile
+  `acquisition`, `import`, `inspect`, `measure-energy`, `segment`, `compare`, `battery`, `report`. `import` reads
+  other instruments' CSV as exported (delimiter, decimal comma, preamble, units row, units in cells, date-times,
+  times of day and repeated stamps detected; PPK2 bit columns as markers), a current-only file with `--voltage <V>`
+  or without power and energy, up to 5 000 000 rows with `--decimate N` (mean per bin; automatic above 1 000 000);
+  with a time column `--uniform` defaults to false. Results carry mAh, mWh and RMS current and a `notes` list of every
+  default taken; state breakdowns split a transition at the threshold crossing; threshold events need
+  `--min-duration` (two samples by default); `--states` works alone; `battery` takes `--capacity`, `--voltage` and
+  `--usable` flags, works on any capture as a steady load and reports the central life first to two significant
+  figures with the range beside it. Profile
   `joulescope-js220` `unverified`. Results in `embedded-lab-results/<run-id>/` (result.json kind `power-result`,
   samples.csv, events.csv, lab-validation-request.json, report.md/html, current-<n>.svg). Exit 0 pass, 2 refused or
   blocked before any setting changed, 3 incomplete, 4 error. Evidence: Windows 11 offline (closed-form fixtures, the
   driver stand-in, VERA's real runner, lab-validate on the written requests) and the real pyjoulescope_driver 2.5.5
-  from PyPI without a meter; no JS220, board or native Ubuntu run yet.
+  from PyPI without a meter, and synthetic current-only exports (semicolon or tab, decimal comma, preamble) checked
+  against closed form; no JS220, board, real instrument export or native Ubuntu run yet.
 
 - `sigrok` 0.2.0, general, Windows x64/Linux x64/Linux arm64: provision the
   SHA-256-pinned DDP PulseView 66540df asset or use a local sigrok-cli fallback.

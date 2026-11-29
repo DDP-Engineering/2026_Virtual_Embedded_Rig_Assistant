@@ -156,12 +156,13 @@ interface Options {
   network?: ElectricalResult | null;
   series?: MeasurementSeries | null;
   catalog?: IndustrialCatalog | null;
+  model?: ElectricalModel;
 }
 const run = (raw: Record<string, unknown>, options: Options = {}) => {
   const measured = options.series === undefined ? series : options.series;
   const chosen = options.catalog === undefined ? catalog : options.catalog;
   return analyzePowerQuality({
-    model,
+    model: options.model ?? model,
     modelPath: "electrical-automation-model.json",
     modelSha256: "0".repeat(64),
     network: options.network === undefined ? network : options.network,
@@ -236,6 +237,17 @@ const withPairTable = (third = 1): IndustrialCatalog =>
     ],
   }) as IndustrialCatalog;
 
+/** The measured day without the harmonic columns of the orders `drop` names. */
+const withoutOrders = (drop: (order: number) => boolean): MeasurementSeries => ({
+  ...series,
+  values: new Map(
+    [...series.values].filter(([key]) => {
+      const order = /^harmonic(?:Voltage|Current)@(\d+)$/.exec(key)?.[1];
+      return order === undefined || !drop(Number(order));
+    }),
+  ),
+});
+
 /** The catalog with a fictional capacitor of `kvar` at 400 V 50 Hz (heavy-duty, 480 V, 1.8 In, +10 %). */
 const withSmallStep = (kvar: number): IndustrialCatalog =>
   ({
@@ -301,13 +313,37 @@ describe("the fixture plant", () => {
       expect(criterion(result, `${name}:${PLAIN}`).verdict, name).toBe("pass");
     // IMP = 1.8 x 8.68 / (sqrt(3) x 0.4) = 22.55 A <= 32 A.
     expect(amountOf(result, `permissibleCurrent:${PLAIN}`)).toBeCloseTo(1.8 * stepCurrent(8.6806, 400), 2);
-    expect(criterion(result, `inrush:${PLAIN}`).verdict).toBe("not-evaluated");
+    // The capacitor current at the highest measured voltage, as the voltage check, not at Un.
+    const voltages = (series.values.get("voltage") ?? []).filter((entry): entry is number => entry !== null);
+    const harmonicVoltages = new Map(
+      [...series.values]
+        .filter(([key]) => key.startsWith("harmonicVoltage@"))
+        .map(([key, values]) => [
+          Number(key.split("@")[1]),
+          Math.max(...values.filter((entry): entry is number => entry !== null)),
+        ]),
+    );
+    expect(amountOf(result, `capacitorCurrentRatio:${PLAIN}`)).toBeCloseTo(
+      capacitorCurrentRatio(Math.max(...voltages), 480, 0.1, harmonicVoltages),
+      5,
+    );
+    expect(Math.max(...voltages)).toBeGreaterThan(400);
+    // A fuse has no magnetic setting: its inrush is a stated limit of the protection check, not an open criterion.
+    expect(criterion(result, `protection:${PLAIN}`).note).toMatch(
+      /fuse's inrush withstand .* is not checked/,
+    );
     // The plain bank resonates near the measured 17th (h = sqrt(Ssc / (n x 8.68))).
     expect(criterion(result, `resonance:${PLAIN}`).verdict).toBe("fail");
     expect(criterion(result, `resonance:${PLAIN}`).note).toMatch(/order 17/);
     expect(criterion(result, `step:${PLAIN}`).verdict).toBe("fail");
     // No cited pairing table: the detuned candidate stays open, so the proposal is conditional.
     expect(criterion(result, `step-combination:${DETUNED}`).verdict).toBe("unknown");
+    // Without the table the reactor's own cited 7 % still sets the capacitor voltage: 440 V / (1 - 0.07), not 440 V.
+    expect(criterion(result, `capacitor-voltage:${DETUNED}`)).toMatchObject({
+      verdict: "pass",
+      limit: { value: 473.118 },
+      note: expect.stringMatching(/with the reactor's own tuningFactor/),
+    });
     expect(criterion(result, "proposal").verdict).toBe("unknown");
     expect(result.status).toBe("incomplete");
     expect(result.messages[0]).toMatch(/FICTIONAL/);
@@ -340,7 +376,9 @@ describe("the fixture plant", () => {
     expect(result.limits.join("\n")).toMatch(/discharge to 75 V within 3 min/);
     expect(criterion(result, "target:measured").verdict).toBe("pass");
     expect(criterion(result, "total-power-factor:measured").verdict).toBe("pass");
-    expect(criterion(result, "total-power-factor:day").verdict).toBe("unknown");
+    // Every criterion is decided (the plain candidate fails, the detuned one passes): the run is complete.
+    expect(amountOf(result, "totalPowerFactorAfter:day")).toBeNull(); // no harmonics in the network model
+    expect(result.status).toBe("completed");
     // A stricter fictional 3rd-harmonic limit than the measured 0.6 % fails the combination.
     expect(criterion(run(FULL, { catalog: withPairTable(0.5) }), `harmonic-duty:${DETUNED}`).verdict).toBe(
       "fail",
@@ -364,24 +402,92 @@ describe("the fixture plant", () => {
     expect(criterion(coarse, "proposal").verdict).toBe("fail");
   });
 
-  it("limits the verdicts without network data, margin or harmonic data", () => {
+  it("takes the fault level from the request, else the network result, else the transformer", () => {
+    // No network result: Ssc = Sn / uk = 630 kVA / 6 % = 10500 kVA, recorded as an assumption.
     const alone = run(FULL, { network: null });
+    expect(amountOf(alone, "shortCircuitPower")).toBeCloseTo(10500, 6);
+    expect(alone.assumptions.join("\n")).toMatch(/Ssc = Sn \/ uk = 630 kVA \/ 6 % = 10500 kVA from T1/);
     expect(criterion(alone, `resonance:${PLAIN}`)).toMatchObject({
-      verdict: "unknown",
-      note: expect.stringMatching(/fault level/),
+      verdict: "fail",
+      note: expect.stringMatching(/Ssc 10500 kVA from the transformer/),
     });
-    expect(criterion(alone, `configuration:${PLAIN}`).verdict).toBe("unknown");
+    expect(criterion(alone, `configuration:${PLAIN}`).verdict).toBe("pass");
     expect(amountOf(alone, "activePower:day")).toBeUndefined();
-    const noMargin = run({ ...FULL, resonanceMargin: undefined });
-    expect(criterion(noMargin, `resonance:${PLAIN}`).note).toMatch(/resonanceMargin is not stated/);
+    // A stated fault level wins over the network result: sqrt(20000 / (n x 8.68)) for n = 1..5.
+    const stated = run({ ...FULL, shortCircuitPower: { value: 20, unit: "MVA" } });
+    expect(amountOf(stated, "shortCircuitPower")).toBe(20000);
+    expect(amountOf(stated, `resonanceOrder:${PLAIN}@1`)).toBeCloseTo(Math.sqrt(20000 / 8.68056), 3);
+    expect(criterion(stated, `resonance:${PLAIN}`).note).toMatch(/Ssc 20000 kVA stated/);
+    expect(stated.messages.join("\n")).toMatch(
+      /stated fault level 20000 kVA is used, not the network result's/,
+    );
+    expect(() => run({ ...FULL, shortCircuitPower: { value: 20, unit: "kA" } })).toThrow();
+    // A model without the transformer's impedance voltage leaves the fault level, and the resonance, unknown.
+    const bare = structuredClone(model);
+    const source = bare.objects.find((object) => object.id === "sup-t1");
+    delete source?.properties?.impedanceVoltage;
+    const unknown = run(FULL, { network: null, model: bare });
+    expect(criterion(unknown, `resonance:${PLAIN}`)).toMatchObject({
+      verdict: "unknown",
+      note: expect.stringMatching(/fault level is unknown/),
+    });
+    expect(criterion(unknown, `configuration:${PLAIN}`).verdict).toBe("unknown");
+    expect(unknown.status).toBe("incomplete");
+  });
+
+  it("uses stated defaults for the margin, the tolerance, the threshold and the frequency", () => {
+    const stated = run(FULL);
+    const defaults = run({
+      ...FULL,
+      resonanceMargin: undefined,
+      voltageTolerance: undefined,
+      harmonicThreshold: undefined,
+    });
+    // The defaults are the fixture's own values: the same verdicts, and each default is an assumption.
+    for (const name of ["resonance", "capacitor-voltage", "harmonic-duty"])
+      expect(criterion(defaults, `${name}:${PLAIN}`).verdict, name).toBe(
+        criterion(stated, `${name}:${PLAIN}`).verdict,
+      );
+    expect(criterion(defaults, `capacitor-voltage:${PLAIN}`).limit).toEqual({ value: 440, unit: "V" });
+    const assumed = defaults.assumptions.join("\n");
+    expect(assumed).toMatch(/voltageTolerance is not stated: .* 10 % above Un/);
+    expect(assumed).toMatch(/resonanceMargin is not stated: .* within 10 % of a harmonic order/);
+    expect(assumed).toMatch(/harmonicThreshold is not stated: .* 0.5 % of the fundamental/);
+    expect(stated.assumptions.join("\n")).not.toMatch(/is not stated/);
+    // Without a threshold a 0.11 % fourth harmonic used to fail the 7 % detuned bank (h 3.7); it is below 0.5 %.
+    const detuned = run({ ...FULL, harmonicThreshold: undefined }, { catalog: withPairTable() });
+    expect(criterion(detuned, `resonance:${DETUNED}`).verdict).toBe("pass");
+    expect(criterion(detuned, "proposal").verdict).toBe("pass");
+    // No measurement file and no source frequency: 50 Hz is assumed and the step output is known.
     const networkOnly = run(FULL, { series: null });
+    expect(networkOnly.assumptions.join("\n")).toMatch(/No frequency is stated .*: 50 Hz is assumed/);
+    expect(amountOf(networkOnly, `stepOutput:${PLAIN}`)).toBeCloseTo(8.6806, 3);
     expect(criterion(networkOnly, `harmonic-duty:${PLAIN}`).verdict).toBe("unknown");
-    // Without a measurement file nor a source frequency the step output stays unknown.
-    expect(amountOf(networkOnly, `stepOutput:${PLAIN}`)).toBeNull();
-    expect(criterion(networkOnly, `resonance:${PLAIN}`).verdict).toBe("unknown");
-    const noTolerance = run({ ...FULL, voltageTolerance: undefined });
-    expect(criterion(noTolerance, `capacitor-voltage:${PLAIN}`).verdict).toBe("unknown");
-    for (const limited of [alone, noMargin, networkOnly]) expect(limited.status).toBe("incomplete");
+    expect(criterion(networkOnly, `resonance:${PLAIN}`)).toMatchObject({
+      verdict: "unknown",
+      note: expect.stringMatching(/no harmonic orders are measured/),
+    });
+    expect(networkOnly.status).toBe("incomplete");
+  });
+
+  it("judges resonance on the measured orders and only notes the unmeasured ones", () => {
+    // An analyser export with odd orders only: the 7 % detuned bank sits at h 3.7, near the unmeasured 4th.
+    const oddOnly = run(FULL, {
+      series: withoutOrders((order) => order % 2 === 0),
+      catalog: withPairTable(),
+    });
+    expect(criterion(oddOnly, `resonance:${DETUNED}`)).toMatchObject({
+      verdict: "pass",
+      note: expect.stringMatching(
+        /^No bank state resonates .*; not judged: 14 state\(s\) lie near the unmeasured order 4 \(/,
+      ),
+    });
+    expect(criterion(oddOnly, "proposal").verdict).toBe("pass");
+    // The plain bank still fails on the measured 17th.
+    expect(criterion(oddOnly, `resonance:${PLAIN}`)).toMatchObject({
+      verdict: "fail",
+      note: expect.stringMatching(/near measured order 17/),
+    });
   });
 
   it("checks every bank state for resonance and bounds the states", () => {
@@ -471,7 +577,7 @@ describe("conventions and scenarios", () => {
     expect(amountOf(leading, "compensationNeed:measured-peak")).toBe(0);
   });
 
-  it("uses a displacement-factor column for nonactive Q and blocks an undetermined profile", () => {
+  it("uses a displacement-factor column for nonactive Q and otherwise reads Q as Q1 with a warning", () => {
     const dpf = run(BASIC, {
       network: null,
       series: file(
@@ -491,9 +597,16 @@ describe("conventions and scenarios", () => {
       ),
     });
     expect(amountOf(generator, "reactivePower:measured-peak")).toBeCloseTo(-75, 5);
-    const blocked = run(BASIC, { network: null, series: file({ reactive: "nonactive" }, [[t(1), 100, 80]]) });
-    expect(blocked.status).toBe("blocked");
-    expect(blocked.messages.join("\n")).toMatch(/displacement-factor column/);
+    // No displacement factor: the non-active Q is computed as Q1 (an upper estimate), with a warning and an assumption.
+    const nonactive = run(BASIC, {
+      network: null,
+      series: file({ reactive: "nonactive" }, [[t(1), 100, 80]]),
+    });
+    expect(nonactive.status).not.toBe("blocked");
+    expect(amountOf(nonactive, "reactivePower:measured-peak")).toBe(80);
+    expect(amountOf(nonactive, "compensationNeed")).toBeCloseTo(80 - 100 * Math.tan(Math.acos(0.95)), 3);
+    expect(nonactive.messages.join("\n")).toMatch(/Warning: .* declared non-active .* upper estimate/);
+    expect(nonactive.assumptions.join("\n")).toMatch(/read as fundamental reactive power Q1 in 1 intervals/);
   });
 
   it("counts export intervals and approximates the total power factor from THDi", () => {
@@ -514,7 +627,7 @@ describe("conventions and scenarios", () => {
     expect(result.messages.join("\n")).toMatch(/approximated as DPF \/ sqrt\(1 \+ THDi²\)/);
   });
 
-  it("leaves resonance unknown without harmonic columns or above the measured orders", () => {
+  it("leaves resonance unknown without harmonic columns and notes orders above the measured ones", () => {
     const rowsDay = [
       [t(1), 100, 60, 1],
       [t(2), 101, 61, 1],
@@ -538,11 +651,13 @@ describe("conventions and scenarios", () => {
       { ...BASIC, ...step },
       { series: file({}, rowsDay, [{ name: "U5", quantity: "harmonicVoltage", order: 5, unit: "%" }]) },
     );
+    // h = sqrt(11189 / 8.68) = 35.9 lies above the measured 5th: noted, not an unknown.
     expect(criterion(fifthOnly, `resonance:${PLAIN}`)).toMatchObject({
-      verdict: "unknown",
-      note: expect.stringMatching(/above the highest measured order 5/),
+      verdict: "pass",
+      note: expect.stringMatching(
+        /not judged: resonance orders up to 35.9 lie above the highest measured order 5/,
+      ),
     });
-    expect(fifthOnly.status).toBe("incomplete");
   });
 
   describe("resonance at both ends of the fault level", () => {
@@ -597,20 +712,23 @@ describe("conventions and scenarios", () => {
         note: expect.stringMatching(/Ssc 1080 kVA maximum only/),
       });
       expect(amountOf(result, "shortCircuitPowerMin")).toBeNull();
-      expect(result.messages.join("\n")).toMatch(/no minimum fault current at MDB \(brd-main\)/);
+      expect(result.messages.join("\n")).toMatch(
+        /Only one fault level at MDB \(brd-main\) is known \(maximum only\)/,
+      );
       // Both levels clear of the harmonics: pass, and no such message.
       const clear = bank(faultLevels([KA(1080), "kA"], [KA(1050), "kA"]));
       expect(criterion(clear, "resonance:FICT-SMALL").verdict).toBe("pass");
-      expect(clear.messages.join("\n")).not.toMatch(/no minimum fault current/);
+      expect(clear.messages.join("\n")).not.toMatch(/Only one fault level/);
     });
 
     it("converts stored values from their unit and does not use one of another dimension", () => {
       const amperes = bank(faultLevels([KA(1080) * 1000, "A"], [KA(750) * 1000, "A"]));
       expect(amountOf(amperes, "shortCircuitPower")).toBeCloseTo(1080, 3);
       expect(amountOf(amperes, "shortCircuitPowerMin")).toBeCloseTo(750, 3);
+      // A value of another dimension is not used; the transformer's Sn / uk = 10500 kVA stands in.
       const volts = bank(faultLevels([KA(1080), "kV"], null));
-      expect(amountOf(volts, "shortCircuitPower")).toBeNull();
-      expect(criterion(volts, "resonance:FICT-SMALL").verdict).toBe("unknown");
+      expect(amountOf(volts, "shortCircuitPower")).toBeCloseTo(10500, 6);
+      expect(criterion(volts, "resonance:FICT-SMALL").note).toMatch(/Ssc 10500 kVA from the transformer/);
       expect(volts.messages.join("\n")).toMatch(/stores ik3Max in kV, not a unit of current/);
     });
   });
@@ -632,6 +750,45 @@ describe("conventions and scenarios", () => {
     expect(result.conditions.controlLogic).toMatchObject({
       text: expect.stringMatching(/fixed bank of 4 x 8.68 kvar .*reconnect only after the discharge time/),
     });
+  });
+
+  it("gives a load that is already leading a proposal consistent with its targets", () => {
+    const hours = (count: number, q: (hour: number) => number) =>
+      Array.from({ length: count }, (_, hour) => [
+        new Date(Date.UTC(2026, 10, 2) + hour * 3_600_000).toISOString(),
+        100,
+        q(hour),
+      ]);
+    // Half the hours leading: no bank helps, and the proposal says the target is not met.
+    const leading = run(BASIC, {
+      network: null,
+      series: file(
+        {},
+        hours(2, (hour) => (hour ? 20 : -20)),
+      ),
+    });
+    expect(leading.conditions.bankType).toEqual({ text: "none" });
+    expect(criterion(leading, "target:measured").verdict).toBe("fail");
+    expect(criterion(leading, "proposal")).toMatchObject({
+      verdict: "fail",
+      note: expect.stringMatching(
+        /target is not met: the load is already leading in 1 of 2 measured intervals/,
+      ),
+    });
+    // One leading hour in 200 lies within the 1 % allowance: no compensation needed, and every criterion decided.
+    const met = run(BASIC, {
+      network: null,
+      series: file(
+        {},
+        hours(200, (hour) => (hour === 7 ? -1 : 20)),
+      ),
+    });
+    expect(criterion(met, "proposal")).toMatchObject({
+      verdict: "pass",
+      note: expect.stringMatching(/^No compensation needed: .*leading in 1 of 200 measured intervals/),
+    });
+    expect(criterion(met, "target:measured")).toMatchObject({ verdict: "pass", measured: { value: 0.5 } });
+    expect(met.status).toBe("completed");
   });
 
   it("refuses an invalid request before anything is evaluated", () => {
@@ -677,16 +834,44 @@ describe("the HIPE measurement excerpt (real data, CC BY 4.0)", () => {
     steps: [{ capacitor: "itm-blrch125a150b48" }],
   };
 
-  it("keeps an undeclared Q unknown unless the engineer states the assumption", () => {
+  it("reads an undeclared Q as Q1 with a warning instead of blocking", () => {
     expect(hipe.file).toMatchObject({ origin: "measured", conventions: { reactive: "undeclared" } });
     expect(hipe.file.source.license).toMatch(/CC BY 4.0/);
-    const blocked = run(HIPE, { network: null, series: hipe });
-    expect(blocked.status).toBe("blocked");
-    expect(blocked.messages.join("\n")).toMatch(/reactiveAsFundamental states the assumption/);
+    const result = run(HIPE, { network: null, series: hipe });
+    expect(result.status).not.toBe("blocked");
+    expect(result.messages.join("\n")).toMatch(
+      /Warning: the reactive power of .* is not declared fundamental/,
+    );
+    expect(() => powerQualityRequestSchema.parse({ ...HIPE, reactiveAsFundamental: true })).toThrow();
+  });
+
+  it("passes a step that misses the target in at most 1 % of the intervals and reports the share", () => {
+    const step = (kvar: number) =>
+      run(
+        { ...HIPE, steps: [{ capacitor: "itm-fict-small" }], maxSteps: 12 },
+        { network: null, series: hipe, catalog: withSmallStep(kvar) },
+      );
+    // 2.2 kvar misses only 05:45 (need 0.28 kvar, Q1 2.19 kvar): 1 of 1440 intervals, once a fail of the whole step.
+    const fine = step(2.2);
+    expect(criterion(fine, "step-size:FICT-SMALL")).toMatchObject({
+      verdict: "pass",
+      note: expect.stringMatching(/in 1 of 1440 measured intervals \(0.0694 %, .* within the 1 % allowance/),
+    });
+    within(amountOf(fine, "unreachedIntervals:FICT-SMALL") as number, 100 / 1440, 0.005);
+    expect(amountOf(fine, "unreachedReactiveEnergy:FICT-SMALL") as number).toBeLessThan(0.1);
+    expect(criterion(fine, "target:measured").verdict).toBe("pass");
+    // 3.2 kvar misses 355 intervals (24.7 %): fail.
+    const coarse = step(3.2);
+    expect(criterion(coarse, "step-size:FICT-SMALL")).toMatchObject({
+      verdict: "fail",
+      note: expect.stringMatching(
+        /in 355 of 1440 measured intervals \(24.7 %.*above the 1 % allowance, choose a smaller step/,
+      ),
+    });
   });
 
   it("produces a traceable result with limits from the real day (independent check: the CSV recomputed in Python)", () => {
-    const result = run({ ...HIPE, reactiveAsFundamental: true }, { network: null, series: hipe });
+    const result = run(HIPE, { network: null, series: hipe });
     expect(amountOf(result, "measuredIntervals")).toBe(1440);
     expect(amountOf(result, "measuredEvaluated")).toBe(1440);
     // Python over the CSV: max(Q - P tan(acos 0.95)) = 6.3424 kvar at 19:03 (P 24.18 kW, Q 14.29 kvar); the
@@ -696,10 +881,9 @@ describe("the HIPE measurement excerpt (real data, CC BY 4.0)", () => {
     expect(criterion(result, "fixed-bank").verdict).toBe("fail"); // the lowest Q1 is 2.19 kvar
     expect(result.conditions.bankType).toEqual({ text: "automatic" });
     expect(criterion(result, `step-size:${PLAIN}`).verdict).toBe("fail"); // an 8.68 kvar step is far too coarse
-    expect(criterion(result, `resonance:${PLAIN}`).note).toMatch(/fault level/);
-    expect(result.status).toBe("incomplete");
+    expect(criterion(result, `resonance:${PLAIN}`).note).toMatch(/from the transformer/);
     expect(result.messages.join("\n")).not.toMatch(/FICTIONAL/);
-    expect(result.assumptions.join("\n")).toMatch(/read as fundamental reactive power Q1/);
+    expect(result.assumptions.join("\n")).toMatch(/read as fundamental reactive power Q1 in 1440 intervals/);
     expect(result.sources.join("\n")).toContain(
       "meas-hipe-main-terminal-2017-10-24 (measured; licence CC BY 4.0",
     );

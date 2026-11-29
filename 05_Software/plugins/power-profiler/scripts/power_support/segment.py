@@ -1,7 +1,7 @@
 """segment (spec REQ-DATA-dd3e4fe1 section 7, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb).
 
-Events come from the meter's own clock only: its marker inputs, a timestamp file on the capture's clock, or the
-measured current. A PC-side arrival time (a UART line received by the host) is refused as a synchronisation source.
+Events come from the capture's marker inputs, the measured current or a timestamp file. Timestamps on another clock
+(a UART line's arrival time on the PC) are used as given and marked external: the result says its edges are uncertain.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from .workspace import PathRefused, regular_file
 
 NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 TIMESTAMP_LIMIT = 1024 * 1024
+TIMESTAMPS_SHAPE = ("The file is a JSON object {events: [{from, to, name?}], clock?, capture?, provenance?}, a JSON list of "
+                    "such events or of [from, to] pairs, or text lines 'from,to[,name]'; times in s on the capture's time axis.")
 
 
 # ---- event sources ----
@@ -69,11 +71,16 @@ def by_markers(signals: Signals, channel: int, event: str, a: float, b: float) -
     return events, partial, sync
 
 
-def by_threshold(signals: Signals, threshold: float, min_gap: float, a: float, b: float) -> tuple[list[tuple[float, float]], int, dict[str, Any]]:
+def by_threshold(signals: Signals, threshold: float, min_gap: float, min_duration: float | None, a: float,
+                 b: float) -> tuple[list[tuple[float, float]], int, dict[str, Any], list[tuple[str, str]]]:
     if not math.isfinite(threshold):
         raise Refused("request", "--threshold is a finite current in A.")
     if not math.isfinite(min_gap) or min_gap < 0:
         raise Refused("request", "--min-gap is a time >= 0 s.")
+    if min_duration is not None and (not math.isfinite(min_duration) or min_duration < 0):
+        raise Refused("request", "--min-duration is a time >= 0 s.")
+    rate = signals.capture.rate or signals.series_i.rate
+    shortest = min_duration if min_duration is not None else (2 / rate if rate else 0.0)
     t, current = signals.capture.t, signals.current
     runs: list[tuple[float, float]] = []
     partial = 0
@@ -105,12 +112,39 @@ def by_threshold(signals: Signals, threshold: float, min_gap: float, a: float, b
             merged[-1] = (merged[-1][0], run[1])
         else:
             merged.append(run)
-    sync = {"method": "threshold", "threshold": threshold, "minGap": min_gap,
+    # A one-sample spike above the threshold is noise, not a wake-up: it is counted, never an event.
+    kept = [run for run in merged if run[1] - run[0] >= shortest * (1 - 1e-9)]
+    shorter = len(merged) - len(kept)
+    source = "--min-duration" if min_duration is not None else "default: two samples"
+    sync = {"method": "threshold", "threshold": threshold, "minGap": min_gap, "minDuration": shortest,
+            "minDurationSource": source, "shorterExcursions": shorter,
             "clock": "events measured in the current itself on the meter clock"}
-    return merged, partial, sync
+    notes = [("short-excursions", f"{shorter} excursion(s) above the threshold shorter than {shortest:g} s ({source}) "
+              "are not events; pass --min-duration 0 to count them.")] if shorter else []
+    return kept, partial, sync, notes
 
 
-def by_timestamps(signals: Signals, cwd: Path, spelled: Path, raw: str, a: float, b: float) -> tuple[list[tuple[float, float]], int, dict[str, Any]]:
+def _stamp_lines(text: str) -> list[Any]:
+    """`from,to[,name]` per line (comma, semicolon, tab or blank separated); a first line without numbers is a header."""
+    items: list[Any] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        cells = [cell for cell in re.split(r"[,;\t ]+", line.strip()) if cell]
+        if not cells:
+            continue
+        try:
+            item: dict[str, Any] = {"from": float(cells[0]), "to": float(cells[1])}
+        except (ValueError, IndexError) as error:
+            if not items and number <= 2:
+                continue
+            raise Refused("request", f"--timestamps line {number} is not 'from,to[,name]' in s.") from error
+        if len(cells) > 2:
+            item["name"] = cells[2]
+        items.append(item)
+    return items
+
+
+def by_timestamps(signals: Signals, cwd: Path, spelled: Path, raw: str, a: float,
+                  b: float) -> tuple[list[tuple[float, float]], int, dict[str, Any], list[tuple[str, str]]]:
     try:
         path = regular_file(cwd, raw, "--timestamps", spelled)
     except PathRefused as error:
@@ -118,42 +152,61 @@ def by_timestamps(signals: Signals, cwd: Path, spelled: Path, raw: str, a: float
     if path.stat().st_size > TIMESTAMP_LIMIT:
         raise Refused("limit", "--timestamps is larger than 1 MiB.")
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, ValueError) as error:
-        raise Refused("request", f"--timestamps is not a JSON file: {error}") from error
-    if not isinstance(document, dict) or not set(document) <= {"format", "clock", "capture", "provenance", "events"} \
-            or document.get("format") != 1:
-        raise Refused("request", "--timestamps is {format: 1, clock, capture, provenance, events}.")
-    own = (signals.capture.document.get("timebase") or {}).get("clock")
-    clock = document.get("clock")
-    if clock != own:
-        raise Refused("sync", f"The timestamps are on the clock {str(clock)[:40]!r}, not the capture's own clock {own!r}. "
-                      "Times such as the PC's arrival time of a UART line do not synchronise with the meter; wire a marker "
-                      "to a meter input or use --threshold.")
-    if document.get("capture") != signals.capture.result_sha256:
-        raise Refused("sync", "The timestamps name another capture (capture must be the SHA-256 of this capture's result.json).")
-    provenance = document.get("provenance")
-    if not isinstance(provenance, str) or not 1 <= len(provenance) <= 200:
-        raise Refused("request", "--timestamps needs a provenance text of 1-200 characters.")
-    items = document.get("events")
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refused("request", f"--timestamps cannot be read as UTF-8 text: {error}") from error
+    meta: dict[str, Any] = {}
+    try:
+        document = json.loads(text)
+    except ValueError:
+        items = _stamp_lines(text)
+    else:
+        if isinstance(document, dict):
+            meta, items = document, document.get("events")
+        else:
+            items = document
     if not isinstance(items, list) or not 1 <= len(items) <= 10000:
-        raise Refused("request", "--timestamps lists 1 to 10000 events.")
+        raise Refused("request", f"--timestamps lists 1 to 10000 events. {TIMESTAMPS_SHAPE}")
     t = signals.capture.t
     events: list[tuple[float, float]] = []
+    outside = 0
     for index, item in enumerate(items):
-        if not isinstance(item, dict) or not set(item) <= {"name", "from", "to"}:
-            raise Refused("request", f"--timestamps event {index} is {{name?, from, to}}.")
-        start, end = item.get("from"), item.get("to")
+        if isinstance(item, dict):
+            start, end = item.get("from", item.get("start")), item.get("to", item.get("end"))
+        elif isinstance(item, list) and len(item) >= 2:
+            start, end = item[0], item[1]
+        else:
+            raise Refused("request", f"--timestamps event {index} is {{from, to, name?}} or [from, to]. {TIMESTAMPS_SHAPE}")
         if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in (start, end)) or not start < end:
             raise Refused("request", f"--timestamps event {index} needs numbers from < to (s).")
         if start < t[0] or end > t[-1]:
-            raise Refused("request", f"--timestamps event {index} lies outside the capture [{t[0]:g}, {t[-1]:g}] s.")
-        if events and start < events[-1][0]:
-            raise Refused("request", "--timestamps events are in increasing order of from.")
+            outside += 1
+            continue
         events.append((float(start), float(end)))
+    events.sort()
+    own = (signals.capture.document.get("timebase") or {}).get("clock")
+    clock, provenance, named = meta.get("clock"), meta.get("provenance"), meta.get("capture")
+    external = clock is not None and clock != own
+    notes: list[tuple[str, str]] = []
+    if external:
+        notes.append(("sync-external", f"The timestamps are on the clock {str(clock)[:40]!r}, not the capture's own "
+                      f"({own!r}). They are used as given: every event edge is uncertain by the offset and jitter "
+                      "between the two clocks, which this result cannot measure. A marker wired to a meter input or "
+                      "--threshold has no such uncertainty."))
+    if named is not None and named != signals.capture.result_sha256:
+        notes.append(("timestamps-other-capture", "The timestamp file names another capture (its capture value is not "
+                      "the SHA-256 of this capture's result.json); its times are used as given."))
+    lacking = [name for name, value in (("capture hash", named), ("provenance", provenance)) if value is None]
+    if lacking:
+        notes.append(("timestamps-unverified", f"The timestamp file gives no {' and no '.join(lacking)}: only the "
+                      "request ties its times to this capture."))
+    if outside:
+        notes.append(("events-outside", f"{outside} event(s) lie outside the capture [{t[0]:g}, {t[-1]:g}] s and are "
+                      "left out."))
     inside = [event for event in events if a <= event[0] and event[1] <= b]
-    sync = {"method": "timestamps", "clock": own, "provenance": provenance}
-    return inside, len(events) - len(inside), sync
+    sync = {"method": "timestamps", "clock": clock if isinstance(clock, str) else own, "external": external,
+            "provenance": str(provenance)[:200] if provenance is not None else None}
+    return inside, len(events) - len(inside), sync, notes
 
 
 # ---- energy per event, states, periods ----
@@ -169,13 +222,15 @@ def _summary(values: list[float]) -> dict[str, Any] | None:
 def per_event(signals: Signals, events: list[tuple[float, float]]) -> list[dict[str, Any]]:
     out = []
     for index, (start, end) in enumerate(events):
-        energy = integral(signals.series_p, start, end)
+        # A capture without voltage has no energy at all: its events are whole by their charge.
+        energy = integral(signals.series_p, start, end)["value"] if signals.series_p is not None else None
         charge = integral(signals.series_i, start, end)
         overflow = signals.overflow_in(start, end)
-        complete = energy["value"] is not None and charge["value"] is not None and not any(overflow.values())
+        complete = (charge["value"] is not None and not any(overflow.values())
+                    and (signals.series_p is None or energy is not None))
         peak = signals.peak(start, end)
         out.append({"index": index, "from": start, "to": end, "duration": end - start,
-                    "charge": charge["value"] if complete else None, "energy": energy["value"] if complete else None,
+                    "charge": charge["value"] if complete else None, "energy": energy if complete else None,
                     "meanCurrent": charge["value"] / (end - start) if complete else None, "peakCurrent": peak,
                     "status": "ok" if complete else "incomplete",
                     **({} if complete else {"reason": "overflow" if any(overflow.values()) else "gap"})})
@@ -192,15 +247,16 @@ def periods(signals: Signals, events: list[dict[str, Any]]) -> dict[str, Any] | 
     charges: list[float] = []
     for left, right in zip(events, events[1:]):
         start, end = left["from"], right["from"]
-        energy = integral(signals.series_p, start, end)["value"]
+        energy = integral(signals.series_p, start, end)["value"] if signals.series_p is not None else None
         charge = integral(signals.series_i, start, end)["value"]
-        if energy is None or charge is None or any(signals.overflow_in(start, end).values()):
+        if charge is None or any(signals.overflow_in(start, end).values()) or (signals.series_p is not None and energy is None):
             return None
-        power.append(energy / (end - start))
         current.append(charge / (end - start))
-        energies.append(energy)
         charges.append(charge)
-    return {"n": len(power), "from": events[0]["from"], "to": events[-1]["from"], "power": _summary(power),
+        if energy is not None:
+            power.append(energy / (end - start))
+            energies.append(energy)
+    return {"n": len(current), "from": events[0]["from"], "to": events[-1]["from"], "power": _summary(power),
             "current": _summary(current), "energy": _summary(energies), "charge": _summary(charges),
             "duration": _summary([right["from"] - left["from"] for left, right in zip(events, events[1:])])}
 
@@ -231,9 +287,25 @@ def parse_states(text: str) -> list[tuple[str, float]]:
     return states
 
 
+def _pieces(i0: float, i1: float, thresholds: list[tuple[str, float]]) -> list[tuple[float, float, str]]:
+    """A sample interval whose current runs in a straight line from i0 to i1, cut where it crosses a state limit:
+    (from, to, state) in fractions of the interval. Each state gets its own share of a transition, so the charge of a
+    wake-up edge is not booked on the sleep state."""
+    def state(value: float) -> str:
+        return next(name for name, upper in thresholds if value < upper)
+
+    if state(i0) == state(i1):
+        return [(0.0, 1.0, state(i0))]
+    low, high = min(i0, i1), max(i0, i1)
+    cuts = sorted((upper - i0) / (i1 - i0) for _name, upper in thresholds if low < upper <= high)
+    edges = [0.0, *cuts, 1.0]
+    return [(left, right, state(i0 + (i1 - i0) * (left + right) / 2)) for left, right in zip(edges, edges[1:]) if right > left]
+
+
 def states(signals: Signals, a: float, b: float, thresholds: list[tuple[str, float]] | None, marker: int | None,
            withheld: bool) -> dict[str, Any] | None:
-    """Time, charge and energy per state over the sample intervals inside [a, b]; an interval belongs to the state of
+    """Time, charge and energy per state over the sample intervals inside [a, b]. With current limits an interval is
+    split where the current crosses a limit (linear between the two samples); with a marker it belongs to the level of
     its left sample. Charge and energy are null when the window has gaps or overflow."""
     if thresholds is None and marker is None:
         return None
@@ -249,35 +321,42 @@ def states(signals: Signals, a: float, b: float, thresholds: list[tuple[str, flo
         if k in signals.gap_rows:
             unknown += dt
             continue
+        i0, i1 = current[k], current[k + 1]
+        assert i0 is not None and i1 is not None
         if thresholds:
-            value = current[k]
-            assert value is not None
-            name = next(name for name, upper in thresholds if value < upper)
+            pieces = _pieces(i0, i1, thresholds)
         else:
             level = levels[k] if levels is not None else None
             if level is None:
                 unknown += dt
                 continue
-            name = "high" if level else "low"
-        entry = found[name]
-        entry["seconds"] += dt
-        entry["charge"] += 0.5 * (current[k] + current[k + 1]) * dt  # type: ignore[operator]
-        if power[k] is not None and power[k + 1] is not None:
-            entry["energy"] += 0.5 * (power[k] + power[k + 1]) * dt  # type: ignore[operator]
-        else:
-            entry["energy"] = math.nan
-    out: dict[str, Any] = {"by": "threshold" if thresholds else f"marker gpi{marker}", "unknownSeconds": unknown, "states": {}}
+            pieces = [(0.0, 1.0, "high" if level else "low")]
+        p0, p1 = power[k], power[k + 1]
+        for left, right, name in pieces:
+            entry = found[name]
+            width, middle = (right - left) * dt, (left + right) / 2
+            entry["seconds"] += width
+            entry["charge"] += (i0 + (i1 - i0) * middle) * width
+            if p0 is not None and p1 is not None:
+                entry["energy"] += (p0 + (p1 - p0) * middle) * width
+            else:
+                entry["energy"] = math.nan
+    out: dict[str, Any] = {"by": "threshold" if thresholds else f"marker gpi{marker}", "unknownSeconds": unknown,
+                           "transitions": ("split where the current crosses a limit" if thresholds
+                                           else "at the marker's edge sample"), "states": {}}
     for name, entry in found.items():
-        valid = not withheld and unknown == 0 and math.isfinite(entry["energy"])
-        out["states"][name] = {"seconds": entry["seconds"], "charge": entry["charge"] if not withheld and unknown == 0 else None,
+        whole = not withheld and unknown == 0
+        valid = whole and math.isfinite(entry["energy"])
+        out["states"][name] = {"seconds": entry["seconds"], "charge": entry["charge"] if whole else None,
                                "energy": entry["energy"] if valid else None,
+                               "meanCurrent": entry["charge"] / entry["seconds"] if whole and entry["seconds"] > 0 else None,
                                **({"upper": dict(thresholds)[name]} if thresholds and math.isfinite(dict(thresholds)[name]) else {})}
     return out
 
 
 def statistics_of(events: list[dict[str, Any]]) -> dict[str, Any]:
     ok = [event for event in events if event["status"] == "ok"]
-    return {"events": len(events), "complete": len(ok), "energy": _summary([e["energy"] for e in ok]),
+    return {"events": len(events), "complete": len(ok), "energy": _summary([e["energy"] for e in ok if e["energy"] is not None]),
             "charge": _summary([e["charge"] for e in ok]), "duration": _summary([e["duration"] for e in ok])}
 
 

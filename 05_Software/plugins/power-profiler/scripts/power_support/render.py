@@ -47,47 +47,77 @@ def svg(capture: capfile.Capture, title: str) -> str:
             f'<text x="2" y="{pad + 4}">{hi:.4g} A</text><text x="2" y="{height - pad}">{lo:.4g} A</text></g></svg>\n')
 
 
+PREFIXES = ((1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"))
+
+
 def value(entry: Any, unit: str) -> str:
+    """A quantity with the prefix an engineer reads it in (12.5 mA, not 0.0125 A)."""
     if isinstance(entry, dict):
         entry = entry.get("value", entry.get("mean"))
     if entry is None:
         return "withheld" if unit in ("J", "C") else "unknown"
-    if isinstance(entry, float) and math.isfinite(entry):
-        return f"{entry:.6g} {unit}"
+    if isinstance(entry, (int, float)) and math.isfinite(entry):
+        scale, prefix = next(((s, p) for s, p in PREFIXES if abs(entry) >= s), PREFIXES[0 if entry == 0 else -1])
+        return f"{entry / scale:.4g} {prefix}{unit}"
     return f"{entry} {unit}"
+
+
+def plain(entry: Any, unit: str) -> str:
+    return "unknown" if entry is None else f"{entry:.4g} {unit}"
 
 
 def summary_lines(document: dict[str, Any]) -> list[str]:
     operation = document.get("operation")
     lines = [f"- operation `{operation}`, status **{document.get('status')}**"]
     meter = document.get("meter") or {}
-    if meter:
-        lines.append(f"- meter {meter.get('model')} {meter.get('serial')} ({meter.get('source')}), profile "
-                     f"{meter.get('profile')} ({meter.get('profileStatus')})")
+    if meter and (meter.get("model") or meter.get("serial")):
+        named = " ".join(str(part) for part in (meter.get("model"), meter.get("serial")) if part)
+        profile = f", profile {meter.get('profile')} ({meter.get('profileStatus')})" if meter.get("profile") else ""
+        lines.append(f"- meter {named} ({meter.get('source')}){profile}")
+    elif meter:
+        lines.append("- meter: imported (the file names no instrument)")
     if document.get("firmware"):
         firmware = document["firmware"]
         lines.append(f"- firmware {firmware.get('path')} sha256 {str(firmware.get('sha256'))[:16]}..., build id {firmware.get('buildId')}")
     timebase = document.get("timebase") or {}
     if timebase:
-        lines.append(f"- timebase {timebase.get('clock')} clock, {timebase.get('rate')} Hz, {timebase.get('samples')} samples, "
+        rate = timebase.get("rate")
+        lines.append(f"- timebase {timebase.get('clock')} clock, {f'{rate:.6g}' if isinstance(rate, (int, float)) else rate} Hz, "
+                     f"{timebase.get('samples')} samples, "
                      f"uniform {timebase.get('uniform')}; gaps {len(document.get('gaps') or [])}, overflow {document.get('overflow')}")
     metrics = document.get("metrics") or {}
     if metrics:
-        lines.append(f"- current mean {value(metrics.get('current'), 'A')}, energy {value(metrics.get('energy'), 'J')}, "
-                     f"charge {value(metrics.get('charge'), 'C')} ({metrics.get('energySource')})")
+        current, charge, energy = (metrics.get(name) or {} for name in ("current", "charge", "energy"))
+        lines.append(f"- current mean {value(current.get('mean'), 'A')}, RMS {value(current.get('rms'), 'A')}, "
+                     f"peak {value(current.get('max'), 'A')}")
+        if metrics.get("energySource") == "none":
+            energy_text = "energy not computed (no voltage in the capture)"
+        else:
+            energy_text = (f"energy {value(energy, 'J')} ({plain(energy.get('mWh'), 'mWh')}; source "
+                           f"{metrics.get('energySource')})")
+        lines.append(f"- charge {value(charge, 'C')} ({plain(charge.get('mAh'), 'mAh')}), {energy_text}")
     statistics = document.get("statistics") or {}
     if statistics:
         energy = statistics.get("energy") or {}
+        charge = statistics.get("charge") or {}
         lines.append(f"- {statistics.get('complete')} of {statistics.get('events')} events complete; energy per event mean "
-                     f"{value(energy.get('mean'), 'J')}; sync {(document.get('sync') or {}).get('method')}")
+                     f"{value(energy.get('mean'), 'J') if energy else 'not computed'}, charge per event mean {value(charge.get('mean'), 'C')}; "
+                     f"sync {(document.get('sync') or {}).get('method')}")
+    for name, state in ((document.get("states") or {}).get("states") or {}).items():
+        lines.append(f"- state `{name}`: {plain(state.get('seconds'), 's')}, mean current {value(state.get('meanCurrent'), 'A')}")
     if document.get("comparison"):
         comparison = document["comparison"]
         lines.append(f"- classification **{comparison.get('classification')}**, attribution: {comparison.get('attribution')}")
     if document.get("estimate"):
         life = document["estimate"]["life"]
-        lines.append(f"- battery life {life['minDays']:g} to {life['maxDays']:g} days ({life['precision']})")
+        lines.append(f"- battery life about {life['days']:g} days (range {life['minDays']:g} to {life['maxDays']:g} days; "
+                     f"{life['hours']:g} h, {life['years']:g} years)")
+        for assumption in document["estimate"].get("assumptions") or []:
+            lines.append(f"- assumption: {assumption}")
     for problem in document.get("problems") or []:
         lines.append(f"- problem `{problem.get('code')}`: {problem.get('message')}")
+    for note in document.get("notes") or []:
+        lines.append(f"- note `{note.get('code')}`: {note.get('message')}")
     return lines
 
 

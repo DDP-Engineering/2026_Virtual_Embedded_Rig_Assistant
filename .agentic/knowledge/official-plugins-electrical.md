@@ -42,22 +42,24 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   tool run, the governing criterion, unknowns and limits explained, a proposed section applied only through
   `electrical_model_change`. Engine, table format and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-42ce122f.
-- `protection-coordination` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Protection
-  and coordination, default on; activity `design`), Windows x64/Linux x64, no program. Skill `protection-selection`:
-  a current network result confirmed, the profile values (breaking-capacity kind, disconnection times, RCD
-  sensitivity) agreed with the user, cited catalog candidates picked, VERA's `protection_coordination` tool run and
-  every unknown or not-evaluated criterion explained. Engine and tool: [electrical model](electrical-model.md), spec
+- `protection-coordination` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Protection
+  and coordination, default on; activity `design`), Windows x64/Linux x64, no program. Requires electrical-network and
+  industrial-catalog. Skill `protection-selection`: rcdTypes written first, catalog candidates picked, VERA's
+  `protection_coordination` tool run with only the circuits named (network, catalog, breaking-capacity kind,
+  disconnection times and settings default as listed assumptions; the user is asked only when two choices are equally
+  plausible) and every unknown or not-evaluated criterion explained. Engine and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-a5673202.
-- `motor-drives` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Motor starting and
-  drives, default on; activity `design`), Windows x64/Linux x64, no program. Skill `motor-starting`: current network
-  and protection results confirmed, the process function and limits agreed with the user, motor and load data
+- `motor-drives` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Motor starting and
+  drives, default on; activity `design`), Windows x64/Linux x64, no program. Requires industrial-catalog. Skill
+  `motor-starting`: a protection result used when there is one, the process function and limits agreed with the user, motor and load data
   completed through `electrical_model_change`, cited contactors, relays, softstarters or drives picked, VERA's
   `motor_drives` tool run and the comparison, proposal, assembly and scheme explained; no device configured, no
   safety function claimed. Engine and tool: [electrical model](electrical-model.md), spec REQ-DATA-79118f9a.
-- `power-quality-pfc` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Power quality and
-  reactive compensation, default on; activity `design`), Windows x64/Linux x64, no program. Skill
-  `power-factor-correction`: a current network result confirmed, measurements imported with every convention asked,
-  the target and limits agreed with the user, cited capacitors, reactors, contactors and protection picked, VERA's
+- `power-quality-pfc` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Power quality and
+  reactive compensation, default on; activity `design`), Windows x64/Linux x64, no program. Requires
+  industrial-catalog. Skill `power-factor-correction`: measurements imported as exported, the target asked (and the
+  step limit and non-linear load when known), the fault level from shortCircuitPower, a network result or the
+  transformer, cited capacitors, reactors, contactors and protection picked, VERA's
   `power_quality` tool run and displacement versus total power factor, the bank, overcompensation, equipment and
   resonance explained; no step switched, no regulator set, no filter designed. Engine and tool:
   [electrical model](electrical-model.md), spec REQ-DATA-4dc5e2c7.

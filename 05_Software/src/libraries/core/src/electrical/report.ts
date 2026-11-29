@@ -1,12 +1,19 @@
 // The Markdown report of a stored electrical result (spec REQ-DATA-42ce122f "Report"): one renderer for every
 // plugin's result, built only from the result document and its freshness against the current model.
+// The agent may see only the beginning of a long report, so what decides the next step comes first: the verdict
+// counts, the criteria that did not pass and the messages; conditions, sources and provenance come last.
 import type { ElectricalModel, ElectricalResult } from "@vera/shared";
 import type { Freshness } from "./results.js";
 
 const REPORT_LIMIT = 64 * 1024;
+const ATTENTION_ROWS = 30;
+const ATTENTION_NOTE = 160;
+const ORDER = ["fail", "unknown", "not-evaluated"];
 const cell = (text: string) => text.replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
 const amount = (entry: { value: number | null; unit: string } | undefined) =>
   entry === undefined ? "" : entry.value === null ? `unknown ${entry.unit}` : `${entry.value} ${entry.unit}`;
+const shorten = (text: string, limit: number) =>
+  text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
 
 /** Markdown for one result; `model` (the current one, if any) supplies the visible references of subjects. */
 export function renderResultReport(
@@ -22,36 +29,45 @@ export function renderResultReport(
   const lines: string[] = [
     `# ${result.method.title}`,
     "",
-    `Run ${result.runId} - ${result.producer.plugin} ${result.producer.operation} - engine ${result.producer.engine.name} ${result.producer.engine.version} - status **${result.status}** - ${result.startedAt}`,
+    `Run ${result.runId} - ${result.producer.plugin} ${result.producer.operation} - status **${result.status}** - ${result.startedAt}`,
     "",
   ];
-  if (result.preliminary)
+  if (freshness.freshness !== "current")
     lines.push(
-      "> Preliminary result: engineering support, not a verified design, no conformity statement and no safety certification.",
+      `Freshness: **Stale** - changed: ${freshness.changed.map(subject).join(", ") || "none"}; removed: ${freshness.removed.map(subject).join(", ") || "none"}. Run the calculation again before relying on it.`,
       "",
     );
-  lines.push(
-    freshness.freshness === "current"
-      ? "Freshness: current (every input is unchanged in the model)."
-      : `Freshness: **Stale** - changed: ${freshness.changed.map(subject).join(", ") || "none"}; removed: ${freshness.removed.map(subject).join(", ") || "none"}. Run the calculation again before relying on it.`,
-    "",
-    `Method: ${result.method.id}${result.method.reference ? ` - ${result.method.reference}` : ""}`,
-    `Model: ${result.model.path} sha256 ${result.model.sha256}${result.catalog ? `; catalog ${result.catalog.id} ${result.catalog.version}` : ""}`,
-    "",
-  );
   const list = (title: string, items: readonly string[]) => {
     if (!items.length) return;
     lines.push(`## ${title}`, "", ...items.map((item) => `- ${item}`), "");
   };
-  list(
-    "Conditions",
-    Object.entries(result.conditions).map(
-      ([key, condition]) =>
-        `${key}: ${"text" in condition ? condition.text : `${condition.value} ${condition.unit}`}`,
-    ),
-  );
+
+  if (result.criteria.length) {
+    const counts = new Map<string, number>();
+    for (const entry of result.criteria) counts.set(entry.verdict, (counts.get(entry.verdict) ?? 0) + 1);
+    lines.push(`Criteria: ${[...counts].map(([verdict, count]) => `${count} ${verdict}`).join(", ")}.`, "");
+    const attention = result.criteria
+      .filter((entry) => ORDER.includes(entry.verdict))
+      .sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict));
+    if (attention.length) {
+      lines.push(
+        "## Needs attention",
+        "",
+        ...attention
+          .slice(0, ATTENTION_ROWS)
+          .map(
+            (entry) =>
+              `- ${entry.verdict}: ${subject(entry.subject)} ${entry.id}${entry.note ? ` - ${shorten(cell(entry.note), ATTENTION_NOTE)}` : ""}`,
+          ),
+      );
+      if (attention.length > ATTENTION_ROWS)
+        lines.push(`- … ${attention.length - ATTENTION_ROWS} more in the criteria table below.`);
+      lines.push("");
+    }
+  }
+  list("Messages", result.messages);
   list("Assumptions", result.assumptions);
-  list("Sources", result.sources);
+
   if (result.criteria.length) {
     lines.push(
       "## Criteria",
@@ -63,12 +79,6 @@ export function renderResultReport(
       lines.push(
         `| ${cell(subject(entry.subject))} | ${cell(entry.id)} | ${entry.verdict} | ${cell(amount(entry.measured))} | ${cell(amount(entry.limit))} | ${cell(entry.note ?? "")} |`,
       );
-    lines.push("");
-  }
-  if (result.intermediate.length) {
-    lines.push("## Values", "", "| Subject | Name | Value |", "|---|---|---|");
-    for (const entry of result.intermediate)
-      lines.push(`| ${cell(subject(entry.subject))} | ${cell(entry.name)} | ${cell(amount(entry))} |`);
     lines.push("");
   }
   for (const assembly of result.assemblies ?? []) {
@@ -92,8 +102,34 @@ export function renderResultReport(
       "",
     );
   }
+  if (result.intermediate.length) {
+    lines.push("## Values", "", "| Subject | Name | Value |", "|---|---|---|");
+    for (const entry of result.intermediate)
+      lines.push(`| ${cell(subject(entry.subject))} | ${cell(entry.name)} | ${cell(amount(entry))} |`);
+    lines.push("");
+  }
   list("Limits", result.limits);
-  list("Messages", result.messages);
+  list(
+    "Conditions",
+    Object.entries(result.conditions).map(
+      ([key, condition]) =>
+        `${key}: ${"text" in condition ? condition.text : `${condition.value} ${condition.unit}`}`,
+    ),
+  );
+  list("Sources", result.sources);
+  lines.push(
+    "## Provenance",
+    "",
+    `Method: ${result.method.id}${result.method.reference ? ` - ${result.method.reference}` : ""}. Engine ${result.producer.engine.name} ${result.producer.engine.version}.`,
+    `Model: ${result.model.path} sha256 ${result.model.sha256}${result.catalog ? `; catalog ${result.catalog.id} ${result.catalog.version}` : ""}.`,
+    freshness.freshness === "current" ? "Freshness: current (every input is unchanged in the model)." : "",
+    "",
+  );
+  if (result.preliminary)
+    lines.push(
+      "> Preliminary result: engineering support, not a verified design, no conformity statement and no safety certification.",
+      "",
+    );
   const text = lines.join("\n");
   return text.length <= REPORT_LIMIT
     ? text

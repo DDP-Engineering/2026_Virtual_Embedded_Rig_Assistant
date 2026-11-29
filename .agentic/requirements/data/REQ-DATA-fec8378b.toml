@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-DATA-fec8378b"
 
-title = "Import a declared power measurement file with time, units and conventions or refuse it"
+title = "Import a power measurement file as an analyser or meter exports it, with stated defaults and notes"
 
 status = "active"
 
 requirement = """
-When power_quality names a measurement file, VERA shall read electrical-automation-measurements/<id>.json of kind vera-power-measurements format 1 with declared origin, licensed source, board, interval, sign and reactive-power conventions, nominal voltage, frequency and typed columns, with rows inline or in a CSV file whose header repeats the column names, and shall refuse the file with the first problem when a key, unit, convention, column, timestamp order or value is invalid.
+When power_quality names a measurement file, VERA shall read electrical-automation-measurements/<id>.json of kind vera-power-measurements format 1 with its board, interval, nominal voltage and typed columns (power also as energy per interval), take origin measured, load and inductive-positive conventions, an unsigned power factor, an undeclared reactive convention and the frequency from elsewhere when the file does not state them and record those defaults, read up to 200000 rows inline or from a CSV file whose header line is found by the column names with a detected ; tab or comma delimiter, decimal commas, quoted or padded cells, ISO or local times and missing-value cells, skip undeclared columns, unreadable rows and repeated timestamps with a note, and refuse the file only when its JSON, a column, a unit, an inline row width or the CSV header cannot be read, showing the header found and the names expected.
 """
 
-verification = "Core tests: the fictional fixture (CSV form) and an inline-rows file parse to the same samples; an unknown unit, a unit of another dimension, a CSV header that differs from the columns, a non-increasing timestamp, an unparsable number and a missing licence each refuse with the row or path; empty cells stay unknown."
+verification = "Core tests: the fictional fixture (CSV form) and an inline-rows file parse to the same samples; a ; separated export with a preamble line, quoted and padded header, decimal commas, local times, ---/NaN cells, an undeclared column, a blank line and a repeated timestamp parses with a note for each; a tab export and month-first AM/PM dates parse; rows out of order are sorted and unreadable cells become missing with a note; a year of 15-minute kWh/kvarh data converts to kW/kvar; a file without origin, licence, conventions or frequency gets the defaults listed; a unit of another dimension, an unfindable header (showing the header found and the names expected), a comma-split decimal comma row and a file without readable times refuse."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/measurements.ts", "05_Software/src/libraries/shared/src/power-measurements.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

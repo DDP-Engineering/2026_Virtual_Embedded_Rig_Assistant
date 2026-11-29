@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-REL-8f88c502"
 
-title = "Report incomplete data, other product kinds and uncovered conditions as unknown or not evaluated"
+title = "Fill gaps with recorded standard values and report what stays open as unknown or not evaluated"
 
 status = "active"
 
 requirement = """
-If a value, band, tolerance, operating time, condition or product kind needed by a criterion is absent, only extracted, outside the requested conditions or of another capacity kind, then VERA shall report that criterion unknown or not-evaluated with the reason and shall never report pass for it; a candidate passes its selection only when every criterion passes, and the run is completed only when every criterion is pass or fail.
+If a value needed by a criterion is absent from the catalog and the named standard defines it (conventional tripping ratio, instantaneous tolerance, curve band and operating time) or the request omits a value VERA can derive (network run, catalog, capacity kind, disconnection time, setting), then VERA shall use that value and list it in the result's assumptions; if a value, band, condition or product kind is still missing, only extracted, outside the requested conditions or of another capacity kind, VERA shall report that criterion unknown or not-evaluated with the reason and never pass; a candidate passes its selection only when every criterion passes, and the run is completed only when every criterion is pass or fail.
 """
 
-verification = "Core unit tests: GV2ME14 with only average curves and no magnetic tolerance gives disconnection unknown; a family of another category gives device-kind not-evaluated; an extracted value and a band point stated for other conditions are unknown; the generic breakingCapacity parameter is never used; a run with any unknown criterion is incomplete and the candidate selection unknown."
+verification = "Core unit tests: a request naming only a circuit and an iC60N completes with every criterion pass and the defaults in the assumptions; a family of another category gives device-kind not-evaluated while RCBO and moulded-case categories are breakers; an extracted value and a band point stated for other conditions are unknown; a value without conditions is reported as cited for no stated conditions; the generic breakingCapacity parameter is never used; a run with any unknown criterion is incomplete and the candidate selection unknown."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

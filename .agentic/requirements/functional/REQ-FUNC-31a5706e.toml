@@ -7,10 +7,10 @@ title = "Compute starting torque, current and acceleration time per method withi
 status = "active"
 
 requirement = """
-When motor_drives has the motor torque ratios, inertias and the load torque, VERA shall compute per method the starting current, starting torque and acceleration time with the documented torque curve and method factors, shall fail starting-torque on a stall, and shall leave the values and verdicts unknown with the missing data named when any input is absent.
+When motor_drives has the motor torque ratios, inertias and the load torque, VERA shall compute per method the starting current, starting torque and acceleration time with the documented torque and current curves and method factors, shall derive the rated current from power, voltage, efficiency and power factor and default the star-delta switch-over and the softstarter current limit when they are not stated, each recorded as an assumption, shall check a stall whenever both torques are known, shall judge reduced-current starts against the locked-rotor time scaled by adiabatic I²t, shall pass a stated acceleration limit that the time meets also without a locked-rotor time, and shall leave the values and verdicts unknown with the missing data named when an input cannot be derived.
 """
 
-verification = "Core engine tests: the integrator matches closed-form hand calculations within 0.5 %; the ABB worked example (160 kW) is within 25 % for constant and quadratic loads; star-delta with a constant load above Tm/3 stalls; removing the load inertia makes acceleration-time unknown; the conveyor VFD time equals J w / (Tv - Tl) within 0.5 %."
+verification = "Core engine tests: the integrator matches closed-form hand calculations within 0.5 %; the ABB worked example (160 kW) is within 25 % for constant and quadratic loads; star-delta with a constant load above Tm/3 stalls at standstill; without the load inertia the stall checks still pass and only acceleration-time is unknown; the conveyor VFD time equals J w / (Tv - Tl) within 0.5 %; the pump without ratedCurrent uses 21.0 A; the switch-over defaults to 80 %; the softstarter search finds 3 x In for the light fan; a 3.5 x In softstarter start is held to 40 s instead of 10 s."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

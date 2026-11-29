@@ -1,13 +1,13 @@
 # Schutz und Koordination
 
-Schutz und Koordination lässt den Agenten Schmelzsicherungen und Leistungsschalter für die Stromkreise Ihres elektrischen Projektmodells prüfen, statt sie nach Augenmaß zu beurteilen. Für jeden Kandidaten prüft er Bemessungsspannung, Polzahl, Ausschaltvermögen der vom Profil genannten Art (Icu, Ics oder Icn), Ib <= In <= Iz, I2 <= 1,45 Iz, automatische Abschaltung anhand zitierter Auslösebänder, Durchlassenergie gegen k²S² sowie RCD-Typ und Empfindlichkeit. Selektivität, Back-up-Schutz und Starterkoordination stammen nur aus den Herstellertabellen für genau diese Produkte. Jedes Ergebnis nennt Quellen, Einheiten, Bedingungen und Grenzen.
+Schutz und Koordination lässt den Agenten Schmelzsicherungen und Leistungsschalter für die Stromkreise Ihres elektrischen Projektmodells prüfen, statt sie nach Augenmaß zu beurteilen. Für jeden Kandidaten prüft er Bemessungsspannung, Polzahl, Ausschaltvermögen (Icu, Ics oder Icn), Ib <= In <= Iz, I2 <= 1,45 Iz, automatische Abschaltung über das Auslöseband oder einen RCD, Durchlassenergie gegen k²S² sowie RCD-Typ und Empfindlichkeit. Selektivität, Back-up-Schutz und Starterkoordination stammen nur aus den Herstellertabellen für genau diese Produkte. Jedes Ergebnis nennt Quellen, Einheiten, Bedingungen und Grenzen.
 
 ## Voraussetzungen
 
 - **Kein Programm.** Der Agent nutzt das eingebaute VERA-Werkzeug `protection_coordination`, das nur angeboten wird, solange dieses Plugin aktiviert ist. Es gibt nichts zu installieren oder herunterzuladen, daher hat **Abhängigkeiten installieren** hier nichts zu tun.
-- Ein aktuelles Ergebnis des elektrischen Netzes des Projekts (Skill `network-sizing`); ein veraltetes wird abgelehnt.
+- Ein Ergebnis des elektrischen Netzes des Projekts (Skill `network-sizing`). Das neueste wird verwendet, sofern Sie kein anderes nennen; abgelehnt wird es nur, wenn sich das Modell in Daten geändert hat, die die Netzberechnung liest.
 - Der Industriekatalog mit den Kandidaten für Sicherungen und Schalter, als Artikel mit zitierten Werten und Bedingungen.
-- Profilwerte, die Sie mit dem Agenten vereinbaren: die Art des Ausschaltvermögens, die Abschaltzeiten und die RCD-Empfindlichkeit. Der Agent wählt sie nicht selbst.
+- Mehr ist nicht nötig. Wo Sie keine Art des Ausschaltvermögens, keine Abschaltzeit und keine Einstellung angeben, verwendet das Werkzeug die Gerätenorm und IEC 60364-4-41, und das Ergebnis nennt jeden solchen Wert als Annahme, die Sie bestätigen.
 
 ## Verwendung
 
@@ -28,6 +28,6 @@ Das Werkzeug ist ein Schreibwerkzeug: Es speichert ein neues Ergebnis und fragt 
 
 - Geprüft unter Windows x64 und WSL2; unter nativem Ubuntu x64 noch nicht ausgeführt.
 - Selektivität, Back-up-Schutz und Koordination Typ 1 / Typ 2 werden nie aus der Überlappung von Kennlinien gelesen. Ohne Herstellertabelle für genau diese Produkte und Bedingungen wird das Paar nicht bewertet.
-- Fehlende Daten bleiben unbekannt und bestehen nie: ein extrahierter, fehlender oder bedingungsfremder Katalogwert, eine Kennlinie ohne Band oder ein magnetischer Auslösestrom ohne Toleranz oder Auslösezeit lässt das Kriterium offen. Icu, Ics und Icn werden nie füreinander eingesetzt.
+- Nennt der Katalog kein Verhältnis des großen Prüfstroms, keine Toleranz und keine Zeit der Sofortauslösung, wird der Wert der Norm verwendet und als Annahme genannt. Ein extrahierter oder bedingungsfremder Katalogwert lässt das Kriterium offen. Icu, Ics und Icn werden nie füreinander eingesetzt.
 - Fixtures sind klein und zitiert; lizenzierte Herstellertabellen werden nicht mitgeliefert. Öffentliche Tabellen mit unbeeinflusstem Kurzschlussstrom, numerischen Sofortauslösezeiten, Zeit-Strom-Grenzen von Sicherungen und I²t gibt es oft nur zum Download oder gegen Lizenz, daher bleiben diese Kriterien offen, bis Sie sie bereitstellen.
 - Ergebnisse sind vorläufige Ingenieurunterstützung: kein verifizierter Entwurf, keine Konformitätserklärung und keine Sicherheitsfunktion.

@@ -1,8 +1,9 @@
 // The motor drives engine "vera-motor-drives-1" (spec REQ-DATA-79118f9a "Method"): per motor of the model it compares
 // direct-on-line, reversing, star-delta, softstarter and variable-speed drive against the process function and the
 // stated limits, proposes the simplest feasible method, sizes that method's assembly from one industrial catalog and
-// returns a logical connection and interlock scheme. Pure: it reads the model, a CURRENT protection-coordination result,
-// its network result and the catalog, and returns one format-1 electrical result; it never configures a device.
+// returns a logical connection and interlock scheme. Pure: it reads the model, the catalog and, when named, a
+// protection-coordination result with its network result, and returns one format-1 electrical result; it never
+// configures a device. Every value it derives or defaults is recorded in the result's assumptions.
 import {
   type CatalogItem,
   type ElectricalAssembly,
@@ -36,7 +37,11 @@ const range = (low: number, high: number, name: string, closedLow = false) =>
       `${name} must be ${closedLow ? ">=" : ">"} ${low} and <= ${high}`,
     );
 export const motorDrivesRequestSchema = z.strictObject({
-  protection: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+  /** Run ID of a protection-coordination result; without it the protection verdicts are not evaluated. */
+  protection: z
+    .string()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/)
+    .optional(),
   catalog: id,
   /** °C in the panel. */
   ambientTemperature: range(-50, 100, "ambientTemperature (°C)").optional(),
@@ -65,11 +70,7 @@ export const motorDrivesRequestSchema = z.strictObject({
         drive: id.optional(),
       }),
     )
-    .refine((entries) => entries.length >= 1 && entries.length <= 4, "name 1..4 motors")
-    .refine(
-      (entries) => new Set(entries.map((entry) => entry.motor)).size === entries.length,
-      "motors must be unique",
-    ),
+    .refine((entries) => entries.length >= 1 && entries.length <= 4, "name 1..4 motors"),
 });
 export type MotorDrivesRequest = z.infer<typeof motorDrivesRequestSchema>;
 
@@ -77,9 +78,11 @@ export interface MotorDrivesInput {
   model: ElectricalModel;
   modelPath: string;
   modelSha256: string;
-  /** The stored protection-coordination result and the network result it names; the caller checked both are current. */
-  protection: ElectricalResult;
-  network: ElectricalResult;
+  /** The stored protection-coordination result and the network result it names, when the request names one. */
+  protection: ElectricalResult | null;
+  network: ElectricalResult | null;
+  /** What the caller found about those results (stale, unreadable); they open the result's messages. */
+  notes?: readonly string[];
   catalog: IndustrialCatalog;
   catalogStamp: CatalogStamp;
   request: MotorDrivesRequest;
@@ -96,6 +99,13 @@ const BIG = 1e15;
 const STEPS = 2000;
 /** The acceleration ends at this share of the steady speed where motor and load torque meet. */
 const END_SHARE = 0.98;
+/** Star-delta switch-over (share of rated speed) when the request states none. */
+const DEFAULT_SWITCHOVER = 0.8;
+/** The softstarter current limit (x In) is searched from here in these steps when the request states none. */
+const LIMIT_FROM = 2;
+const LIMIT_STEP = 0.5;
+/** A motor fits the network when its rated voltage is within this share of the nominal voltage. */
+const VOLTAGE_TOLERANCE = 0.1;
 const KELVIN = 273.15;
 const sig = (value: number) => Number(value.toPrecision(6));
 const fold = (text: string) => text.trim().toLowerCase();
@@ -186,14 +196,41 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
   };
   const itemOf = (key: string) => items.get(key) ?? fail(`${key} is not an item of catalog ${catalog.id}`);
   const feeds = model.relations.filter((relation) => relation.type === "feeds");
-  const circuitOf = new Map<string, { circuit: ElectricalObject; relation: (typeof feeds)[number] }>();
+  const motors = model.objects.filter((object) => object.type === "motor");
+  /** A motor by its ID, or by its reference or name without regard to case. */
+  const motorOf = (key: string): ElectricalObject => {
+    const exact = objects.get(key);
+    if (exact?.type === "motor") return exact;
+    const wanted = fold(key);
+    const found = wanted
+      ? motors.filter((motor) =>
+          [motor.id, motor.ref, motor.name].some((text) => text && fold(text) === wanted),
+        )
+      : [];
+    if (found.length === 1) return found[0] as ElectricalObject;
+    const listed = motors
+      .slice(0, 20)
+      .map((motor) => `${label(motor)}${motor.name ? ` ${motor.name}` : ""}`)
+      .join(", ");
+    return fail(
+      `${key} is not a motor of the model${found.length > 1 ? " (several motors carry it)" : ""}. ${motors.length ? `Motors of the model: ${listed}${motors.length > 20 ? ", ..." : ""}.` : "The model has no motor."}`,
+    );
+  };
+  const requested: {
+    entry: MotorDrivesRequest["motors"][number];
+    motor: ElectricalObject;
+    circuit: ElectricalObject;
+    relation: (typeof feeds)[number];
+  }[] = [];
   for (const entry of request.motors) {
-    const motor = objects.get(entry.motor);
-    if (motor?.type !== "motor") fail(`${entry.motor} is not a motor of the model`);
-    const fed = feeds.filter((relation) => relation.to === entry.motor);
+    const motor = motorOf(entry.motor);
+    if (requested.some((other) => other.motor.id === motor.id)) fail("motors must be unique");
+    const fed = feeds.filter((relation) => relation.to === motor.id);
     const circuit = fed.length === 1 ? objects.get(fed[0]?.from ?? "") : undefined;
-    if (circuit?.type !== "circuit" || !fed[0]) fail(`${entry.motor} is not fed by exactly one circuit`);
-    circuitOf.set(entry.motor, {
+    if (circuit?.type !== "circuit" || !fed[0]) fail(`${label(motor)} is not fed by exactly one circuit`);
+    requested.push({
+      entry,
+      motor,
       circuit: circuit as ElectricalObject,
       relation: fed[0] as (typeof feeds)[number],
     });
@@ -212,7 +249,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
 
   // ---- inputs, conditions and the result frame ------------------------------------------------------------------
   const read = new Map<string, unknown>();
-  for (const entry of protection.inputs) read.set(entry.id, entry.snapshot);
+  for (const entry of protection?.inputs ?? []) read.set(entry.id, entry.snapshot);
   const touch = (entity: { id: string } | undefined) => {
     if (entity && !read.has(entity.id)) read.set(entity.id, entity);
   };
@@ -220,32 +257,39 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
   const assumptions = [
     "Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.",
     `Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over ${STEPS} steps, from standstill to ${END_SHARE * 100} % of the steady speed (VFD: to rated speed).`,
-    "Star-delta: Tm/3 and Ist/3 in star up to the stated switch-over speed, then Tm; the switch-over transient is not modelled.",
-    "Softstarter: torque Tm x (current limit / DOL current)², the DOL current being Ist below breakdown speed and falling linearly to In at rated speed.",
+    "Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.",
+    "Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.",
+    "Softstarter: torque Tm x (current limit / direct-on-line current)².",
+    "Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.",
     "VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 gives at least k x Tn at rated flux); line current = the drive's cited maximum input current.",
     "Drive current needed = max(1, (largest load torque + J x rated angular speed / accelerationTimeMax) / Tn) x In.",
-    "Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta and In/3 star (AC-3), In for an external softstarter bypass (AC-1, it switches after the ramp at rated current).",
+    "Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta (both fed from the protective device) and In/3 star (AC-3), In for an external softstarter bypass (AC-1, it switches after the ramp at rated current).",
+    "Braking: the drive decelerates linearly from rated speed within stopTimeMax; the load torque helps, losses do not.",
   ];
   const limits = [
-    "Starting and drive methods are compared on the stated data only; the switch-over transient of star-delta, voltage dips during the start, harmonics and motor heating over a duty cycle are not evaluated.",
+    "Starting and drive methods are compared on the stated and the assumed data; the reconnection transient of star-delta, voltage dips during the start, harmonics and motor heating over a duty cycle are not evaluated.",
     "No drive, softstarter or relay is configured or parameterised; settings in the result are the values checked.",
     "Product codes and the connection scheme are a preliminary assembly; no safety function (for example STO or emergency stop) is claimed or validated by choosing a product.",
-    "Protective-device verdicts are copied from the protection result; they are not recomputed here.",
+    "Protective-device verdicts are copied from the protection result when one is named; they are not recomputed here.",
     "A later change of the catalog file does not mark this result stale; its version and sha256 are in the conditions.",
     "Preliminary engineering support: no verified design, no conformity statement and no safety certification.",
   ];
-  const messages: string[] = [];
+  const messages: string[] = [...(input.notes ?? [])];
+  if (!protection)
+    messages.push(
+      "No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.",
+    );
   const intermediate: ElectricalResult["intermediate"] = [];
   const criteria: Criterion[] = [];
   const assemblies: ElectricalAssembly[] = [];
   const sources = new Set<string>([
-    `protection-coordination result ${protection.runId} (${protection.method.id})`,
-    `electrical-network result ${network.runId} (${network.method.id})`,
+    ...(protection ? [`protection-coordination result ${protection.runId} (${protection.method.id})`] : []),
+    ...(network ? [`electrical-network result ${network.runId} (${network.method.id})`] : []),
     `${catalog.title}, version ${catalog.version}`.slice(0, 200),
   ]);
   const conditions: ElectricalResult["conditions"] = {
-    protectionRun: { text: protection.runId },
-    networkRun: { text: network.runId },
+    ...(protection ? { protectionRun: { text: protection.runId } } : {}),
+    ...(network ? { networkRun: { text: network.runId } } : {}),
     catalog: { text: `${stamp.id} ${stamp.version} sha256 ${stamp.sha256.slice(0, 16)}`.slice(0, 200) },
   };
   if (request.ambientTemperature !== undefined)
@@ -366,9 +410,6 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
   };
 
   // ---- network values --------------------------------------------------------------------------------------------
-  const nominal = network.conditions.nominalVoltage;
-  const un = nominal && "unit" in nominal ? base(nominal) : null;
-  if (un === null) messages.push("The network result states no nominal voltage.");
   const prop = (object: ElectricalObject, name: string, dimension: string): Num => {
     const quantity = object.properties?.[name];
     if (!quantity || quantity.value === null || unitDimension(quantity.unit) !== dimension) return null;
@@ -378,18 +419,32 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     const text = object.attributes?.[name];
     return typeof text === "string" ? text : undefined;
   };
-  const stored = (result: ElectricalResult, name: string, subject: string) =>
-    result.criteria.find((criterion) => criterion.id === name && criterion.subject === subject);
+  const nominal = network?.conditions.nominalVoltage;
+  let un = nominal && "unit" in nominal ? base(nominal) : null;
+  if (un === null) {
+    // Without a network result the model's sources give the nominal voltage, when they agree on one.
+    const supplies = model.objects.filter((object) => object.type === "source");
+    const voltages = [
+      ...new Set(supplies.flatMap((source) => prop(source, "ratedVoltage", "voltage") ?? [])),
+    ];
+    if (voltages.length === 1) {
+      un = voltages[0] as number;
+      for (const source of supplies) touch(source);
+      assumptions.push(
+        `Nominal voltage ${sig(un)} V taken from the model's source ${supplies.map(label).join(", ")}, because no network result states it.`,
+      );
+    } else
+      messages.push(
+        `The nominal voltage is unknown: no network result states it and the model's sources give ${voltages.length ? "several voltages" : "none"}.`,
+      );
+  }
+  const stored = (result: ElectricalResult | null, name: string, subject: string) =>
+    result?.criteria.find((criterion) => criterion.id === name && criterion.subject === subject);
 
-  request.motors.forEach((entry, index) => {
-    const motor = objects.get(entry.motor) as ElectricalObject;
-    const { circuit, relation } = circuitOf.get(entry.motor) as {
-      circuit: ElectricalObject;
-      relation: { id: string };
-    };
+  requested.forEach(({ entry, motor, circuit, relation }, index) => {
     touch(motor);
     touch(circuit);
-    touch(relation as { id: string });
+    touch(relation);
     const routes = model.relations.filter((r) => r.type === "routes" && r.to === circuit.id);
     const cable = routes.length === 1 ? objects.get(routes[0]?.from ?? "") : undefined;
     if (cable && routes[0]) {
@@ -401,8 +456,20 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
 
     // Nameplate and load data.
     const power = prop(motor, "ratedPower", "power");
-    const inRated = prop(motor, "ratedCurrent", "current");
     const uMotor = prop(motor, "ratedVoltage", "voltage");
+    let inRated = prop(motor, "ratedCurrent", "current");
+    if (inRated === null) {
+      // The nameplate current follows from the other nameplate values of a three-phase motor.
+      const efficiency = prop(motor, "efficiency", "ratio");
+      const powerFactor = prop(motor, "powerFactor", "ratio");
+      const share = (amount: Num): amount is number => amount !== null && amount > 0 && amount <= 1;
+      if (power !== null && uMotor !== null && uMotor > 0 && share(efficiency) && share(powerFactor)) {
+        inRated = power / (Math.sqrt(3) * uMotor * efficiency * powerFactor);
+        assumptions.push(
+          `${name}: rated current ${sig(inRated)} A derived as P / (sqrt(3) x U x efficiency x cos phi), because ratedCurrent is not stated.`,
+        );
+      }
+    }
     const speed = prop(motor, "speed", "speed");
     const frequency = prop(motor, "frequency", "frequency");
     const kIst = prop(motor, "startingCurrentRatio", "ratio");
@@ -434,7 +501,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       if (amount === null) missing.push(what);
       return amount;
     };
-    need(inRated, "ratedCurrent");
+    need(inRated, "ratedCurrent (or efficiency and powerFactor to derive it)");
     need(speed, "speed");
     need(frequency, "frequency");
     need(power, "ratedPower");
@@ -472,8 +539,48 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       messages.push(
         `${name}: no pull-up torque stated; the starting torque stands in below breakdown speed.`,
       );
+    if (!curve && speed !== null && ns !== null && !(speed < ns))
+      messages.push(
+        `${name}: speed ${sig(speed)} rpm is not below the synchronous speed ${sig(ns)} rpm; state the rated full-load speed of the nameplate.`,
+      );
     const nk = curve ? breakdownSpeed(curve) : null;
     const tm = (n: number) => (curve ? motorTorque(curve, n) : 0);
+    /** Direct-on-line current over In at speed n: Ist up to breakdown speed, then linear to In at rated speed. */
+    const dolRatio =
+      kIst !== null && nk !== null && speed !== null
+        ? (n: number) => (n <= nk ? kIst : n >= speed ? 1 : kIst + ((1 - kIst) * (n - nk)) / (speed - nk))
+        : null;
+
+    // The motor on this network, for every method: a winding rated for another voltage must not pass silently.
+    let voltageVerdict: Verdict = "not-evaluated";
+    let voltageNote = `Not stated: ${[uMotor === null && "ratedVoltage", un === null && "network nominal voltage"].filter(Boolean).join(", ")}.`;
+    if (uMotor !== null && un !== null) {
+      const near = (volts: number) => Math.abs(volts - un) <= VOLTAGE_TOLERANCE * un;
+      const wound = connection === undefined ? "" : ` in ${connection}`;
+      const other = fold(connection ?? "");
+      if (near(uMotor)) {
+        voltageVerdict = "pass";
+        voltageNote = `Rated ${sig(uMotor)} V${wound} on a ${sig(un)} V network.`;
+      } else {
+        voltageVerdict = "fail";
+        const fits =
+          near(uMotor * Math.sqrt(3)) && other !== "star"
+            ? "star"
+            : near(uMotor / Math.sqrt(3)) && other !== "delta"
+              ? "delta"
+              : null;
+        voltageNote = `Rated ${sig(uMotor)} V${wound} on a ${sig(un)} V network: ${fits ? `the motor runs on this network only in ${fits}; state ratedVoltage, ratedCurrent and connection for the ${fits} connection` : "the winding is not rated for the network voltage"}.`;
+      }
+    }
+    add({
+      id: "motor-voltage",
+      title: "Motor voltage and connection on the network",
+      subject,
+      verdict: voltageVerdict,
+      ...(uMotor === null ? {} : { measured: { value: sig(uMotor), unit: "V" } }),
+      ...(un === null ? {} : { limit: { value: sig(un), unit: "V" } }),
+      note: voltageNote,
+    });
 
     // Drive selection comes first: the VFD method uses the selected duty class's transient current.
     const driveItem = entry.drive ? items.get(entry.drive) : undefined;
@@ -547,8 +654,10 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
 
     // ---- method evaluation ------------------------------------------------------------------------------------------
     const softItem = entry.softstarter ? items.get(entry.softstarter) : undefined;
-    const softLimit =
-      entry.currentLimit ?? (softItem ? pick(softItem, "currentLimitMax", "1", "high").value : null);
+    /** The softstarter current limit, x In: stated, or found in the softstarter branch below. */
+    let softLimit: Num = entry.currentLimit ?? null;
+    /** Time of the star stage of a star-delta start, s: the timer setting. */
+    let starTime: Num = null;
     const verdictOf: Partial<Record<StartingMethod, Verdict>> = {};
     const timeOf: Partial<Record<StartingMethod, Num>> = {};
     const accelOf: Partial<Record<StartingMethod, (n: number) => number>> = {};
@@ -601,6 +710,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       }
 
       // Star-delta eligibility.
+      let eligible = true;
       if (method === "star-delta") {
         let verdict: Verdict;
         let note: string;
@@ -609,43 +719,105 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
           note = `Not stated: ${[terminals === null && "terminals", connection === undefined && "connection", uMotor === null && "ratedVoltage", un === null && "network nominal voltage"].filter(Boolean).join(", ")}.`;
         } else {
           const delta = fold(connection) === "delta";
-          const sameVoltage = Math.abs(uMotor - un) <= 0.01 * un + EPSILON;
+          const sameVoltage = Math.abs(uMotor - un) <= VOLTAGE_TOLERANCE * un + EPSILON;
           verdict = terminals >= 6 && delta && sameVoltage ? "pass" : "fail";
           note = `${sig(terminals)} terminals, ${connection} at ${sig(uMotor)} V on a ${sig(un)} V network: ${verdict === "pass" ? "the winding runs in delta at the network voltage" : "star-delta needs 6 terminals and a delta winding rated for the network voltage"}.`;
         }
+        eligible = verdict !== "fail";
         check("star-delta-eligibility", "Star-delta eligibility", { verdict, note });
       }
+
+      // The motor's voltage on this network counts for every evaluated method.
+      checks.push(voltageVerdict);
+      if (voltageVerdict === "fail") open.push("motor-voltage fail");
 
       // Torque and current under the method.
       let accelerating: ((n: number) => number) | null = null;
       let startCurrent: Num = null;
       let startTorque: Num = null;
       let methodNote = "";
+      /** Star-delta switch-over speed, rpm. */
+      let sw: Num = null;
       const loadFn = load;
+      const direct = curve && loadFn ? (n: number) => tm(n) - loadFn(n) : null;
+      /** Time and stall of the run-up from `from` rpm; a stall needs no inertia, the time does. */
+      const runUp = (a: (n: number) => number, from = 0): { time: Num; stall: Num } => {
+        if (speed === null || nk === null || ns === null) return { time: null, stall: null };
+        if (!(a(from) > 0)) return { time: null, stall: from };
+        let end: Num = speed;
+        if (method !== "vfd") {
+          // The steady speed is the direct-on-line one: a star-delta start ends in delta.
+          const steady = steadySpeed(nk, ns, method === "star-delta" && direct ? direct : a);
+          end = steady === null ? null : Math.max(END_SHARE * steady, sw ?? 0);
+        }
+        if (end === null) return { time: null, stall: accelerationTime(1, 0, nk, a).stall ?? nk };
+        const run = accelerationTime(j ?? 1, Math.min(from, end), end, a);
+        return { time: j === null ? null : run.time, stall: run.stall };
+      };
+      /** Locked-rotor time a softstarter start at `limit` x In may take: the winding heats with the current squared. */
+      const softAllowed = (limit: number) =>
+        lockedTime === null || kIst === null ? null : lockedTime * (kIst / Math.min(limit, kIst)) ** 2;
       if (method === "dol" || method === "reversing") {
         startCurrent = istLine;
-        if (curve && loadFn) accelerating = (n) => tm(n) - loadFn(n);
+        accelerating = direct;
         startTorque = curve ? tm(0) : null;
       } else if (method === "star-delta") {
         startCurrent = istLine === null ? null : istLine / 3;
         startTorque = curve ? tm(0) / 3 : null;
-        if (curve && loadFn && speed !== null && entry.switchover !== undefined) {
-          const sw = entry.switchover * speed;
-          accelerating = (n) => (n < sw ? tm(n) / 3 : tm(n)) - loadFn(n);
-          methodNote = ` Switch-over at ${sig(sw)} rpm.`;
-        } else if (entry.switchover === undefined) methodNote = " No switch-over speed stated.";
+        if (entry.switchover === undefined && eligible)
+          assumptions.push(
+            `${name}: star-delta switch-over at ${DEFAULT_SWITCHOVER * 100} % of rated speed assumed, because switchover is not stated.`,
+          );
+        if (speed !== null) {
+          const at = (entry.switchover ?? DEFAULT_SWITCHOVER) * speed;
+          sw = at;
+          methodNote = ` Switch-over at ${sig(at)} rpm${entry.switchover === undefined ? " (assumed)" : ""}.`;
+          if (curve && loadFn) accelerating = (n) => (n < at ? tm(n) / 3 : tm(n)) - loadFn(n);
+        }
       } else if (method === "softstarter") {
-        if (softLimit === null)
+        const softMax = softItem ? pick(softItem, "currentLimitMax", "1", "high").value : null;
+        const soft = (limit: number) => (n: number) =>
+          tm(n) * Math.min(1, (limit / (dolRatio as (n: number) => number)(n)) ** 2) -
+          (loadFn as (n: number) => number)(n);
+        if (softLimit === null && curve && loadFn && dolRatio && kIst !== null) {
+          // No limit stated: the lowest multiple that accelerates the load, up to the device's or the motor's.
+          const top = Math.min(kIst, softMax ?? Number.POSITIVE_INFINITY);
+          const tried: { limit: number; time: Num; stall: Num }[] = [];
+          for (let limit = LIMIT_FROM; limit < top - EPSILON; limit += LIMIT_STEP)
+            tried.push({ limit, ...runUp(soft(limit)) });
+          tried.push({ limit: top, ...runUp(soft(top)) });
+          const inTime = (run: (typeof tried)[number]) => {
+            const allowed = softAllowed(run.limit);
+            return (
+              run.time === null ||
+              ((entry.accelerationTimeMax === undefined || atLeast(entry.accelerationTimeMax, run.time)) &&
+                (allowed === null || run.time < allowed))
+            );
+          };
+          const moving = tried.filter((run) => run.stall === null);
+          const found = moving.find(inTime) ?? moving[0];
+          softLimit = found?.limit ?? top;
+          const bound = `${sig(top)} x In, ${softMax !== null && softMax < kIst ? "the device's cited maximum" : "the direct-on-line ratio"}`;
+          assumptions.push(
+            `${name}: softstarter current limit ${sig(softLimit)} x In assumed, because currentLimit is not stated: ${found ? `the lowest multiple from ${LIMIT_FROM} x In in steps of ${LIMIT_STEP} up to ${bound}, that accelerates the load` : `no multiple up to ${bound}, accelerates the load`}.`,
+          );
+        } else if (softLimit === null && softMax !== null) {
+          softLimit = softMax;
+          assumptions.push(
+            `${name}: softstarter current limit ${sig(softMax)} x In, the device's cited maximum, assumed because currentLimit is not stated.`,
+          );
+        }
+        const limit = softLimit;
+        if (limit === null)
           methodNote = " No current limit (request currentLimit or a cited currentLimitMax).";
-        else if (inRated !== null)
+        else {
+          methodNote = ` Current limit ${sig(limit)} x In${entry.currentLimit === undefined ? " (assumed)" : ""}.`;
           // The limit never raises the current above the direct-on-line starting current.
-          startCurrent = (kIst === null ? softLimit : Math.min(softLimit, kIst)) * inRated;
-        if (curve && loadFn && softLimit !== null && kIst !== null && nk !== null && speed !== null) {
-          const dolCurrent = (n: number) =>
-            n <= nk ? kIst : n >= speed ? 1 : kIst + ((1 - kIst) * (n - nk)) / (speed - nk);
-          const factor = (n: number) => Math.min(1, (softLimit / dolCurrent(n)) ** 2);
-          accelerating = (n) => tm(n) * factor(n) - loadFn(n);
-          startTorque = tm(0) * factor(0);
+          if (inRated !== null) startCurrent = (kIst === null ? limit : Math.min(limit, kIst)) * inRated;
+          if (curve && loadFn && dolRatio) {
+            accelerating = soft(limit);
+            startTorque = tm(0) * Math.min(1, (limit / dolRatio(0)) ** 2);
+          }
         }
       } else {
         startCurrent = inputCurrent?.value ?? null;
@@ -658,49 +830,71 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
           methodNote = ` Duty ${duty.duty}: ${sig(torque)} Nm from ${sig(duty.transient)} A.`;
         }
       }
-      let time: Num = null;
-      let stall: Num = null;
-      if (accelerating && j !== null && speed !== null && nk !== null && ns !== null) {
-        let end: Num = speed;
-        if (method !== "vfd") {
-          const steady = steadySpeed(nk, ns, accelerating);
-          end = steady === null ? null : END_SHARE * steady;
-          if (steady === null) stall = nk;
-        }
-        if (end !== null) {
-          const run = accelerationTime(j, 0, end, accelerating);
-          time = run.time;
-          stall = run.stall;
-        }
-      }
+      const { time, stall } = accelerating ? runUp(accelerating) : { time: null, stall: null };
+      /** Time in delta after the switch-over (star-delta). */
+      const deltaTime =
+        method === "star-delta" && accelerating && sw !== null && time !== null && stall === null
+          ? runUp(accelerating, sw).time
+          : null;
       if (accelerating) accelOf[method] = accelerating;
       timeOf[method] = time;
+      if (method === "star-delta") starTime = time !== null && deltaTime !== null ? time - deltaTime : null;
       value(`startingCurrent:${method}`, subject, startCurrent, "A");
       value(`startingTorque:${method}`, subject, startTorque, "Nm");
       value(`accelerationTime:${method}`, subject, time, "s");
 
       // Starting current.
-      if (entry.startingCurrentMax === undefined)
-        check("starting-current", "Starting current", {
-          verdict: "not-evaluated",
-          ...(startCurrent === null ? {} : { measured: { value: sig(startCurrent), unit: "A" } }),
-          note: "No starting-current limit stated.",
-        });
-      else
-        check("starting-current", "Starting current", {
+      const currentCheck = (key: string, title: string, current: Num, what: string) =>
+        check(key, title, {
           verdict:
-            startCurrent === null
-              ? "unknown"
-              : atLeast(entry.startingCurrentMax, startCurrent)
-                ? "pass"
-                : "fail",
-          ...(startCurrent === null ? {} : { measured: { value: sig(startCurrent), unit: "A" } }),
-          limit: { value: entry.startingCurrentMax, unit: "A" },
-          note:
-            startCurrent === null
-              ? `Line starting current unknown.${methodNote}`
-              : `Line starting current of the ${METHOD_TITLES[method]} start.${methodNote}`,
+            entry.startingCurrentMax === undefined
+              ? "not-evaluated"
+              : current === null
+                ? "unknown"
+                : atLeast(entry.startingCurrentMax, current)
+                  ? "pass"
+                  : "fail",
+          ...(current === null ? {} : { measured: { value: sig(current), unit: "A" } }),
+          ...(entry.startingCurrentMax === undefined
+            ? {}
+            : { limit: { value: entry.startingCurrentMax, unit: "A" } }),
+          note: `${entry.startingCurrentMax === undefined ? "No starting-current limit stated. " : ""}${current === null ? "Line current unknown." : what}${methodNote}`,
         });
+      currentCheck(
+        "starting-current",
+        "Starting current",
+        startCurrent,
+        `Line starting current of the ${METHOD_TITLES[method]} start.`,
+      );
+      if (method === "star-delta") {
+        // The delta stage draws the direct-on-line current of the speed reached in star.
+        const at = sw;
+        const current = dolRatio && at !== null && inRated !== null ? dolRatio(at) * inRated : null;
+        value("switchoverCurrent:star-delta", subject, current, "A");
+        let later = "";
+        const limit = entry.startingCurrentMax;
+        if (
+          limit !== undefined &&
+          current !== null &&
+          !atLeast(limit, current) &&
+          curve &&
+          loadFn &&
+          dolRatio
+        ) {
+          // What a later switch-over could give: the speed the star stage reaches and the current there.
+          const star = (n: number) => tm(n) / 3 - loadFn(n);
+          const steady = nk === null || ns === null ? null : steadySpeed(nk, ns, star);
+          const top = steady === null ? (nk ?? 0) : END_SHARE * steady;
+          const reach = accelerationTime(1, 0, top, star).stall ?? top;
+          later = ` The star stage reaches ${sig(reach)} rpm at most, where this current is ${sig(dolRatio(reach) * (inRated as number))} A.`;
+        }
+        currentCheck(
+          "switchover-current",
+          "Current at the switch-over to delta",
+          current,
+          `Direct-on-line current at the switch-over speed; the reconnection transient can exceed it.${later}`,
+        );
+      }
 
       // Starting torque (no stall).
       const torqueOpen =
@@ -711,7 +905,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
             : null;
       check("starting-torque", "Accelerating torque over the speed range", {
         verdict:
-          torqueOpen !== null || (j === null && stall === null)
+          torqueOpen !== null
             ? "unknown"
             : stall !== null
               ? "fail"
@@ -723,46 +917,50 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
         note:
           torqueOpen ??
           (stall !== null
-            ? `The motor torque falls to the load torque at ${sig(stall)} rpm: no acceleration.${methodNote}`
-            : j === null
-              ? "Inertia not stated."
-              : kTu === null && method !== "vfd"
-                ? `No stall with the starting torque standing in for the unstated pull-up torque; not established.${methodNote}`
-                : `The motor torque stays above the load torque up to the end speed.${methodNote}`),
+            ? `The motor torque falls to the load torque at ${sig(stall)} rpm: no acceleration.${sw !== null && stall < sw ? " The star stage does not reach the switch-over." : ""}${methodNote}`
+            : kTu === null && method !== "vfd"
+              ? `No stall with the starting torque standing in for the unstated pull-up torque; not established.${methodNote}`
+              : `The motor torque stays above the load torque up to the end speed.${methodNote}`),
       });
 
-      // Acceleration time.
+      // Acceleration time: the process limit and the motor's locked-rotor time, which a reduced starting current
+      // stretches by the winding heating it saves.
+      let lockedLimit: Num = method === "vfd" ? null : lockedTime;
+      let lockedText = lockedTime === null ? "" : `locked-rotor time ${sig(lockedTime)} s`;
+      if (lockedLimit !== null && lockedTime !== null) {
+        if (method === "softstarter" && softLimit !== null && kIst !== null && softLimit < kIst) {
+          lockedLimit = softAllowed(softLimit);
+          lockedText += ` x (${sig(kIst)} / ${sig(softLimit)})² = ${sig(lockedLimit ?? 0)} s by I²t`;
+        } else if (method === "star-delta" && deltaTime !== null) {
+          lockedLimit = Math.max(3 * lockedTime - 2 * deltaTime, 0);
+          lockedText += `, ${sig(lockedLimit)} s for this start by I²t (star stage counted a third, ${sig(deltaTime)} s in delta in full)`;
+        }
+      }
       const limitsHere: string[] = [];
-      let accelVerdict: Verdict = "not-evaluated";
-      const timeLimit = Math.min(
-        entry.accelerationTimeMax ?? Number.POSITIVE_INFINITY,
-        method === "vfd" ? Number.POSITIVE_INFINITY : (lockedTime ?? Number.POSITIVE_INFINITY),
-      );
       if (entry.accelerationTimeMax !== undefined)
         limitsHere.push(`accelerationTimeMax ${entry.accelerationTimeMax} s`);
-      if (method !== "vfd" && lockedTime !== null) limitsHere.push(`locked-rotor time ${sig(lockedTime)} s`);
-      // A direct start also has to stay below the motor's permissible locked-rotor time; without it a pass is
-      // not established.
-      const lockedOpen = method !== "vfd" && lockedTime === null;
+      if (lockedLimit !== null) limitsHere.push(lockedText);
+      const timeLimit = Math.min(
+        entry.accelerationTimeMax ?? Number.POSITIVE_INFINITY,
+        lockedLimit ?? Number.POSITIVE_INFINITY,
+      );
+      let accelVerdict: Verdict = "not-evaluated";
       if (limitsHere.length) {
         if (stall !== null) accelVerdict = "fail";
         else if (time === null) accelVerdict = "unknown";
         else
           accelVerdict =
-            method !== "vfd" && lockedTime !== null && !(time < lockedTime)
+            (lockedLimit !== null && !(time < lockedLimit)) ||
+            (entry.accelerationTimeMax !== undefined && !atLeast(entry.accelerationTimeMax, time))
               ? "fail"
-              : !atLeast(timeLimit, time)
-                ? "fail"
-                : lockedOpen
-                  ? "unknown"
-                  : "pass";
+              : "pass";
       }
       check("acceleration-time", "Acceleration time", {
         verdict: accelVerdict,
         ...(time === null ? {} : { measured: { value: sig(time), unit: "s" } }),
         ...(Number.isFinite(timeLimit) ? { limit: { value: sig(timeLimit), unit: "s" } } : {}),
         note: limitsHere.length
-          ? `Against ${limitsHere.join(" and ")}.${time === null && stall === null ? " Time unknown." : ""}${lockedOpen ? " No locked-rotor time of the motor stated." : ""}`
+          ? `Against ${limitsHere.join(" and ")}.${time === null && stall === null ? ` Time unknown${accelerating && j === null ? " (inertia not stated)" : ""}.` : ""}${method !== "vfd" && lockedTime === null ? " The motor's locked-rotor time is not stated: the start is not checked against it." : ""}`
           : "No acceleration limit stated; the time is reported only.",
       });
 
@@ -876,17 +1074,44 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       });
     const link = (from: string, to: string, kind: "power" | "control" = "power") =>
       connections.push({ from, to, kind });
+    /** A control connection: the coil or input of `to` is switched by `from` (or fed from the control supply). */
+    const control = (from: string, to: string) => link(from, to, "control");
     const time = timeOf[proposed] ?? null;
 
     // Protective device: copied from the protection result.
-    const protectionItem = entry.protection ? items.get(entry.protection) : undefined;
-    if (!protectionItem)
+    let protectionItem = entry.protection ? items.get(entry.protection) : undefined;
+    if (!protectionItem && protection) {
+      // Not named: the protection run's candidate for this circuit, a passing one first.
+      const selections = protection.criteria.filter(
+        (criterion) => criterion.subject === circuit.id && criterion.id.startsWith("selection:"),
+      );
+      const taken = selections.find((criterion) => criterion.verdict === "pass") ?? selections[0];
+      const code = taken?.id.slice("selection:".length);
+      protectionItem = catalog.items.find((item) => item.orderCode === code);
+      if (protectionItem)
+        assumptions.push(
+          `${name}: protective device ${code} taken from the protection result's candidates for ${label(circuit)}, because protection is not stated for the motor.`,
+        );
+    }
+    if (!protection)
+      // Without a protection result nothing can be copied; this does not hold the proposal back.
+      part(
+        {
+          id: `protection${protectionItem ? `:${protectionItem.orderCode}` : ""}`,
+          title: `Protective device${protectionItem ? ` (${protectionItem.orderCode})` : ""}`,
+          subject,
+          verdict: "not-evaluated",
+          note: "No protection result named: the protective device and the starter coordination are not evaluated.",
+        },
+        false,
+      );
+    else if (!protectionItem)
       part({
         id: "protection",
         title: "Protective device",
         subject,
         verdict: "unknown",
-        note: "No protective device named; name a candidate of the protection run.",
+        note: `No protective device named and the protection result ${protection.runId} holds no candidate for ${label(circuit)}; name one in protection.`,
       });
     else {
       const selection = stored(protection, `selection:${protectionItem.orderCode}`, circuit.id);
@@ -1067,7 +1292,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       });
     };
     const starter = (contactorItem: CatalogItem | undefined) => {
-      if (!protectionItem || !contactorItem) return;
+      if (!protection || !protectionItem || !contactorItem) return;
       for (const type of [2, 1]) {
         const found = stored(
           protection,
@@ -1124,16 +1349,25 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
         );
         link("KM1", "motor:U1,V1,W1");
         if (proposed === "reversing") link("KM2", "motor:W1,V1,U1");
+        control("control-supply", "KM1");
+        if (proposed === "reversing") control("control-supply", "KM2");
       } else {
         relay(inRated, multipleDirect);
         link("KM1", "F1");
         if (proposed === "reversing") link("KM2", "F1");
         link("F1", "motor:U1,V1,W1");
+        control("control-supply", "F1");
+        control("F1", "KM1");
+        if (proposed === "reversing") control("F1", "KM2");
         interlocks.push({
           kind: "electrical",
           devices: ["F1", "KM1"],
           note: "F1 auxiliary NC opens the coil circuit.",
         });
+      }
+      if (proposed === "reversing") {
+        control("KM2", "KM1");
+        control("KM1", "KM2");
       }
     } else if (proposed === "star-delta") {
       const lineCurrent = inRated === null ? null : inRated / Math.sqrt(3);
@@ -1144,16 +1378,26 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       interlock(["KM2", "KM3"], star ?? main);
       starter(main);
       relay(lineCurrent, kIst === null ? null : kIst / Math.sqrt(3));
+      // The time relay holds the star stage for the modelled time to the switch-over.
+      device("KT1", "timer-relay", undefined, starTime === null ? undefined : { value: starTime, unit: "s" });
       link("Q1", "KM1");
       link("KM1", "F1");
       link("F1", "motor:U1,V1,W1");
-      link("KM1", "KM2");
+      // KM2 is fed from the protective device beside KM1, so each carries the phase current In/sqrt(3).
+      link("Q1", "KM2");
       link("KM2", "motor:W2,U2,V2");
       link("KM3", "motor:U2,V2,W2");
+      control("control-supply", "F1");
+      control("F1", "KM1");
+      control("F1", "KT1");
+      control("KT1", "KM3");
+      control("KT1", "KM2");
+      control("KM3", "KM2");
+      control("KM2", "KM3");
       interlocks.push({
         kind: "sequence",
-        devices: ["KM3", "KM1", "KM2"],
-        note: `KM3 (star) and KM1 close to start; at the switch-over ${entry.switchover !== undefined ? `(${sig(entry.switchover * 100)} % of rated speed)` : "(not stated)"} KM3 opens before KM2 (delta) closes.`,
+        devices: ["KM3", "KM1", "KT1", "KM2"],
+        note: `KM3 (star) and KM1 close to start; at the switch-over (${sig((entry.switchover ?? DEFAULT_SWITCHOVER) * 100)} % of rated speed${entry.switchover === undefined ? ", assumed" : ""}) the time relay KT1 opens KM3 before KM2 (delta) closes.`,
       });
       interlocks.push({
         kind: "electrical",
@@ -1164,6 +1408,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       device("A1", "softstarter", softItem, softLimit === null ? undefined : { value: softLimit, unit: "1" });
       link("Q1", "A1");
       link("A1", "motor:U1,V1,W1");
+      control("control-supply", "A1");
       if (!softItem)
         part({
           id: "softstarter",
@@ -1192,23 +1437,19 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
               : `Rated current against In.${rating.note}`,
         });
         const limitMax = pick(softItem, "currentLimitMax", "1", "high");
-        if (entry.currentLimit !== undefined)
+        if (softLimit !== null)
           part({
             id: `softstarter-limit:${softItem.orderCode}`,
             title: `Softstarter current limit (${softItem.orderCode})`,
             subject,
             verdict:
-              limitMax.value === null
-                ? "unknown"
-                : atLeast(limitMax.value, entry.currentLimit)
-                  ? "pass"
-                  : "fail",
-            measured: { value: entry.currentLimit, unit: "1" },
+              limitMax.value === null ? "unknown" : atLeast(limitMax.value, softLimit) ? "pass" : "fail",
+            measured: { value: sig(softLimit), unit: "1" },
             ...(limitMax.value === null ? {} : { limit: { value: sig(limitMax.value), unit: "1" } }),
             note:
               limitMax.value === null
                 ? "No cited maximum current limit."
-                : `Requested limit within the cited maximum.${cite(limitMax.criterion)}`,
+                : `${entry.currentLimit === undefined ? "Assumed" : "Requested"} limit against the cited maximum.${cite(limitMax.criterion)}`,
           });
         const internal = fold(String(softItem.attributes?.bypass ?? "")) === "internal";
         if (internal)
@@ -1221,6 +1462,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
           contactor("bypass", "KM2", main, inRated, "AC-1");
           link("Q1", "KM2");
           link("KM2", "motor:U1,V1,W1");
+          control("A1", "KM2");
           interlocks.push({
             kind: "sequence",
             devices: ["A1", "KM2"],
@@ -1230,12 +1472,14 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
         if (fold(String(softItem.attributes?.motorThermalProtection ?? "")) !== "integrated") {
           relay(inRated, softLimit);
           link("A1", "F1");
+          control("F1", "A1");
         }
       }
     } else {
       device("A1", "drive", driveItem);
       link("Q1", "A1");
       link("A1", "motor:U1,V1,W1");
+      control("control-supply", "A1");
       if (!driveItem)
         part({
           id: "drive",
@@ -1351,21 +1595,48 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
             false,
           );
         if (entry.stopTimeMax !== undefined) {
+          const stop = entry.stopTimeMax;
           const energy = j !== null && omega !== null ? 0.5 * j * omega * omega : null;
+          // Coast-down from rated speed under the load torque alone; null when the load does not stop the motor.
+          const coast =
+            j !== null && speed !== null && load ? accelerationTime(j, 0, speed, load).time : null;
+          const alone = coast !== null && coast <= stop + EPSILON;
+          // Braking power of a linear ramp, (J w / t - Tl(n)) x w(n): unknown load torque does not help.
+          let mean: Num = alone ? 0 : null;
+          let peak: Num = alone ? 0 : null;
+          if (!alone && j !== null && omega !== null && speed !== null) {
+            const braking = (n: number) =>
+              (Math.max((j * omega) / stop - (load ? load(n) : 0), 0) * 2 * Math.PI * n) / 60;
+            let sum = 0;
+            peak = braking(speed);
+            for (let i = 0; i < STEPS; i++) {
+              const power = braking(((i + 0.5) / STEPS) * speed);
+              sum += power;
+              peak = Math.max(peak, power);
+            }
+            mean = sum / STEPS;
+          }
           value("brakingEnergy", subject, energy, "J");
-          value("brakingPower", subject, energy === null ? null : energy / entry.stopTimeMax, "W");
+          value("coastTime", subject, coast, "s");
+          value("brakingPower", subject, mean, "W");
+          value("brakingPowerPeak", subject, peak, "W");
           const chopper = driveItem.attributes?.brakingChopper;
+          const amount = (watts: Num) => (watts === null ? "unknown" : `${sig(watts)} W`);
           part(
             {
               id: `braking:${code}`,
-              title: `Braking within ${entry.stopTimeMax} s (${code})`,
+              title: `Braking within ${stop} s (${code})`,
               subject,
-              verdict: "unknown",
-              note: `Kinetic energy ${energy === null ? "unknown" : `${sig(energy)} J`}, mean braking power ${energy === null ? "unknown" : `${sig(energy / entry.stopTimeMax)} W`}; braking chopper ${typeof chopper === "string" ? chopper : "not stated"}: the resistor needs the manufacturer's resistor data.`,
+              verdict: alone ? "pass" : "unknown",
+              ...(coast === null ? {} : { measured: { value: sig(coast), unit: "s" } }),
+              limit: { value: stop, unit: "s" },
+              note: alone
+                ? `The load stops the motor from rated speed in ${sig(coast as number)} s by itself: no braking resistor is needed. Kinetic energy ${sig(energy as number)} J.`
+                : `Kinetic energy ${energy === null ? "unknown" : `${sig(energy)} J`}; ${coast === null ? (load ? "the load alone does not stop the motor" : "the load torque is unknown and counts as zero") : `the load alone needs ${sig(coast)} s`}. Braking power over a linear ramp: mean ${amount(mean)}, peak ${amount(peak)}; braking chopper ${typeof chopper === "string" ? chopper : "not stated"}: the resistor needs the manufacturer's resistor data.`,
             },
             false,
           );
-          if (typeof chopper === "string" && fold(chopper) === "integrated") {
+          if (!alone && typeof chopper === "string" && fold(chopper) === "integrated") {
             device("R1", "braking-resistor", undefined);
             link("A1", "R1");
           }
@@ -1376,6 +1647,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
         const transient = duties.find((entry2) => entry2.verdict === "pass")?.transient ?? null;
         relay(inRated, transient === null || inRated === null ? null : transient / inRated);
         link("A1", "F1");
+        control("F1", "A1");
       }
       interlocks.push({
         kind: "electrical",
@@ -1448,7 +1720,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     method: {
       ...MOTOR_DRIVES_METHOD,
       reference:
-        `Motor starting as implemented; catalog ${stamp.id} ${stamp.version}; protection run ${protection.runId}; network run ${network.runId}`.slice(
+        `Motor starting as implemented; catalog ${stamp.id} ${stamp.version}${protection ? `; protection run ${protection.runId}` : ""}${network ? `; network run ${network.runId}` : ""}`.slice(
           0,
           200,
         ),

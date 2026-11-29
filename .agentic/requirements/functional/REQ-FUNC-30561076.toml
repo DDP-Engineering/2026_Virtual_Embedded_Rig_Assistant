@@ -7,10 +7,10 @@ title = "Compare the five starting and drive methods per motor against the proce
 status = "active"
 
 requirement = """
-When motor_drives evaluates a motor, VERA shall give each of dol, reversing, star-delta, softstarter and vfd a function, starting-current, starting-torque, acceleration-time and starts-per-hour verdict against the request's process function and limits and a method verdict that fails on any failed check and is unknown on any unknown one.
+When motor_drives evaluates a motor, VERA shall check the motor's rated voltage against the network nominal voltage once for every method, shall give each of dol, reversing, star-delta, softstarter and vfd a function, starting-current, starting-torque, acceleration-time and starts-per-hour verdict, and star-delta also a switch-over current verdict for the direct-on-line current at the switch-over speed, against the request's process function and limits, and a method verdict that fails on any failed check, including the voltage check, and is unknown on any unknown one.
 """
 
-verification = "Core engine tests: speed control fails every method but vfd; reversing fails dol and passes reversing; a starting-current limit below Ist fails dol and passes star-delta; no limit gives not-evaluated, not pass."
+verification = "Core engine tests: speed control fails every method but vfd; reversing fails dol and passes reversing; a starting-current limit below Ist fails dol and passes star-delta in star, while a switch-over below breakdown speed fails the delta-stage current of 161.25 A; a 230 V delta winding on 400 V fails every method; no limit gives not-evaluated, not pass."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

@@ -59,6 +59,7 @@ class Result:
             "started": now(),
             "ended": None,
             "problems": [],
+            "notes": [],
             "inputs": {},
             "artifacts": [],
         }
@@ -78,6 +79,12 @@ class Result:
             self.document["problems"].append(entry)
         if status is not None:
             self.raise_status(status)
+
+    def note(self, code: str, message: str) -> None:
+        """A default, an assumption or a detection the result rests on: it never changes the status."""
+        entry = {"code": code, "message": message[:400]}
+        if entry not in self.document["notes"]:
+            self.document["notes"].append(entry)
 
     def raise_status(self, status: str) -> None:
         if ORDER.index(status) > ORDER.index(self.document["status"]):
@@ -153,7 +160,8 @@ class Result:
             if key in shown:
                 shown[key] = "see result.json"
                 shown["truncated"] = True
-        while utf16_length(json.dumps(shown, ensure_ascii=False)) > OUTPUT_LIMIT and shown["problems"]:
-            shown["problems"] = shown["problems"][:-1]
-            shown["truncated"] = True
+        for key in ("notes", "problems"):
+            while utf16_length(json.dumps(shown, ensure_ascii=False)) > OUTPUT_LIMIT and shown[key]:
+                shown[key] = shown[key][:-1]
+                shown["truncated"] = True
         return shown

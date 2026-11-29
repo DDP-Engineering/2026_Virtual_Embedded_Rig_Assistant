@@ -1,7 +1,7 @@
-// The motor_drives write tool (spec REQ-DATA-79118f9a): compares starting and drive methods per motor against a
-// CURRENT stored protection-coordination result (and the network result it names), sizes the proposed assembly from
-// one industrial catalog and prepares ONE new result file through the write flow. The model, the catalog and every
-// device are only read; no drive is configured or parameterised.
+// The motor_drives write tool (spec REQ-DATA-79118f9a): compares starting and drive methods per motor, sizes the
+// proposed assembly from one industrial catalog and prepares ONE new result file through the write flow. A stored
+// protection-coordination result (and the network result it names) is optional: its verdicts are copied when named.
+// The model, the catalog and every device are only read; no drive is configured or parameterised.
 import { type ElectricalModel, type ElectricalResult, electricalModelPath } from "@vera/shared";
 import type { PreparedChange } from "../tools/changes.js";
 import {
@@ -17,14 +17,15 @@ import { newRun, prepareResultChange } from "./result-change.js";
 import { resultFreshness } from "./results.js";
 import { readModelFile, readResultFile } from "./tools.js";
 
-/** A stored result of the named producer that is current against the model; refused otherwise. */
-async function currentResult(
+/** A stored result of the named producer; a stale one is used and said so in `notes`. */
+async function storedResult(
   root: string,
   runId: string,
   model: ElectricalModel,
   plugin: string,
   operation: string,
   rerun: string,
+  notes: string[],
   excludedRoots: readonly string[] = [],
 ): Promise<ElectricalResult> {
   const result = await readResultFile(root, runId, excludedRoots);
@@ -32,8 +33,8 @@ async function currentResult(
     throw Error(`The result ${runId} was not produced by ${plugin}.`);
   const fresh = resultFreshness(result, model);
   if (fresh.freshness === "stale")
-    throw Error(
-      `The ${plugin} result ${runId} is stale (changed: ${fresh.changed.join(", ") || "none"}; removed: ${fresh.removed.join(", ") || "none"}): run ${rerun} again.`,
+    notes.push(
+      `The ${plugin} result ${runId} is stale (changed: ${fresh.changed.join(", ") || "none"}; removed: ${fresh.removed.join(", ") || "none"}): it is used as stored - run ${rerun} again to have current values.`,
     );
   return result;
 }
@@ -53,27 +54,40 @@ export async function prepareMotorDrives(
   const inputGuard = await toolPathGuard(ctx);
   const file = await readModelFile(ctx.root, toolExcludedRoots(ctx));
   if (!file) throw Error(`The workbench has no electrical model (${electricalModelPath}).`);
-  const protection = await currentResult(
-    ctx.root,
-    request.protection,
-    file.model,
-    "protection-coordination",
-    "protection",
-    "protection_coordination",
-    toolExcludedRoots(ctx),
-  );
-  const networkRun = protection.conditions.networkRun;
-  if (!networkRun || !("text" in networkRun))
-    throw Error(`The protection result ${request.protection} names no network run.`);
-  const network = await currentResult(
-    ctx.root,
-    networkRun.text,
-    file.model,
-    "electrical-network",
-    "network",
-    "electrical_network",
-    toolExcludedRoots(ctx),
-  );
+  const notes: string[] = [];
+  let protection: ElectricalResult | null = null;
+  let network: ElectricalResult | null = null;
+  if (request.protection) {
+    protection = await storedResult(
+      ctx.root,
+      request.protection,
+      file.model,
+      "protection-coordination",
+      "protection",
+      "protection_coordination",
+      notes,
+      toolExcludedRoots(ctx),
+    );
+    const networkRun = protection.conditions.networkRun;
+    // The network result only supplies the nominal voltage, which the model's source gives as well.
+    try {
+      if (!networkRun || !("text" in networkRun)) throw Error("it names no network run");
+      network = await storedResult(
+        ctx.root,
+        networkRun.text,
+        file.model,
+        "electrical-network",
+        "network",
+        "electrical_network",
+        notes,
+        toolExcludedRoots(ctx),
+      );
+    } catch (error) {
+      notes.push(
+        `The network result of protection result ${request.protection} is not used (${error instanceof Error ? error.message : String(error)}); the nominal voltage comes from the model.`,
+      );
+    }
+  }
   const { catalog, stamp } = await readCatalogFile(
     ctx.root,
     request.catalog,
@@ -88,6 +102,7 @@ export async function prepareMotorDrives(
     modelSha256: file.sha256,
     protection,
     network,
+    notes,
     catalog,
     catalogStamp: stamp,
     request,
@@ -109,7 +124,7 @@ export const motorDrivesTool: ToolDefinition = {
   name: "motor_drives",
   class: "write",
   description:
-    "Per motor, compare DOL, reversing, star-delta, softstarter and VFD against the process function and limits (current A, times s, panel °C/m) from model nameplate, load torque and inertia; propose the simplest feasible method, size its contactors, overload relay, softstarter or drive from a catalog and return a logical connection/interlock scheme. Needs a current protection_coordination result. Stores a new result after approval; never configures a device; missing data is unknown.",
+    "Per motor (ID, reference or name), compare DOL, reversing, star-delta, softstarter and VFD against the process function and limits (current A, times s, panel °C/m) from model nameplate, load torque and inertia; propose the simplest feasible method, size its contactors, overload relay, softstarter or drive from a catalog and return a logical power and control connection/interlock scheme. A protection_coordination run is optional: named, its verdicts are copied; without it the voltage comes from the model. Stores a new result after approval; never configures a device; derived or defaulted values are listed as assumptions, missing data is unknown.",
   params: motorDrivesRequestSchema,
   prepare: (ctx, args, signal) => prepareMotorDrives(ctx, args, signal),
   execute: async (ctx, args, signal) => (await prepareMotorDrives(ctx, args, signal)).apply(signal),

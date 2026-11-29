@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-b9c2bc7d"
 
-title = "Check automatic disconnection from cited tripping bands against the minimum fault current"
+title = "Check automatic disconnection from tripping bands or a named RCD against the minimum fault current"
 
 status = "active"
 
 requirement = """
-When the request gives a required disconnection time for a circuit, VERA shall compare the minimum line-to-protective-conductor fault current at the circuit end with the cited tripping band of the candidate - trip-time points whose time is at most the required time and the upper edge of the instantaneous band (nominal current or multiple plus its tolerance) with a cited or explicitly assumed operating time - and shall report pass when the fault current reaches the lowest such current, fail when it stays below a point given at exactly the required time, and unknown otherwise.
+When a candidate is evaluated, VERA shall take the required disconnection time from the request or else from IEC 60364-4-41 for the earthing system and the circuit (TN 0.4 s for final circuits up to 32 A and 5 s otherwise, TT 0.2 s and 1 s, as an assumption), shall compare the minimum line-to-protective-conductor fault current at the circuit end with the candidate's band - cited trip-time points at or below that time and the upper edge of the instantaneous band, using the standard's tolerance (+20 %), curve band and operating time (0.1 s or 0.2 s) where the catalog cites none, and for an adjustable device whose catalog does not say whether a magnetic multiple follows the setting the higher current - and report pass when the fault current reaches the lowest such current, fail when it stays below a point given at exactly that time, and unknown otherwise; when the overcurrent device does not pass, a named RCD passes the check when the fault current is at least 5 times its rated residual current, or, without a fault current, with the earth-resistance or loop-impedance condition stated as an assumption.
 """
 
-verification = "Core unit tests: C16 band 8 In +/- 20 % gives 153.6 A; with an assumed 0.1 s instantaneous time and Ik1min 0.2 kA the 0.4 s check passes; with Ik1min 0.12 kA and no point at 0.4 s it is unknown; a test fuse with a point of 80 A at exactly 5 s fails at 70 A; without an operating time or tolerance the check is unknown; without a required time it is not evaluated."
+verification = "Core unit tests: C16 band 8 In +/- 20 % gives 153.6 A and passes 0.4 s with the standard 0.1 s operating time; with Ik1min 0.12 kA and no point at 0.4 s it is unknown; GV2ME14 149 A with + 20 % gives 178.8 A; curve C without magnetic data gives 10 x In; a magnetic multiple of an adjustable device uses the range top unless magneticTripBasis is setting; a test fuse with a point of 80 A at exactly 5 s fails at 70 A; without a requested time a TN final circuit uses 0.4 s and a feeder 5 s, TT 0.2 s and 1 s; a 30 mA RCD passes a fuse that fails its 300 A gate (5 x 30 mA = 0.15 A); in TT without Ik1min the RCD passes with RA <= 1666.67 Ω stated."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

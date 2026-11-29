@@ -7,10 +7,10 @@ title = "Take protective device and starter coordination verdicts from the store
 status = "active"
 
 requirement = """
-When motor_drives sizes the proposed assembly, VERA shall copy the protective device's selection verdict and any starter coordination verdict for the motor's circuit from the stored protection result and shall give not-evaluated when that result holds none, never recomputing them.
+When motor_drives sizes the proposed assembly with a protection result named, VERA shall copy the protective device's selection verdict and any starter coordination verdict for the motor's circuit from that result (taking the result's candidate for the circuit when the request names no device, as an assumption) and shall give not-evaluated when that result holds none, never recomputing them; without a protection result it shall give the protective device not-evaluated with a message and not hold the proposal back.
 """
 
-verification = "Core engine tests: the pump's protective device verdict equals the protection result's selection verdict; a protective device that was not a candidate of the protection run is not-evaluated."
+verification = "Core engine tests: the pump's protective device verdict equals the protection result's selection verdict; a protective device that was not a candidate of the protection run is not-evaluated; an unnamed device is taken from the run's candidates with an assumption; without a protection result the fan's GV2ME10 is not-evaluated and the fan proposal passes."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

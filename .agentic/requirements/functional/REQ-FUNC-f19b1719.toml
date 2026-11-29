@@ -7,10 +7,10 @@ title = "Select a drive by current, overload and duty class and report braking, 
 status = "active"
 
 requirement = """
-When motor_drives sizes a drive, VERA shall choose the first cited duty class whose continuous current after cited derating reaches the motor current and whose transient current reaches the current the load and acceleration need within the cited overload time, shall never select by power, and shall report braking energy, EMC category, motor cable length and RCD types only from cited data, unknown otherwise.
+When motor_drives sizes a drive, VERA shall choose the first cited duty class whose continuous current after cited derating reaches the motor current and whose transient current reaches the current the load and acceleration need within the cited overload time, shall never select by power, shall report the kinetic energy, the coast-down time and the mean and peak braking power for a stated stop time and add a braking resistor only when the load does not stop the motor in that time by itself, and shall report EMC category, motor cable length and RCD types only from cited data, unknown otherwise.
 """
 
-verification = "Core engine tests: the conveyor gets ATV930U75N4 heavy duty while normal duty fails the overload; a motor above 16.5 A fails both duty classes; without a cited cable length the cable criterion is unknown; a stop time gives the kinetic energy and an unknown braking verdict."
+verification = "Core engine tests: the conveyor gets ATV930U75N4 normal duty by current and overload; a 7.5 kW motor at 15.5 A fails both duty classes; without a cited cable length the cable criterion is unknown; a 10 s stop time passes braking without a resistor (coast-down 2.45 s); a 1 s stop time gives 7167 W peak and half of it mean braking power, an unknown verdict and the braking resistor."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

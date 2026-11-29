@@ -5,9 +5,9 @@ Netzqualität und Blindleistungskompensation gibt dem Agenten das integrierte VE
 ## Voraussetzungen
 
 - Keine Programme: Das Plugin bringt einen Skill mit, und der Agent nutzt das integrierte Werkzeug von VERA, das nur bei aktiviertem Plugin angeboten wird. Es gibt nichts zu installieren.
-- Die Verteilung im elektrischen Projektmodell, idealerweise mit einem aktuellen Netzergebnis (Skill `network-sizing`), das P und Q der Verteilung je Szenario und die Kurzschlussleistung für die Resonanzprüfung liefert.
-- Eine Messdatei mit deklarierter Zeit, Einheiten und Vorzeichenkonventionen. Sagt der Export nicht, ob Q die Grundschwingung ist oder welches Vorzeichen gilt, nennen Sie die Annahme; der Agent rät sie nie.
-- Ziel und Grenzen, die nur Sie festlegen können: Ziel-Leistungsfaktor, Spannungstoleranz, Resonanzabstand, Ausgänge des Reglers. Zitierte Katalogdaten (Kondensatoren, Drosseln, Schütze, Schutz) für die Geräteprüfungen.
+- Die Verteilung im elektrischen Projektmodell mit einem aktuellen Netzergebnis (Skill `network-sizing`), einer Messdatei oder beidem. Die Kurzschlussleistung für die Resonanzprüfung ist der Wert, den Sie angeben, sonst die des Netzergebnisses, sonst die des speisenden Transformators.
+- Für Messungen: die CSV-Datei genau so, wie Ihr Netzanalysator oder Energiezähler sie exportiert (`;` oder `,`, Dezimalkomma, Ortszeit und kWh/kvarh-Intervalldaten sind in Ordnung), beschrieben durch eine kleine Datei mit Verteilung, Intervall, Nennspannung sowie Spaltennamen und Einheiten. Was der Export nicht angibt (Vorzeichenkonventionen, Frequenz, ob Q die Grundschwingung ist), erhält einen Standardwert, den das Ergebnis als Annahme aufführt.
+- Den Ziel-Leistungsfaktor aus Ihrem Tarif und, wenn bekannt, die Ausgänge des Reglers und die Leistung der nichtlinearen Verbraucher. Spannungstoleranz (10 %), Resonanzabstand (10 %) und Oberschwingungsschwelle (0,5 %) haben Standardwerte, die Sie ändern können. Zitierte Katalogdaten (Kondensatoren, Drosseln, Schütze, Schutz) für die Geräteprüfungen.
 
 ## Verwendung
 
@@ -16,7 +16,7 @@ Netzqualität und Blindleistungskompensation gibt dem Agenten das integrierte VE
 - „Schlagen Sie eine feste oder automatische Anlage vor und erklären Sie warum, einschließlich Überkompensation bei der kleinsten Last.“
 - „Prüfen Sie diese Kondensatoren, Drosseln und Schütze gegen den Katalog.“
 - „Gerät die Anlage bei 20 MVA Kurzschlussleistung nahe einer gemessenen Oberschwingungsordnung in Resonanz?“
-- „Behandeln Sie das Q in dieser Datei als Grundschwingung und vermerken Sie die Annahme im Ergebnis.“
+- „Der Analysator misst die Grundschwingungs-Blindleistung: Deklarieren Sie das in der Messdatei.“
 
 Messdateien liegen in `electrical-automation-measurements/`, jedes Ergebnis in `electrical-automation-results/<run-id>/`; ein Ergebnis überschreibt nie ein früheres und gilt als veraltet, sobald sich das Modell ändert.
 
@@ -28,5 +28,5 @@ Das Werkzeug schreibt: In Sitzungen im Modus Nur lesen wird es nicht angeboten, 
 
 - Windows x64 und Linux x64. Geprüft unter Windows x64 und WSL2; unter nativem Ubuntu x64 noch nicht ausgeführt.
 - Vorläufige Ingenieurunterstützung: kein geprüfter Entwurf, keine Konformitätserklärung und kein vollständiger Netzqualitätsbericht. Kondensatoren korrigieren nur den Verschiebungsanteil.
-- Fehlende Daten bleiben unbekannt und bestehen nie: Ohne Kurzschlussleistung, Abstand oder Oberschwingungsdaten ist das Resonanzurteil unbekannt, und eine Kondensator-Drossel-Paarung wird nur aus einer zitierten Tabelle akzeptiert.
+- Standardwerte stehen in jedem Ergebnis als Annahmen. Ohne Oberschwingungsmessung oder ohne jede Kurzschlussleistung ist das Resonanzurteil unbekannt; nicht gemessene Ordnungen werden vermerkt, nicht beurteilt. Die Leistung einer Kondensator-Drossel-Paarung wird nur aus einer zitierten Tabelle akzeptiert.
 - Kein Filterentwurf und keine Schalttransienten. Die Resonanz wird bei der maximalen Kurzschlussleistung und, wenn das Netzergebnis sie enthält, bei der minimalen geprüft.

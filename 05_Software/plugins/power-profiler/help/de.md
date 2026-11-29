@@ -1,6 +1,6 @@
 # Leistungsprofilierung
 
-Dieses Plugin ermöglicht dem Agenten, Strom, Spannung, Leistung, Energie und Ladung eines Boards mit einem Joulescope JS220 zu messen und die Aufzeichnungen offline zu analysieren. Eine Aufzeichnung verknüpft die Daten mit dem Firmware-Build und zeichnet GPI-Marker für Ereignisse auf; Lücken und Überläufe werden nie zu null. Die Analyse liefert mittleren, minimalen und maximalen Strom, Energie und Ladung, die Zeit in Schlaf- und Aktivzuständen, die Energie pro Ereignis, einen A/B-Vergleich von Firmware-Versionen und ein Intervall für die Batterielaufzeit mit seinen Annahmen. Die Ergebnisse landen unter `embedded-lab-results/`.
+Dieses Plugin ermöglicht dem Agenten, Strom, Spannung, Leistung, Energie und Ladung eines Boards mit einem Joulescope JS220 zu messen und die Aufzeichnungen offline zu analysieren. Eine Aufzeichnung verknüpft die Daten mit dem Firmware-Build und zeichnet GPI-Marker für Ereignisse auf; Lücken und Überläufe werden nie zu null. Die Analyse liefert mittleren, minimalen und maximalen Strom, den Effektivwert des Stroms, die Ladung in C und mAh, die Energie in J und mWh, Zeit und mittleren Strom in Schlaf- und Aktivzuständen, die Energie pro Ereignis, einen A/B-Vergleich von Firmware-Versionen und eine Schätzung der Batterielaufzeit mit Bereich und Annahmen. Es importiert auch CSV-Dateien anderer Messgeräte (Nordic PPK2, Oszilloskop, INA219/INA226-Logger, Multimeter), mit oder ohne Spannungsspalte. Jede Annahme, die es trifft, steht in den Hinweisen des Ergebnisses. Die Ergebnisse landen unter `embedded-lab-results/`.
 
 ## Voraussetzungen
 
@@ -18,6 +18,7 @@ Der Agent verwendet die Skills `power-measurement` und `energy-analysis`. Er fra
 - „Messen Sie Energie und Ladung dieser Aufzeichnung von 2 s bis 12 s.“
 - „Teilen Sie die Aufzeichnung anhand von Marker 0 in Aufwachvorgänge auf und nennen Sie die Energie pro Aufwachvorgang und den Schlafstrom.“
 - „Vergleichen Sie Firmware A und B und schätzen Sie die Batterielaufzeit mit battery.json.“
+- „Importieren Sie data/ppk2.csv bei 3,0 V und schätzen Sie die Laufzeit mit einer 225-mAh-Zelle.“
 
 ## Risiko und Freigaben
 
@@ -31,6 +32,6 @@ Das Plugin schaltet nie den Strompfad des Boards, steuert nie die Ausgänge des 
 
 - Windows x64 und Linux x64.
 - Das JS220-Profil ist noch nicht an einem echten Messgerät geprüft.
-- Eine Aufzeichnung enthält höchstens 1 000 000 Abtastwerte.
+- Eine Aufzeichnung enthält höchstens 1 000 000 Abtastwerte; eine importierte Datei mit bis zu 5 000 000 Zeilen wird passend gemittelt.
 - Ist der Strompfad des Messgeräts ausgeschaltet, werden Aufzeichnungen abgelehnt.
-- Nicht enthalten: eine Konsole für das Messgerät, Steuerung des Strompfads, JLS-Dateien und andere Messgeräte wie PPK2 oder Otii.
+- Nicht enthalten: eine Konsole für das Messgerät, Steuerung des Strompfads, JLS-Dateien und Live-Aufzeichnungen anderer Messgeräte wie PPK2 oder Otii (ihre CSV-Exporte lassen sich importieren).

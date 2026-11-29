@@ -34,19 +34,26 @@ request; its write tool prepares one new result file on the shared write flow an
   `electrical-automation-results/<run-id>/result.json` (run ID `YYYYMMDD-HHMMSS-<4 hex>`, before = absent) through
   `commitChange`; apply returns {path, runId, sha256, bytes, status, criteria counts, report}. `electrical_model`
   view `report` {runId} returns {runId, freshness, changed?, removed?, report} from `renderResultReport`, for any
-  plugin's result (64 KiB at most).
+  plugin's result (64 KiB at most). The report puts first what decides the next step - the verdict counts, a
+  "Needs attention" list of the criteria that did not pass (fail, unknown, not-evaluated; 30 rows, notes cut at 160
+  characters), messages and assumptions - then the criteria table, assemblies and values, and conditions, sources
+  and provenance last, because the agent may see only the beginning of a tool result.
 - Protection engine (spec REQ-DATA-a5673202): pure `analyzeProtection({model, network, catalog, catalogStamp, cable
-  {k, text}, request, runId, now})` -> ElectricalResult with `protectionRequestSchema` {network run ID, catalog,
-  breakingCapacity Icu|Ics|Icn, assumedInstantaneousTripTime? (s), circuits 1..16 {circuit, protection?, candidates
-  1..8 (16 in all), setting? (A), disconnectionTime? (s), rcd?, residualCurrentMax? (mA)}, coordination? <=16 {kind
+  {k, text}, request, runId, now})` -> ElectricalResult with `protectionRequestSchema` {network? run ID (default: the
+  newest usable electrical-network result), catalog? (default: the only catalog), breakingCapacity? Icu|Ics|Icn
+  (default: Icn for IEC 60898-1 devices, Icu for IEC 60947-2 ones), assumedInstantaneousTripTime? (s), circuits 1..16
+  {circuit (id or ref), protection?, candidates 1..8 (16 in all; item ids or order codes), setting? (A), settings?
+  {item: A}, disconnectionTime? (s; default from IEC 60364-4-41 for the earthing system and the circuit), rcd?,
+  residualCurrentMax? (mA)}, coordination? <=16 {kind
   selectivity|cascading, upstream, upstreamItem, downstream, downstreamItem}, starters? <=16 {circuit, protection,
   contactor, type 1|2}}; criteria `<name>:<orderCode>` (`device-kind`, `rated-voltage`, `poles`,
   `breaking-capacity`, `rated-current`, `conventional-tripping`, `disconnection-time`, `let-through-energy`,
   `selection`), `rcd-type`, `rcd-sensitivity`, `selectivity|cascading:<up>/<down>`, `starter-type-<n>:<p>/<c>`.
   Catalog values go through `selectItems` on a one-item catalog (coverage, conservative value, unconfirmed rules);
   band points through `findItems`; tables through `coordinationFor`.
-- Tool `protection_coordination` (write): reads the model, the named network result (`readResultFile`; refuses a
-  missing, invalid, foreign or stale one), the catalog and the cable table the network result names (k only when its
+- Tool `protection_coordination` (write): reads the model, the named or newest usable network result
+  (`readResultFile`; refuses a missing, invalid or foreign one, and a stale one unless it changed only in data the
+  network calculation does not read: `rcdTypes`, and of a protection object anything but its rated current), the catalog and the cable table the network result names (k only when its
   sha256 prefix still matches) and prepares one new result through `prepareResultChange` (`result-change.ts`, shared
   with `electrical_network`: `newRun()`, checked result, one new file, report). The result copies the network
   result's inputs, so it goes stale with them.
@@ -63,16 +70,21 @@ request; its write tool prepares one new result file on the shared write flow an
 - Fault currents follow the equivalent voltage source with cmax 1.05/1.10, cmin 0.95, feeder cQ 1.1/1.0 and KT
   for max and min, as pandapower 3.1.2 does; results state the method, edition and simplifications
   (REQ-FUNC-6a025b48). `electrical_network` writes only a new result file, never the model (REQ-FUNC-f4654788).
-- The protection engine reads only the capacity kind the request names (Icu `ultimateBreakingCapacity`, Ics
-  `serviceBreakingCapacity` or ratio x Icu at the same conditions, Icn / fuse `ratedBreakingCapacity`) at the
-  circuit voltage; the generic `breakingCapacity` is never read. Disconnection passes only when Ik1min reaches a
-  cited band point at or below the required time (or the instantaneous band's upper edge with a cited or assumed
-  operating time), fails only below a point at exactly that time, and is unknown otherwise; selectivity, cascading
-  and starter coordination come only from an applicable table for the exact items (selectivity and cascading entries
-  only in the order [upstream, downstream], the upstream circuit feeding the downstream one), an unevaluated requested
-  condition is unknown, no table is not-evaluated; nothing is derived from curves (REQ-FUNC-b65fb9ee,
-  REQ-FUNC-b9c2bc7d, REQ-FUNC-894dce2a, REQ-REL-8f88c502). `protection_coordination` refuses a stale network result
-  and writes only a new result file (REQ-REL-62b1aee8, REQ-FUNC-4dcdce2d).
+- The protection engine reads only the capacity kind the request names or the device standard implies (Icu
+  `ultimateBreakingCapacity`, Ics `serviceBreakingCapacity` or ratio x Icu at the same conditions, Icn / fuse
+  `ratedBreakingCapacity`) at the circuit voltage, by standard voltage pair (230/400, 400/690, 277/480; a value cited at
+  the higher voltage holds at the lower); the generic `breakingCapacity` is never read. Where the catalog is silent the
+  standard's own values stand in, each listed as an assumption: I2 ratio 1.45 (IEC 60898-1), 1.30 (IEC 60947-2), 1.6
+  (gG); magnetic tolerance +20 %; curve bands 5/10/20 x In; instantaneous operating time 0.1 s / 0.2 s. A candidate
+  that passes overload and breaking capacity passes let-through energy by IEC 60364-4-43 §435.1 unless a cited I²t
+  decides. Disconnection passes from band points against Ik1min or, with a named RCD (or an RCBO), when Ik1min >=
+  5 x IΔn, also in TT. RCD types cover each other (B > F > A > AC). Ib <= In uses the rated current at the reference
+  condition; a magnetic multiple uses the top of the setting range unless the item says `magneticTripBasis: setting`.
+  RCBO and MCCB categories are breakers; an aM fuse is not judged on overload; a passing cascading table lifts the
+  downstream breaking-capacity fail. Selectivity, cascading and starter coordination come only from an applicable
+  table for the exact items, no table is not-evaluated, and nothing is derived from curves (REQ-FUNC-b65fb9ee,
+  REQ-FUNC-b9c2bc7d, REQ-FUNC-894dce2a, REQ-REL-8f88c502). `protection_coordination` writes only a new result file
+  (REQ-REL-62b1aee8, REQ-FUNC-4dcdce2d).
 
 ## Change map
 
@@ -96,14 +108,14 @@ request; its write tool prepares one new result file on the shared write flow an
 - REQ-FUNC-8b895a77 — render a stored result as a report with its freshness.
 - REQ-TEST-e3eb9076 — independent references (hand calculations, pandapower 3.1.2) with preset tolerances.
 - REQ-DATA-a5673202 — accept only a strictly valid protection request.
-- REQ-FUNC-b65fb9ee — breaking capacity of the named kind at the circuit voltage against Ik3max.
+- REQ-FUNC-b65fb9ee — breaking capacity of the named or implied kind at the circuit voltage against Ik3max.
 - REQ-FUNC-f24b4131 — Ib <= In <= Iz and I2 <= 1.45 Iz with the cited ratio and setting range.
-- REQ-FUNC-b9c2bc7d — automatic disconnection from cited band points against Ik1min.
+- REQ-FUNC-b9c2bc7d — automatic disconnection from band points or a named RCD against Ik1min.
 - REQ-FUNC-884410b3 — let-through energy against k²S².
 - REQ-FUNC-894dce2a — selectivity, cascading and starter coordination only from manufacturer tables.
 - REQ-FUNC-870b4cdc — RCD type from the equipment, sensitivity from the profile.
-- REQ-REL-8f88c502 — missing, extracted, off-condition or other-kind data never passes.
-- REQ-REL-62b1aee8 — a missing, invalid, foreign or stale network result is refused.
+- REQ-REL-8f88c502 — extracted, off-condition or other-kind data never passes; the standard fills catalog gaps as assumptions.
+- REQ-REL-62b1aee8 — a missing, invalid or foreign network result is refused, a stale one unless only unread data changed.
 - REQ-FUNC-4dcdce2d — protection results stored through an approved prepared change, stale with the network inputs.
 - REQ-TEST-4ef52f14 — cited protection fixture and hand calculations.
 

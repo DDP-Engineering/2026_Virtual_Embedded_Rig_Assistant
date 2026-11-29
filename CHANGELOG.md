@@ -8,6 +8,19 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- power-profiler 0.3.0: Import CSV files from other instruments (PPK2, oscilloscopes, INA219/INA226 loggers, multimeters) with semicolons, decimal commas, preambles, units rows, units in cells and date-time or repeated time stamps.
+- power-profiler 0.3.0: Import current-only files, with an optional constant rail voltage, and average files of up to 5 000 000 rows down to fit.
+- power-profiler 0.3.0: Show charge in mAh, energy in mWh and RMS current, and list every default the tool took.
+- power-profiler 0.3.0: Split a capture into sleep and active without an event source, and show each operation's options with `--help`.
+- protection-coordination 0.2.0: Name only the circuits and candidates; the network result, catalog, breaking-capacity kind, disconnection time and settings default, each listed as an assumption.
+- protection-coordination 0.2.0: Accept a named RCD for automatic disconnection, also in TT networks.
+- protection-coordination 0.2.0: Name circuits by reference and devices by order code, and give each adjustable candidate its own setting.
+- motor-drives 0.2.0: Compare starting methods without a protection result, taking the voltage from the model.
+- motor-drives 0.2.0: Name motors by tag or name; a wrong name lists the motors of the model.
+- motor-drives 0.2.0: Add control connections and the star-delta timer to the scheme.
+- power-quality-pfc 0.2.0: State the fault level at the board directly, or let it be estimated from the transformer.
+- power-quality-pfc 0.2.0: Read meter interval data in kWh, kvarh or kVAh, up to 200000 rows.
+- Electrical results start with the verdict counts, the criteria that did not pass and the messages.
 - gdb-debug 0.3.0: Debug an STM32F4 or STM32G0 through a CMSIS-DAP probe or a J-Link, not only an ST-LINK.
 - ble-tools 0.2.2: Add a profile of a real device, the serial service of a WCH CH9143 bridge.
 - serial-monitor 0.3.1: Tell the two ports of one USB adapter apart by their interface number.
@@ -60,6 +73,19 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- power-profiler 0.3.0: Estimate battery life from any capture with `--capacity`, `--voltage` and `--usable`, with the central value first and the range beside it.
+- power-profiler 0.3.0: Use timestamps from another clock or without a capture hash with a note, and accept plain `from,to` text files.
+- power-profiler 0.3.0: Keep the uneven time steps of an imported file by default, and clamp measurement windows past a capture's ends.
+- protection-coordination 0.2.0: Use the standard's own values where the catalog cites none, instead of leaving the check unknown.
+- protection-coordination 0.2.0: Pass let-through energy for a device that protects the cable against overload and breaks the fault current (IEC 60364-4-43 §435.1).
+- protection-coordination 0.2.0: Declare that it needs the network and catalog plugins, so installing it brings them.
+- motor-drives 0.2.0: Derive or default a missing rated current, star-delta switch-over or softstarter limit, shown as an assumption.
+- motor-drives 0.2.0: Use a stale protection result with a warning instead of refusing it.
+- motor-drives 0.2.0: Report mean and peak braking power, and add a resistor only when the load does not stop the motor in time.
+- power-quality-pfc 0.2.0: Read analyser and meter CSV exports as exported, with a note for each fix instead of a refusal.
+- power-quality-pfc 0.2.0: Default origin, licence, conventions, frequency, voltage tolerance, resonance margin and harmonic threshold, listed as assumptions.
+- power-quality-pfc 0.2.0: Use a reactive power not declared fundamental with a warning instead of blocking the run.
+- power-quality-pfc 0.2.0: Pass a step that misses the target in at most 1 % of the measured intervals, and report the missed share.
 - probe-rs 0.3.0: Explain the driver a WCH-Link needs on Windows and what a probe without a target answers.
 - arduino-cli 0.3.0: Say that a USBasp needs a driver on Windows before an upload through it.
 - arduino-cli 0.3.0: Install the latest version of a core or library unless one is named, with a library's dependencies.
@@ -114,6 +140,23 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- power-profiler 0.3.0: Stop counting part of each wake-up edge as sleep current.
+- power-profiler 0.3.0: Stop calling two imports of the same setup a setup difference because of time-stamp rounding.
+- power-profiler 0.3.0: Stop counting one-sample spikes as wake-up events.
+- power-profiler 0.3.0: Show battery inputs in the unit you gave.
+- protection-coordination 0.2.0: Match a 230 V value to the single-phase circuits of a 400 V network, and hold a value cited at a higher voltage at a lower one.
+- protection-coordination 0.2.0: Stop eliminating candidates for a derated rating row, one shared setting or an RCD type that covers the one required.
+- protection-coordination 0.2.0: Evaluate RCBOs and moulded-case breakers, stop failing aM fuses on overload, and lift a downstream breaking-capacity fail with a cascading table.
+- protection-coordination 0.2.0: Stop requiring a new network run after adding RCD types or protection-object notes to the model.
+- motor-drives 0.2.0: Check star-delta's current at the switch-over to delta.
+- motor-drives 0.2.0: Hold reduced-current starts to a locked-rotor time scaled by their lower heating.
+- motor-drives 0.2.0: Fail a motor wound for another voltage instead of passing it.
+- motor-drives 0.2.0: Wire the star-delta delta contactor from the protective device, so the line contactor is not overloaded.
+- motor-drives 0.2.0: Stop giving a worse verdict when an acceleration limit is met or the inertia is missing.
+- power-quality-pfc 0.2.0: Stop unmeasured or tiny harmonic orders from making the resonance check unknown or failed.
+- power-quality-pfc 0.2.0: Stop passing the capacitor voltage of a detuned step without its detuning.
+- power-quality-pfc 0.2.0: Compute the capacitor current under harmonics at the highest measured voltage.
+- power-quality-pfc 0.2.0: Give a load that is already leading a proposal that matches its targets.
 - gdb-debug 0.3.0: Apply the adapter speed a profile names; OpenOCD's target script used to replace it.
 - serial-monitor 0.3.1: Report no serial number for an FTDI port that has none, instead of a digit from its USB socket.
 - serial-monitor 0.3.1: Say when a capture held only zero bytes, which showed as an empty line.

@@ -83,7 +83,7 @@ export const powerQualityTool: ToolDefinition = {
   name: "power_quality",
   class: "write",
   description:
-    "At one board: P, fundamental Q, displacement vs total power factor per scenario (current electrical_network result) and per interval of a measurement file (electrical-automation-measurements/<id>.json, declared units and sign conventions); kvar need to a target DPF; fixed or automatic bank with equal steps; overcompensation, cited capacitor/reactor/contactor/protection checks and resonance against measured harmonic orders. Stores a new result after approval; switches nothing; missing data is unknown.",
+    "At one board: P, fundamental Q, displacement vs total power factor per scenario (current electrical_network result) and per interval of a measurement file (electrical-automation-measurements/<id>.json naming the columns of the analyser or meter CSV as exported); kvar need to a target DPF; fixed or automatic bank with equal steps; overcompensation, cited capacitor/reactor/contactor/protection checks and resonance against measured harmonic orders (fault level from shortCircuitPower, else the network result, else the transformer). Unstated limits and conventions take defaults recorded as assumptions. Stores a new result after approval; switches nothing.",
   params: powerQualityRequestSchema,
   prepare: (ctx, args, signal) => preparePowerQuality(ctx, args, signal),
   execute: async (ctx, args, signal) => (await preparePowerQuality(ctx, args, signal)).apply(signal),

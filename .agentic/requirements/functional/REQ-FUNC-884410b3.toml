@@ -7,10 +7,10 @@ title = "Check let-through energy against the cable thermal withstand"
 status = "active"
 
 requirement = """
-When a candidate is evaluated on a circuit whose cable section and table k are known, VERA shall compare the candidate's cited let-through energy whose conditions cover the maximum fault current at the circuit origin and the circuit voltage with k squared times the section squared, and shall report pass when it is at most that value, fail when it is higher, and unknown when no cited value covers the conditions.
+When a candidate is evaluated on a circuit whose cable section and table k are known, VERA shall compare the candidate's cited let-through energy whose conditions cover the maximum fault current at the circuit origin and the circuit voltage (or a higher voltage) with k squared times the section squared and report pass when it is at most that value and fail when it is higher; when no such comparison is possible VERA shall report pass by IEC 60364-4-43 section 435.1, with that reason in the note, if the candidate passes both overload criteria and its breaking capacity, and unknown otherwise.
 """
 
-verification = "Core unit tests: with k 115 and 2.5 mm² (82 656 A²s) a cited 30 000 A²s at <= 25 kA passes, 100 000 A²s fails, a value for <= 10 kA at Ik 22 kA is unknown; the real fixture without let-through values gives unknown."
+verification = "Core unit tests: with k 115 and 2.5 mm² (82 656 A²s) a cited 30 000 A²s at <= 25 kA passes and 100 000 A²s fails; a value cited only for <= 5 kA, the fixture without let-through values and an unknown k each give pass by 435.1 for a gG 20 A fuse on Iz 30 A; the same fuse on Iz 21 A (I2 fails) stays unknown; an aM fuse stays unknown. Core tool test: a changed cable table leaves k unknown and the note gives both reasons."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

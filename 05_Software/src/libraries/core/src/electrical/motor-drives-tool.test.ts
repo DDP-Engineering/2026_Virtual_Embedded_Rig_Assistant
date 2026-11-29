@@ -1,6 +1,7 @@
-// motor_drives on a temporary workbench (spec REQ-DATA-79118f9a "Request", "Result written"): it builds on stored,
-// current electrical-network and protection-coordination results, prepares one new result file, leaves the model as
-// it is, goes stale with the motors it read and refuses a stale, missing or foreign protection result.
+// motor_drives on a temporary workbench (spec REQ-DATA-79118f9a "Request", "Result written"): it builds on stored
+// electrical-network and protection-coordination results when named (a stale one with a warning) or on the model
+// alone, prepares one new result file, leaves the model as it is, goes stale with the motors it read and refuses a
+// missing or foreign protection result.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -111,7 +112,7 @@ const request = (protection: string) => ({
     {
       motor: "mot-p2",
       startingCurrentMax: 70,
-      switchover: 0.8,
+      switchover: 0.97,
       protection: "itm-c10g32",
       contactor: "itm-lc1d18p7",
       starContactor: "itm-lc1d09p7",
@@ -134,6 +135,8 @@ const updateMotor = async (id: string, property: string, value: number, unit: st
 
 describe("motor_drives (REQ-FUNC-285949c8)", () => {
   it("prepares one new result from current results, leaves the model as it is and reports the scheme", async () => {
+    // The pump against a closed valve: its star stage reaches the 97 % switch-over (see motor-drives.test.ts).
+    await updateMotor("mot-p2", "loadTorque", 30, "Nm");
     const { network, protection } = await upstream();
     const before = await readFile(join(root, MODEL));
     const prepared = await api.prepareMotorDrives(context(), request(protection), signal());
@@ -159,7 +162,7 @@ describe("motor_drives (REQ-FUNC-285949c8)", () => {
     expect(second.assemblies).toEqual(written.assemblies);
   });
 
-  it("goes stale when the motor changes and then refuses the stale protection result (REQ-REL-6bf4730e)", async () => {
+  it("goes stale when the motor changes and then uses the stale protection result with a warning (REQ-REL-6bf4730e)", async () => {
     const { protection } = await upstream();
     const motorRun = await applied(api.prepareMotorDrives(context(), request(protection), signal()));
     await updateMotor("mot-p2", "loadInertia", 0.3, "kg·m²");
@@ -168,9 +171,29 @@ describe("motor_drives (REQ-FUNC-285949c8)", () => {
       freshness: "stale",
       changed: ["mot-p2"],
     });
-    // The protection result read the motor too (its circuit feeds it), so it is stale and refused.
-    await expect(api.prepareMotorDrives(context(), request(protection), signal())).rejects.toThrow(
-      /protection-coordination result .* is stale \(changed: mot-p2; removed: none\): run protection_coordination again/,
+    // The protection result read the motor too (its circuit feeds it): it is stale, used as stored and said so.
+    const again = await api.prepareMotorDrives(context(), request(protection), signal());
+    await again.apply(signal());
+    const written = JSON.parse(await readFile(join(root, pathOf(again)), "utf8"));
+    expect(written.conditions.protectionRun).toEqual({ text: protection });
+    expect(written.messages[0]).toMatch(
+      /protection-coordination result .* is stale \(changed: mot-p2; removed: none\): it is used as stored - run protection_coordination again/,
+    );
+  });
+
+  it("runs on the model alone without a protection result and finds the motor by its reference", async () => {
+    const prepared = await api.prepareMotorDrives(
+      context(),
+      { catalog: "cat-motor-drives", motors: [{ motor: "m1", contactor: "itm-lc1d09p7" }] },
+      signal(),
+    );
+    await prepared.apply(signal());
+    const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
+    expect(written.conditions).not.toHaveProperty("protectionRun");
+    expect(written.conditions.proposal1).toEqual({ text: "mot-f1 dol" });
+    expect(written.assumptions.join(" ")).toContain("Nominal voltage 400 V taken from the model's source");
+    expect(written.criteria.find((entry: { id: string }) => entry.id === "protection")?.verdict).toBe(
+      "not-evaluated",
     );
   });
 

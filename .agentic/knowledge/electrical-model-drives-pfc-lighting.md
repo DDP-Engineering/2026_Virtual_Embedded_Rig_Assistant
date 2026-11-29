@@ -39,20 +39,21 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   `starter-coordination:<p>/<c>`, `softstarter:<code>`, `drive-current|drive-overload-time|drive-voltage|motor-cable|
   emc|braking|rcd-requirement:<code>`; values `ratedTorque`, `synchronousSpeed`, `totalInertia`,
   `startingCurrent|startingTorque|accelerationTime:<method>`, `motorTorque:<method>@<pct>`, `loadTorque@<pct>`,
-  `brakingEnergy`, `brakingPower`; conditions `protectionRun`, `networkRun`, `proposal<N>`.
-- Tool `motor_drives` (write): reads the model, the named CURRENT protection-coordination result and the network result
-  it names (both refused when missing, invalid, foreign or stale) and the catalog, and prepares one new result through
+  `brakingEnergy`, `brakingPower`, `brakingPowerPeak`, `coastTime`, `switchoverCurrent:star-delta`; conditions `protectionRun`, `networkRun`, `proposal<N>`.
+- Tool `motor_drives` (write): reads the model, the protection-coordination result and the network result it names
+  when they are given (refused when missing, invalid or foreign; a stale one is used with a warning; without them the
+  nominal voltage comes from the model's source and the copied verdicts are not evaluated) and the catalog, and prepares one new result through
   `prepareResultChange`; the result copies the protection result's inputs plus the motors, circuits, cables and
   relations it read.
 - Measurement files (spec REQ-DATA-4dc5e2c7): shared `powerMeasurementsSchema` (kind `vera-power-measurements`,
   format 1), `powerMeasurementsDir` (`electrical-automation-measurements`), `powerMeasurementLimits` (64 columns,
-  20000 rows, 4 MiB per file); core `checkMeasurements`/`parseMeasurements(json, csv?, id)` -> series {file, times,
+  200000 rows, 64 MiB per file); core `checkMeasurements`/`parseMeasurements(json, csv?, id)` -> series {file, times,
   values by `columnKey` (`activePower`, `harmonicVoltage@5`, ...) in kW, kvar, kVA, V, A and shares, intervalSeconds,
   gaps}, `readMeasurementFile(root, id)` -> {series, stamp {id, sha256 of JSON + CSV, path, rows, origin}} (PathGuard).
 - Power factor correction engine (spec REQ-DATA-4dc5e2c7): pure `analyzePowerQuality({model, network|null,
   measurements|null, catalog|null, catalogStamp|null, request, runId, now})` with `powerQualityRequestSchema` {board,
   network?, measurements?, catalog?, targetPowerFactor 0.8..1, totalPowerFactorMin?, voltageTolerance? (%),
-  resonanceMargin?, harmonicThreshold? (%), maxSteps? 1..32, harmonicGeneratorPower? (kVA), reactiveAsFundamental?,
+  resonanceMargin?, harmonicThreshold? (%), maxSteps? 1..32, harmonicGeneratorPower? (kVA), shortCircuitPower? {value, unit VA|kVA|MVA},
   steps? 1..4 {capacitor,
   reactor?, units? 1..8}, contactor?, protection?}; exported `compensationNeed`, `displacementFactor`,
   `powerFactorAfter`, `resonanceOrder`, `stepCurrent`, `capacitorCurrentRatio`. Producer `power-quality-pfc` /
@@ -63,8 +64,8 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   displacementFactorAfter|totalPowerFactorAfter:<s>`, per step `stepOutput|stepCurrent|permissibleCurrent|steps|
   capacitorCurrentRatio:<step>`, `resonanceOrder:<step>@<n>`; conditions `bankType`, `step`, `stepOutput`, `steps`,
   `bankOutput`, `controlLogic`, `measurements`, `networkRun`.
-- Tool `power_quality` (write): reads the model, the named network result (refused when missing, invalid, foreign or
-  stale), the measurement file (refused when invalid or of another board) and the catalog, and prepares one new result
+- Tool `power_quality` (write): reads the model, the named network result if any (refused when missing, invalid,
+  foreign or stale), the measurement file (refused when invalid or of another board) and the catalog, and prepares one new result
   through `prepareResultChange`; the result copies the network result's inputs plus the board, its subtree and its
   source.
 - Photometry (spec REQ-DATA-affb2e6b "Photometry"): pure `parsePhotometry(name, latin1Text)` -> {format ies|ldt,
@@ -94,25 +95,37 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 
 ## Invariants
 
-- The motor drives engine compares methods only on stated data: an absent or null nameplate, torque, inertia or load
-  value leaves the dependent values null and their verdicts unknown; without a stated pull-up torque the starting
-  torque stands in and the torque check stays unknown; a limit that is not stated gives not-evaluated, never pass.
+- The motor drives engine derives what the nameplate implies and defaults the rest, each listed as an assumption:
+  rated current from P, U, efficiency and cos phi, a star-delta switch-over at 80 % of rated speed, the softstarter
+  limit as the lowest multiple (2 to the DOL ratio in 0.5 x In steps) that accelerates the load. Star-delta checks the
+  star stage and, as `switchover-current:star-delta`, the DOL current at the switch-over speed; reduced-current starts
+  are held to the locked-rotor time scaled by (Ist / I_start)² (star-delta 3 t_locked - 2 t_delta); `motor-voltage`
+  (+-10 %) applies to every method; a met acceleration limit passes even without a locked-rotor time; a braking
+  resistor is added only when the load does not stop the motor within stopTimeMax. Other absent data still leave the
+  dependent values unknown.
   The proposal is the first passing method in the order dol, reversing, star-delta, softstarter, vfd and is conditional
   (unknown) when a simpler method or the assembly is not established. Contactors are checked at their position
   current in the method's utilisation category, drives by continuous and transient current per duty class (never by
   power), derating only from cited per-kelvin or per-100 m factors; protective-device and starter verdicts are copied
-  from the protection result. Nothing is configured and no safety function is claimed (REQ-FUNC-30561076,
-  REQ-FUNC-31a5706e, REQ-FUNC-179328ee, REQ-FUNC-12507326, REQ-FUNC-f19b1719, REQ-FUNC-028689c0). `motor_drives`
-  refuses a stale protection or network result and writes only a new result file (REQ-REL-6bf4730e,
+  from the protection result. The star-delta scheme feeds KM2 from Q1 (KM1 and KM2 both carry In/sqrt 3), includes
+  the timer relay KT1 and emits control connections. Motors are found by id, ref or name. Nothing is configured and
+  no safety function is claimed (REQ-FUNC-30561076, REQ-FUNC-31a5706e, REQ-FUNC-179328ee, REQ-FUNC-12507326,
+  REQ-FUNC-f19b1719, REQ-FUNC-028689c0). `motor_drives` writes only a new result file (REQ-REL-6bf4730e,
   REQ-FUNC-285949c8).
-- A measurement file is read strictly: declared origin, licensed source, board, interval and conventions, units of the
-  quantity's dimension, one time column first with strictly increasing ISO times, CSV header equal to the column names;
-  anything else refuses the file (REQ-DATA-fec8378b). The PFC engine converts declared generator or capacitive-positive
-  data to the load convention, keeps Q1, DPF and the need unknown when the reactive convention does not establish them (an `undeclared` Q only with
-  the request's `reactiveAsFundamental` assumption), evaluates at most 64 bank states for resonance,
+- A measurement file is read as exported: the header line is found, `;`, tab or `,` detected, decimal commas,
+  quoted or padded cells, ISO or local times, `---`/`NaN`/empty cells as missing values, undeclared columns, blank
+  lines, repeated or unordered timestamps and kWh/kvarh/kVAh interval energy (converted with the interval) are
+  accepted, each with a note; origin, licence and conventions default when absent (REQ-DATA-fec8378b). The PFC engine
+  converts declared generator or capacitive-positive data to the load convention, uses an undeclared Q as Q1 with a
+  warning and an assumption, defaults frequency (50 Hz), voltage tolerance (10 %), resonance margin (0.1) and harmonic
+  threshold (0.5 %) as assumptions, takes the fault level from shortCircuitPower, else the network result, else
+  Sn/uk of the source transformer, fails a step only when a network scenario or more than 1 % of measured intervals
+  miss the target, judges resonance only from measured orders (unmeasured ones are a note), evaluates at most 64 bank
+  states for resonance,
   computes the total power factor only from S, a PF column or (stated approximation) THDi, fails a fixed bank that
-  exceeds Q1 in any scenario or interval, accepts a capacitor/reactor pair only through a cited `detuned step` entry,
-  never passes a resonance without fault level, margin and measured orders around the resonance, designs no filter and
+  exceeds Q1 in any scenario or interval, evaluates a capacitor/reactor pair from a cited `detuned step` entry or the
+  reactor's own detuning (unknown when it states none), uses the measured maximum voltage for the harmonic-duty
+  current, never passes a resonance without a fault level, designs no filter and
   switches nothing (REQ-FUNC-936473de, REQ-FUNC-7484dcd8, REQ-FUNC-9ef28234, REQ-FUNC-a7193330, REQ-FUNC-6e83340d,
   REQ-FUNC-5f29d1c6). `power_quality` refuses a stale network result or another board's measurements and writes only a
   new result file (REQ-REL-0f24c593, REQ-FUNC-7c320847).
@@ -145,16 +158,16 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 - REQ-FUNC-12507326 — contactors per position and utilisation category, relay, interlock, softstarter derating.
 - REQ-FUNC-f19b1719 — drive by current, overload and duty class; braking, EMC, cable from data.
 - REQ-FUNC-028689c0 — protection and starter verdicts copied from the protection result.
-- REQ-REL-6bf4730e — a missing, invalid, foreign or stale protection or network result is refused.
+- REQ-REL-6bf4730e — a missing, invalid or foreign protection or network result is refused; a stale one is used with a warning.
 - REQ-FUNC-285949c8 — motor results stored through an approved prepared change, stale with the motors read.
 - REQ-TEST-c04129a0 — three load fixtures, cited catalog, preset reference tolerances.
 - REQ-DATA-4dc5e2c7 — accept only a strictly valid power quality request.
-- REQ-DATA-fec8378b — import a declared measurement file or refuse it.
+- REQ-DATA-fec8378b — import a measurement file as an analyser or meter exports it, noting every fix.
 - REQ-FUNC-936473de — P, Q1, displacement and total power factor with declared conventions.
 - REQ-FUNC-7484dcd8 — compensation need per scenario to the stated target.
 - REQ-FUNC-9ef28234 — fixed or automatic bank, steps, control logic, overcompensation criteria.
 - REQ-FUNC-a7193330 — capacitor, reactor, contactor and protection only from cited data.
-- REQ-FUNC-6e83340d — resonance from fault level and measured orders; missing data unknown.
+- REQ-FUNC-6e83340d — resonance from the fault level and the measured orders; unmeasured orders are a note.
 - REQ-FUNC-5f29d1c6 — Gh/Ssc configuration rule; no filter designed.
 - REQ-REL-0f24c593 — a stale or foreign network result or another board's measurements is refused.
 - REQ-FUNC-7c320847 — PFC results stored through an approved prepared change, switching nothing.

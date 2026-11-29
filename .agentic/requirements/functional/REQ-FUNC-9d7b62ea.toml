@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-9d7b62ea"
 
-title = "Estimate battery life as an interval with its assumptions"
+title = "Estimate battery life with its range and assumptions"
 
 status = "active"
 
 requirement = """
-When battery runs with a usage profile and a declared battery and conversion, the analyzer shall report the battery life as an interval rounded outwards to two significant figures together with every assumption and input range used.
+When battery runs on a segment run, a measure-energy run, a capture or an import with a battery given by a file or by --capacity, --voltage and --usable, the analyzer shall report the battery life as a central estimate with its range beside it, each rounded to two significant figures to nearest, from the segment run's periods or else the run's mean current as a steady load, echo every input in the unit it was given with its SI value under its own name, and list every assumption, including each default it took (usable 100 %, direct conversion, no quiescent current, no self-discharge, the unit of a plain number).
 """
 
-verification = "Independent examples computed by hand (a linear regulator in the charge domain, a buck converter in the energy domain with efficiency and quiescent current, a self-discharge case) match the reported interval."
+verification = "Independent examples computed by hand (a linear regulator in the charge domain, a buck converter in the energy domain with efficiency, quiescent current and self-discharge, a steady load from an import with --capacity only, a file with a plain capacity and usable fraction, a profile with one event) match the reported central value and range; 225 mAh is echoed as 225 mAh with 810 C beside it."
 
 affected_paths = ["05_Software/plugins/power-profiler/scripts/power_support/battery.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-29

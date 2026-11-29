@@ -1,6 +1,6 @@
 // protection_coordination on a temporary workbench (spec REQ-DATA-a5673202 "Request", "Result written"): it builds on a
-// stored, current electrical-network result, prepares one new result file, leaves the model as it is, goes stale
-// with the network inputs and refuses a stale, missing or foreign network result.
+// stored electrical-network result (the newest usable one when none is named), prepares one new result file, leaves
+// the model as it is, goes stale with the network inputs and refuses a stale, missing or foreign network result.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -185,7 +185,72 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     const letThrough = written.criteria.find(
       (entry: { id: string }) => entry.id === "let-through-energy:C10G20",
     );
-    expect(letThrough).toMatchObject({ verdict: "unknown" });
+    // Without k no comparison: the fuse protects against overload, so §435.1 decides.
+    expect(letThrough.note).toContain("k unknown: cable table tbl-test-cu-pvc changed since the network run");
+    expect(letThrough.note).toContain("Pass by IEC 60364-4-43 §435.1");
+  });
+
+  it("defaults the network result and the only catalog and lists both as assumptions", async () => {
+    await expect(
+      api.prepareProtectionCoordination(context(), { circuits: request("x").circuits }, signal()),
+    ).rejects.toThrow("The workbench has no electrical-network result: run electrical_network first.");
+    const network = await networkRun();
+    const prepared = await api.prepareProtectionCoordination(
+      context(),
+      { circuits: [{ circuit: "C2", candidates: ["A9F74216"] }] },
+      signal(),
+    );
+    expect(prepared.request.args).toMatchObject({ network, catalog: "cat-lv-protection" });
+    await prepared.apply(signal());
+    const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
+    expect(written.conditions.networkRun).toEqual({ text: network });
+    expect(written.assumptions.join(" ")).toContain(`Network result ${network}: the newest current`);
+    expect(written.assumptions.join(" ")).toContain("Catalog cat-lv-protection: the only industrial catalog");
+    // The default capacity kind of an IEC 60898-1 breaker is Icn: 6000 A < Ik3max 6.3986 kA at the sub-board.
+    const capacity = written.criteria.find(
+      (entry: { id: string }) => entry.id === "breaking-capacity:A9F74216",
+    );
+    expect(capacity).toMatchObject({ verdict: "fail", measured: { value: 6000, unit: "A" } });
+  });
+
+  it("keeps a network result usable after a change the network calculation does not read (REQ-REL-62b1aee8)", async () => {
+    const network = await networkRun();
+    const change = await api.prepareElectricalModelChange(
+      context(),
+      {
+        operations: [
+          { op: "update-object", id: "mot-p1", attributes: { rcdTypes: "B" } },
+          { op: "update-object", id: "prt-q1", attributes: { note: "spare way" } },
+        ],
+      },
+      signal(),
+    );
+    await change.apply(signal());
+    const prepared = await api.prepareProtectionCoordination(context(), request(network), signal());
+    await prepared.apply(signal());
+    const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
+    expect(written.messages.join(" ")).toContain("only data the network calculation does not read");
+    // The protection result carries the current entities, so it is current against the model.
+    const listed = (await view({ view: "results" })) as { results: api.ResultEntry[] };
+    expect(listed.results.find((entry) => entry.runId === runOf(prepared))?.freshness).toBe("current");
+    // The rated current of a protection object is read by the network calculation: stale.
+    const rating = await api.prepareElectricalModelChange(
+      context(),
+      {
+        operations: [
+          {
+            op: "update-object",
+            id: "prt-q1",
+            properties: { ratedCurrent: { value: 50, unit: "A", basis: "input" } },
+          },
+        ],
+      },
+      signal(),
+    );
+    await rating.apply(signal());
+    await expect(api.prepareProtectionCoordination(context(), request(network), signal())).rejects.toThrow(
+      /is stale \(changed: mot-p1, prt-q1; removed: none\)/,
+    );
   });
 });
 

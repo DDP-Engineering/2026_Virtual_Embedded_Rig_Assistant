@@ -127,7 +127,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `micropython` | 0.2.2 | real mpremote 1.29.0 against a simulated board; real board open |
 | `mqtt-tools` | 0.2.3 | real paho-mqtt 2.1.0 against the local TLS test broker; product broker and device open |
 | `platformio` | 0.2.2 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; board upload open |
-| `power-profiler` | 0.2.2 | real pyjoulescope_driver 2.5.5 without a meter; JS220 and board open |
+| `power-profiler` | 0.3.0 | real pyjoulescope_driver 2.5.5 without a meter; synthetic exports of other instruments; JS220, board and real exports open |
 | `probe-rs` | 0.3.0 | real probe-rs CLI; three CMSIS-DAP probes and an ST-LINK/V2 listed and opened on Windows 11, FT232H and WCH-Link need WinUSB; any target, RTT open |
 | `raspberry-pi-linux` | 0.3.0 | real asyncssh 2.24.1 against an SSH test server in WSL; a Raspberry Pi and a real OpenSSH server open |
 | `scpi-instruments` | 0.2.1 | real PyVISA 1.16.2 + pyvisa-py against simulated servers; real instruments open |
@@ -141,6 +141,6 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `electrical-network` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
 | `lighting-design` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
-| `motor-drives` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
-| `power-quality-pfc` | 0.1.1 | offline engine and fixture tests only; real projects and native Ubuntu open |
-| `protection-coordination` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
+| `motor-drives` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
+| `power-quality-pfc` | 0.2.0 | offline engine and fixture tests only; real exports, real projects and native Ubuntu open |
+| `protection-coordination` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |

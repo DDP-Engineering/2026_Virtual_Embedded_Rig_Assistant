@@ -5,9 +5,9 @@ Calitatea energiei și compensarea puterii reactive îi oferă agentului instrum
 ## Ce necesită
 
 - Fără programe: pluginul aduce un skill, iar agentul folosește instrumentul integrat al VERA, oferit doar cât timp pluginul este activat. Nu e nimic de instalat.
-- Tabloul din modelul electric al proiectului, ideal cu un rezultat de rețea curent (skill-ul `network-sizing`), care dă P și Q ale tabloului pe scenarii și nivelul de scurtcircuit pentru verificarea rezonanței.
-- Un fișier de măsurători cu timpul, unitățile și convențiile de semn declarate. Dacă exportul nu spune dacă Q este fundamental sau ce semn are, tu formulezi ipoteza; agentul nu o ghicește niciodată.
-- Ținta și limitele pe care le poți stabili doar tu: factorul de putere țintă, toleranța de tensiune, marja de rezonanță, ieșirile regulatorului. Date de catalog citate (condensatoare, bobine, contactoare, protecție) pentru verificarea echipamentelor.
+- Tabloul din modelul electric al proiectului, cu un rezultat de rețea curent (skill-ul `network-sizing`), un fișier de măsurători sau ambele. Nivelul de scurtcircuit pentru verificarea rezonanței vine din valoarea pe care o declari, altfel din rezultatul de rețea, altfel din transformatorul de alimentare.
+- Pentru măsurători: CSV-ul exact cum îl exportă analizorul de rețea sau contorul (`;` sau `,`, virgulă zecimală, oră locală și date de energie kWh/kvarh pe interval sunt acceptate), descris de un fișier mic cu tabloul, intervalul, tensiunea nominală și numele și unitățile coloanelor. Ce nu declară exportul (convențiile de semn, frecvența, dacă Q este fundamental) primește o valoare implicită pe care rezultatul o listează ca ipoteză.
+- Factorul de putere țintă din tariful tău și, când le cunoști, ieșirile regulatorului și puterea sarcinilor neliniare. Toleranța de tensiune (10 %), marja de rezonanță (10 %) și pragul armonic (0,5 %) au valori implicite pe care le poți schimba. Date de catalog citate (condensatoare, bobine, contactoare, protecție) pentru verificarea echipamentelor.
 
 ## Cum se folosește
 
@@ -16,7 +16,7 @@ Calitatea energiei și compensarea puterii reactive îi oferă agentului instrum
 - „Propune o baterie fixă sau automată și explică de ce, inclusiv supracompensarea la sarcina cea mai mică.”
 - „Verifică aceste condensatoare, bobine de antirezonanță și contactoare față de catalog.”
 - „Intră bateria în rezonanță lângă un ordin armonic măsurat, la un nivel de scurtcircuit de 20 MVA?”
-- „Tratează Q din acest fișier ca fundamental și notează ipoteza în rezultat.”
+- „Analizorul măsoară Q fundamental: declară asta în fișierul de măsurători.”
 
 Fișierele de măsurători ajung în `electrical-automation-measurements/`, iar fiecare rezultat în `electrical-automation-results/<run-id>/`; un rezultat nu suprascrie niciodată unul anterior și este marcat învechit când modelul se schimbă.
 
@@ -28,5 +28,5 @@ Instrumentul este de scriere: nu este oferit în sesiunile Doar citire, iar VERA
 
 - Windows x64 și Linux x64. Verificat pe Windows x64 și WSL2; încă nerulat pe Ubuntu x64 nativ.
 - Suport de inginerie preliminar: fără proiect verificat, fără declarație de conformitate și fără raport complet de calitate a energiei. Condensatoarele corectează doar partea de deplasare.
-- Datele lipsă rămân necunoscute și nu trec niciodată: fără nivel de scurtcircuit, marjă sau date armonice verdictul de rezonanță este necunoscut, iar o pereche condensator-bobină se acceptă doar dintr-un tabel citat.
+- Valorile implicite apar ca ipoteze în fiecare rezultat. Fără măsurători armonice sau fără niciun nivel de scurtcircuit verdictul de rezonanță este necunoscut; ordinele armonice nemăsurate sunt notate, nu judecate. Puterea unei perechi condensator-bobină se acceptă doar dintr-un tabel citat.
 - Fără proiectare de filtre și fără regimuri tranzitorii de comutare. Rezonanța se verifică la nivelul maxim de scurtcircuit și, când rezultatul de rețea îl conține, la cel minim.

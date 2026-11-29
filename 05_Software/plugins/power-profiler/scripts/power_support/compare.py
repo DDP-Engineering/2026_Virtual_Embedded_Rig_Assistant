@@ -16,6 +16,14 @@ from .errors import Refused
 from .workspace import PathRefused, confined
 
 SETUP_FIELDS = ("meterModel", "meterSerial", "rate", "currentRange", "voltageRange", "sync", "board", "conditions")
+RELATIVE = 1e-6  # two numbers of a setup are the same within this: a rate read from time stamps carries their noise
+
+
+def same(a: Any, b: Any) -> bool:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return set(a) == set(b) and all(same(a[key], b[key]) for key in a)
+    numbers = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (a, b))
+    return abs(a - b) <= RELATIVE * max(abs(a), abs(b)) if numbers else a == b
 
 
 def read_segment(cwd: Path, spelled: Path, raw: str, option: str) -> tuple[dict[str, Any], str, Path]:
@@ -52,7 +60,8 @@ def _setup(document: dict[str, Any]) -> dict[str, Any]:
         "rate": setup.get("rate"),
         "currentRange": setup.get("currentRange"),
         "voltageRange": setup.get("voltageRange"),
-        "sync": {key: sync.get(key) for key in ("method", "channel", "event", "threshold", "minGap", "clock")},
+        "sync": {key: sync.get(key) for key in ("method", "channel", "event", "threshold", "minGap", "minDuration",
+                                                "clock", "external")},
         "board": setup.get("board"),
         "conditions": setup.get("conditions") or {},
     }
@@ -62,7 +71,7 @@ def compare(a: dict[str, Any], b: dict[str, Any], tolerance: float) -> dict[str,
     if not math.isfinite(tolerance) or not 0 <= tolerance <= 50:
         raise Refused("request", "--supply-tolerance is a percentage from 0 to 50.")
     setup_a, setup_b = _setup(a), _setup(b)
-    differences = [{"field": name, "a": setup_a[name], "b": setup_b[name]} for name in SETUP_FIELDS if setup_a[name] != setup_b[name]]
+    differences = [{"field": name, "a": setup_a[name], "b": setup_b[name]} for name in SETUP_FIELDS if not same(setup_a[name], setup_b[name])]
     va = ((a.get("metrics") or {}).get("voltage") or {}).get("mean")
     vb = ((b.get("metrics") or {}).get("voltage") or {}).get("mean")
     supply_equal = False
@@ -82,11 +91,15 @@ def compare(a: dict[str, Any], b: dict[str, Any], tolerance: float) -> dict[str,
         classification, attribution = "same-firmware", "none: both captures ran the same build (repeatability)"
     else:
         classification, attribution = "firmware-change", "firmware"
-    per_event = _difference(((a.get("statistics") or {}).get("energy")), ((b.get("statistics") or {}).get("energy")))
-    per_period = _difference(((a.get("periods") or {}).get("energy")), ((b.get("periods") or {}).get("energy")))
+    def pair(group: str, quantity: str) -> dict[str, Any] | None:
+        return _difference((a.get(group) or {}).get(quantity), (b.get(group) or {}).get(quantity))
+
+    per_event, per_period = pair("statistics", "energy"), pair("periods", "energy")
     return {"classification": classification, "attribution": attribution, "setupDifferences": differences,
             "supplyEquivalent": supply_equal, "builds": {"a": fw_a, "b": fw_b},
             "difference": {"perEvent": per_event, "perPeriod": per_period, "unit": "J",
+                           "charge": {"perEvent": pair("statistics", "charge"), "perPeriod": pair("periods", "charge"),
+                                      "unit": "C"},
                            "definition": "mean B - mean A; standard error sqrt(sA^2/nA + sB^2/nB); a period runs from an "
                                          "event's start to the next event's start (sleep included)"},
             "setup": {"a": setup_a, "b": setup_b}}
@@ -139,9 +152,14 @@ def request(a: dict[str, Any], b: dict[str, Any], outcome: dict[str, Any], limit
         signals[f"{side}-current"] = {"source": side, "channel": "current", "sign": sign}
         starts = [e["from"] for e in document.get("events") or []]
         window = {"from": f"{starts[0]!r} s", "to": f"{starts[n]!r} s"}
-        measurements.append({"id": f"{side}-energy", "signal": f"{side}-power", "metric": "integral", "window": window})
+        # A capture without voltage has no power channel: its request carries the charge alone.
+        energy = (document["periods"].get("energy")) is not None
+        if energy:
+            measurements.append({"id": f"{side}-energy", "signal": f"{side}-power", "metric": "integral", "window": window})
+        else:
+            del signals[f"{side}-power"]
         measurements.append({"id": f"{side}-charge", "signal": f"{side}-current", "metric": "integral", "window": window})
-        if limit is not None:
+        if limit is not None and energy:
             criteria.append({"id": f"C-{side}-energy", "value": f"{side}-energy", "op": "<=", "limit": f"{n * limit!r} J"})
     # Every condition name must be declared at the request level for lab-validate to compare them per criterion.
     names = sorted(set(sources["A"]["conditions"]) | set(sources["B"]["conditions"]))

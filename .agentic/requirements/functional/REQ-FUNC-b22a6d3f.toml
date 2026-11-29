@@ -7,10 +7,10 @@ title = "Segment a capture into events and states with the sync method"
 status = "active"
 
 requirement = """
-When segment runs with markers, meter-clock timestamps or a current threshold, the analyzer shall report each event's start, end, duration, charge and energy, the time and energy in each state and the event statistics, and record the synchronisation method and its resolution.
+When segment runs with markers, timestamps or a current threshold, or with --states alone, the analyzer shall report each event's start, end, duration, charge and energy, the time, charge, energy and mean current in each state with a transition interval split where the current crosses a state limit, and the event statistics; threshold excursions shorter than the minimum duration (two samples by default) shall be counted in a note, not reported as events; and the result shall record the synchronisation method and its parameters.
 """
 
-verification = "A sleep/wake fixture with a GPI marker gives the expected number of events, per-event energy and state times to 1e-9 relative, sync marker gpi0 with resolution 1/rate; the same fixture by threshold and by a meter-time timestamp file gives the same events."
+verification = "A sleep/wake fixture with a GPI marker gives the expected number of events, per-event energy and state times to 1e-9 relative, sync marker gpi0 with resolution 1/rate; the same fixture by threshold, by a timestamp file and by text timestamp lines gives the same events; the threshold states match the closed-form active time and sleep current of the split transitions; one-sample spikes are counted, not events, unless --min-duration 0; --states alone gives the breakdown without events."
 
 affected_paths = ["05_Software/plugins/power-profiler/scripts/power_support/segment.py", "05_Software/plugins/power-profiler/scripts/power_support/cli_analyze.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-29
