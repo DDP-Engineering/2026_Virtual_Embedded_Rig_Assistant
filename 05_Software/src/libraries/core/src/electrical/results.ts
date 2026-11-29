@@ -55,15 +55,63 @@ export function checkResult(
   return { result };
 }
 
+/** What the network calculation reads of an entity: not `rcdTypes`, and of a protection object only its rated current. */
+export function networkView(entity: unknown): unknown {
+  if (typeof entity !== "object" || entity === null) return entity;
+  const copy = structuredClone(entity) as {
+    id?: unknown;
+    type?: unknown;
+    attributes?: Record<string, unknown>;
+    properties?: Record<string, unknown>;
+  };
+  if (copy.type === "protection")
+    return { id: copy.id, type: copy.type, ratedCurrent: copy.properties?.ratedCurrent ?? null };
+  if (copy.attributes) {
+    delete copy.attributes.rcdTypes;
+    if (!Object.keys(copy.attributes).length) delete copy.attributes;
+  }
+  return copy;
+}
+
+// A change of data a producer's calculation never reads leaves its result current.
+const views: Readonly<Record<string, (entity: unknown) => unknown>> = { "electrical-network": networkView };
+
 /** Compares every input snapshot with the current model; without a model every input is removed. */
 export function resultFreshness(result: ElectricalResult, model: ElectricalModel | null): Freshness {
   const entities = model ? modelEntities(model) : new Map<string, unknown>();
+  const view = views[result.producer.plugin] ?? ((entity: unknown) => entity);
   const changed: string[] = [];
   const removed: string[] = [];
   for (const input of result.inputs) {
     const current = entities.get(input.id);
     if (current === undefined) removed.push(input.id);
-    else if (entityHash(current) !== entityHash(input.snapshot)) changed.push(input.id);
+    else if (entityHash(view(current)) !== entityHash(view(input.snapshot))) changed.push(input.id);
   }
   return { freshness: changed.length || removed.length ? "stale" : "current", changed, removed };
+}
+
+/**
+ * A current result whose inputs carry the model's entities where they changed only in data its producer does not
+ * read: a result built on it then copies what the model holds now, so it is current itself. `refreshed` names them.
+ */
+export function withCurrentInputs(
+  result: ElectricalResult,
+  model: ElectricalModel,
+): { result: ElectricalResult; refreshed: string[] } {
+  const entities = modelEntities(model);
+  const refreshed = result.inputs
+    .filter(
+      (input) => entities.has(input.id) && entityHash(entities.get(input.id)) !== entityHash(input.snapshot),
+    )
+    .map((input) => input.id);
+  if (!refreshed.length) return { result, refreshed };
+  return {
+    result: {
+      ...result,
+      inputs: result.inputs.map((input) =>
+        refreshed.includes(input.id) ? { ...input, snapshot: entities.get(input.id) as never } : input,
+      ),
+    },
+    refreshed,
+  };
 }

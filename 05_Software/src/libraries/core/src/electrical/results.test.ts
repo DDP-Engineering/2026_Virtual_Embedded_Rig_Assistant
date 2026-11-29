@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { ElectricalModel, ElectricalResult } from "@vera/shared";
 import { describe, expect, it } from "vitest";
 import { parseModel } from "./model.js";
-import { checkResult, resultFreshness } from "./results.js";
+import { checkResult, resultFreshness, withCurrentInputs } from "./results.js";
 
 const FIXTURE = new URL(
   "../../../../../tests/fixtures/electrical-model/two-pump-panel.json",
@@ -87,6 +87,32 @@ describe("result format 1 (REQ-DATA-8b66f751)", () => {
 });
 
 describe("freshness (REQ-FUNC-7f4b0a41)", () => {
+  it("keeps a network result current after a change the network calculation does not read", async () => {
+    const model = await fixture();
+    const network = resultOf(model, "run-net", ["mot-p1", "prt-qf1"]);
+    const other = {
+      ...resultOf(model, "run-prot", ["mot-p1", "prt-qf1"]),
+      producer: { ...network.producer, plugin: "protection-coordination" },
+    };
+    const edited = structuredClone(model);
+    const motor = edited.objects.find((item) => item.id === "mot-p1");
+    if (motor) motor.attributes = { ...(motor.attributes ?? {}), rcdTypes: "B" };
+    const protection = edited.objects.find((item) => item.id === "prt-qf1");
+    if (protection) protection.attributes = { ...(protection.attributes ?? {}), note: "spare way" };
+    // RCD types and protection data other than the rated current are not read by the network calculation.
+    expect(resultFreshness(network, edited)).toEqual({ freshness: "current", changed: [], removed: [] });
+    // A producer that reads them sees the change.
+    expect(resultFreshness(other, edited).changed).toEqual(["mot-p1", "prt-qf1"]);
+    // Built on, the network result carries what the model holds now.
+    const { result, refreshed } = withCurrentInputs(network, edited);
+    expect(refreshed).toEqual(["mot-p1", "prt-qf1"]);
+    expect(resultFreshness({ ...result, producer: other.producer }, edited).freshness).toBe("current");
+    const rated = structuredClone(edited);
+    const current = rated.objects.find((item) => item.id === "prt-qf1")?.properties?.ratedCurrent;
+    if (current) current.value = 50;
+    expect(resultFreshness(network, rated).changed).toEqual(["prt-qf1"]);
+  });
+
   it("marks exactly the results that read a changed or removed entity stale", async () => {
     const model = await fixture();
     const motor = resultOf(model, "run-motor", ["mot-p1", "cir-m1", "prj-two-pump"]);

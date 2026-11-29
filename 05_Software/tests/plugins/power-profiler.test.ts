@@ -1855,4 +1855,34 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
     expect(md).toMatch(/\([\d.]+ mAh\)/);
     expect(md).not.toContain("None");
   });
+  it("imports a file outside the workbench only when VERA runs the program in Bypass", async () => {
+    const elsewhere = await realpath(await mkdtemp(join(tmpdir(), "vera-power-downloads-")));
+    try {
+      const csv = join(elsewhere, "export.csv");
+      await writeFile(csv, ["t,i", "0,0.001", "0.001,0.001", "0.002,0.001", ""].join("\n"));
+      const args = [
+        "import",
+        "--csv",
+        csv,
+        "--time-column",
+        "t",
+        "--time-unit",
+        "s",
+        "--current-column",
+        "i",
+        "--current-unit",
+        "A",
+      ];
+      // Outside Bypass the program's own path rules keep it inside the workbench.
+      const refused = analyze([...args, "--run-id", "out-ask"]);
+      expect(refused.code).toBe(2);
+      expect(JSON.stringify(refused.json)).toContain("inside the working directory");
+      // VERA's runner sets VERA_PATH_SCOPE in Bypass: the file is read and the run folder stays in the workbench.
+      const run = exec(analyzeScript, [...args, "--run-id", "out-bypass"], { VERA_PATH_SCOPE: "filesystem" });
+      expect(run.code, run.stdout).toBe(0);
+      expect((await result("out-bypass")).timebase).toMatchObject({ samples: 3 });
+    } finally {
+      await rm(elsewhere, { recursive: true, force: true });
+    }
+  });
 });

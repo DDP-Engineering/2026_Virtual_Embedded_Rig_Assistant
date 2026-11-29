@@ -73,6 +73,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- In Bypass, the official plugins' programs accept files and folders outside the workbench, as VERA's own file tools do.
 - power-profiler 0.3.0: Estimate battery life from any capture with `--capacity`, `--voltage` and `--usable`, with the central value first and the range beside it.
 - power-profiler 0.3.0: Use timestamps from another clock or without a capture hash with a note, and accept plain `from,to` text files.
 - power-profiler 0.3.0: Keep the uneven time steps of an imported file by default, and clamp measurement windows past a capture's ends.
@@ -140,6 +141,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- A network result no longer shows as stale after a change it does not read, such as RCD types on a motor.
+- arduino-cli 0.3.0: The plugin's description no longer says that it offers no OTA upload or bootloader.
 - power-profiler 0.3.0: Stop counting part of each wake-up edge as sleep current.
 - power-profiler 0.3.0: Stop calling two imports of the same setup a setup difference because of time-stamp rounding.
 - power-profiler 0.3.0: Stop counting one-sample spikes as wake-up events.

@@ -24,7 +24,10 @@ workbench, its units, its relation graph, provenance and the result contract, an
 their selection. The
 workbench owns the model file; VERA reads it strictly and writes it only through `electrical_model_change`, a
 prepared change on the shared write flow. Plugin helpers read the model and write results into their own run
-folders; VERA derives result freshness from the results' input snapshots and stores no second copy. The
+folders; VERA derives result freshness from the results' input snapshots and stores no second copy. A network result
+is compared only on what the network calculation reads (`networkView`: no `rcdTypes`, of a protection object only its
+rated current); a tool that builds on it copies the model's entities (`withCurrentInputs`), so its own result is
+current. The
 calculation engines that read the model and store results have their own pages (see Routing).
 
 ## Public interface

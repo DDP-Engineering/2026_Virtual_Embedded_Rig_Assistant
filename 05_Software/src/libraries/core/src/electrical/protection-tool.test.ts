@@ -230,9 +230,11 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     await prepared.apply(signal());
     const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
     expect(written.messages.join(" ")).toContain("only data the network calculation does not read");
-    // The protection result carries the current entities, so it is current against the model.
+    // The protection result carries the current entities, so it is current against the model, and the network
+    // result stays current in the list too: nothing it read has changed.
     const listed = (await view({ view: "results" })) as { results: api.ResultEntry[] };
     expect(listed.results.find((entry) => entry.runId === runOf(prepared))?.freshness).toBe("current");
+    expect(listed.results.find((entry) => entry.runId === network)?.freshness).toBe("current");
     // The rated current of a protection object is read by the network calculation: stale.
     const rating = await api.prepareElectricalModelChange(
       context(),
@@ -249,7 +251,7 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     );
     await rating.apply(signal());
     await expect(api.prepareProtectionCoordination(context(), request(network), signal())).rejects.toThrow(
-      /is stale \(changed: mot-p1, prt-q1; removed: none\)/,
+      /is stale \(changed: prt-q1; removed: none\)/,
     );
   });
 });

@@ -507,6 +507,8 @@ export function startCall(
       ),
       ...current.resolved.env,
       ...options.env,
+      // In Bypass a program's own path rules reach as far as VERA's file tools (plugins' workspace.py).
+      ...(pathGuard.scope === "filesystem" ? { VERA_PATH_SCOPE: "filesystem" } : {}),
       // The helper refuses a registry other than the approved one (also in the cleanup run).
       ...(current.prepared.registry ? { VERA_REGISTRY_SHA256: current.prepared.registry.sha256 } : {}),
     },

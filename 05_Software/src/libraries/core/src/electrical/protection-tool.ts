@@ -18,10 +18,9 @@ import {
 import type { PathGuard } from "../workbench/path-guard.js";
 import { readCableTableFile } from "./cable-table.js";
 import { listCatalogs, readCatalogFile } from "./catalog-tool.js";
-import { entityHash, modelEntities } from "./model.js";
 import { analyzeProtection, protectionRequestSchema } from "./protection.js";
 import { newRun, prepareResultChange } from "./result-change.js";
-import { type Freshness, resultFreshness } from "./results.js";
+import { type Freshness, resultFreshness, withCurrentInputs } from "./results.js";
 import { listResults, readModelFile, readResultFile } from "./tools.js";
 
 /** k of the cable table the network result names, if that table is unchanged since the network run. */
@@ -50,48 +49,15 @@ async function cableK(
   }
 }
 
-/** What the network calculation reads of an entity: not `rcdTypes`, and of a protection object only its rated current. */
-function networkView(entity: unknown): unknown {
-  if (typeof entity !== "object" || entity === null) return entity;
-  const copy = structuredClone(entity) as {
-    id?: unknown;
-    type?: unknown;
-    attributes?: Record<string, unknown>;
-    properties?: Record<string, unknown>;
-  };
-  if (copy.type === "protection")
-    return { id: copy.id, type: copy.type, ratedCurrent: copy.properties?.ratedCurrent ?? null };
-  if (copy.attributes) {
-    delete copy.attributes.rcdTypes;
-    if (!Object.keys(copy.attributes).length) delete copy.attributes;
-  }
-  return copy;
-}
-
-/**
- * The network result if its values still hold: current, or changed only in data the network calculation does not
- * read. Those inputs then carry the model's entity, so the protection result is current against the model.
- */
+/** The network result if its values still hold, with its inputs as the model holds them now. */
 function usableNetwork(
   network: ElectricalResult,
   model: ElectricalModel,
 ): { network: ElectricalResult; ignored: string[] } | { stale: Freshness } {
   const fresh = resultFreshness(network, model);
-  if (fresh.freshness === "current") return { network, ignored: [] };
-  const entities = modelEntities(model);
-  const snapshots = new Map(network.inputs.map((input) => [input.id, input.snapshot as unknown]));
-  const same = (id: string) =>
-    entityHash(networkView(entities.get(id))) === entityHash(networkView(snapshots.get(id)));
-  if (fresh.removed.length || !fresh.changed.every(same)) return { stale: fresh };
-  return {
-    network: {
-      ...network,
-      inputs: network.inputs.map((input) =>
-        fresh.changed.includes(input.id) ? { ...input, snapshot: entities.get(input.id) as never } : input,
-      ),
-    },
-    ignored: fresh.changed,
-  };
+  if (fresh.freshness === "stale") return { stale: fresh };
+  const { result, refreshed } = withCurrentInputs(network, model);
+  return { network: result, ignored: refreshed };
 }
 const staleText = (id: string, fresh: Freshness) =>
   `The network result ${id} is stale (changed: ${fresh.changed.join(", ") || "none"}; removed: ${fresh.removed.join(", ") || "none"}): run electrical_network again.`;

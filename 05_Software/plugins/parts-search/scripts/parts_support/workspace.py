@@ -3,8 +3,10 @@
 The plugins' programs run without approval, so a path an option names is judged from its text before the file
 system is asked anything about it: network, device and other-drive paths, control characters and paths that
 leave the working directory are refused; only a path inside the working directory by its text is resolved,
-links followed, and judged again. Result folders never lie inside `.vera`. This module imports nothing from its
-package: a test checks that every copy is identical.
+links followed, and judged again. Result folders never lie inside `.vera`. In VERA's Bypass mode the runner sets
+VERA_PATH_SCOPE=filesystem and a path may lie anywhere a file tool could reach; network and device paths, control
+characters and `.vera` result folders stay refused. This module imports nothing from its package: a test checks
+that every copy is identical.
 """
 
 from __future__ import annotations
@@ -52,6 +54,12 @@ def is_vera(segment: str) -> bool:
     return segment.split(":")[0].rstrip(". ").casefold() == ".vera"
 
 
+def filesystem_scope() -> bool:
+    """Whether VERA runs this program in Bypass mode, where paths outside the working directory are the user's to
+    name, as they are for VERA's own file tools."""
+    return os.environ.get("VERA_PATH_SCOPE") == "filesystem"
+
+
 def inside(root: Path, candidate: Path) -> bool:
     left, right = os.path.normcase(str(root)), os.path.normcase(str(candidate))
     return right == left or right.startswith(left.rstrip("\\/") + os.sep)
@@ -94,7 +102,7 @@ def entered_directory() -> Path:
 
 
 def confined(cwd: Path, raw: str, option: str, spelled: Path | None = None) -> Path:
-    """The path an option names, resolved with links followed, inside the working directory.
+    """The path an option names, resolved with links followed, inside the working directory (anywhere in Bypass).
 
     The text is judged first, without any file-system access; only a path that already lies inside the working
     directory by its text is resolved, and the resolved path is judged again. `cwd` is the resolved working
@@ -112,18 +120,24 @@ def confined(cwd: Path, raw: str, option: str, spelled: Path | None = None) -> P
     if raw.startswith(("\\\\", "//")):
         raise PathRefused(f"{option} does not accept network (UNC) or device paths.")
     path = Path(raw)
+    anywhere = filesystem_scope()
     if os.name == "nt":
         drive = PureWindowsPath(raw).drive
-        if drive and (not PureWindowsPath(raw).is_absolute() or drive.casefold() != cwd.drive.casefold()):
+        if drive and not PureWindowsPath(raw).is_absolute():
+            raise outside
+        if drive and drive.casefold() != cwd.drive.casefold() and not anywhere:
             raise outside
     lexical = Path(os.path.abspath(path if path.is_absolute() else cwd / path))
-    if not inside(cwd, lexical) and not (spelled is not None and inside(spelled, lexical)):
+    # A device name such as NUL becomes a device path by its text on Windows: never a file, also in Bypass.
+    if str(lexical).startswith(("\\", "//")):
+        raise PathRefused(f"{option} does not accept network (UNC) or device paths.")
+    if not anywhere and not inside(cwd, lexical) and not (spelled is not None and inside(spelled, lexical)):
         raise outside
     try:
         resolved = Path(os.path.realpath(lexical))
     except (OSError, ValueError) as error:
         raise PathRefused(f"{option} '{raw[:120]}' cannot be resolved.") from error
-    if not inside(cwd, resolved):
+    if not anywhere and not inside(cwd, resolved):
         raise outside
     shown = relative(cwd, resolved)
     if not control_free(shown):
@@ -145,17 +159,19 @@ def regular_file(cwd: Path, raw: str, option: str, spelled: Path | None = None) 
 
 
 def allowed_output(cwd: Path, folder: Path) -> bool:
-    """Whether a folder, resolved now, still lies inside the working directory and outside `.vera`."""
+    """Whether a folder, resolved now, still lies inside the working directory (anywhere in Bypass) and outside
+    `.vera`."""
     resolved = Path(os.path.realpath(folder))
     if not inside(cwd, resolved):
-        return False
+        return filesystem_scope() and not any(is_vera(segment) for segment in resolved.parts)
     return not any(is_vera(segment) for segment in Path(os.path.relpath(resolved, cwd)).parts)
 
 
 def results_directory(cwd: Path, raw: str, spelled: Path | None = None) -> Path:
     """Where run folders go: inside the working directory, never inside `.vera`, never below or over a file."""
     resolved = confined(cwd, raw, "--results-dir", spelled)
-    segments = [*Path(os.path.relpath(resolved, cwd)).parts, *Path(raw).parts]
+    # Outside the working directory (Bypass) every segment counts; relpath fails across Windows drives.
+    segments = [*(Path(os.path.relpath(resolved, cwd)).parts if inside(cwd, resolved) else resolved.parts), *Path(raw).parts]
     if any(is_vera(segment) for segment in segments):
         raise PathRefused("--results-dir must not lie inside .vera; that folder belongs to VERA.")
     try:

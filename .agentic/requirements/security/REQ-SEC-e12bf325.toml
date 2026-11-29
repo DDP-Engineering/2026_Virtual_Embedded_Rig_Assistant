@@ -6,9 +6,9 @@ title = "Refuse recognized outside program paths outside Bypass"
 
 status = "active"
 
-requirement = "While the current session is not in Bypass, preparing a recognized existing outside program file or directory argument shall fail with DENIED reason outside before spawning, including canonical path aliases."
+requirement = "While the current session is not in Bypass, preparing a recognized existing outside program file or directory argument shall fail with DENIED reason outside before spawning, including canonical path aliases. While it is in Bypass, VERA shall start the program with VERA_PATH_SCOPE=filesystem, so that the path rules of the official plugins' helpers accept paths outside the workbench as VERA's file tools do."
 
-verification = "Use existing absolute, cwd-relative and junction/symlink file and directory aliases outside the workbench in Read-only, Ask and Auto-edit; all are refused before spawn; application-data paths retain their specific refusal and Bypass binds ordinary outside files and validates outside directories without hashing their contents."
+verification = "Use existing absolute, cwd-relative and junction/symlink file and directory aliases outside the workbench in Read-only, Ask and Auto-edit; all are refused before spawn; application-data paths retain their specific refusal and Bypass binds ordinary outside files and validates outside directories without hashing their contents. program-bypass.test.ts: a run in Bypass has VERA_PATH_SCOPE=filesystem in its environment, a run in Ask or Auto-edit has none; power-profiler.test.ts: power-analyze imports a CSV outside the workbench only with VERA_PATH_SCOPE=filesystem, writing its run folder inside the workbench."
 
 affected_paths = ["05_Software/src/libraries/core/src/plugins/program-request.ts", "05_Software/src/libraries/core/src/plugins/program-tools.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-11-29

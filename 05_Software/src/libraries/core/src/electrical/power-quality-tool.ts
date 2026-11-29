@@ -15,7 +15,7 @@ import { readCatalogFile } from "./catalog-tool.js";
 import { readMeasurementFile } from "./measurements.js";
 import { analyzePowerQuality, powerQualityRequestSchema } from "./power-quality.js";
 import { newRun, prepareResultChange } from "./result-change.js";
-import { resultFreshness } from "./results.js";
+import { resultFreshness, withCurrentInputs } from "./results.js";
 import { readModelFile, readResultFile } from "./tools.js";
 
 /** Runs the engine and prepares the new result file; nothing is written before the change is applied. */
@@ -39,7 +39,8 @@ export async function preparePowerQuality(
     if (network.producer.plugin !== "electrical-network" || network.producer.operation !== "network")
       throw Error(`The result ${request.network} was not produced by electrical-network.`);
     const fresh = resultFreshness(network, file.model);
-    if (fresh.freshness === "stale")
+    if (fresh.freshness === "current") network = withCurrentInputs(network, file.model).result;
+    else
       throw Error(
         `The electrical-network result ${request.network} is stale (changed: ${fresh.changed.join(", ") || "none"}; removed: ${fresh.removed.join(", ") || "none"}): run electrical_network again.`,
       );

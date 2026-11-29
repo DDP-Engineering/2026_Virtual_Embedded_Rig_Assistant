@@ -105,6 +105,21 @@ it("binds outside cwd and relative/absolute files and retains workbench logs", a
   expect(await readFile(join(root, String(result.log)), "utf8")).toBe("");
 });
 
+it.each([
+  ["bypass", "filesystem"],
+  ["ask", undefined],
+  ["auto-edit", undefined],
+] as const)(
+  "tells the program in %s whether its own path rules may reach outside the workbench",
+  async (value, scope) => {
+    mode = value;
+    const call = await prepare({ args: ["--version"], background: true });
+    await call.apply(new AbortController().signal);
+    // The plugins' workspace.py follows VERA_PATH_SCOPE, so a CSV in Downloads is accepted in Bypass only.
+    expect(host.programs[0]?.options.env?.VERA_PATH_SCOPE).toBe(scope);
+  },
+);
+
 it("rehashes outside files after approval consumption and after plugin verification", async () => {
   const call = await prepare({ cwd: outside, args: ["input.bin"], background: true });
   verify = async () => writeFile(join(outside, "input.bin"), "changed just before spawn");
