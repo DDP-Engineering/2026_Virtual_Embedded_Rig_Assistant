@@ -110,7 +110,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `kicad` | 0.3.1 | real KiCad 10.0.8 on Windows 11; no hardware |
 | `kicad-layout` | 0.3.1 | real KiCad 10.0.8 PCB editor on Windows 11; no hardware |
 | `ngspice` | 0.3.1 | real ngspice-47 on Windows 11; no hardware |
-| `parts-search` | 0.3.1 | real uv run on Windows 11; no hardware |
+| `parts-search` | 0.4.0 | real uv run on Windows 11 (0.3.1); supplier mappings on mocked HTTP only; no hardware |
 | `renode` | 0.3.1 | real Renode 1.17.0 on Windows 11; virtual boards, no hardware |
 | `wireshark-tshark` | 0.12.0 | native Windows offline inspection, traffic statistics, follow, Automotive Ethernet and general networking profiles; earlier live loopback on Windows/Npcap |
 | `wireshark-dumpcap` | 0.3.0 | native Windows discovery and isolated WSL2 loopback with offline readback. Native Windows and Ubuntu live acceptance are milestone checks. |

@@ -7,10 +7,10 @@ title = "Apply hard constraints before preferences when comparing candidates"
 status = "active"
 
 requirement = """
-When parts-compare evaluates candidates, it shall decide each candidate as rejected, eligible or unknown from the hard constraints alone and rank only eligible candidates by the preferences, so that a cheaper candidate never ranks above one that meets every constraint.
+When parts-compare evaluates candidates, it shall decide each candidate as rejected, eligible or unknown from the hard constraints alone and rank only eligible candidates, those not recommended for new designs, at end of life or obsolete after the others, by the preferences, so that a cheaper candidate never ranks above one that meets every constraint.
 """
 
-verification = "A fixture where the cheapest candidate fails one constraint ranks it after every eligible and unknown candidate and does not propose it; with no eligible candidate nothing is proposed."
+verification = "A fixture where the cheapest candidate fails one constraint ranks it after every eligible and unknown candidate and does not propose it; with no eligible candidate nothing is proposed; an eligible eol part ranks after an eligible nrnd part with a warning."
 
 affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/evaluate.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

@@ -78,19 +78,29 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `uv run --offline --script` and the opt-in `VERA_ELEC_UV` run (provisioner with a real uv and a managed
   CPython); native Ubuntu has not been run.
 
-- `parts-search` 0.3.0, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
+- `parts-search` 0.4.0, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
   activity `design`), Windows x64/Linux x64. Program `parts-compare` = `scripts/parts_compare.py` (PEP 723, standard
   library only, no network module imported), timeout 120 s; `parts-compare {--version,--help,-h}` and
-  `parts-compare compare *` are safe. `parts-compare compare (--json TEXT | --input FILE) [--run-id ID]
-  [--results-dir DIR]` reads a request of hard constraints (with conditions), preferences, quantity, currency,
+  `parts-compare {compare,scaffold,bom-import,bom-merge} *` are safe. `scaffold` turns saved parts_search results
+  into a draft request; `bom-import` reads a KiCad BOM CSV (comma, semicolon or tab; `--boards`, `--attrition`)
+  into `bom-lines.json/md` with a search and a draft request per line; `bom-merge` joins several runs' `bom.csv`
+  into one project BOM with totals per currency. `parts-compare compare (--json TEXT | --input FILE) [--run-id ID]
+  [--results-dir DIR] [--csv-separator auto|comma|semicolon]` reads a request of hard constraints (with conditions), preferences, quantity, currency,
   an optional replaced part and candidates with datasheet parameters (basis, conditions, source page/table,
   status) and supplier offers; decides each device eligible/unknown/rejected from the constraints alone (only
   confirmed datasheet values with a page or table, under the stated conditions and with a guaranteed basis, are
-  evidence), merges candidates of one manufacturer, MPN and package, ranks eligible devices by the preferences
-  (price = extended price within one currency), prices offers at the order quantity raised to MOQ and multiple,
-  marks offers older than 24 h stale, and writes `comparison.json`, `comparison.md` and a proposed `bom.csv` to
-  `<results-dir>/<run-id>/` (default `electronics-results`), all or nothing; exit 0, 2 (refused, every problem
-  listed) or 3 (input changed or output failed, run folder removed). Supplier search is not a program: the host
+  evidence; basis `limit`, or a min/max row named "... max/min", proves a range end; ranges `a..b` with `covers`
+  and `within`; `== x ± tol`; text, package and unit spellings such as 4k7, 10K, 1,5 V, ±1 % and mV/µs are read
+  tolerantly, with notes), merges candidates of one normalized manufacturer and MPN whatever the package text,
+  ranks eligible devices by the preferences (active before nrnd/eol/obsolete; price from a purchase plan: MOQ,
+  multiple, buying up to a cheaper break, an offer whose stock covers the order, else a split; currency the
+  request's, else the most common with a warning, optional `rates`), flags lifecycle and stock risks, marks offers
+  older than 24 h stale, and writes `comparison.json`, `comparison.md` and `bom.csv` (UTF-8 with BOM; the Windows
+  list separator under `auto`; the proposed lines plus up to two alternates) to `<results-dir>/<run-id>/`
+  (default `electronics-results`; an existing run id gets `-2`), all or nothing. Missing or misspelled fields take
+  defaults listed as assumptions and `parts_search` devices and offers paste as they are; exit 2 only for invalid
+  JSON or a refused path, 3 when the input changed or output failed (run folder removed). Package aliases with
+  KiCad footprint suggestions (none for chip sizes) and `datasheet.document` sources for indexed datasheets. Supplier search is not a program: the host
   tool `parts_search` (see [parts search](parts-search.md)). Evidence: Windows 11 with the toolchain Python and
   the opt-in `VERA_PARTS_UV` run (real uv, managed CPython); native Ubuntu has not been run.
 

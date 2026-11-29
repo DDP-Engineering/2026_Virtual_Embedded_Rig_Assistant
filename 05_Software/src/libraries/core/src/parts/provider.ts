@@ -1,10 +1,24 @@
-import type { PartsCredential, PartsSupplierId, PartsSupplierStatus } from "@vera/shared";
+import type {
+  PartsCredential,
+  PartsLifecycleStatus,
+  PartsSupplierId,
+  PartsSupplierStatus,
+} from "@vera/shared";
 import type { PartsHttpOptions } from "./http.js";
 
 export interface PriceBreak {
   quantity: number;
   unitPrice: number | null;
   text: string | null;
+}
+/** An offer priced at the quantity the search named (parts-compare reads the same rules). */
+export interface OfferPricing {
+  quantity: number;
+  orderQuantity: number;
+  unitPrice: number | null;
+  extendedPrice: number | null;
+  stockCovers: boolean | null;
+  note: string | null;
 }
 export interface PartsOffer {
   supplier: PartsSupplierId;
@@ -19,6 +33,7 @@ export interface PartsOffer {
   productUrl: string | null;
   priceBreaks: PriceBreak[];
   retrievedAt: string;
+  pricing?: OfferPricing;
 }
 /** One supplier part as an adapter reads it; values the supplier did not state are null. */
 export interface PartsItem {
@@ -29,17 +44,32 @@ export interface PartsItem {
   lifecycle: string | null;
   datasheetUrl: string | null;
   parameters: { name: string; value: string }[];
-  offer: Omit<PartsOffer, "supplier" | "retrievedAt">;
+  offer: Omit<PartsOffer, "supplier" | "retrievedAt" | "pricing">;
 }
 export interface PartsDevice {
   manufacturer: string | null;
   mpn: string;
   package: string | null;
   description: string | null;
+  /** Every supplier's lifecycle text, distinct, joined with " / ". */
   lifecycle: string | null;
+  /** The worst of the suppliers' lifecycles. */
+  lifecycleStatus: PartsLifecycleStatus;
   datasheetUrl: string | null;
   parameters: { supplier: PartsSupplierId; name: string; value: string }[];
   offers: PartsOffer[];
+}
+/** A substitute a supplier names for the searched part number (DigiKey). */
+export interface PartsAlternate {
+  supplier: PartsSupplierId;
+  of: string;
+  type: string | null;
+  manufacturer: string | null;
+  mpn: string;
+  sku: string | null;
+  description: string | null;
+  stock: number | null;
+  productUrl: string | null;
 }
 export interface SupplierRequest {
   by: "keyword" | "mpn";
@@ -49,12 +79,18 @@ export interface SupplierRequest {
   language: string;
   currency: string;
   farnellStore: string;
+  inStock?: boolean;
+  manufacturer?: string;
+  alternates?: boolean;
 }
 /** `errors`: supplier error codes; with no item the supplier is `failed`, otherwise `partial`. */
 export interface SupplierAnswer {
   items: PartsItem[];
   partial: boolean;
   errors: string[];
+  /** What the adapter changed or could not read, added to the supplier's message. */
+  note?: string;
+  alternates?: PartsAlternate[];
 }
 /** `expiresIn` in seconds, as the supplier stated it (300 when it did not). */
 export interface AccessToken {
@@ -82,11 +118,19 @@ export interface SupplierReport {
 }
 export interface PartsSearchResult {
   kind: "parts-search-result";
-  search: { by: "keyword" | "mpn"; text: string; limit: number };
+  search: {
+    by: "keyword" | "mpn";
+    text: string;
+    limit: number;
+    quantity?: number;
+    inStock?: boolean;
+    manufacturer?: string;
+  };
   retrievedAt: string;
   suppliers: SupplierReport[];
   devices: PartsDevice[];
-  /** True when supplier parameters, price breaks or devices were left out to fit the tool output. */
+  alternates?: PartsAlternate[];
+  /** True when supplier parameters, price breaks, alternates or devices were left out to fit the tool output. */
   truncated: boolean;
   notes: string[];
 }
@@ -124,11 +168,26 @@ export function link(value: unknown): string | null {
 export function currency(value: unknown): string | null {
   return typeof value === "string" && /^[A-Z]{3}$/.test(value.trim()) ? value.trim() : null;
 }
+/** Currencies whose prices are written with a decimal point and a thousands comma. */
+const POINT_CURRENCIES = new Set([
+  "USD",
+  "GBP",
+  "CAD",
+  "AUD",
+  "NZD",
+  "SGD",
+  "HKD",
+  "JPY",
+  "CNY",
+  "INR",
+  "MXN",
+]);
 /**
  * A unit price from a number or a supplier's price text ("$0.10", "0,42 €", "1.234,56"): one decimal separator,
- * or both kinds with the last one as the decimal separator; anything else is null.
+ * or both kinds with the last one as the decimal separator. A lone comma before three digits is a thousands comma
+ * when the text has $ or £ or the price's currency writes a decimal point ("$1,234" is 1234); anything else is null.
  */
-export function price(value: unknown): number | null {
+export function price(value: unknown, currencyHint?: string | null): number | null {
   if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
   if (typeof value !== "string") return null;
   const digits = value.replace(/[^\d.,]/g, "");
@@ -142,15 +201,26 @@ export function price(value: unknown): number | null {
     if ((decimal === "," ? commas : points) !== 1) return null;
     normal = digits.split(other).join("").replace(",", ".");
   } else if (commas + points > 1) return null;
+  else if (
+    commas === 1 &&
+    /^[1-9]\d{0,2},\d{3}$/.test(digits) &&
+    (/[$£]/.test(value) || POINT_CURRENCIES.has(currencyHint ?? ""))
+  )
+    normal = digits.replace(",", "");
   else normal = digits.replace(",", ".");
   const number = Number(normal);
   return /^\d+(\.\d+)?$/.test(normal) && Number.isFinite(number) ? number : null;
 }
-export function priceBreak(quantity: unknown, unit: unknown, shown?: unknown): PriceBreak | null {
+export function priceBreak(
+  quantity: unknown,
+  unit: unknown,
+  shown?: unknown,
+  currencyHint?: string | null,
+): PriceBreak | null {
   const amount =
     count(quantity) ?? (typeof quantity === "string" ? count(quantity.replace(/[.,\s]/g, "")) : null);
   if (amount === null || amount < 1) return null;
-  return { quantity: amount, unitPrice: price(unit), text: text(shown ?? unit, 40) };
+  return { quantity: amount, unitPrice: price(unit, currencyHint), text: text(shown ?? unit, 40) };
 }
 /** Readable parameters, at most 30, values cut to 120 characters. */
 export function parameters(entries: Iterable<[unknown, unknown]>): { name: string; value: string }[] {
@@ -163,16 +233,111 @@ export function parameters(entries: Iterable<[unknown, unknown]>): { name: strin
   return list;
 }
 
-const firstWord = (value: string | null) => value?.toLowerCase().match(/[\p{L}\p{N}]+/u)?.[0] ?? "";
+const LIFECYCLE_RULES: [PartsLifecycleStatus, RegExp][] = [
+  ["obsolete", /obsolete|no longer manufactured|cannot be ordered|not in offer|discontinued(?! at)/],
+  [
+    "eol",
+    /end of life|\beol\b|last time buy|\bltb\b|last buy|phas(e|ing) out|while stocks? last|discontinued at/,
+  ],
+  ["nrnd", /not recommended|\bnrnd\b|not for new design/],
+  ["active", /\bactive\b|new product|\bnew\b|in production|\bproduction\b|\bstocked\b|preliminary/],
+];
+const LIFECYCLE_TIER: Record<PartsLifecycleStatus, number> = {
+  active: 0,
+  unknown: 1,
+  nrnd: 2,
+  eol: 3,
+  obsolete: 4,
+};
+const plain = (value: string) => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+/** A supplier's lifecycle text as active, nrnd, eol, obsolete or unknown (plugin parts-search reads it alike). */
+export function lifecycleStatus(value: string | null): PartsLifecycleStatus {
+  if (!value) return "unknown";
+  const words = plain(value).replace(/_/g, " ");
+  for (const [status, rule] of LIFECYCLE_RULES) if (rule.test(words)) return status;
+  return "unknown";
+}
+export function worstLifecycle(statuses: PartsLifecycleStatus[]): PartsLifecycleStatus {
+  return statuses.reduce<PartsLifecycleStatus>(
+    (worst, status) => (LIFECYCLE_TIER[status] > LIFECYCLE_TIER[worst] ? status : worst),
+    statuses.length ? "active" : "unknown",
+  );
+}
+
+const CORPORATE = new Set([
+  "inc",
+  "incorporated",
+  "corp",
+  "corporation",
+  "co",
+  "company",
+  "ltd",
+  "limited",
+  "llc",
+  "gmbh",
+  "ag",
+  "sa",
+  "plc",
+  "the",
+  "kg",
+  "bv",
+  "nv",
+  "srl",
+  "spa",
+  "oy",
+  "ab",
+  "as",
+]);
+/** Whole normalised name or first word -> the canonical first word (the plugin keeps the same table). */
+const MANUFACTURER_ALIASES: Record<string, string> = {
+  ti: "texas",
+  texasinstruments: "texas",
+  st: "stmicroelectronics",
+  stmicro: "stmicroelectronics",
+  on: "onsemi",
+  onsemiconductor: "onsemi",
+  adi: "analog",
+  analogdevices: "analog",
+  maxim: "analog",
+  maximintegrated: "analog",
+  lineartechnology: "analog",
+  nxpsemiconductors: "nxp",
+  freescale: "nxp",
+  freescalesemiconductor: "nxp",
+  we: "wurth",
+  wurthelektronik: "wurth",
+  internationalrectifier: "infineon",
+  ir: "infineon",
+  cypress: "infineon",
+  cypresssemiconductor: "infineon",
+  atmel: "microchip",
+  microsemi: "microchip",
+  intersil: "renesas",
+  idt: "renesas",
+  integrateddevicetechnology: "renesas",
+};
+/** One key for the spellings of one manufacturer: Würth and Wurth, TI and Texas Instruments, ON Semiconductor and onsemi. */
+export function manufacturerKey(name: string | null): string {
+  if (!name) return "";
+  const words = (plain(name.replace(/&/g, " and ")).match(/[a-z0-9]+/g) ?? []).filter(
+    (word) => !CORPORATE.has(word),
+  );
+  const [first] = words;
+  if (first === undefined) return "";
+  return MANUFACTURER_ALIASES[words.join("")] ?? MANUFACTURER_ALIASES[first] ?? first;
+}
+
 /**
- * Offers of one MPN whose manufacturers share their first word form one device; nothing else is merged. Items are
- * taken in turn from each supplier, so trimming the end of the list to fit the output keeps every supplier's best.
+ * Offers of one MPN whose manufacturers name one maker (see manufacturerKey) form one device; nothing else is
+ * merged. Items are taken in turn from each supplier, so trimming the end of the list to fit the output keeps every
+ * supplier's best. The device's lifecycle lists every supplier's text and takes the worst state.
  */
 export function groupDevices(
   found: { supplier: PartsSupplierId; retrievedAt: string; items: PartsItem[] }[],
 ) {
   const devices: PartsDevice[] = [];
   const index = new Map<string, PartsDevice>();
+  const lifecycles = new Map<PartsDevice, string[]>();
   const turns: { supplier: PartsSupplierId; retrievedAt: string; item: PartsItem }[] = [];
   for (let position = 0; found.some(({ items }) => position < items.length); position++)
     for (const { supplier, retrievedAt, items } of found) {
@@ -180,7 +345,7 @@ export function groupDevices(
       if (item) turns.push({ supplier, retrievedAt, item });
     }
   for (const { supplier, retrievedAt, item } of turns) {
-    const key = `${item.mpn.trim().toLowerCase()}\u0000${firstWord(item.manufacturer)}`;
+    const key = `${item.mpn.trim().toLowerCase()}\u0000${manufacturerKey(item.manufacturer)}`;
     let device = index.get(key);
     if (!device) {
       device = {
@@ -188,18 +353,22 @@ export function groupDevices(
         mpn: item.mpn,
         package: item.package,
         description: item.description,
-        lifecycle: item.lifecycle,
+        lifecycle: null,
+        lifecycleStatus: "unknown",
         datasheetUrl: item.datasheetUrl,
         parameters: [],
         offers: [],
       };
       index.set(key, device);
       devices.push(device);
+      lifecycles.set(device, []);
     }
+    device.manufacturer ??= item.manufacturer;
     device.package ??= item.package;
     device.description ??= item.description;
-    device.lifecycle ??= item.lifecycle;
     device.datasheetUrl ??= item.datasheetUrl;
+    const texts = lifecycles.get(device) ?? [];
+    if (item.lifecycle && !texts.includes(item.lifecycle)) texts.push(item.lifecycle);
     for (const parameter of item.parameters)
       if (device.parameters.length < 30) device.parameters.push({ supplier, ...parameter });
     device.offers.push({
@@ -209,27 +378,85 @@ export function groupDevices(
       retrievedAt,
     });
   }
+  for (const [device, texts] of lifecycles) {
+    device.lifecycle = texts.length ? texts.join(" / ").slice(0, 160) : null;
+    device.lifecycleStatus = worstLifecycle(texts.map(lifecycleStatus));
+  }
   return devices;
 }
+
+const roundUp = (amount: number, multiple: number | null) =>
+  !multiple || amount % multiple === 0 ? amount : amount + multiple - (amount % multiple);
+/**
+ * One offer at `quantity`: the order is raised to the first priced break, the MOQ and the multiple; a larger break
+ * is bought when it costs less in total and the stated stock allows it. The same rule as parts-compare.
+ */
+export function offerPricing(offer: PartsOffer, quantity: number): OfferPricing {
+  const priced = offer.priceBreaks
+    .filter((entry): entry is PriceBreak & { unitPrice: number } => entry.unitPrice !== null)
+    .sort((a, b) => a.quantity - b.quantity);
+  const unitAt = (order: number) =>
+    priced.filter((entry) => entry.quantity <= order).at(-1)?.unitPrice ?? null;
+  const notes: string[] = [];
+  let order = Math.max(quantity, offer.moq ?? 0);
+  const first = priced[0];
+  if (first && order < first.quantity) {
+    order = first.quantity;
+    notes.push(`the first price break, ${order}, is the smallest order`);
+  }
+  order = roundUp(order, offer.multiple);
+  let unit = unitAt(order);
+  let extended = unit === null ? null : unit * order;
+  if (extended !== null) {
+    const from = order;
+    for (const entry of priced) {
+      const larger = roundUp(entry.quantity, offer.multiple);
+      if (larger <= order || (offer.stock !== null && larger > offer.stock)) continue;
+      const cost = (unitAt(larger) ?? 0) * larger;
+      if (cost < extended - 1e-9) [order, unit, extended] = [larger, unitAt(larger), cost];
+    }
+    if (order !== from) notes.push(`ordering ${order} instead of ${from} costs less`);
+  }
+  return {
+    quantity,
+    orderQuantity: order,
+    unitPrice: unit,
+    extendedPrice: extended === null ? null : Math.round(extended * 1e6) / 1e6,
+    stockCovers: offer.stock === null ? null : offer.stock >= order,
+    note: notes.length ? notes.join("; ") : null,
+  };
+}
+
 /** The registry caps a tool result at 32 000 characters; the parts result is fitted below that by itself. */
 export const PARTS_RESULT_LIMIT = 30000;
+/** The price breaks around `quantity` (the one that applies, the one below and the next above), else the first three. */
+function nearBreaks(breaks: PriceBreak[], quantity?: number): PriceBreak[] {
+  if (!quantity || breaks.length <= 3) return breaks.slice(0, 3);
+  const applies = breaks.reduce((found, entry, index) => (entry.quantity <= quantity ? index : found), 0);
+  const start = Math.max(0, Math.min(applies - 1, breaks.length - 3));
+  return breaks.slice(start, start + 3);
+}
 /**
  * Fits a result into `limit` JSON characters: first supplier parameters (10 per device, then none), then price
- * breaks (3 per offer), then devices from the end. Sets `truncated` and says so in the notes.
+ * breaks (the 3 around the searched quantity per offer), then alternates (5), then devices from the end. Sets
+ * `truncated` and says so in the notes.
  */
 export function fitResult(result: PartsSearchResult, limit = PARTS_RESULT_LIMIT): PartsSearchResult {
   const size = () => JSON.stringify(result).length;
   if (size() <= limit) return result;
   result.truncated = true;
   result.notes.push(
-    "Supplier parameters, price breaks or devices were left out to fit the tool output; search one supplier or a narrower query for the rest.",
+    "Supplier parameters, price breaks, alternates or devices were left out to fit the tool output; search one supplier or a narrower query for the rest.",
   );
   for (const keep of [10, 0]) {
     for (const device of result.devices) device.parameters = device.parameters.slice(0, keep);
     if (size() <= limit) return result;
   }
   for (const device of result.devices)
-    for (const offer of device.offers) offer.priceBreaks = offer.priceBreaks.slice(0, 3);
+    for (const offer of device.offers)
+      offer.priceBreaks = nearBreaks(offer.priceBreaks, result.search.quantity);
+  if (size() <= limit) return result;
+  if (result.alternates) result.alternates = result.alternates.slice(0, 5);
   while (size() > limit && result.devices.length > 0) result.devices.pop();
   return result;
 }

@@ -109,7 +109,15 @@ export type PartsAccessSnapshot = z.infer<typeof partsAccessSnapshotSchema>;
 export type PartsAccessTest = z.infer<typeof partsAccessTestSchema>;
 export type PartsAccessTestResult = z.infer<typeof partsAccessTestResultSchema>;
 
-/** Arguments of the `parts_search` tool: exactly one of a keyword query and a part number. */
+/** A supplier's lifecycle text read as one of five states; `unknown` when none is stated or it cannot be read. */
+export const partsLifecycleStatuses = ["active", "nrnd", "eol", "obsolete", "unknown"] as const;
+export type PartsLifecycleStatus = (typeof partsLifecycleStatuses)[number];
+
+/**
+ * Arguments of the `parts_search` tool: exactly one of a keyword query and a part number; `quantity` prices every
+ * offer at that quantity, `inStock` and `manufacturer` narrow the result, `alternates` asks DigiKey for substitutes
+ * of the part number.
+ */
 export const partsSearchArgsSchema = z
   .strictObject({
     query: z
@@ -125,6 +133,16 @@ export const partsSearchArgsSchema = z
       .optional(),
     supplier: z.union([partsSupplierIdSchema, z.literal("all")]).default("all"),
     limit: z.number().int().min(1).max(20).default(5),
+    quantity: z.number().int().min(1).max(1_000_000_000).optional(),
+    inStock: z.boolean().optional(),
+    manufacturer: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .regex(/^[^\p{Cc}]*$/u)
+      .optional(),
+    alternates: z.boolean().optional(),
   })
   .refine((value) => (value.query === undefined) !== (value.mpn === undefined), {
     message: "Give exactly one of query (keyword text) and mpn (a part number).",

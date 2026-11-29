@@ -8,6 +8,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- parts-search 0.4.0: `parts_search` takes `quantity` (each offer priced at it), `inStock`, `manufacturer` and `alternates` (DigiKey substitutes), and gives every device a `lifecycleStatus` (active, nrnd, eol, obsolete, unknown).
+- parts-search 0.4.0: parts-compare adds range values with the `covers` and `within` operators, tolerances (`3.3 V ± 2 %`), the `limit` basis, purchase plans (buying a larger break, splitting orders over suppliers), per-board quantities, exchange `rates`, lifecycle and stock risks, and alternates in `bom.csv`.
+- parts-search 0.4.0: parts-compare adds `scaffold` (a draft request from saved search results), `bom-import` (KiCad BOM lines) and `bom-merge` (one project BOM), package aliases with KiCad footprint suggestions, and indexed datasheets as sources.
 - electrical-network 0.3.0: Each circuit gets a proposed breaker rating, a protective conductor size, parallel cables when one cable is not enough, its maximum length for voltage drop and disconnection, and the voltage dip when a motor starts.
 - electrical-network 0.3.0: A load's third-harmonic share (`thirdHarmonicShare`) sizes three-phase circuits on their neutral current.
 - electrical-network 0.2.0: The network report opens with one summary row per circuit, and a fault duration can be set per circuit.
@@ -85,6 +88,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- parts-search 0.4.0: parts-compare reads missing or misspelled fields with defaults listed as assumptions instead of refusing, accepts `parts_search` devices and offers as they are, and takes the next free run id instead of refusing an existing one.
+- parts-search 0.4.0: One manufacturer and MPN is one device whatever the suppliers call the maker or the package, and nrnd, eol or obsolete parts rank after active ones.
+- parts-search 0.4.0: `bom.csv` is UTF-8 with a byte order mark and uses the Windows list separator (`--csv-separator`), with Reference, Qty, Footprint, Lifecycle, ExtendedPrice, Stock and LeadTime columns.
 - electrical-network 0.3.0: Without a stated PE section the cable gets the IEC 60364-5-54 Table 54.2 size instead of a PE equal to the phase, and a proposed cable must carry the proposed breaker rating.
 - electrical-network 0.2.0: Every argument is optional, and missing data such as power factor, motor efficiency, installation method, ambient temperature, grouping, reactance, transformer losses or fault level takes a standard value listed as an assumption instead of leaving results unknown.
 - protection-coordination: A cable table without k gives the adiabatic k of IEC 60364-5-54, the same the network uses, instead of an unknown let-through check.
@@ -164,6 +170,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- parts-search 0.4.0: Operating-range ends, `==` against min/typ/max rows, and text or package spellings no longer leave a part unknown or reject it wrongly.
+- parts-search 0.4.0: Unit spellings such as `4k7`, `10K`, `1,5 V`, `±1 %` and `mV/µs`, and conditions given as ranges, are read.
+- parts-search 0.4.0: Prices below the first break or hidden by an empty break, zero-stock offers proposed in `bom.csv` and silently skipped price ranking are fixed; Farnell offers take the store's currency and `$1,234` reads as 1234.
+- parts-search 0.4.0: A TME query over 40 characters is shortened instead of failing, TME products are kept when the price call fails, the DigiKey `limit` counts products, and trimmed results keep the price breaks around the searched quantity.
 - electrical-network 0.3.0: Equal cables in parallel on one circuit are calculated instead of being left not evaluated, and protection-coordination reads them as one Iz and n times the section.
 - electrical-network 0.3.0: Changing a breaker's curve or device kind marks the network result stale, since the disconnection length depends on it.
 - electrical-network 0.2.0: A given cable that fails a check is marked failed with the size that would pass, proposed feeders leave room for the final circuits' voltage drop, a breaker on the cable sets its required rating, and large networks no longer lose values after about a dozen circuits.

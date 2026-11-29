@@ -20,12 +20,20 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
 ## Public interface
 
 - Tool `parts_search` {query 2..200 | mpn 2..64 printable ASCII without `|`, supplier id or `all`, limit 1..20,
-  default 5}. Result `parts-search-result`: search, retrievedAt, suppliers[{supplier, status, retrievedAt?, items,
-  message?, notice?}], devices[{manufacturer, mpn, package, description, lifecycle, datasheetUrl, parameters,
+  default 5, quantity? 1..1e9 (each offer gets `pricing` at that quantity by the plugin's rule: MOQ, multiple, buying
+  up to a cheaper break), inStock? (DigiKey/Mouser in-stock option, then offers with zero stock dropped),
+  manufacturer? <=80 (Mouser `manufacturerName`, then every supplier filtered by the normalized maker), alternates?
+  (with an mpn: DigiKey `GET /products/v4/search/{mpn}/substitutions`; a failure keeps the result with a note)}.
+  Result `parts-search-result`: search, retrievedAt, suppliers[{supplier, status, retrievedAt?, items,
+  message?, notice?}], devices[{manufacturer, mpn, package, description, lifecycle (every supplier's text), lifecycleStatus
+  (active|nrnd|eol|obsolete|unknown, the worst wins), datasheetUrl, parameters,
   offers[{supplier, sku, packaging, stock, moq, multiple, leadTime, currency, region, productUrl, priceBreaks
   [{quantity, unitPrice, text}], retrievedAt}]}], truncated, notes. Unknown values are null. Devices take each
-  supplier's items in turn; the result is fitted under 30 000 characters (parameters, then price breaks, then
-  devices from the end) and says so.
+  supplier's items in turn; the result is fitted under 30 000 characters (parameters, then price breaks - keeping
+  the three around the searched quantity - then devices from the end) and says so. TME cuts a query over 40
+  characters at a word boundary and keeps products without prices when its price call fails (both `partial`);
+  DigiKey `limit` counts products, not packaging variants, and a Digi-Reel offer notes the reeling fee; Farnell
+  offers take the currency of the store from a table (unknown stores stay null); a price like `$1,234` reads 1234.
 - Supplier statuses: ok, partial, failed (errors only, or an answer not in the documented shape:
   `unexpected-answer`), key-required, auth, rate-limited, timeout, unavailable.
 - IPC parts.access.get / save {preferences, supplier?, credential? {secret, id?}, storageConsent?} / removeKey /
@@ -46,7 +54,11 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
   Web access change revokes too. Results are redacted against every credential and token of the call.
 - Tokens (DigiKey, TME): one request at a time per supplier and credential, reused until 60 s before expiry on
   the provider's clock, refreshed once on 401/403.
-- Grouping: offers of one MPN (case-insensitive) whose manufacturers share their first word form one device.
+- Grouping: offers of one MPN (case-insensitive) whose manufacturers normalize to the same name form one device
+  (accents and company suffixes dropped, alias table TI, onsemi, ST, Würth, ADI/Maxim ...; the same table in
+  core parts/provider.ts and the plugin's parts_support/names.py). The DigiKey substitutions and in-stock
+  options, Mouser manufacturerName/InStock and the Farnell store currencies are tested on mocked HTTP only; no
+  supplier mapping has been checked against a live API (REQ-TEST-d3aeb7d8 open).
 
 ## Key behaviors
 

@@ -7,10 +7,10 @@ title = "Search supplier catalogs by keyword or part number through the parts_se
 status = "active"
 
 requirement = """
-When the agent calls `parts_search` with a keyword or a part number, the host shall query each requested enabled supplier and return the devices found with the manufacturer, manufacturer part number, package, description, lifecycle, datasheet link and supplier parameters, each offer's supplier part number, packaging, declared stock, minimum and multiple order quantities, lead time, currency, region and price breaks, and the query time, leaving every value the supplier did not state as null.
+When the agent calls `parts_search` with a keyword or a part number, the host shall query each requested enabled supplier and return the devices found with the manufacturer, manufacturer part number, package, description, every supplier's lifecycle and the worst lifecycle state, datasheet link and supplier parameters, each offer's supplier part number, packaging, declared stock, minimum and multiple order quantities, lead time, currency, region, price breaks and, with a quantity, its pricing at that quantity, DigiKey's substitutes when asked, and the query time, leaving every value the supplier did not state as null.
 """
 
-verification = "A fixture answer of each supplier gives the expected device and offer fields; an answer without stock, currency or datasheet gives null for those fields, never 0 or an invented value; the result carries retrievedAt and the notes on taxes, shipping and unconfirmed parameters."
+verification = "A fixture answer of each supplier gives the expected device and offer fields; an answer without stock, currency or datasheet gives null for those fields, never 0 or an invented value; a search with quantity 100 prices each offer; inStock and manufacturer leave out the offers and devices that do not match, with notes; alternates with an MPN give DigiKey's substitutes; the result carries retrievedAt and the notes on taxes, shipping and unconfirmed parameters."
 
 affected_paths = ["05_Software/src/libraries/core/src/parts/provider.ts", "05_Software/src/libraries/core/src/parts/suppliers.ts", "05_Software/src/libraries/core/src/tools/parts.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

@@ -50,14 +50,19 @@ keyword search (`resistor`, limit 1) for one supplier with its stored credential
 Arguments (strict): exactly one of `query` (keyword text, 2..200 characters on one line) and `mpn` (a manufacturer
 or supplier part number, 2..64 printable ASCII characters, no `|`, not starting or ending with a space);
 `supplier`: a supplier id or `all` (default `all`: every enabled supplier); `limit`: 1..20 results per supplier
-(default 5). Only the query text or part number, the limit and the region inputs leave VERA.
+(default 5; for DigiKey products, each with all its packaging variations); `quantity` 1..1 000 000 000 (optional:
+every offer gets `pricing` at that quantity); `inStock` (optional: offers with a stated stock of 0 are left out,
+and devices left without an offer; Mouser and DigiKey are asked for stocked parts); `manufacturer` (1..80
+characters, optional: devices of other makers, by the manufacturer key of §3, are left out; Mouser is sent it as
+`manufacturerName`); `alternates` (optional, with `mpn`: DigiKey's substitutes of the part number). Only the query
+text or part number, the manufacturer, the in-stock wish, the limit and the region inputs leave VERA.
 
 Result (JSON, returned to the model):
 
 ```json
 {
   "kind": "parts-search-result",
-  "search": {"by": "keyword", "text": "N-channel MOSFET 30 V SOT-23", "limit": 5},
+  "search": {"by": "keyword", "text": "N-channel MOSFET 30 V SOT-23", "limit": 5, "quantity": 100},
   "retrievedAt": "2026-11-13T10:00:00.000Z",
   "suppliers": [
     {"supplier": "mouser", "status": "ok", "retrievedAt": "...", "items": 5},
@@ -66,14 +71,19 @@ Result (JSON, returned to the model):
     {"supplier": "digikey", "status": "key-required", "items": 0, "message": "..."}
   ],
   "devices": [
-    {"manufacturer": "...", "mpn": "...", "package": "SOT-23" , "description": "...", "lifecycle": null,
+    {"manufacturer": "...", "mpn": "...", "package": "SOT-23" , "description": "...",
+     "lifecycle": "Active / End of Life", "lifecycleStatus": "eol",
      "datasheetUrl": "https://...", "parameters": [{"supplier": "mouser", "name": "Vds", "value": "30 V"}],
      "offers": [
        {"supplier": "mouser", "sku": "...", "packaging": "Cut Tape", "stock": 1200, "moq": 1, "multiple": 1,
         "leadTime": null, "currency": "EUR", "region": null, "productUrl": "https://...",
-        "priceBreaks": [{"quantity": 1, "unitPrice": 0.42, "text": "0,42 €"}], "retrievedAt": "..."}
+        "priceBreaks": [{"quantity": 1, "unitPrice": 0.42, "text": "0,42 €"}], "retrievedAt": "...",
+        "pricing": {"quantity": 100, "orderQuantity": 100, "unitPrice": 0.42, "extendedPrice": 42,
+                    "stockCovers": true, "note": null}}
      ]}
   ],
+  "alternates": [{"supplier": "digikey", "of": "...", "type": "Direct", "manufacturer": "...", "mpn": "...",
+                  "sku": "...", "description": "...", "stock": 120, "productUrl": "https://..."}],
   "truncated": false,
   "notes": ["..."]
 }
@@ -85,7 +95,8 @@ Result (JSON, returned to the model):
   DigiKey and TME); `rate-limited` (429 after the one retry); `timeout` (no complete answer within 30 s);
   `unavailable` (any other HTTP status, a connection failure or an answer over 4 MiB). `message` is a fixed text
   per status (never a response body, URL or credential); `failed` may name supplier error codes reduced to
-  `[A-Za-z0-9_.-]{1,40}`, at most 5.
+  `[A-Za-z0-9_.-]{1,40}`, at most 5; an adapter's note (what it shortened or could not read) is added to the
+  message, also for `ok`.
 - The call fails as a whole only when the gate refuses it, the caller cancels it, a revocation ends it, or an
   internal error occurs (a credential that cannot be read, a defect) - then every supplier request of the call is
   aborted; every supplier failure is that supplier's status, and the other suppliers' results are still returned.
@@ -95,16 +106,38 @@ Result (JSON, returned to the model):
   0, never guessed. `stock` is the supplier's declared quantity; `leadTime` is its text (Rutronik: `<n> weeks`).
 - `priceBreaks` keep the supplier's text in `text` and its number in `unitPrice` (`null` when the text cannot be
   read: a number is read when it has one decimal separator - a comma or point - or when both appear and the last
-  one is the decimal separator). `currency` is the ISO code the supplier stated (Farnell states none: `null`).
-- Devices: offers of one MPN (compared without letter case and surrounding space) whose manufacturers share their
-  first alphanumeric word (lowercase) form one device; anything else stays a separate device. `package`,
-  `description`, `lifecycle` and `datasheetUrl` come from the first offer that states them.
+  one is the decimal separator; a lone comma before three digits after a non-zero number is a thousands comma when
+  the text has `$` or `£` or the price's currency writes a decimal point - USD, GBP, CAD, AUD, NZD, SGD, HKD, JPY,
+  CNY, INR, MXN). `currency` is the ISO code the supplier stated; Farnell states none, so its offers take the
+  currency of a known store (uk GBP; ie, de, at, fr, it, es, nl, be, fi, pt EUR; ch CHF; dk DKK; se SEK; no NOK;
+  pl PLN; cz CZK; hu HUF; www.newark.com USD; canada.newark.com CAD; au/nz/sg/in.element14.com AUD/NZD/SGD/INR,
+  from the stores' public sites, not confirmed live) and `null` for any other store.
+- Devices: offers of one MPN (compared without letter case and surrounding space) whose manufacturers have one
+  manufacturer key form one device; anything else stays a separate device. The key: the name without diacritics,
+  letter case, punctuation and company words (inc, corp, ltd, gmbh, ag, ...), looked up whole and by its first
+  word in an alias table (ti/texasinstruments -> texas, st/stmicro -> stmicroelectronics, on/onsemiconductor ->
+  onsemi, adi/analogdevices/maxim/lineartechnology -> analog, nxpsemiconductors/freescale -> nxp,
+  we/wurthelektronik -> wurth, ir/internationalrectifier/cypress -> infineon, atmel/microsemi -> microchip,
+  intersil/idt -> renesas), else its first word. `package`, `description` and `datasheetUrl` come from the first
+  offer that states them; `lifecycle` joins every distinct supplier text with " / " and `lifecycleStatus` is the
+  worst state of them (active < unknown < nrnd < eol < obsolete; `unknown` with no text): obsolete for obsolete,
+  no longer manufactured, cannot be ordered, not in offer, discontinued; eol for end of life, EOL, last time buy,
+  LTB, phase out, while stocks last, discontinued at <supplier>; nrnd for not recommended, NRND, not for new
+  designs; active for active, new (product), production, stocked, preliminary.
+- `pricing` (with `quantity`): the order is the quantity raised to the first priced break, the MOQ and the
+  multiple; a larger break is ordered when its total costs less and the stated stock allows it; unit price,
+  extended price (rounded to 6 decimals), `stockCovers` (null without a stated stock) and a `note` of each raise.
+  parts-compare applies the same rule.
+- Narrowing (`manufacturer`, `inStock`) and the DigiKey Digi-Reel reeling fee are said in `notes`; `alternates`
+  requested for a keyword query, or without DigiKey in the search, give a note.
 - URLs (`datasheetUrl`, `productUrl`) are kept only when they are absolute `https:` (or `http:`) URLs without
   credentials (a protocol-relative `//host/...` is read as `https:`); others are `null`. Text fields are cut to 300 characters, parameter values to 120; a device keeps at
   most 30 parameters and an offer 10 price breaks.
 - Devices are listed taking each supplier's items in turn. The result stays within 30 000 JSON characters (the
   registry caps a tool result at 32 000): over that, supplier parameters are cut to 10 per device and then to none,
-  price breaks to 3 per offer, and devices are dropped from the end; `truncated` is then true and a note says so.
+  price breaks to 3 per offer (the break that applies at `quantity`, the one below and the next above; without a
+  quantity the first three), alternates to 5, and devices are dropped from the end; `truncated` is then true and a
+  note says so.
 - `notes` always says that offers are the suppliers' declared values at `retrievedAt`, that taxes, shipping and
   future availability are not included, and that supplier parameters are unconfirmed until checked in the
   manufacturer's datasheet. TME results carry TME's notice (TME API terms 2026-07-01, s.8.7-8.8).
@@ -118,7 +151,9 @@ Result (JSON, returned to the model):
   `https://api.mouser.com/api/v2/search/partnumberandmanufacturer`,
   `https://api.digikey.com/v1/oauth2/token`, `https://api.digikey.com/products/v4/search/keyword`,
   `https://api.tme.eu/auth/token`, `https://api.tme.eu/products/search`, `https://api.tme.eu/products/data`,
-  `https://api.element14.com/catalog/products`, `https://www.rutronik24.com/api/search/`.
+  `https://api.element14.com/catalog/products`, `https://www.rutronik24.com/api/search/`, and
+  `https://api.digikey.com/products/v4/search/<product number>/substitutions` with the product number URL-encoded
+  as one path segment.
 - 30 s per request including the body; at most 4 MiB per body (declared or streamed); JSON only.
 - 429: one retry after `Retry-After` seconds (integer form only) bounded to 5 s, or 1 s without the header.
 - Tokens (DigiKey `client_credentials` with client id and secret in the form; TME `client_credentials` with HTTP
@@ -130,23 +165,33 @@ Result (JSON, returned to the model):
 
 ## 5 Supplier mapping
 
-- Mouser: keyword `{"SearchByKeywordMfrNameRequest": {"keyword", "records": limit, "pageNumber": 1,
-  "searchOptions": "None"}}`; MPN `{"SearchByPartMfrNameRequest": {"mouserPartNumber": mpn,
-  "partSearchOptions": "None"}}`. `SearchResults.Parts[]`: `Manufacturer`, `ManufacturerPartNumber`,
+- Mouser: keyword `{"SearchByKeywordMfrNameRequest": {"manufacturerName"?, "keyword", "records": limit,
+  "pageNumber": 1, "searchOptions": "InStock" with inStock, else "None"}}`; MPN `{"SearchByPartMfrNameRequest":
+  {"mouserPartNumber": mpn, "manufacturerName"?, "partSearchOptions": "None"}}` (`manufacturerName` only with
+  `manufacturer`). Price texts are read with the break's `Currency` as the hint. `SearchResults.Parts[]`: `Manufacturer`, `ManufacturerPartNumber`,
   `Description`, `LifecycleStatus`, `DataSheetUrl`; offer `MouserPartNumber`, `ProductDetailUrl`,
   `AvailabilityInStock` (digits only, else null), `Min`, `Mult`, `LeadTime`, attribute `Packaging`, `PriceBreaks`
   (`Quantity`, `Price` text, `Currency`); `package` from the attribute `Package / Case`; other `ProductAttributes`
   become parameters. A non-empty `Errors` list makes the answer `partial` (with parts) or `failed` (without).
 - DigiKey: headers `X-DIGIKEY-Client-Id`, `Authorization: Bearer`, `X-DIGIKEY-Locale-Site` (country),
-  `-Language`, `-Currency`; body `{"Keywords": text, "Limit": limit, "Offset": 0}` for both kinds. `Products[]`
+  `-Language`, `-Currency`; body `{"Keywords": text, "Limit": limit, "Offset": 0}` for both kinds, with
+  `"FilterOptionsRequest": {"SearchOptions": ["InStock"]}` for inStock; `limit` counts products, every variation of
+  a counted product is an offer. With `alternates` and an MPN: `GET .../search/<mpn>/substitutions` (same headers),
+  `ProductSubstitutes[]` (at most 20): `SubstituteType`, `ManufacturerProductNumber`, `Manufacturer.Name`,
+  `DigiKeyProductNumber`, `Description`, `QuantityAvailable`, `ProductUrl`; a failure other than 401/403 or
+  cancellation keeps the search result with the note "DigiKey's alternates could not be read." The filter and the
+  substitutes are read from the public Product Information v4 documentation and are not confirmed live. `Products[]`
   (exact matches first for an MPN): `Manufacturer.Name`, `ManufacturerProductNumber`,
   `Description.ProductDescription`, `ProductStatus.Status`, `DatasheetUrl`, `Parameters` (`ParameterText`:
   `ValueText`, `package` from `Package / Case`); one offer per `ProductVariations[]`: `DigiKeyProductNumber`,
   `PackageType.Name`, `QuantityAvailableforPackageType`, `MinimumOrderQuantity`, `StandardPricing`
   (`BreakQuantity`, `UnitPrice`), `ProductUrl`; `currency` and `region` from `SearchLocaleUsed`.
 - TME: header `Accept-Language` (language); `GET /products/search` (`scope[]=products`, `phrase`, `country`,
-  `limit`) gives the product symbols - a phrase over 40 characters (TME's limit) is not sent and TME is `failed`
-  with code `phrase-over-40-characters`; an envelope whose `status` is not `OK` is `unexpected-answer`; `GET /products/data` (`symbols[]`, `country`, `currency`) gives stock and prices. Offer `sku` is the
+  `limit`) gives the product symbols - a phrase over 40 characters (TME's limit) is cut at the last word that ends
+  within 40 characters (or at 40) and TME is `partial` with the note "TME searched the first 40 characters: '...'";
+  an envelope whose `status` is not `OK` is `unexpected-answer`; `GET /products/data` (`symbols[]`, `country`,
+  `currency`) gives stock and prices - when it fails other than 401/403 or cancellation, the products are kept
+  without stock and prices and TME is `partial` with a note. Offer `sku` is the
   TME symbol; `mpn` from `manufacturer_symbols` / the product's manufacturer symbol; MPN search uses the same
   search with the part number as the phrase. Field names beyond the published OpenAPI are not confirmed.
 - Farnell: `GET` with `callInfo.responseDataFormat=JSON`, `callInfo.apiKey`, `term` (`any:<text>` or
@@ -154,7 +199,8 @@ Result (JSON, returned to the model):
   `resultsSettings.responseGroup=large`. `products[]` under the first `*Return` object: `brandName`,
   `translatedManufacturerPartNumber`, `displayName`, `datasheets[0].url`, `productStatus`, `attributes`
   (`attributeLabel`: `attributeValue attributeUnit`); offer `sku`, `packSize`/`unitOfMeasure` as packaging,
-  `stock.level`, `translatedMinimumOrderQuality`, `prices[]` (`from`, `cost`); `region` is the store id.
+  `stock.level`, `translatedMinimumOrderQuality`, `prices[]` (`from`, `cost`); `region` is the store id and
+  `currency` the store's (§3).
 - Rutronik: `GET /api/search/?apikey&searchterm` for both kinds; the answer is a list of at most 10:
   `manufacturer`, `mpn`, `description`, `package`; offer `sku`, `packaging`, `url`, `pu` (multiple), `moq`,
   `stock`, `leadtime` (weeks), `currency`, `pricebreaks` (`quantity`, `price`, each a number or a numeric
@@ -163,7 +209,9 @@ Result (JSON, returned to the model):
 ## Acceptance
 
 E03-A (fixtures per supplier: good answer, missing fields, two currencies and several price breaks, 401, 403,
-429, cancel), E03-B (no credential in settings, snapshot, request body, result, error or log; URL with a key never
+429, cancel; review 2026-11-29: quantity pricing, in-stock and manufacturer narrowing, DigiKey product limit,
+filter and substitutes, TME phrase cut and price failure, Farnell store currency, lifecycle states, manufacturer
+aliases, breaks kept around the quantity, "$1,234"), E03-B (no credential in settings, snapshot, request body, result, error or log; URL with a key never
 logged), E03-G (plugin or Web access off hides and refuses the tool, concurrent calls share one token request,
 revocation aborts calls and drops tokens, a 401 refreshes the token once), E03-F (live probe per supplier the user
 grants, redacted; others recorded as unverified).

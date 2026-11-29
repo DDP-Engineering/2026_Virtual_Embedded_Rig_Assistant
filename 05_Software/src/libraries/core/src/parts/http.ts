@@ -10,6 +10,12 @@ export const partsEndpoints = new Set([
   "https://api.element14.com/catalog/products",
   "https://www.rutronik24.com/api/search/",
 ]);
+/** DigiKey's substitutes of one product number: the only endpoint whose path holds a value (encoded, one segment). */
+const DIGIKEY_SUBSTITUTIONS = /^https:\/\/api\.digikey\.com\/products\/v4\/search\/[^/]+\/substitutions$/;
+export function partsEndpoint(url: URL): boolean {
+  const target = url.origin + url.pathname;
+  return partsEndpoints.has(target) || DIGIKEY_SUBSTITUTIONS.test(target);
+}
 export const PARTS_BODY_LIMIT = 4 * 1024 * 1024;
 
 export type PartsHttpKind = "auth" | "rate-limited" | "timeout" | "cancelled" | "unavailable" | "invalid";
@@ -58,7 +64,7 @@ export async function partsJson(
   caller: AbortSignal,
   options: PartsHttpOptions = {},
 ): Promise<unknown> {
-  if (!partsEndpoints.has(url.origin + url.pathname) || url.username || url.password || url.hash)
+  if (!partsEndpoint(url) || url.username || url.password || url.hash)
     throw new PartsHttpError("unavailable");
   for (let attempt = 0; ; attempt++) {
     const deadline = AbortSignal.timeout(options.timeoutMs ?? 30000);

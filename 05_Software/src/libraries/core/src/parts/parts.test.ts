@@ -9,7 +9,17 @@ import {
   unavailablePartsTools,
 } from "./configured.js";
 import { PartsHttpError, partsJson, retryDelay } from "./http.js";
-import { fitResult, groupDevices, type PartsSearchResult, price } from "./provider.js";
+import {
+  fitResult,
+  groupDevices,
+  lifecycleStatus,
+  manufacturerKey,
+  offerPricing,
+  type PartsOffer,
+  type PartsSearchResult,
+  price,
+} from "./provider.js";
+import { farnellCurrency } from "./suppliers.js";
 
 const KEY = "mouser-key-0123456789";
 const DK = { id: "dk-client-id-abc", secret: "dk-client-secret-xyz" };
@@ -214,6 +224,15 @@ describe("parts search transport", () => {
       price(0.5),
       price(-1),
     ]).toEqual([0.1, 0.42, 1234.56, 1234.56, null, null, 0.5, null]);
+    // R18: a lone comma before three digits is a thousands comma with $ or £ or a decimal-point currency.
+    expect([
+      price("$1,234"),
+      price("£2,500"),
+      price("1,234", "USD"),
+      price("1,234"),
+      price("1,234 €", "EUR"),
+      price("0,105 €"),
+    ]).toEqual([1234, 2500, 1234, 1.234, 1.234, 0.105]);
   });
 });
 
@@ -236,6 +255,7 @@ describe("parts search suppliers", () => {
         package: "SOT-23-3",
         description: "MOSFET N-Ch 20V 2.3A SOT-23",
         lifecycle: null,
+        lifecycleStatus: "unknown",
         datasheetUrl: "https://www.mouser.com/datasheet/2/196/bss806ne.pdf",
         parameters: [{ supplier: "mouser", name: "Vds - Drain-Source Breakdown Voltage", value: "20 V" }],
         offers: [
@@ -338,6 +358,7 @@ describe("parts search suppliers", () => {
     expect(result.devices[0]).toMatchObject({
       package: "TO-236-3, SC-59, SOT-23-3",
       lifecycle: "Active",
+      lifecycleStatus: "active",
       datasheetUrl: "https://www.infineon.com/dgdl/bss806ne.pdf",
     });
     expect(
@@ -368,7 +389,7 @@ describe("parts search suppliers", () => {
     for (const secret of [DK.secret, DK.id, "dk-access-token-1"])
       expect(JSON.stringify(result)).not.toContain(secret);
   });
-  it("joins TME search and data answers, carries TME's notice and does not send a phrase over 40 characters", async () => {
+  it("joins TME search and data answers, carries TME's notice and cuts a phrase over 40 characters at a word (R14)", async () => {
     const { provider: parts, net } = provider(
       {
         "https://api.tme.eu/auth/token": () =>
@@ -444,11 +465,17 @@ describe("parts search suppliers", () => {
       { query: "N-channel logic level MOSFET 30 V 5 A SOT-23 package" },
       signal(),
     );
+    // "N-channel logic level MOSFET 30 V 5 A SOT-23 package" is 52 characters; the last word that ends within 40
+    // characters is "A" (characters 1..37): the phrase sent is "N-channel logic level MOSFET 30 V 5 A".
     expect(long.suppliers[0]).toMatchObject({
-      status: "failed",
-      message: expect.stringContaining("phrase-over-40-characters"),
+      status: "partial",
+      items: 1,
+      message: expect.stringContaining(
+        "TME searched the first 40 characters: 'N-channel logic level MOSFET 30 V 5 A'.",
+      ),
     });
-    expect(net.count("https://api.tme.eu/products/search")).toBe(1);
+    expect(net.count("https://api.tme.eu/products/search")).toBe(2);
+    expect(net.calls.at(-2)!.url.searchParams.get("phrase")).toBe("N-channel logic level MOSFET 30 V 5 A");
   });
   it("maps Farnell (no stated currency) and Rutronik (numeric strings) answers", async () => {
     const { provider: parts, net } = provider(
@@ -657,7 +684,7 @@ describe("parts search access", () => {
     expect(JSON.stringify(result)).not.toContain(KEY);
     expect(result.devices[0]!.description).toBe("MOSFET [redacted]");
   });
-  it("groups offers of one MPN whose manufacturers share their first word, and nothing else", () => {
+  it("groups offers of one MPN whose manufacturers name one maker, and nothing else (R9)", () => {
     const item = (manufacturer: string, mpn: string, sku: string) => ({
       manufacturer,
       mpn,
@@ -695,15 +722,24 @@ describe("parts search access", () => {
           item("INFINEON", "bss806ne h6327", "TR-1"),
           item("Infineon", "BSS806NE H6327-P", "TR-2"),
           item("TI", "TPS7A02", "TR-3"),
+          item("Würth Elektronik", "7447789100", "TR-4"),
+          item("Nexperia", "TPS7A02", "TR-5"),
         ],
       },
+      { supplier: "digikey", retrievedAt: "t", items: [item("Wurth Elektronik GmbH", "7447789100", "DK-1")] },
     ]);
     expect(devices.map((device) => [device.mpn, device.offers.map((offer) => offer.sku)])).toEqual([
       ["BSS806NE H6327", ["726-CT", "TR-1"]],
-      ["TPS7A02", ["595-A"]],
+      ["7447789100", ["DK-1", "TR-4"]],
+      ["TPS7A02", ["595-A", "TR-3"]],
       ["BSS806NE H6327-P", ["TR-2"]],
-      ["TPS7A02", ["TR-3"]],
+      ["TPS7A02", ["TR-5"]],
     ]);
+    expect(
+      ["TI", "Texas Instruments Incorporated", "ON Semiconductor", "onsemi", "STMicroelectronics", "ST"].map(
+        manufacturerKey,
+      ),
+    ).toEqual(["texas", "texas", "onsemi", "onsemi", "stmicroelectronics", "stmicroelectronics"]);
   });
   it("tests one supplier with its stored credential and needs only Web access", async () => {
     const ok = provider({ [MOUSER_KEYWORD]: () => json(mouserParts) }, { parts: settings({}) });
@@ -957,6 +993,7 @@ describe("parts search review cases", () => {
       package: null,
       description: "d".repeat(300),
       lifecycle: null,
+      lifecycleStatus: "unknown" as const,
       datasheetUrl: null,
       parameters: Array.from({ length: 30 }, (_, n) => ({
         supplier,
@@ -1065,5 +1102,355 @@ describe("parts search review cases", () => {
       { supplier: "rutronik", retrievedAt: "t", items: [item("R1"), item("R2")] },
     ]);
     expect(devices.map((device) => device.mpn)).toEqual(["M1", "D1", "R1", "M2", "R2", "M3"]);
+  });
+});
+
+describe("parts search 0.4.0 review", () => {
+  const offer = (breaks: [number, number | null][], extra: Partial<PartsOffer> = {}): PartsOffer => ({
+    supplier: "mouser",
+    sku: "M-1",
+    packaging: null,
+    stock: null,
+    moq: null,
+    multiple: null,
+    leadTime: null,
+    currency: "EUR",
+    region: null,
+    productUrl: null,
+    priceBreaks: breaks.map(([quantity, unitPrice]) => ({ quantity, unitPrice, text: null })),
+    retrievedAt: "t",
+    ...extra,
+  });
+  it("prices an offer at a quantity: first break, MOQ, multiple and a cheaper larger break (N4, R6)", () => {
+    // 90 pieces: 90 x 0.50 = 45.00, but the 100 break costs 100 x 0.20 = 20.00, so 100 are ordered.
+    expect(
+      offerPricing(
+        offer(
+          [
+            [1, 0.5],
+            [100, 0.2],
+          ],
+          { stock: 5000 },
+        ),
+        90,
+      ),
+    ).toEqual({
+      quantity: 90,
+      orderQuantity: 100,
+      unitPrice: 0.2,
+      extendedPrice: 20,
+      stockCovers: true,
+      note: "ordering 100 instead of 90 costs less",
+    });
+    // Stock 95 cannot cover the larger break: 90 x 0.50 = 45.00 stays.
+    expect(
+      offerPricing(
+        offer(
+          [
+            [1, 0.5],
+            [100, 0.2],
+          ],
+          { stock: 95 },
+        ),
+        90,
+      ),
+    ).toMatchObject({
+      orderQuantity: 90,
+      extendedPrice: 45,
+      stockCovers: true,
+    });
+    // No MOQ and a first break of 10: 5 pieces become an order of 10 x 0.10 = 1.00.
+    expect(offerPricing(offer([[10, 0.1]]), 5)).toMatchObject({ orderQuantity: 10, extendedPrice: 1 });
+    // MOQ and multiple 3000: 100 pieces become 3000 x 0.071 = 213.00; stock 0 does not cover.
+    expect(offerPricing(offer([[3000, 0.071]], { moq: 3000, multiple: 3000, stock: 0 }), 100)).toMatchObject({
+      orderQuantity: 3000,
+      extendedPrice: 213,
+      stockCovers: false,
+    });
+    // A null price at the applicable break leaves the lower known one: 100 x 0.50 = 50.00.
+    expect(
+      offerPricing(
+        offer([
+          [1, 0.5],
+          [100, null],
+        ]),
+        100,
+      ),
+    ).toMatchObject({ unitPrice: 0.5, extendedPrice: 50 });
+  });
+  it("prices every offer of a search at its quantity", async () => {
+    const { provider: parts } = provider({ [MOUSER_KEYWORD]: () => json(mouserParts) });
+    const result = await parts.search({ query: "mosfet", quantity: 100 }, signal());
+    // Break 100 at 0,21 € applies: 100 x 0.21 = 21.00 EUR; stock 12000 covers.
+    expect(result.search).toEqual({ by: "keyword", text: "mosfet", limit: 5, quantity: 100 });
+    expect(result.devices[0]!.offers[0]!.pricing).toEqual({
+      quantity: 100,
+      orderQuantity: 100,
+      unitPrice: 0.21,
+      extendedPrice: 21,
+      stockCovers: true,
+      note: null,
+    });
+  });
+  it("narrows to offers in stock and to one manufacturer, and sends both wishes to Mouser (N7)", async () => {
+    const { provider: parts, net } = provider({
+      [MOUSER_KEYWORD]: () =>
+        json({
+          Errors: [],
+          SearchResults: {
+            Parts: [
+              part("FS1", "M-1", { AvailabilityInStock: "0" }),
+              part("FS2", "M-2", { AvailabilityInStock: "50" }),
+              {
+                Manufacturer: "Other Co",
+                ManufacturerPartNumber: "OC1",
+                MouserPartNumber: "M-3",
+                AvailabilityInStock: "10",
+              },
+            ],
+          },
+        }),
+    });
+    const result = await parts.search(
+      { query: "fs", inStock: true, manufacturer: "Fictional Semi Inc." },
+      signal(),
+    );
+    expect(JSON.parse(String(net.calls[0]!.init.body))).toEqual({
+      SearchByKeywordMfrNameRequest: {
+        manufacturerName: "Fictional Semi Inc.",
+        keyword: "fs",
+        records: 5,
+        pageNumber: 1,
+        searchOptions: "InStock",
+      },
+    });
+    expect(result.devices.map((device) => device.mpn)).toEqual(["FS2"]);
+    expect(result.notes).toEqual(
+      expect.arrayContaining([
+        "1 device(s) of other manufacturers than Fictional Semi Inc. were left out.",
+        "1 offer(s) with no stock were left out, and 1 device(s) without an offer in stock; offers that state no stock are kept.",
+      ]),
+    );
+  });
+  it("counts DigiKey products, not variations, asks for stock, notes Digi-Reel and reads substitutes (R16, N6, N7)", async () => {
+    const SUBSTITUTES = "https://api.digikey.com/products/v4/search/LM317%2FNOPB/substitutions";
+    const product = (mpn: string, status: string) => ({
+      ManufacturerProductNumber: mpn,
+      Manufacturer: { Name: "Fictional Semi" },
+      ProductStatus: { Status: status },
+      ProductVariations: [
+        { DigiKeyProductNumber: `${mpn}-CT`, PackageType: { Name: "Cut Tape (CT)" }, StandardPricing: [] },
+        { DigiKeyProductNumber: `${mpn}-DKR`, PackageType: { Name: "Digi-Reel®" }, StandardPricing: [] },
+      ],
+    });
+    const routes = (substitutes: Route) => ({
+      [DK_TOKEN]: () => json({ access_token: "t", expires_in: 600 }),
+      [DK_SEARCH]: () =>
+        json({
+          SearchLocaleUsed: { Currency: "EUR" },
+          Products: [product("LM317/NOPB", "Active"), product("LM317X", "Obsolete")],
+        }),
+      [SUBSTITUTES]: substitutes,
+    });
+    const { provider: parts, net } = provider(
+      routes(() =>
+        json({
+          ProductSubstitutesCount: 1,
+          ProductSubstitutes: [
+            {
+              SubstituteType: "Direct",
+              ManufacturerProductNumber: "LM317X",
+              Manufacturer: { Name: "Fictional Semi" },
+              DigiKeyProductNumber: "LM317X-ND",
+              QuantityAvailable: 120,
+              Description: "Linear regulator",
+              ProductUrl: "https://www.digikey.com/x",
+            },
+          ],
+        }),
+      ),
+      { parts: settings({ digikey: true }), credentials: { digikey: DK } },
+    );
+    const result = await parts.search(
+      { mpn: "LM317/NOPB", limit: 1, inStock: true, alternates: true },
+      signal(),
+    );
+    expect(JSON.parse(String(net.calls[1]!.init.body))).toEqual({
+      Keywords: "LM317/NOPB",
+      Limit: 1,
+      Offset: 0,
+      FilterOptionsRequest: { SearchOptions: ["InStock"] },
+    });
+    // limit 1 counts the product LM317/NOPB; both its variations stay as offers.
+    expect(result.devices.map((device) => [device.mpn, device.offers.length])).toEqual([["LM317/NOPB", 2]]);
+    expect(result.notes).toContain(
+      "DigiKey Digi-Reel offers add a reeling fee that is not in their price breaks.",
+    );
+    expect(result.alternates).toEqual([
+      {
+        supplier: "digikey",
+        of: "LM317/NOPB",
+        type: "Direct",
+        manufacturer: "Fictional Semi",
+        mpn: "LM317X",
+        sku: "LM317X-ND",
+        description: "Linear regulator",
+        stock: 120,
+        productUrl: "https://www.digikey.com/x",
+      },
+    ]);
+    const failing = provider(
+      routes(() => json({}, 500)),
+      { parts: settings({ digikey: true }), credentials: { digikey: DK } },
+    );
+    const degraded = await failing.provider.search({ mpn: "LM317/NOPB", alternates: true }, signal());
+    expect(degraded.suppliers[0]).toMatchObject({
+      status: "ok",
+      message: "DigiKey's alternates could not be read.",
+    });
+    expect(degraded.devices).toHaveLength(2);
+    expect(degraded.alternates).toEqual([]);
+    const keyword = await failing.provider.search({ query: "LM317", alternates: true }, signal());
+    expect(keyword.notes).toContain("Alternates are looked up for a part number (mpn), not a keyword query.");
+    await expect(
+      partsJson(new URL("https://api.digikey.com/products/v4/search/a/b/substitutions"), {}, signal(), {
+        fetch: network({}).fetch,
+      }),
+    ).rejects.toMatchObject({ kind: "unavailable" });
+  });
+  it("keeps TME products without prices when its price call fails (R15)", async () => {
+    const { provider: parts } = provider(
+      {
+        [TME_TOKEN]: () => json({ access_token: "t", expires_in: 300 }),
+        [TME_SEARCH]: () =>
+          json({
+            status: "OK",
+            data: {
+              products: {
+                elements: [
+                  { symbol: "FS1", manufacturer_symbols: ["FS1"], manufacturer: { name: "Fictional" } },
+                ],
+              },
+            },
+          }),
+        "https://api.tme.eu/products/data": () => json({}, 500),
+      },
+      { parts: settings({ tme: true }), credentials: { tme: TME } },
+    );
+    const result = await parts.search({ query: "fs1" }, signal());
+    expect(result.suppliers[0]).toMatchObject({
+      status: "partial",
+      items: 1,
+      message: expect.stringContaining("TME's prices and stock could not be read"),
+    });
+    expect(result.devices[0]!.offers[0]).toMatchObject({ sku: "FS1", stock: null, priceBreaks: [] });
+  });
+  it("states the currency of a known Farnell store and reads lifecycles into five states (R8, R10)", async () => {
+    expect([
+      farnellCurrency("uk.farnell.com"),
+      farnellCurrency("DE.farnell.com"),
+      farnellCurrency("ro.farnell.com"),
+    ]).toEqual(["GBP", "EUR", null]);
+    expect(
+      [
+        "Active",
+        "Not Recommended for New Designs",
+        "End of Life",
+        "Obsolete",
+        "Last Time Buy",
+        "AVAILABLE_WHILE_STOCKS_LAST",
+        "NO_LONGER_MANUFACTURED",
+        "Discontinued at Digi-Key",
+        "New Product",
+        null,
+        "On order",
+      ].map(lifecycleStatus),
+    ).toEqual([
+      "active",
+      "nrnd",
+      "eol",
+      "obsolete",
+      "eol",
+      "eol",
+      "obsolete",
+      "eol",
+      "active",
+      "unknown",
+      "unknown",
+    ]);
+    const item = (lifecycle: string | null, sku: string) => ({
+      manufacturer: "Fictional",
+      mpn: "FS1",
+      package: null,
+      description: null,
+      lifecycle,
+      datasheetUrl: null,
+      parameters: [],
+      offer: { ...offer([]), sku },
+    });
+    const [device] = groupDevices([
+      { supplier: "digikey", retrievedAt: "t", items: [item("Active", "D-1")] },
+      { supplier: "mouser", retrievedAt: "t", items: [item("End of Life", "M-1")] },
+      { supplier: "rutronik", retrievedAt: "t", items: [item(null, "R-1")] },
+    ]);
+    expect([device!.lifecycle, device!.lifecycleStatus]).toEqual(["Active / End of Life", "eol"]);
+    const uk = provider(
+      {
+        [FARNELL_URL]: () =>
+          json({
+            keywordSearchReturn: {
+              numberOfResults: 1,
+              products: [
+                { sku: "1", translatedManufacturerPartNumber: "FS1", prices: [{ from: 1, cost: 0.3 }] },
+              ],
+            },
+          }),
+      },
+      {
+        parts: { ...settings({ farnell: true }), farnellStore: "uk.farnell.com" },
+        credentials: { farnell: { secret: FARNELL } },
+      },
+    );
+    expect((await uk.provider.search({ query: "fs1" }, signal())).devices[0]!.offers[0]).toMatchObject({
+      currency: "GBP",
+      region: "uk.farnell.com",
+    });
+  });
+  it("keeps the price breaks around the searched quantity when a result is trimmed (R17)", () => {
+    const breaks = Array.from({ length: 10 }, (_, n) => ({
+      quantity: 10 ** n,
+      unitPrice: 1,
+      text: "1,00 €",
+    }));
+    const device = (index: number) => ({
+      manufacturer: "Fictional",
+      mpn: `D-${index}`,
+      package: null,
+      description: "d".repeat(300),
+      lifecycle: null,
+      lifecycleStatus: "unknown" as const,
+      datasheetUrl: null,
+      parameters: Array.from({ length: 30 }, (_, n) => ({
+        supplier: "mouser" as const,
+        name: `Parameter ${n}`,
+        value: "v".repeat(100),
+      })),
+      offers: [{ ...offer([]), priceBreaks: structuredClone(breaks) }],
+    });
+    const fitted = (quantity?: number) =>
+      fitResult({
+        kind: "parts-search-result",
+        search: { by: "keyword", text: "x", limit: 20, ...(quantity ? { quantity } : {}) },
+        retrievedAt: "t",
+        suppliers: [],
+        devices: Array.from({ length: 60 }, (_, n) => device(n)),
+        truncated: false,
+        notes: [],
+      });
+    // 1000 applies at the 1000 break (index 3): the break below (100), it and the next above (10000) stay.
+    expect(fitted(1000).devices[0]!.offers[0]!.priceBreaks.map((entry) => entry.quantity)).toEqual([
+      100, 1000, 10000,
+    ]);
+    expect(fitted().devices[0]!.offers[0]!.priceBreaks.map((entry) => entry.quantity)).toEqual([1, 10, 100]);
   });
 });

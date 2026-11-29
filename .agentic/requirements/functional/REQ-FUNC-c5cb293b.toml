@@ -7,10 +7,10 @@ title = "Group supplier offers of one manufacturer part number into one device"
 status = "active"
 
 requirement = """
-When suppliers return offers whose manufacturer part numbers are equal and whose manufacturers share their first word, the host shall list them as offers of one device, and offers of different manufacturer part numbers as separate devices.
+When suppliers return offers whose manufacturer part numbers are equal and whose manufacturers have one manufacturer key (without diacritics, case and company words, through an alias table, else the first word), the host shall list them as offers of one device with every supplier's lifecycle and the worst lifecycle state, and offers of different manufacturer part numbers as separate devices.
 """
 
-verification = "A fixture with a cut-tape and a reel offer of one MPN from two suppliers (`INFINEON` and `Infineon Technologies`) gives one device with two offers; two MPNs that differ only in a pinout suffix give two devices; the same MPN from manufacturers with different first words gives two devices."
+verification = "A fixture with offers of one MPN from `INFINEON` and `Infineon Technologies`, from `TI` and `Texas Instruments`, and from `Würth Elektronik` and `Wurth Elektronik GmbH` gives one device each; two MPNs that differ only in a pinout suffix give two devices; the same MPN from Nexperia and TI gives two devices; Active and End of Life give `Active / End of Life` and `eol`."
 
 affected_paths = ["05_Software/src/libraries/core/src/parts/provider.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

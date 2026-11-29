@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-1d01263c"
 
-title = "Price offers at the requested quantity and label captured offers as snapshots"
+title = "Price offers at the requested quantity, plan the purchase from stock and label captured offers as snapshots"
 
 status = "active"
 
 requirement = """
-When parts-compare prices an offer, it shall use the price break for the order quantity raised to the minimum and multiple, compare prices only within one currency, and label the offer as a snapshot that is stale when captured more than 24 hours before the run.
+When parts-compare prices an offer, it shall raise the order quantity to the first price break, the minimum and the multiple, order a larger break when it costs less within the stated stock, plan each device's purchase from offers whose stock covers the order or split over offers in stock, compare prices in one currency or through given exchange rates with a warning for every offer left out, and label the offer as a snapshot that is stale when captured more than 24 hours before the run.
 """
 
-verification = "At quantity 100 the fixture offers give the hand-derived order quantities, unit and extended prices (a minimum of 3000 raises the order to 3000, a minimum and multiple of 10 keep 100); offers in EUR and USD without a request currency make the price preference skipped with a warning; an offer captured 25 hours earlier is stale and one captured 1 hour earlier is not."
+verification = "At quantity 100 the fixture offers give the hand-derived order quantities, unit and extended prices; 90 pieces with a 100 break at 0.20 order 100 for 20.00 instead of 45.00; a zero-stock offer is never planned before one in stock and two offers of 60 and 70 cover 100 for 22.00; EUR and USD offers without a request currency compare in EUR with a warning, and rates of 0.5 EUR per USD rank a 15 USD offer at 7.50 EUR; an offer captured 25 hours earlier is stale."
 
-affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/evaluate.py"]
+affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/evaluate.py", "05_Software/plugins/parts-search/scripts/parts_support/pricing.py"]
 
 linked_tests = ["05_Software/tests/plugins/parts-search.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

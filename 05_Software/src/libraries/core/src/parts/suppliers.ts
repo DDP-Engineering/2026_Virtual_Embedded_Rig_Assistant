@@ -6,6 +6,7 @@ import {
   currency,
   errorCodes,
   link,
+  type PartsAlternate,
   type PartsItem,
   type PriceBreak,
   parameters,
@@ -58,13 +59,20 @@ const mouser: SupplierAdapter = {
     const body = keyword
       ? {
           SearchByKeywordMfrNameRequest: {
+            ...(request.manufacturer ? { manufacturerName: request.manufacturer } : {}),
             keyword: request.text,
             records: request.limit,
             pageNumber: 1,
-            searchOptions: "None",
+            searchOptions: request.inStock ? "InStock" : "None",
           },
         }
-      : { SearchByPartMfrNameRequest: { mouserPartNumber: request.text, partSearchOptions: "None" } };
+      : {
+          SearchByPartMfrNameRequest: {
+            mouserPartNumber: request.text,
+            ...(request.manufacturer ? { manufacturerName: request.manufacturer } : {}),
+            partSearchOptions: "None",
+          },
+        };
     const answer = object(
       await partsJson(
         url,
@@ -94,6 +102,11 @@ const mouser: SupplierAdapter = {
         const attributes = list(part.ProductAttributes).map((entry) => object(entry));
         const attribute = (name: string) =>
           text(attributes.find((entry) => entry.AttributeName === name)?.AttributeValue, 120);
+        const priceCurrency = currency(
+          list(part.PriceBreaks)
+            .map((entry) => object(entry).Currency)
+            .find(Boolean),
+        );
         return {
           manufacturer: text(part.Manufacturer, 120),
           mpn: text(part.ManufacturerPartNumber, 64) ?? "",
@@ -113,14 +126,12 @@ const mouser: SupplierAdapter = {
             moq: count(part.Min),
             multiple: count(part.Mult),
             leadTime: text(part.LeadTime, 80),
-            currency: currency(
-              list(part.PriceBreaks)
-                .map((entry) => object(entry).Currency)
-                .find(Boolean),
-            ),
+            currency: priceCurrency,
             region: null,
             productUrl: link(part.ProductDetailUrl),
-            priceBreaks: breaks(list(part.PriceBreaks), (entry) => priceBreak(entry.Quantity, entry.Price)),
+            priceBreaks: breaks(list(part.PriceBreaks), (entry) =>
+              priceBreak(entry.Quantity, entry.Price, undefined, priceCurrency),
+            ),
           },
         };
       },
@@ -151,21 +162,28 @@ const digikey: SupplierAdapter = {
     );
   },
   async search(request, { credential, token }, signal, http) {
+    const headers = {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token ?? ""}`,
+      "X-DIGIKEY-Client-Id": credential.id ?? "",
+      "X-DIGIKEY-Locale-Site": request.country,
+      "X-DIGIKEY-Locale-Language": request.language,
+      "X-DIGIKEY-Locale-Currency": request.currency,
+    };
     const answer = object(
       await partsJson(
         new URL("https://api.digikey.com/products/v4/search/keyword"),
         {
           method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token ?? ""}`,
-            "X-DIGIKEY-Client-Id": credential.id ?? "",
-            "X-DIGIKEY-Locale-Site": request.country,
-            "X-DIGIKEY-Locale-Language": request.language,
-            "X-DIGIKEY-Locale-Currency": request.currency,
-          },
-          body: JSON.stringify({ Keywords: request.text, Limit: request.limit, Offset: 0 }),
+          headers,
+          body: JSON.stringify({
+            Keywords: request.text,
+            Limit: request.limit,
+            Offset: 0,
+            // Product Information v4 KeywordRequest.FilterOptionsRequest.SearchOptions (not confirmed live).
+            ...(request.inStock ? { FilterOptionsRequest: { SearchOptions: ["InStock"] } } : {}),
+          }),
         },
         signal,
         http,
@@ -175,6 +193,7 @@ const digikey: SupplierAdapter = {
     const locale = object(answer.SearchLocaleUsed);
     const products = [...list(answer.ExactMatches), ...list(answer.Products)];
     const seen = new Set<string>();
+    const counted = new Set<string>();
     const items: PartsItem[] = [];
     let skipped = false;
     for (const value of products) {
@@ -188,6 +207,9 @@ const digikey: SupplierAdapter = {
         skipped = true;
         continue;
       }
+      // `limit` counts products; every packaging variation of a counted product is an offer.
+      if (!counted.has(mpn.toLowerCase()) && counted.size >= request.limit) break;
+      counted.add(mpn.toLowerCase());
       for (const variation of variations) {
         const sku = text(variation.DigiKeyProductNumber, 64);
         if (!sku) {
@@ -196,7 +218,6 @@ const digikey: SupplierAdapter = {
         }
         if (seen.has(sku)) continue;
         seen.add(sku);
-        if (items.length >= request.limit) break;
         items.push({
           manufacturer: text(object(product.Manufacturer).Name, 120),
           mpn,
@@ -226,7 +247,43 @@ const digikey: SupplierAdapter = {
         });
       }
     }
-    return { items, partial: skipped, errors: [] };
+    if (!request.alternates || request.by !== "mpn") return { items, partial: skipped, errors: [] };
+    // Substitutes of the part number: Product Information v4 `search/{productNumber}/substitutions`, read from
+    // DigiKey's public documentation and not confirmed against the live API. A failure other than a refused
+    // credential leaves the search result as it is, with a note.
+    try {
+      const found = object(
+        await partsJson(
+          new URL(
+            `https://api.digikey.com/products/v4/search/${encodeURIComponent(request.text)}/substitutions`,
+          ),
+          { headers },
+          signal,
+          http,
+        ),
+      );
+      const alternates: PartsAlternate[] = [];
+      for (const value of list(found.ProductSubstitutes).slice(0, 20)) {
+        const entry = object(value);
+        const mpn = text(entry.ManufacturerProductNumber, 64);
+        if (!mpn) continue;
+        alternates.push({
+          supplier: "digikey",
+          of: request.text,
+          type: text(entry.SubstituteType, 40),
+          manufacturer: text(object(entry.Manufacturer).Name, 120),
+          mpn,
+          sku: text(entry.DigiKeyProductNumber, 64),
+          description: text(entry.Description, 200),
+          stock: count(entry.QuantityAvailable),
+          productUrl: link(entry.ProductUrl),
+        });
+      }
+      return { items, partial: skipped, errors: [], alternates };
+    } catch (error) {
+      if (error instanceof PartsHttpError && ["auth", "cancelled"].includes(error.kind)) throw error;
+      return { items, partial: skipped, errors: [], note: "DigiKey's alternates could not be read." };
+    }
   },
 };
 
@@ -254,8 +311,9 @@ const tme: SupplierAdapter = {
     );
   },
   async search(request, { token }, signal, http) {
-    // TME's phrase is 2..40 characters (OpenAPI v2); a longer query is not sent rather than silently cut.
-    if (request.text.length > 40) return { items: [], partial: false, errors: ["phrase-over-40-characters"] };
+    // TME's phrase is 2..40 characters (OpenAPI v2): a longer query is cut at the last word that fits, and said so.
+    const phrase = shorten(request.text, 40);
+    const notes = phrase === request.text ? [] : [`TME searched the first 40 characters: '${phrase}'.`];
     const headers = {
       Accept: "application/json",
       Authorization: `Bearer ${token ?? ""}`,
@@ -263,7 +321,7 @@ const tme: SupplierAdapter = {
     };
     const search = new URL("https://api.tme.eu/products/search");
     search.searchParams.append("scope[]", "products");
-    search.searchParams.set("phrase", request.text);
+    search.searchParams.set("phrase", phrase);
     search.searchParams.set("country", request.country);
     search.searchParams.set("limit", String(request.limit));
     const found = object(await partsJson(search, { headers }, signal, http));
@@ -283,10 +341,16 @@ const tme: SupplierAdapter = {
       for (const symbol of symbols) data.searchParams.append("symbols[]", symbol);
       data.searchParams.set("country", request.country);
       data.searchParams.set("currency", request.currency);
-      const answer = object(await partsJson(data, { headers }, signal, http));
-      for (const element of list(object(answer.data).elements).map((entry) => object(entry))) {
-        const symbol = text(element.symbol, 64);
-        if (symbol) offers.set(symbol, element);
+      try {
+        const answer = object(await partsJson(data, { headers }, signal, http));
+        for (const element of list(object(answer.data).elements).map((entry) => object(entry))) {
+          const symbol = text(element.symbol, 64);
+          if (symbol) offers.set(symbol, element);
+        }
+      } catch (error) {
+        // A refused credential still refreshes the token; any other failure keeps the products without prices.
+        if (error instanceof PartsHttpError && ["auth", "cancelled"].includes(error.kind)) throw error;
+        notes.push("TME's prices and stock could not be read; its products are listed without them.");
       }
     }
     const { items, skipped } = collect(
@@ -326,9 +390,54 @@ const tme: SupplierAdapter = {
       },
       request.limit,
     );
-    return { items, partial: skipped || symbols.some((symbol) => !offers.has(symbol)), errors: [] };
+    return {
+      items,
+      partial: skipped || notes.length > 0 || symbols.some((symbol) => !offers.has(symbol)),
+      errors: [],
+      ...(notes.length ? { note: notes.join(" ") } : {}),
+    };
   },
 };
+
+/**
+ * The currency a Farnell / element14 / Newark store prices in; the API states none. Stores not listed stay null.
+ * From the stores' public sites, not confirmed against the live API.
+ */
+const FARNELL_CURRENCIES: Record<string, string> = {
+  "uk.farnell.com": "GBP",
+  "ie.farnell.com": "EUR",
+  "de.farnell.com": "EUR",
+  "at.farnell.com": "EUR",
+  "fr.farnell.com": "EUR",
+  "it.farnell.com": "EUR",
+  "es.farnell.com": "EUR",
+  "nl.farnell.com": "EUR",
+  "be.farnell.com": "EUR",
+  "fi.farnell.com": "EUR",
+  "pt.farnell.com": "EUR",
+  "ch.farnell.com": "CHF",
+  "dk.farnell.com": "DKK",
+  "se.farnell.com": "SEK",
+  "no.farnell.com": "NOK",
+  "pl.farnell.com": "PLN",
+  "cz.farnell.com": "CZK",
+  "hu.farnell.com": "HUF",
+  "www.newark.com": "USD",
+  "canada.newark.com": "CAD",
+  "au.element14.com": "AUD",
+  "nz.element14.com": "NZD",
+  "sg.element14.com": "SGD",
+  "in.element14.com": "INR",
+};
+export function farnellCurrency(store: string): string | null {
+  return FARNELL_CURRENCIES[store.toLowerCase()] ?? null;
+}
+/** A query cut to `max` characters at the last whole word that fits. */
+function shorten(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max + 1).lastIndexOf(" ");
+  return (cut >= 2 ? value.slice(0, cut) : value.slice(0, max)).trim();
+}
 
 const farnell: SupplierAdapter = {
   async search(request, { credential }, signal, http) {
@@ -377,7 +486,7 @@ const farnell: SupplierAdapter = {
           moq: count(product.translatedMinimumOrderQuality),
           multiple: null,
           leadTime: null,
-          currency: null,
+          currency: farnellCurrency(request.farnellStore),
           region: request.farnellStore,
           productUrl: null,
           priceBreaks: breaks(list(product.prices), (entry) => priceBreak(entry.from, entry.cost)),

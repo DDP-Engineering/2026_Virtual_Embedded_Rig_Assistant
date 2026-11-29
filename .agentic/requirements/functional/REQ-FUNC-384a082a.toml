@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-384a082a"
 
-title = "Merge candidates of one manufacturer part number and package into one device"
+title = "Merge candidates of one manufacturer and manufacturer part number into one device"
 
 status = "active"
 
 requirement = """
-When candidates share manufacturer, manufacturer part number and package, parts-compare shall treat them as one device with all their offers, and keep candidates of different manufacturer part numbers as separate devices.
+When candidates share manufacturer, by its aliases, and manufacturer part number, parts-compare shall treat them as one device with all their offers whatever package text the suppliers give, warn when the packages differ, and keep candidates of different manufacturer part numbers as separate devices.
 """
 
-verification = "Cut-tape and reel entries of one MPN and package become one device with two offers and a merge warning; two pinout variants with different MPNs stay two devices; one MPN in two packages stays two devices with a warning."
+verification = "Cut-tape and reel entries of one MPN become one device with two offers and a merge warning; `TI` and `Texas Instruments` listings with the package texts SOT-23-5 and `SC-74A, SOT-753` become one device whose cheaper offer is planned; one MPN listed as SOT-23 and DFN-6 is one device with a package warning; two pinout variants with different MPNs stay two devices."
 
-affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/evaluate.py"]
+affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/evaluate.py", "05_Software/plugins/parts-search/scripts/parts_support/names.py", "05_Software/plugins/parts-search/scripts/parts_support/packages.py"]
 
 linked_tests = ["05_Software/tests/plugins/parts-search.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

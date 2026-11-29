@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-REL-4f8d5368"
 
-title = "Refuse an invalid comparison request and clean up a failed run"
+title = "Read an incomplete comparison request with defaults and clean up a failed run"
 
 status = "active"
 
 requirement = """
-If a comparison request is invalid, then parts-compare shall refuse it with exit 2 and every problem found, and if writing the run fails, it shall remove what the run created and exit 3.
+If a comparison request misses a field, misspells it or gives a value out of range, then parts-compare shall take a default or a tolerant reading, list each one as an assumption and complete the run; it shall refuse with exit 2 only text that is not one JSON object or a path the path rules refuse, and if writing the run fails, it shall remove what the run created and exit 3.
 """
 
-verification = "A request without quantity, with a quantity without a number, a constraint id used twice, a capture time in the future and an unknown field exits 2 listing all five problems and writes nothing; a repeated key and a results directory inside .vera exit 2; a run whose input file changes after the comparison exits 3 and leaves no run folder."
+verification = "A request without quantity, with a constraint value without a number, a constraint id used twice, a capture time in the future, an unknown field and a replaced part without a pinout exits 0 and lists all six assumptions, the unreadable constraint leaving every device unknown on it; a repeated key exits 0 with an assumption; invalid JSON and a results directory inside .vera exit 2; a run whose input file changes after the comparison exits 3 and leaves no run folder."
 
 affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/cli.py", "05_Software/plugins/parts-search/scripts/parts_support/request.py", "05_Software/plugins/parts-search/scripts/parts_support/report.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

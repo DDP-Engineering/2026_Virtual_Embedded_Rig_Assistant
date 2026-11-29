@@ -10,7 +10,7 @@ requirement = """
 The parts-search plugin shall provide the parts-compare program and skills that guide the selection of MOSFETs, regulators, op-amps, resistors, capacitors, diodes and inductors through a structured request of hard constraints and preferences, and shall be listed in the official catalog within the electronics pack.
 """
 
-verification = "The package validates, its skills load, each of the seven families has its checks in the skill text, the catalog and the electronics pack list it, and prepare-plugins packages it."
+verification = "The package validates, its skills load, each of the seven families has its checks in the skill text, the catalog and the electronics pack list it, and prepare-plugins packages it. The program rules rate parts-compare compare, scaffold, bom-import and bom-merge as safe."
 
 affected_paths = ["05_Software/plugins/parts-search/plugin.yaml", "05_Software/plugins/parts-search/skills/component-selection/SKILL.md", "05_Software/plugins/parts-search/skills/component-families/SKILL.md", "05_Software/plugins/parts-search/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

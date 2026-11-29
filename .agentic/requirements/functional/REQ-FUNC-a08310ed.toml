@@ -7,10 +7,10 @@ title = "Accept a parameter as evidence only under the conditions a constraint n
 status = "active"
 
 requirement = """
-When parts-compare checks a constraint that names conditions, it shall accept a parameter value as evidence only when the value is stated under conditions that satisfy them, and never a value of another parameter.
+When parts-compare checks a constraint that names conditions, it shall accept a parameter value as evidence only when the value is stated under conditions that satisfy them (a condition stated as a range holding at every point of it), and never a value of another parameter.
 """
 
-verification = "For 24 V / 5 A with a 3.3 V gate drive, RDS(on) stated only at VGS 10 V together with VGS(th) 0.9 V gives `unknown` with the reasons; RDS(on) stated at VGS 2.5 V within the limit gives `pass`."
+verification = "For 24 V / 5 A with a 3.3 V gate drive, RDS(on) stated only at VGS 10 V together with VGS(th) 0.9 V gives `unknown` with the reasons; RDS(on) stated at VGS 2.5 V within the limit gives `pass`; VF stated over Tj -40 to 125 °C at V_GS spelled VGS meets Tj >= 125 °C."
 
 affected_paths = ["05_Software/plugins/parts-search/scripts/parts_support/evaluate.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-29

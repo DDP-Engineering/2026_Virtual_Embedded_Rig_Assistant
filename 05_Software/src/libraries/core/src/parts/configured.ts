@@ -14,6 +14,10 @@ import {
   type AccessToken,
   fitResult,
   groupDevices,
+  manufacturerKey,
+  offerPricing,
+  type PartsAlternate,
+  type PartsDevice,
   type PartsItem,
   type PartsSearchResult,
   partsResultNotes,
@@ -153,10 +157,19 @@ export class ConfiguredPartsProvider {
       throw Error(
         `The supplier ${args.supplier} is not enabled. Enable it in the parts-search plugin's Configuration on the Plugins page.`,
       );
-    const search =
-      args.query === undefined
+    const search = {
+      ...(args.query === undefined
         ? { by: "mpn" as const, text: args.mpn ?? "", limit: args.limit }
-        : { by: "keyword" as const, text: args.query, limit: args.limit };
+        : { by: "keyword" as const, text: args.query, limit: args.limit }),
+      ...(args.quantity ? { quantity: args.quantity } : {}),
+      ...(args.inStock ? { inStock: true } : {}),
+      ...(args.manufacturer ? { manufacturer: args.manufacturer } : {}),
+    };
+    const options = {
+      ...(args.inStock ? { inStock: true } : {}),
+      ...(args.manufacturer ? { manufacturer: args.manufacturer } : {}),
+      ...(args.alternates && args.mpn !== undefined ? { alternates: true } : {}),
+    };
     const now = () => (this.host.now?.() ?? new Date()).toISOString();
     const retrievedAt = now();
     // The plugin gate is checked again once the credentials are read, before any supplier is contacted.
@@ -165,28 +178,51 @@ export class ConfiguredPartsProvider {
     const outcomes = await this.guarded(caller, (signal, assertCurrent) =>
       Promise.all(
         suppliers.map((supplier) =>
-          this.supplier(supplier, search, signal, assertCurrent, false, stillAllowed),
+          this.supplier(
+            supplier,
+            { by: search.by, text: search.text, limit: search.limit, ...options },
+            signal,
+            assertCurrent,
+            false,
+            stillAllowed,
+          ),
         ),
       ),
     );
     const secrets = outcomes.flatMap((outcome) => outcome.secrets);
+    const notes = [...partsResultNotes];
+    const devices = narrow(
+      groupDevices(
+        outcomes
+          .filter((outcome) => outcome.items.length)
+          .map((outcome) => ({
+            supplier: outcome.report.supplier,
+            retrievedAt: outcome.report.retrievedAt ?? retrievedAt,
+            items: outcome.items,
+          })),
+      ),
+      args,
+      notes,
+    );
+    const alternates = outcomes.flatMap((outcome) => outcome.alternates ?? []);
+    if (args.alternates) {
+      if (args.mpn === undefined)
+        notes.push("Alternates are looked up for a part number (mpn), not a keyword query.");
+      else if (!suppliers.includes("digikey"))
+        notes.push("Alternates come from DigiKey, which this search did not include.");
+    }
+    if (devices.some((device) => device.offers.some((offer) => /digi-?reel/i.test(offer.packaging ?? ""))))
+      notes.push("DigiKey Digi-Reel offers add a reeling fee that is not in their price breaks.");
     return redact(
       fitResult({
         kind: "parts-search-result",
         search,
         retrievedAt,
         suppliers: outcomes.map((outcome) => outcome.report),
-        devices: groupDevices(
-          outcomes
-            .filter((outcome) => outcome.items.length)
-            .map((outcome) => ({
-              supplier: outcome.report.supplier,
-              retrievedAt: outcome.report.retrievedAt ?? retrievedAt,
-              items: outcome.items,
-            })),
-        ),
+        devices,
+        ...(args.alternates && args.mpn !== undefined ? { alternates } : {}),
         truncated: false,
-        notes: [...partsResultNotes],
+        notes,
       }),
       secrets,
     );
@@ -194,12 +230,24 @@ export class ConfiguredPartsProvider {
   /** One supplier's search; its failure becomes its status, cancellation and revocation end the call. */
   private async supplier(
     supplier: PartsSupplierId,
-    search: { by: "keyword" | "mpn"; text: string; limit: number },
+    search: {
+      by: "keyword" | "mpn";
+      text: string;
+      limit: number;
+      inStock?: boolean;
+      manufacturer?: string;
+      alternates?: boolean;
+    },
     signal: AbortSignal,
     assertCurrent: () => void,
     testing: boolean,
     stillAllowed?: () => Promise<boolean>,
-  ): Promise<{ report: SupplierReport; items: PartsItem[]; secrets: string[] }> {
+  ): Promise<{
+    report: SupplierReport;
+    items: PartsItem[];
+    secrets: string[];
+    alternates?: PartsAlternate[];
+  }> {
     const adapter = this.host.adapters?.[supplier] ?? partsAdapters[supplier];
     const notice = adapter.notice ? { notice: adapter.notice } : {};
     const credential = await this.host.getCredential(supplier, signal);
@@ -247,16 +295,25 @@ export class ConfiguredPartsProvider {
       const retrievedAt = (this.host.now?.() ?? new Date()).toISOString();
       const failed = answer.errors.length > 0 && answer.items.length === 0;
       const status = failed ? "failed" : answer.partial ? "partial" : "ok";
-      const message =
-        status === "ok"
-          ? {}
-          : {
-              message: `${statusMessages[status]}${answer.errors.length ? ` Codes: ${answer.errors.join(", ")}.` : ""}`,
-            };
+      const text = [
+        status === "ok" ? "" : statusMessages[status],
+        answer.errors.length ? `Codes: ${answer.errors.join(", ")}.` : "",
+        answer.note ?? "",
+      ]
+        .filter(Boolean)
+        .join(" ");
       return {
-        report: { supplier, status, retrievedAt, items: answer.items.length, ...message, ...notice },
+        report: {
+          supplier,
+          status,
+          retrievedAt,
+          items: answer.items.length,
+          ...(text ? { message: text } : {}),
+          ...notice,
+        },
         items: answer.items,
         secrets,
+        ...(answer.alternates ? { alternates: answer.alternates } : {}),
       };
     } catch (error) {
       if (signal.aborted || error instanceof PartsAccessBlocked) throw new PartsAccessBlocked("cancelled");
@@ -317,6 +374,42 @@ export class ConfiguredPartsProvider {
       })
     ).value;
   }
+}
+
+/**
+ * Applies the search's narrowing and pricing to the grouped devices: `manufacturer` keeps the devices of that maker
+ * (as manufacturerKey reads names), `inStock` drops offers with a stated stock of 0 and devices left without an
+ * offer, and `quantity` prices every offer at that quantity. Each step that leaves something out says so.
+ */
+function narrow(devices: PartsDevice[], args: PartsSearchArgs, notes: string[]): PartsDevice[] {
+  let kept = devices;
+  if (args.manufacturer) {
+    const wanted = manufacturerKey(args.manufacturer);
+    const before = kept.length;
+    kept = kept.filter((device) => manufacturerKey(device.manufacturer) === wanted);
+    if (kept.length < before)
+      notes.push(
+        `${before - kept.length} device(s) of other manufacturers than ${args.manufacturer} were left out.`,
+      );
+  }
+  if (args.inStock) {
+    let dropped = 0;
+    for (const device of kept) {
+      const offers = device.offers.filter((offer) => offer.stock !== 0);
+      dropped += device.offers.length - offers.length;
+      device.offers = offers;
+    }
+    const before = kept.length;
+    kept = kept.filter((device) => device.offers.length > 0);
+    if (dropped)
+      notes.push(
+        `${dropped} offer(s) with no stock were left out${kept.length < before ? `, and ${before - kept.length} device(s) without an offer in stock` : ""}; offers that state no stock are kept.`,
+      );
+  }
+  if (args.quantity)
+    for (const device of kept)
+      for (const offer of device.offers) offer.pricing = offerPricing(offer, args.quantity);
+  return kept;
 }
 
 /** Replaces any credential or token text that reached a result (a supplier echoing a key) with a marker. */
