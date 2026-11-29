@@ -219,7 +219,7 @@ def _authorize_hint(board: Board) -> str:
     target = f"{board.user}@{board.host}"
     if os.name == "nt":
         return f'type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh{port} {target} "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"'
-    return f"ssh-copy-id{port} {target}"
+    return f"ssh-copy-id{port} {target} (it adds your public key to ~/.ssh/authorized_keys on the board)"
 
 
 def _key_files() -> list[Path]:

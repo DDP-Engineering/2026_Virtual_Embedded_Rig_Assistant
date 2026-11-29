@@ -37,10 +37,11 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `electronics-calc` 0.3.0, ecosystem `electronics` (Electronics design pack, Calculations, default on;
+- `electronics-calc` 0.4.0, ecosystem `electronics` (Electronics design pack, Calculations, default on;
   catalog activity `design`), Windows x64/Linux x64: program `elec-calc` = `scripts/elec_calc.py`, a PEP 723
   script on the standard library only (no dependency), `--version` probe, timeout 120 s.
-  `elec-calc <dc|divider|rc|losses|thermal|tolerance|report> (--json TEXT | --input FILE) [--run-id ID]`;
+  `elec-calc <dc|divider|rc|losses|thermal|converter|i2c|battery|tolerance|report> (--json TEXT | --input FILE)
+  [--run-id ID]`;
   `report` also takes `--results-dir DIR` (default `electronics-results`). Standard output is one format 1
   JSON document (UTF-8, LF): tool, operation, model, runId, times, status, request origin/path/SHA-256,
   `inputs` (name, given, value, unit, source, conditions, note), assumptions, formulas, `results`
@@ -54,12 +55,24 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   is cut and every text repeated from the request is bounded, because the runner returns the last 12 000
   characters.
   `elec-calc <operation> --help` lists every model with its fields.
-  Models: dc ohm/series/parallel/shunt; divider resistive (`solveFor` vout/rTop/rBottom); rc
-  time-constant/filter/waveform; losses linear-regulator/resistor/mosfet/diode/capacitor/inductor/power-budget;
-  thermal junction-ambient/junction-case-sink/foster; tolerance (target, outputs, parameters by tolerance or
-  min/max, 1..6 outputs, optional `monteCarlo` {samples 100..100000, seed} and limits); report (title,
-  notes, 1..32 calculations with at most 1 000 000 Monte Carlo samples in total ->
-  `<results-dir>/<run-id>/report.json` and `report.md`, summary with sizes and SHA-256).
+  Models: dc ohm/series/parallel/shunt/standard-value; divider resistive (`solveFor` vout/rTop/rBottom, inferred
+  from the missing resistor); rc time-constant/filter (cutoff and tau only without a frequency)/waveform; losses
+  linear-regulator (Iq 0 with a warning when absent)/resistor/mosfet (optional rdsOnFactor, coss; id from the pulse
+  peak)/diode/capacitor (ripple only: sqrt(rms² - average²), 0 W for pure DC)/inductor/power-budget; thermal
+  junction-ambient/junction-case-sink (`solveFor` power or tAmbient)/foster (single pulse `tp`, periodic train
+  `tp` + `period` by exact per-stage superposition); converter buck/boost (CCM; duty, ripple, component RMS and
+  average currents as descriptors, input and output capacitor RMS, output ripple; a DCM check flags, never
+  refuses); i2c pull-up (standard/fast/fast-plus, Rmin from IOL, Rmax = tr/(0.8473 Cb)); battery life (capacity
+  mAh/Ah/Wh, average current or state profile, usable default 1.0 as in power-profiler); `eSeries` E6-E96 on
+  divider solve modes, dc ohm and standard-value. A current is a descriptor: rms, dc, pulse, or dc +
+  ripplePeakToPeak; a plain quantity is DC. Quantities also accept RKM codes (4k7, 2R2), Ohms/kOhms, R, and C/degC
+  as °C in temperature fields. tolerance (target, outputs, parameters by tolerance or min/max, 1..6 outputs; worst
+  case includes the nominal and one-at-a-time points; limits checked on the worst case, also on dB and degree
+  outputs; optional `monteCarlo` {samples 100..100000, seed default 1, uniform by default}); report (title, notes,
+  1..32 calculations, each with an optional `id`, quantities may be `{"ref": "<id>.<result>"}` of an earlier
+  calculation; at most 1 000 000 Monte Carlo samples in total -> `<results-dir>/<run-id>/report.json` and
+  `report.md`, summary with sizes, SHA-256 and per calculation the failed and unknown check ids). Every default
+  is listed in the result's assumptions.
   Every documented command is safe, with rule timeouts of 600 s for tolerance and 1800 s for report; anything else keeps the default device-write. Exact names and formulas:
   spec `.agentic/specs/REQ-DATA-3d15fdfc.md`. Evidence: Windows with the toolchain Python, a direct
   `uv run --offline --script` and the opt-in `VERA_ELEC_UV` run (provisioner with a real uv and a managed

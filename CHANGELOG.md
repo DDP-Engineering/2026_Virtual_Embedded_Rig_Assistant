@@ -8,6 +8,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- electronics-calc 0.4.0: Round a computed resistor or capacitor to E6-E96 standard values and see the divider output the standard part gives.
+- electronics-calc 0.4.0: Size buck and boost converters (duty, inductor ripple, component currents, output ripple), with a warning when the ripple leaves continuous conduction.
+- electronics-calc 0.4.0: Find the largest power or the highest ambient a part can take for its maximum junction temperature.
+- electronics-calc 0.4.0: Let one calculation in a report use a result of an earlier one, such as a regulator's dissipation as the power of its thermal estimate.
+- electronics-calc 0.4.0: Scale MOSFET R_DS(on) with a hot-to-25 °C factor and add the output-capacitance switching loss.
+- electronics-calc 0.4.0: Compute the junction temperature of a single pulse and of a repeating pulse train from a Foster network.
+- electronics-calc 0.4.0: Compute the I2C pull-up resistor range from supply, bus capacitance and bus speed.
+- electronics-calc 0.4.0: Estimate battery life from an average current or a sleep/active profile, with the same inputs as the power profiler.
+- electronics-calc 0.4.0: Accept a DC current with its ripple, such as an inductor current.
 - power-profiler 0.3.0: Import CSV files from other instruments (PPK2, oscilloscopes, INA219/INA226 loggers, multimeters) with semicolons, decimal commas, preambles, units rows, units in cells and date-time or repeated time stamps.
 - power-profiler 0.3.0: Import current-only files, with an optional constant rail voltage, and average files of up to 5 000 000 rows down to fit.
 - power-profiler 0.3.0: Show charge in mAh, energy in mWh and RMS current, and list every default the tool took.
@@ -73,6 +82,14 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- electronics-calc 0.4.0: Compute a linear regulator without a quiescent current as 0 A with a warning instead of refusing.
+- electronics-calc 0.4.0: Use seed 1 and a uniform distribution when a Monte Carlo run names none.
+- electronics-calc 0.4.0: Solve the missing divider resistor when the target voltage and one resistor are given.
+- electronics-calc 0.4.0: Take a single current value such as "2 A" as a DC current, and a MOSFET's switched current from its pulse peak.
+- electronics-calc 0.4.0: Accept resistor codes such as 4k7 and 2R2, unit names such as kOhms, and "40 C" for a temperature.
+- electronics-calc 0.4.0: Return the cutoff frequency and time constant of an RC filter when no frequency is given.
+- electronics-calc 0.4.0: Check tolerance limits on the worst case, also without Monte Carlo, and on dB and degree outputs.
+- electronics-calc 0.4.0: Name the failed and unknown checks of each calculation in the report summary.
 - In Bypass, the official plugins' programs accept files and folders outside the workbench, as VERA's own file tools do.
 - power-profiler 0.3.0: Estimate battery life from any capture with `--capacity`, `--voltage` and `--usable`, with the central value first and the range beside it.
 - power-profiler 0.3.0: Use timestamps from another clock or without a capture hash with a note, and accept plain `from,to` text files.
@@ -141,6 +158,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- electronics-calc 0.4.0: Count only the ripple current in a capacitor's ESR loss, so a pulsed current no longer doubles the loss.
+- electronics-calc 0.4.0: Include the nominal point in the worst-case maximum and minimum of an output that is not monotonic.
+- electronics-calc 0.4.0: List the spellings a field accepts when a unit is refused.
+- raspberry-pi-linux 0.3.0: When the board refuses your key on Linux, the hint now says that ssh-copy-id adds it to ~/.ssh/authorized_keys.
 - A network result no longer shows as stale after a change it does not read, such as RCD types on a motor.
 - arduino-cli 0.3.0: The plugin's description no longer says that it offers no OTA upload or bootloader.
 - power-profiler 0.3.0: Stop counting part of each wake-up edge as sleep current.

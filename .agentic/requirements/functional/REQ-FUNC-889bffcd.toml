@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-889bffcd"
+
+title = "Estimate battery life from an average current or a profile"
+
+status = "active"
+
+requirement = """
+When the agent runs `elec-calc battery` with model `life`, the script shall return the average current of a given current or of a profile of states with each state's share of the charge, and the battery life in seconds, hours, days and years from the capacity (a charge, or an energy with the battery voltage), the usable fraction (1 by default) and the self-discharge per month (0 by default), naming each default in the assumptions as the power-profiler battery does.
+"""
+
+verification = "220 mAh with 5 µA for 59 s and 20 mA for 1 s, 85 % usable and 1 %/month gives 338.25 µA, a self-discharge current of 3.0114 µA, 1.9727e6 s (548.0 h) and a charge share of 98.55 % for the burst; 2.4 Wh at 3.6 V and 1 mA gives 2400 C and 2.4e6 s with the default assumptions; an energy capacity without a voltage is `insufficient`."
+
+affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/battery.py", "05_Software/tests/fixtures/electronics-calc/"]
+
+linked_tests = ["05_Software/tests/plugins/electronics-calc.test.ts"]
+
+
+spec = "specs/REQ-DATA-3d15fdfc.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-29
+updated = 2026-11-29

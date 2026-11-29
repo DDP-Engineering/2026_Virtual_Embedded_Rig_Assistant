@@ -104,7 +104,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `analysis-skills` | 0.3.0 | skills only, no programs or hardware; folder/catalog install and CLI replay on Windows |
 | `binutils` | 0.3.0 | real xPack toolchains and genuine fixture ELFs on Windows; no hardware |
 | `can-dbc` | 0.3.1 | real cantools decoding on Windows; no hardware |
-| `electronics-calc` | 0.3.1 | real uv provisioner run on Windows 11; no hardware |
+| `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; no hardware |
 | `freerouting` | 0.3.1 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; no hardware |
 | `git` | 0.3.0 | real Git for Windows (and WSL2) fixture receipts; no hardware |
 | `kicad` | 0.3.1 | real KiCad 10.0.8 on Windows 11; no hardware |

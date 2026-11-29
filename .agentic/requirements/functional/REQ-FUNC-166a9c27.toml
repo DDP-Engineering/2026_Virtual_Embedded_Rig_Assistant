@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-166a9c27"
+
+title = "Resolve references between the calculations of one report"
+
+status = "active"
+
+requirement = """
+When a calculation of `elec-calc report` gives a quantity as `{"ref": "<id>.<result>"}`, the script shall use that result of an earlier calculation of the same report with its unit and record its origin as the input's source, and shall refuse the report with a message naming the earlier ids, or the results of that calculation, when the reference names no earlier calculation or no result of it.
+"""
+
+verification = "A regulator dissipating 2.67 W referenced as the power of a thetaJA estimate gives 173.5 °C, and report.json lists the power input as 2.67 W with source `report calculation ldo, result pDissipated`; a reference to a later calculation is refused at `calculations.0.input.power.ref` with a message that names calculations listed before; a reference to an unknown result names `pDissipated`; nothing is written for a refused report; outside a report a reference is refused with `schema`; a calculation without an id is `calculation-<n>`."
+
+affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/report.py", "05_Software/plugins/electronics-calc/scripts/elec_support/quantities.py"]
+
+linked_tests = ["05_Software/tests/plugins/electronics-calc.test.ts"]
+
+
+spec = "specs/REQ-DATA-3d15fdfc.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-29
+updated = 2026-11-29

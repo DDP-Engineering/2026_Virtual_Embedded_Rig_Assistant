@@ -1,20 +1,20 @@
 format: 1
 id: electronics-calc
-version: 0.3.1
+version: 0.4.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Electronics calculations
 summary: Reproducible electrical and thermal calculations with units, tolerances and a report, fully offline.
-description: Reproducible electrical and thermal calculations with explicit units, assumptions, formulas and limits - Ohm's law, dividers, RC filters, regulator, MOSFET, diode and passive losses, junction temperatures, worst-case and Monte Carlo tolerance analysis, and a JSON/Markdown report. Use for any number a design decision rests on; it runs offline and touches no hardware.
+description: Reproducible electrical and thermal calculations with explicit units, assumptions, formulas and limits - Ohm's law, dividers, E-series values, RC filters, regulator, MOSFET, diode and passive losses, buck and boost converters, I2C pull-ups, battery life, junction temperatures and thermal limits, worst-case and Monte Carlo tolerance analysis, and a JSON/Markdown report. Use for any number a design decision rests on; it runs offline and touches no hardware.
 translations:
   ro:
     summary: "Calcule electrice și termice reproductibile, cu unități, toleranțe și raport, complet offline."
-    description: "Calcule electrice și termice reproductibile, cu unități, ipoteze, formule și limite explicite - legea lui Ohm, divizoare, filtre RC, pierderi în regulatoare, MOSFET-uri, diode și componente pasive, temperaturi de joncțiune, analiza toleranțelor în cel mai defavorabil caz și Monte Carlo și un raport JSON/Markdown. Folosește-l pentru orice număr pe care se sprijină o decizie de proiectare; rulează offline și nu atinge hardware."
+    description: "Calcule electrice și termice reproductibile, cu unități, ipoteze, formule și limite explicite - legea lui Ohm, divizoare, valori din seriile E, filtre RC, pierderi în regulatoare, MOSFET-uri, diode și componente pasive, convertoare coborâtoare și ridicătoare, pull-up-uri I2C, autonomia bateriei, temperaturi de joncțiune și limite termice, analiza toleranțelor în cel mai defavorabil caz și Monte Carlo și un raport JSON/Markdown. Folosește-l pentru orice număr pe care se sprijină o decizie de proiectare; rulează offline și nu atinge hardware."
   de:
     summary: "Reproduzierbare elektrische und thermische Berechnungen mit Einheiten, Toleranzen und Bericht, vollständig offline."
-    description: "Reproduzierbare elektrische und thermische Berechnungen mit expliziten Einheiten, Annahmen, Formeln und Grenzen - ohmsches Gesetz, Spannungsteiler, RC-Filter, Verluste in Reglern, MOSFETs, Dioden und passiven Bauteilen, Sperrschichttemperaturen, Worst-Case- und Monte-Carlo-Toleranzanalyse sowie ein JSON/Markdown-Bericht. Für jede Zahl, auf der eine Designentscheidung beruht; es läuft offline und berührt keine Hardware."
+    description: "Reproduzierbare elektrische und thermische Berechnungen mit expliziten Einheiten, Annahmen, Formeln und Grenzen - ohmsches Gesetz, Spannungsteiler, E-Reihen-Werte, RC-Filter, Verluste in Reglern, MOSFETs, Dioden und passiven Bauteilen, Abwärts- und Aufwärtswandler, I2C-Pull-ups, Batterielaufzeit, Sperrschichttemperaturen und thermische Grenzen, Worst-Case- und Monte-Carlo-Toleranzanalyse sowie ein JSON/Markdown-Bericht. Für jede Zahl, auf der eine Designentscheidung beruht; es läuft offline und berührt keine Hardware."
   fr:
     summary: "Calculs électriques et thermiques reproductibles avec unités, tolérances et rapport, entièrement hors ligne."
-    description: "Calculs électriques et thermiques reproductibles avec unités, hypothèses, formules et limites explicites - loi d’Ohm, ponts diviseurs, filtres RC, pertes des régulateurs, MOSFET, diodes et composants passifs, températures de jonction, analyse de tolérances au pire cas et par Monte Carlo, et rapport JSON/Markdown. Pour toute valeur sur laquelle repose une décision de conception ; fonctionne hors ligne et ne touche à aucun matériel."
+    description: "Calculs électriques et thermiques reproductibles avec unités, hypothèses, formules et limites explicites - loi d’Ohm, ponts diviseurs, valeurs des séries E, filtres RC, pertes des régulateurs, MOSFET, diodes et composants passifs, convertisseurs abaisseurs et élévateurs, tirages I2C, autonomie de batterie, températures de jonction et limites thermiques, analyse de tolérances au pire cas et par Monte Carlo, et rapport JSON/Markdown. Pour toute valeur sur laquelle repose une décision de conception ; fonctionne hors ligne et ne touche à aucun matériel."
 ecosystem: electronics
 platforms: [windows-x64, linux-x64]
 docs: [README.md, "https://www.ti.com/lit/an/spra953d/spra953d.pdf"]
@@ -25,7 +25,7 @@ programs:
     timeout: 120
 rules:
   - { match: "elec-calc {--version,--help,-h}", risk: safe }
-  - match: "elec-calc {dc,divider,rc,losses,thermal} *"
+  - match: "elec-calc {dc,divider,rc,losses,thermal,converter,battery,i2c} *"
     risk: safe
     note: Host calculation. Reads its JSON request and changes no file.
   - match: "elec-calc tolerance *"

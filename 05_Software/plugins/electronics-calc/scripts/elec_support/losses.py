@@ -19,12 +19,6 @@ def linear_regulator(reader: Reader, result: Result) -> None:
     dropout = reader.value("dropout", "voltage", required=False)
     reader.close()
     if not reader.problems:
-        if iq is None and neglect is not True:
-            reader.fail(
-                "insufficient",
-                "iq",
-                "Give the quiescent (ground-pin) current iq from the datasheet, or set neglectIq to true to neglect it explicitly.",
-            )
         if iq is not None and neglect is True:
             reader.fail("contradiction", "neglectIq", "iq is given, so it cannot be neglected; remove one of the two.")
         if vin < vout:  # type: ignore[operator]
@@ -49,8 +43,14 @@ def linear_regulator(reader: Reader, result: Result) -> None:
         "efficiency = P_out / P_in",
     ]
     result.assumptions.append("The whole output current flows from V_in to V_out through the pass element.")
-    if iq is None:
+    if iq is None and neglect is True:
         result.assumptions.append("The quiescent current is neglected at the caller's request (neglectIq): I_q = 0.")
+    elif iq is None:
+        result.assumptions.append("No quiescent current was given: I_q = 0.")
+        result.warn(
+            "No quiescent (ground-pin) current iq was given, so it is taken as 0 A and the dissipation may be low; "
+            "give iq from the datasheet, or set neglectIq to true to neglect it on purpose."
+        )
     else:
         result.assumptions.append("The ground-pin current I_q flows from V_in to ground: P_q = V_in * I_q.")
     if dropout is None:
@@ -129,10 +129,12 @@ def resistor(reader: Reader, result: Result) -> None:
 def mosfet(reader: Reader, result: Result) -> None:
     flow = current(reader, "current")
     rds_on = reader.quantity("rdsOn", "resistance", sign="positive")
+    rds_factor = reader.ratio("rdsOnFactor", required=False, low_open=True, high=None)
     frequency = reader.value("frequency", "frequency", required=False, sign="positive")
     switching = reader.obj("switching")
     method = None
     energies = overlap = None
+    coss = coss_voltage = None
     if switching is not None:
         method = switching.choice("method", ("energy", "linear-overlap"))
         if method == "energy":
@@ -140,12 +142,17 @@ def mosfet(reader: Reader, result: Result) -> None:
         elif method == "linear-overlap":
             overlap = (
                 switching.value("vds", "voltage"),
-                switching.value("id", "current"),
+                switching.value("id", "current", required=False),
                 switching.value("tRise", "time"),
                 switching.value("tFall", "time"),
             )
         else:
             switching.mark(*switching.data)
+        coss = switching.value("coss", "capacitance", required=False)
+        if method == "energy":
+            coss_voltage = switching.value("vds", "voltage", required=False)
+        elif overlap is not None:
+            coss_voltage = overlap[0]
     gate = reader.obj("gateDrive")
     charge = drive = None
     if gate is not None:
@@ -154,16 +161,39 @@ def mosfet(reader: Reader, result: Result) -> None:
     reader.close()
     if not reader.problems and (switching is not None or gate is not None) and frequency is None:
         reader.fail("insufficient", "frequency", "Switching and gate-drive losses need the switching frequency.")
+    switched = None
+    if not reader.problems and overlap is not None and overlap[1] is None:
+        # The switched current of a pulse is its peak; a DC current (with or without ripple) switches its value.
+        if flow is not None and flow.form in ("pulse", "dc", "plain", "dc-ripple"):
+            switched = flow.peak if flow.form == "pulse" else flow.average
+        else:
+            reader.fail(
+                "insufficient",
+                "switching.id",
+                "Give id, the current the switch turns on and off: it cannot be read from an RMS or symmetric current.",
+            )
     reader.check()
     assert flow is not None and rds_on is not None
-    conduction = flow.rms * flow.rms * rds_on.si
+    resistance = rds_on.si * (rds_factor if rds_factor is not None else 1.0)
+    conduction = flow.rms * flow.rms * resistance
     report_current(result, flow)
     result.add("pConduction", conduction, "power")
-    result.formulas.append("P_cond = I_rms^2 * R_DS(on)")
-    result.assumptions += [
-        WHOLE_PERIOD,
-        "R_DS(on) is used as supplied for its stated conditions; no temperature or gate-voltage scaling is applied.",
-    ]
+    result.assumptions.append(WHOLE_PERIOD)
+    if rds_factor is None:
+        result.formulas.append("P_cond = I_rms^2 * R_DS(on)")
+        result.assumptions.append(
+            "R_DS(on) is used as supplied for its stated conditions; no temperature or gate-voltage scaling is applied."
+        )
+        result.warn(
+            "R_DS(on) is taken as supplied, without temperature scaling; give rdsOnFactor (the datasheet's ratio of "
+            "R_DS(on) hot to 25 °C) to scale it to the junction temperature."
+        )
+    else:
+        result.add("rdsOnUsed", resistance, "resistance")
+        result.formulas.append("P_cond = I_rms^2 * R_DS(on) * rdsOnFactor")
+        result.assumptions.append(
+            f"R_DS(on) is scaled by rdsOnFactor {rds_factor:g} from the request (the hot to 25 °C ratio of the datasheet)."
+        )
     device = conduction
     if energies is not None:
         assert frequency is not None
@@ -178,14 +208,29 @@ def mosfet(reader: Reader, result: Result) -> None:
     elif overlap is not None:
         assert frequency is not None
         vds, drain, rise, fall = overlap
+        if drain is None:
+            drain = switched
+            result.assumptions.append(
+                "id is the switched current of the descriptor: the pulse peak, or the DC value (the mean of the "
+                "turn-on and turn-off currents of a rippled DC current)."
+            )
         loss = 0.5 * vds * drain * (rise + fall) * frequency  # type: ignore[operator]
         result.add("pSwitching", loss, "power")
         device += loss
         result.formulas.append("P_sw = 0.5 * V_DS * I_D * (t_r + t_f) * f")
         result.assumptions.append(
             "Linear-overlap approximation of the switching loss: voltage and current cross linearly during the "
-            "supplied rise and fall times; output-capacitance and reverse-recovery losses are not included."
+            "supplied rise and fall times; reverse-recovery losses are not included."
         )
+    if coss is not None and coss_voltage is not None and frequency is not None and "pSwitching" in result.values:
+        loss = 0.5 * coss * coss_voltage * coss_voltage * frequency
+        result.add("pCoss", loss, "power")
+        result.add("pSwitching", result.values["pSwitching"][0] + loss, "power")
+        device += loss
+        result.formulas.append("P_Coss = 0.5 * C_oss * V_DS^2 * f, added to P_sw")
+        result.assumptions.append("The output capacitance is charged to V_DS and discharged in the channel once per cycle.")
+    elif coss is not None:
+        result.warn("coss was given without vds in switching and is not used.")
     result.add("pDevice", device, "power")
     result.formulas.append("P_device = P_cond + P_sw")
     if charge is not None and drive is not None:
@@ -206,7 +251,10 @@ def mosfet(reader: Reader, result: Result) -> None:
         result.check("rdson-conditions", "pass", f"R_DS(on) conditions declared: {rds_on.conditions}")
     if frequency is not None and switching is None and gate is None:
         result.warn("frequency was given without switching or gate-drive data and is not used.")
-    result.limits += [STEADY, "Body-diode conduction, dead-time and output-capacitance losses are not modelled."]
+    result.limits += [
+        STEADY,
+        "Body-diode conduction and dead-time losses are not modelled; the output-capacitance loss only with coss.",
+    ]
 
 
 def diode(reader: Reader, result: Result) -> None:
@@ -261,9 +309,23 @@ def capacitor(reader: Reader, result: Result) -> None:
     reader.done()
     assert esr is not None and flow is not None
     report_current(result, flow)
-    result.add("pEsr", flow.rms * flow.rms * esr, "power")
-    result.formulas.append("P_ESR = I_rms^2 * ESR")
-    result.assumptions += [WHOLE_PERIOD, "The ESR is used as supplied for its stated frequency and temperature."]
+    # In steady state a capacitor passes no DC: only the part of the current around its average heats the ESR.
+    ripple = flow.ripple_rms
+    if ripple is None:
+        ripple = flow.rms
+        result.assumptions.append("The RMS current without an average is taken as the ripple current through the capacitor.")
+        result.formulas.append("I_ripple = I_rms")
+    else:
+        result.assumptions.append(
+            "Only the part of the current around its average flows through the capacitor; the DC part does not."
+        )
+        result.formulas.append("I_ripple = sqrt(I_rms^2 - I_avg^2)")
+        if ripple == 0:
+            result.warn("A capacitor carries no DC current in steady state: a DC current gives no ESR loss.")
+    result.add("rippleCurrentRms", ripple, "current")
+    result.add("pEsr", ripple * ripple * esr, "power")
+    result.formulas.append("P_ESR = I_ripple^2 * ESR")
+    result.assumptions.append("The ESR is used as supplied for its stated frequency and temperature.")
     result.limits += [STEADY, "Only the ESR loss: dielectric and leakage losses are not modelled, and one ESR value is used for the whole ripple spectrum."]
 
 

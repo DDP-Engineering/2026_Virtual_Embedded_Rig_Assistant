@@ -276,6 +276,40 @@
             "code": "domain",
             "path": "vout"
           }
+        },
+        {
+          "name": "vout with one resistor solves the other without solveFor",
+          "operation": "divider",
+          "input": {
+            "model": "resistive",
+            "vin": "5 V",
+            "vout": "3.3 V",
+            "rBottom": "10 kΩ"
+          },
+          "results": {
+            "rTop": 5151.515151515152,
+            "vout": 3.3
+          },
+          "assumptions": ["No solveFor"]
+        },
+        {
+          "name": "resistors in the RKM code",
+          "operation": "divider",
+          "input": {
+            "model": "resistive",
+            "vin": "5 V",
+            "rTop": "4k7",
+            "rBottom": "10k"
+          },
+          "results": {
+            "vout": 3.401360544217687
+          },
+          "inputs": {
+            "rTop": {
+              "given": "4k7",
+              "value": 4700
+            }
+          }
         }
       ]
     },
@@ -414,6 +448,22 @@
             "gainDb": -20.043213737826,
             "phase": -84.2894068625
           }
+        },
+        {
+          "name": "filter without a frequency gives the cutoff and tau",
+          "operation": "rc",
+          "input": {
+            "model": "filter",
+            "type": "lowpass",
+            "resistance": "10 kΩ",
+            "capacitance": "100 nF"
+          },
+          "results": {
+            "cutoffFrequency": 159.15494309189532,
+            "tau": 0.001
+          },
+          "absent": ["gain", "gainDb", "phase"],
+          "assumptions": ["No frequency was given"]
         }
       ]
     },
@@ -720,10 +770,10 @@
     },
     {
       "requirement": "REQ-REL-c4a6c310",
-      "title": "losses: linear regulator refusals",
+      "title": "losses: linear regulator without a quiescent current, and its refusals",
       "cases": [
         {
-          "name": "no quiescent-current decision",
+          "name": "no quiescent current: taken as 0 A with a warning",
           "operation": "losses",
           "input": {
             "model": "linear-regulator",
@@ -731,13 +781,16 @@
             "vout": "3.3 V",
             "iout": "0.3 A"
           },
-          "error": {
-            "code": "insufficient",
-            "path": "iq"
-          }
+          "results": {
+            "pDissipated": 2.61,
+            "pInput": 3.6,
+            "efficiency": 0.275
+          },
+          "warnings": ["No quiescent"],
+          "assumptions": ["I_q = 0"]
         },
         {
-          "name": "neglectIq false alone",
+          "name": "neglectIq false alone: as without iq",
           "operation": "losses",
           "input": {
             "model": "linear-regulator",
@@ -746,10 +799,10 @@
             "iout": "0.3 A",
             "neglectIq": false
           },
-          "error": {
-            "code": "insufficient",
-            "path": "iq"
-          }
+          "results": {
+            "pDissipated": 2.61
+          },
+          "warnings": ["No quiescent"]
         },
         {
           "name": "quiescent current and its neglect",
@@ -1004,6 +1057,51 @@
           "error": {
             "code": "contradiction"
           }
+        },
+        {
+          "name": "a plain current is a DC current",
+          "operation": "losses",
+          "input": {
+            "model": "resistor",
+            "resistance": "50 mΩ",
+            "current": "2 A"
+          },
+          "results": {
+            "power": 0.2,
+            "currentRms": 2,
+            "currentAverage": 2
+          },
+          "assumptions": ["taken as a DC current"]
+        },
+        {
+          "name": "a current of the wrong shape lists the forms",
+          "operation": "losses",
+          "input": {
+            "model": "resistor",
+            "resistance": "50 mΩ",
+            "current": [2]
+          },
+          "error": {
+            "code": "schema",
+            "path": "current",
+            "message": "ripplePeakToPeak"
+          }
+        },
+        {
+          "name": "a ripple on an RMS current",
+          "operation": "losses",
+          "input": {
+            "model": "inductor",
+            "dcr": "20 mΩ",
+            "current": {
+              "rms": "2 A",
+              "ripplePeakToPeak": "0.6 A"
+            }
+          },
+          "error": {
+            "code": "contradiction",
+            "path": "current"
+          }
         }
       ]
     },
@@ -1180,6 +1278,111 @@
           },
           "warnings": ["frequency"],
           "absent": ["pSwitching"]
+        },
+        {
+          "name": "linear overlap takes id from the pulse peak",
+          "operation": "losses",
+          "input": {
+            "model": "mosfet",
+            "current": {
+              "shape": "pulse",
+              "peak": "10 A",
+              "duty": 0.5
+            },
+            "rdsOn": "10 mΩ",
+            "frequency": "100 kHz",
+            "switching": {
+              "method": "linear-overlap",
+              "vds": "400 V",
+              "tRise": "20 ns",
+              "tFall": "30 ns"
+            }
+          },
+          "results": {
+            "pSwitching": 10,
+            "pConduction": 0.5,
+            "pDevice": 10.5
+          },
+          "assumptions": ["switched current"]
+        },
+        {
+          "name": "linear overlap without id from an RMS current",
+          "operation": "losses",
+          "input": {
+            "model": "mosfet",
+            "current": {
+              "rms": "10 A"
+            },
+            "rdsOn": "10 mΩ",
+            "frequency": "100 kHz",
+            "switching": {
+              "method": "linear-overlap",
+              "vds": "400 V",
+              "tRise": "20 ns",
+              "tFall": "30 ns"
+            }
+          },
+          "error": {
+            "code": "insufficient",
+            "path": "switching.id"
+          }
+        },
+        {
+          "name": "rdsOnFactor scales the conduction loss",
+          "operation": "losses",
+          "input": {
+            "model": "mosfet",
+            "current": {
+              "rms": "10 A"
+            },
+            "rdsOn": "10 mΩ",
+            "rdsOnFactor": 1.5
+          },
+          "results": {
+            "pConduction": 1.5,
+            "rdsOnUsed": 0.015
+          },
+          "assumptions": ["rdsOnFactor 1.5"]
+        },
+        {
+          "name": "without rdsOnFactor a warning names it",
+          "operation": "losses",
+          "input": {
+            "model": "mosfet",
+            "current": {
+              "rms": "10 A"
+            },
+            "rdsOn": "10 mΩ"
+          },
+          "results": {
+            "pConduction": 1
+          },
+          "warnings": ["rdsOnFactor"],
+          "absent": ["rdsOnUsed"]
+        },
+        {
+          "name": "output capacitance adds to the switching loss",
+          "operation": "losses",
+          "input": {
+            "model": "mosfet",
+            "current": {
+              "rms": "10 A"
+            },
+            "rdsOn": "10 mΩ",
+            "frequency": "100 kHz",
+            "switching": {
+              "method": "energy",
+              "eOn": "100 µJ",
+              "eOff": "150 µJ",
+              "vds": "400 V",
+              "coss": "100 pF"
+            }
+          },
+          "results": {
+            "pCoss": 0.8,
+            "pSwitching": 25.8,
+            "pDevice": 26.8
+          }
         }
       ]
     },
@@ -1462,7 +1665,8 @@
           },
           "results": {
             "pEsr": 0.03
-          }
+          },
+          "assumptions": ["taken as the ripple current"]
         },
         {
           "name": "inductor copper loss without a core-loss value",
@@ -1507,6 +1711,93 @@
           "checks": {
             "core-loss": "pass"
           }
+        },
+        {
+          "name": "capacitor with a pulsed current heats with its AC part only",
+          "operation": "losses",
+          "input": {
+            "model": "capacitor",
+            "esr": "20 mΩ",
+            "current": {
+              "shape": "pulse",
+              "peak": "2 A",
+              "duty": 0.5
+            }
+          },
+          "results": {
+            "currentRms": 1.4142135623730951,
+            "currentAverage": 1,
+            "rippleCurrentRms": 1,
+            "pEsr": 0.02
+          },
+          "assumptions": ["DC part does not"]
+        },
+        {
+          "name": "capacitor with a DC current has no ESR loss",
+          "operation": "losses",
+          "input": {
+            "model": "capacitor",
+            "esr": "20 mΩ",
+            "current": {
+              "dc": "2 A"
+            }
+          },
+          "results": {
+            "rippleCurrentRms": 0,
+            "pEsr": 0
+          },
+          "warnings": ["no DC current"]
+        },
+        {
+          "name": "capacitor with an RMS and an average current",
+          "operation": "losses",
+          "input": {
+            "model": "capacitor",
+            "esr": "30 mΩ",
+            "current": {
+              "rms": "1 A",
+              "average": "0.6 A"
+            }
+          },
+          "results": {
+            "rippleCurrentRms": 0.8,
+            "pEsr": 0.0192
+          }
+        },
+        {
+          "name": "capacitor with a rippled DC current",
+          "operation": "losses",
+          "input": {
+            "model": "capacitor",
+            "esr": "20 mΩ",
+            "current": {
+              "dc": "2 A",
+              "ripplePeakToPeak": "0.6 A"
+            }
+          },
+          "results": {
+            "rippleCurrentRms": 0.17320508075688773,
+            "pEsr": 0.0006
+          }
+        },
+        {
+          "name": "inductor with a rippled DC current",
+          "operation": "losses",
+          "input": {
+            "model": "inductor",
+            "dcr": "20 mΩ",
+            "current": {
+              "dc": "2 A",
+              "ripplePeakToPeak": "0.6 A"
+            }
+          },
+          "results": {
+            "currentRms": 2.0074859899884734,
+            "currentAverage": 2,
+            "currentPeak": 2.3,
+            "pCopper": 0.0806
+          },
+          "assumptions": ["triangular ripple"]
         }
       ]
     },
@@ -2082,6 +2373,54 @@
             "code": "insufficient",
             "path": "stages.0"
           }
+        },
+        {
+          "name": "periodic pulse train",
+          "operation": "thermal",
+          "input": {
+            "model": "foster",
+            "power": "10 W",
+            "tReference": "25 °C",
+            "stages": [
+              {
+                "resistance": "1 K/W",
+                "tau": "1 ms"
+              },
+              {
+                "resistance": "2 K/W",
+                "capacitance": "0.05 J/K"
+              }
+            ],
+            "tp": "1 ms",
+            "period": "10 ms"
+          },
+          "results": {
+            "zthPeriodic": 0.8412685580993653,
+            "tPeriodicPeak": 33.41268558099365,
+            "tPeriodicAverage": 28,
+            "zthPulse": 0.6520208913302215
+          }
+        },
+        {
+          "name": "single pulse cools after it ends",
+          "operation": "thermal",
+          "input": {
+            "model": "foster",
+            "power": "10 W",
+            "tReference": "25 °C",
+            "stages": [
+              {
+                "resistance": "1 K/W",
+                "tau": "1 ms"
+              }
+            ],
+            "tp": "1 ms",
+            "times": ["2 ms"]
+          },
+          "results": {
+            "zth": 0.23254415793482963,
+            "tPulsePeak": 31.321205588285576
+          }
         }
       ]
     },
@@ -2344,6 +2683,110 @@
             "power": 0.2
           },
           "rel": 1e-12
+        },
+        {
+          "name": "RKM code 4k7",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "4k7"
+          },
+          "results": {
+            "current": 0.0002127659574468085,
+            "resistance": 4700
+          }
+        },
+        {
+          "name": "RKM code 2R2",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "2R2"
+          },
+          "results": {
+            "current": 0.45454545454545453,
+            "resistance": 2.2
+          }
+        },
+        {
+          "name": "RKM code 1M5",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "1M5"
+          },
+          "results": {
+            "current": 6.666666666666667e-7,
+            "resistance": 1500000.0
+          }
+        },
+        {
+          "name": "RKM code R47",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "R47"
+          },
+          "results": {
+            "current": 2.127659574468085,
+            "resistance": 0.47
+          }
+        },
+        {
+          "name": "prefix without a base on a resistance",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "4.7k"
+          },
+          "results": {
+            "current": 0.0002127659574468085,
+            "resistance": 4700
+          }
+        },
+        {
+          "name": "plural unit name",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "10 kOhms"
+          },
+          "results": {
+            "current": 0.0001,
+            "resistance": 10000
+          }
+        },
+        {
+          "name": "R as the ohm",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "10 R"
+          },
+          "results": {
+            "current": 0.1,
+            "resistance": 10
+          }
+        },
+        {
+          "name": "C as degrees Celsius in a temperature field",
+          "operation": "thermal",
+          "input": {
+            "model": "junction-ambient",
+            "power": "1 W",
+            "tAmbient": "40 C",
+            "thetaJA": "50 K/W"
+          },
+          "results": {
+            "tJunction": 90
+          }
         }
       ]
     },
@@ -2581,6 +3024,33 @@
               "unit": "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"
             },
             "current": "1 A"
+          },
+          "error": {
+            "code": "unit",
+            "path": "voltage"
+          }
+        },
+        {
+          "name": "unknown unit names the spellings of the field",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "1 V",
+            "resistance": "10 X"
+          },
+          "error": {
+            "code": "unit",
+            "path": "resistance",
+            "message": "4k7"
+          }
+        },
+        {
+          "name": "C stays a coulomb outside a temperature field",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "40 C",
+            "resistance": "1 kΩ"
           },
           "error": {
             "code": "unit",
@@ -3053,12 +3523,16 @@
           "results": {
             "powerBottom.nominal": 0.000625,
             "powerBottom.min": 0.00055555555555556,
-            "powerBottom.max": 0.0006
+            "powerBottom.max": 0.000625
           },
           "checks": {
             "monotonic": "fail"
           },
-          "warnings": ["monotonic"]
+          "warnings": ["monotonic", "evaluated point inside the ranges"],
+          "details": {
+            "worstCase.powerBottom.max.rBottom": "nominal",
+            "worstCase.powerBottom.min.rBottom": "min"
+          }
         },
         {
           "name": "absolute temperature by its limits",
@@ -3576,15 +4050,128 @@
           "error": {
             "code": "schema"
           }
+        },
+        {
+          "name": "limits on the worst case without Monte Carlo fail",
+          "operation": "tolerance",
+          "input": {
+            "target": {
+              "operation": "divider",
+              "input": {
+                "model": "resistive",
+                "vin": "5 V",
+                "rTop": "10 kΩ",
+                "rBottom": "10 kΩ"
+              }
+            },
+            "outputs": ["vout"],
+            "parameters": {
+              "rTop": {
+                "tolerance": "5 %"
+              },
+              "rBottom": {
+                "tolerance": "5 %"
+              }
+            },
+            "limits": {
+              "vout": {
+                "min": "2.4 V",
+                "max": "2.6 V"
+              }
+            }
+          },
+          "results": {
+            "vout.min": 2.375,
+            "vout.max": 2.625
+          },
+          "checks": {
+            "limits": "fail"
+          },
+          "absent": ["vout.fractionWithin"]
+        },
+        {
+          "name": "limits on the worst case without Monte Carlo pass",
+          "operation": "tolerance",
+          "input": {
+            "target": {
+              "operation": "divider",
+              "input": {
+                "model": "resistive",
+                "vin": "5 V",
+                "rTop": "10 kΩ",
+                "rBottom": "10 kΩ"
+              }
+            },
+            "outputs": ["vout"],
+            "parameters": {
+              "rTop": {
+                "tolerance": "1 %"
+              },
+              "rBottom": {
+                "tolerance": "1 %"
+              }
+            },
+            "limits": {
+              "vout": {
+                "min": "2.4 V",
+                "max": "2.6 V"
+              }
+            }
+          },
+          "results": {
+            "vout.min": 2.475,
+            "vout.max": 2.525
+          },
+          "checks": {
+            "limits": "pass"
+          }
+        },
+        {
+          "name": "limits on decibel and degree outputs",
+          "operation": "tolerance",
+          "input": {
+            "target": {
+              "operation": "rc",
+              "input": {
+                "model": "filter",
+                "type": "lowpass",
+                "resistance": "10 kΩ",
+                "capacitance": "100 nF",
+                "frequency": "1 kHz"
+              }
+            },
+            "outputs": ["gainDb", "phase"],
+            "parameters": {
+              "capacitance": {
+                "tolerance": "10 %"
+              }
+            },
+            "limits": {
+              "gainDb": {
+                "min": "-16.5 dB"
+              },
+              "phase": {
+                "min": -82,
+                "max": "-70 deg"
+              }
+            }
+          },
+          "results": {
+            "gainDb.min": -16.881428291400827,
+            "phase.min": -81.76721645782983
+          },
+          "checks": {
+            "limits": "fail"
+          }
         }
       ]
     },
     {
       "requirement": "REQ-REL-62a00f96",
-      "title": "tolerance: Monte Carlo refusals",
+      "title": "tolerance: Monte Carlo defaults and refusals",
       "cases": [
         {
-          "name": "no seed",
+          "name": "no seed: seed 1",
           "operation": "tolerance",
           "input": {
             "target": {
@@ -3607,10 +4194,11 @@
               "samples": 1000
             }
           },
-          "error": {
-            "code": "insufficient",
-            "path": "monteCarlo.seed"
-          }
+          "details": {
+            "monteCarlo.seed": 1,
+            "monteCarlo.samples": 1000
+          },
+          "assumptions": ["seed 1 is used"]
         },
         {
           "name": "no sample count",
@@ -3642,7 +4230,7 @@
           }
         },
         {
-          "name": "parameter without a distribution",
+          "name": "parameter without a distribution: uniform",
           "operation": "tolerance",
           "input": {
             "target": {
@@ -3665,10 +4253,10 @@
               "seed": 1
             }
           },
-          "error": {
-            "code": "insufficient",
-            "path": "parameters.rTop.distribution"
-          }
+          "details": {
+            "parameters.rTop.distribution": "uniform"
+          },
+          "assumptions": ["uniform over the declared range"]
         },
         {
           "name": "normal distribution without its sigmas",
@@ -3821,7 +4409,7 @@
           }
         },
         {
-          "name": "limits without a Monte Carlo section",
+          "name": "limits without a Monte Carlo section: checked on the worst case",
           "operation": "tolerance",
           "input": {
             "target": {
@@ -3845,10 +4433,10 @@
               }
             }
           },
-          "error": {
-            "code": "insufficient",
-            "path": "monteCarlo"
-          }
+          "checks": {
+            "limits": "pass"
+          },
+          "absent": ["vout.fractionWithin"]
         },
         {
           "name": "limits with min above max",
@@ -4116,6 +4704,432 @@
             "voltage": "1.798e+308 V",
             "resistance": "1.798e+308 Ω",
             "current": "1.000 A"
+          }
+        }
+      ]
+    },
+    {
+      "requirement": "REQ-FUNC-ee9f61a2",
+      "title": "converter: buck and boost in continuous conduction",
+      "cases": [
+        {
+          "name": "buck 12 V to 3.3 V at 2 A",
+          "operation": "converter",
+          "input": {
+            "model": "buck",
+            "vin": "12 V",
+            "vout": "3.3 V",
+            "iout": "2 A",
+            "frequency": "500 kHz",
+            "inductance": "10 µH",
+            "outputCapacitance": "22 µF",
+            "esr": "5 mΩ"
+          },
+          "results": {
+            "duty": 0.27499999999999997,
+            "inductorRipple": 0.47850000000000004,
+            "inductorCurrentRms": 2.0047643720647073,
+            "inductorCurrentPeak": 2.23925,
+            "switchCurrentRms": 1.0513073059588713,
+            "switchCurrentAverage": 0.5499999999999999,
+            "diodeCurrentRms": 1.7069953532266866,
+            "diodeCurrentAverage": 1.4500000000000002,
+            "inputCapacitorCurrentRms": 0.8959615234832911,
+            "outputCapacitorCurrentRms": 0.138131051903618,
+            "outputRipple": 0.00783
+          },
+          "checks": {
+            "continuous-conduction": "pass"
+          },
+          "details": {
+            "descriptors.inductor.dc": "2.0 A",
+            "descriptors.inductor.ripplePeakToPeak": "0.4785 A"
+          },
+          "assumptions": ["efficiency 1"]
+        },
+        {
+          "name": "buck at light load runs discontinuous",
+          "operation": "converter",
+          "input": {
+            "model": "buck",
+            "vin": "12 V",
+            "vout": "3.3 V",
+            "iout": "0.1 A",
+            "frequency": "500 kHz",
+            "inductance": "10 µH"
+          },
+          "results": {
+            "inductorRipple": 0.47850000000000004
+          },
+          "checks": {
+            "continuous-conduction": "fail"
+          },
+          "warnings": ["discontinuous"],
+          "absent": ["outputRipple"]
+        },
+        {
+          "name": "boost 3.3 V to 12 V at 0.5 A, 90 %",
+          "operation": "converter",
+          "input": {
+            "model": "boost",
+            "vin": "3.3 V",
+            "vout": "12 V",
+            "iout": "0.5 A",
+            "frequency": "500 kHz",
+            "inductance": "10 µH",
+            "outputCapacitance": "22 µF",
+            "esr": "5 mΩ",
+            "efficiency": "90 %"
+          },
+          "results": {
+            "duty": 0.7525000000000001,
+            "inductorCurrentAverage": 2.0202020202020208,
+            "inductorRipple": 0.49665,
+            "inductorCurrentRms": 2.0252830183219643,
+            "switchCurrentRms": 1.7568673559743357,
+            "diodeCurrentAverage": 0.5,
+            "inputCapacitorCurrentRms": 0.14337050559651382,
+            "outputCapacitorCurrentRms": 0.8747504774591854,
+            "outputRipple": 0.045547180555555566
+          },
+          "checks": {
+            "continuous-conduction": "pass"
+          }
+        },
+        {
+          "name": "buck with the output above the input",
+          "operation": "converter",
+          "input": {
+            "model": "buck",
+            "vin": "3.3 V",
+            "vout": "5 V",
+            "iout": "1 A",
+            "frequency": "1 MHz",
+            "inductance": "1 µH"
+          },
+          "error": {
+            "code": "domain",
+            "path": "vout"
+          }
+        }
+      ]
+    },
+    {
+      "requirement": "REQ-FUNC-e74f0588",
+      "title": "i2c: pull-up resistor range",
+      "cases": [
+        {
+          "name": "fast mode by default, with a resistor and E12 values",
+          "operation": "i2c",
+          "input": {
+            "model": "pull-up",
+            "vdd": "3.3 V",
+            "busCapacitance": "200 pF",
+            "resistance": "4k7",
+            "eSeries": "E12"
+          },
+          "results": {
+            "resistanceMin": 966.6666666666666,
+            "resistanceMax": 1770.3337517157427,
+            "riseTime": 7.964599887639714e-7,
+            "standardMin": 1000,
+            "standardMax": 1500
+          },
+          "checks": {
+            "pull-up-range": "pass",
+            "pull-up": "fail"
+          },
+          "assumptions": ["fast mode"]
+        },
+        {
+          "name": "fast-plus mode",
+          "operation": "i2c",
+          "input": {
+            "model": "pull-up",
+            "vdd": "3.3 V",
+            "busCapacitance": "400 pF",
+            "mode": "fast-plus"
+          },
+          "results": {
+            "resistanceMin": 145.0,
+            "resistanceMax": 354.06675034314856
+          }
+        },
+        {
+          "name": "bus too heavy for any pull-up",
+          "operation": "i2c",
+          "input": {
+            "model": "pull-up",
+            "vdd": "5 V",
+            "busCapacitance": "400 pF",
+            "mode": "fast"
+          },
+          "results": {
+            "resistanceMin": 1533.3333333333333,
+            "resistanceMax": 885.1668758578713
+          },
+          "checks": {
+            "pull-up-range": "fail"
+          },
+          "warnings": ["no passive pull-up"]
+        }
+      ]
+    },
+    {
+      "requirement": "REQ-FUNC-889bffcd",
+      "title": "battery: life from an average current or a profile",
+      "cases": [
+        {
+          "name": "profile with a usable fraction and self-discharge",
+          "operation": "battery",
+          "input": {
+            "model": "life",
+            "capacity": "220 mAh",
+            "profile": [
+              {
+                "name": "sleep",
+                "current": "5 µA",
+                "duration": "59 s"
+              },
+              {
+                "name": "tx",
+                "current": "20 mA",
+                "duration": "1 s"
+              }
+            ],
+            "usable": "85 %",
+            "selfDischarge": "1 %/month"
+          },
+          "results": {
+            "currentAverage": 0.00033825,
+            "selfDischargeCurrent": 3.011388523872098e-6,
+            "life": 1972681.4185218257,
+            "lifeHours": 547.9670607005071,
+            "lifeDays": 22.831960862521132,
+            "lifeYears": 0.06251050201922281
+          },
+          "details": {
+            "states.1.chargeShare.value": 0.9854644000985464
+          }
+        },
+        {
+          "name": "energy capacity with its voltage and defaults",
+          "operation": "battery",
+          "input": {
+            "model": "life",
+            "capacity": "2.4 Wh",
+            "voltage": "3.6 V",
+            "current": "1 mA"
+          },
+          "results": {
+            "capacityCharge": 2400,
+            "life": 2400000.0,
+            "lifeHours": 666.6666666666666
+          },
+          "assumptions": ["taken as 100 %", "self-discharge was given: taken as 0"]
+        },
+        {
+          "name": "energy capacity without a voltage",
+          "operation": "battery",
+          "input": {
+            "model": "life",
+            "capacity": "2.4 Wh",
+            "current": "1 mA"
+          },
+          "error": {
+            "code": "insufficient",
+            "path": "voltage"
+          }
+        }
+      ]
+    },
+    {
+      "requirement": "REQ-FUNC-6ee5bccb",
+      "title": "E series: standard values of a solved or given part",
+      "cases": [
+        {
+          "name": "solved resistance rounded to E12",
+          "operation": "dc",
+          "input": {
+            "model": "ohm",
+            "voltage": "3.3 V",
+            "current": "7 mA",
+            "eSeries": "E12"
+          },
+          "results": {
+            "resistance": 471.4285714285714,
+            "resistanceStandardBelow": 470,
+            "resistanceStandardAbove": 560,
+            "resistanceStandard": 470,
+            "currentStandard": 0.00702127659574468,
+            "powerStandard": 0.023170212765957446
+          }
+        },
+        {
+          "name": "standard value of a resistance, E24 by default",
+          "operation": "dc",
+          "input": {
+            "model": "standard-value",
+            "resistance": "5151.5 Ω"
+          },
+          "results": {
+            "resistanceStandard": 5100,
+            "error": -0.009997088226730079
+          },
+          "assumptions": ["E24 series is used"]
+        },
+        {
+          "name": "standard value across a decade",
+          "operation": "dc",
+          "input": {
+            "model": "standard-value",
+            "resistance": "9.7 kΩ",
+            "eSeries": "E24"
+          },
+          "results": {
+            "resistanceStandardBelow": 9100,
+            "resistanceStandardAbove": 10000,
+            "resistanceStandard": 10000
+          }
+        },
+        {
+          "name": "standard value of a capacitance",
+          "operation": "dc",
+          "input": {
+            "model": "standard-value",
+            "capacitance": "3.9 µF",
+            "eSeries": "E6"
+          },
+          "results": {
+            "capacitanceStandardBelow": 3.3e-6,
+            "capacitanceStandardAbove": 4.7e-6,
+            "capacitanceStandard": 3.3e-6
+          },
+          "units": {
+            "capacitanceStandard": "F"
+          }
+        },
+        {
+          "name": "solved resistor rounded to E24",
+          "operation": "divider",
+          "input": {
+            "model": "resistive",
+            "vin": "5 V",
+            "vout": "3.3 V",
+            "rBottom": "10 kΩ",
+            "solveFor": "rTop",
+            "eSeries": "E24"
+          },
+          "results": {
+            "rTopStandardBelow": 5100,
+            "rTopStandardAbove": 5600,
+            "rTopStandard": 5100,
+            "voutStandard": 3.3112582781456954,
+            "voutStandardError": 0.003411599438089569
+          }
+        },
+        {
+          "name": "solved resistor rounded to E96",
+          "operation": "divider",
+          "input": {
+            "model": "resistive",
+            "vin": "5 V",
+            "vout": "3.3 V",
+            "rBottom": "10 kΩ",
+            "eSeries": "E96"
+          },
+          "results": {
+            "rTopStandard": 5110,
+            "rTopStandardAbove": 5230,
+            "voutStandard": 3.3090668431502315
+          }
+        }
+      ]
+    },
+    {
+      "requirement": "REQ-FUNC-9e27efa3",
+      "title": "thermal: maximum power and ambient for a junction limit",
+      "cases": [
+        {
+          "name": "maximum power for the junction limit",
+          "operation": "thermal",
+          "input": {
+            "model": "junction-ambient",
+            "tAmbient": "40 °C",
+            "thetaJA": "50 K/W",
+            "tJunctionMax": "125 °C",
+            "solveFor": "power"
+          },
+          "results": {
+            "powerMax": 1.7
+          },
+          "checks": {
+            "power-feasible": "pass"
+          }
+        },
+        {
+          "name": "maximum ambient at a power",
+          "operation": "thermal",
+          "input": {
+            "model": "junction-ambient",
+            "power": "1 W",
+            "thetaJA": "50 K/W",
+            "tJunctionMax": "125 °C",
+            "solveFor": "tAmbient"
+          },
+          "results": {
+            "tAmbientMax": 75,
+            "temperatureRise": 50
+          }
+        },
+        {
+          "name": "no power once the ambient reaches the junction limit",
+          "operation": "thermal",
+          "input": {
+            "model": "junction-ambient",
+            "tAmbient": "130 °C",
+            "thetaJA": "50 K/W",
+            "tJunctionMax": "125 °C",
+            "solveFor": "power"
+          },
+          "results": {
+            "powerMax": 0
+          },
+          "checks": {
+            "power-feasible": "fail"
+          }
+        },
+        {
+          "name": "maximum power through a heatsink",
+          "operation": "thermal",
+          "input": {
+            "model": "junction-case-sink",
+            "tAmbient": "50 °C",
+            "thetaJC": "1.5 K/W",
+            "thetaCS": "0.5 K/W",
+            "thetaSA": "5 K/W",
+            "tJunctionMax": "125 °C",
+            "solveFor": "power"
+          },
+          "results": {
+            "powerMax": 10.714285714285714,
+            "thetaTotal": 7
+          }
+        },
+        {
+          "name": "maximum ambient with a case-to-ambient path",
+          "operation": "thermal",
+          "input": {
+            "model": "junction-case-sink",
+            "power": "2 W",
+            "thetaJC": "1.5 K/W",
+            "thetaCA": "20 K/W",
+            "tJunctionMax": "150 °C",
+            "solveFor": "tAmbient"
+          },
+          "results": {
+            "tAmbientMax": 107,
+            "thetaTotal": 21.5
           }
         }
       ]

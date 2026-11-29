@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ee9f61a2"
+
+title = "Size buck and boost converter stages in continuous conduction"
+
+status = "active"
+
+requirement = """
+When the agent runs `elec-calc converter` with model `buck` or `boost`, the script shall return, for continuous conduction, the duty cycle, the inductor ripple, average, RMS and peak current, the switch and diode RMS and average currents, the input and output capacitor RMS currents and, with an output capacitance, the output ripple, give each current as a current descriptor, take a missing efficiency as 1 with an assumption, and fail the `continuous-conduction` check with a warning when the ripple takes the inductor current to zero.
+"""
+
+verification = "Buck 12 V to 3.3 V at 2 A, 500 kHz, 10 µH, 22 µF and 5 mΩ gives duty 0.275, ripple 0.4785 A, inductor RMS 2.004764 A, switch RMS 1.051307 A, input capacitor RMS 0.895962 A, output ripple 7.83 mV, `continuous-conduction` pass and the inductor descriptor `{dc: 2.0 A, ripplePeakToPeak: 0.4785 A}`; the same buck at 0.1 A fails the check with a warning; boost 3.3 V to 12 V at 0.5 A and 90 % gives duty 0.7525, inductor current 2.020202 A and output ripple 45.55 mV; a buck with its output above its input is `domain`."
+
+affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/converter.py", "05_Software/tests/fixtures/electronics-calc/"]
+
+linked_tests = ["05_Software/tests/plugins/electronics-calc.test.ts"]
+
+
+spec = "specs/REQ-DATA-3d15fdfc.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-29
+updated = 2026-11-29

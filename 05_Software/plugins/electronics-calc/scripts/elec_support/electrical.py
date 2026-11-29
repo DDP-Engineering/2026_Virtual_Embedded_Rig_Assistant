@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from . import eseries
 from .contract import NOT_FINITE, Reader, Result, refuse, shown
 from .quantities import RESULT_UNITS
 from .waveforms import SHAPES, SYMMETRIC, factors
@@ -24,6 +25,7 @@ def dc_ohm(reader: Reader, result: Result) -> None:
     resistance = reader.value("resistance", "resistance", required=False, sign="positive")
     power = reader.value("power", "power", required=False)
     signal = reader.choice("signal", ("dc", "rms"), required=False, default="dc")
+    series = eseries.read(reader)
     reader.close()
     given = [name for name in ("voltage", "current", "resistance", "power") if name in reader.data]
     if not reader.problems and len(given) != 2:
@@ -58,6 +60,19 @@ def dc_ohm(reader: Reader, result: Result) -> None:
     result.add("resistance", resistance, "resistance")
     result.add("power", power, "power")
     result.formulas += ["V = I * R", "P = V * I = I^2 * R = V^2 / R"]
+    if series is not None and "resistance" in given:
+        result.warn("eSeries is used only when the resistance is solved; the given resistance is not rounded.")
+    elif series is not None and resistance > 0:
+        standard = eseries.add(result, "resistance", resistance, series)
+        # The quantity the circuit fixes stays; the other one follows from the standard resistor.
+        if "voltage" in given:
+            result.add("currentStandard", voltage / standard, "current")
+            result.add("powerStandard", voltage * voltage / standard, "power")
+            result.formulas.append("I_std = V / R_std, P_std = V^2 / R_std")
+        else:
+            result.add("voltageStandard", current * standard, "voltage")
+            result.add("powerStandard", current * current * standard, "power")
+            result.formulas.append("V_std = I * R_std, P_std = I^2 * R_std")
     _source_label(result, signal)
     result.limits.append(OHMIC)
 
@@ -137,8 +152,37 @@ def dc_shunt(reader: Reader, result: Result) -> None:
     result.limits.append(OHMIC)
 
 
+def dc_standard_value(reader: Reader, result: Result) -> None:
+    resistance = reader.quantity("resistance", "resistance", required=False, sign="positive")
+    capacitance = reader.quantity("capacitance", "capacitance", required=False, sign="positive")
+    series = eseries.read(reader)
+    reader.close()
+    if not reader.problems:
+        if resistance is None and capacitance is None:
+            reader.fail("schema", "", "Give one resistance or one capacitance to round.")
+        elif resistance is not None and capacitance is not None:
+            reader.fail("contradiction", "capacitance", "Give one resistance or one capacitance, not both.")
+    reader.check()
+    if series is None:
+        series = "E24"
+        result.assumptions.append("No eSeries was given: the E24 series is used.")
+    given = resistance if resistance is not None else capacitance
+    assert given is not None
+    kind = given.dimension
+    standard = eseries.add(result, kind, given.si, series, kind)
+    result.add("error", (standard - given.si) / given.si, "ratio")
+    result.formulas.append(f"error = ({kind}Standard - {kind}) / {kind}")
+    result.limits.append("Nominal values only: the tolerance band of the series and part availability are not checked.")
+
+
 def divider_resistive(reader: Reader, result: Result) -> None:
     mode = reader.choice("solveFor", ("vout", "rTop", "rBottom"), required=False, default="vout")
+    inferred = False
+    if "solveFor" not in reader.data and "vout" in reader.data:
+        missing = [name for name in ("rTop", "rBottom") if name not in reader.data]
+        if len(missing) == 1:
+            mode, inferred = missing[0], True
+    series = eseries.read(reader)
     vin = reader.value("vin", "voltage")
     r_top = reader.value("rTop", "resistance", required=mode in ("vout", "rBottom"), sign="positive")
     r_bottom = reader.value("rBottom", "resistance", required=mode in ("vout", "rTop"), sign="positive")
@@ -171,6 +215,8 @@ def divider_resistive(reader: Reader, result: Result) -> None:
             reader.check()
         r_bottom = needed if r_load is None else 1 / (1 / needed - 1 / r_load)  # type: ignore[operator]
         result.formulas.append("R_b = R_top * V_out / (V_in - V_out);  R_bottom = 1 / (1/R_b - 1/R_load)")
+    if inferred:
+        result.assumptions.append(f"No solveFor was given: {mode} is solved because it is the missing resistor.")
     assert r_top is not None and r_bottom is not None
     bottom = r_bottom if r_load is None else parallel(r_bottom, r_load)
     vout = vin * bottom / (r_top + bottom)
@@ -193,6 +239,16 @@ def divider_resistive(reader: Reader, result: Result) -> None:
     if r_load is not None:
         result.add("currentLoad", vout / r_load, "current")
         result.add("powerLoad", vout * vout / r_load, "power")
+    if series is not None and mode == "vout":
+        result.warn("eSeries is used only when a resistor is solved; the given resistors are not rounded.")
+    elif series is not None and target is not None:
+        standard = eseries.add(result, mode, r_top if mode == "rTop" else r_bottom, series)
+        top, low = (standard, r_bottom) if mode == "rTop" else (r_top, standard)
+        low = low if r_load is None else parallel(low, r_load)
+        vout_standard = vin * low / (top + low)
+        result.add("voutStandard", vout_standard, "voltage")
+        result.add("voutStandardError", (vout_standard - target) / target, "ratio")
+        result.formulas.append(f"V_out,std = V_in * R_b / (R_top + R_b) with {mode} = {mode}Standard")
     result.formulas += [
         "R_b = R_bottom || R_load",
         "V_out = V_in * R_b / (R_top + R_b)",
@@ -249,18 +305,30 @@ def rc_filter(reader: Reader, result: Result) -> None:
     kind = reader.choice("type", ("lowpass", "highpass"))
     resistance = reader.value("resistance", "resistance", sign="positive")
     capacitance = reader.value("capacitance", "capacitance", sign="positive")
-    frequency = reader.value("frequency", "frequency", sign="positive")
+    frequency = reader.value("frequency", "frequency", required=False, sign="positive")
     amplitude = reader.value("amplitude", "voltage", required=False)
     amplitude_kind = reader.choice("amplitudeKind", ("peak", "rms", "peak-to-peak"), required=False)
     reader.close()
-    if not reader.problems:
+    if not reader.problems and "frequency" in reader.data:
         if amplitude is not None and amplitude_kind is None:
             reader.fail("insufficient", "amplitudeKind", "State whether the amplitude is a peak, rms or peak-to-peak value.")
         if amplitude is None and "amplitudeKind" in reader.data:
             reader.fail("insufficient", "amplitude", "amplitudeKind needs an amplitude.")
     reader.check()
-    assert resistance is not None and capacitance is not None and frequency is not None
+    assert resistance is not None and capacitance is not None
     cutoff = 1 / (2 * math.pi * resistance * capacitance)
+    if frequency is None:
+        result.add("cutoffFrequency", cutoff, "frequency")
+        result.add("tau", resistance * capacitance, "time")
+        result.formulas += ["f_c = 1 / (2 * pi * R * C)", "tau = R * C"]
+        result.assumptions.append(
+            "No frequency was given: only the cutoff frequency and the time constant are reported; give frequency "
+            "for the gain, phase and output amplitudes there."
+        )
+        if amplitude is not None or amplitude_kind is not None:
+            result.warn("amplitude needs a frequency and is not used.")
+        result.limits.append("First-order RC with an ideal source and an unloaded output; component tolerances and parasitics are not included.")
+        return
     ratio = frequency / cutoff
     if kind == "lowpass":
         gain = 1 / math.sqrt(1 + ratio * ratio)
@@ -272,6 +340,7 @@ def rc_filter(reader: Reader, result: Result) -> None:
         result.formulas += ["|H| = (f / f_c) / sqrt(1 + (f / f_c)^2)", "phase = atan(f_c / f)"]
     result.formulas.insert(0, "f_c = 1 / (2 * pi * R * C)")
     result.add("cutoffFrequency", cutoff, "frequency")
+    result.add("tau", resistance * capacitance, "time")
     result.add("gain", gain, "ratio")
     if not gain > 0:  # So far beyond the cutoff that the gain underflows: no finite level in decibels.
         raise refuse("domain", "", NOT_FINITE)
@@ -353,7 +422,13 @@ def rc_waveform(reader: Reader, result: Result) -> None:
 
 
 MODELS = {
-    "dc": {"ohm": dc_ohm, "series": dc_series, "parallel": dc_parallel, "shunt": dc_shunt},
+    "dc": {
+        "ohm": dc_ohm,
+        "series": dc_series,
+        "parallel": dc_parallel,
+        "shunt": dc_shunt,
+        "standard-value": dc_standard_value,
+    },
     "divider": {"resistive": divider_resistive},
     "rc": {"time-constant": rc_time_constant, "filter": rc_filter, "waveform": rc_waveform},
 }

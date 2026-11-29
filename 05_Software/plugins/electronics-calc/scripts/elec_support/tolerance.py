@@ -12,9 +12,10 @@ import random
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from .contract import CalcError, Problem, Reader, Result, refuse
+from .contract import MISSING, CalcError, Problem, Reader, Result, refuse
 from .quantities import (
     DEGREE_C,
+    NAMES,
     RESULT_UNITS,
     ZERO_CELSIUS,
     Quantity,
@@ -34,6 +35,12 @@ LIMIT_KINDS: dict[str, tuple[str, str]] = {
 }
 LIMIT_KINDS[DEGREE_C] = ("temperature", "absolute")
 LIMIT_KINDS["K"] = ("temperature", "difference")
+# Outputs that are not quantities of a dimension: a limit is a number with this unit, or a bare number.
+PLAIN_LIMITS = {"dB": ("dB",), "deg": ("deg", "°")}
+DEFAULT_SEED = 1
+# The dimension a field's recorded unit stands for: the nominal of a parameter is read as its field reads it.
+UNIT_DIMENSIONS = {unit: dimension for dimension, unit in RESULT_UNITS.items() if dimension in NAMES}
+UNIT_DIMENSIONS["K"] = "temperature"
 
 Evaluate = Callable[[str, dict[str, Any], bool], Result]
 
@@ -52,6 +59,7 @@ class Parameter:
     metadata: dict[str, str]
     distribution: str | None = None
     sigmas: float | None = None
+    defaulted: bool = False  # the distribution was not given and is uniform
 
     def write(self, value: float) -> None:
         self.container[self.key] = {"value": value, "unit": self.unit, **self.metadata}
@@ -85,15 +93,18 @@ def _working(quantity: Quantity) -> tuple[float, str]:
     return quantity.scaled, RESULT_UNITS[quantity.dimension]
 
 
-def _parameter(reader: Reader, name: str, target_input: dict[str, Any], sampling: bool) -> Parameter | None:
+def _parameter(
+    reader: Reader, name: str, target_input: dict[str, Any], sampling: bool, hints: dict[str, str]
+) -> Parameter | None:
     spec = reader.obj(name)
     if spec is None:
         return None
     place = _locate(target_input, name)
     nominal = None
     if place is not None:
+        dimension = UNIT_DIMENSIONS.get(hints.get(name, ""))
         try:
-            nominal = parse_quantity(place[0][place[1]])
+            nominal = parse_quantity(place[0][place[1]], None if dimension is None else (dimension,))
         except QuantityError:
             nominal = None
     if place is None or nominal is None:
@@ -145,7 +156,7 @@ def _parameter(reader: Reader, name: str, target_input: dict[str, Any], sampling
     if spec.has("sigmas"):
         sigmas = spec.ratio("sigmas", low_open=True, high=None)
     if sampling and "distribution" not in spec.data:
-        spec.fail("insufficient", "distribution", "A Monte Carlo analysis needs an explicit distribution: uniform or normal.")
+        distribution = "uniform"
     if sampling and distribution == "normal" and "sigmas" not in spec.data:
         spec.fail("insufficient", "sigmas", "A normal distribution needs sigmas: how many standard deviations the half range spans.")
     if low is None or high is None:
@@ -156,7 +167,40 @@ def _parameter(reader: Reader, name: str, target_input: dict[str, Any], sampling
     if not low <= value <= high:
         spec.fail("contradiction", "", "The nominal value of target.input lies outside this range.")
         return None
-    return Parameter(name, place[0], place[1], value, low, high, unit, nominal.metadata(), distribution, sigmas)
+    defaulted = sampling and "distribution" not in spec.data
+    return Parameter(
+        name, place[0], place[1], value, low, high, unit, nominal.metadata(), distribution, sigmas, defaulted
+    )
+
+
+def _plain_limit(limit: Reader, end: str, unit: str) -> float | None:
+    """A limit of a decibel or degree output: "-3 dB", {"value": -3, "unit": "dB"} or a bare number."""
+    raw = limit.raw(end)
+    if raw is MISSING:
+        return None
+    spellings = PLAIN_LIMITS[unit]
+    number: Any = None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        number = raw
+    elif isinstance(raw, dict) and set(raw) <= {"value", "unit", "source", "conditions", "note"}:
+        if raw.get("unit") in spellings and isinstance(raw.get("value"), (int, float)):
+            number = raw["value"]
+    elif isinstance(raw, str):
+        text = raw.strip()
+        for spelling in spellings:
+            if text.endswith(spelling):
+                text = text[: -len(spelling)].strip()
+                break
+        try:
+            number = float(text)
+        except ValueError:
+            number = None
+    if isinstance(number, bool) or number is None or not math.isfinite(float(number)):
+        limit.fail("unit", end, f"Give this limit in {unit}, such as '-3 {unit}', or as a number.")
+        return None
+    if limit.record:
+        limit.inputs.append({"name": limit.at(end), "given": str(raw)[:100], "value": float(number), "unit": unit})
+    return float(number)
 
 
 def _values(result: Result, outputs: Sequence[str], where: Callable[[], str]) -> list[float]:
@@ -224,17 +268,21 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
     reader.check()
 
     work = copy.deepcopy(target_input)
-    parameters = [
-        _parameter(parameters_node, name, work, sampling_node is not None) for name in sorted(parameters_node.data)
-    ]
+    hints = {entry["name"]: entry["unit"] for entry in nominal.inputs}
+    sampling = sampling_node is not None
+    parameters = [_parameter(parameters_node, name, work, sampling, hints) for name in sorted(parameters_node.data)]
     samples = seed = None
+    seed_given = True
     if sampling_node is not None:
         samples = sampling_node.integer("samples", low=SAMPLES[0], high=SAMPLES[1], missing="insufficient")
-        seed = sampling_node.integer("seed", low=0, high=MAX_SEED, missing="insufficient", outside="domain")
+        seed_given = sampling_node.has("seed")
+        seed = (
+            sampling_node.integer("seed", low=0, high=MAX_SEED, missing="insufficient", outside="domain")
+            if seed_given
+            else DEFAULT_SEED
+        )
     limits: dict[str, tuple[float | None, float | None]] = {}
     if limits_node is not None:
-        if sampling_node is None:
-            reader.fail("insufficient", "monteCarlo", "Limits are used for the fraction of Monte Carlo samples inside them; add monteCarlo.")
         for name in limits_node.data:
             limit = limits_node.obj(name)
             if name not in outputs:
@@ -244,13 +292,14 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
                 continue
             if limit is None:
                 continue
-            kind = LIMIT_KINDS.get(nominal.values[name][1])
-            if kind is None:
-                limits_node.fail("schema", name, "Limits are not supported for this output's unit.")
-                limit.mark(*limit.data)
-                continue
+            output_unit = nominal.values[name][1]
+            kind = LIMIT_KINDS.get(output_unit)
             bounds: list[float | None] = []
             for end in ("min", "max"):
+                if output_unit in PLAIN_LIMITS:
+                    bounds.append(_plain_limit(limit, end, output_unit))
+                    continue
+                assert kind is not None
                 found = limit.quantity(end, kind[0], required=False, sign="any", role=kind[1])
                 if found is None:
                     bounds.append(None)
@@ -298,9 +347,23 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
 
     # Three-point monotonicity: each parameter alone at its two ends, the others nominal.
     bends: list[str] = []
+    inner: list[str] = []
+    nominal_point = {item.name: "nominal" for item in varied}
+
+    def widen(values: list[float], point: dict[str, str]) -> None:
+        # A non-monotonic output can be more extreme at an evaluated point that is not a corner.
+        for index, value in enumerate(values):
+            if value < lowest[index]:
+                lowest[index], corner_low[index] = value, point
+            if value > highest[index]:
+                highest[index], corner_high[index] = value, point
+
+    widen(nominal_values, nominal_point)
     for item in varied:
         at_low = attempt({**center, item.name: item.low}, lambda: f"With {item.name} at its minimum")
         at_high = attempt({**center, item.name: item.high}, lambda: f"With {item.name} at its maximum")
+        widen(at_low, {**nominal_point, item.name: "min"})
+        widen(at_high, {**nominal_point, item.name: "max"})
         for index, name in enumerate(outputs):
             first, second = sorted((at_low[index], at_high[index]))
             slack = 1e-12 * max(abs(first), abs(second), abs(nominal_values[index]))
@@ -320,6 +383,32 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
         result.put(f"{name}.nominal", nominal_values[index], units[index])
         result.put(f"{name}.min", lowest[index], units[index])
         result.put(f"{name}.max", highest[index], units[index])
+        for end, point in (("min", corner_low[index]), ("max", corner_high[index])):
+            if "nominal" in point.values():
+                inner.append(f"{name}.{end}")
+    if inner:
+        result.warn(
+            f"{', '.join(inner)} {'comes' if len(inner) == 1 else 'come'} from an evaluated point inside the ranges (the nominal values, or one parameter "
+            "at an end with the others nominal), not from a corner; details.worstCase names the point."
+        )
+    if limits:
+        outside = []
+        for index, name in enumerate(outputs):
+            if name not in limits:
+                continue
+            low, high = limits[name]
+            unit = units[index]
+            if low is not None and lowest[index] < low:
+                outside.append(f"{name}.min {lowest[index]:.6g} {unit} is below {low:.6g} {unit}")
+            if high is not None and highest[index] > high:
+                outside.append(f"{name}.max {highest[index]:.6g} {unit} is above {high:.6g} {unit}")
+        result.check(
+            "limits",
+            "fail" if outside else "pass",
+            ("Outside the limits at the worst case: " + "; ".join(outside) + ".")
+            if outside
+            else "The worst-case minimum and maximum of every limited output lie inside its limits.",
+        )
     result.details["corners"] = 2 ** len(varied)
     result.details["parameters"] = {
         item.name: {
@@ -395,6 +484,13 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
             "stdDev = sqrt(sum((x - mean)^2) / (n - 1)); percentiles by linear interpolation",
         ]
         result.assumptions.append("Monte Carlo parameters are statistically independent.")
+        if not seed_given:
+            result.assumptions.append(f"No seed was given: seed {DEFAULT_SEED} is used, so the run repeats exactly.")
+        defaulted = [item.name for item in varied if item.distribution == "uniform" and item.defaulted]
+        if defaulted:
+            result.assumptions.append(
+                f"No distribution was given for {', '.join(defaulted)}: uniform over the declared range."
+            )
         if rejected:
             truncated = (
                 f"{rejected} of {samples + rejected} Monte Carlo draws were outside the target's domain and were "

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-6ee5bccb"
+
+title = "Round a computed resistor or capacitor to an E series"
+
+status = "active"
+
+requirement = """
+Where a request solves a resistance (`divider` with a solve mode, `dc ohm` without a given resistance) and names an `eSeries` (E6, E12, E24, E48, E96), or runs `dc standard-value`, the script shall return the standard values at or below and at or above the computed value, scaled by decades, the nearer one on a logarithmic scale, and what it gives: the divider output and its error against the target, or the current or voltage and power of the `ohm` circuit, or the relative error of the rounded value.
+"""
+
+verification = "Solving `rTop` for 3.3 V from 5 V with 10 kΩ bottom and E24 gives 5.1 kΩ and 5.6 kΩ, standard 5.1 kΩ, `voutStandard` 3.311258 V and error 0.341 %; E96 gives 5.11 kΩ and 3.309067 V; 3.3 V at 7 mA with E12 gives 470 Ω, 7.0213 mA and 23.170 mW; `standard-value` of 5151.5 Ω gives 5.1 kΩ in E24 by default with an assumption, 9.7 kΩ gives 10 kΩ across the decade, and 3.9 µF in E6 gives 3.3 µF."
+
+affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/eseries.py", "05_Software/plugins/electronics-calc/scripts/elec_support/electrical.py", "05_Software/tests/fixtures/electronics-calc/"]
+
+linked_tests = ["05_Software/tests/plugins/electronics-calc.test.ts"]
+
+
+spec = "specs/REQ-DATA-3d15fdfc.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-29
+updated = 2026-11-29

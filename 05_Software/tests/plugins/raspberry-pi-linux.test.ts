@@ -382,6 +382,8 @@ describe("refusals before any connection", { timeout: 60_000 }, () => {
 
   it("takes any program, a default budget, patterns in exclude and a script saved with Windows line ends", async () => {
     await writeFile(join(root, "project", "win.sh"), "#!/bin/sh\r\necho from windows\r\n");
+    // On Linux the file's own executable bit counts; Windows has none and goes by the #! line.
+    if (!windows) chmodSync(join(root, "project", "win.sh"), 0o755);
     const project = await writeProject((p) => {
       p.files.push("win.sh");
       p.exclude = ["*.txt"];

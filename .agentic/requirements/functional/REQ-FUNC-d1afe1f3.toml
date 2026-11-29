@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-d1afe1f3"
 
-title = "Compute a transient junction temperature from a supplied Foster network"
+title = "Compute a transient junction temperature from a supplied Foster network, for a step, a pulse or a pulse train"
 
 status = "active"
 
 requirement = """
-When the agent runs `thermal` with model `foster`, the script shall return the thermal impedance `sum(R_i*(1 - exp(-t/tau_i)))` and the temperature at each requested time for a power step from the reference temperature, with the steady-state values.
+When the agent runs `thermal` with model `foster`, the script shall return the thermal impedance `sum(R_i*(1 - exp(-t/tau_i)))` and the temperature at each requested time for a power step from the reference temperature, with the steady-state values; with a pulse length `tp` the peak of one pulse and the response of that pulse, and with a `period` the settled peak `sum(R_i*(1 - exp(-tp/tau_i))/(1 - exp(-T/tau_i)))` and the average temperature of the pulse train.
 """
 
-verification = "Stages 1 K/W with tau 1 ms and 2 K/W with capacitance 0.05 J/K, 10 W from 25 °C: at 1 ms the impedance is 0.652021 K/W and the temperature 31.5202 °C, at 1 s the impedance is 2.99991 K/W, the steady values are 3 K/W and 55 °C; a stage with both `tau` and `capacitance` is refused."
+verification = "Stages 1 K/W with tau 1 ms and 2 K/W with capacitance 0.05 J/K, 10 W from 25 °C: at 1 ms the impedance is 0.652021 K/W and the temperature 31.5202 °C, at 1 s the impedance is 2.99991 K/W, the steady values are 3 K/W and 55 °C; `tp` 1 ms with `period` 10 ms gives `zthPeriodic` 0.841269 K/W, peak 33.4127 °C and average 28 °C; one 1 ms pulse in 1 K/W, tau 1 ms read at 2 ms gives 0.232544 K/W; a stage with both `tau` and `capacitance` is refused."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/thermal.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-29

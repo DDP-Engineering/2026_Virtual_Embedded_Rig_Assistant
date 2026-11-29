@@ -107,7 +107,8 @@ rise 6.52020891 K, 31.5202089 °C. At 1 s: 1 + 2·(1 − e⁻¹⁰) = 2.9999092 
 2.5755 V; top current 4.9/20200 = 0.242574257 mA to 5.1/19800 = 0.257575758 mA.
 Bottom-resistor power with rBottom 5 kΩ..15 kΩ: 0.555556 mW at 5 kΩ, 0.625 mW
 at the nominal 10 kΩ, 0.6 mW at 15 kΩ - the nominal lies above both ends, so
-the output is not monotonic. Junction with ambient 30..50 °C and thetaJA 45..55
+the output is not monotonic, and the reported maximum is that nominal 0.625 mW
+(details.worstCase names rBottom "nominal"). Junction with ambient 30..50 °C and thetaJA 45..55
 K/W at 1 W: 75 °C to 105 °C. Pulse peak 4 A ± 10 % at duty 0.25 in 50 mΩ: RMS
 1.8 A and 2.2 A, 0.162 W and 0.242 W. 1 kΩ + 2 kΩ ± 5 %: 2.9 kΩ to 3.1 kΩ.
 
@@ -128,3 +129,67 @@ and the 5 % / 95 % points are 2.5 ∓ 0.025·(1 − √0.1). Normal with the 1 %
 at 3σ: sd(δ) = 0.01/3, sd(Vout) = 5.89256 mV. With 20000 samples the standard
 error of the mean is 0.07 mV and of the standard deviation 0.5 %, so the tests
 allow 0.5 mV (0.02 %) and 3 %.
+
+**Defaults (0.4.0).** A regulator without iq: (12 − 3.3) · 0.3 = 2.61 W, P_in
+3.6 W, η 0.275. A plain "2 A" is DC: (2 A)² · 50 mΩ = 0.2 W. Monte Carlo
+without a seed uses seed 1; without a distribution, uniform.
+
+**Capacitor and rippled DC.** A 2 A pulse at duty 0.5: RMS 2·√0.5 = 1.41421 A,
+average 1 A, ripple √(2 − 1) = 1 A, (1 A)² · 20 mΩ = 20 mW (the RMS alone would
+give 40 mW). DC 2 A: ripple 0, 0 W. RMS 1 A with average 0.6 A: √(1 − 0.36) =
+0.8 A, 0.64 · 30 mΩ = 19.2 mW. DC 2 A with 0.6 A peak-to-peak triangle ripple:
+ripple RMS 0.6/√12 = 0.173205 A, 0.03 A² · 20 mΩ = 0.6 mW; through 20 mΩ of DCR
+the whole current counts: 4 + 0.36/12 = 4.03 A², 80.6 mW, peak 2.3 A.
+
+**MOSFET additions.** Linear overlap with id from a 10 A pulse: ½ · 400 V · 10 A
+· 50 ns · 100 kHz = 10 W; conduction 100 · 0.5 · 10 mΩ = 0.5 W. rdsOnFactor 1.5:
+(10 A)² · 15 mΩ = 1.5 W. C_oss 100 pF at 400 V: ½ · 1e-10 · 1.6e5 · 1e5 = 0.8 W,
+switching 25.8 W, device 26.8 W.
+
+**E series.** 10 kΩ · 1.7/3.3 = 5151.515 Ω lies between E24 5.1 k and 5.6 k;
+ln(5151.5/5100) = 0.010 < ln(5600/5151.5) = 0.083, so 5.1 k; 5 · 10/15.1 =
+3.311258 V, error +0.341 %. In E96 the neighbours are 5.11 k and 5.23 k:
+ln(5151.5/5110) = 0.0081 < 0.0151, so 5.11 k and 5 · 10/15.11 = 3.309067 V.
+3.3 V / 7 mA = 471.43 Ω between E12 470 and 560: 470 Ω, 7.0213 mA, 23.170 mW.
+9.7 kΩ: ln(9.7/9.1) = 0.064 > ln(10/9.7) = 0.030, so 10 k across the decade.
+3.9 µF in E6: ln(3.9/3.3) = 0.167 < ln(4.7/3.9) = 0.187, so 3.3 µF. 4k7 over
+10k from 5 V: 5 · 10/14.7 = 3.401361 V.
+
+**Filter without a frequency, units.** 10 kΩ · 100 nF: τ = 1 ms, fc = 159.155 Hz.
+1 V across 4k7, 2R2, 1M5, R47, 4.7k, 10 kOhms and 10 R gives 1/R.
+
+**Thermal limits.** (125 − 40)/50 = 1.7 W; 125 − 1 · 50 = 75 °C; at 130 °C
+ambient no power is allowed. Heatsink path 1.5 + 0.5 + 5 = 7 K/W: (125 − 50)/7 =
+10.714 W. Case to ambient 1.5 + 20 = 21.5 K/W: 150 − 2 · 21.5 = 107 °C.
+
+**Foster pulses.** A stage settles to a periodic peak R·(1 − e^(−tp/τ))/(1 −
+e^(−T/τ)). With tp 1 ms, T 10 ms: 1 · (1 − e⁻¹)/(1 − e⁻¹⁰) = 0.632149 and
+2 · (1 − e⁻⁰·⁰¹)/(1 − e⁻⁰·¹) = 0.209119, 0.841269 K/W, peak 33.41 °C; average
+25 + 10 · 3 · 0.1 = 28 °C. One 1 ms pulse in 1 K/W, 1 ms, read at 2 ms: (1 −
+e⁻²) − (1 − e⁻¹) = 0.232544 K/W.
+
+**Worst-case limits.** Two 5 % resistors: 5 · 9.5/20 = 2.375 V and 2.625 V, both
+outside 2.4..2.6 V (fail); 1 %: 2.475 V and 2.525 V (pass). Low-pass 10 kΩ,
+100 nF ± 10 % at 1 kHz: f/fc = 2π · 1e3 · 1e4 · 110e-9 = 6.9115 at the largest
+C, gain −10 log10(1 + 47.769) = −16.881 dB, below −16.5 dB (fail); phase
+−atan(6.9115) = −81.767°.
+
+**Converter.** Buck 12 → 3.3 V, 2 A, 500 kHz, 10 µH: D = 0.275, ΔI = 3.3 ·
+0.725/(10 µH · 500 kHz) = 0.4785 A, I_L,rms = √(4 + 0.4785²/12) = 2.004764 A,
+switch √D · I_L,rms = 1.051307 A, average 0.55 A, diode √(1 − D) · I_L,rms =
+1.706995 A, average 1.45 A, C_in √(D · I_L,rms² − (D · 2)²) = 0.895962 A, C_out
+ΔI/√12 = 0.138131 A, ripple 0.4785/(8 · 500 kHz · 22 µF) + 0.4785 · 5 mΩ =
+7.83 mV. At 0.1 A the valley 0.1 − 0.239 A is below zero: discontinuous. Boost
+3.3 → 12 V, 0.5 A, 90 %: D = 1 − 0.9 · 3.3/12 = 0.7525, I_L = 0.5/0.2475 =
+2.020202 A, ΔI = 3.3 · 0.7525/5 = 0.49665 A, ripple 0.5 · 0.7525/(500 kHz ·
+22 µF) + 2.268527 · 5 mΩ = 45.55 mV.
+
+**I2C.** Fast mode: R_min = (3.3 − 0.4)/3 mA = 966.7 Ω, R_max = 300 ns/(0.8473 ·
+200 pF) = 1770.3 Ω (0.8473 = ln(7/3)); 4k7 gives 796.5 ns (fail); E12 inside:
+1.0 k, 1.2 k, 1.5 k. Fast-plus at 400 pF: 2.9/20 mA = 145 Ω, 120 ns/(0.8473 ·
+400 pF) = 354.1 Ω. 5 V and 400 pF in fast mode: 1533 Ω > 885 Ω, no pull-up.
+
+**Battery.** 220 mAh = 792 C. I_avg = (5 µA · 59 s + 20 mA · 1 s)/60 s =
+338.25 µA; the burst carries 0.02/0.020295 = 98.55 % of the charge.
+Self-discharge 1 %/month: 7.92 C/2 630 016 s = 3.0114 µA. Life 0.85 · 792 C /
+341.26 µA = 1.9727e6 s = 548.0 h. 2.4 Wh at 3.6 V = 2400 C; at 1 mA 2.4e6 s.

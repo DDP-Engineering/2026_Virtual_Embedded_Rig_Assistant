@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-DATA-f4cc4198"
 
-title = "Accept quantities with explicit units and SI prefixes"
+title = "Accept quantities with explicit units, SI prefixes and common spellings"
 
 status = "active"
 
 requirement = """
-When a request gives a quantity as a number with a unit made of an optional SI prefix (f, p, n, u or µ, m, k, M, G) and a base unit of the field's dimension, as a string or as a value and unit object, the script shall compute with its SI value, so that one physical input written with different prefixes, or in °C and in K, gives equal results.
+When a request gives a quantity as a number with a unit made of an optional SI prefix (f, p, n, u or µ, m, k, M, G) and a base unit of the field's dimension - or a spelled or plural name of it, `R` or the RKM code (4k7, 2R2, 1M5) in a resistance field, `C` in a temperature field - as a string or as a value and unit object, the script shall compute with its SI value, so that one physical input written with different prefixes or spellings, or in °C and in K, gives equal results, and a refused unit shall name the spellings its field accepts.
 """
 
-verification = "The conduction loss with 2 A and 50 mΩ, with 2000 mA and 0.05 Ω and with value/unit objects gives powers equal within 1e-12 relative; the thetaJA case with 40 °C and with 313.15 K gives the same junction temperature; `µF`, `μF` and `uF` give the same time constant; `Ω`, `Ohm` and `ohm` are one unit."
+verification = "The conduction loss with 2 A and 50 mΩ, with 2000 mA and 0.05 Ω and with value/unit objects gives powers equal within 1e-12 relative; the thetaJA case with 40 °C, 40 C and 313.15 K gives the same junction temperature; `µF`, `μF` and `uF` give the same time constant; `Ω`, `Ohm` and `ohm` are one unit; 1 V across `4k7`, `2R2`, `1M5`, `R47`, `4.7k`, `10 kOhms` and `10 R` gives 1/R; `10 X` for a resistance is refused with a message naming `4k7`; `40 C` for a voltage stays a refused coulomb."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/quantities.py", "05_Software/plugins/electronics-calc/scripts/elec_support/contract.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-29

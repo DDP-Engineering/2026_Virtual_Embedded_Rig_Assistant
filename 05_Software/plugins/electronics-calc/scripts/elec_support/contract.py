@@ -11,6 +11,7 @@ from typing import Any, Iterable, Sequence
 from . import FORMAT, TOOL, VERSION
 from .quantities import (
     NAMES,
+    PREFIX_RULE,
     TEXT_RULE,
     ZERO_CELSIUS,
     Quantity,
@@ -195,7 +196,7 @@ class Reader:
             return None
         allowed = (dimension,) if isinstance(dimension, str) else dimension
         try:
-            parsed = parse_quantity(raw)
+            parsed = parse_quantity(raw, allowed)
         except QuantityError as error:
             self.problems.append(Problem(error.code, f"{where}.{error.sub}" if error.sub else where, error.message))
             return None
@@ -204,7 +205,7 @@ class Reader:
             if parsed.bare or (parsed.dimension == "ratio" and "%" not in parsed.given):
                 message = f"Expected {expected}; '{parsed.given[:60]}' has no unit."
             else:
-                message = f"Expected {expected}; got '{parsed.given[:60]}'."
+                message = f"Expected {expected}; got '{parsed.given[:60]}'. {PREFIX_RULE}"
             self.problems.append(Problem("unit", where, message))
             return None
         si = parsed.scaled

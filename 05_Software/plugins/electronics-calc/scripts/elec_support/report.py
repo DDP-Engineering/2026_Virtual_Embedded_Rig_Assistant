@@ -136,6 +136,47 @@ def markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
+def _references(node: Any, path: str, done: dict[str, Result], order: list[str]) -> tuple[Any, list[Problem]]:
+    """The request with every {"ref": "<id>.<result>"} replaced by that earlier result as a quantity; the
+    reference itself becomes the quantity's source, so the inputs show where the value came from."""
+    if isinstance(node, list):
+        items, problems = [], []
+        for index, item in enumerate(node):
+            value, found = _references(item, f"{path}.{index}", done, order)
+            items.append(value)
+            problems += found
+        return items, problems
+    if not isinstance(node, dict):
+        return node, []
+    if "ref" not in node:
+        resolved, problems = {}, []
+        for key, item in node.items():
+            resolved[key], found = _references(item, f"{path}.{key}", done, order)
+            problems += found
+        return resolved, problems
+    where = f"{path}.ref"
+    target = node["ref"]
+    known = ", ".join(order) or "none"
+    if set(node) != {"ref"} or not isinstance(target, str) or "." not in target:
+        return node, [Problem("schema", where, 'Write a reference as {"ref": "<calculation id>.<result name>"} alone.')]
+    identifier, name = target.split(".", 1)
+    if identifier not in done:
+        return node, [
+            Problem(
+                "schema",
+                where,
+                f"No earlier calculation '{identifier[:60]}': a reference names a calculation listed before this "
+                f"one (earlier ids: {known}).",
+            )
+        ]
+    values = done[identifier].values
+    if name not in values:
+        names = ", ".join(values)
+        return node, [Problem("schema", where, f"Calculation '{identifier}' has no result '{name[:60]}'; it has {names}.")]
+    value, unit = values[name]
+    return {"value": value, "unit": unit, "source": f"report calculation {identifier}, result {name}"}, []
+
+
 def run(
     document: dict[str, Any],
     *,
@@ -158,7 +199,10 @@ def run(
     planned: list[tuple[int, str, str, dict[str, Any], str | None]] = []
     seen: set[str] = set()
     for index, entry in enumerate(entries):
-        identifier = entry.text("id")
+        # An id names a calculation for its section and for references; without one it is numbered.
+        identifier = entry.text("id", required=False)
+        if identifier is None and "id" not in entry.data:
+            identifier = f"calculation-{index + 1}"
         operation = entry.choice("operation", operations)
         body = entry.raw("input")
         note = entry.text("note", required=False)
@@ -194,12 +238,20 @@ def run(
 
     problems: list[Problem] = []
     computed: list[tuple[str, str | None, Result, datetime]] = []
+    done: dict[str, Result] = {}
     for index, identifier, operation, body, note in planned:
         begun = finished()
+        resolved, found = _references(body, f"calculations.{index}.input", done, list(done))
+        if found:
+            problems += found
+            continue
         try:
-            computed.append((identifier, note, evaluate(operation, body), begun))
+            result = evaluate(operation, resolved)
         except CalcError as error:
             problems += [problem.under(f"calculations.{index}.input") for problem in error.problems]
+            continue
+        computed.append((identifier, note, result, begun))
+        done[identifier] = result
     if problems:
         raise CalcError(problems)
 
@@ -301,6 +353,9 @@ def run(
                     "fail": sum(1 for check in result.checks if check["status"] == "fail"),
                     "unknown": sum(1 for check in result.checks if check["status"] == "unknown"),
                     "notEvaluated": sum(1 for check in result.checks if check["status"] == "not-evaluated"),
+                    # The agent sees the summary only: name the checks that need its attention.
+                    "failed": [check["id"] for check in result.checks if check["status"] == "fail"],
+                    "unknownIds": [check["id"] for check in result.checks if check["status"] == "unknown"],
                 },
             }
             for identifier, _, result, _ in computed

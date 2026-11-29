@@ -1,4 +1,4 @@
-# REQ-DATA-3d15fdfc — elec-calc 1.0.0: command line, quantities, result documents and models
+# REQ-DATA-3d15fdfc — elec-calc 0.4.0: command line, quantities, result documents and models
 
 Program `elec-calc` of the official plugin `electronics-calc`
 (`05_Software/plugins/electronics-calc/scripts/elec_calc.py`, standard library only, with the support
@@ -13,7 +13,8 @@ elec-calc <operation> (--json TEXT | --input FILE) [--run-id ID]
 elec-calc report      (--json TEXT | --input FILE) [--run-id ID] [--results-dir DIR]
 ```
 
-- `<operation>`: `dc`, `divider`, `rc`, `losses`, `thermal`, `tolerance`, `report`. It is the first
+- `<operation>`: `dc`, `divider`, `rc`, `losses`, `thermal`, `converter`, `i2c`, `battery`, `tolerance`,
+  `report`. It is the first
   argument; option abbreviations are not accepted.
 - `--json TEXT`: the request as one JSON object. `--input FILE`: a UTF-8 JSON file of at most 1 MiB that
   resolves (links followed) to a regular file inside the working directory; a byte-order mark is
@@ -66,7 +67,9 @@ A quantity is a string `"<number><optional space><unit>"` or an object
 decimal point and an optional exponent `e` or `E` (`12`, `3.3`, `.5`, `5.`, `4.7e-6`); a comma is refused.
 
 Unit = optional prefix + base. Prefixes (case-sensitive): `f` 1e-15, `p` 1e-12, `n` 1e-9, `u`/`µ`/`μ`
-1e-6, `m` 1e-3, `k` 1e3, `M` 1e6, `G` 1e9. An exact base name wins over prefix + base.
+1e-6, `m` 1e-3, `k` 1e3, `M` 1e6, `G` 1e9. An exact base name wins over prefix + base. Spelled names
+are aliases of a base and take its prefixes: `Ohms`/`ohms` (Ω), `volt(s)`, `amp(s)`/`ampere(s)`,
+`watt(s)`, `farad(s)`, `hertz`, `henry`/`henries`.
 
 | Dimension | Bases accepted | Result unit |
 |---|---|---|
@@ -75,26 +78,32 @@ Unit = optional prefix + base. Prefixes (case-sensitive): `f` 1e-15, `p` 1e-12, 
 | resistance | `Ω` (also the ohm sign U+2126), `Ohm`, `ohm` | `Ω` |
 | power | `W` | `W` |
 | capacitance | `F` | `F` |
+| inductance | `H` | `H` |
 | frequency | `Hz` | `Hz` |
-| time | `s` | `s` |
-| energy | `J` | `J` |
-| charge | `C` | `C` |
-| temperature (absolute or difference, by field) | `K`, `°C` (also `℃` U+2103), `degC` (no prefix on the Celsius spellings) | `°C` absolute, `K` difference |
+| time | `s`; `min` (60 s) and `h` (3600 s) without a prefix | `s` |
+| energy | `J`, `Wh` (3600 J) | `J` |
+| charge | `C`, `Ah` (3600 C; `mAh`) | `C` |
+| temperature (absolute or difference, by field) | `K`, `°C` (also `℃` U+2103), `degC`, and `C` in a field that takes a temperature and no charge (no prefix on the Celsius spellings) | `°C` absolute, `K` difference |
 | thermal resistance | `K/W`, `°C/W`, `degC/W` | `K/W` |
 | thermal capacitance | `J/K`, `J/°C`, `J/degC` | `J/K` |
 | ratio | `%` (value / 100), `1`, or no unit; a bare JSON number is accepted for ratio fields only | `1` |
 
 - Absolute temperatures convert with `K = °C + 273.15` and must be at least 0 K; differences use the
   same scale for `K` and `°C`.
+- A resistance field also takes `R` as the ohm (`10 R`, `2.2kR`) and the RKM code without a space:
+  digits, one of `R k M G` as the decimal point and multiplier, optional digits (`4k7` 4700 Ω, `2R2`,
+  `1M5`, `10k`), a leading letter (`R47` 0.47 Ω), or a decimal number with a trailing letter (`4.7k`),
+  each optionally followed by an ohm spelling.
 - A field states its dimension; another dimension, an unknown unit or a missing unit is refused
-  (`unit`); a malformed number, or a value that is not finite or becomes zero once its prefix is
+  (`unit`) with a message that names every spelling the field accepts and the case rule of the
+  prefixes; a malformed number, or a value that is not finite or becomes zero once its prefix is
   applied, is refused (`number`). A quantity written as text is at most 100 characters (`number`),
   a unit likewise (`unit`).
 - Every model computes in SI. A result quantity is `{"value": <number rounded to 12 significant
   digits>, "unit": "<result unit>", "text": "<engineering notation, 4 significant digits>"}`.
-  Phase results use unit `deg`, decibel results `dB`.
+  Phase results use unit `deg`, decibel results `dB`; battery life is also given in `h`, `d` and `yr`.
 - `text` has four significant digits and an SI prefix from f to G taken from the rounded value
-  (`1.000 kΩ` for 999.96 Ω, `333.3 µA`); `°C`, `deg`, `dB` and ratios take no prefix; a value outside
+  (`1.000 kΩ` for 999.96 Ω, `333.3 µA`); `°C`, `deg`, `dB`, `h`, `d`, `yr` and ratios take no prefix; a value outside
   the prefix range, or an unprefixed one outside 1e-4..1e6, is scientific (`1.000e+12 Ω`); zero is `0`.
 - Magnitudes: voltages, currents, powers, energies, charges, times and frequencies are not negative
   unless a field says so; resistances, capacitances and frequencies used as divisors are positive.
@@ -104,13 +113,17 @@ Current descriptor (used by `losses`), exactly one form:
 
 | Form | Meaning | RMS | Average |
 |---|---|---|---|
+| `Q` (a current quantity) | a DC current; recorded as an assumption | `Q` | `Q` |
 | `{"rms": Q, "average"?: Q}` | values over the whole period, as given | `rms` | `average` when given |
 | `{"dc": Q}` | constant current | `dc` | `dc` |
+| `{"dc": I, "ripplePeakToPeak": dI}` | DC with a triangular ripple; peak `I + dI/2` (result `currentPeak`) | `sqrt(I^2 + dI^2/12)` | `I` |
 | `{"shape": "pulse", "peak": Q, "duty": D}` | rectangular pulses 0..peak, duty `0 < D <= 1` | `peak*sqrt(D)` | `peak*D` |
 | `{"shape": "sine" \| "triangle" \| "square", "peak": Q}` | symmetric about zero | `peak/sqrt(2)`, `peak/sqrt(3)`, `peak` | `0` |
 
 `duty` together with `rms` or `dc` is refused (`contradiction`): a duty cycle applies to an on-state
-peak, and an RMS value already covers the whole period. `average` above `rms` is a `contradiction`.
+peak, and an RMS value already covers the whole period. `average` above `rms`, and `ripplePeakToPeak`
+without `dc`, are a `contradiction`. Any other shape (a number, a list) is `schema` with a message that
+lists the accepted forms.
 
 ## 4 Result document (standard output)
 
@@ -118,7 +131,7 @@ peak, and an RMS value already covers the whole period. `average` above `rms` is
 {
   "format": 1,
   "kind": "elec-calc-result",
-  "tool": {"name": "elec-calc", "version": "1.0.0"},
+  "tool": {"name": "elec-calc", "version": "0.4.0"},
   "operation": "losses",
   "model": "linear-regulator",
   "runId": "20261112T101500Z-1a2b3c4d",
@@ -180,12 +193,25 @@ peak, and an RMS value already covers the whole period. `average` above `rms` is
 | `series` | `resistances` [1..64 Q > 0]; at most one of `voltage`, `current`; `signal`? | `totalResistance`; with a source `current`, `voltage`, `totalPower`; `details.elements[]` {index, resistance, voltage, current, power} |
 | `parallel` | `resistances` [1..64 Q > 0]; at most one of `voltage`, `current` (total); `signal`? | `totalResistance`; with a source `voltage`, `current`, `totalPower`; `details.elements[]` |
 | `shunt` | `resistance`, `current`; `gain`? R > 0; `ratedPower`? | `voltageDrop`, `power`, `outputVoltage` with gain; check `rated-power` (pass when `power <= ratedPower`), result `powerUtilization` |
+| `standard-value` | exactly one of `resistance`, `capacitance`; `eSeries`? (default `E24`, an assumption) | `<kind>StandardBelow`, `<kind>StandardAbove`, `<kind>Standard`, `error` (ratio `(standard - given)/given`) |
+
+E series (`eSeries` `"E6"`, `"E12"`, `"E24"`, `"E48"`, `"E96"`, IEC 60063): a positive value is scaled
+by decades onto the series mantissas; `Below` is the largest standard value at or below it, `Above`
+the smallest at or above it (the next decade's 1.0 above the last mantissa), and the standard value
+is the nearer of the two on a logarithmic scale. `ohm` takes `eSeries` when it solves the resistance:
+it adds `resistanceStandard…` and, with the voltage given, `currentStandard` and `powerStandard`,
+otherwise `voltageStandard` and `powerStandard`. On a given resistance `eSeries` is not used and a
+warning says so.
 
 ### 5.2 divider
 
 Model `resistive`: `vin`, `rTop`, `rBottom`, `rLoad`? (across the bottom resistor), `solveFor`?
 `"vout"` (default), `"rTop"` or `"rBottom"`, `vout` (required target for the two solve modes,
-`0 < vout < vin`). With `R_b = rBottom || rLoad`: `vout = vin * R_b / (rTop + R_b)`.
+`0 < vout < vin`), `eSeries`?. Without `solveFor`, a request with `vout` and exactly one of `rTop` and
+`rBottom` solves the missing one, recorded as an assumption. With `R_b = rBottom || rLoad`:
+`vout = vin * R_b / (rTop + R_b)`. With `eSeries` a solved resistor adds `<rTop|rBottom>StandardBelow`,
+`…StandardAbove`, `…Standard`, and `voutStandard` with `voutStandardError` (ratio against the target);
+without a solved resistor `eSeries` is not used and a warning says so.
 
 Results: `vout`, `voutUnloaded`, `loadingError` (ratio `(vout - voutUnloaded) / voutUnloaded`),
 `theveninResistance` (`rTop || rBottom`), `currentTop`, `powerTop`, `powerBottom`, and with a load
@@ -197,7 +223,7 @@ unreachable (`R_b >= rLoad`) is `domain`.
 | Model | Fields | Results |
 |---|---|---|
 | `time-constant` | `resistance`, `capacitance`; step? `vInitial`, `vFinal` (any sign) with exactly one of `time` or `vTarget` (strictly between the two) | `tau = R*C`, `cutoffFrequency = 1/(2*pi*tau)`, `riseTime1090 = ln(9)*tau`, `settlingTime1pct = ln(100)*tau`; `voltageAtTime` or `timeToTarget` |
-| `filter` | `type` `"lowpass"` or `"highpass"`, `resistance`, `capacitance`, `frequency`; `amplitude`? (voltage) with required `amplitudeKind` `"peak"`, `"rms"` or `"peak-to-peak"` (sine) | `cutoffFrequency`, `gain`, `gainDb`, `phase`; with an amplitude `outputPeak`, `outputRms`, `outputPeakToPeak`, `outputAverage` (0 V), `outputRectifiedAverage` |
+| `filter` | `type` `"lowpass"` or `"highpass"`, `resistance`, `capacitance`, `frequency`?; `amplitude`? (voltage) with required `amplitudeKind` `"peak"`, `"rms"` or `"peak-to-peak"` (sine) | `cutoffFrequency`, `tau`, `gain`, `gainDb`, `phase`; with an amplitude `outputPeak`, `outputRms`, `outputPeakToPeak`, `outputAverage` (0 V), `outputRectifiedAverage`. Without `frequency` only `cutoffFrequency` and `tau`, with an assumption that names the missing frequency; an amplitude is then unused and a warning says so |
 | `waveform` | `shape` `"sine"`, `"square"`, `"triangle"`, `"pulse"` or `"dc"`; exactly one of `peak`, `rms`, `average` (voltage or current); `duty` for `pulse` | `peak`, `rms`, `average`, `rectifiedAverage`, `peakToPeak`, `crestFactor`, `formFactor` (omitted when it divides by zero) |
 
 Gain: lowpass `1/sqrt(1 + (f/fc)^2)`, phase `-atan(f/fc)`; highpass `(f/fc)/sqrt(1 + (f/fc)^2)`, phase
@@ -209,11 +235,11 @@ and a pulse at duty 1 is that constant level (peak-to-peak 0).
 
 | Model | Fields | Results and rules |
 |---|---|---|
-| `linear-regulator` | `vin`, `vout`, `iout`; `iq` or `neglectIq: true` (exactly one); `dropout`? | `pDissipated = (vin - vout)*iout + vin*iq`, `pInput = vin*(iout + iq)`, `pOutput = vout*iout`, `efficiency` (omitted with a warning when `pInput` is 0). Neither `iq` nor `neglectIq` is `insufficient`; `vin < vout` is `contradiction`. Check `dropout`: pass when `vin - vout >= dropout`, `not-evaluated` without it |
+| `linear-regulator` | `vin`, `vout`, `iout`; `iq`? or `neglectIq: true`; `dropout`? | `pDissipated = (vin - vout)*iout + vin*iq`, `pInput = vin*(iout + iq)`, `pOutput = vout*iout`, `efficiency` (omitted with a warning when `pInput` is 0). Without `iq`, `I_q = 0` with an assumption, and a warning unless `neglectIq` is true; `iq` with `neglectIq: true` and `vin < vout` are `contradiction`. Check `dropout`: pass when `vin - vout >= dropout`, `not-evaluated` without it |
 | `resistor` | `resistance`; `current` (descriptor) or `voltageRms`; `ratedPower`?, `derating`? {`fullPowerUpTo`, `zeroPowerAt`} with `tAmbient` | `power = I_rms^2*R` or `V_rms^2/R`. With a rating: `allowedPower = ratedPower * clamp((zeroPowerAt - tAmbient)/(zeroPowerAt - fullPowerUpTo), 0, 1)` (the rating itself without `derating`), `powerUtilization`, check `power-rating`; `derating` without `tAmbient` is `insufficient` |
-| `mosfet` | `current` (descriptor), `rdsOn`; `frequency`?; `switching`? {`method: "energy"`, `eOn`, `eOff`} or {`method: "linear-overlap"`, `vds`, `id`, `tRise`, `tFall`}; `gateDrive`? {`qg`, `vDrive`} | `pConduction = I_rms^2*rdsOn`; `pSwitching = (eOn + eOff)*f` or `0.5*vds*id*(tRise + tFall)*f` (named as an approximation); `pDevice = pConduction + pSwitching`; `pGateDrive = qg*vDrive*f`, reported separately and not part of `pDevice`. `switching` or `gateDrive` without `frequency` is `insufficient`. Check `rdson-conditions`: `pass` when `rdsOn` carries `conditions`, else `unknown` with a warning |
+| `mosfet` | `current` (descriptor), `rdsOn`; `rdsOnFactor`? R > 0; `frequency`?; `switching`? {`method: "energy"`, `eOn`, `eOff`, `vds`?, `coss`?} or {`method: "linear-overlap"`, `vds`, `id`?, `tRise`, `tFall`, `coss`?}; `gateDrive`? {`qg`, `vDrive`} | `pConduction = I_rms^2*rdsOn*rdsOnFactor` (with a factor also `rdsOnUsed` and an assumption; without one a warning that R_DS(on) is taken as supplied); `pSwitching = (eOn + eOff)*f` or `0.5*vds*id*(tRise + tFall)*f` (named as an approximation), plus `pCoss = 0.5*coss*vds^2*f` (also its own result) when `coss` and `vds` are given (`coss` without `vds` is unused, with a warning); `pDevice = pConduction + pSwitching`; `pGateDrive = qg*vDrive*f`, reported separately and not part of `pDevice`. Without `id`, linear overlap takes the pulse peak, or the value of a DC (or rippled DC) current, as an assumption; with an RMS or symmetric current a missing `id` is `insufficient` at `switching.id`. `switching` or `gateDrive` without `frequency` is `insufficient`. Check `rdson-conditions`: `pass` when `rdsOn` carries `conditions`, else `unknown` with a warning |
 | `diode` | `vf`, `current` (descriptor with an average); `rd`?; `qrr`, `vr`, `frequency` (all three or none) | `pForward = vf*I_avg + rd*I_rms^2`, `pReverseRecovery = qrr*vr*f` (approximation), `pTotal`. A descriptor without an average is `insufficient` |
-| `capacitor` | `esr`, `current` (descriptor) | `pEsr = I_rms^2*esr` |
+| `capacitor` | `esr`, `current` (descriptor) | `rippleCurrentRms = sqrt(I_rms^2 - I_avg^2)` when the descriptor gives an average (a capacitor passes no DC in steady state), else `I_rms` taken as the ripple (an assumption); `pEsr = rippleCurrentRms^2*esr`. A DC current gives 0 W with a warning |
 | `inductor` | `dcr`, `current` (descriptor); `coreLoss`? (power) | `pCopper = I_rms^2*dcr`, `pCore` as supplied, `pTotal`. Without `coreLoss`: check `core-loss` `not-evaluated`, a warning, and `pTotal` equal to `pCopper` |
 | `power-budget` | `loads` [1..64 {`name`, `power` or `voltage` + `current`}]; `efficiency`? `0 < R <= 1`; `sourceVoltage`? | `pLoads`; with an efficiency `pInput = pLoads/efficiency`, `pLoss`; with both `inputCurrent`; `details.loads[]` |
 
@@ -227,12 +253,17 @@ without `efficiency` is `insufficient`. A resistor `tAmbient` without `derating`
 
 | Model | Fields | Results and rules |
 |---|---|---|
-| `junction-ambient` | `power`, `tAmbient`, `thetaJA`; `tJunctionMax`? | `tJunction = tAmbient + power*thetaJA`, `temperatureRise`. Checks: `thetaja-conditions` (`pass` with `conditions` on `thetaJA`, else `unknown` with a warning), `junction-limit` (`pass`/`fail` with result `junctionMargin`, `not-evaluated` without a maximum). A `thetaJC`, `thetaCS`, `thetaSA` or `thetaCA` key is `contradiction` |
-| `junction-case-sink` | `power`, `tAmbient`, `thetaJC`; `thetaCS` + `thetaSA`, or `thetaCA`; `tJunctionMax`?; `solveFor`? `"thetaSA"` (needs `tJunctionMax` and `thetaCS`, no `thetaSA`) | `tCase`, `tSink` (sink path), `tJunction`, `thetaTotal`; solve mode `thetaSAMax = (tJunctionMax - tAmbient)/power - thetaJC - thetaCS` with check `heatsink-feasible` (fail when it is not positive). A `thetaJA` key is `contradiction` |
-| `foster` | `power`, `tReference`, `stages` [1..16 {`resistance`, and `tau` or `capacitance`}], `times` [1..64 Q] | `zthSteady`, `tSteady`; `details.response[]` {time, zth, temperatureRise, temperature} with `zth(t) = sum(R_i*(1 - exp(-t/tau_i)))`, `tau_i = R_i*C_i`; one time adds `zth` and `temperatureAtTime` |
+| `junction-ambient` | `power`, `tAmbient`, `thetaJA`; `tJunctionMax`?; `solveFor`? `"power"` or `"tAmbient"` (needs `tJunctionMax`; the solved field is not needed and, when given, unused with a warning) | `tJunction = tAmbient + power*thetaJA`, `temperatureRise`; solve modes as below. Checks: `thetaja-conditions` (`pass` with `conditions` on `thetaJA`, else `unknown` with a warning), `junction-limit` (`pass`/`fail` with result `junctionMargin`, `not-evaluated` without a maximum). A `thetaJC`, `thetaCS`, `thetaSA` or `thetaCA` key is `contradiction` |
+| `junction-case-sink` | `power`, `tAmbient`, `thetaJC`; `thetaCS` + `thetaSA`, or `thetaCA`; `tJunctionMax`?; `solveFor`? `"thetaSA"` (needs `tJunctionMax` and `thetaCS`, no `thetaSA`), `"power"` or `"tAmbient"` (need `tJunctionMax` and a whole path) | `tCase`, `tSink` (sink path), `tJunction`, `thetaTotal`; solve mode `thetaSAMax = (tJunctionMax - tAmbient)/power - thetaJC - thetaCS` with check `heatsink-feasible` (fail when it is not positive). A `thetaJA` key is `contradiction` |
+| `foster` | `power`, `tReference`, `stages` [1..16 {`resistance`, and `tau` or `capacitance`}], `times` [1..64 Q] (optional with `tp`); `tp`? (pulse length), `period`? (needs `tp`) | `zthSteady`, `tSteady`; `details.response[]` {time, zth, temperatureRise, temperature} with `zth(t) = sum(R_i*(1 - exp(-t/tau_i)))`, `tau_i = R_i*C_i` (with `tp`: the single pulse, `zth(t) - zth(t - tp)` after it); one time adds `zth` and `temperatureAtTime`. `tp` adds `zthPulse = zth(tp)` and `tPulsePeak`; `period` adds `zthPeriodic = sum(R_i*(1 - exp(-tp/tau_i))/(1 - exp(-T/tau_i)))` (exact settled peak at the end of a pulse), `tPeriodicPeak` and `tPeriodicAverage = tReference + power*zthSteady*tp/T`; a pulse at least as long as the period is a constant power (warning) |
 
-The limit checks (`junction-limit`, `heatsink-feasible`, like `rated-power`, `power-rating` and
-`dropout`) allow a relative rounding slack of 1e-12: a junction that lands on its maximum has a margin
+Solve modes: `powerMax = max(tJunctionMax - tAmbient, 0)/theta` with check `power-feasible` (fail when
+the ambient is at or above the maximum); `tAmbientMax = tJunctionMax - power*theta` with
+`temperatureRise`; theta is `thetaJA`, or `thetaTotal = thetaJC + thetaCS + thetaSA` (or
+`thetaJC + thetaCA`), which the case path also returns.
+
+The limit checks (`junction-limit`, `heatsink-feasible`, `power-feasible`, like `rated-power`,
+`power-rating` and `dropout`) allow a relative rounding slack of 1e-12: a junction that lands on its maximum has a margin
 of 0 K and passes; a heatsink budget that is used up exactly gives 0 K/W and fails.
 
 ### 5.6 tolerance
@@ -248,15 +279,17 @@ of 0 K and passes; a heatsink budget that is used up exactly gives 0 K/W and fai
 }
 ```
 
-- `target.operation`: `dc`, `divider`, `rc`, `losses` or `thermal`. `outputs`: 1..6 keys of the
+- `target.operation`: `dc`, `divider`, `rc`, `losses`, `thermal`, `converter`, `i2c` or `battery`. `outputs`: 1..6 keys of the
   target's `results`. `parameters`: 1..12 entries; a key is a dot path into `target.input` whose value
   is a quantity (list items by their index in at most nine plain ASCII digits without a leading
-  zero). Each has
+  zero); its nominal is read with the spellings of its field (`4k7`, `40 C`). Each has
   `tolerance` (ratio `0 < t < 1`; range `nominal*(1 ± t)`; refused for temperatures) or `min` and `max`
   (same dimension, `min < max`, the nominal inside; a temperature on the scale of its nominal).
 - Worst case: the target is evaluated at the nominal and at all `2^n` corners. Results per output:
-  `<output>.nominal`, `<output>.min`, `<output>.max`; `details.worstCase[<output>]` names the corner
-  (`{"<parameter>": "min"|"max"}`) of each extreme. Check `monotonic`: for each parameter with the
+  `<output>.nominal`, `<output>.min`, `<output>.max`; the extremes also cover the nominal point and the
+  one-at-a-time points of the monotonicity check, and `details.worstCase[<output>]` names the point of
+  each extreme (`{"<parameter>": "min"|"max"|"nominal"}`); an extreme from a point that is not a corner
+  is named in a warning. Check `monotonic`: for each parameter with the
   others nominal, the nominal output lies between the outputs at its two ends; `fail` names the
   parameters and outputs where it does not. A refusal of the target at a corner or at a sample is
   reported under `target.input` with a message that starts `At corner {...}:` or
@@ -265,12 +298,15 @@ of 0 K and passes; a heatsink budget that is used up exactly gives 0 K/W and fai
   refused when one sample needs more than 100 redraws or more draws were replaced than samples
   were asked for, and the message then gives the share of replaced draws and the range of that
   input. A `distribution` without `monteCarlo` is not used and gives a warning.
-- Monte Carlo runs only with `monteCarlo` {`samples` 100..100000, `seed` integer 0..2^63-1}; then every
-  parameter needs `distribution` (`uniform` over [min, max], or `normal` with required `sigmas` > 0,
-  mean `(min + max)/2`, standard deviation `(max - min)/(2*sigmas)`, not truncated). A missing seed,
-  distribution or `sigmas` is `insufficient`; a sample count outside its range is `limit`, a seed
-  outside its range `domain`; `limits` without `monteCarlo` are `insufficient` and with `min` above
-  `max` a `contradiction`. Generator: CPython `random.Random(seed)`; per sample the
+- `limits` {<output>: {min?, max?}} (an output of the request; for `dB` and `deg` outputs a number,
+  `"-3 dB"` or `{"value", "unit"}`) give check `limits`: `pass` when every limited output's worst-case
+  minimum and maximum lie inside, `fail` naming each bound that is crossed. `min` above `max` is a
+  `contradiction`.
+- Monte Carlo runs only with `monteCarlo` {`samples` 100..100000, `seed`? integer 0..2^63-1, default 1
+  with an assumption}; a parameter without `distribution` is `uniform` over [min, max] (an assumption
+  names it); `normal` needs `sigmas` > 0 (mean `(min + max)/2`, standard deviation
+  `(max - min)/(2*sigmas)`, not truncated). A missing `samples` or `sigmas` is `insufficient`; a sample
+  count outside its range is `limit`, a seed outside its range `domain`. Generator: CPython `random.Random(seed)`; per sample the
   parameters are drawn in sorted key order; uniform `min + (max - min)*u`; normal by Box-Muller
   `mean + sd*sqrt(-2*ln(1 - u1))*cos(2*pi*u2)`. Results per output: `.mean`, `.stdDev` (n - 1),
   `.sampleMin`, `.sampleMax`, `.p01`, `.p05`, `.p50`, `.p95`, `.p99` (linear interpolation), and with
@@ -278,12 +314,52 @@ of 0 K and passes; a heatsink budget that is used up exactly gives 0 K/W and fai
 - The same request and seed give the same results on one runtime; `details.monteCarlo` records the
   generator, seed, samples, the number of replaced draws (`rejected`) and Python version.
 
+### 5.7 converter
+
+Models `buck` and `boost` (continuous conduction): `vin`, `vout`, `iout`, `frequency`, `inductance`;
+`outputCapacitance`?, `esr`? (without it the ESR term is 0, an assumption), `efficiency`? `0 < R <= 1`
+(default 1, an assumption).
+
+| Model | Results |
+|---|---|
+| `buck` | `duty = vout/(efficiency*vin)` (`domain` at `vout` unless below 1), `inductorRipple dI = vout*(1 - D)/(L*f)`, `inductorCurrentAverage = iout`, `inductorCurrentRms = sqrt(iout^2 + dI^2/12)`, `inductorCurrentPeak = iout + dI/2`, `switchCurrentRms = sqrt(D)*I_L,rms`, `switchCurrentAverage = D*iout`, `diodeCurrentRms = sqrt(1 - D)*I_L,rms`, `diodeCurrentAverage = (1 - D)*iout`, `inputCurrentAverage`, `inputCapacitorCurrentRms = sqrt(D*I_L,rms^2 - (D*iout)^2)`, `outputCapacitorCurrentRms = dI/sqrt(12)`; with a capacitance `outputRipple = dI/(8*f*C) + dI*esr` |
+| `boost` | `duty = 1 - efficiency*vin/vout` (`domain` at `vout` unless above 0), `inductorCurrentAverage = iout/(1 - D)` (also `inputCurrentAverage`), `dI = vin*D/(L*f)`, RMS and peak as for the buck, `switchCurrentAverage = D*I_L`, `diodeCurrentAverage = iout`, `inputCapacitorCurrentRms = dI/sqrt(12)`, `outputCapacitorCurrentRms = sqrt(I_D,rms^2 - iout^2)`; with a capacitance `outputRipple = iout*D/(f*C) + I_L,peak*esr` |
+
+Check `continuous-conduction`: `fail` with a warning when the inductor valley (`I_L - dI/2`) is at or
+below zero; the results are then not valid. `details.descriptors` holds each current as a current
+descriptor: the inductor `{dc, ripplePeakToPeak}`, switch and diode `{rms, average}`, the capacitors
+`{rms}`.
+
+### 5.8 i2c
+
+Model `pull-up`: `vdd`, `busCapacitance`; `mode`? `"standard"`, `"fast"` (default, an assumption) or
+`"fast-plus"`; `riseTime`?, `iol`?, `vol`? (defaults from UM10204 for the mode: t_r 1000/300/120 ns,
+I_OL 3/3/20 mA, V_OL 0.4 V, named in an assumption); `resistance`?; `eSeries`?. Results
+`resistanceMin = (vdd - vol)/iol`, `resistanceMax = riseTime/(0.8473*busCapacitance)` (0.8473 =
+ln(7/3)), check `pull-up-range` (fail with a warning when the minimum is above the maximum); with a
+resistance `riseTime`, `sinkCurrent = (vdd - vol)/R` and check `pull-up`; with `eSeries`
+`details.standardValues` inside the range and `standardMin`, `standardMax`.
+
+### 5.9 battery
+
+Model `life`: `capacity` (charge, `mAh`/`Ah`/`C`, or energy, `Wh`/`J`, which needs `voltage`:
+`insufficient` without it); exactly one of `current` (average) and `profile` [1..64 {`name`, `current`,
+`duration` > 0}]; `usable`? `0 < R <= 1` (default 1); `selfDischarge`? ratio per month (`"1 %/month"`
+or `"1 %"`, a month 30.44 days). Results `currentAverage` (profile: `sum(I*t)/sum(t)`, with
+`profilePeriod` and `details.states[]` {name, current, duration, chargeShare}), `capacityCharge` for an
+energy capacity, `selfDischargeCurrent = Q*selfDischarge/month`, `life = usable*Q/(I_avg + leak)` in
+`s`, `lifeHours`, `lifeDays`, `lifeYears` (unbounded at zero drain: omitted with a warning). The names
+and defaults follow the power-profiler battery.
+
 ## 6 Limits every result states
 
 Each model returns its `limits` (for example: steady state only; lumped parameters; no core-loss
 estimate; a Foster network is behavioural and gives no internal node temperature; corners assume
 monotonic outputs). Datasheet values are used as supplied with their `source` and `conditions`; no
-value is derived from a graph, scaled to other conditions or defaulted.
+value is derived from a graph or scaled to other conditions (R_DS(on) only by a given `rdsOnFactor`).
+Every value a model defaults or derives (a quiescent current of 0 A, an inferred solve mode, seed 1, a
+uniform distribution, an ideal converter, a DC reading of a plain current, an I2C mode) is named in
+`assumptions`; a request is refused only when no meaningful default exists.
 
 ## 7 Request limits
 
@@ -296,8 +372,16 @@ samples) took 51 s on the development host (Windows 11, CPython 3.12).
 
 ## 8 report
 
-Request: `{"title": text, "calculations": [1..32 {"id": "^[a-z0-9][a-z0-9-]{0,63}$" (unique),
-"operation": any operation except report, "input": {...}, "note"?: text}], "notes"?: [0..16 text]}`.
+Request: `{"title": text, "calculations": [1..32 {"id"?: "^[a-z0-9][a-z0-9-]{0,63}$" (unique; default
+`calculation-<n>`), "operation": any operation except report, "input": {...}, "note"?: text}],
+"notes"?: [0..16 text]}`.
+
+- Inside an input, an object `{"ref": "<id>.<result>"}` alone stands for that result of an earlier
+  calculation of the same report: it becomes `{"value", "unit", "source": "report calculation <id>,
+  result <name>"}`, so the inputs show the value and its origin. A reference to an unknown or later
+  calculation, or to a result it does not return, is `schema` at `calculations.<i>.input.<path>.ref`
+  with a message naming the earlier ids or that calculation's results. Outside a report such an object
+  is `schema` with a message that references resolve only in `report`.
 
 - Every calculation is validated and computed first; one refusal refuses the report (exit 2) with
   error paths `calculations.<index>.input.<field>`, and nothing is written. The calculations of one
@@ -319,7 +403,8 @@ Request: `{"title": text, "calculations": [1..32 {"id": "^[a-z0-9][a-z0-9-]{0,63
 - Standard output: the header of §4 with `kind: "elec-calc-report-summary"`, `operation: "report"`,
   `artifacts` [{`kind`: `report-json` | `report-markdown`, `path` relative to the working directory,
   `bytes`, `sha256`}], `calculations` [{`id`, `operation`, `model`?, `results` (key → text),
-  `checks` {pass, fail, unknown, notEvaluated}}] and `warnings` (§4 size rule).
+  `checks` {pass, fail, unknown, notEvaluated, `failed` [ids], `unknownIds` [ids]}}] and `warnings`
+  (§4 size rule).
 
 ## Acceptance
 
@@ -334,8 +419,8 @@ unchanged.
 
 - The activity name `design`, the pack name and the operation list are proposals of this work
   package that the user has not reviewed individually.
-- Cauer networks, repetitive-pulse superposition and interior extremes of non-monotonic outputs are
-  outside this version.
+- Cauer networks, pulses of different power levels, discontinuous-mode converters and interior
+  extremes of non-monotonic outputs (beyond the evaluated points) are outside this version.
 - Open for the user (review round 1): whether diodes get a current derating like the resistor's power
   derating; whether series such as the Foster response are also written as CSV; whether `report.md`
   should repeat the `details` tables that `report.json` holds.

@@ -5,20 +5,24 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from . import electrical, losses, thermal, tolerance
+from . import battery, converter, electrical, i2c, losses, thermal, tolerance
 from .contract import NOT_FINITE, Reader, Result, refuse
 
 MODELS: dict[str, dict[str, Callable[[Reader, Result], None]]] = {
     **electrical.MODELS,
     **losses.MODELS,
     **thermal.MODELS,
+    **converter.MODELS,
+    **i2c.MODELS,
+    **battery.MODELS,
 }
 MODEL_OPERATIONS = tuple(MODELS)
 OPERATIONS = (*MODEL_OPERATIONS, "tolerance")
 
 
 def run_model(operation: str, document: dict[str, Any], record: bool = True) -> Result:
-    """Validates and computes one `dc`, `divider`, `rc`, `losses` or `thermal` request; refusals raise CalcError.
+    """Validates and computes one request of a model operation (all but tolerance and report); refusals raise
+    CalcError.
 
     `record` off skips the input list (the repeated evaluations of a tolerance analysis)."""
     reader = Reader(document, record=record)

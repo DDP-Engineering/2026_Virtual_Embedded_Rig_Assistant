@@ -132,7 +132,7 @@ it("publishes the official electronics-calc package, its pack, activity and two 
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "electronics-calc",
-    version: "0.3.1",
+    version: "0.4.0",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -217,6 +217,9 @@ it("classifies every elec-calc command as a safe host calculation", async () => 
     ["rc", "--json", request, "--run-id", "r1"],
     ["losses", "--json", request],
     ["thermal", "--input", "calc/thermal.json"],
+    ["converter", "--json", request],
+    ["i2c", "--json", request],
+    ["battery", "--input", "calc/battery.json"],
     ["tolerance", "--input", "calc/tolerance.json"],
     ["report", "--input", "calc/report.json"],
     ["report", "--input", "calc/report.json", "--results-dir", "results", "--run-id", "r1"],
@@ -321,7 +324,7 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     expect(doc).toMatchObject({
       format: 1,
       kind: "elec-calc-result",
-      tool: { name: "elec-calc", version: "0.3.1" },
+      tool: { name: "elec-calc", version: "0.4.0" },
       operation: "losses",
       model: "linear-regulator",
       runId: "t1",
@@ -609,7 +612,7 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       id: "string",
       operation: "dc",
       model: "series",
-      checks: { pass: 0, fail: 0, unknown: 0, notEvaluated: 0 },
+      checks: { pass: 0, fail: 0, unknown: 0, notEvaluated: 0, failed: [], unknownIds: [] },
     });
     shed(summary.doc, "report.json");
     const written = JSON.parse(await readFile(join(dir, "electronics-results/big/report.json"), "utf8"));
@@ -722,7 +725,7 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     const worst = calc(["tolerance", "--input", "worst.json"], { cwd: dir });
     expect(worst.code, worst.stdout.slice(0, 300)).toBe(0);
     expect(Object.keys(worst.doc?.results ?? {})).toHaveLength(6 * 3 + 6 * 9 + 4);
-    expect(worst.doc?.checks.map((check) => check.id)).toEqual(["monotonic"]);
+    expect(worst.doc?.checks.map((check) => check.id)).toEqual(["monotonic", "limits"]);
     // The runner counts UTF-16 units: text beyond the Basic Multilingual Plane counts twice. (The helper
     // `calc` measures every document in that unit as well.)
     const emoji = "\u{1f600}".repeat(500);
@@ -825,11 +828,14 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
 
   it("lists every model and field in the operation help (REQ-UX-b186323e)", () => {
     const models: Record<string, string[]> = {
-      dc: ["ohm", "series", "parallel", "shunt"],
+      dc: ["ohm", "series", "parallel", "shunt", "standard-value"],
       divider: ["resistive"],
       rc: ["time-constant", "filter", "waveform"],
       losses: ["linear-regulator", "resistor", "mosfet", "diode", "capacitor", "inductor", "power-budget"],
       thermal: ["junction-ambient", "junction-case-sink", "foster"],
+      converter: ["buck", "boost"],
+      i2c: ["pull-up"],
+      battery: ["life"],
       tolerance: [
         "target",
         "outputs",
@@ -1116,7 +1122,7 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       expect(report).toMatchObject({
         format: 1,
         kind: "elec-calc-report",
-        tool: { name: "elec-calc", version: "0.3.1" },
+        tool: { name: "elec-calc", version: "0.4.0" },
         runId: "r1",
         title: "Power stage review",
         notes: ["Bench revision B"],
@@ -1223,6 +1229,74 @@ ${help.slice(help.indexOf("A current is one of"))}`;
         expect(run.doc?.errors?.[0], run.stdout).toMatchObject({ code, path });
       }
       expect(await readdir(join(dir, "electronics-results"))).toEqual(["r1"]);
+    });
+
+    it("feeds a result into a later calculation and names the checks that need attention (REQ-FUNC-166a9c27)", async () => {
+      const dir = await folder();
+      const chained = {
+        title: "Regulator heat",
+        calculations: [
+          { id: "ldo", operation: "losses", input: { ...regulator, neglectIq: undefined, iq: "5 mA" } },
+          {
+            id: "junction",
+            operation: "thermal",
+            input: {
+              model: "junction-ambient",
+              power: { ref: "ldo.pDissipated" },
+              tAmbient: "40 °C",
+              thetaJA: "50 K/W",
+              tJunctionMax: "125 °C",
+            },
+          },
+          { operation: "dc", input: { model: "ohm", voltage: "5 V", current: "10 mA" } },
+        ],
+      };
+      const run = calc(["report", "--json", JSON.stringify(chained), "--run-id", "chain"], { cwd: dir });
+      expect(run.code, run.stdout).toBe(0);
+      // 2.67 W from the regulator: 40 °C + 2.67 W * 50 K/W = 173.5 °C, above its 125 °C maximum.
+      expect(run.doc?.calculations).toMatchObject([
+        { id: "ldo", checks: { failed: [], unknownIds: [] } },
+        {
+          id: "junction",
+          results: { tJunction: "173.5 °C" },
+          checks: { fail: 1, failed: ["junction-limit"], unknown: 1, unknownIds: ["thetaja-conditions"] },
+        },
+        { id: "calculation-3", operation: "dc" },
+      ]);
+      const written = JSON.parse(await readFile(join(dir, "electronics-results/chain/report.json"), "utf8"));
+      expect(written.calculations[1].result.inputs[0]).toMatchObject({
+        name: "power",
+        value: 2.67,
+        unit: "W",
+        source: "report calculation ldo, result pDissipated",
+      });
+      // A reference to a later calculation, or to a result that does not exist, refuses the report.
+      const later = { title: "Later", calculations: [chained.calculations[1], chained.calculations[0]] };
+      const refused = calc(["report", "--json", JSON.stringify(later), "--run-id", "later"], { cwd: dir });
+      expect(refused.code).toBe(2);
+      expect(refused.doc?.errors?.[0]).toMatchObject({
+        code: "schema",
+        path: "calculations.0.input.power.ref",
+      });
+      expect(refused.doc?.errors?.[0]?.message).toContain("listed before");
+      const missing = {
+        title: "Missing",
+        calculations: [
+          chained.calculations[0],
+          {
+            ...chained.calculations[1],
+            input: { ...chained.calculations[1]?.input, power: { ref: "ldo.pLost" } },
+          },
+        ],
+      };
+      const unknown = calc(["report", "--json", JSON.stringify(missing), "--run-id", "missing"], {
+        cwd: dir,
+      });
+      expect(unknown.doc?.errors?.[0]?.message).toContain("pDissipated");
+      expect(await readdir(join(dir, "electronics-results"))).toEqual(["chain"]);
+      // Outside a report a reference has nothing to resolve and says so.
+      const alone = inline("thermal", chained.calculations[1]?.input);
+      expect(alone.doc?.errors?.[0]).toMatchObject({ code: "schema", path: "power.ref" });
     });
 
     it("confines inputs and report outputs to the working directory (REQ-SEC-6c075f30)", async () => {
@@ -1646,7 +1720,7 @@ it("runs from an ask-mode session without approval through the real runner (REQ-
       settings: () => undefined,
     });
     expect(await provisioner.install("electronics-calc")).toEqual([
-      { name: "elec-calc", kind: "script", state: "ready", version: "0.3.1" },
+      { name: "elec-calc", kind: "script", state: "ready", version: "0.4.0" },
     ]);
     const plugin = await store.load("electronics-calc");
     const resolved = await provisioner.resolve(plugin, "elec-calc");
@@ -1718,7 +1792,7 @@ it.skipIf(!uv)(
       const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
-      await store.install(join(root, "release/electronics-calc-0.3.1.zip"));
+      await store.install(join(root, "release/electronics-calc-0.4.0.zip"));
       provisioner = new core.Provisioner({
         store,
         root: join(root, "runtime"),
@@ -1732,7 +1806,7 @@ it.skipIf(!uv)(
         },
       });
       expect(await provisioner.install("electronics-calc")).toEqual([
-        { name: "elec-calc", kind: "script", state: "ready", version: "0.3.1" },
+        { name: "elec-calc", kind: "script", state: "ready", version: "0.4.0" },
       ]);
       const plugin = await store.load("electronics-calc");
       const resolved = await provisioner.resolve(plugin, "elec-calc");

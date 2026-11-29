@@ -34,10 +34,15 @@ BASES: dict[str, tuple[str, float, bool, bool]] = {
     "ohm": ("resistance", 1.0, True, False),
     "W": ("power", 1.0, True, False),
     "F": ("capacitance", 1.0, True, False),
+    "H": ("inductance", 1.0, True, False),
     "Hz": ("frequency", 1.0, True, False),
     "s": ("time", 1.0, True, False),
+    "min": ("time", 60.0, False, False),
+    "h": ("time", 3600.0, False, False),
     "J": ("energy", 1.0, True, False),
+    "Wh": ("energy", 3600.0, True, False),
     "C": ("charge", 1.0, True, False),
+    "Ah": ("charge", 3600.0, True, False),
     "K": ("temperature", 1.0, True, False),
     DEGREE_C: ("temperature", 1.0, False, True),
     "℃": ("temperature", 1.0, False, True),
@@ -52,6 +57,29 @@ BASES: dict[str, tuple[str, float, bool, bool]] = {
     "1": ("ratio", 1.0, False, False),
     "": ("ratio", 1.0, False, False),
 }
+# Spelled-out and plural names engineers write; a prefix applies as to the symbol ("kOhms", "mA").
+ALIASES: dict[str, str] = {
+    "Ohms": OHM,
+    "ohms": OHM,
+    "volt": "V",
+    "volts": "V",
+    "amp": "A",
+    "amps": "A",
+    "ampere": "A",
+    "amperes": "A",
+    "watt": "W",
+    "watts": "W",
+    "farad": "F",
+    "farads": "F",
+    "hertz": "Hz",
+    "henry": "H",
+    "henries": "H",
+}
+# RKM code of a resistance: 4k7, 2R2, 1M5, R47, 10k; also 4.7k. Only read where the field is a resistance.
+_RKM = re.compile(
+    r"(?:(\d+)([RkMG])(\d*)|([RkMG])(\d+)|(\d+\.\d+|\.\d+)([RkMG]))(?:\s*(?:Ω|Ω|Ohms?|ohms?))?"
+)
+_RKM_SCALE = {"R": 1.0, "k": 1e3, "M": 1e6, "G": 1e9}
 
 # Result unit of each dimension, and of the two result-only kinds.
 RESULT_UNITS = {
@@ -60,6 +88,7 @@ RESULT_UNITS = {
     "resistance": OHM,
     "power": "W",
     "capacitance": "F",
+    "inductance": "H",
     "frequency": "Hz",
     "time": "s",
     "energy": "J",
@@ -72,28 +101,31 @@ RESULT_UNITS = {
     "angle": "deg",
     "decibel": "dB",
 }
+# What a refusal names: the dimension and every spelling its field accepts.
 NAMES = {
-    "voltage": "a voltage (V)",
-    "current": "a current (A)",
-    "resistance": "a resistance (Ω or Ohm)",
-    "power": "a power (W)",
-    "capacitance": "a capacitance (F)",
-    "frequency": "a frequency (Hz)",
-    "time": "a time (s)",
-    "energy": "an energy (J)",
-    "charge": "a charge (C)",
-    "temperature": "a temperature (°C or K)",
-    "thermal-resistance": "a thermal resistance (K/W)",
-    "thermal-capacitance": "a thermal capacitance (J/K)",
+    "voltage": "a voltage (V or volts, with a prefix such as mV or kV)",
+    "current": "a current (A, amps or amperes, with a prefix such as mA or µA)",
+    "resistance": "a resistance (Ω, Ohm, ohm, Ohms or R with a prefix such as kΩ or MOhm, or a code such as 4k7, 2R2, 1M5)",
+    "power": "a power (W or watts, with a prefix such as mW)",
+    "capacitance": "a capacitance (F or farads, with a prefix such as nF, uF or pF)",
+    "inductance": "an inductance (H or henries, with a prefix such as uH or mH)",
+    "frequency": "a frequency (Hz or hertz, with a prefix such as kHz or MHz)",
+    "time": "a time (s with a prefix such as ms or µs, min or h)",
+    "energy": "an energy (J or Wh, with a prefix such as mJ or mWh)",
+    "charge": "a charge (C or Ah, with a prefix such as nC or mAh)",
+    "temperature": "a temperature (°C, degC, C or K)",
+    "thermal-resistance": "a thermal resistance (K/W, °C/W or degC/W)",
+    "thermal-capacitance": "a thermal capacitance (J/K, J/°C or J/degC)",
     "ratio": "a ratio (a number, or a value in %)",
 }
+PREFIX_RULE = "Prefixes f, p, n, u (µ), m, k, M and G are case-sensitive: m is milli, M is mega."
 ZERO_CELSIUS = 273.15
 TEXT_LIMIT = 500
 QUANTITY_LIMIT = 100  # Characters of a quantity written as text; it is echoed in inputs and messages.
 _NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
 _NUMERIC_CHARS = frozenset("0123456789+-.,eE")
 _NONZERO_DIGIT = re.compile(r"[1-9]")
-_NO_PREFIX_TEXT = frozenset({DEGREE_C, "deg", "dB", "1"})
+_NO_PREFIX_TEXT = frozenset({DEGREE_C, "deg", "dB", "1", "h", "d", "yr"})
 _ENGINEERING = {-15: "f", -12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G"}
 
 
@@ -139,19 +171,31 @@ def valid_text(value: object) -> bool:
 TEXT_RULE = f"Use a text of 1..{TEXT_LIMIT} characters on one line, without control characters."
 
 
-def parse_unit(unit: str) -> tuple[str, float, bool]:
-    """Returns (dimension, scale to SI, Celsius scale) of a unit spelling."""
-    exact = BASES.get(unit)
+def parse_unit(unit: str, dims: tuple[str, ...] | None = None) -> tuple[str, float, bool]:
+    """Returns (dimension, scale to SI, Celsius scale) of a unit spelling. `dims` are the dimensions the field
+    takes: they admit the spellings that would be ambiguous elsewhere ("C" is °C only in a temperature field,
+    "R" an ohm only in a resistance field)."""
+    if dims and "temperature" in dims and "charge" not in dims and unit == "C":
+        return "temperature", 1.0, True
+    if dims and "resistance" in dims and unit == "R":
+        return "resistance", 1.0, False
+    exact = BASES.get(ALIASES.get(unit, unit))
     if exact is not None:
         return exact[0], exact[1], exact[3]
     if len(unit) > 1 and unit[0] in PREFIXES:
-        base = BASES.get(unit[1:])
+        rest = unit[1:]
+        if dims and "resistance" in dims and rest == "R":
+            return "resistance", PREFIXES[unit[0]], False
+        base = BASES.get(ALIASES.get(rest, rest))
         if base is not None and base[2]:
             return base[0], PREFIXES[unit[0]] * base[1], base[3]
+    if dims:
+        accepted = " or ".join(NAMES[name] for name in dims if name in NAMES)
+        raise QuantityError("unit", f"Unknown unit '{unit[:40]}'. This field takes {accepted}. {PREFIX_RULE}")
     raise QuantityError(
         "unit",
         f"Unknown unit '{unit[:40]}'. Use an SI base unit (V, A, Ω or Ohm, W, F, Hz, s, J, C, K, °C, K/W, J/K, %) "
-        "with an optional prefix f, p, n, u, m, k, M or G; prefixes are case-sensitive.",
+        f"with an optional prefix. {PREFIX_RULE}",
     )
 
 
@@ -170,8 +214,20 @@ def _scaled(value: object, shown: str, scale: float, nonzero: bool) -> float:
 
 
 @functools.lru_cache(maxsize=4096)
-def _parse_text(raw: str) -> Quantity:
+def _parse_text(raw: str, dims: tuple[str, ...] | None = None) -> Quantity:
     text = raw.strip()
+    if dims and "resistance" in dims:
+        code = _RKM.fullmatch(text)
+        if code is not None:
+            whole, letter, fraction, lead, lead_digits, decimal, suffix = code.groups()
+            if whole is not None:
+                number = f"{whole}.{fraction}" if fraction else whole
+            elif lead is not None:
+                letter, number = lead, f"0.{lead_digits}"
+            else:
+                letter, number = suffix, decimal
+            scaled = _scaled(number, text, _RKM_SCALE[letter], nonzero_literal(number))
+            return Quantity(scaled, "resistance", text)
     end = 0
     while end < len(text) and text[end] in _NUMERIC_CHARS:
         end += 1
@@ -182,12 +238,13 @@ def _parse_text(raw: str) -> Quantity:
             f"'{raw[:60]}' does not start with a number such as 12, 3.3 or 4.7e-6 (decimal point, no thousands "
             "separator).",
         )
-    dimension, scale, celsius = parse_unit(unit)
+    dimension, scale, celsius = parse_unit(unit, dims)
     return Quantity(_scaled(number, number, scale, nonzero_literal(number)), dimension, text, celsius=celsius)
 
 
-def parse_quantity(raw: object) -> Quantity:
-    """Reads a quantity given as `"<number> <unit>"`, as `{value, unit, ...}` or as a bare ratio number."""
+def parse_quantity(raw: object, dims: tuple[str, ...] | None = None) -> Quantity:
+    """Reads a quantity given as `"<number> <unit>"`, as `{value, unit, ...}` or as a bare ratio number; `dims`
+    are the dimensions of the field that reads it (see parse_unit)."""
     if isinstance(raw, bool):
         raise QuantityError("number", "Give a number with a unit, such as '12 V'; true and false are not numbers.")
     if isinstance(raw, (int, float)):
@@ -195,8 +252,12 @@ def parse_quantity(raw: object) -> Quantity:
     if isinstance(raw, str):
         if len(raw) > QUANTITY_LIMIT:
             raise QuantityError("number", f"A quantity is at most {QUANTITY_LIMIT} characters, such as '12 V'.")
-        return _parse_text(raw)
+        return _parse_text(raw, dims)
     if isinstance(raw, dict):
+        if "ref" in raw:
+            raise QuantityError(
+                "schema", "A reference {\"ref\": \"<id>.<result>\"} is resolved only inside elec-calc report.", "ref"
+            )
         unknown = [key for key in raw if key not in ("value", "unit", "source", "conditions", "note")]
         if unknown:
             raise QuantityError(
@@ -211,7 +272,7 @@ def parse_quantity(raw: object) -> Quantity:
             raise QuantityError("number", "The value of a quantity is a JSON number.")
         if not isinstance(unit, str) or len(unit) > QUANTITY_LIMIT:
             raise QuantityError("unit", "The unit of a quantity is a short text such as 'mA'.")
-        dimension, scale, celsius = parse_unit(unit.strip())
+        dimension, scale, celsius = parse_unit(unit.strip(), dims)
         for key in ("source", "conditions", "note"):
             if key in raw and not valid_text(raw[key]):
                 raise QuantityError("schema", TEXT_RULE, key)

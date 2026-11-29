@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-9e27efa3"
+
+title = "Solve the maximum power or ambient temperature of a thermal path"
+
+status = "active"
+
+requirement = """
+When a `junction-ambient` or `junction-case-sink` request sets `solveFor` to `power` or `tAmbient` and gives the maximum junction temperature, the script shall return the largest power at the given ambient, with a check that fails when no power is allowed, or the highest ambient at the given power, through thetaJA or the whole case path.
+"""
+
+verification = "thetaJA 50 K/W, 40 °C and 125 °C give `powerMax` 1.7 W and `power-feasible` pass; 1 W gives `tAmbientMax` 75 °C; an ambient of 130 °C gives 0 W and `power-feasible` fail; the case path 1.5 + 0.5 + 5 K/W at 50 °C gives 10.714 W; 1.5 K/W with thetaCA 20 K/W at 2 W and 150 °C gives 107 °C."
+
+affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/thermal.py", "05_Software/tests/fixtures/electronics-calc/"]
+
+linked_tests = ["05_Software/tests/plugins/electronics-calc.test.ts"]
+
+
+spec = "specs/REQ-DATA-3d15fdfc.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-29
+updated = 2026-11-29

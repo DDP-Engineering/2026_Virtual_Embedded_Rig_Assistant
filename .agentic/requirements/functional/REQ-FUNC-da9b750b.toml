@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-da9b750b"
 
-title = "Compute capacitor ESR and inductor DCR losses without estimating core loss"
+title = "Compute capacitor ripple and inductor DCR losses without estimating core loss"
 
 status = "active"
 
 requirement = """
-When the agent runs `losses` with model `capacitor` or `inductor`, the script shall return the loss `I_rms^2` times the supplied ESR or DCR, add a core loss only when the request supplies its value, and otherwise mark the `core-loss` check `not-evaluated` with a warning.
+When the agent runs `losses` with model `capacitor` or `inductor`, the script shall return the capacitor loss from the part of the current around its average (`sqrt(I_rms^2 - I_avg^2)`, a plain RMS value taken as the ripple, a DC current giving 0 W with a warning) times the ESR, and the inductor loss `I_rms^2` times the DCR, add a core loss only when the request supplies its value, and otherwise mark the `core-loss` check `not-evaluated` with a warning.
 """
 
-verification = "1 A RMS ripple in 30 mΩ ESR gives 0.03 W; 3 A RMS in 20 mΩ DCR gives 0.18 W with `core-loss` `not-evaluated`, a warning and total 0.18 W; with `coreLoss` 0.1 W the total is 0.28 W and the check passes."
+verification = "1 A RMS ripple in 30 mΩ ESR gives 0.03 W with an assumption that the RMS is the ripple; a 2 A pulse at duty 0.5 in 20 mΩ gives a ripple of 1 A and 0.02 W; a 2 A DC current gives 0 W and a warning; RMS 1 A with average 0.6 A in 30 mΩ gives 0.0192 W; 2 A DC with 0.6 A peak-to-peak ripple gives 0.6 mW in 20 mΩ ESR and 80.6 mW in 20 mΩ DCR; 3 A RMS in 20 mΩ DCR gives 0.18 W with `core-loss` `not-evaluated`, a warning and total 0.18 W; with `coreLoss` 0.1 W the total is 0.28 W and the check passes."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/losses.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-29
