@@ -58,7 +58,23 @@ A candidate stays in the run folder. Only when the user asks to apply it, call `
 (and, for a generated model, `target`, a new `.FCStd` path). Ask the user to close the document in FreeCAD first:
 FreeCAD writes no lock file. The write needs approval like any other.
 
-## 6. Export and compare
+## 6. Check a board in the enclosure
+
+Run kicad-tool first, on the same board: `kicad-tool inspect --project <board>` and
+`kicad-tool export --project <board> --kind step`. Then:
+
+```text
+freecad-tool fit --enclosure mech/case.FCStd --board-run electronics-results/<inspect-run> --step-run electronics-results/<step-run> --json "{\"connectors\": [{\"ref\": \"J1\", \"direction\": \"-y\"}]}"
+```
+
+A generated enclosure gives the board datum itself; otherwise ask where the board's lower-left-bottom corner sits
+(`origin`, and `rotation` 0/90/180/270). Declare each connector that must be reachable and the direction it faces.
+Report every failed check with its component, object and distance or volume, and every unknown: an unmodelled
+footprint or a clearance inside the tolerance band is unknown, never a pass. Never change the KiCad project to clear
+a conflict; propose an enclosure change (modify) instead. `freecad-tool freshness --run <run>` tells whether the board,
+the enclosure or the exports changed since.
+
+## 7. Export and compare
 
 ```text
 freecad-tool export --model mech/case.FCStd --format step|stl|brep|svg [--object Lid]

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4e26e49d"
+
+title = "Report mounting holes that miss the enclosure's standoffs"
+
+status = "active"
+
+requirement = """
+For each mounting-hole footprint, the helper shall report the offset between the hole axis and the nearest enclosure screw-hole axis and fail when it exceeds the hole tolerance.
+"""
+
+verification = "The fixture's holes H1..H4 pass with offsets below 0.001 mm; an enclosure whose first hole lies 1 mm to the right fails H1 (the hole at board 3.5, 3.5) with a 1 mm offset."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

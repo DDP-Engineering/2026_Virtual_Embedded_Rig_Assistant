@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-909dccb4"
+
+title = "Verify board size, thickness and side before judging the fit"
+
+status = "active"
+
+requirement = """
+Before judging the fit, the helper shall check that the STEP board body matches the inspected board width, height and thickness in mm, the enclosure template's board size, and that front-side components lie above and back-side components below the board, failing each mismatch.
+"""
+
+verification = "The fixture passes board-size, board-thickness and board-side; an enclosure generated from the same numbers in inches (units in, a 1524 x 1016 mm board) fails board-size naming both sizes."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

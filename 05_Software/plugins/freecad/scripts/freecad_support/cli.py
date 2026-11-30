@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, document, engine, report, request, workspace
+from . import TOOL, VERSION, document, engine, fit, report, request, workspace
 from .request import Problem, Refused
 
 INPUT_LIMIT = 1024 * 1024
@@ -29,7 +29,11 @@ models: .FCStd, .step/.stp or .brep/.brp, at most 256 MiB; modify takes .FCStd o
 copy; an FCStd holding Python objects from modules outside FreeCAD, pickled values or links to other files is refused.
 generate request: {"template": "enclosure" | "bracket", "units": "mm" | "in", "name", ...template fields}
 modify request: {"changes": [{"target": "Parameters.<alias>" | "<Object>.<Property>" | "<Sketch>.Constraints.<name>",
-  "value": "14 mm" | number}]}   (lengths and angles need a unit)
+  "value": "14 mm" | number | true | false}]}   (lengths and angles need a unit)
+fit: --enclosure FCStd --board-run <kicad-tool inspect run> --step-run <kicad-tool export --kind step run>, request
+  {"origin"?: [x, y, z], "rotation"?: 0|90|180|270, "clearance"?: 0.5, "tolerance"?: 0.2, "holeTolerance"?: 0.1,
+  "connectors"?: [{"ref": "J1", "direction": "-y", "depth"?: mm}]}; checks pass, fail or unknown.
+freshness --run DIR: whether the sources an earlier run recorded changed (prints only).
 Each run writes <results-dir>/<run-id>/ with result.json and report.md; generate and modify add candidate/<name>.FCStd,
 its STEP, drawing.svg, views/ and, when the verdict passes, state.json for apply_candidate.
 Exit codes: 0 completed (the verdict may fail), 2 refused, 3 failed (FreeCAD failed or timed out, an input changed).
@@ -71,10 +75,22 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="operation", metavar="operation", required=True)
     helps = {"inspect": "list a model's objects, shapes and parameters", "validate": "recompute a copy and report errors, invalid shapes and sketch conflicts",
              "generate": "build an enclosure or bracket candidate from a template", "modify": "change parameters on a copy and write a candidate",
-             "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two models"}
+             "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two models",
+             "fit": "place a KiCad board in an enclosure and check collisions, clearances, holes and connector access",
+             "freshness": "report whether the sources of an earlier run changed"}
     for name, text in helps.items():
         command = commands.add_parser(name, help=text, description=text, epilog=HELP, allow_abbrev=False, formatter_class=formatter)
-        if name != "generate":
+        if name == "freshness":
+            command.add_argument("--run", action=_Once, required=True, metavar="DIR")
+            continue
+        if name == "fit":
+            command.add_argument("--enclosure", dest="models", action=_Once, required=True, metavar="FILE")
+            command.add_argument("--board-run", action=_Once, required=True, metavar="DIR")
+            command.add_argument("--step-run", action=_Once, required=True, metavar="DIR")
+            source = command.add_mutually_exclusive_group(required=False)
+            source.add_argument("--json", action=_Once, metavar="TEXT")
+            source.add_argument("--input", action=_Once, metavar="FILE")
+        elif name != "generate":
             command.add_argument("--model", dest="models", action=_Once, required=True, metavar="FILE")
         if name in ("generate", "modify"):
             source = command.add_mutually_exclusive_group(required=True)
@@ -118,6 +134,8 @@ def _models(cwd: Path, spelled: Path, raws: list[str], operation: str) -> list[t
             raise Refused([Problem("model", "--model", f"'{raw[:120]}' is not an .FCStd, .step, .stp, .brep or .brp model.")])
         if operation == "modify" and suffix != ".fcstd":
             raise Refused([Problem("not-parametric", "--model", "modify changes the parameters of an FCStd document; a STEP or BREP file has none.")])
+        if operation == "fit" and suffix != ".fcstd":
+            raise Refused([Problem("enclosure", "--enclosure", "fit takes the enclosure as an FCStd document.")])
         if path.stat().st_size > MODEL_LIMIT:
             raise Refused([Problem("model", "--model", f"'{raw[:120]}' is larger than 256 MiB.")])
         out.append((path, workspace.relative(cwd, path)))
@@ -185,8 +203,10 @@ def _verdict(operation: str, response: dict[str, Any]) -> str:
     failed = any(c.get("status") == "fail" for c in response.get("checks", []))
     if errors or failed:
         return "fail"
-    if operation in ("generate", "modify", "validate"):
-        return "pass" if operation == "validate" or response.get("files") else "fail"
+    if any(c.get("status") == "unknown" for c in response.get("checks", [])):
+        return "unknown"
+    if operation in ("generate", "modify", "validate", "fit"):
+        return "pass" if operation in ("validate", "fit") or response.get("files") else "fail"
     return "not-evaluated"
 
 
@@ -196,13 +216,44 @@ def main(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
     started = datetime.now(timezone.utc)
     operation: str = args.operation
-    run_id: str = args.run_id or f"{operation}-{started.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(2)}"
+    run_id: str = getattr(args, "run_id", None) or f"{operation}-{started.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(2)}"
     spelled = workspace.entered_directory()
     cwd = Path(os.path.realpath(spelled))
     request_info: dict[str, Any] | None = None
+    if operation == "freshness":
+        try:
+            report.emit({**report.header(operation, run_id, _stamp(started), "completed"), **fit.freshness(cwd, spelled, args.run)})
+            return 0
+        except Refused as error:
+            report.emit({**report.header(operation, run_id, _stamp(started), "refused"), "errors": [p.json() for p in error.problems[:40]]})
+            return 2
+    extras: list[tuple[Path, str, str]] = []
+    hashed: list[tuple[Path, str, str]] = []
+    notes: list[dict[str, str]] = []
     try:
         models = _models(cwd, spelled, getattr(args, "models", None) or [], operation) if operation != "generate" else []
         payload: dict[str, Any] = {}
+        if operation == "fit":
+            board_dir, board_doc, board_shown = fit.kicad_run(cwd, spelled, args.board_run, "--board-run", "inspect")
+            step_dir, step_doc, step_shown = fit.kicad_run(cwd, spelled, args.step_run, "--step-run", "export")
+            if not fit.board_sha(board_doc) or fit.board_sha(board_doc) != fit.board_sha(step_doc):
+                raise Refused([Problem("revision", "--step-run", "The inspect and STEP export runs read different board files (project.files board sha256); run both on the same board revision.")])
+            footprints, dimensions = fit.board_facts(board_doc, "--board-run")
+            step = fit.step_file(cwd, spelled, step_dir, step_doc, "--step-run")
+            body: dict[str, Any] = {}
+            if args.json is not None or args.input is not None:
+                body, request_info = _request(cwd, spelled, args)
+            payload = {**fit.request(body, footprints), "footprints": footprints, "dimensions": dimensions}
+            extras.append((step, workspace.relative(cwd, step), "board-step"))
+            hashed += [(board_dir / "result.json", f"{board_shown}/result.json", "kicad-inspect"),
+                       (step_dir / "result.json", f"{step_shown}/result.json", "kicad-export")]
+            located = fit.board_file(cwd, spelled, board_doc)
+            if located:
+                if fit.sha256(located[0]) != fit.board_sha(board_doc):
+                    raise Refused([Problem("revision", "--board-run", f"{located[1]} changed since the kicad-tool runs; run kicad-tool inspect and export again.")])
+                hashed.append((located[0], located[1], "kicad-board"))
+            else:
+                notes.append({"code": "board-file", "severity": "warning", "message": "The KiCad board file is not where kicad-tool read it; freshness cannot watch it."})
         if operation in ("generate", "modify"):
             body, request_info = _request(cwd, spelled, args)
             if operation == "generate":
@@ -235,7 +286,7 @@ def main(argv: list[str]) -> int:
     _sweep(results)
     staging = results / f".staging-{run_id}-{secrets.token_hex(3)}"
     try:
-        return _run(operation, args, cwd, run_id, started, request_info, payload, models, scans, freecad, staging, final)
+        return _run(operation, args, cwd, run_id, started, request_info, payload, models, scans, freecad, staging, final, extras, hashed, notes)
     except Refused as error:
         shutil.rmtree(staging, ignore_errors=True)
         report.emit({**report.header(operation, run_id, _stamp(started), "refused"), "errors": [p.json() for p in error.problems[:40]]})
@@ -252,7 +303,8 @@ def main(argv: list[str]) -> int:
 
 
 def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, started: datetime, request_info: dict[str, Any] | None,
-         payload: dict[str, Any], models: list[tuple[Path, str]], scans: list[Any], freecad: engine.Engine, staging: Path, final: Path) -> int:
+         payload: dict[str, Any], models: list[tuple[Path, str]], scans: list[Any], freecad: engine.Engine, staging: Path, final: Path,
+         extras: list[tuple[Path, str, str]], hashed: list[tuple[Path, str, str]], early: list[dict[str, str]]) -> int:
     work, out = staging / "work", staging / "run"
     work.mkdir(parents=True)
     out.mkdir()
@@ -271,6 +323,18 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
             document.check(copy, shown, document.freecad_modules(freecad.executable))
         sources.append({"path": shown, "role": "model", "sha256": digest, "bytes": path.stat().st_size})
         copies.append(str(copy))
+    if operation == "fit" and sources:
+        sources[0]["role"] = "enclosure"
+    for path, shown, role in extras:
+        digest = _sha(path)
+        copy = work / f"{role}{path.suffix.lower()}"
+        shutil.copyfile(path, copy)
+        if _sha(copy) != digest:
+            raise engine.Failed("output", f"{shown} changed while it was copied.")
+        sources.append({"path": shown, "role": role, "sha256": digest, "bytes": path.stat().st_size})
+        payload[role.replace("board-", "")] = str(copy)
+    for path, shown, role in hashed:
+        sources.append({"path": shown, "role": role, "sha256": _sha(path), "bytes": path.stat().st_size})
     stem = payload.get("name") or (models[0][0].stem if models else "model")
     stem = re.sub(r"[^A-Za-z0-9._-]", "_", stem)[:64] or "model"
     req: dict[str, Any] = {"operation": operation, "out": str(out), "runId": run_id, "tool": f"{TOOL} {VERSION}", "name": stem, **payload}
@@ -287,7 +351,7 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
             raise Refused([Problem(response.get("code", "request"), "", response.get("message", "refused"))])
         raise engine.Failed("engine", f"FreeCAD failed: {response.get('message', 'no message')}")
     checks = list(response.get("checks", []))
-    notes = []
+    notes = list(early)
     candidate = next((f for f, role in response.get("files", []) if role == "candidate-fcstd"), None)
     step = next((f for f, role in response.get("files", []) if role == "candidate-step"), None)
     if candidate and step:
@@ -308,6 +372,10 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
     for (path, shown), source in zip(models, sources):
         if _sha(path) != source["sha256"]:
             raise engine.Failed("output", f"{shown} changed while FreeCAD ran; the run was discarded.")
+    for path, shown, _role in [*extras, *hashed]:
+        recorded = next(s["sha256"] for s in sources if s["path"] == shown)
+        if not path.is_file() or _sha(path) != recorded:
+            raise engine.Failed("output", f"{shown} changed while FreeCAD ran; the run was discarded.")
     response["checks"] = checks
     response["diagnostics"] = list(response.get("diagnostics", [])) + notes
     verdict = _verdict(operation, response)
@@ -316,7 +384,7 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                               "units": "mm", "request": request_info, "sources": sources,
                               "documents": [s for s in scans if s] or None}
     for key in ("template", "structure", "boardPlacement", "objects", "results", "parameters", "checks", "diagnostics", "changes",
-                "parameterChanges", "geometry", "topology", "comparison", "export", "scale"):
+                "parameterChanges", "geometry", "topology", "comparison", "export", "scale", "fit"):
         if response.get(key) is not None:
             result[key] = response[key]
     if operation == "generate":
@@ -340,9 +408,11 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
     shutil.rmtree(staging, ignore_errors=True)
     shown = workspace.relative(cwd, final)
     failed = [c["id"] for c in checks if c.get("status") == "fail"]
+    unknown = [c["id"] for c in checks if c.get("status") == "unknown"]
     summary = {k: result[k] for k in ("format", "kind", "tool", "version", "operation", "runId", "status", "verdict")}
     summary.update({"folder": shown, "engine": result["engine"],
-                    "checks": {"pass": sum(1 for c in checks if c.get("status") == "pass"), "fail": len(failed)}, "failed": failed,
+                    "checks": {"pass": sum(1 for c in checks if c.get("status") == "pass"), "fail": len(failed), "unknown": len(unknown)},
+                    "failed": failed, "unknown": unknown,
                     "diagnostics": [d for d in result.get("diagnostics", []) if d.get("severity") != "info"][:20],
                     "files": [f["path"] for f in result["files"]]})
     for key in ("boardPlacement", "scale", "export"):

@@ -18,6 +18,8 @@ Der Agent verwendet den Skill `mechanical-cad`. Er fragt nach den Maßen, die er
 - „Prüfe mech/case.FCStd."
 - „Mach das Gehäuse 2 mm höher und übernimm es dann."
 - „Exportiere den Deckel als STL." / „Vergleiche die beiden Gehäuse."
+- „Prüfe, ob meine KiCad-Platine ins Gehäuse passt und der USB-C erreichbar ist." (der Agent führt zuerst kicad-tool inspect und einen STEP-Export aus und prüft dann Kollisionen, Abstände, Befestigungslöcher und Steckerzugang; Bauteile ohne 3D-Modell werden als unbekannt gemeldet)
+- „Ist der Passungsbericht noch aktuell?"
 
 ## Risiko und Freigaben
 

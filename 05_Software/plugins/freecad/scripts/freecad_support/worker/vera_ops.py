@@ -415,6 +415,15 @@ def compare(req):
             "diagnostics": []}
 
 
+def fit(req):
+    import vera_fit
+
+    try:
+        return vera_fit.fit(req)
+    except vera_fit.FitRefusal as refusal:
+        raise Refusal(refusal.code, str(refusal)) from refusal
+
+
 def dispatch(req):
     return {"generate": generate, "reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify,
-            "export": export, "compare": compare}[req["operation"]](req)
+            "export": export, "compare": compare, "fit": fit}[req["operation"]](req)

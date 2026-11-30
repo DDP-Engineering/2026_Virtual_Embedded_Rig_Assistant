@@ -18,6 +18,8 @@ L’agent utilise la compétence `mechanical-cad`. Il demande les cotes dont il 
 - « Valide mech/case.FCStd. »
 - « Rends le boîtier 2 mm plus haut, puis applique-le. »
 - « Exporte le couvercle en STL. » / « Compare les deux boîtiers. »
+- « Vérifie que ma carte KiCad tient dans le boîtier et que l’USB-C est accessible. » (l’agent lance d’abord kicad-tool inspect et un export STEP, puis contrôle collisions, distances, trous de fixation et accès aux connecteurs ; les composants sans modèle 3D sont signalés comme inconnus)
+- « Le rapport d’ajustement est-il toujours à jour ? »
 
 ## Risque et approbations
 

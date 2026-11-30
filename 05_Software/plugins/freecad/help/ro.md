@@ -18,6 +18,8 @@ Agentul folosește skill-ul `mechanical-cad`. Cere dimensiunile de care are nevo
 - „Validează mech/case.FCStd."
 - „Fă carcasa cu 2 mm mai înaltă, apoi aplic-o."
 - „Exportă capacul în STL." / „Compară cele două carcase."
+- „Verifică dacă placa mea KiCad încape în carcasă și dacă USB-C-ul e accesibil." (agentul rulează întâi kicad-tool inspect și un export STEP, apoi verifică coliziunile, distanțele, găurile de prindere și accesul la conectori; componentele fără model 3D sunt raportate ca necunoscute)
+- „Mai e actual raportul de potrivire?"
 
 ## Risc și aprobări
 

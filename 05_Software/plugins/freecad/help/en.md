@@ -18,6 +18,8 @@ The agent uses the `mechanical-cad` skill. It asks for the dimensions it needs a
 - "Validate mech/case.FCStd."
 - "Make the enclosure 2 mm taller, then apply it."
 - "Export the lid to STL." / "Compare the two cases."
+- "Check that my KiCad board fits in the enclosure and that the USB-C is reachable." (the agent first runs kicad-tool inspect and a STEP export, then checks collisions, clearances, mounting holes and connector access; components without a 3D model are reported as unknown)
+- "Is the fit report still current?"
 
 ## Risk and approvals
 

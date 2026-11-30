@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "tool": "kicad-tool",
+  "version": "0.4.0",
+  "operation": "export",
+  "status": "completed",
+  "runId": "fit-step",
+  "started": "2026-11-30T23:05:23.909Z",
+  "finished": "2026-11-30T23:05:24.941Z",
+  "kicad": {
+    "executable": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe",
+    "version": "10.0.8"
+  },
+  "project": {
+    "folder": "fit-board",
+    "name": "fit-board",
+    "files": [
+      {
+        "path": "fit-board/fit-board.kicad_pro",
+        "role": "project",
+        "bytes": 76,
+        "sha256": "d7d9d6430a9d8dd466ff1bf0afce6f0f102f44601842346595435df29eb19cc4"
+      },
+      {
+        "path": "fit-board/fit-board.kicad_pcb",
+        "role": "board",
+        "bytes": 38688,
+        "sha256": "9d712a8737c2baf2c6cef602b9eca476ac561f849e7580d51250c42cd3712932",
+        "format": 20260206
+      }
+    ]
+  },
+  "summary": {
+    "kind": "step",
+    "options": {
+      "tracks": true,
+      "pads": true,
+      "zones": true,
+      "substituteModels": true
+    },
+    "files": [
+      {
+        "path": "fit-board/runs/fit-step/exports/fit-board.step",
+        "check": "pass"
+      }
+    ]
+  },
+  "warnings": [],
+  "assumptions": [],
+  "limits": [],
+  "artifacts": [
+    {
+      "path": "fit-board/runs/fit-step/exports/fit-board.step",
+      "kind": "export-step",
+      "bytes": 1744183
+    },
+    {
+      "path": "fit-board/runs/fit-step/report.md",
+      "kind": "report-markdown",
+      "bytes": 607
+    }
+  ],
+  "result": "fit-board/runs/fit-step/result.json",
+  "report": "fit-board/runs/fit-step/report.md"
+}

@@ -55,6 +55,7 @@ const env = (extra: Record<string, string> = {}) => ({
 interface Check {
   id: string;
   status: string;
+  detail?: string;
   expected?: unknown;
   measured?: unknown;
 }
@@ -140,7 +141,7 @@ it("publishes the official freecad package with a pinned FreeCAD, its rules, ski
   expect(risk("freecadcmd", ["--version"])).toBe("blocked");
   expect(risk("freecadcmd", ["x.py"])).toBe("blocked");
   expect(risk("freecadcmd", ["--safe-mode", "-c", "print(1)"])).toBe("blocked");
-  for (const op of ["inspect", "validate", "generate", "modify", "export", "compare"])
+  for (const op of ["inspect", "validate", "generate", "modify", "export", "compare", "fit", "freshness"])
     expect(risk("freecad-tool", [op, "--model", "a.FCStd"])).toBe("safe");
   expect(risk("freecad-tool", ["--version"])).toBe("safe");
   const readme = await readFile(join(source, "README.md"), "utf8");
@@ -250,13 +251,22 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140, REQ-FUNC-b76fb22a)", 
       // attributes say; a module without a class falls through to that path too.
       const header = Buffer.from("(ipdb\nset_trace\n").toString("base64");
       await variant(dir, "draft-wire.FCStd", "pickle.FCStd", (x) =>
-        x.replace('value="IldpcmUi" encoded="yes" module="draftobjects.wire" class="Wire"', `value="${header}" encoded="yes" json="yes"`),
+        x.replace(
+          'value="IldpcmUi" encoded="yes" module="draftobjects.wire" class="Wire"',
+          `value="${header}" encoded="yes" json="yes"`,
+        ),
       );
       await variant(dir, "draft-wire.FCStd", "pickle-plain.FCStd", (x) =>
-        x.replace('value="IldpcmUi" encoded="yes" module="draftobjects.wire" class="Wire"', 'value="(ipdb&#10;set_trace&#10;"'),
+        x.replace(
+          'value="IldpcmUi" encoded="yes" module="draftobjects.wire" class="Wire"',
+          'value="(ipdb&#10;set_trace&#10;"',
+        ),
       );
       await variant(dir, "draft-wire.FCStd", "module-only.FCStd", (x) =>
-        x.replace('value="IldpcmUi" encoded="yes" module="draftobjects.wire" class="Wire"', 'value="IldpcmUi" encoded="yes" module="draftobjects.wire"'),
+        x.replace(
+          'value="IldpcmUi" encoded="yes" module="draftobjects.wire" class="Wire"',
+          'value="IldpcmUi" encoded="yes" module="draftobjects.wire"',
+        ),
       );
       await variant(dir, "draft-wire.FCStd", "doctype.FCStd", (x) =>
         x.replace("<Document ", '<!DOCTYPE d [<!ENTITY e "x">]>\n<Document '),
@@ -408,7 +418,8 @@ describe.runIf(freecad)("with FreeCAD", () => {
     expect(parameters).toContainEqual(expect.objectContaining({ target: "Parameters.wall", value: 2 }));
     const objects = result.objects as { name: string; bbox?: number[] }[];
     expect(objects.map((o) => o.name)).toEqual(expect.arrayContaining(["Base", "Lid", "Parameters"]));
-    const box = (name: string) => objects.find((o) => o.name === name)?.bbox?.map((v) => Number(v.toFixed(6)));
+    const box = (name: string) =>
+      objects.find((o) => o.name === name)?.bbox?.map((v) => Number(v.toFixed(6)));
     expect(box("Base")).toEqual([0, 0, 0, 66, 46, 20.6]);
     expect(box("Lid")).toEqual([0, 0, 20.6, 66, 46, 22.6]);
     expect(sha256(await readFile(join(dir, fcstd)))).toBe(before);
@@ -482,7 +493,8 @@ describe.runIf(freecad)("with FreeCAD", () => {
       expect(r.doc.verdict).toBe("fail");
       const result = await folder(dir, r.doc);
       expect(result.diagnostics?.map((d) => d.code)).toContain(code);
-      if (code === "expression-bound") expect(JSON.stringify(result.diagnostics)).toContain("Parameters.outerLength");
+      if (code === "expression-bound")
+        expect(JSON.stringify(result.diagnostics)).toContain("Parameters.outerLength");
       expect(existsSync(join(dir, r.doc.folder, "state.json"))).toBe(false);
       expect(existsSync(join(dir, r.doc.folder, "candidate"))).toBe(false);
     }
@@ -558,4 +570,276 @@ describe.runIf(freecad)("with FreeCAD", () => {
     expect(r.code, r.stdout).toBe(3);
     expect(existsSync(join(dir, "mechanical-results/broken"))).toBe(false);
   }, 300_000);
+});
+
+// MEC-02: a KiCad board (tests/fixtures/freecad/fit-board, kicad-tool 0.4.0 runs made with KiCad 10.0.8) in the
+// enclosure fixture. The passing enclosure moves the USB-C cutout to cover the receptacle (elevation 1.7, height 4).
+describe.runIf(freecad)("fit with FreeCAD", () => {
+  let dir = "";
+  const runs = ["--board-run", "fit-board/runs/fit-inspect", "--step-run", "fit-board/runs/fit-step"];
+  const connectors = JSON.stringify({ connectors: [{ ref: "J1", direction: "-y" }] });
+  const kicad = [
+    process.env.VERA_TEST_KICAD,
+    "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe",
+    "/usr/bin/kicad-cli",
+  ].find((path) => path && existsSync(path));
+  // biome-ignore lint/suspicious/noExplicitAny: the request is edited field by field
+  async function enclosure(runId: string, change: (request: Record<string, any>) => void) {
+    const request = JSON.parse(await readFile(join(dir, "enclosure.json"), "utf8"));
+    request.cutouts[0] = { ...request.cutouts[0], elevation: 1.7, height: 4 };
+    change(request);
+    const r = run(dir, ["generate", "--json", JSON.stringify(request), "--run-id", runId]);
+    expect(r.code, r.stdout).toBe(0);
+    return `mechanical-results/${runId}/candidate/sensor-box.FCStd`;
+  }
+  const fitRun = (model: string, runId: string, body = connectors, extra: string[] = runs) =>
+    run(dir, ["fit", "--enclosure", model, ...extra, "--run-id", runId, "--json", body]);
+  let good = "";
+  let passing: Result;
+  beforeAll(async () => {
+    dir = await bench();
+    good = await enclosure("enc-good", () => {});
+    const r = fitRun(good, "fit-good");
+    expect(r.code, r.stdout).toBe(0);
+    passing = await folder(dir, r.doc);
+  }, 600_000);
+  afterAll(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+
+  it("places the board by the template datum and passes size, side, holes, collisions and access (REQ-FUNC-d5586f67, REQ-FUNC-909dccb4, REQ-FUNC-4e26e49d)", () => {
+    const fitted = passing.fit as {
+      placement: { origin: number[]; rotation: number; source: string; bodyBox: { placed: number[] } };
+    };
+    expect(fitted.placement).toMatchObject({ origin: [3, 3, 7], rotation: 0, source: "template" });
+    expect(fitted.placement.bodyBox.placed).toEqual([3, 3, 7, 63, 43, 8.51]);
+    for (const id of [
+      "board-size",
+      "board-thickness",
+      "board-side",
+      "collision-board",
+      "collision-J1",
+      "collision-C1",
+      "clearance-J1",
+      "clearance-C1",
+      "access-J1",
+    ])
+      expect(check(passing, id)?.status, id).toBe("pass");
+    for (const ref of ["H1", "H2", "H3", "H4"]) {
+      expect(check(passing, `hole-${ref}`)?.status, ref).toBe("pass");
+      expect(Number(check(passing, `hole-${ref}`)?.measured)).toBeLessThan(0.001);
+    }
+  });
+
+  it("reports the component without a 3D model and the tolerance band as unknown (REQ-FUNC-69195bee)", async () => {
+    expect(check(passing, "unmodelled-R1")).toMatchObject({ status: "unknown", measured: [23, 23, 15.51] });
+    expect(passing.verdict).toBe("unknown");
+    const body = JSON.stringify({
+      clearance: 0.8,
+      tolerance: 0.3,
+      connectors: [{ ref: "J1", direction: "-y" }],
+    });
+    expect(check(await folder(dir, fitRun(good, "fit-band", body).doc), "clearance-J1")?.status).toBe(
+      "unknown",
+    );
+  }, 120_000);
+
+  it("writes an assembly of enclosure and board and a drawing (REQ-FUNC-3772a50c)", () => {
+    for (const file of [
+      "fit/assembly.FCStd",
+      "fit/assembly.step",
+      "drawing.svg",
+      "views/front.svg",
+      "views/top.svg",
+      "views/right.svg",
+      "views/iso.svg",
+    ])
+      expect(existsSync(join(dir, "mechanical-results/fit-good", file)), file).toBe(true);
+    const assembly = (
+      passing.fit as {
+        assembly: { solids: number; enclosureSolids: number; boardSolids: number; stepSolids: number };
+      }
+    ).assembly;
+    expect(assembly.enclosureSolids).toBe(2);
+    expect(assembly.enclosureSolids + assembly.boardSolids).toBe(assembly.solids);
+    expect(assembly.stepSolids).toBe(assembly.solids);
+    const components = (
+      passing.fit as { components: { ref: string; position: number[]; modelled: boolean }[] }
+    ).components;
+    expect(components.find((c) => c.ref === "R1")).toMatchObject({ modelled: false, position: [23, 23, 7] });
+    expect(components.find((c) => c.ref === "J1")).toMatchObject({ modelled: true, position: [33, 7, 7] });
+    const roles = (passing.sources as { role: string }[]).map((s) => s.role);
+    expect(roles).toEqual(["enclosure", "board-step", "kicad-inspect", "kicad-export", "kicad-board"]);
+  });
+
+  it("detects a collision, a displaced hole and a blocked connector with objects and distances (REQ-FUNC-2e4ca772, REQ-FUNC-4e26e49d, REQ-FUNC-223a2de8)", async () => {
+    const low = await enclosure("enc-low", (r) => {
+      r.componentHeight = 7;
+    });
+    const collided = await folder(dir, fitRun(low, "fit-low").doc);
+    expect(collided.verdict).toBe("fail");
+    expect(check(collided, "collision-C1")).toMatchObject({
+      status: "fail",
+      measured: [expect.objectContaining({ object: "Lid" })],
+    });
+    expect((check(collided, "collision-C1")?.measured as { volume: number }[])[0]?.volume).toBeGreaterThan(0);
+    const moved = await enclosure("enc-moved", (r) => {
+      r.holes[0].x = 4.5;
+    });
+    const offset = await folder(dir, fitRun(moved, "fit-moved").doc);
+    expect(check(offset, "hole-H1")?.status).toBe("fail");
+    expect(Number(check(offset, "hole-H1")?.measured)).toBeCloseTo(1, 6);
+    expect(check(offset, "hole-H2")?.status).toBe("pass");
+    const closed = await enclosure("enc-closed", (r) => {
+      r.cutouts = r.cutouts.slice(1);
+    });
+    const blocked = await folder(dir, fitRun(closed, "fit-closed").doc);
+    expect(check(blocked, "access-J1")).toMatchObject({
+      status: "fail",
+      measured: [expect.objectContaining({ object: "Base" })],
+    });
+  }, 600_000);
+
+  it("fails a board that does not match the enclosure's board size (REQ-FUNC-909dccb4)", async () => {
+    const request = JSON.parse(await readFile(join(dir, "enclosure.json"), "utf8"));
+    request.units = "in";
+    expect(run(dir, ["generate", "--json", JSON.stringify(request), "--run-id", "enc-inch"]).code).toBe(0);
+    const inch = await folder(
+      dir,
+      fitRun("mechanical-results/enc-inch/candidate/sensor-box.FCStd", "fit-inch", "{}").doc,
+    );
+    expect(check(inch, "board-size")?.status).toBe("fail");
+    expect(check(inch, "board-size")?.detail).toContain("1524.0 x 1016.0");
+    expect(check(inch, "board-size")?.detail).toContain("60.0 x 40.0");
+  }, 300_000);
+
+  it("refuses mismatched board revisions and malformed fit requests (REQ-DATA-e160bb28, REQ-FUNC-d5586f67)", async () => {
+    await cp(join(dir, "fit-board/runs/fit-inspect"), join(dir, "fit-board/runs/other-inspect"), {
+      recursive: true,
+    });
+    const path = join(dir, "fit-board/runs/other-inspect/result.json");
+    const other = JSON.parse(await readFile(path, "utf8"));
+    other.project.files.find((f: { role: string }) => f.role === "board").sha256 = "0".repeat(64);
+    await writeFile(path, JSON.stringify(other));
+    const mismatch = run(dir, [
+      "fit",
+      "--enclosure",
+      good,
+      "--board-run",
+      "fit-board/runs/other-inspect",
+      "--step-run",
+      "fit-board/runs/fit-step",
+    ]);
+    expect(mismatch.code).toBe(2);
+    expect(mismatch.doc.errors?.[0]?.code).toBe("revision");
+    expect(fitRun(good, "bad-rotation", JSON.stringify({ rotation: 45 })).code).toBe(2);
+    const extraKey = fitRun(good, "bad-key", JSON.stringify({ flip: true }));
+    expect(extraKey.code).toBe(2);
+    expect(extraKey.doc.errors?.[0]).toMatchObject({ code: "request", path: "flip" });
+    // A board changed after both kicad-tool runs: the facts no longer describe it.
+    const board = join(dir, "fit-board/fit-board.kicad_pcb");
+    const text = await readFile(board, "utf8");
+    await writeFile(board, `${text}\n`);
+    const edited = fitRun(good, "edited-board");
+    expect(edited.code).toBe(2);
+    expect(edited.doc.errors?.[0]?.code).toBe("revision");
+    await writeFile(board, text);
+    const unknownRef = fitRun(
+      good,
+      "bad-ref",
+      JSON.stringify({ connectors: [{ ref: "J9", direction: "-y" }] }),
+    );
+    expect(unknownRef.doc.errors?.[0]?.code).toBe("connector");
+    const notStep = run(dir, [
+      "fit",
+      "--enclosure",
+      good,
+      "--board-run",
+      "fit-board/runs/fit-inspect",
+      "--step-run",
+      "fit-board/runs/fit-inspect",
+    ]);
+    expect(notStep.doc.errors?.[0]?.code).toBe("kicad-run");
+  });
+
+  it("never changes the KiCad project, its runs or the enclosure, and reports stale inputs (REQ-SEC-969792a9, REQ-FUNC-72257a27)", async () => {
+    const watched = [
+      "fit-board/fit-board.kicad_pcb",
+      "fit-board/fit-board.kicad_pro",
+      "fit-board/runs/fit-inspect/result.json",
+      "fit-board/runs/fit-step/result.json",
+      "fit-board/runs/fit-step/exports/fit-board.step",
+      good,
+    ];
+    const hashAll = () => Promise.all(watched.map(async (p) => sha256(await readFile(join(dir, p)))));
+    const before = await hashAll();
+    expect(fitRun(good, "fit-again").code).toBe(0);
+    expect(await hashAll()).toEqual(before);
+    expect(run(dir, ["freshness", "--run", "mechanical-results/fit-again"]).doc).toMatchObject({
+      status: "current",
+      changed: [],
+    });
+    const board = join(dir, "fit-board/fit-board.kicad_pcb");
+    const text = await readFile(board, "utf8");
+    await writeFile(board, `${text}\n`);
+    expect(run(dir, ["freshness", "--run", "mechanical-results/fit-again"]).doc).toMatchObject({
+      status: "stale",
+      changed: [{ path: "fit-board/fit-board.kicad_pcb", role: "kicad-board", reason: "changed" }],
+    });
+    await writeFile(board, text);
+    const requestFile = join(dir, "bracket-copy.json");
+    await cp(join(dir, "bracket.json"), requestFile);
+    expect(run(dir, ["generate", "--input", "bracket-copy.json", "--run-id", "fresh-bracket"]).code).toBe(0);
+    await writeFile(requestFile, (await readFile(requestFile, "utf8")).replace('"legA": 40', '"legA": 41'));
+    expect(run(dir, ["freshness", "--run", "mechanical-results/fresh-bracket"]).doc).toMatchObject({
+      status: "stale",
+      changed: [{ path: "bracket-copy.json", role: "request", reason: "changed" }],
+    });
+    const notRun = run(dir, ["freshness", "--run", "fit-board/runs/fit-step"]);
+    expect(notRun.code).toBe(2);
+    expect(notRun.doc.errors?.[0]?.code).toBe("run");
+  }, 300_000);
+
+  it.runIf(kicad)(
+    "fits a board exported live by kicad-tool from KiCad 10 (REQ-FUNC-d5586f67)",
+    async () => {
+      const tool = fileURLToPath(new URL("kicad/scripts/kicad_tool.py", plugins));
+      const kicadEnv = { ...env(), VERA_PROGRAM_KICAD_CLI: kicad as string };
+      for (const args of [
+        [
+          "inspect",
+          "--project",
+          "fit-board/fit-board.kicad_pcb",
+          "--results-dir",
+          "live",
+          "--run-id",
+          "inspect",
+        ],
+        [
+          "export",
+          "--project",
+          "fit-board/fit-board.kicad_pcb",
+          "--kind",
+          "step",
+          "--results-dir",
+          "live",
+          "--run-id",
+          "step",
+        ],
+      ]) {
+        const done = spawnSync(python, ["-I", tool, ...args], { cwd: dir, encoding: "utf8", env: kicadEnv });
+        expect(done.status, done.stdout).toBe(0);
+      }
+      const live = await folder(
+        dir,
+        fitRun(good, "fit-live", connectors, ["--board-run", "live/inspect", "--step-run", "live/step"]).doc,
+      );
+      expect(live.verdict).toBe("unknown");
+      expect((live.checks ?? []).filter((c) => c.status === "fail")).toEqual([]);
+      expect((live.fit as { placement: { bodyBox: { placed: number[] } } }).placement.bodyBox.placed).toEqual(
+        [3, 3, 7, 63, 43, 8.51],
+      );
+    },
+    300_000,
+  );
 });

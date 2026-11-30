@@ -49,12 +49,28 @@ Part primitives and booleans through expressions; rounded corners are box and cy
 to an edge number. Checks measure FreeCAD's geometry (ray sections through walls and floor, cylindrical faces of
 standoffs, holes and bends, openings of cutouts, volumes) against values `templates.py` derives from the request.
 
+## Board fit
+
+`freecad-tool fit --enclosure E.FCStd --board-run <kicad-tool inspect run> --step-run <kicad-tool export --kind step
+run>` reads both kicad-tool result.json files (no second KiCad parser) and refuses runs of different board files
+(`project.files` board sha256). KiCad 10's STEP keeps KiCad's x and mirrors y, starts z at the board's bottom, names
+the body `<board>_PCB` and each component instance after its footprint (observed with KiCad 10.0.8), so instances
+are matched to footprints by position. The board's lower-left-bottom corner goes to the template's `boardX/Y/Z` or a
+declared `origin` (rotation 0/90/180/270). Checks: board size, thickness and side; collisions per component and of
+the board; clearance with a tolerance band (unknown inside it); mounting holes against the enclosure's vertical
+axes; connector access paths; unmodelled footprints as unknown. The run writes `fit/assembly.FCStd|.step` and a
+drawing without the lid. `freecad-tool freshness --run DIR` rehashes a run's sources (for a fit the KiCad board file
+too) and prints current or stale.
+
 ## Evidence
 
 - FreeCAD 1.1.4 (Python 3.11.14) on Windows 11: `tests/plugins/freecad.test.ts` with `VERA_TEST_FREECAD` naming
   `freecadcmd.exe` - generate, inspect, validate, modify, export, compare, time limit and reopen failure.
 - FreeCAD 1.1.4 AppImage extracted on Ubuntu 24.04 (WSL2): the same suite.
 - Hand values of the fixtures: `tests/fixtures/freecad/README.md`.
+- Board fit: `tests/fixtures/freecad/fit-board/` (made by `tests/support/make-freecad-fit-board.py` from KiCad 10.0.8's
+  libraries, kicad-tool runs committed) fitted on Windows and Ubuntu; on Windows also exported live by kicad-tool
+  from KiCad 10.0.8.
 
 Not proven: FreeCAD 26.x, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).
