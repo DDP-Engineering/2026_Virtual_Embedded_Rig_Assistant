@@ -1,32 +1,34 @@
 # Conception d’éclairage
 
-Conception d’éclairage fournit à l’agent l’outil intégré `lighting_design` de VERA pour l’éclairage intérieur d’un local rectangulaire. Le niveau préliminaire lit une photométrie IES LM-63 ou EULUMDAT et donne une estimation par la méthode du flux utile avec des facteurs d’utilisation cités, les luminaires nécessaires, la puissance installée et la composante directe sur la grille de calcul, avec des diagnostics pour une unité de longueur, une échelle, une orientation ou une photométrie erronées. Le niveau de vérification contrôle un rapport DIALux evo que vous exportez pour le même local et ne donne qu’ensuite des verdicts sur l’éclairement maintenu, l’uniformité et l’éblouissement. Chaque résultat indique ses sources, ses unités, ses hypothèses et ses limites. VERA n’écrit aucun fichier DIALux et n’exécute pas DIALux.
+Conception d’éclairage fournit à l’agent l’outil intégré `lighting_design` de VERA pour l’éclairage intérieur ou de sécurité d’un local rectangulaire. Un local et un luminaire avec son fichier `.ies` ou `.ldt` suffisent  chaque valeur manquante prend une valeur par défaut indiquée (réflectances 0,7/0,5/0,2, plan utile à 0,75 m, facteur de maintenance 0,8, la grille de l’EN 12464-1) que vous pouvez modifier ensuite. Le niveau préliminaire donne la composante directe sur la grille, la part interréfléchie, la moyenne, le minimum et l’uniformité estimés, l’UGR aux observateurs supposés ou donnés, les éclairements des murs, du plafond et cylindrique, les luminaires nécessaires, la puissance installée, le LENI et un contrôle des charges d’éclairage du modèle électrique, avec un tableau de synthèse en tête. Il peut proposer une implantation, classer les luminaires d’un catalogue et exporter les positions en CSV. Le niveau de vérification lit un rapport DIALux evo, en fiche ou en texte, et donne les verdicts du moteur lorsqu’il correspond au projet. VERA n’écrit aucun fichier DIALux et n’exécute pas DIALux.
 
 ## Prérequis
 
-- Aucun programme : le plugin apporte une compétence, et l’agent utilise l’outil intégré de VERA, proposé uniquement tant que le plugin est activé. Il n’y a rien à installer.
-- Un projet d’éclairage que l’agent rédige avec vous : l’unité de longueur déclarée, le local, les réflectances, le plan de calcul, le facteur de maintenance avec sa source, les types de luminaires, leurs positions et orientations, ainsi que les exigences que vous saisissez à partir de la norme applicable, avec leur source.
-- Les fichiers `.ies` ou `.ldt` du fabricant, non modifiés, et les facteurs d’utilisation issus du tableau du fabricant. L’agent demande d’où viennent les fichiers et n’en télécharge jamais sans votre accord.
-- Pour la vérification : DIALux evo sous Windows, où vous construisez le même local à partir des valeurs du projet et des mêmes fichiers de photométrie, calculez et exportez le rapport.
+- Aucun programme  le plugin apporte une compétence, et l’agent utilise l’outil intégré de VERA, proposé uniquement tant que le plugin est activé. Il n’y a rien à installer.
+- Un projet d’éclairage, au minimum un local et un luminaire. L’agent saisit ce que vous savez  tout le reste est une valeur par défaut listée sous Hypothèses dans le résultat.
+- Les fichiers `.ies` ou `.ldt` du fabricant, non modifiés. Un luminaire sans fichier mais avec un flux issu du catalogue ou du projet est calculé comme un downlight lambertien, hypothèse indiquée.
+- En option  un catalogue industriel avec des luminaires, votre propre tableau d’exigences avec les lignes de la norme qui s’applique à vous, un modèle électrique avec les charges d’éclairage.
+- Pour la vérification  DIALux evo sous Windows, où vous construisez le même local, calculez et exportez le rapport.
 
 ## Utilisation
 
-- « Rédigez un projet d’éclairage pour ce bureau de 8 sur 6 m à partir de ces fichiers IES et vérifiez le résultat préliminaire. » (compétence `lighting-design`)
-- « Combien de ces luminaires me faut-il pour 500 lx maintenus ? »
-- « Pourquoi la composante directe paraît-elle si faible ? Vérifiez les diagnostics d’unité, d’inclinaison et de rotation. »
-- « Comparez le flux et la puissance du catalogue avec ce que dit le fichier de photométrie. »
-- « Guidez-moi dans les étapes de DIALux evo pour reconstruire ce local. »
-- « Vérifiez le rapport DIALux exporté par rapport au projet, puis donnez les verdicts d’uniformité et d’éblouissement. »
+- « Calcule ce bureau de 8 sur 6 m avec ces dalles. » (compétence `lighting-design`)
+- « Combien de ces luminaires me faut-il pour 500 lx, et où les placer  Exporte les positions. »
+- « Quel luminaire du catalogue donne 500 lx à ce local avec la plus faible puissance  »
+- « Vérifie l’éclairage de sécurité du chemin d’évacuation le long du couloir. »
+- « La charge d’éclairage du modèle correspond-elle encore aux luminaires  Mets-la à jour. »
+- « Voici le texte du rapport DIALux  vérifie le local par rapport à lui. »
 
-Les fichiers de projet, de photométrie et de rapport vont dans `electrical-automation-lighting/` et `electrical-automation-photometry/` ; chaque résultat va dans `electrical-automation-results/<run-id>/` et n’écrase jamais un précédent.
+Les fichiers de projet, de photométrie, de tableaux d’exigences et de rapports se trouvent dans `electrical-automation-lighting/` et `electrical-automation-photometry/`  chaque résultat va dans `electrical-automation-results/<run-id>/` et n’écrase jamais un résultat précédent. Un résultat devient obsolète quand les charges d’éclairage du modèle ou l’un des fichiers lus changent.
 
 ## Risques et approbations
 
-L’outil écrit : il n’est pas proposé dans les sessions en Lecture seule, et VERA demande avant d’enregistrer un résultat ou un fichier de projet, comme pour toute écriture de fichier. Il ne modifie aucun autre fichier et ne lance aucun programme. Il n’y a aucune commande de lecture appareil, d’écriture appareil ni irréversible.
+L’outil écrit  il n’est pas proposé dans les sessions en lecture seule, et VERA demande avant d’enregistrer un résultat, un fichier d’implantation ou un fichier de projet, comme pour toute écriture de fichier. Il ne modifie jamais lui-même le modèle électrique  quand les charges d’éclairage diffèrent des luminaires, il propose la modification, et le modèle n’est modifié que par la modification de modèle approuvée habituelle. Il ne lance aucun programme. Il n’y a aucune commande de lecture d’appareil, d’écriture d’appareil ou irréversible.
 
 ## Limites
 
-- Windows x64 et Linux x64. Vérifié sous Windows x64 et WSL2 ; pas encore exécuté sous Ubuntu x64 natif.
-- Le niveau préliminaire est une estimation, jamais un verdict photométrique détaillé : l’éclairement maintenu, l’uniformité et l’UGR restent non évalués tant qu’un rapport de moteur correspondant n’est pas vérifié. VERA ne calcule pas elle-même l’uniformité ni l’UGR.
-- Les données manquantes restent inconnues et ne passent jamais. Un rapport qui ne correspond pas au projet est rejeté ; on corrige le modèle dans DIALux, jamais l’enregistrement.
-- L’éclairage de sécurité et l’éclairage extérieur ne sont pas pris en charge dans cette version. La photométrie doit être IES LM-63 de type C ou EULUMDAT ; les autres fichiers sont refusés avec le motif.
+- Windows x64 et Linux x64. Vérifié sous Windows x64 et WSL2  pas encore exécuté sous Ubuntu x64 natif.
+- Le niveau préliminaire est une estimation  la part interréfléchie est une moyenne du local, donc le minimum et l’uniformité estimés restent proches de ceux de la composante directe. Une conception vérifiée nécessite le rapport d’un moteur photométrique.
+- UGR selon la formule de la CIE 117 aux positions d’observateur  l’UGR tabulaire de la CIE 190 n’est pas calculé.
+- L’éclairage de sécurité est contrôlé selon l’EN 1838 sur la lumière directe au niveau du sol  la durée, la signalisation et l’alimentation de sécurité ne sont pas contrôlées. L’éclairage extérieur et routier n’est pas pris en charge.
+- VERA ne fournit aucun tableau de norme  les exigences viennent de vous ou de votre tableau d’exigences.

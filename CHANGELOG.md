@@ -8,6 +8,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- lighting-design 0.2.0: Inter-reflections by flux transfer with estimated average, minimum, uniformity, wall, ceiling and cylindrical illuminance; UGR by CIE 117 at given or assumed observers; calculation points; Ra; LENI by the EN 15193-1 quick method.
+- lighting-design 0.2.0: A layout proposal and layout CSV export, ranking of catalog luminaires, the emergency profile checked per EN 1838, the user's own requirement table, verification from DIALux report text, and the lighting load checked against the luminaires with the matching `electrical_model_change` proposed.
+- Electrical results can be made without a model (`model: null`) and record the files they read with sha256 for freshness; units `cd/m²` and `kWh/m²`.
 - industrial-catalog 0.2.0: `industrial_catalog_import` writes a new catalog from a CSV, XLSX or ODS table in the header convention, or from the cited starter catalog, with values extracted until confirmed; it never replaces a catalog.
 - industrial-catalog 0.2.0: `industrial_catalog` views partners, equivalent and check (warnings and coverage per device class), a `covers` operator for setting and coil ranges, reverse accessory lookup, and a device-class vocabulary with a format reference in the skill.
 - parts-search 0.4.0: `parts_search` takes `quantity` (each offer priced at it), `inStock`, `manufacturer` and `alternates` (DigiKey substitutes), and gives every device a `lifecycleStatus` (active, nrnd, eol, obsolete, unknown).
@@ -90,6 +93,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- lighting-design 0.2.0: Every argument is optional; projects, reports and photometry are read tolerantly with defaults listed as assumptions; the EN 12464-1 grid is the default and is coarsened instead of refused; the summary table comes first; skill, README and help rewritten.
+- A lighting result goes stale only when a load's category or power changes or a file it read changes, no longer when an unrelated model field changes.
 - industrial-catalog 0.2.0: Catalogs are read tolerantly (unknown keys ignored, unit spellings read, broken entries set aside with warnings, credential links dropped); every argument is optional; a missing voltage, AC-3 and table conditions take defaults listed as assumed; answers fit the tool result size with a summary first and pages that reach every item; limits are 32 MiB and 5000 items.
 - protection_coordination, motor_drives, power_quality and lighting_design list the catalog's reading warnings and compare texts with one shared normaliser; protection_coordination matches order codes regardless of case and spacing.
 - parts-search 0.4.0: parts-compare reads missing or misspelled fields with defaults listed as assumptions instead of refusing, accepts `parts_search` devices and offers as they are, and takes the next free run id instead of refusing an existing one.
@@ -174,6 +179,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- lighting-design 0.2.0: EULUMDAT files with several lamp sets, IES TILT=INCLUDE, 90..270 and 355° ranges, EULUMDAT symmetry 3 and CR line ends are read; a light output ratio mismatch no longer blocks the scenario; catalog and load problems no longer refuse the run; report-match checks dimming; photometry names with spaces or another case are found.
 - industrial-catalog 0.2.0: A missing voltage no longer eliminates devices on their 690 V value; AC3 and "3 P" match; requested ranges, "50/60 Hz" and numbers in attributes are read; a unit conflict no longer fails the whole selection; a capacity cited only at a higher voltage holds below as in protection_coordination; ratings are derated as in motor_drives; conflicting extracted values are shown.
 - parts-search 0.4.0: Operating-range ends, `==` against min/typ/max rows, and text or package spellings no longer leave a part unknown or reject it wrongly.
 - parts-search 0.4.0: Unit spellings such as `4k7`, `10K`, `1,5 V`, `±1 %` and `mV/µs`, and conditions given as ranges, are read.

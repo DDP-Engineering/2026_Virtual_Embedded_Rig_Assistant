@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-FUNC-ca72aaff"
 
-title = "Estimate average illuminance with the lumen method as a preliminary result"
+title = "Estimate the average illuminance with a cited or computed utilisation factor"
 
 status = "active"
 
 requirement = """
-When lighting_design runs at level preliminary for an interior scenario, VERA shall compute the room index k = L W / (hm (L + W)), take the utilisation factor only from a cited entry of the lighting project for the same luminaire type and reflectances at k or interpolated linearly between the two neighbouring tabulated room indices, estimate the maintained average illuminance N Phi UF MF d / A and the number of luminaires needed, label the result preliminary, and keep the estimate unknown when no such entry exists or the luminaires are not at one mounting height.
+When lighting_design runs at level preliminary for an interior scenario, VERA shall compute the room index k = L W / (hm (L + W)), take a cited utilisation factor of the lighting project for the same luminaire type at the nearest tabulated reflectances, at k, linearly between the two neighbouring room indices or at the nearest end of the table, each choice stated, and estimate N Phi UF MF d / A; when the heights spread more than 10 % of hm or no cited entry exists it shall estimate the direct component plus the inter-reflected component from three-surface flux transfer instead, give the luminaires needed, and label the result preliminary.
 """
 
-verification = "Core engine tests: a hand-calculated room (8 x 6 x 3 m, plane 0.75 m, luminaires at 2.8 m) gives k within 0.5 % and the estimate within 0.5 % of N Phi UF MF / A; a k between two entries interpolates linearly; entries with other reflectances or no entry leave the estimate unknown; mixed mounting heights leave it unknown; the result has preliminary true and the criterion estimated-average-illuminance."
+verification = "Core lighting tests: the fixture gives k = 1.6725, UF 0.7207, 622.3 lx and 10 luminaires; other reflectances take the nearest row and k beyond the table its end, stated; without a table the estimate equals direct plus inter-reflected; heights within 10 % use their mean, wider spreads the computed estimate; the room in millimetres gives the same values."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

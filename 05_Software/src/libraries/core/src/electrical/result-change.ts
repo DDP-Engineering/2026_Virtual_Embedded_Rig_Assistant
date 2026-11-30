@@ -38,8 +38,11 @@ export async function prepareResultChange(options: {
     | "lighting_design";
   args: Record<string, unknown>;
   result: ElectricalResult;
-  model: ElectricalModel;
+  /** null when the run read no model (a lighting design without one). */
+  model: ElectricalModel | null;
   label: string;
+  /** Extra fields of the applied change's answer (a proposed follow-up call). */
+  extra?: Record<string, unknown> | undefined;
 }): Promise<PreparedChange> {
   const { ctx, signal, result } = options;
   const host = ctx.change;
@@ -106,6 +109,7 @@ export async function prepareResultChange(options: {
         status: result.status,
         criteria,
         report,
+        ...(options.extra ?? {}),
       },
     }),
   });

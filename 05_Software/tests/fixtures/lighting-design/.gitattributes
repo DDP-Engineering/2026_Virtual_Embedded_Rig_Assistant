@@ -1,0 +1,2 @@
+# CR-only line ends are the case under test: keep the bytes.
+fict-panel-cr.ldt -text

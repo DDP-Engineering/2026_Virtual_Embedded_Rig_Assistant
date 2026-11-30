@@ -1,32 +1,34 @@
 # Beleuchtungsplanung
 
-Beleuchtungsplanung gibt dem Agenten das integrierte VERA-Werkzeug `lighting_design` für die Innenbeleuchtung eines rechteckigen Raums. Die vorläufige Stufe liest IES-LM-63- oder EULUMDAT-Photometrie und liefert eine Schätzung nach dem Wirkungsgradverfahren mit zitierten Nutzungsgraden, die nötigen Leuchten, die installierte Leistung und den Direktanteil auf dem Berechnungsraster, mit Diagnosen für falsche Längeneinheit, Maßstab, Ausrichtung oder Photometrie. Die Verifikationsstufe prüft einen DIALux-evo-Bericht, den Sie für denselben Raum exportieren, und gibt erst dann Urteile zu Wartungswert der Beleuchtungsstärke, Gleichmäßigkeit und Blendung. Jedes Ergebnis nennt Quellen, Einheiten, Annahmen und Grenzen. VERA schreibt keine DIALux-Datei und führt DIALux nicht aus.
+Beleuchtungsplanung gibt dem Agenten das integrierte VERA-Werkzeug `lighting_design` für die Innen- oder Notbeleuchtung eines rechteckigen Raums. Ein Raum und eine Leuchte mit ihrer `.ies`- oder `.ldt`-Datei genügen: Jeder fehlende Wert nimmt einen genannten Standardwert an (Reflexionsgrade 0,7/0,5/0,2, Nutzebene in 0,75 m, Wartungsfaktor 0,8, das Raster nach EN 12464-1), den Sie später ändern können. Die vorläufige Stufe liefert den Direktanteil auf dem Raster, den Anteil aus Mehrfachreflexion, den geschätzten Mittelwert, das Minimum und die Gleichmäßigkeit, UGR an angenommenen oder angegebenen Beobachterplätzen, Wand-, Decken- und zylindrische Beleuchtungsstärke, die nötigen Leuchten, die installierte Leistung, LENI und eine Prüfung der Beleuchtungslasten des Elektromodells, mit einer Übersichtstabelle zuerst. Sie kann eine Anordnung vorschlagen, die Leuchten eines Katalogs reihen und die Positionen als CSV exportieren. Die Verifikationsstufe liest einen DIALux-evo-Bericht als Eintrag oder als Text und gibt die Urteile der Engine, wenn er zum Projekt passt. VERA schreibt keine DIALux-Datei und führt DIALux nicht aus.
 
 ## Voraussetzungen
 
 - Keine Programme: Das Plugin bringt einen Skill mit, und der Agent nutzt das integrierte Werkzeug von VERA, das nur bei aktiviertem Plugin angeboten wird. Es gibt nichts zu installieren.
-- Ein Beleuchtungsprojekt, das der Agent mit Ihnen schreibt: die deklarierte Längeneinheit, der Raum, Reflexionsgrade, die Berechnungsebene, der Wartungsfaktor mit Quelle, Leuchtentypen, Positionen und Ausrichtungen sowie die von Ihnen aus der geltenden Norm eingetragenen Anforderungen mit ihrer Quelle.
-- Die unveränderten `.ies`- oder `.ldt`-Dateien des Herstellers und die Nutzungsgrade aus der Herstellertabelle. Der Agent fragt, woher die Dateien stammen, und lädt nie eine ohne Ihr Einverständnis herunter.
-- Für die Verifikation: DIALux evo unter Windows, wo Sie denselben Raum aus den Projektwerten und denselben Photometriedateien aufbauen, berechnen und den Bericht exportieren.
+- Ein Beleuchtungsprojekt, schon ein Raum und eine Leuchte reichen. Der Agent trägt ein, was Sie wissen; alles andere ist ein Standardwert, der im Ergebnis unter Annahmen steht.
+- Die unveränderten `.ies`- oder `.ldt`-Dateien des Herstellers. Eine Leuchte ohne Datei, aber mit Lichtstrom aus Katalog oder Projekt, wird als lambertsche Downlight berechnet, und diese Annahme wird genannt.
+- Optional: ein Industriekatalog mit Leuchten, Ihre eigene Anforderungstabelle mit den Zeilen der für Sie geltenden Norm, ein Elektromodell mit den Beleuchtungslasten.
+- Für die Verifikation: DIALux evo unter Windows, wo Sie denselben Raum aufbauen, berechnen und den Bericht exportieren.
 
 ## Verwendung
 
-- „Schreiben Sie ein Beleuchtungsprojekt für dieses Büro mit 8 mal 6 m aus diesen IES-Dateien und prüfen Sie das vorläufige Ergebnis.“ (Skill `lighting-design`)
-- „Wie viele dieser Leuchten brauche ich für 500 lx Wartungswert?“
-- „Warum wirkt der Direktanteil so niedrig? Prüfen Sie die Diagnosen zu Einheit, Neigung und Drehung.“
-- „Vergleichen Sie Lichtstrom und Leistung aus dem Katalog mit der Photometriedatei.“
-- „Führen Sie mich durch die Schritte in DIALux evo, um diesen Raum nachzubauen.“
-- „Prüfen Sie den exportierten DIALux-Bericht gegen das Projekt und nennen Sie dann die Urteile zu Gleichmäßigkeit und Blendung.“
+- „Berechnen Sie dieses Büro mit 8 mal 6 m mit diesen Panels.“ (Skill `lighting-design`)
+- „Wie viele dieser Leuchten brauche ich für 500 lx, und wo kommen sie hin? Exportieren Sie die Positionen.“
+- „Welche Leuchte aus dem Katalog bringt diesem Raum 500 lx mit der geringsten Leistung?“
+- „Prüfen Sie den Fluchtweg entlang des Flurs auf Notbeleuchtung.“
+- „Passt die Beleuchtungslast im Modell noch zu den Leuchten? Aktualisieren Sie sie.“
+- „Hier ist der Text des DIALux-Berichts: Prüfen Sie den Raum dagegen.“
 
-Projekt-, Photometrie- und Berichtsdateien liegen in `electrical-automation-lighting/` und `electrical-automation-photometry/`; jedes Ergebnis liegt in `electrical-automation-results/<run-id>/` und überschreibt nie ein früheres.
+Projekt-, Photometrie-, Anforderungstabellen- und Berichtsdateien liegen in `electrical-automation-lighting/` und `electrical-automation-photometry/`; jedes Ergebnis liegt in `electrical-automation-results/<run-id>/` und überschreibt nie ein früheres. Ein Ergebnis wird veraltet, wenn sich die Beleuchtungslasten des Modells oder eine der gelesenen Dateien ändern.
 
 ## Risiko und Freigaben
 
-Das Werkzeug schreibt: In Sitzungen im Modus Nur lesen wird es nicht angeboten, und VERA fragt vor dem Speichern eines Ergebnisses oder einer Projektdatei nach, wie bei jedem Schreiben einer Datei. Es ändert keine andere Datei und startet kein Programm. Es gibt keine Befehle der Stufen Gerät lesen, Gerät schreiben oder Irreversibel.
+Das Werkzeug schreibt: In Sitzungen im Modus Nur lesen wird es nicht angeboten, und VERA fragt vor dem Speichern eines Ergebnisses, einer Anordnungsdatei oder einer Projektdatei nach, wie bei jedem Schreiben einer Datei. Das Elektromodell ändert es nie selbst: Weichen die Beleuchtungslasten von den Leuchten ab, schlägt es die Änderung vor, und das Modell wird nur über die übliche freigegebene Modelländerung geändert. Es startet kein Programm. Es gibt keine Befehle der Stufen Gerät lesen, Gerät schreiben oder Irreversibel.
 
 ## Grenzen
 
 - Windows x64 und Linux x64. Geprüft unter Windows x64 und WSL2; unter nativem Ubuntu x64 noch nicht ausgeführt.
-- Die vorläufige Stufe ist eine Schätzung, nie ein detailliertes photometrisches Urteil: Wartungswert der Beleuchtungsstärke, Gleichmäßigkeit und UGR bleiben nicht bewertet, bis ein passender Engine-Bericht geprüft ist. VERA berechnet Gleichmäßigkeit und UGR nicht selbst.
-- Fehlende Daten bleiben unbekannt und bestehen nie. Ein Bericht, der nicht zum Projekt passt, wird abgelehnt; korrigiert wird das Modell in DIALux, nie der Eintrag.
-- Notbeleuchtung und Außenbeleuchtung werden in dieser Version nicht unterstützt. Die Photometrie muss IES LM-63 Typ C oder EULUMDAT sein; andere Dateien werden mit Begründung abgelehnt.
+- Die vorläufige Stufe ist eine Schätzung: Der Anteil aus Mehrfachreflexion ist ein Raummittel, daher bleiben das geschätzte Minimum und die Gleichmäßigkeit nahe denen des Direktanteils. Eine geprüfte Planung braucht den Bericht einer photometrischen Engine.
+- UGR nach der Formel von CIE 117 an Beobachterplätzen; das Tabellenverfahren nach CIE 190 wird nicht berechnet.
+- Notbeleuchtung wird nach EN 1838 am Direktlicht auf Bodenhöhe geprüft; Betriebsdauer, Zeichen und Notstromversorgung werden nicht geprüft. Außen- und Straßenbeleuchtung werden nicht unterstützt.
+- VERA liefert keine Tabelle einer Norm: Anforderungen kommen von Ihnen oder aus Ihrer Anforderungstabelle.

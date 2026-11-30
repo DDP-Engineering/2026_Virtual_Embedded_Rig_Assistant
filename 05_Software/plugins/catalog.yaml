@@ -70,7 +70,7 @@ metadata:
     keywords: [protection, circuit breaker, fuse, breaking capacity, Icu, Ics, Icn, overload, disconnection time, let-through energy, selectivity, cascading, starter coordination, RCD]
   lighting-design:
     activities: [design]
-    keywords: [lighting design, illuminance, lumen method, utilisation factor, maintenance factor, IES, LM-63, EULUMDAT, LDT, photometry, luminaire, uniformity, UGR, DIALux]
+    keywords: [lighting design, illuminance, lumen method, utilisation factor, maintenance factor, IES, LM-63, EULUMDAT, LDT, photometry, luminaire, luminaire layout, uniformity, UGR, LENI, emergency lighting, escape route, EN 1838, EN 12464-1, DIALux]
   power-quality-pfc:
     activities: [design]
     keywords: [power factor correction, PFC, reactive power, kvar, capacitor bank, detuned reactor, displacement factor, total power factor, harmonics, THD, resonance, overcompensation, power quality measurement]

@@ -83,6 +83,8 @@ export const electricalLimits = {
   resultBytes: 4 * 1024 * 1024,
   resultInputs: 1000,
   resultList: 2000,
+  /** Input files a result records for its freshness. */
+  resultFiles: 100,
   /** Rows of a result's summary table. */
   resultSummaryRows: 500,
 } as const;
@@ -224,49 +226,64 @@ export const electricalSummarySchema = z
     "every summary row must have one cell per column",
   );
 export type ElectricalSummary = z.infer<typeof electricalSummarySchema>;
-export const electricalResultSchema = z.strictObject({
-  kind: z.literal("vera-electrical-result"),
-  format: z.literal(1),
-  runId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
-  producer: z.strictObject({
-    plugin: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
-    operation: short,
-    engine: z.strictObject({ name: short, version: short }),
-  }),
-  method: z.strictObject({ id: short, title: short, reference: short.optional() }),
-  status: z.enum(electricalRunStatuses),
-  preliminary: z.boolean(),
-  startedAt: z.iso.datetime({ offset: true }),
-  finishedAt: z.iso.datetime({ offset: true }).nullable(),
-  model: z.strictObject({ path: short, sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
-  catalog: z.strictObject({ id: short, version: short }).nullable(),
-  inputs: z
-    .array(z.strictObject({ id: electricalIdSchema, snapshot: z.json() }))
-    .min(1)
-    .max(electricalLimits.resultInputs),
-  assumptions: bounded(long, electricalLimits.resultList),
-  sources: bounded(short, electricalLimits.resultList),
-  conditions: record(electricalConditionSchema, 64),
-  intermediate: bounded(
-    z.strictObject({ name: short, subject: electricalIdSchema.optional(), value: number.nullable(), unit }),
-    electricalLimits.resultList,
-  ),
-  criteria: bounded(
-    z.strictObject({
-      id: short,
-      title: short,
-      subject: electricalIdSchema.optional(),
-      verdict: z.enum(electricalVerdicts),
-      measured: resultValue.optional(),
-      limit: resultValue.optional(),
-      note: long.optional(),
+export const electricalResultSchema = z
+  .strictObject({
+    kind: z.literal("vera-electrical-result"),
+    format: z.literal(1),
+    runId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+    producer: z.strictObject({
+      plugin: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+      operation: short,
+      engine: z.strictObject({ name: short, version: short }),
     }),
-    electricalLimits.resultList,
-  ),
-  limits: bounded(long, electricalLimits.resultList),
-  messages: bounded(long, electricalLimits.resultList),
-  assemblies: bounded(electricalAssemblySchema, 16).optional(),
-  summary: electricalSummarySchema.optional(),
-});
+    method: z.strictObject({ id: short, title: short, reference: short.optional() }),
+    status: z.enum(electricalRunStatuses),
+    preliminary: z.boolean(),
+    startedAt: z.iso.datetime({ offset: true }),
+    finishedAt: z.iso.datetime({ offset: true }).nullable(),
+    /** null: the run read no electrical model (a lighting design without one). */
+    model: z.strictObject({ path: short, sha256: z.string().regex(/^[0-9a-f]{64}$/) }).nullable(),
+    catalog: z.strictObject({ id: short, version: short }).nullable(),
+    /** Model entities the run read; empty only when it read no model. */
+    inputs: z
+      .array(z.strictObject({ id: electricalIdSchema, snapshot: z.json() }))
+      .max(electricalLimits.resultInputs),
+    /** Workbench files the run read: a later change of one makes the result stale. */
+    files: bounded(
+      z.strictObject({ path: text(256), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+      electricalLimits.resultFiles,
+    ).optional(),
+    assumptions: bounded(long, electricalLimits.resultList),
+    sources: bounded(short, electricalLimits.resultList),
+    conditions: record(electricalConditionSchema, 64),
+    intermediate: bounded(
+      z.strictObject({ name: short, subject: electricalIdSchema.optional(), value: number.nullable(), unit }),
+      electricalLimits.resultList,
+    ),
+    criteria: bounded(
+      z.strictObject({
+        id: short,
+        title: short,
+        subject: electricalIdSchema.optional(),
+        verdict: z.enum(electricalVerdicts),
+        measured: resultValue.optional(),
+        limit: resultValue.optional(),
+        note: long.optional(),
+      }),
+      electricalLimits.resultList,
+    ),
+    limits: bounded(long, electricalLimits.resultList),
+    messages: bounded(long, electricalLimits.resultList),
+    assemblies: bounded(electricalAssemblySchema, 16).optional(),
+    summary: electricalSummarySchema.optional(),
+  })
+  .refine((result) => result.model !== null || result.inputs.length === 0, {
+    message: "a result without a model has no model inputs",
+    path: ["inputs"],
+  })
+  .refine((result) => result.model === null || result.inputs.length > 0, {
+    message: "a result that read the model names at least one input",
+    path: ["inputs"],
+  });
 export type ElectricalResult = z.infer<typeof electricalResultSchema>;
 export type ElectricalFreshness = "current" | "stale" | "invalid";

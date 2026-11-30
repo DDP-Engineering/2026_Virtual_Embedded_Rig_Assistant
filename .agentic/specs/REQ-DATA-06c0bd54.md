@@ -94,6 +94,8 @@ One table (`core/src/electrical/units.ts`), spelled like electronics-calc (`Ω` 
 | luminous-efficacy | lm/W |
 | floor-area | m² |
 | power-density | W/m² |
+| luminance | cd/m² |
+| energy-density | kWh/m² |
 
 Known properties and their dimension: ratedVoltage, voltage: voltage; ratedCurrent, current,
 startingCurrent, shortCircuitCurrent, breakingCapacity: current; ratedPower, power: power;
@@ -175,8 +177,12 @@ whitespace. The project's entity ID is its `project.id`.
   certification.
 - `finishedAt`: ISO time or `null` (an interrupted run). `catalog`: `{id, version}` of the catalog the run
   used, or `null`; the catalog's own item format is not part of this spec.
-- `inputs`: 1..1000 entries `{id, snapshot}`, the snapshot being the JSON of the model entity the run
-  read (the `project` object for the project ID).
+- `model`: `{path, sha256}` of the model file the run read, or `null` for a run that read no model (a
+  lighting design without one); then `inputs` is empty.
+- `inputs`: 1..1000 entries `{id, snapshot}` (0 when `model` is null), the snapshot being the JSON of the
+  model entity the run read (the `project` object for the project ID).
+- `files` (optional): at most 100 `{path, sha256}` of the workbench files the run read besides the model
+  (lighting projects, photometry, report records, requirement tables, catalogs).
 - `intermediate` values and criterion `measured`/`limit` use `{value: number|null, unit}` from the
   unit table; `subject` is an entity ID.
 - Lists hold at most 2000 entries; result files at most 4 MiB.
@@ -184,8 +190,13 @@ whitespace. The project's entity ID is its `project.id`.
   column; a report renders it as one table right after the entries that need attention.
 
 Freshness: `stale` when an input's snapshot hash differs from the current entity's hash (`changed`) or
-the entity is gone (`removed`); `current` otherwise. Without a model file every valid result is stale
-with all inputs removed. An invalid result is `invalid` with its first problem.
+the entity is gone (`removed`), or when a file of `files` has another sha256 (`changed`, by path) or is
+gone (`removed`); `current` otherwise. The hash compares the producer's view of the entity, the data its
+calculation reads: electrical-network leaves out `rcdTypes` and of a protection object everything but
+the rated current, curve and category; lighting-design reads of the project only its ID and of a load its
+type, category and `activePower`; other producers compare the whole entity. Without a model file every
+valid result with inputs is stale with all inputs removed. An invalid result is `invalid` with its first
+problem.
 
 ### Tools
 

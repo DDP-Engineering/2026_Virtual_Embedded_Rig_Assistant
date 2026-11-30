@@ -7,14 +7,14 @@ title = "Calculate the direct illuminance component on the calculation grid"
 status = "active"
 
 requirement = """
-When lighting_design runs a scenario, VERA shall calculate the direct illuminance component on the calculation plane from each luminaire's photometry, position, rotation, tilt, the maintenance factor and the scenario's dimming at the centres of a grid of the given spacing inside the border, report its minimum, average and maximum as direct-component values, and shall never present them as maintained illuminance or uniformity verdicts.
+When lighting_design runs a scenario, VERA shall calculate the direct illuminance component on the calculation plane from each luminaire's photometry, position, rotation, tilt, the maintenance factor and the scenario's dimming at the centres of a grid of the given spacing, or of the EN 12464-1 spacing p = 0.2 x 5^log10(d) when none is given, inside the border, coarsening a grid above 10000 points with a stated assumption instead of refusing, and report its minimum, average and maximum as direct-component values.
 """
 
-verification = "Core engine tests: a point below one luminaire at height h gets I(0) MF / h^2 within 0.5 %; an off-axis point gets I(g) cos(g) / d^2 at its angle; a 90-degree rotation of an asymmetric luminaire moves the C90 intensity onto the x axis; the values appear as directIlluminanceMin/Average/Max intermediates only; a grid above 10000 points is refused."
+verification = "Core lighting and physics tests: the inverse-square cosine law below and beside a luminaire; rotation and tilt; the fixture grid of 560 points averages 580.42 lx within 1 %; no spacing gives the EN 12464-1 9 x 7 grid; 0.05 m spacing and a 60 x 40 m hall at 0.25 m are coarsened to at most 10000 points."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

@@ -80,8 +80,41 @@ export function networkView(entity: unknown): unknown {
   return copy;
 }
 
+/** What the lighting engine reads of an entity: of the model project only its ID, of a load its category and power. */
+export function lightingView(entity: unknown): unknown {
+  if (typeof entity !== "object" || entity === null) return entity;
+  const value = entity as {
+    id?: unknown;
+    type?: unknown;
+    attributes?: Record<string, unknown>;
+    properties?: Record<string, unknown>;
+  };
+  if (value.type === undefined) return { id: value.id };
+  if (value.type === "load")
+    return {
+      id: value.id,
+      type: value.type,
+      category: value.attributes?.category ?? null,
+      activePower: value.properties?.activePower ?? null,
+    };
+  return entity;
+}
+
 // A change of data a producer's calculation never reads leaves its result current.
-const views: Readonly<Record<string, (entity: unknown) => unknown>> = { "electrical-network": networkView };
+const views: Readonly<Record<string, (entity: unknown) => unknown>> = {
+  "electrical-network": networkView,
+  "lighting-design": lightingView,
+};
+
+/** Adds the workbench files of a result that changed or are gone (paths) to its model freshness. */
+export function withFileChanges(
+  freshness: Freshness,
+  files: { changed: readonly string[]; removed: readonly string[] },
+): Freshness {
+  const changed = [...freshness.changed, ...files.changed];
+  const removed = [...freshness.removed, ...files.removed];
+  return { freshness: changed.length || removed.length ? "stale" : "current", changed, removed };
+}
 
 /** Compares every input snapshot with the current model; without a model every input is removed. */
 export function resultFreshness(result: ElectricalResult, model: ElectricalModel | null): Freshness {

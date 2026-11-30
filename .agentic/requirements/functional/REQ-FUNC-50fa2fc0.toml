@@ -7,14 +7,14 @@ title = "Check luminaire catalog items against the photometry"
 status = "active"
 
 requirement = """
-When a luminaire type names an order code and the request names a catalog, lighting_design shall find that item in the industrial catalog, check its category luminaire, its photometry attribute against the type's file and its cited luminousFlux and activePower against the photometry within 10 %, and record the outcome as a catalog criterion that is unknown when a value is absent or not confirmed.
+When a luminaire type names an order code and a catalog is named or is the only one with luminaires, lighting_design shall find that item with findItems, check its category luminaire, its photometry attribute against the type's file (without case or path) and its cited luminousFlux and activePower against the photometry within 10 %, and record the outcome as a catalog criterion that is unknown when the item is missing or a value is absent or not confirmed, never refusing the run; with select it shall rank the catalog's luminaire items for the room by installed power.
 """
 
-verification = "Core engine tests with an in-memory catalog: matching flux and power pass; a flux 1000 times the photometry's fails; another photometry attribute fails; an extracted or absent value is unknown; an order code missing from the catalog or an item of another category is refused; the result carries catalog {id, version}."
+verification = "Core lighting tests: the fixture item passes; a 1000-fold flux, another photometry file or another category fails; an attribute differing only in case passes; an extracted power or a missing order code is unknown; candidates rank by installed power with a flux-less item last; the tool takes the only catalog with luminaires and ranks it with select true."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

@@ -10,11 +10,12 @@ displacement versus total power factor, compensation need, fixed or automatic ca
 resonance (spec .agentic/specs/REQ-DATA-4dc5e2c7.md, core electrical/measurements.ts, power-quality.ts,
 power-quality-tool.ts), and the lighting engine: `lighting_design`, lighting projects and report records
 `electrical-automation-lighting/<id>.json`, photometry files `electrical-automation-photometry/` (IES LM-63,
-EULUMDAT), lumen method, utilisation and maintenance factor, direct component, DIALux evo report mapping (spec
-.agentic/specs/REQ-DATA-affb2e6b.md, core electrical/photometry.ts, lighting-files.ts, lighting.ts,
+EULUMDAT), lumen method, utilisation and maintenance factor, direct component, flux transfer, UGR, layout,
+emergency lighting (EN 1838), LENI, DIALux evo report mapping (spec .agentic/specs/REQ-DATA-affb2e6b.md, core
+electrical/photometry.ts, lighting-files.ts, lighting.ts, lighting-physics.ts, lighting-report-text.ts,
 lighting-tool.ts). Start at 05_Software/src/libraries/core/src/electrical/ (motor-drives.ts, power-quality.ts,
 lighting.ts). Tests: core/src/electrical/{motor-drives,motor-drives-tool,measurements,power-quality,
-power-quality-tool,photometry,lighting-files,lighting,lighting-tool}.test.ts. The model, the result contract with
+power-quality-tool,photometry,lighting-files,lighting,lighting-physics,lighting-tool}.test.ts. The model, the result contract with
 its `assemblies` format, the industrial catalog and the tool gating belong to [electrical model](electrical-model.md); the network and protection
 results these engines read, and `prepareResultChange`, belong to [network and protection engines](electrical-model-network-protection.md).
 
@@ -72,26 +73,48 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   standard, identity, symmetry rotational|quadrant|bilateral|full, cAngles, gammas, candela[c][g] absolute cd,
   absolute, lampFlux|null, luminaireFlux (integrated: 1-degree C steps, 0.5-degree gamma zones), lightOutputRatio,
   declaredLightOutputRatio, inputWatts|null, dimensions m, messages}; `intensityAt(p, C, gamma)` (bilinear, 0 outside
-  the gamma range), `integrateFlux`. IES type C with TILT=NONE and horizontal ranges 0/90/180/360; EULUMDAT symmetry
-  0, 1, 2, 4. Throws `Invalid photometry file <name>: <reason>.` otherwise.
-- Lighting files: shared `lighting-project.ts` (`lightingProjectSchema`, `lightingReportSchema`, `lightingDir`,
-  `photometryDir`, `lightingLimits`); core `lighting-files.ts` (`checkLightingProject`, `checkLightingReport`,
-  `parseLightingProject`, `parseLightingReport`, confined `readLightingProject`, `readLightingReport`,
-  `readPhotometryFile` -> {photometry, stamp {name, path, sha256}}, `hashEvidenceFile` streamed, <= 64 MiB).
-- Lighting engine: pure `analyzeLighting({model, project, projectStamp, photometry Map<type, {photometry, stamp}>,
-  catalog|null, catalogStamp|null, report {report, stamp, evidenceSha256|null}|null, request, runId, now})` with
-  `lightingRequestSchema` {project, level preliminary|verification, report? (exactly at verification), catalog?,
-  scenarios?}; exported `roomIndex`, `utilisationFactorAt`, `directIlluminance`. Producer `lighting-design` /
-  `lighting`, engine `vera-lighting` 1.0.0. Criteria `profile`, `geometry` (project), `photometry`, `catalog` (type),
-  `placement` (luminaire, failures only), per scenario `estimated-average-illuminance`, `maintained-illuminance`,
-  `uniformity`, `glare-ugr`, `report-match`, `report-consistency`; values `roomArea` (m²), per type `luminaireFlux`,
-  `lampFlux`, `inputPower`, `efficacy`, `lightOutputRatio`, per scenario `luminaireCount`, `mountingHeight`,
-  `roomIndex`, `utilisationFactor`, `estimatedAverageIlluminance`, `luminairesNeeded`, `gridPoints`,
-  `directIlluminanceMin|Average|Max`, `installedPower`, `powerDensity` (W/m²), `reportAverage|Minimum|Uniformity|Ugr`.
-- Tool `lighting_design` (write): reads the model, the project, every type's photometry, the optional catalog and
-  report record (refused when it belongs to another project; its evidence file hashed) and prepares one new result
-  through `prepareResultChange`; inputs = the model project + the lighting loads the types name; the files' sha256
-  are in `sources` (file freshness not tracked, a stated limit).
+  the gamma range), `integrateFlux`, `lambertianPhotometry` (stand-in for a type with a flux but no file). IES type C
+  (TILT=NONE, INCLUDE applied at 0 degrees, a tilt file counts as 1; horizontal ranges 0/90/180/360, 90..270 mirrored
+  about C90-C270, partial ranges repeat the last plane, a range ending before 360 is closed with 360 = 0); EULUMDAT
+  symmetry 0..4 with any number of lamp sets read field by field (or one block per set, recognised), lamp set 1 used,
+  CRI and CCT of set 1 read; CR, LF or CRLF line ends. Only IES types A and B and broken numbers throw `Invalid
+  photometry file <name>: <reason>.`.
+- Lighting files: shared `lighting-project.ts` (`lightingProjectSchema`, `lightingReportSchema`,
+  `lightingRequirementTableSchema` kind `vera-lighting-requirements`, `lightingDir`, `photometryDir`, `lightingLimits`);
+  core `lighting-files.ts` reads tolerantly (`readProjectDocument`, `readReportDocument`,
+  `readRequirementTableDocument` -> {value, assumptions, warnings}: unknown keys ignored, aliases and loose IDs read,
+  `LIGHTING_DEFAULTS` reflectances 0.7/0.5/0.2, plane 0.75 m, border 0.5 m, MF 0.8, luminaires at the ceiling, one
+  scenario with all luminaires, mm when the room is given in the thousands); `parseLightingProject|Report`,
+  `parseRequirementTable`, `listLightingDocuments`, confined `readLightingProject`, `readLightingReport`,
+  `readRequirementTable`, `readPhotometryFile` (names with spaces, brackets, `+`, any extension case, sub-folders; on a
+  case-sensitive file system a name differing only in case is found with a warning), `hashEvidenceFile` streamed
+  (<= 64 MiB), `readTextFile`.
+- Lighting engine: pure `analyzeLighting`/`analyzeLightingRun` (result plus layout entries) with
+  `lightingRequestSchema` {project?, level?, report?, reportText?, reportFile?, catalog?, scenarios?, layout?,
+  select? (true or order codes), requirementTable?, export? "layout", ignored?} and `repairLightingCall` (aliases,
+  level synonyms, unknown keys listed as ignored); `LIGHTING_SCALARS` holds the published defaults the project can
+  override (eye height 1.2 m, SHR 1.5, 500 lx, LENI 2250/250 h and factors 1, EN 1838 1 lx / 0.5 lx / 0.5 lx / 40:1,
+  high risk 10 % or 15 lx and 10:1, route width 2 m). Physics in `lighting-physics.ts`: horizontal, vertical and
+  cylindrical illuminance, EN 12464-1 grid p = 0.2 x 5^log10(d) (default; coarsened above 10 000 points), exact
+  parallel-rectangle view factors and three-surface flux transfer (computed UF, estimated average, minimum, U0,
+  walls, ceiling; inter-reflected part spread evenly), CIE 117 UGR with the Guth position index (initial values,
+  background = mean exitance / MF / pi, four default observers mid-wall 0.5 m in at 1.2 m), `regularLayout`, LENI
+  quick method (standby 5 kWh/m²a only when a control factor is below 1), route sampling for EN 1838.
+  `lighting-report-text.ts` `readReportText` takes plane rows, UGR, MF, plane height, wall zone, room size and
+  version from DIALux report text (values not found are "not compared"). Producer `lighting-design` / `lighting`,
+  engine `vera-lighting` 2.0.0. Criteria `profile`, `project`, `geometry`, `photometry`, `catalog`, `placement`,
+  `load-power` (N x W against the lighting load's activePower, pass within 10 %), `colour-rendering`, `leni`, per
+  scenario `estimated-average-illuminance`, `estimated-uniformity`, `estimated-walls`, `estimated-ceiling`,
+  `estimated-cylindrical`, `estimated-glare-ugr`, `maintained-illuminance`, `uniformity`, `glare-ugr`, `report`,
+  `report-match` (dimming compared), `report-consistency`, and the EN 1838 checks for the emergency profile. Summary
+  first: one row per scenario, per candidate luminaire with `select`, per check for emergency.
+- Tool `lighting_design` (write): every argument optional (the only lighting project is taken); reads the model when
+  there is one, the project, photometry, catalog, report record or text, requirement table; ranks catalog luminaires
+  through `selectItems`/`findItems` by installed power; MF from the CIE 97 factors when given. Prepares one new
+  result through `prepareResultChange` (`model: null` without a model) with `files` [{path, sha256}] of what it read
+  (the evidence PDF is checked per run, not tracked); a `load-power` mismatch adds `next: {tool:
+  "electrical_model_change", args: {operations}}` (update or add the load), never a model write. `export: "layout"`
+  writes `<project>-layout.csv` (positions, rotations) through the approved write instead of a result.
 
 ## Invariants
 
@@ -129,14 +152,19 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   switches nothing (REQ-FUNC-936473de, REQ-FUNC-7484dcd8, REQ-FUNC-9ef28234, REQ-FUNC-a7193330, REQ-FUNC-6e83340d,
   REQ-FUNC-5f29d1c6). `power_quality` refuses a stale network result or another board's measurements and writes only a
   new result file (REQ-REL-0f24c593, REQ-FUNC-7c320847).
-- The lighting engine labels the preliminary level preliminary, takes utilisation factors only from cited entries of
-  the project (exact k or linear between two tabulated k, same reflectances), reports the grid only as the direct
-  component, computes no uniformity or UGR, keeps maintained illuminance, uniformity and glare not-evaluated without a
-  matched engine report, blocks scenarios with a failed placement or photometry, blocks the run on failed geometry or
-  an emergency/exterior profile, and gives preliminary false only for a matched `origin: engine` record whose evidence
-  sha256 VERA verified (REQ-FUNC-ca72aaff, REQ-FUNC-b78b7b15, REQ-FUNC-dafae3f1, REQ-FUNC-e087cb4d, REQ-FUNC-addd6a2f,
-  REQ-FUNC-e86a35c5, REQ-FUNC-50fa2fc0). `lighting_design` refuses missing, invalid, lightless or foreign inputs and
-  a non-lighting load, and writes only a new result file (REQ-REL-840d2785, REQ-FUNC-98dceeb1).
+- The lighting engine labels the preliminary level preliminary and takes a utilisation factor from the project's
+  cited table when it fits (nearest reflectance row, table end beyond its k range, mean of heights within 10 %, each
+  stated), else computes it by flux transfer. Uniformity, wall, ceiling, cylindrical and UGR values are labelled
+  estimates; maintained illuminance, uniformity and glare verdicts stay with a matched engine report. A LOR mismatch,
+  a missing catalog item, load, report or file, an unknown scenario or a failed placement give a criterion or a
+  message, never a refusal; only the exterior profile is blocked. Standard tables are not shipped: requirements come
+  from the project or the user's requirement table, and the few scalar defaults are listed as assumptions. Preliminary
+  false only for a matched `origin: engine` record whose evidence sha256 VERA verified (REQ-FUNC-ca72aaff,
+  REQ-FUNC-b78b7b15, REQ-FUNC-dafae3f1, REQ-FUNC-e087cb4d, REQ-FUNC-addd6a2f, REQ-FUNC-e86a35c5, REQ-FUNC-50fa2fc0,
+  REQ-FUNC-21405311). `lighting_design` refuses only when there is no lighting project, the document is of another
+  kind, or the project has neither a room nor luminaires, and writes only a new result file or the layout CSV
+  (REQ-REL-840d2785, REQ-FUNC-98dceeb1). A lighting result is stale only when the model project ID, a load's
+  category or activePower, or a file it read changes (`lightingView`, `files`; REQ-FUNC-7f4b0a41).
 
 ## Change map
 
@@ -192,9 +220,13 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 - `05_Software/src/libraries/core/src/electrical/photometry.ts` — IES LM-63 and EULUMDAT reading, intensity, flux.
 - `05_Software/src/libraries/core/src/electrical/lighting-files.ts` — reference checks and confined lighting file reads.
 - `05_Software/src/libraries/core/src/electrical/lighting.ts` — the lighting engine and its request schema.
+- `05_Software/src/libraries/core/src/electrical/lighting-physics.ts` — receivers, grid, flux transfer, UGR, layout, LENI.
+- `05_Software/src/libraries/core/src/electrical/lighting-report-text.ts` — values read from DIALux report text.
 - `05_Software/src/libraries/core/src/electrical/lighting-tool.ts` — the lighting_design write tool.
 - `05_Software/src/libraries/core/src/electrical/photometry.test.ts` — analytic flux, symmetries, scaling, refusals.
 - `05_Software/src/libraries/core/src/electrical/lighting-files.test.ts` — formats, references, confined reads.
 - `05_Software/src/libraries/core/src/electrical/lighting.test.ts` — hand calculations, diagnostics, profiles, catalog, report mapping.
-- `05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts` — prepared result, staleness, evidence hash, refusals, plugin.
-- `05_Software/tests/fixtures/lighting-design/` — fictional office, hand-written IES/LDT, fictional report record and catalog.
+- `05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts` — view factors, conservation, UGR, LENI, grid by hand.
+- `05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts` — prepared result, file staleness, defaults through the registry, export, plugin.
+- `05_Software/tests/fixtures/lighting-design/` — fictional office, hand-written IES/LDT (lamp sets, TILT=INCLUDE, 90..270, 355 degrees,
+  symmetry 3, CR-only), fictional report record and catalog.

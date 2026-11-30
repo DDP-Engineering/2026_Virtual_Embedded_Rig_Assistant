@@ -26,7 +26,7 @@ import { PathGuard } from "../workbench/path-guard.js";
 import { applyOperations, electricalOperationSchema } from "./edit.js";
 import { checkModel, entityHash, modelIssues, parseModel, problemsText, serializeModel } from "./model.js";
 import { renderResultReport } from "./report.js";
-import { checkResult, resultFreshness } from "./results.js";
+import { checkResult, type Freshness, resultFreshness, withFileChanges } from "./results.js";
 
 export { electricalModelEcosystems, electricalModelToolNames, electricalPluginTools } from "@vera/shared";
 /** Every tool a host offers only with electrical or automation plugins loaded. */
@@ -98,7 +98,33 @@ export interface ResultEntry {
   changed?: string[];
   removed?: string[];
 }
-/** The newest result folders first (by name), each with its freshness against the model. */
+/** The files a result read whose sha256 differs now (changed) or that are gone (removed), by workbench path. */
+export async function resultFileChanges(
+  result: ElectricalResult,
+  guard: PathGuard,
+): Promise<{ changed: string[]; removed: string[] }> {
+  const changed: string[] = [];
+  const removed: string[] = [];
+  for (const entry of result.files ?? []) {
+    try {
+      const bytes = await readFile((await guard.resolve(entry.path)).absolute);
+      if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) changed.push(entry.path);
+    } catch {
+      removed.push(entry.path);
+    }
+  }
+  return { changed, removed };
+}
+async function freshnessOf(
+  result: ElectricalResult,
+  model: ElectricalModel | null,
+  guard: PathGuard,
+): Promise<Freshness> {
+  const fresh = resultFreshness(result, model);
+  return result.files?.length ? withFileChanges(fresh, await resultFileChanges(result, guard)) : fresh;
+}
+
+/** The newest result folders first (by name), each with its freshness against the model and the files it read. */
 export async function listResults(
   root: string,
   model: ElectricalModel | null,
@@ -146,7 +172,7 @@ export async function listResults(
       continue;
     }
     const { result } = checked;
-    const fresh = resultFreshness(result, model);
+    const fresh = await freshnessOf(result, model, guard);
     const criteria: Record<string, number> = {};
     for (const criterion of result.criteria)
       criteria[criterion.verdict] = (criteria[criterion.verdict] ?? 0) + 1;
@@ -211,7 +237,11 @@ async function readView(ctx: ToolContext, raw: unknown): Promise<Record<string, 
   if (args.view === "report") {
     if (args.runId === undefined) throw Error("view report needs a runId.");
     const result = await readResultFile(ctx.root, args.runId, toolExcludedRoots(ctx));
-    const fresh = resultFreshness(result, file?.model ?? null);
+    const fresh = await freshnessOf(
+      result,
+      file?.model ?? null,
+      await PathGuard.create(ctx.root, ctx.root, "workbench", undefined, toolExcludedRoots(ctx)),
+    );
     return {
       runId: args.runId,
       freshness: fresh.freshness,

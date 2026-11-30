@@ -140,7 +140,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `esp32-idf` | 0.1.0 | EIM transport only; no ESP-IDF installation or board found, real build/flash/panic open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |
-| `lighting-design` | 0.1.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
+| `lighting-design` | 0.2.0 | offline engine and fixture tests, minimal project and 60 x 40 m hall through the runtime; real projects, DIALux reports and native Ubuntu open; road lighting (EN 13201) not built |
 | `motor-drives` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
 | `power-quality-pfc` | 0.2.0 | offline engine and fixture tests only; real exports, real projects and native Ubuntu open |
 | `protection-coordination` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |

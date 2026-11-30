@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-REL-840d2785"
 
-title = "Refuse invalid lighting inputs without preparing a result"
+title = "Refuse a lighting run only when there is nothing to calculate"
 
 status = "active"
 
 requirement = """
-If the lighting project, a photometry file, the report record or the catalog is missing, invalid, outside the workbench or (photometry) emits no light, the report record belongs to another project, the verification level has no report, or a type names a model load that is not a lighting load, then lighting_design shall refuse with the reason and prepare no result.
+If the workbench has no lighting project, a named lighting document is of another kind, or a project has neither a room nor luminaires, then lighting_design shall refuse with the reason and prepare no result; a missing or unreadable photometry file, catalog, report record, evidence file or requirement table, a report of another project, a level without a report or a type naming a missing or non-lighting load shall instead give a warning, a default or a criterion and the run shall go on.
 """
 
-verification = "Tool tests: an absent project, a report of another project, verification without report, a photometry name with a path separator, an absent and an unreadable photometry file, a load of category socket and a missing catalog each throw their message and leave the results folder empty."
+verification = "Core tool tests: a workbench without a project refuses and prepares nothing; verification without a report takes the project's record; a missing catalog, a missing evidence file and a broken photometry file are messages (the catalog flux stands in); a foreign report fails report-match; a socket load fails load-power."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting-tool.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

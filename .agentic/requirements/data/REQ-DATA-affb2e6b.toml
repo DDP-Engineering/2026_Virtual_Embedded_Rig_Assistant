@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-DATA-affb2e6b"
 
-title = "Lighting project file, report record, request and lighting result format 1"
+title = "Lighting project file, report record, requirement table, request and lighting result format 1"
 
 status = "active"
 
 requirement = """
-VERA shall read lighting project files and lighting report records of format 1 from electrical-automation-lighting/<id>.json and photometry files from electrical-automation-photometry/, accept the lighting_design request and store a lighting result with the names, criteria and conditions defined in the spec.
+VERA shall read lighting project files, lighting report records and lighting requirement tables of format 1 from electrical-automation-lighting/<id>.json and photometry files from electrical-automation-photometry/ tolerantly (unknown keys ignored with a warning, aliases, loose IDs and references, stated defaults for every missing value), accept a lighting_design request whose every argument is optional, and store a lighting result, or a layout CSV, with the names, criteria, summary and conditions defined in the spec.
 """
 
-verification = "Core tests: the fictional project and report fixtures parse; a wrong kind, format 2, an unknown field, a duplicate ID or a luminaire of an unknown type is refused with its path; the registry converts the request schema; a stored result passes checkResult with the spec's intermediate and criterion names."
+verification = "Core tests: the fictional fixtures read unchanged with no default taken; a minimal project with one room and one luminaire reads with its defaults listed; aliases, percentages, slugs, duplicate IDs, unknown keys and dangling references are read with warnings; only another kind or a project without room and luminaires is refused; the registry runs the minimal project and a 60 x 40 m hall through the argument check and the result cap; a stored result passes checkResult with the spec's intermediate, criterion and summary names."
 
-affected_paths = ["05_Software/src/libraries/shared/src/lighting-project.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.ts", "05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.ts"]
+affected_paths = ["05_Software/src/libraries/shared/src/lighting-project.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.ts", "05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts", "05_Software/src/libraries/core/src/electrical/lighting-report-text.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-FUNC-7f4b0a41"
 
-title = "Mark exactly the results whose input entities changed as stale"
+title = "Mark exactly the results whose input entities or files changed as stale"
 
 status = "active"
 
 requirement = """
-When VERA lists electrical results, it shall report a valid result as stale, naming the changed and the removed entity IDs, exactly when the canonical hash of one of its input snapshots differs from the current entity or the entity no longer exists, and as current otherwise.
+When VERA lists electrical results or renders one, it shall report a valid result as stale, naming the changed and the removed entity IDs and file paths, exactly when the canonical hash of the producer's view of one of its input snapshots differs from the current entity's, the entity no longer exists, or a file the result lists under files has another sha256 or is gone, and as current otherwise; the lighting producer's view of the model project is its ID and of a load its type, category and activePower.
 """
 
-verification = "Core unit tests with the fixture: results reading motor M1, the lighting circuit and the project; changing the rated power of M1 marks only the results that read M1 stale with M1 named; removing an input names it removed; a reordered but equal object stays current; with no model file every result is stale."
+verification = "Core unit tests with the fixture: changing the rated power of M1 marks only the results that read M1 stale; removing an input names it removed; with no model file every result with inputs is stale; a lighting result stays current when the load's name changes, goes stale when its activePower changes, and goes stale naming the photometry file when that file changes and the project file when it is removed."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/results.ts", "05_Software/src/libraries/core/src/electrical/tools.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/results.test.ts", "05_Software/src/libraries/core/src/electrical/tools.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/results.test.ts", "05_Software/src/libraries/core/src/electrical/tools.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts"]
 
 
 spec = "specs/REQ-DATA-06c0bd54.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

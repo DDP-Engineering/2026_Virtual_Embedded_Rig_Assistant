@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-e86a35c5"
 
-title = "Declare emergency and exterior lighting profiles not supported"
+title = "Check emergency lighting per EN 1838 and declare exterior lighting not supported"
 
 status = "active"
 
 requirement = """
-If the lighting project's profile is emergency or exterior, then lighting_design shall store a blocked result whose profile criterion is not-evaluated with the statement that the profile has its own criteria and sources and is not supported in this delivery, and shall evaluate nothing else.
+If the lighting project's profile is emergency, then lighting_design shall check escape routes (centre line and central band), the open area and high-risk task areas on the direct component at floor level against the EN 1838 limits, taking the published values (1 lx, 0.5 lx, 0.5 lx, 40:1, 10 % or 15 lx, 10:1) as stated defaults the project can override; if the profile is exterior, it shall store a blocked result whose profile criterion is not-evaluated and evaluate nothing else.
 """
 
-verification = "Core engine tests: the fixture with profile emergency and with profile exterior gives status blocked, one not-evaluated profile criterion naming the profile, and no illuminance values."
+verification = "Core lighting test: two emergency downlights pass the route at 1 lx and fail a 500 lx high-risk area (50 lx required), list the defaults as an assumption and give one summary row per check; the exterior profile gives a not-evaluated profile criterion."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

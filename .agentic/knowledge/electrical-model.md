@@ -26,8 +26,10 @@ workbench owns the model file; VERA reads it strictly and writes it only through
 prepared change on the shared write flow. Plugin helpers read the model and write results into their own run
 folders; VERA derives result freshness from the results' input snapshots and stores no second copy. A network result
 is compared only on what the network calculation reads (`networkView`: no `rcdTypes`, of a protection object only its
-rated current); a tool that builds on it copies the model's entities (`withCurrentInputs`), so its own result is
-current. The
+rated current, curve and category; `lightingView`: of the model project its ID, of a load its category and
+activePower); a tool that builds on it copies the model's entities (`withCurrentInputs`), so its own result is
+current. A result may record `files` [{path, sha256}] it read; a changed or missing file makes it stale. A result
+that read no model has `model: null` and no inputs (lighting only). The
 calculation engines that read the model and store results have their own pages (see Routing).
 
 ## Public interface
@@ -146,7 +148,7 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - REQ-DATA-9d50631c — refuse unknown units and units of another dimension.
 - REQ-FUNC-11cf80d0 — write the model in one canonical form that round-trips.
 - REQ-DATA-8b66f751 — accept only strictly valid format-1 results.
-- REQ-FUNC-7f4b0a41 — mark exactly the results whose inputs changed as stale.
+- REQ-FUNC-7f4b0a41 — mark exactly the results whose input entities or files changed as stale.
 - REQ-FUNC-4437aa41 — read the model through finite views.
 - REQ-FUNC-46374a53 — change the model through an approved prepared change.
 - REQ-REL-cc710d50 — refuse a change when the file changed after preparation.

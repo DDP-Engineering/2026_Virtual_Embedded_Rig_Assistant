@@ -134,8 +134,11 @@ export function renderResultReport(
     "## Provenance",
     "",
     `Method: ${result.method.id}${result.method.reference ? ` - ${result.method.reference}` : ""}. Engine ${result.producer.engine.name} ${result.producer.engine.version}.`,
-    `Model: ${result.model.path} sha256 ${result.model.sha256}${result.catalog ? `; catalog ${result.catalog.id} ${result.catalog.version}` : ""}.`,
-    freshness.freshness === "current" ? "Freshness: current (every input is unchanged in the model)." : "",
+    `Model: ${result.model ? `${result.model.path} sha256 ${result.model.sha256}` : "none read"}${result.catalog ? `; catalog ${result.catalog.id} ${result.catalog.version}` : ""}.`,
+    ...(result.files?.length ? [`Files: ${result.files.map((entry) => entry.path).join(", ")}.`] : []),
+    freshness.freshness === "current"
+      ? `Freshness: current (every input is unchanged${result.files?.length ? " in the model and the files read" : " in the model"}).`
+      : "",
     "",
   );
   if (result.preliminary)

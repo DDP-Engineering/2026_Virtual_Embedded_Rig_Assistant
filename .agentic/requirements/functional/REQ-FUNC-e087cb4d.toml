@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-FUNC-e087cb4d"
 
-title = "Keep uniformity and glare not-evaluated without an engine report"
+title = "Label VERA's uniformity and glare as estimates and keep engine verdicts for verification"
 
 status = "active"
 
 requirement = """
-While a scenario has no surface in a photometric engine report (level preliminary, or a report record without a surface for that scenario), lighting_design shall record maintained illuminance, uniformity and glare (UGR) as not-evaluated with the reason, and shall never compute uniformity or UGR itself.
+While a scenario has no matched photometric engine report, lighting_design shall give its own average, uniformity, wall, ceiling, cylindrical and UGR values only as estimated-* criteria and estimates of a preliminary result, and shall give the maintained-illuminance, uniformity and glare-ugr criteria only from an engine report at level verification.
 """
 
-verification = "Core engine tests: a preliminary run with a requirement giving Em, U0 and UGR has maintained-illuminance, uniformity and glare-ugr not-evaluated and the run incomplete; a requirement without U0 or UGR has no such criterion; no result value carries a uniformity or UGR computed by VERA; a verification record without a surface for a scenario leaves that scenario's maintained-illuminance not-evaluated."
+verification = "Core lighting tests: the preliminary fixture run has estimated-average-illuminance, estimated-uniformity (U0 = (direct minimum + inter-reflected) / (direct average + inter-reflected)) and estimated-glare-ugr and none of maintained-illuminance, uniformity or glare-ugr; the physics tests check the CIE 117 UGR by hand (27.48 for one luminaire) and the flux transfer by conservation of flux."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-30

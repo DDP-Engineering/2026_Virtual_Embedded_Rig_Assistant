@@ -67,10 +67,11 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `power_quality` tool run and displacement versus total power factor, the bank, overcompensation, equipment and
   resonance explained; no step switched, no regulator set, no filter designed. Engine and tool:
   [electrical model](electrical-model.md), spec REQ-DATA-4dc5e2c7.
-- `lighting-design` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Lighting design,
+- `lighting-design` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Lighting design,
   default on; activity `design`), Windows x64/Linux x64, no program. Skill `lighting-design`: the lighting project
-  written with every value asked, IES/LDT files and cited utilisation factors collected, VERA's `lighting_design` tool
-  run at the preliminary level and its estimate, direct component and diagnostics explained, then the assisted DIALux
-  evo flow (same room and photometry built in DIALux by the engineer, report exported, record mapped and verified); no
+  written from what the user has, defaults taken and listed (not asked), IES/LDT files collected, VERA's
+  `lighting_design` tool run with its summary, estimates, layout proposal, catalog ranking, emergency (EN 1838) and
+  LENI checks and the load-power follow-up explained, then the assisted DIALux evo flow (report text read through
+  read_doc) (same room and photometry built in DIALux by the engineer, report exported, record mapped and verified); no
   DIALux automation, no proprietary file written. Engine and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-affb2e6b.

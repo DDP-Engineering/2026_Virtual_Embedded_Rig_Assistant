@@ -74,7 +74,12 @@ I0 cos g (1 + 0.3 cos 2C), lamp flux 4800 lm, LORL 90 %, 36 W) are analytic dist
 `lgt-office-a.json` is an 8 x 6 x 3 m office with 12 panels, two scenarios, user-entered fictional requirements and a
 fictional UF table; `rep-office-a.json` is a fictional DIALux report record (`origin: fictional`, no engine was run);
 `model-office-a.json` is a minimal electrical model with the lighting load; `cat-lighting.json` a fictional luminaire
-catalog item.
+catalog item. Real-file reading cases, same generator: `fict-panel-2sets.ldt` and `fict-panel-3sets.ldt` (the panel
+with 2 and 3 lamp sets in the field-grouped EULUMDAT layout, set 1 unchanged), `fict-panel-cr.ldt` (the panel with
+CR-only line ends, kept binary by `.gitattributes`), `fict-sym3.ldt` (EULUMDAT symmetry 3, (1000 / pi) cos g (1 + 0.4
+sin C) cd/klm, 3000 lm), `fict-90-270.ies` (horizontal angles 90..270, 1000 cos g (1 + 0.4 sin C) cd),
+`fict-355.ies` (full distribution ending at 355 degrees, 1000 cos g (1 + 0.2 cos C) cd) and `fict-tilt-include.ies`
+(the Lambertian downlight with a TILT=INCLUDE table, factor 0.9 at 0 degrees).
 
 The remaining folders contain document extraction samples, replay scripts
 and translation checker cases. The retrieval questions live with their evaluator in
