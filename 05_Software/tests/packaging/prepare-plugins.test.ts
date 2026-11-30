@@ -47,6 +47,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["esp32-esptool", "official"],
     ["esp32-idf", "official"],
     ["firmware-static-analysis", "official"],
+    ["firmware-supply-chain", "official"],
     ["freerouting", "official"],
     ["gdb-debug", "official"],
     ["git", "official"],

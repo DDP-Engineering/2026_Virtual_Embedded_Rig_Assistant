@@ -18,6 +18,7 @@
   name: Firmware quality and security
   groups:
     - { name: Static analysis (clang-tidy), plugins: [firmware-static-analysis], default: true }
+    - { name: "SBOM and vulnerabilities (Syft, Grype)", plugins: [firmware-supply-chain], default: true }
 - id: wireshark
   name: Wireshark
   groups:

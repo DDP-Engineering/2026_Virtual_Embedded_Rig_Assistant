@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2cbd294c"
+
+title = "Publish the official firmware-supply-chain plugin package"
+
+status = "active"
+
+requirement = """
+VERA shall ship an official `firmware-supply-chain` plugin package (format 1, windows-x64 and linux-x64) whose programs `syft` (1.57.2) and `grype` (0.122.1) are SHA-256-pinned downloads that are blocked for direct use, and whose script program `supply-chain` uses them, with rules that classify `inspect`, `generate`, `validate`, `db-status`, `scan`, `compare` and `report` as safe and `db-update` and `db-import` as device-write, plus the `sbom-vulnerability-triage` skill, help in en, ro, de and fr, a README, a catalog entry and a pack group.
+"""
+
+verification = "Plugin test: the manifest validates with no issues; syft and grype download entries carry the published SHA-256 and size for windows-x64 and linux-x64; classifyCommand gives blocked for any direct syft or grype command, safe for each listed operation and device-write for db-update and db-import; catalog.yaml and packs.yaml list the plugin; help pages and skill exist. `vera catalog check --source plugins` reports nothing."
+
+affected_paths = ["05_Software/plugins/firmware-supply-chain/plugin.yaml", "05_Software/plugins/firmware-supply-chain/README.md", "05_Software/plugins/firmware-supply-chain/help/en.md", "05_Software/plugins/firmware-supply-chain/help/ro.md", "05_Software/plugins/firmware-supply-chain/help/de.md", "05_Software/plugins/firmware-supply-chain/help/fr.md", "05_Software/plugins/firmware-supply-chain/skills/sbom-vulnerability-triage/SKILL.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-supply-chain.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

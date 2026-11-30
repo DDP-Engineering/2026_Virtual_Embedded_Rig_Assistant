@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-8b055c9e"
+
+title = "Inventory ESP-IDF component manager dependencies the SBOM tool does not read"
+
+status = "active"
+
+requirement = """
+When the source holds an ESP-IDF component manager `dependencies.lock`, `supply-chain generate` shall add each locked component with its exact version, source registry or git location, component hash and dependency relations to both SBOMs, give the `idf` entry the CPE `cpe:2.3:a:espressif:esp-idf:<version>`, and mark these components with the cataloger `vera-esp-idf-dependencies-lock`.
+"""
+
+verification = "Plugin test: the fixture's dependencies.lock (espressif/led_strip 2.5.3, idf 4.4.0, a git-sourced example/sensor_driver) yields the components in sbom.cdx.json and sbom.spdx.json with versions, purls, the component hash, the registry URL, the idf CPE and the cataloger property; a lock with an invalid structure is reported under coverage errors and adds no component."
+
+affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/espidf.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/sbom.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/exportyaml.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-supply-chain.test.ts"]
+
+
+spec = "specs/REQ-DATA-fdc4b47f.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

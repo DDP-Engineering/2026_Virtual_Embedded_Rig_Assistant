@@ -4,9 +4,13 @@
 
 Select for `firmware-static-analysis` (clang-tidy and the Clang Static Analyzer over a project's
 `compile_commands.json`: `static-analysis inspect|checks|analyze|fixes|compare|report`, run folders in
-`firmware-quality-results/`, SARIF, baselines, suppressions, `--query-driver`). Start at
+`firmware-quality-results/`, SARIF, baselines, suppressions, `--query-driver`) and `firmware-supply-chain` (Syft and
+Grype through `supply-chain inspect|generate|validate|db-status|db-update|db-import|scan|compare|report`, CycloneDX/SPDX
+SBOMs, ESP-IDF `dependencies.lock` components, the Grype database home). Start at
 `05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py`; focused tests in
-`05_Software/tests/plugins/firmware-static-analysis.test.ts`. ELF size, symbols and crash addresses belong to
+`05_Software/tests/plugins/firmware-static-analysis.test.ts`, or at
+`05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py` and
+`05_Software/tests/plugins/firmware-supply-chain.test.ts`. ELF size, symbols and crash addresses belong to
 `binutils` ([Firmware analysis](official-plugins-analysis.md)); building a project belongs to the build plugins
 ([Firmware build](official-plugins-firmware-build.md)). Shared plugin conventions: [Official plugins](official-plugins.md).
 
@@ -16,6 +20,10 @@ Select for `firmware-static-analysis` (clang-tidy and the Clang Static Analyzer 
 in the configuration a compile database records. Its script program `static-analysis` (PEP 723, `clang-tidy==23.1.6`,
 otherwise standard library) treats the database as data: it never runs the recorded command, never builds, and never
 writes a source file. Fix candidates are applied by the agent through VERA's edit tool.
+
+`firmware-supply-chain` 0.1.0 (same pack, windows-x64 and linux-x64) inventories dependencies and matches them against
+a vulnerability database. Its script program `supply-chain` (standard library) `uses` the pinned downloads `syft`
+1.57.2 and `grype` 0.122.1, which are blocked for direct runs; it never uploads sources and never upgrades anything.
 
 ## Public interface
 
@@ -33,6 +41,15 @@ writes a source file. Fix candidates are applied by the agent through VERA's edi
 - Rules: every operation `safe`; `analyze * --query-driver *` `device-write` (runs the database's compiler).
 - `STATIC_ANALYSIS_CLANG_TIDY` names another engine (a path or a JSON argv); tests use it.
 
+- `supply-chain` (spec `.agentic/specs/REQ-DATA-fdc4b47f.md`): `inspect` (prints `vera-supply-chain-inspection`),
+  `generate` (run folder: `sbom.cdx.json` CycloneDX 1.7, `sbom.spdx.json` SPDX 2.3, `syft.json`, `manifest.json` kind
+  `vera-supply-chain-run` with components, coverage and tool warnings), `validate`, `db-status`, `db-update`
+  (device-write, network), `db-import --archive` (device-write), `scan` (`scan.json` kind `vera-supply-chain-scan`,
+  `grype.json`), `compare` (`comparison.json`), `report`. Database home `--db-dir`, default
+  `%LOCALAPPDATA%/vera/firmware-supply-chain/grype-db` or `~/.cache/vera/firmware-supply-chain/grype-db`. Exit codes:
+  0 pass or no difference, 1 matches at or above `--fail-on` or differences, 2 refused, 3 stale-database unknown,
+  interrupted or error.
+
 ## Invariants
 
 - Each unit's clang arguments are rebuilt from an allow-list (defines, include folders, forced includes, `-std`,
@@ -48,6 +65,14 @@ writes a source file. Fix candidates are applied by the agent through VERA's edi
   outside the project are counted only; suppressed findings stay listed; a baseline finding is `fixed` only when every
   unit that saw it was analysed again.
 
+- Syft and Grype run only with argument lists `supply-chain` builds (sources `dir:`/`file:` of a confined path,
+  outputs in the run folder), an explicit `-c` config, the run folder as working directory and update checks,
+  automatic database updates, Go package tooling and remote lookups switched off; only `db-update` downloads.
+- A scan without a valid database is refused `db-missing`; a database older than `--max-db-age` (default 7 days)
+  scans with `stale: true` and never gives `pass`. Every scan records the database schema, build time and checksum.
+- ESP-IDF components come only from exact versions in `dependencies.lock`; `idf` carries the CPE
+  `cpe:2.3:a:espressif:esp-idf:<version>`; ELF/PE files without package metadata are listed, never inventoried.
+
 ## Key behaviors
 
 - `REQ-FUNC-d96e60f8` — official package, pinned engine, rules, skill, help, catalog and pack.
@@ -58,9 +83,18 @@ writes a source file. Fix candidates are applied by the agent through VERA's edi
 - `REQ-REL-448053cb` — Stop or timeout leaves an interrupted manifest.
 - `REQ-TEST-f6d2b58d` — planted-defect fixture and the real engine on Windows and Linux.
 
+- `REQ-FUNC-2cbd294c` — official supply-chain package, pinned blocked tools, rules, skill, help, catalog and pack.
+- `REQ-DATA-fdc4b47f` — supply-chain operations and documents (spec).
+- `REQ-FUNC-8b055c9e` — ESP-IDF dependencies.lock components.
+- `REQ-SEC-d1d98296` — offline tool runs; only db-update downloads.
+- `REQ-REL-c4e73e45` — missing database refused, stale database never passes.
+- `REQ-TEST-a7d7a789` — fixture and real Syft/Grype on Windows and Linux.
+
 ## Files
 
 - `05_Software/plugins/firmware-static-analysis/` — manifest, README (engine source, licence, rules), help in four
   languages, skill `static-analysis-triage`, helper and support package.
 - `05_Software/tests/plugins/firmware-static-analysis.test.ts`, `tests/fixtures/static-analysis/` (README lists the
   expected checks), `tests/support/fake-clang-tidy.py`.
+- `05_Software/plugins/firmware-supply-chain/`, `05_Software/tests/plugins/firmware-supply-chain.test.ts`,
+  `tests/fixtures/supply-chain/` (README lists the expected matches), `tests/support/fake-supply-chain-tool.py`.

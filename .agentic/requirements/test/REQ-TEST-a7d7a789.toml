@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-TEST-a7d7a789"
+
+title = "Prove SBOM and vulnerability scans with real Syft and Grype on Windows and Linux"
+
+status = "active"
+
+requirement = """
+The firmware-supply-chain tests shall carry a fixture project with known vulnerable dependencies, an ESP-IDF lock and an ELF without package metadata, and shall run the real pinned Syft and Grype on Windows x64 and Linux x64 when VERA_TEST_SYFT, VERA_TEST_GRYPE and VERA_TEST_GRYPE_DB are set, reporting a skip marker otherwise.
+"""
+
+verification = "Run tests/plugins/firmware-supply-chain.test.ts on Windows and in WSL2 Ubuntu with the variables set: PyYAML 5.3 matches CVE-2020-14343 by package, IDF 4.4.0 matches by CPE, the ELF is listed as unknown, two scans of the same SBOM and database give the same matches, and the SPDX scan the same vulnerability set; without the variables the real block reports a skip marker."
+
+affected_paths = ["05_Software/tests/plugins/firmware-supply-chain.test.ts", "05_Software/tests/fixtures/supply-chain/README.md", "05_Software/tests/support/fake-supply-chain-tool.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-supply-chain.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

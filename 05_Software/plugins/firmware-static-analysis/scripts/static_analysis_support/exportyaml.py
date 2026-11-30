@@ -2,7 +2,7 @@
 
 They come from LLVM's YAML writer, which uses a small subset of YAML: block mappings and block sequences indented
 by spaces, plain scalars, single-quoted scalars ('' is a quote), double-quoted scalars with C-like escapes, and the
-empty flow collections [] and {}. Anything else is a ValueError: the unit is then reported as failed, never
+empty flow collections [] and {}; keys may hold '/' (ESP-IDF component names). Anything else is a ValueError: the unit is then reported as failed, never
 silently read as "no diagnostics".
 """
 
@@ -15,7 +15,7 @@ _ESCAPES = {"0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n", "
             "e": "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\", "N": "\x85", "_": "\xa0", "L": " ",
             "P": " "}
 _HEX = {"x": 2, "u": 4, "U": 8}
-_KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*):(?:\s+|$)")
+_KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_./-]*):(?:\s+|$)")
 
 
 def _double(text: str) -> tuple[str, str]:
