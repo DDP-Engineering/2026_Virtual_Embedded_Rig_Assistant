@@ -7,12 +7,12 @@ title = "Guide schematic and PCB reviews through two skills"
 status = "active"
 
 requirement = """
-The kicad plugin shall supply a schematic-review and a PCB-review skill that run the helper, keep KiCad's ERC/DRC findings apart from the functional review, label each observation as fact or hypothesis with its component, pin or net and source, and never declare a net or decoupling adequate without the electrical requirements or parameters it needs.
+The kicad plugin shall supply a schematic-review and a PCB-review skill that run the helper once per check (the review report holds ERC), take defaults instead of asking for options, page long results with `query`, keep KiCad's ERC/DRC findings apart from the functional review, label each observation as fact or hypothesis with its component, pin or net and source, compare a part's pin table with its datasheet, and never declare a net or decoupling adequate without the electrical requirements or parameters it needs.
 """
 
-verification = "Inspection: both SKILL.md files are listed by the installed plugin and state the separation, the fact/hypothesis labels, the evidence fields and the two limits; their commands match the helper's `--help`."
+verification = "Inspection: both SKILL.md files are listed by the installed plugin, name `kicad-tool query`, the review report without a second ERC, pinmap, diff and the fab preset, state the separation, the fact/hypothesis labels and the two limits, ask the user nothing; their commands match the helper's `--help`."
 
-affected_paths = ["05_Software/plugins/kicad/skills/"]
+affected_paths = ["05_Software/plugins/kicad/skills/schematic-review/SKILL.md", "05_Software/plugins/kicad/skills/pcb-review/SKILL.md"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

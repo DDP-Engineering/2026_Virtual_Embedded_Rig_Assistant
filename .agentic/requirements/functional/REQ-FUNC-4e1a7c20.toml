@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4e1a7c20"
+
+title = "Page through a run's result with query"
+
+status = "active"
+
+requirement = """
+When the agent runs `query --run RUN`, the helper shall list the lists of that run's `result.json` with their lengths, or with `--section` print one page of a list, filtered by `--filter` text or exact `--ref`, `--net` or `--match` values, with its total, offset and next offset, within the brief's bound, writing nothing.
+"""
+
+verification = "On the hier fixture's inspect run: the sections name 17 instances, 8 nets and 5 project files; pages of 5 and from offset 15 give `next` 5 and null; `--net GND` gives one net, `--ref R401` the two nets of R401, `--filter fx-r0603` 6 instances; an unknown section gives a note and the sections; an unknown run is a `path` refusal."
+
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/query.py"]
+
+linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
+
+
+spec = "specs/REQ-DATA-c32834e3.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

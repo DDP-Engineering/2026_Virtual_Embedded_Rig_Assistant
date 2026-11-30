@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-57feb0b5"
 
-title = "Inspect the schematic hierarchy, instances and nets of a project"
+title = "Inspect the schematic hierarchy, instances, units, variants and nets of a project"
 
 status = "active"
 
 requirement = """
-When the agent runs `inspect` on a project with a schematic, the helper shall return the sheet instances with name path, UUID path and file, the symbol instances, and the nets with their nodes as KiCad's netlist computes them.
+When the agent runs `inspect` on a project with a schematic, the helper shall return the sheet instances with name path, UUID path, file and page, the symbol instances with their unit, the project's design variants (with `--variant` applied to the instances), the missing sheets, and the nets with their nodes as KiCad's netlist computes them; without KiCad 10 it shall return the same from the schematic files alone, without nets, and say so in a warning.
 """
 
-verification = "The hierarchical fixture gives the sheet instances, instance count and net names listed by hand in the fixture README, the net of the repeated sheet appearing once per instance path; a board-only project gives no hierarchy and no refusal."
+verification = "The hierarchical fixture gives the sheet instances, pages, instance count and net names of the fixture README; the features fixture gives U2 twice with units 1 and 2 (13 instances, 12 parts) and the variant LITE; a board-only project gives no hierarchy and no refusal."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/netlist.py", "05_Software/plugins/kicad/scripts/kicad_support/project.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/operations.py", "05_Software/plugins/kicad/scripts/kicad_support/project.py", "05_Software/plugins/kicad/scripts/kicad_support/netlist.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

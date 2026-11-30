@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-25b51df0"
 
-title = "Report ERC violations with their sheets, objects and severities"
+title = "Report ERC violations with their sheets, objects, severities and exclusions"
 
 status = "active"
 
 requirement = """
-When the agent runs `erc`, the helper shall run KiCad's ERC with every severity on the work copy, keep KiCad's JSON report, and return counts by severity and type and every violation with its type, severity, description, sheet path, objects, positions and the references of symbol objects, with exit 0 when violations exist.
+When the agent runs `erc`, the helper shall run KiCad's ERC with every severity on the work copy, keep KiCad's JSON report, and return counts by severity and type and every violation with its type, severity, description, sheet path, objects, positions and the references of symbol objects, counting a violation KiCad marks excluded as `exclusion` (dropping the unexcluded copy KiCad 10.0.8 adds), with exit 0 when violations exist.
 """
 
-verification = "The ERC fixture with planted defects (an unconnected and undriven input pin in a sheet used twice, two outputs on one net, an undriven power input, a dangling wire; a duplicate R1, which KiCad does not report) reports exactly the types, severities, sheets, references and wire position listed in the fixture README; `erc.json` is in the run folder; the exclusion count (0) and KiCad's ignored checks appear."
+verification = "The ERC fixture reports exactly the types, severities, sheets, references and wire position listed in the fixture README; the `excl` fixture reports the excluded dangling wire once, as an exclusion with `kicadSeverity: error` (5 errors, 2 warnings, 1 exclusion); `erc.json` is in the run folder; KiCad's ignored checks appear."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/checks.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/checks.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

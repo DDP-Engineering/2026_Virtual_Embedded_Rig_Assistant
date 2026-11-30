@@ -103,7 +103,33 @@ SYMBOLS: dict[str, dict] = {
     "+12V": {"ref": "#PWR", "power": True, "pins": [("power_in", 0, 0, 90, 0, "+12V", "1", True)], "body": box(-0.762, 1.27, 0.762, 2.54)},
     "GND": {"ref": "#PWR", "power": True, "pins": [("power_in", 0, 0, 270, 0, "GND", "1", True)], "body": box(-1.27, -2.54, 1.27, -1.27)},
     "PWR_FLAG": {"ref": "#FLG", "power": True, "flag": True, "pins": [("power_out", 0, 0, 90, 0, "pwr", "1")], "body": box(-1.016, 1.27, 1.016, 2.54)},
+    # A small MCU: supply, ground and seven port pins.
+    "MCU": {
+        "ref": "U",
+        "pins": [
+            ("power_in", 0, 12.7, 270, 2.54, "VDD", "1"), ("power_in", 0, -12.7, 90, 2.54, "VSS", "2"),
+            ("bidirectional", -10.16, 7.62, 0, 2.54, "PA0", "3"), ("bidirectional", -10.16, 5.08, 0, 2.54, "PA1", "4"),
+            ("bidirectional", -10.16, 2.54, 0, 2.54, "PA2", "5"), ("bidirectional", -10.16, 0, 0, 2.54, "PA3", "6"),
+            ("bidirectional", -10.16, -2.54, 0, 2.54, "PA4", "7"), ("input", -10.16, -5.08, 0, 2.54, "NRST", "8"),
+            ("bidirectional", -10.16, -7.62, 0, 2.54, "PA6", "9"),
+        ],
+        "body": box(-7.62, -10.16, 7.62, 10.16),
+    },
+    # A dual op-amp in two units; supply pins on unit 1.
+    "DUAL": {
+        "ref": "U",
+        "units": {
+            1: [("output", 7.62, 0, 180, 2.54, "OUT", "1"), ("input", -7.62, -2.54, 0, 2.54, "-", "2"), ("input", -7.62, 2.54, 0, 2.54, "+", "3"),
+                ("power_in", 0, 7.62, 270, 2.54, "V+", "8"), ("power_in", 0, -7.62, 90, 2.54, "V-", "4")],
+            2: [("output", 7.62, 0, 180, 2.54, "OUT", "7"), ("input", -7.62, -2.54, 0, 2.54, "-", "6"), ("input", -7.62, 2.54, 0, 2.54, "+", "5")],
+        },
+        "body": box(-5.08, -5.08, 5.08, 5.08),
+    },
 }
+
+
+def unit_pins(spec: dict, unit: int) -> list:
+    return spec["units"][unit] if "units" in spec else spec["pins"]
 
 
 def symbol_definition(name: str, qualified: bool) -> list:
@@ -125,12 +151,17 @@ def symbol_definition(name: str, qualified: bool) -> list:
         prop("Description", f"Fixture {name}", 0, 0, hidden=True),
         ["symbol", Q(f"{name}_0_1"), spec["body"]],
     ]
-    unit: list = ["symbol", Q(f"{name}_1_1")]
-    for kind, x, y, angle, length, pin_name, number, *hidden in spec["pins"]:
-        unit.append(pin(kind, x, y, angle, length, pin_name, number, bool(hidden and hidden[0])))
-    node.append(unit)
+    for number_of_unit in sorted(spec.get("units", {1: None})):
+        unit: list = ["symbol", Q(f"{name}_{number_of_unit}_1")]
+        for kind, x, y, angle, length, pin_name, number, *hidden in unit_pins(spec, number_of_unit):
+            unit.append(pin(kind, x, y, angle, length, pin_name, number, bool(hidden and hidden[0])))
+        node.append(unit)
     node.append(["embedded_fonts", False])
     return node
+
+
+NEW_SYMBOLS = ("MCU", "DUAL")  # Added for the kicad 0.4.0 fixtures; the older fixtures' libraries stay unchanged.
+OLD_SYMBOLS = sorted(name for name in SYMBOLS if name not in NEW_SYMBOLS)
 
 
 def symbol_library(names: list[str]) -> str:
@@ -168,15 +199,16 @@ class Sheet:
         self.count += 1
         self.items.append(["hierarchical_label", Q(net), ["shape", shape], ["at", x, y, 180], ["effects", ["font", ["size", 1.27, 1.27]], ["justify", "right"]], ["uuid", uid(self.project, self.name, "hlabel", self.count)]])
 
-    def place(self, lib: str, key: str, x: float, y: float, refs: dict[str, str], value: str, footprint: str = "", nets: dict[str, str] | None = None, fields: dict[str, str] | None = None, dnp: bool = False, in_bom: bool = True) -> None:
-        """Place a symbol; `nets` maps pin numbers to a net: `label:NAME`, `hier:NAME:shape`, `power:NAME`, `none`."""
+    def place(self, lib: str, key: str, x: float, y: float, refs: dict[str, str], value: str, footprint: str = "", nets: dict[str, str] | None = None, fields: dict[str, str] | None = None, dnp: bool = False, in_bom: bool = True, unit: int = 1, variants: dict[str, list] | None = None) -> None:
+        """Place a symbol; `nets` maps pin numbers to a net: `label:NAME`, `hier:NAME:shape`, `power:NAME`, `none`.
+        `variants` maps a variant name to the items of its `(variant ...)` block (KiCad 10)."""
         self.used.add(lib)
         spec = SYMBOLS[lib]
         node: list = [
             "symbol",
             ["lib_id", Q(f"fixture:{lib}")],
             ["at", x, y, 0],
-            ["unit", 1],
+            ["unit", unit],
             ["body_style", 1],
             ["exclude_from_sim", False],
             ["in_bom", in_bom and not spec.get("power", False)],
@@ -191,11 +223,12 @@ class Sheet:
         ]
         for field, text in (fields or {}).items():
             node.append(prop(field, text, x, y, hidden=True))
-        for kind, px, py, angle, length, name, number, *hidden in spec["pins"]:
+        for kind, px, py, angle, length, name, number, *hidden in unit_pins(spec, unit):
             node.append(["pin", Q(number), ["uuid", uid(self.project, self.name, "symbol", key, "pin", number)]])
-        node.append(["instances", ["project", Q(self.project), *[["path", Q(path), ["reference", Q(ref)], ["unit", 1]] for path, ref in refs.items()]]])
+        blocks = [["variant", ["name", Q(name)], *items] for name, items in (variants or {}).items()]
+        node.append(["instances", ["project", Q(self.project), *[["path", Q(path), ["reference", Q(ref)], ["unit", unit], *blocks] for path, ref in refs.items()]]])
         self.items.append(node)
-        for kind, px, py, angle, length, name, number, *hidden in spec["pins"]:
+        for kind, px, py, angle, length, name, number, *hidden in unit_pins(spec, unit):
             target = (nets or {}).get(number, "none")
             if target == "none" or spec.get("power"):
                 continue
@@ -348,7 +381,7 @@ def make_hier() -> None:
     write(folder / "sub" / "probe.kicad_sch", probe_sheet.text(False))
 
     write(folder / "hier.kicad_pro", project_file(project))
-    write(folder / "fixture.kicad_sym", symbol_library(sorted(SYMBOLS)))
+    write(folder / "fixture.kicad_sym", symbol_library(OLD_SYMBOLS))
     footprint_library(folder)
     lib_tables(folder, symbols=True, footprints=True)
 
@@ -381,7 +414,7 @@ def make_erc(name: str = "erc") -> None:
     write(folder / "erc.kicad_sch", root.text(True))
     write(folder / "block.kicad_sch", block.text(False))
     write(folder / "erc.kicad_pro", project_file(project).replace(f'"{project}.kicad_pro"', '"erc.kicad_pro"'))
-    write(folder / "fixture.kicad_sym", symbol_library(sorted(SYMBOLS)))
+    write(folder / "fixture.kicad_sym", symbol_library(OLD_SYMBOLS))
     footprint_library(folder)
     lib_tables(folder, symbols=True, footprints=True)
 
@@ -421,11 +454,15 @@ FOOTPRINTS: dict[str, tuple[list[str], list[tuple]]] = {
     "SOT-23": (["smd"], [("1", "smd", "rect", -1.0, 0.95, 0.9, 0.8, None, ["F.Cu", "F.Paste", "F.Mask"]), ("2", "smd", "rect", -1.0, -0.95, 0.9, 0.8, None, ["F.Cu", "F.Paste", "F.Mask"]), ("3", "smd", "rect", 1.0, 0, 0.9, 0.8, None, ["F.Cu", "F.Paste", "F.Mask"])]),
     "TestPoint": (["smd"], [("1", "smd", "circle", 0, 0, 1.5, 1.5, None, ["F.Cu", "F.Mask"])]),
     "MountingHole_3.2mm": (["exclude_from_pos_files", "exclude_from_bom"], [("", "np_thru_hole", "circle", 0, 0, 3.2, 3.2, 3.2, ["*.Cu", "*.Mask"])]),
+    "MCU_9": (["smd"], [(str(n), "smd", "rect", -2.0 if n <= 5 else 2.0, -2.0 + (n - 1) % 5 * 1.0, 0.6, 0.4, None, ["F.Cu", "F.Paste", "F.Mask"]) for n in range(1, 10)]),
+    "SOIC-8": (["smd"], [(str(n), "smd", "rect", -2.7 if n <= 4 else 2.7, -1.905 + ((n - 1) % 4 if n <= 4 else 8 - n) * 1.27, 1.5, 0.6, None, ["F.Cu", "F.Paste", "F.Mask"]) for n in range(1, 9)]),
 }
+NEW_FOOTPRINTS = ("MCU_9", "SOIC-8")
 
 
-def fp_text(name: str, value: str, ref: str, x: float, y: float, nets: dict[str, str] | None, placed: bool) -> list:
+def fp_text(name: str, value: str, ref: str, x: float, y: float, nets: dict[str, str] | None, placed: bool, extra: list[str] | None = None, numbers: dict[str, int] | None = None) -> list:
     attrs, pads = FOOTPRINTS[name]
+    attrs = [*attrs, *(extra or [])]
     node: list = ["footprint", Q(f"fixture:{name}" if placed else name)]
     if not placed:
         node += [["version", FP_VERSION], ["generator", Q("pcbnew")], ["generator_version", Q("10.0")]]
@@ -446,17 +483,21 @@ def fp_text(name: str, value: str, ref: str, x: float, y: float, nets: dict[str,
             pad.append(["drill", drill])
         pad.append(["layers", *[Q(layer) for layer in layers]])
         if placed and nets and number in nets:
-            pad.append(["net", Q(nets[number])])
+            pad.append(["net", numbers[nets[number]], Q(nets[number])] if numbers else ["net", Q(nets[number])])
         pad.append(["uuid", uid("fp", name, ref, "pad", number)])
         node.append(pad)
     node.append(["embedded_fonts", False])
     return node
 
 
-def board_text(footprints: list[tuple], segments: list[tuple], vias: list[tuple], zones: list[tuple], outline: tuple) -> str:
+def board_text(footprints: list[tuple], segments: list[tuple], vias: list[tuple], zones: list[tuple], outline: tuple, version: int = PCB_VERSION) -> str:
+    """A board; a version before KiCad 10 (20250000) names nets by number with a top-level net table, as KiCad 8 and 9 do."""
+    numbered = version < 20250000
+    names = sorted({net for *_, nets in [f[:6] for f in footprints] for net in nets.values()} | {s[0] for s in segments} | {v[0] for v in vias} | {z[0] for z in zones})
+    numbers = {name: index for index, name in enumerate(names, 1)} if numbered else None
     body: list = [
         "kicad_pcb",
-        ["version", PCB_VERSION],
+        ["version", version],
         ["generator", Q("pcbnew")],
         ["generator_version", Q("10.0")],
         ["general", ["thickness", 1.6], ["legacy_teardrops", False]],
@@ -464,17 +505,23 @@ def board_text(footprints: list[tuple], segments: list[tuple], vias: list[tuple]
         ["layers", *[[ordinal, Q(name), kind, *([Q(user)] if user else [])] for ordinal, name, kind, user in LAYERS]],
         ["setup", STACKUP, ["pad_to_mask_clearance", 0], ["allow_soldermask_bridges_in_footprints", False]],
     ]
-    for name, value, ref, x, y, nets in footprints:
-        body.append(fp_text(name, value, ref, x, y, nets, True))
+    if numbers:
+        body += [["net", 0, Q("")], *[["net", number, Q(name)] for name, number in numbers.items()]]
+    for name, value, ref, x, y, nets, *extra in footprints:
+        body.append(fp_text(name, value, ref, x, y, nets, True, extra[0] if extra else None, numbers))
+
+    def net_of(name: str) -> list:
+        return ["net", numbers[name]] if numbers else ["net", Q(name)]
+
     x1, y1, x2, y2 = outline
     body.append(["gr_rect", ["start", x1, y1], ["end", x2, y2], ["stroke", ["width", 0.1], ["type", "solid"]], ["fill", False], ["layer", Q("Edge.Cuts")], ["uuid", uid("board", "outline", x1, y1)]])
     for index, (net, layer, width, (sx1, sy1), (sx2, sy2)) in enumerate(segments):
-        body.append(["segment", ["start", sx1, sy1], ["end", sx2, sy2], ["width", width], ["layer", Q(layer)], ["net", Q(net)], ["uuid", uid("board", "segment", index, net)]])
+        body.append(["segment", ["start", sx1, sy1], ["end", sx2, sy2], ["width", width], ["layer", Q(layer)], net_of(net), ["uuid", uid("board", "segment", index, net)]])
     for index, (net, x, y, size, drill) in enumerate(vias):
-        body.append(["via", ["at", x, y], ["size", size], ["drill", drill], ["layers", Q("F.Cu"), Q("B.Cu")], ["net", Q(net)], ["uuid", uid("board", "via", index)]])
+        body.append(["via", ["at", x, y], ["size", size], ["drill", drill], ["layers", Q("F.Cu"), Q("B.Cu")], net_of(net), ["uuid", uid("board", "via", index)]])
     for index, (net, layer, (zx1, zy1, zx2, zy2)) in enumerate(zones):
         body.append([
-            "zone", ["net", Q(net)], ["layer", Q(layer)], ["uuid", uid("board", "zone", index)], ["hatch", "edge", 0.5],
+            "zone", net_of(net), *([["net_name", Q(net)]] if numbers else []), ["layer", Q(layer)], ["uuid", uid("board", "zone", index)], ["hatch", "edge", 0.5],
             ["connect_pads", ["clearance", 0.5]], ["min_thickness", 0.25], ["filled_areas_thickness", False],
             ["fill", ["thermal_gap", 0.5], ["thermal_bridge_width", 0.5]],
             ["polygon", ["pts", ["xy", zx1, zy1], ["xy", zx2, zy1], ["xy", zx2, zy2], ["xy", zx1, zy2]]],
@@ -517,13 +564,155 @@ def make_board() -> None:
     lib_tables(folder, symbols=False, footprints=True)
 
 
-def footprint_library(folder: Path) -> None:
-    for name in FOOTPRINTS:
+def footprint_library(folder: Path, names: tuple[str, ...] | None = None) -> None:
+    for name in names or [name for name in FOOTPRINTS if name not in NEW_FOOTPRINTS]:
         write(folder / "fixture.pretty" / f"{name}.kicad_mod", sx(fp_text(name, "", "", 0, 0, None, False)) + "\n")
+
+
+DEFECT_FOOTPRINTS = [
+    ("Conn_2_THT", "PWR_IN", "J1", 105.0, 110.0, {"1": "VIN", "2": "GND"}),
+    ("R_0805", "1k", "R1", 115.0, 110.0, {"1": "VIN", "2": "OUT"}),
+    ("R_0805", "1k", "R2", 125.0, 110.0, {"1": "OUT", "2": "GND"}),
+    ("R_0805", "10k", "R3", 115.0, 120.0, {"1": "GND", "2": "SIG"}),
+    ("R_0805", "10k", "R4", 121.0, 105.0, {"1": "SIG", "2": "SPARE"}),
+    ("MountingHole_3.2mm", "MountingHole", "H1", 145.0, 125.0, {}),
+]
+DEFECT_SEGMENTS = [
+    ("VIN", "F.Cu", 0.5, (105.0, 110.0), (114.05, 110.0)),
+    ("OUT", "F.Cu", 0.25, (115.95, 110.0), (124.05, 110.0)),
+    ("GND", "B.Cu", 0.25, (105.0, 113.5), (125.95, 113.5)),
+    ("GND", "F.Cu", 0.25, (125.95, 113.5), (125.95, 110.0)),
+    ("SIG", "F.Cu", 0.25, (115.95, 120.0), (120.05, 120.0)),
+    ("SIG", "F.Cu", 0.25, (120.05, 120.0), (120.05, 105.0)),
+]
+DEFECT_VIAS = [("GND", 125.95, 113.5, 0.8, 0.4)]
+DEFECT_ZONES = [("GND", "B.Cu", (120.0, 111.0, 148.0, 128.0))]
+
+
+def make_kicad9() -> None:
+    """The defects board saved in KiCad 9's format: nets by number with a top-level net table (format 20241229)."""
+    folder = HERE / "kicad9"
+    write(folder / "defects9.kicad_pcb", board_text(DEFECT_FOOTPRINTS, DEFECT_SEGMENTS, DEFECT_VIAS, DEFECT_ZONES, (100.0, 100.0, 150.0, 130.0), version=20241229))
+    footprint_library(folder)
+    lib_tables(folder, symbols=False, footprints=True)
+
+
+def make_exclusions() -> None:
+    """ERC and DRC with one violation each excluded in the project file, as KiCad's GUI stores them."""
+    make_erc("excl")
+    folder = HERE / "excl"
+    project = json.loads((folder / "erc.kicad_pro").read_text("utf-8"))
+    zero = "00000000-0000-0000-0000-000000000000"
+    wire = uid("excl", "erc.kicad_sch", "wire", "dangling")
+    project["erc"] = {"erc_exclusions": [[f"wire_dangling|1270000|762000|{wire}|{zero}", "Planted on purpose"]]}
+    write(folder / "erc.kicad_pro", json.dumps(project, indent=2) + "\n")
+    board = folder / "pcb"
+    write(board / "defects.kicad_pcb", board_text(DEFECT_FOOTPRINTS, DEFECT_SEGMENTS, DEFECT_VIAS, DEFECT_ZONES, (100.0, 100.0, 150.0, 130.0)))
+    data = json.loads(project_file("defects"))
+    # The marker sits where the tracks cross (120.05, 110); KiCad stores its position in nm and both items' UUIDs.
+    crossing = f"tracks_crossing|120050000|110000000|{uid('board', 'segment', 5, 'SIG')}|{uid('board', 'segment', 1, 'OUT')}"
+    data["board"] = {"design_settings": {"drc_exclusions": [[crossing, "Planted on purpose"]]}}
+    write(board / "defects.kicad_pro", json.dumps(data, indent=2) + "\n")
+    footprint_library(board)
+    lib_tables(board, symbols=False, footprints=True)
+
+
+def make_features() -> None:
+    """An MCU board for pin maps, review facts, variants, DNP and fabrication packages."""
+    folder = HERE / "features"
+    project = "features"
+    root = Sheet(project, "features.kicad_sch")
+    rp = f"/{root.uuid}"
+    root.place("Conn_2", "J2", 25.4, 50.8, {rp: "J2"}, "PWR_IN", "fixture:Conn_2_THT", {"1": "power:+5V", "2": "power:GND"})
+    root.flag("+5V", 15.24, 25.4, {rp: ""})
+    root.flag("GND", 35.56, 25.4, {rp: ""})
+    root.place("LDO", "U3", 50.8, 50.8, {rp: "U3"}, "LDO_3V3", "fixture:SOT-23", {"3": "power:+5V", "2": "power:+3V3", "1": "power:GND"}, {"MPN": "FX-LDO33", "Manufacturer": "Fixture Semi", "LCSC": "C0000001"})
+    root.place("C", "C2", 38.1, 76.2, {rp: "C2"}, "1uF", "fixture:C_0805", {"1": "power:+5V", "2": "power:GND"}, {"MPN": "FX-C0805-1U", "LCSC": "C0000002"})
+    mcu_nets = {"1": "power:+3V3", "2": "power:GND", "3": "label:I2C_SDA", "4": "label:I2C_SCL", "5": "label:LED", "6": "label:SWDIO", "7": "label:SWCLK", "8": "label:NRST"}
+    root.place("MCU", "U1", 101.6, 76.2, {rp: "U1"}, "FX-MCU", "fixture:MCU_9", mcu_nets, {"MPN": "FX-MCU-9", "Manufacturer": "Fixture Semi", "Datasheet": "https://example.org/fx-mcu.pdf"})
+    root.place("C", "C1", 76.2, 50.8, {rp: "C1"}, "100nF", "fixture:C_0805", {"1": "power:+3V3", "2": "power:GND"}, {"MPN": "FX-C0805-100N", "LCSC": "C0000003"})
+    root.place("R", "R1", 127.0, 50.8, {rp: "R1"}, "4k7", "fixture:R_0603", {"1": "power:+3V3", "2": "label:I2C_SDA"}, {"MPN": "FX-R0603-4K7"}, variants={"LITE": [["dnp", True]]})
+    root.place("R", "R2", 139.7, 50.8, {rp: "R2"}, "4k7", "fixture:R_0603", {"1": "power:+3V3", "2": "label:I2C_SCL"}, {"MPN": "FX-R0603-4K7"})
+    root.place("R", "R3", 127.0, 101.6, {rp: "R3"}, "1k", "fixture:R_0603", {"1": "label:LED", "2": "label:LED_K"}, {"MPN": "FX-R0603-1K"}, variants={"LITE": [["field", ["name", Q("Value")], ["value", Q("2k2")]]]})
+    root.place("LED", "D1", 127.0, 127.0, {rp: "D1"}, "LED_G", "fixture:LED_0603", {"2": "label:LED_K", "1": "power:GND"}, {"MPN": "FX-LED-G"})
+    root.place("R", "R4", 152.4, 101.6, {rp: "R4"}, "10k", "fixture:R_0603", {"1": "label:NRST", "2": "power:+3V3"}, {"MPN": "FX-R0603-10K"}, dnp=True)
+    root.place("Conn_2", "J1", 76.2, 127.0, {rp: "J1"}, "SWD", "fixture:Conn_2_THT", {"1": "label:SWDIO", "2": "label:SWCLK"})
+    amp = {"1": "label:AMP_OUT", "2": "label:AMP_OUT", "3": "label:LED", "8": "power:+3V3", "4": "power:GND"}
+    root.place("DUAL", "U2A", 177.8, 50.8, {rp: "U2"}, "FX-DUAL", "fixture:SOIC-8", amp, {"MPN": "FX-DUAL-8"}, unit=1)
+    root.place("DUAL", "U2B", 177.8, 101.6, {rp: "U2"}, "FX-DUAL", "fixture:SOIC-8", {"7": "label:AMP2", "6": "label:AMP2", "5": "power:GND"}, {"MPN": "FX-DUAL-8"}, unit=2)
+    write(folder / "features.kicad_sch", root.text(True))
+    data = json.loads(project_file(project))
+    data["schematic"] = {"variants": [{"name": "LITE", "description": "Without the SDA pull-up, LED at 2k2"}]}
+    write(folder / "features.kicad_pro", json.dumps(data, indent=2) + "\n")
+    write(folder / "fixture.kicad_sym", symbol_library(sorted(SYMBOLS)))
+    footprint_library(folder, tuple(FOOTPRINTS))
+    lib_tables(folder, symbols=True, footprints=True)
+    footprints = [
+        ("Conn_2_THT", "PWR_IN", "J2", 105.0, 110.0, {"1": "+5V", "2": "GND"}),
+        ("SOT-23", "LDO_3V3", "U3", 112.0, 110.0, {"3": "+5V", "2": "+3V3", "1": "GND"}),
+        ("C_0805", "1uF", "C2", 112.0, 104.0, {"1": "+5V", "2": "GND"}),
+        ("MCU_9", "FX-MCU", "U1", 125.0, 112.0, {"1": "+3V3", "2": "GND", "3": "/I2C_SDA", "4": "/I2C_SCL", "5": "/LED", "6": "/SWDIO", "7": "/SWCLK", "8": "/NRST"}),
+        ("C_0805", "100nF", "C1", 125.0, 106.0, {"1": "+3V3", "2": "GND"}),
+        ("R_0603", "4k7", "R1", 132.0, 106.0, {"1": "+3V3", "2": "/I2C_SDA"}),
+        ("R_0603", "4k7", "R2", 132.0, 109.0, {"1": "+3V3", "2": "/I2C_SCL"}),
+        ("R_0603", "1k", "R3", 132.0, 114.0, {"1": "/LED", "2": "/LED_K"}),
+        ("LED_0603", "LED_G", "D1", 136.0, 114.0, {"2": "/LED_K", "1": "GND"}),
+        ("R_0603", "10k", "R4", 132.0, 118.0, {"1": "/NRST", "2": "+3V3"}, ["dnp"]),
+        ("Conn_2_THT", "SWD", "J1", 140.0, 106.0, {"1": "/SWDIO", "2": "/SWCLK"}),
+        ("SOIC-8", "FX-DUAL", "U2", 145.0, 116.0, {"1": "/AMP_OUT", "2": "/AMP_OUT", "3": "/LED", "8": "+3V3", "4": "GND", "7": "/AMP2", "6": "/AMP2", "5": "GND"}),
+    ]
+    write(folder / "features.kicad_pcb", board_text(footprints, [], [], [], (100.0, 100.0, 155.0, 125.0)))
+
+
+def make_tolerant() -> None:
+    """A project kicad-tool reads tolerantly: a sheet shared from a sibling folder (`../shared`), a missing sheet, a
+    library through a user variable, a chain of text variables and ERC's simulation model check turned on."""
+    folder = HERE / "tolerant" / "main"
+    project = "tolerant"
+    root = Sheet(project, "tolerant.kicad_sch")
+    rp = f"/{root.uuid}"
+    shared = uid(project, root.name, "sheet", "shared")
+    root.place("Conn_2", "J1", 30.48, 50.8, {rp: "J1"}, "IN", "fixture:Conn_2_THT", {"1": "label:SIG", "2": "power:GND"})
+    root.flag("GND", 45.72, 25.4, {rp: ""})
+    root.sheet("shared", "shared", "../shared/block.kicad_sch", 76.2, 96.52, [("IN", "input", "SIG")], rp, "2")
+    root.sheet("gone", "gone", "gone.kicad_sch", 127.0, 96.52, [], rp, "3")
+    write(folder / "tolerant.kicad_sch", root.text(True))
+    block = Sheet(project, "../shared/block.kicad_sch")
+    block.place("R", "R1", 50.8, 50.8, {f"{rp}/{shared}": "R101"}, "10k", "fixture:R_0603", {"1": "hier:IN:input", "2": "power:GND"})
+    write(HERE / "tolerant" / "shared" / "block.kicad_sch", block.text(False))
+    data = json.loads(project_file(project))
+    data["text_variables"] = {"REV": "B", "TITLE": "${PROJECTNAME} rev ${REV}"}
+    data["erc"] = {"rule_severities": {"simulation_model_issue": "error"}}
+    write(folder / "tolerant.kicad_pro", json.dumps(data, indent=2) + "\n")
+    write(folder / "fixture.kicad_sym", symbol_library(OLD_SYMBOLS))
+    footprint_library(folder)
+    lib_tables(folder, symbols=True, footprints=True)
+    table = (folder / "sym-lib-table").read_text("utf-8").rstrip()
+    company = '\t(lib (name "company") (type "KiCad") (uri "${COMPANY_LIBS}/company.kicad_sym") (options "") (descr "A company library"))\n)\n'
+    write(folder / "sym-lib-table", table[:-1] + company)
+
+
+def make_jobset() -> None:
+    """A KiCad jobset for the defects board: drill files to a folder destination and to an archive whose path is
+    absolute (kicad-tool keeps both inside its work copy)."""
+    data = {
+        "jobs": [{"id": str(uid("jobset", "drill")), "type": "pcb_export_drill", "description": "Drill", "settings": {"output_filename": "drill/"}}],
+        "meta": {"version": 1},
+        "outputs": [
+            {"id": str(uid("jobset", "fab")), "type": "folder", "description": "Fab", "only": [], "settings": {"output_path": "fab"}},
+            {"id": str(uid("jobset", "zip")), "type": "archive", "description": "Zip", "only": [], "settings": {"output_path": "C:/kicad-tool-must-not-write-here/fab.zip", "format": "zip"}},
+        ],
+    }
+    write(HERE / "board" / "defects.kicad_jobset", json.dumps(data, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     make_hier()
     make_erc()
     make_board()
+    make_kicad9()
+    make_exclusions()
+    make_features()
+    make_tolerant()
+    make_jobset()
     print("fixtures written")

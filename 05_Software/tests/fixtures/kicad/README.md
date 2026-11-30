@@ -10,11 +10,13 @@ Each project carries its own symbol library `fixture.kicad_sym` and footprint li
 `sym-lib-table` / `fp-lib-table` with `${KIPRJMOD}` paths, so KiCad needs no global library.
 
 `internals.py` reaches states no command line can arrange: the KiCad the helper finds (`locate`), the search
-order of KiCad discovery over fake roots (`discover`), a missing or non-10 kicad-cli (`version`), a kicad-cli
-that fails, writes nothing, cannot start, leaves a truncated Gerber or no job file (`fail`), a project file
-that resolves outside its folder (`linkout`), a lower parse limit (`limit`), a source file changed during a
-kicad-cli call (`change`), a call held long enough to stop the process tree (`slow`), every kicad-cli argument list recorded
-(`calls`), and the document fitter fed oversized documents (`fit`).
+order of KiCad discovery over fake roots and the highest KiCad 10 it takes, also from VERA_PROGRAM_KICAD_CLI
+(`discover`), a missing or non-10 kicad-cli (`version`; with `none`, a command line that passes every project check
+ends in the `kicad` refusal, so tests check tolerant reading without KiCad), a kicad-cli that fails, writes nothing,
+cannot start, leaves a truncated Gerber or no job file (`fail`), a project file that resolves outside the workbench
+(`linkout`), a lower hashed-file limit (`hashed`), a source file changed during a kicad-cli call (`change`), a call
+held long enough to stop the process tree, naming its work copy (`slow`), every kicad-cli argument list recorded
+(`calls`), and the brief printer fed oversized documents (`fit`).
 
 ## hier - hierarchy, instances, nets and BOM
 
@@ -47,7 +49,8 @@ R202.1}; `/ch1/LED` {R101.2, D101.2}; `/ch2/LED` {R201.2, D201.2}; `/monitor/MID
 EN nets carry the root labels' names because KiCad names a net after the label of the highest sheet; the LED
 net exists once per channel instance.
 
-BOM (`Quantity,References,Value,Footprint,MPN,DNP`, rows ordered by their first reference):
+BOM (`Quantity,References,Value,Footprint,Manufacturer,MPN,Description,Datasheet,DNP`; Manufacturer, Description
+and Datasheet are empty here; rows ordered by their first reference):
 
 | Qty | References | Value | Footprint | MPN | DNP |
 |---|---|---|---|---|---|
@@ -125,3 +128,45 @@ pads 2 through-hole, 8 SMD, 1 NPTH, 1 through via.
 
 `clean.kicad_pcb`: R1 alone on a 20 x 10 mm board, nets A and B on one pad each: no violation, nothing
 unconnected.
+
+## kicad9 - a KiCad 9 board
+
+`defects9.kicad_pcb` is the defects board in KiCad 9's format (20241229): a top-level net table `(net 1 "GND")`
+... and nets named by number on segments, vias and zones (`(net 3)`, zones also `net_name`), pads `(net 3 "GND")`.
+The board facts give the same track, via and zone nets by name as the KiCad 10 board.
+
+## excl - exclusions
+
+A copy of the `erc` project (project name `excl`) whose `erc.kicad_pro` excludes the dangling wire
+(`wire_dangling|1270000|762000|<wire uuid>|<zero uuid>`), and `pcb/defects.*`, the defects board with the Default
+net class only (no clearance violation) whose project excludes the track crossing. KiCad stores a DRC exclusion at
+the marker (120.05, 110) in nm with both items' UUIDs. ERC: 5 errors, 2 warnings, 1 exclusion (KiCad 10.0.8 also
+reports the excluded wire once more as an error; kicad-tool drops that copy). DRC: 1 exclusion, 1 unconnected item.
+
+## features - an MCU board
+
+One sheet: J2 `PWR_IN` (+5V, GND) with PWR_FLAGs, U3 `LDO_3V3` (+5V in, +3V3 out; MPN, Manufacturer `Fixture
+Semi`, LCSC `C0000001`), C2 1uF +5V-GND, U1 `FX-MCU` (VDD +3V3, VSS GND, PA0 I2C_SDA, PA1 I2C_SCL, PA2 LED, PA3
+SWDIO, PA4 SWCLK, NRST, PA6 unconnected; a datasheet URL), C1 100nF +3V3-GND, R1 and R2 4k7 pull-ups to +3V3 on
+SDA and SCL, R3 1k LED to LED_K, D1 LED_K to GND, R4 10k NRST to +3V3 marked DNP, J1 `SWD` (SWDIO, SWCLK), U2
+`FX-DUAL`, a two-unit op-amp (unit 1: OUT and - on AMP_OUT, + on LED, V+ +3V3, V- GND; unit 2: OUT and - on AMP2,
++ on GND). Variant `LITE` (also listed in the project file): R1 DNP, R3 value 2k2. 13 instances (U2 twice, units
+1 and 2), 12 parts. The board places the 12 footprints (no tracks) with R4 marked `dnp`: 11 position rows without
+DNP, 12 with. Review facts: power tree U3 +5V -> +3V3 with loads U1, U2; U1 +3V3 decoupled by C1, U3 +5V by C2;
+I2C pull-ups R1 (SDA), R2 (SCL); debug nets SWDIO and SWCLK on J1, NRST without connector; unconnected pin U1.9;
+no MPN on J1, J2; no datasheet on U2, U3. Pin map of U1: 9 pins, header lines for I2C_SDA (PA0), I2C_SCL (PA1),
+LED (PA2), SWDIO (PA3), SWCLK (PA4) and NRST.
+
+## tolerant - read without refusing
+
+`main/tolerant.kicad_sch` has J1 (SIG, GND), a sheet `shared` whose file is `../shared/block.kicad_sch` (R101 10k
+from SIG to GND) and a sheet `gone` whose file does not exist. `main/sym-lib-table` adds a library
+`${COMPANY_LIBS}/company.kicad_sym`; the project file holds text variables that refer to each other and turns on
+ERC's simulation model check. kicad-tool reads the shared sheet, reports `gone` under `missingSheets`, marks
+`company` unresolved and sets the model check to ignore on its copy.
+
+## board/defects.kicad_jobset
+
+A jobset with one drill job and two destinations: a folder `fab` and an archive at the absolute path
+`C:/kicad-tool-must-not-write-here/fab.zip`. kicad-tool rewrites both into its work copy: the run folder gets
+`exports/jobset/0/fab/defects.drl` and `exports/jobset/1/fab.zip`.

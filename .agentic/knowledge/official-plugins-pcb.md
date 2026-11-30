@@ -3,7 +3,8 @@
 ## Routing
 
 Select for `kicad` (find `kicad-cli` for the user's KiCad 10 and the `kicad-tool` script that analyses a project on a
-copy: inspect, ERC, DRC, BOM, netlist, exports, review report; skills schematic-review and pcb-review);
+copy: inspect, ERC, DRC, BOM, netlist, exports, fabrication packages, review report, pin map, diff, jobsets, query;
+skills schematic-review and pcb-review);
 `kicad-layout`; and `freerouting`.
 
 For kicad, start at plugins/kicad/plugin.yaml, scripts/kicad_tool.py and scripts/kicad_support/ with spec
@@ -31,24 +32,31 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `kicad` 0.3.0, ecosystem `electronics` (Electronics design pack, group Schematic and PCB (KiCad), default on;
+- `kicad` 0.4.0, ecosystem `electronics` (Electronics design pack, group Schematic and PCB (KiCad), default on;
   activity `design`), Windows x64/Linux x64. Program `kicad-cli`: find `%PATH%` then
   `%ProgramFiles%/KiCad/*/bin/kicad-cli.exe` (Windows), `$PATH` then `/usr/bin/kicad-cli` (Linux), probe
-  `kicad-cli version` against `>=10.0,<11`, hint to https://www.kicad.org/download/; only
-  `kicad-cli {version,--version,-v,--help,-h} *` is safe and `kicad-cli {sch,pcb,fp,sym,jobset} *` is blocked with a
-  note pointing to kicad-tool. Program `kicad-tool` = `scripts/kicad_tool.py` (PEP 723, standard library only),
-  `--version` probe, timeout 1800 s, every operation safe with a note on the new run folder:
-  `kicad-tool <inspect|erc|drc|bom|netlist|export|review-report> --project FILE [--results-dir DIR] [--run-id ID]`,
-  `drc`/`review-report` also `--refill-zones`, `export` `--kind sch-pdf|sch-svg|pcb-pdf|pcb-svg|gerbers|drill|pos`
-  with `--layers` exactly for the three board-plot kinds. FILE is a `.kicad_pro`, `.kicad_sch` or `.kicad_pcb` inside
-  the working directory. Each run creates `<results-dir>/<run-id>/` (default `electronics-results`) with
-  `result.json`, `report.md` and KiCad's files (`erc.json`, `drc.json`, `netlist.net`, `stats.json`, `nets.json`,
-  `bom.csv`/`bom.json`, `exports/...`) and prints one format 1 document (tool, version, operation, status, runId,
-  started, finished, kicad {executable, version}, project {folder, name, files with role, bytes, SHA-256, format},
-  summary, warnings, limits, artifacts, result, truncated) of at most 11 000 UTF-16 units; a refusal or failure
-  has status `refused`/`failed` and `errors` {code, path, message} with codes usage, path, project, kicad, layer
-  (exit 2) or run, source, output (exit 3). Evidence: KiCad 10.0.8 on Windows 11, also through the
-  opt-in `VERA_KICAD_UV` run (real uv, managed CPython, ProgramRunner); native Ubuntu has not been run.
+  `kicad-cli version` against `>=10.0,<11`; only `kicad-cli {version,--version,-v,--help,-h} *` is safe and
+  `kicad-cli {sch,pcb,fp,sym,jobset} *` is blocked with a note pointing to kicad-tool. Program `kicad-tool` =
+  `scripts/kicad_tool.py` (PEP 723, standard library only), no `uses`: VERA starts it whether or not it found
+  kicad-cli, so `inspect` (from the files: hierarchy, instances, board facts; nets empty, a warning) and `query` run
+  without KiCad and the other operations answer with a `kicad` refusal. Timeout 1800 s; every operation is safe.
+  `kicad-tool <inspect|erc|drc|bom|netlist|export|review-report|pinmap|diff|jobset> --project FILE|FOLDER
+  [--results-dir DIR] [--run-id ID]`: drc/review-report refill zones on the copy by default (`--no-refill-zones`),
+  `--variant` (KiCad 10 design variants, applied from the schematic's variant blocks), bom `--fields`, export
+  `--kind sch-pdf|sch-svg|pcb-pdf|pcb-svg|gerbers|drill|pos|fab|step|glb|ipc2581|odb|dxf` with a default layer set
+  per kind (Gerbers: every copper layer, mask, silk, paste, Edge.Cuts), `--include-dnp` (DNP left out of placement
+  by default), `--per-sheet`, fab `--preset generic|jlcpcb|pcbway` (public column names, no rotation offsets);
+  pinmap `--ref` (pin, name, type, net; `pinmap_<ref>.h`); diff `--against PATH|--against-rev REV` (`git archive`);
+  jobset `--jobset FILE --output ID` with every output rewritten into the run folder. `kicad-tool query --run RUN
+  --section S [--filter|--ref|--net|--match] [--offset --limit]` pages any list of a run's result.json. Each run
+  creates `<results-dir>/<run-id>/` (default `electronics-results`) with `result.json` (the full document, file
+  hashes included), `report.md` (summary first, hashes last) and KiCad's files; stdout is a brief of at most 8000
+  UTF-16 units: counts and the top items by type first, then warnings, assumptions, limits, `sections` and the
+  query hint. bom.csv uses parts-search's MPN and manufacturer field lists (a test pins both and imports it through
+  parts-search). Refusals keep status `refused` and `errors` {code, path, message} (exit 2), failures exit 3.
+  Evidence: KiCad 10.0.8 on Windows 11, also through the opt-in `VERA_KICAD_UV` run, and probes on 11 copied KiCad
+  demos (Jetson's 88 MB board included); the Linux clone runs only the cases without KiCad; native Ubuntu and
+  Flatpak not run.
 
 - `kicad-layout` 0.3.0, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
   (KiCad)", default off; activity `design`), Windows x64 and Linux x64. Program `kicad-cli`: found as the kicad
@@ -94,53 +102,27 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 - kicad-tool runs kicad-cli only on a copy of the project in a temporary folder (`kicad-tool-*`) and never in the
   working directory: kicad-cli creates or rewrites `<project>.kicad_prl` in the folder of the file it reads
-  (KiCad 10.0.8). The copy holds the bytes that were hashed: `<stem>.kicad_pro`, the root schematic and every sheet
-  file reached (Sheetfile relative to the referencing schematic, inside the project folder), `<stem>.kicad_pcb`,
-  `<stem>.kicad_dru`, the project's `sym-lib-table`/`fp-lib-table` and their `${KIPRJMOD}/` libraries, and relative
-  drawing sheets (at most 2048 files, 512 MiB, 128 MiB per file, 64 MiB per parsed schematic, board or library table, 4096
-  sheet instances).
-  Every project file is copied at the path the project names for it, so links inside the folder keep working;
-  that path and its resolved file must lie inside the project folder (a link out is refused, its "copy" would
-  otherwise be the original), a sheet named by an absolute path, starting with `~` or climbing above the folder with `..` is
-  refused, a project library or drawing sheet path on a network or device path, or holding `$` or `%`
-  other than one leading KIPRJMOD (four spellings) or KiCad KICAD<n>_.../KISYS... token, is refused (an allow-list:
-  KiCad expands variables in more spellings than a scanner follows), a Sheetfile holding `$` or `%` is refused, a
-  library of any type but `KiCad` is refused (Table, Legacy, importers, HTTP, Database; every `type`/`uri` of an entry
-  is checked, KiCad uses the last), a project text variable named KIPRJMOD/KICAD<n>_.../KISYS... or valued with two
-  leading slashes, only slashes or a reference to another variable (`$`, `%` before a non-blank), or holding a NUL
-  in its name or value (KiCad reads up to it), is refused, ordinary
-  values (URLs, text, `1%`) are accepted, erc/review-report refuse a project that turns on ERC's simulation model check
-  (only it opens model files, which may include any file; models are never copied), the board is parsed only by
-  operations that read it, and a library-table library or a
-  drawing sheet outside the folder is not copied, with a warning. Library tables obey the 64 MiB parse limit. After the last kicad-cli call every source is
-  hashed again (a change is `source`, exit 3); only then is the run folder created exclusively and written; the
-  temporary folder is removed in every case except a killed process.
-- kicad-tool refuses before kicad-cli runs: a missing sheet file (KiCad's ERC would report zero violations), a file
-  that is no well-formed S-expression (line and column), a KiCad 5 schematic or legacy board, a format version above
-  KiCad 10's (schematic 20260306, board 20260206) or below KiCad 8's (20231120, 20240108), an export layer the board
-  lacks (kicad-cli would plot the rest with exit 0), a missing or non-10 kicad-cli, a repeated option or flag. A KiCad
-  8 or 9 version runs with a warning (converted in memory). The reader follows KiCad 10.0.8's two readers (observed):
-  tokens split at space, tab, CR, LF (and NUL in schematics), a quote inside a word staying in it; control or
-  Unicode space characters outside strings and escapes above 0x7F are refused; schematics, boards and netlists
-  skip `#` comment lines (NUL counts as a blank) and undo KiCad's escapes (hex `\x2f`, octal, a backslash before
-  other characters stays), strings ending on their line; library tables have neither. A sheet's file is its first
-  `Sheetfile`/`Sheet file` property in ASCII letter case. `\??\` (NT prefix) counts as a device path. Unreadable or unparseable input (deep or huge JSON, NaN, Infinity or a repeated key in the
-  project file, unreadable folders) is a `project` refusal, while a number token that is not finite reads as
-  absent; any other failure after the copy is a `run` document (exit 3); no
-  input ends in a traceback. Every message and warning is cut to 600 UTF-16 units; the fitter drops bulk lists
-  before findings and facts and keeps every count, also of a review's ERC and DRC parts.
-- kicad-tool builds every kicad-cli command line itself; it never passes `--save-board`, `upgrade`, `jobset`,
-  `--define-var`, `--variant`, `--drawing-sheet` or `--exit-code-violations`, so any nonzero kicad-cli exit is a
-  failure and violations are results with exit 0. Connectivity comes from KiCad's netlist; an instance is
-  `<sheet tstamps><symbol tstamp>`; ERC object references come from KiCad's item descriptions (one pin UUID serves
-  every instance of a repeated sheet). `erc` adds `duplicateReferences` and `duplicateCount`, kicad-tool's own check from
-  the schematic files' per-instance references (the last `reference` of the symbol's `instances` entry for the
-  path, unit else 1; a symbol without one is left out with a warning, as KiCad then uses another entry or its
-  Reference field; power symbols, unannotated `R?` and empty instance references, which KiCad shows
-  as `R?`, left out), because KiCad 10's ERC and netlist merge symbols that share a
-  reference. kicad-tool locates kicad-cli in the manifest's order itself (PATH, then the
-  Program Files folder from the known-folder API, newest KiCad folder first), because a script program receives no
-  other program's path.
+  (KiCad 10.0.8). Each operation copies only what it reads (no board for bom, libraries only for ERC/DRC, `${KIPRJMOD}`
+  3D models only for step/glb); `../` sheets inside the workbench are copied, those outside only in Bypass. Past 2048
+  files, library files are copied without a hash, with a warning. Boards are read one top-level item at a time with
+  no size limit; DRC and board exports read only the header. After the last kicad-cli call every hashed source is
+  hashed again (a change is `source`, exit 3); all kicad-cli calls of a run share a 1700 s budget.
+- kicad-tool reads tolerantly and records what it did: a missing sheet is a `missingSheets` finding, an unresolved
+  user variable or text-variable chain a warning with the library marked unresolved, a network library or drawing
+  sheet a warning (KiCad reads it in place), ERC's simulation model check set to ignore on the copy (an assumption),
+  KiCad's layer names (canonical, standard such as `F.Silkscreen`, user names, any case) accepted and unknown names
+  dropped with a warning, stray options ignored with a warning. It still refuses KiCad 7 and older formats and
+  formats newer than KiCad 10's (schematic 20260306, board 20260206; oldest 20231120, 20240108), a file that is no
+  S-expression, and a run without KiCad 10 for the operations that need it. KiCad 8/9 boards are read through their
+  net table, so nets are names.
+- kicad-tool builds every kicad-cli command line itself and never passes `--save-board` or `upgrade`; any nonzero
+  kicad-cli exit is a failure and violations are results with exit 0. An item KiCad marks `excluded: true` counts as
+  `exclusion` (its `kicadSeverity` kept); KiCad 10.0.8's ERC also lists it once more unflagged, which is dropped.
+  Connectivity comes from KiCad's netlist; an instance carries its unit; `singleNodeNets` leaves out KiCad's
+  `unconnected-(...)` nets; exports are checked (Gerber copper layers and Edge.Cuts against the board, PDF pages
+  against sheets or layers, placement rows without DNP). `erc` adds `duplicateReferences` (KiCad's ERC merges symbols
+  that share a reference). Discovery: `VERA_PROGRAM_KICAD_CLI` when set, else the highest KiCad 10 across PATH,
+  Program Files, `%LOCALAPPDATA%/Programs/KiCad`, `/usr/bin`, `/usr/local/bin` and Flatpak.
 
 - kicad-layout: KiCad 10 serves its IPC API only from the first KiCad process on Windows, only with a GUI
   window, and lets clients move locked items and use unknown net names; it duplicates a footprint that one commit
@@ -171,6 +153,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - `REQ-FUNC-57feb0b5` / `REQ-DATA-5ff34212` / `REQ-FUNC-fa7fc405` / `REQ-FUNC-c2f97c86` / `REQ-DATA-1adc8a2b` — hierarchy, instance identity, board facts, netlist, BOM.
 - `REQ-FUNC-25b51df0` / `REQ-FUNC-0bf83952` / `REQ-FUNC-3c1c35b7` / `REQ-FUNC-fdd959d4` — ERC, duplicate references, DRC with its limit, zone refill on the copy.
 - `REQ-FUNC-bad2229c` / `REQ-FUNC-9cb44e40` / `REQ-FUNC-bb443178` / `REQ-UX-f366d2db` — checked exports, review report, review skills.
+- `REQ-FUNC-4e1a7c20` / `REQ-FUNC-8b3d5f61` / `REQ-FUNC-2c9e6a14` / `REQ-FUNC-6f0b8d37` / `REQ-FUNC-a3c71e58` — query, pin map, diff, jobset, fabrication and 3D exports.
 - `REQ-TEST-07b48fde` / `REQ-PLAT-c30fa145` / `REQ-PLAT-10747605` — fictional fixtures; VERA run on Windows (opt-in `VERA_KICAD_UV`) and native Ubuntu (manual, pending).
 
 - `REQ-DATA-891d5b5d` / `REQ-PLAT-3957eafc` / `REQ-FUNC-32022bcd` / `REQ-FUNC-f92446a1` / `REQ-FUNC-cd7d1b3f` / `REQ-FUNC-9c4d809c` / `REQ-FUNC-350e262a` / `REQ-FUNC-b0cbbb04` — kicad-layout formats, package, open, edit, unchanged check, objectives, report, close.

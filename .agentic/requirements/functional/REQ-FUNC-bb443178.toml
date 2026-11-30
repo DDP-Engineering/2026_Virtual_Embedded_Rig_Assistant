@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-bb443178"
 
-title = "Write a review report that separates KiCad checks from facts for review"
+title = "Write a review report with KiCad checks apart from review facts, summary first"
 
 status = "active"
 
 requirement = """
-When the agent runs `review-report`, the helper shall run `inspect`, ERC when there is a schematic and DRC when there is a board in one run folder and write `report.md` with the sections Project, KiCad checks, Facts for review and Limits.
+When the agent runs `review-report`, the helper shall run `inspect`, ERC when there is a schematic and DRC when there is a board in one run folder, return review facts (power nets and tree, decoupling per IC power pin, I2C pull-ups, debug nets, unconnected pins, single-node nets without KiCad's `unconnected-(...)` nets, parts without footprint, MPN or datasheet, DNP parts) and write `report.md` with the sections Summary, KiCad checks, Facts for review, Warnings or Assumptions when present, Limits and Project files.
 """
 
-verification = "On the fixture the report has the four sections in this order, the ERC and DRC counts of the separate runs, the power nets and single-node nets listed in the fixture README, and the limits that a net is not sized without its electrical requirements and that zero DRC violations is not a functional validation; `report.md` shows the ERC counts and the single-node-net line; a review of the erc fixture keeps its 8 ERC violations and the instances in `result.json`."
+verification = "On the hier fixture the report has the sections in this order, the ERC counts, power nets +3V3, +5V, GND and the power tree U1 +5V -> +3V3; on the features fixture the facts give U3's rail and loads, C1 on U1's +3V3, the SDA and SCL pull-ups, SWDIO on J1, the unconnected pin U1.9, no MPN on J1 and J2 and no datasheet on U2 and U3."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/review.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

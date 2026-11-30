@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-REL-1ab91569"
 
-title = "Keep each printed document within 11 000 UTF-16 units"
+title = "Print a brief of at most 8 000 UTF-16 units with counts and top items first"
 
 status = "active"
 
 requirement = """
-The helper shall print each document within 11 000 UTF-16 units, dropping list entries from the end and keeping every count, with `truncated: true` when it dropped any, while `result.json` keeps the complete document.
+The helper shall print for each run a brief of at most 8 000 UTF-16 units that starts with the operation's counts and top items by type, lists the sections `query` can page through, and keeps file hashes only in `result.json`; when the brief exceeds the bound its longest lists are halved and `truncated` is true; `result.json` keeps the complete document.
 """
 
-verification = "The in-process probe hands the document writer 5000 violations with long descriptions and text beyond the Basic Multilingual Plane: the printed text is at most 11 000 UTF-16 units, valid JSON, `truncated` true, counts complete; a small document is printed whole with `truncated` false; a review document with 400 single-node nets and 300 duplicate references keeps its ERC and DRC counts and the duplicate count; refusals naming 4 x 4000-character arguments, a 12 000-character sheet name or file head stay within the bound."
+verification = "The in-process probe hands the brief printer 5000 violations, 3000 project files and 40 long warnings: the brief is at most 8 000 units, starts with format, tool, version, operation, status, runId and summary, keeps the counts and 12 top violations, names both sections and holds no hash; a review document with 400 instances, nets and single-node nets keeps its ERC counts and duplicate count. On the KiCad demos every brief stays below 8 000 characters."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/document.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/document.py", "05_Software/plugins/kicad/scripts/kicad_support/cli.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

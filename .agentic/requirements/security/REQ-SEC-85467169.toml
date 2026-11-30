@@ -7,12 +7,12 @@ title = "Confine project paths and run folders to the working directory"
 status = "active"
 
 requirement = """
-If `--project` or `--results-dir` leaves the working directory by its text or through a link, names a network or device path or another drive, or the run folder would be inside `.vera`, then the helper shall refuse with exit 2 and a `path` problem before reading the project, with the same path rules as `elec-calc`.
+If `--project`, `--against`, `--jobset`, `--run` or `--results-dir` leaves the working directory by its text or through a link outside Bypass mode, names a network or device path or another drive, a project file resolves outside the workbench, or the run folder would be inside `.vera`, then the helper shall refuse with exit 2 and a `path` or `project` problem before reading the project, with the same path rules as `elec-calc`; files the project names outside the workbench are read only in Bypass mode.
 """
 
-verification = "The path cases of `elec-calc` (parent traversal, absolute path elsewhere, `\\\\host\\share`, `NUL`, another drive, a link out, `.vera/x`) give `path` refusals for `--project` and `--results-dir`; the shared path module is byte-identical in both plugins."
+verification = "The path cases of `elec-calc` give `path` refusals for `--project` and `--results-dir`; a board linked from outside the workbench is a `project` refusal; a sheet outside the workbench is a finding, read in Bypass mode; the shared path module is byte-identical in both plugins."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/workspace.py", "05_Software/plugins/kicad/scripts/kicad_support/cli.py", "05_Software/plugins/electronics-calc/scripts/elec_support/workspace.py", "05_Software/plugins/electronics-calc/scripts/elec_support/report.py", "05_Software/plugins/electronics-calc/scripts/elec_support/cli.py", "05_Software/plugins/electronics-calc/scripts/elec_support/quantities.py", "05_Software/plugins/electronics-calc/scripts/elec_support/contract.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/workspace.py", "05_Software/plugins/kicad/scripts/kicad_support/project.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

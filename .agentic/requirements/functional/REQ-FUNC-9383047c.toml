@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-9383047c"
 
-title = "Locate KiCad 10 kicad-cli in the manifest's search order"
+title = "Use the kicad-cli VERA passes, else the highest KiCad 10 found"
 
 status = "active"
 
 requirement = """
-When an operation starts, the helper shall use the first kicad-cli found on PATH, then on Windows in `<Program Files>/KiCad/<folder>/bin` with the highest folder name first and on Linux at `/usr/bin/kicad-cli`, and report its path and version in the document.
+When an operation starts, the helper shall use a kicad-cli named by VERA_PROGRAM_KICAD_CLI in the environment when it reports KiCad 10, else search each absolute PATH entry, on Windows the Program Files and per-user (`%LOCALAPPDATA%\\Programs\\KiCad`) install folders, on Linux `/usr/bin`, `/usr/local/bin` and a Flatpak KiCad, take the highest KiCad 10 among them, and report its path and version in the document; the manifest declares no `uses`, so VERA runs the helper also when it found no kicad-cli.
 """
 
-verification = "A real run reports the kicad-cli of `C:/Program Files/KiCad/10.0/bin` and version `10.0.8` when PATH holds none; the in-process probe with a fake PATH entry and a fake Program Files root with folders `9.0` and `10.0` picks the PATH entry first and otherwise `10.0`, and skips a relative PATH entry naming a folder with a kicad-cli."
+verification = "A real run reports `C:/Program Files/KiCad/10.0/bin` and version 10.0.8; the in-process probe with a KiCad 9 on PATH, Program Files folders 9.0 and 10.0 and a per-user 10.1 lists them in search order, takes 10.1, takes a KiCad 10 named by VERA_PROGRAM_KICAD_CLI, ignores a KiCad 9 named there, and skips a relative PATH entry; the manifest of kicad-tool has no `uses`."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/discovery.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

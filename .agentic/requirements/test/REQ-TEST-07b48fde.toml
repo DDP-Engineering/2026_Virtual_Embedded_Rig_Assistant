@@ -7,12 +7,12 @@ title = "Verify kicad-tool against hand-made fictional KiCad fixtures"
 status = "active"
 
 requirement = """
-The kicad tests shall use fictional KiCad 10 projects made for them, whose expected hierarchy, instances, nets, BOM rows, ERC defects, DRC violations and counts are written in the fixture README from the fixture's design, not copied from program output.
+The kicad tests shall use fictional KiCad projects made for them (KiCad 10, and one KiCad 9 board), whose expected hierarchy, instances, nets, BOM rows, ERC defects and exclusions, DRC violations, review facts, pin map and counts are written in the fixture README from the fixture's design, not copied from program output.
 """
 
-verification = "Inspection: the fixture README derives every expected value from the designed circuit and board; the tests compare against those values and run the real KiCad when the helper finds KiCad 10, and say so when they skip."
+verification = "Inspection: `make_fixtures.py` writes `hier`, `erc`, `board`, `kicad9`, `excl`, `features`, `tolerant` and the board's jobset deterministically; the README derives every expected value; the tests compare against those values and run the real KiCad when the helper finds KiCad 10, and say so when they skip."
 
-affected_paths = ["05_Software/tests/fixtures/kicad/", "05_Software/tests/plugins/kicad.test.ts"]
+affected_paths = ["05_Software/tests/fixtures/kicad/make_fixtures.py"]
 
 linked_tests = []
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

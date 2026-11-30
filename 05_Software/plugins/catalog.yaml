@@ -55,7 +55,7 @@ metadata:
     keywords: [electronics, Ohm's law, voltage divider, RC filter, power loss, MOSFET, linear regulator, junction temperature, heatsink, worst case, Monte Carlo, tolerance]
   kicad:
     activities: [design]
-    keywords: [KiCad, schematic, PCB, ERC, DRC, BOM, netlist, Gerber, drill, pick and place, design review, hierarchy]
+    keywords: [KiCad, schematic, PCB, ERC, DRC, BOM, netlist, Gerber, drill, pick and place, design review, hierarchy, pin map, JLCPCB, STEP, variants, revision diff]
   parts-search:
     activities: [design]
     keywords: [component selection, parts search, Mouser, DigiKey, TME, Farnell, Rutronik, datasheet, MOSFET, regulator, op-amp, BOM, MPN, supplier]

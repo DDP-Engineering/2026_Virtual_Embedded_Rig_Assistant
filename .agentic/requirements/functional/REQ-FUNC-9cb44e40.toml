@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-9cb44e40"
 
-title = "Produce Gerber, drill and position files with explicit layers and a verification report"
+title = "Produce Gerber, drill and position files with complete default layers and a verification report"
 
 status = "active"
 
 requirement = """
-When the agent runs `export` with kind `gerbers`, `drill` or `pos`, the helper shall write the fabrication files with the options of its specification and the requested layers for Gerbers, and report each file with its format check and, for drill and position files, the counts compared with the board.
+When the agent runs `export` with kind `gerbers`, `drill`, `pos` or `fab`, the helper shall write the fabrication files with the options of its specification, using the requested layers or, without `--layers`, every copper layer with masks, silkscreens, pastes and the outline (an assumption), leave DNP parts out of position files unless `--include-dnp`, and report each file with its format check, a check that every copper layer and the outline were exported, and for drill and position files the counts compared with the board.
 """
 
-verification = "On the fixture board: one Gerber per requested layer with `%TF.FileFunction` and `M02*` plus the job file; drill files with `M48`, `M30` and hole counts equal to the pads and vias with holes; a position CSV with one row per footprint not excluded from position files; a deliberately truncated file and a deleted job file in the in-process probe each give a `fail` entry while the run completes, and a board whose drawing layer is user-named `B.Cu` gives a `fail` for B.Cu because its file function is not copper."
+verification = "On the fixture board: one Gerber per layer with `%TF.FileFunction` and `M02*` plus the job file; the default set of nine layers; a list without B.Cu fails the `copper` check; drill files with hole counts equal to the pads and vias with holes; a position CSV with one row per footprint not excluded nor DNP (11 of 12 on the features board, 12 with `--include-dnp`); a truncated file and a deleted job file give `fail` entries while the run completes; a user layer named `B.Cu` fails the file function check."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/exports.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/exports.py", "05_Software/plugins/kicad/scripts/kicad_support/kicad.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

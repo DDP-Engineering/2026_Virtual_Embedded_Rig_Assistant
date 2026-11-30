@@ -107,7 +107,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; no hardware |
 | `freerouting` | 0.3.1 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; no hardware |
 | `git` | 0.3.0 | real Git for Windows (and WSL2) fixture receipts; no hardware |
-| `kicad` | 0.3.1 | real KiCad 10.0.8 on Windows 11; no hardware |
+| `kicad` | 0.4.0 | real KiCad 10.0.8 on Windows 11 and 11 copied KiCad demos; Linux clone without KiCad; native Ubuntu, Flatpak and no hardware |
 | `kicad-layout` | 0.3.1 | real KiCad 10.0.8 PCB editor on Windows 11; no hardware |
 | `ngspice` | 0.3.1 | real ngspice-47 on Windows 11; no hardware |
 | `parts-search` | 0.4.0 | real uv run on Windows 11 (0.3.1); supplier mappings on mocked HTTP only; no hardware |

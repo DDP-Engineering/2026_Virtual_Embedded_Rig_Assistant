@@ -34,7 +34,6 @@ const tool = join(scripts, "kicad_tool.py");
 const fixtures = fileURLToPath(new URL("../fixtures/kicad/", import.meta.url));
 // Unusual characters by code point: the formatter would turn their escapes into invisible raw characters.
 const NBSP = String.fromCodePoint(0xa0);
-const LONG_S = String.fromCodePoint(0x17f);
 const internals = join(fixtures, "internals.py");
 const windows = process.platform === "win32";
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -60,6 +59,7 @@ interface Artifact {
   bytes: number;
   sha256: string;
 }
+/** The printed brief of a run (spec §5): counts and top items, the sections `query` pages through. */
 interface ToolDocument {
   format: number;
   tool: string;
@@ -67,25 +67,49 @@ interface ToolDocument {
   operation: string;
   status: string;
   runId: string;
+  kicad: { executable: string; version: string };
+  project: { folder: string; name: string };
+  // biome-ignore lint/suspicious/noExplicitAny: each operation has its own summary shape (spec §6).
+  summary: any;
+  warnings: string[];
+  assumptions: string[];
+  limits: string[];
+  artifacts: string[];
+  artifactCount: number;
+  sections: Record<string, number>;
+  result: string;
+  report: string;
+  truncated: boolean;
+  /** How to page the run's lists (`kicad-tool query --run ...`). */
+  query?: string;
+  errors?: Problem[];
+}
+/** result.json: the complete document. */
+interface FullDocument {
+  format: number;
+  tool: string;
+  version: string;
+  operation: string;
+  runId: string;
   started: string;
   finished: string;
   kicad: { executable: string; version: string };
   project: {
     folder: string;
     name: string;
-    files: Array<{ path: string; role: string; bytes: number; sha256: string; format?: number }>;
+    files: Array<{ path: string; role: string; bytes: number; sha256: string | null; format?: number }>;
   };
   // biome-ignore lint/suspicious/noExplicitAny: each operation has its own summary shape (spec §6).
   summary: any;
   warnings: string[];
+  assumptions: string[];
   limits: string[];
   artifacts: Artifact[];
   result: string;
-  truncated: boolean;
-  errors?: Problem[];
+  libraries?: Array<{ name: string; status: string }>;
 }
 
-const STDOUT_LIMIT = 11_000;
+const STDOUT_LIMIT = 8_000;
 const sourceEnv = () => ({ ...process.env, PYTHONDONTWRITEBYTECODE: "1" });
 const settle = (result: ReturnType<typeof spawnSync>, label: string) => {
   const stdout = String(result.stdout);
@@ -132,7 +156,7 @@ const refusal = (run: ReturnType<typeof kt>, code: string, message: string | Reg
 async function kicadReferences(dir: string, project: string): Promise<string[]> {
   const run = kt(["netlist", "--project", project], dir);
   expect(run.code, run.stdout).toBe(0);
-  const nets = run.doc?.artifacts.find((artifact) => artifact.path.endsWith("nets.json"))?.path as string;
+  const nets = run.doc?.artifacts.find((artifact) => artifact.endsWith("nets.json")) as string;
   const data = JSON.parse(await readFile(join(dir, nets), "utf8")) as {
     components: Array<{ reference: string }>;
   };
@@ -152,13 +176,27 @@ async function hashes(dir: string): Promise<Record<string, string>> {
   await walk(dir);
   return out;
 }
-/** A fresh workbench holding copies of the three fixture projects. */
+const PROJECTS = ["hier", "erc", "board", "kicad9", "excl", "features", "tolerant"];
+/** A fresh workbench holding copies of the fixture projects. */
 async function workbench(name: string): Promise<string> {
   const dir = await realpath(await mkdtemp(join(tmpdir(), `vera-kicad-${name}-`)));
-  for (const project of ["hier", "erc", "board"])
-    await cp(join(fixtures, project), join(dir, project), { recursive: true });
+  for (const project of PROJECTS) await cp(join(fixtures, project), join(dir, project), { recursive: true });
   return dir;
 }
+/** The result.json of a completed run. */
+const stored = async (dir: string, doc: ToolDocument | undefined): Promise<FullDocument> =>
+  JSON.parse(await readFile(join(dir, doc?.result as string), "utf8"));
+/** A command line that kicad-tool accepts: reading the project gives no refusal; only the missing KiCad (a seam)
+ * stops the run, so no KiCad is needed. */
+const accepted = (args: string[], cwd: string) => {
+  const run = settle(seam("version", ["none", ...args], cwd), args.join(" "));
+  expect(run.code, run.stdout).toBe(2);
+  expect(
+    run.doc?.errors?.map((error) => error.code),
+    run.stdout,
+  ).toEqual(["kicad"]);
+  return run;
+};
 const results = async (dir: string) => {
   try {
     return await readdir(join(dir, "electronics-results"));
@@ -173,7 +211,7 @@ it("publishes the official kicad package, its pack and two installed skills", as
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "kicad",
-    version: "0.3.1",
+    version: "0.4.0",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -190,6 +228,13 @@ it("publishes the official kicad package, its pack and two installed skills", as
     range: ">=10.0,<11",
   });
   expect(m.programs["kicad-tool"]?.install).toEqual({ script: "scripts/kicad_tool.py" });
+  // No `uses`: VERA runs kicad-tool also when it found no kicad-cli, so inspect and query need no KiCad (R9).
+  expect(m.programs["kicad-tool"]?.uses).toBeUndefined();
+  for (const text of [
+    m.description,
+    ...Object.values(m.translations ?? {}).map((entry) => entry.description),
+  ])
+    expect((text ?? "").length).toBeLessThanOrEqual(1024);
   expect(m.programs["kicad-tool"]?.version).toEqual({
     args: ["--version"],
     match: "^kicad-tool (\\d+\\.\\d+\\.\\d+)",
@@ -230,13 +275,20 @@ it("publishes the official kicad package, its pack and two installed skills", as
     const help = kt(["--help"], root).stdout;
     for (const name of ["schematic-review", "pcb-review"]) {
       const text = (await skills.read("plugin", name)).content;
-      for (const phrase of ["kicad-tool", "--project", "fact", "hypothesis", "ERC", "result.json"])
+      for (const phrase of ["kicad-tool", "--project", "fact", "hypothesis", "ERC", "kicad-tool query"])
         expect(text, `${name}: ${phrase}`).toContain(phrase);
       for (const operation of text.match(/kicad-tool ([a-z-]+)/g) ?? [])
         expect(help).toContain(operation.split(" ")[1]);
     }
     const schematic = (await skills.read("plugin", "schematic-review")).content;
     expect(schematic).toMatch(/electrical requirements/);
+    // One ERC run (review-report holds it), the pin table for a datasheet check, defaults instead of questions.
+    expect(schematic.match(/kicad-tool erc /g) ?? []).toHaveLength(0);
+    for (const phrase of ["review-report", "pinmap", "datasheet", "diff"])
+      expect(schematic).toContain(phrase);
+    const board = (await skills.read("plugin", "pcb-review")).content;
+    for (const phrase of ["--kind fab", "--preset", "default"]) expect(board).toContain(phrase);
+    expect(board).not.toMatch(/with the user/);
     const pcb = (await skills.read("plugin", "pcb-review")).content;
     expect(pcb).toMatch(/zero (DRC )?violations/i);
     expect(pcb).toMatch(/decoupling/);
@@ -258,6 +310,10 @@ it("lets kicad-tool run as a safe host program and blocks direct kicad-cli use (
     ["netlist", "--project", "hier/hier.kicad_pro"],
     ["export", "--project", "board/defects.kicad_pcb", "--kind", "gerbers", "--layers", "F.Cu,B.Cu"],
     ["review-report", "--project", "hier/hier.kicad_pro"],
+    ["pinmap", "--project", "features", "--ref", "U1"],
+    ["diff", "--project", "features", "--against-rev", "HEAD~1"],
+    ["jobset", "--project", "board/defects.kicad_pro"],
+    ["query", "--run", "r1", "--section", "nets"],
   ])
     expect(risk("kicad-tool", args).risk, args.join(" ")).toBe("safe");
   expect(risk("kicad-tool", ["erc", "--project", "x.kicad_sch"]).notes.join(" ")).toMatch(/run folder/);
@@ -307,13 +363,60 @@ it("quotes bom.csv cells a spreadsheet would run as a formula", () => {
   });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split(/\r?\n/)).toEqual([
-    "Quantity,References,Value,Footprint,MPN,DNP",
-    "1,R1,'=1+1,'@lib:R,'-2+SUM(A1),",
-    '2,"U1,U2",-5V,\'\tlib:U,,yes',
-    "1,C1,10uF,lib:C-0805,A=B,",
-    "1,U3,+3V3,-40..85C,+12V,",
-    "1,D1,'+cmd|' /C calc'!A0,lib:D,,",
+    "Quantity,References,Value,Footprint,Manufacturer,MPN,Description,Datasheet,DNP",
+    "1,R1,'=1+1,'@lib:R,,'-2+SUM(A1),,,",
+    '2,"U1,U2",-5V,\'\tlib:U,,,,,yes',
+    "1,C1,10uF,lib:C-0805,,A=B,,,",
+    "1,U3,+3V3,-40..85C,,+12V,,,",
+    "1,D1,'+cmd|' /C calc'!A0,lib:D,,,,,",
   ]);
+});
+
+it("reads MPN and manufacturer fields as parts-search does, which imports kicad-tool's bom.csv unchanged (R26, N4)", () => {
+  const partsSearch = fileURLToPath(new URL("parts-search/scripts", plugins));
+  const code = [
+    "import json, sys",
+    "sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])",
+    "from kicad_support import bom, netlist",
+    "from parts_support import kicad",
+    "same = list(netlist.MPN_FIELDS) == list(kicad._COLUMNS['mpn'])",
+    "same = same and list(netlist.MANUFACTURER_FIELDS) == list(kicad._COLUMNS['manufacturer'])",
+    "rows = [{'quantity': 2, 'references': ['R1', 'R2'], 'value': '10k', 'footprint': 'lib:R_0603', 'manufacturer': 'Fixture Semi',",
+    "         'mpn': 'FX-R-10K', 'description': 'Resistor', 'datasheet': 'https://example.org/r.pdf', 'dnp': False},",
+    "        {'quantity': 1, 'references': ['C3'], 'value': '1uF', 'footprint': 'lib:C_0805', 'manufacturer': None, 'mpn': None,",
+    "         'description': None, 'datasheet': None, 'dnp': True}]",
+    "notes = []",
+    "lines = kicad.import_bom(bom.csv_text(rows).encode('utf-8'), 1, 0.0, notes)",
+    "fields = {'MPN': 'A', 'Manufacturer Part Number': 'B', 'Mfr.': 'M'}",
+    "picked = [netlist.pick(fields, netlist.MPN_FIELDS), netlist.pick(fields, netlist.MANUFACTURER_FIELDS)]",
+    "print(json.dumps({'same': same, 'notes': notes, 'lines': lines, 'pick': picked}))",
+  ].join("\n");
+  const run = spawnSync(python, ["-c", code, scripts, partsSearch], { encoding: "utf8", env: sourceEnv() });
+  expect(run.status, run.stderr).toBe(0);
+  const found = JSON.parse(run.stdout);
+  expect(found.same).toBe(true);
+  expect(found.notes).toEqual([]);
+  expect(found.pick).toEqual(["A", "M"]);
+  expect(found.lines).toHaveLength(2);
+  expect(found.lines[0]).toMatchObject({
+    references: "R1, R2",
+    mpn: "FX-R-10K",
+    manufacturer: "Fixture Semi",
+    dnp: false,
+  });
+  expect(found.lines[1]).toMatchObject({ references: "C3", dnp: true });
+});
+
+it("keeps every kicad-cli call within one run's time budget (R30)", () => {
+  const code =
+    "import sys; sys.path.insert(0, sys.argv[1]); from kicad_support import kicad; " +
+    "kicad._STARTED -= 1690; print(kicad.remaining(), kicad.BUDGET, kicad.TIMEOUT)";
+  const run = spawnSync(python, ["-c", code, scripts], { encoding: "utf8", env: sourceEnv() });
+  expect(run.status, run.stderr).toBe(0);
+  const [left, budget, timeout] = run.stdout.trim().split(" ").map(Number);
+  expect(budget).toBeLessThan(1800);
+  expect(timeout).toBeLessThanOrEqual(budget as number);
+  expect(left).toBeLessThanOrEqual(30.5);
 });
 
 describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
@@ -325,26 +428,27 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it("prints its version and refuses unusable command lines (REQ-DATA-c32834e3)", () => {
+  it("prints its version and refuses only command lines it cannot run (REQ-DATA-c32834e3)", () => {
     const version = kt(["--version"], dir);
     expect(version.code).toBe(0);
-    expect(version.stdout.trim()).toBe("kicad-tool 0.3.1");
-    for (const help of [["--help"], ["erc", "--help"], ["export", "--help"]]) {
+    expect(version.stdout.trim()).toBe("kicad-tool 0.4.0");
+    for (const help of [["--help"], ["erc", "--help"], ["export", "--help"], ["query", "--help"]]) {
       const shown = kt(help, dir);
       expect(shown.code, help.join(" ")).toBe(0);
-      expect(shown.stdout).toContain("--project");
+      expect(shown.stdout).toMatch(/--project|--run/);
     }
-    expect(kt(["export", "--help"], dir).stdout).toMatch(/gerbers[\s\S]*drill[\s\S]*pos/);
-    refusal(kt(["simulate", "--project", "hier/hier.kicad_pro"], dir), "usage", "simulate");
-    refusal(kt(["erc", "--proj", "hier/hier.kicad_sch"], dir), "usage", "--proj");
-    refusal(
-      kt(["erc", "--project", "hier/hier.kicad_sch", "--project", "erc/erc.kicad_sch"], dir),
-      "usage",
-      "--project",
+    expect(kt(["export", "--help"], dir).stdout).toMatch(
+      /gerbers[\s\S]*drill[\s\S]*pos[\s\S]*fab[\s\S]*step/,
     );
+    refusal(kt(["simulate", "--project", "hier/hier.kicad_pro"], dir), "usage", "simulate");
     refusal(kt(["erc"], dir), "usage", "--project");
     refusal(kt(["erc", "--project", "hier/hier.kicad_sch", "--run-id", "../x"], dir), "usage", "--run-id");
-    refusal(kt(["erc", "--project", "hier/notes.txt"], dir), "path", ".kicad_pro");
+    refusal(kt(["erc", "--project", "hier/notes.txt"], dir), "project", ".kicad_pro");
+    refusal(kt(["diff", "--project", "features"], dir), "usage", "--against");
+    // Abbreviations and repeated options are read as argparse reads them: the last value wins.
+    accepted(["erc", "--proj", "hier/hier.kicad_sch"], dir);
+    accepted(["erc", "--project", "erc/erc.kicad_sch", "--project", "hier/hier.kicad_sch"], dir);
+    accepted(["drc", "--project", "board/defects.kicad_pro", "--refill-zones", "--refill-zones"], dir);
   });
 
   it("confines --project and --results-dir to the working directory (REQ-SEC-85467169)", async () => {
@@ -372,17 +476,28 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     expect(await results(dir)).toEqual([]);
   });
 
-  it("refuses a project with a missing or malformed file before running KiCad (REQ-REL-c4b14f26)", async () => {
+  it("reads a missing, shared or oddly named sheet as a finding and refuses only unreadable files (REQ-REL-c4b14f26)", async () => {
     const work = await workbench("broken");
     try {
       const before = await hashes(work);
+      // A missing sheet file, a project file that is no JSON, a sheet shared from a folder of the workbench: read.
       await rm(join(work, "hier", "channel.kicad_sch"));
-      refusal(kt(["erc", "--project", "hier/hier.kicad_pro"], work), "project", "channel.kicad_sch");
-      // A parenthesis that never closes: the file and the position of the open list are named.
+      accepted(["erc", "--project", "hier/hier.kicad_pro"], work);
+      await writeFile(join(work, "board", "defects.kicad_pro"), "{ not json");
+      accepted(["drc", "--project", "board/defects.kicad_pro"], work);
+      const root = await readFile(join(fixtures, "erc", "erc.kicad_sch"), "utf8");
+      await writeFile(
+        join(work, "erc", "erc.kicad_sch"),
+        root.replace('"block.kicad_sch"', '"../outside.kicad_sch"'),
+      );
+      await writeFile(join(work, "outside.kicad_sch"), '(kicad_sch (version 20260306) (uuid "o"))\n');
+      accepted(["erc", "--project", "erc/erc.kicad_pro"], work);
+      // A file KiCad could not read either: a parenthesis that never closes, trailing text.
       await writeFile(
         join(work, "erc", "block.kicad_sch"),
         '(kicad_sch\n\t(version 20260306)\n\t(uuid "x"\n',
       );
+      await writeFile(join(work, "erc", "erc.kicad_sch"), root);
       refusal(
         kt(["erc", "--project", "erc/erc.kicad_pro"], work),
         "project",
@@ -394,17 +509,21 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         "project",
         /block\.kicad_sch.*line 2, column 1/,
       );
-      const root = await readFile(join(fixtures, "erc", "erc.kicad_sch"), "utf8");
       await writeFile(
-        join(work, "erc", "erc.kicad_sch"),
-        root.replace('"block.kicad_sch"', '"../outside.kicad_sch"'),
+        join(work, "erc", "block.kicad_sch"),
+        root.replace('"block.kicad_sch"', '"block\n.kicad_sch"'),
       );
-      await writeFile(join(work, "outside.kicad_sch"), '(kicad_sch (version 20260306) (uuid "o"))\n');
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", "outside the project folder");
-      await writeFile(join(work, "board", "defects.kicad_pro"), "{ not json");
-      refusal(kt(["drc", "--project", "board/defects.kicad_pro"], work), "project", "defects.kicad_pro");
+      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /never ends on its line/);
+      await writeFile(join(work, "erc", "erc.kicad_sch"), `(kicad_sch${"X".repeat(12_000)})\n`);
+      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /not a KiCad schematic/);
+      // Nothing to analyse: no board for DRC, no schematic for ERC.
       refusal(kt(["drc", "--project", "hier/hier.kicad_pro"], work), "project", /board/);
       refusal(kt(["erc", "--project", "board/clean.kicad_pcb"], work), "project", /schematic/);
+      refusal(
+        kt(["export", "--project", "hier/hier.kicad_pro", "--kind", "pcb-pdf", "--layers", "F.Cu"], work),
+        "project",
+        /board/,
+      );
       expect(await results(work)).toEqual([]);
       for (const name of ["hier/hier.kicad_sch", "hier/sub/monitor.kicad_sch", "board/defects.kicad_pcb"])
         expect((await hashes(work))[name], name).toBe(before[name]);
@@ -459,39 +578,21 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     }
   });
 
-  it("refuses unknown or misplaced export layers before plotting (REQ-REL-3fe4718a)", async () => {
-    refusal(
-      kt(
-        [
-          "export",
-          "--project",
-          "board/defects.kicad_pcb",
-          "--kind",
-          "gerbers",
-          "--layers",
-          "F.Cu,Nope.Layer",
-        ],
-        dir,
-      ),
-      "layer",
-      "Nope.Layer",
-    );
-    refusal(
-      kt(["export", "--project", "board/defects.kicad_pcb", "--kind", "gerbers"], dir),
-      "usage",
-      "--layers",
-    );
-    refusal(
-      kt(["export", "--project", "board/defects.kicad_pcb", "--kind", "drill", "--layers", "F.Cu"], dir),
-      "usage",
-      "--layers",
-    );
-    refusal(kt(["export", "--project", "board/defects.kicad_pcb", "--kind", "step"], dir), "usage", "--kind");
-    refusal(
-      kt(["export", "--project", "hier/hier.kicad_pro", "--kind", "pcb-pdf", "--layers", "F.Cu"], dir),
-      "project",
-      /board/,
-    );
+  it("takes KiCad's layer names and default layer sets, never refusing a layer list (REQ-REL-3fe4718a, R22, R23)", async () => {
+    for (const args of [
+      ["--kind", "gerbers", "--layers", "F.Cu,Nope.Layer"],
+      ["--kind", "gerbers"],
+      ["--kind", "gerbers", "--layers", "f.cu,F.Silkscreen,B.Courtyard,User.Drawings"],
+      ["--kind", "drill", "--layers", "F.Cu"],
+      ["--kind", "pos", "--per-sheet", "--preset", "jlcpcb"],
+      ["--kind", "pcb-pdf"],
+      ["--kind", "step"],
+      ["--kind", "fab", "--preset", "pcbway"],
+    ])
+      accepted(["export", "--project", "board/defects.kicad_pcb", ...args], dir);
+    accepted(["netlist", "--project", "hier"], dir);
+    refusal(kt(["export", "--project", "board/defects.kicad_pcb", "--kind", "nope"], dir), "usage", "--kind");
+    refusal(kt(["inspect", "--project", "."], dir), "project", /holds no \.kicad_pro/);
     expect(await results(dir)).toEqual([]);
   });
 
@@ -510,21 +611,82 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     expect(await results(dir)).toEqual([]);
   });
 
-  it("searches PATH first, then the newest KiCad install folder (REQ-FUNC-9383047c)", async () => {
+  it("runs inspect from the files and query with no kicad-cli found; other operations answer `kicad` (R9)", async () => {
+    const work = await workbench("nokicad");
+    try {
+      const run = (args: string[]) => settle(seam("version", ["none", ...args], work), args.join(" "));
+      const schematic = run(["inspect", "--project", "features", "--run-id", "nk-1"]);
+      expect(schematic.code, schematic.stdout).toBe(0);
+      expect(schematic.doc?.kicad).toBeNull();
+      expect(schematic.doc?.warnings.join(" ")).toMatch(/not found[\s\S]*inspect ran without KiCad/);
+      expect(schematic.doc?.summary.counts).toEqual({
+        sheets: 1,
+        instances: 13,
+        parts: 12,
+        nets: 0,
+        footprints: 12,
+      });
+      expect(schematic.doc?.summary.variants).toEqual(["LITE"]);
+      const stored_ = await stored(work, schematic.doc);
+      const byRef = (ref: string) =>
+        stored_.summary.instances.filter((item: { reference: string }) => item.reference === ref);
+      expect(byRef("U2").map((item: { unit: number }) => item.unit)).toEqual([1, 2]);
+      expect(byRef("U3")[0]).toMatchObject({
+        value: "LDO_3V3",
+        footprint: "fixture:SOT-23",
+        mpn: "FX-LDO33",
+        manufacturer: "Fixture Semi",
+      });
+      expect(byRef("R4")[0]).toMatchObject({ dnp: true });
+      const board = run(["inspect", "--project", "board/defects.kicad_pro"]);
+      expect(board.code, board.stdout).toBe(0);
+      const facts = (await stored(work, board.doc)).summary.board;
+      expect(facts.tracks.map((track: { net: string }) => track.net).sort()).toEqual([
+        "GND",
+        "OUT",
+        "SIG",
+        "VIN",
+      ]);
+      expect(facts.dimensions.width).toBeNull();
+      const page = kt(["query", "--run", "nk-1", "--section", "instances", "--ref", "U3"], work);
+      expect(page.code, page.stdout).toBe(0);
+      expect(JSON.parse(page.stdout)).toMatchObject({ total: 1, returned: 1 });
+      for (const args of [
+        ["erc", "--project", "features"],
+        ["pinmap", "--project", "features"],
+        ["diff", "--project", "features", "--against", "hier"],
+      ])
+        refusal(run(args) as ReturnType<typeof kt>, "kicad", /not found/);
+    } finally {
+      await rm(work, { recursive: true, force: true });
+    }
+  });
+
+  it("takes the kicad-cli VERA passes, else the highest KiCad 10 it finds (REQ-FUNC-9383047c, R9)", async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-discover-")));
     try {
       const run = seam("discover", [root], root);
       expect(run.status, run.stderr).toBe(0);
       const found = JSON.parse(run.stdout) as {
-        withPath: string;
-        withoutPath: string;
-        relativeEntry: string;
+        order: string[];
+        best: string;
+        bestVersion: string;
+        passed: string;
+        oldPassed: string;
       };
-      // The seam checks the Windows find order on every host (Linux has no install folders after PATH).
       const exe = "kicad-cli.exe";
-      expect(found.relativeEntry).toBe(join(root, "Program Files", "KiCad", "10.0", "bin", exe));
-      expect(found.withPath).toBe(join(root, "path-entry", exe));
-      expect(found.withoutPath).toBe(join(root, "Program Files", "KiCad", "10.0", "bin", exe));
+      // The search order: absolute PATH entries (a relative one is skipped), then each install root newest first.
+      expect(found.order).toEqual([
+        join(root, "path-entry", exe),
+        join(root, "Program Files", "KiCad", "10.0", "bin", exe),
+        join(root, "Program Files", "KiCad", "9.0", "bin", exe),
+        join(root, "Local", "Programs", "KiCad", "10.1", "bin", exe),
+      ]);
+      // The highest KiCad 10, not the first file found (a KiCad 9 on PATH).
+      expect(found.best).toBe(join(root, "Local", "Programs", "KiCad", "10.1", "bin", exe));
+      expect(found.bestVersion).toBe("10.1.0");
+      expect(found.passed).toBe(join(root, "Program Files", "KiCad", "10.0", "bin", exe));
+      expect(found.oldPassed).toBe(found.best);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -550,28 +712,40 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     expect(await results(dir)).toEqual([]);
   });
 
-  it("fits every printed document into 11 000 UTF-16 units (REQ-REL-1ab91569)", () => {
+  it("prints a brief within 8 000 UTF-16 units: counts and top items first, no file hashes (REQ-REL-1ab91569, R11-R13)", () => {
     const run = seam("fit", [], dir);
     expect(run.status, run.stderr).toBe(0);
     const fit = JSON.parse(run.stdout);
-    expect(fit.big.units).toBeLessThanOrEqual(STDOUT_LIMIT);
-    expect(fit.big.truncated).toBe(true);
-    expect(fit.big.violations).toBeLessThan(5000);
-    expect(fit.big.counts).toEqual({ error: 5000 });
-    expect(fit.small).toMatchObject({ truncated: false, violations: 1, counts: { error: 1 } });
-    expect(fit.review.units).toBeLessThanOrEqual(STDOUT_LIMIT);
-    expect(fit.review.truncated).toBe(true);
-    expect(fit.review.erc).toEqual({ error: 3, warning: 1, exclusion: 0 });
-    expect(fit.review.drc).toEqual({
-      violations: { error: 2, warning: 0, exclusion: 0 },
-      unconnected: 1,
-      parity: 0,
+    for (const name of ["big", "review"]) {
+      expect(fit[name].units).toBeLessThanOrEqual(STDOUT_LIMIT);
+      expect(fit[name].keys.slice(0, 7)).toEqual([
+        "format",
+        "tool",
+        "version",
+        "operation",
+        "status",
+        "runId",
+        "summary",
+      ]);
+      expect(JSON.stringify(fit[name])).not.toMatch(/sha256|0{64}/);
+    }
+    expect(fit.big.summary.counts).toEqual({ error: 5000, warning: 0, exclusion: 0 });
+    expect(fit.big.summary.top).toHaveLength(12);
+    expect(fit.big.sections).toEqual({ "summary.violations": 5000, "project.files": 3000 });
+    expect(fit.review.summary.erc.counts).toEqual({ error: 3, warning: 1, exclusion: 0 });
+    expect(fit.review.summary.erc.duplicateCount).toBe(300);
+    expect(fit.review.summary.counts).toEqual({
+      sheets: 1,
+      instances: 400,
+      parts: 400,
+      nets: 400,
+      footprints: 0,
     });
-    expect(fit.review.counts).toEqual({ sheets: 1, instances: 400, nets: 400, footprints: 0 });
-    expect(fit.review.duplicateCount).toBe(300);
+    expect(fit.review.summary.facts.counts.withoutMpn).toBe(400);
+    expect(fit.review.sections["summary.instances"]).toBe(400);
   });
 
-  it("refuses a project file that resolves outside the project folder (REQ-SEC-85467169)", async () => {
+  it("refuses a project file that resolves outside the workbench (REQ-SEC-85467169)", async () => {
     const work = await workbench("linkout");
     const outside = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-outside-")));
     try {
@@ -588,7 +762,7 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         ],
         work,
       );
-      refusal(settle(seamed, "linkout") as ReturnType<typeof kt>, "project", "outside the project folder");
+      refusal(settle(seamed, "linkout") as ReturnType<typeof kt>, "project", "outside the workbench");
       let linked = false;
       try {
         await rm(join(work, "board", "defects.kicad_pcb"));
@@ -601,7 +775,7 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         refusal(
           kt(["drc", "--project", "board/defects.kicad_pro"], work),
           "project",
-          "outside the project folder",
+          "outside the workbench",
         );
       expect(await hashes(outside)).toEqual(before);
       expect(await results(work)).toEqual([]);
@@ -611,8 +785,8 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     }
   });
 
-  it("answers oversized and malformed input with a bounded refusal, never a traceback (REQ-REL-1ab91569, REQ-REL-c4b14f26)", async () => {
-    const work = await workbench("bounds");
+  it("reads oddly spelled projects tolerantly instead of refusing them (R15-R21, R29)", async () => {
+    const work = await workbench("tolerant");
     try {
       refusal(
         kt(
@@ -627,43 +801,84 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         "usage",
         /unrecognized/,
       );
-      refusal(
-        kt(["drc", "--project", "board/defects.kicad_pro", "--refill-zones", "--refill-zones"], work),
-        "usage",
-        "--refill-zones",
-      );
       const root = await readFile(join(fixtures, "erc", "erc.kicad_sch"), "utf8");
+      const project = JSON.parse(await readFile(join(fixtures, "erc", "erc.kicad_pro"), "utf8"));
+      const table = await readFile(join(fixtures, "erc", "sym-lib-table"), "utf8");
+      const ercArgs = ["erc", "--project", "erc/erc.kicad_pro"];
+      // Sheet files: absolute, climbing within the workbench, from the home folder, through variables, with a
+      // backslash, a long name, a sheet that is missing: all read (missing ones become findings).
+      for (const sheet of [
+        join(work, "erc", "block.kicad_sch"),
+        "../erc/block.kicad_sch",
+        "~/block.kicad_sch",
+        "${X}/block.kicad_sch",
+        "$(X)/block.kicad_sch",
+        "%X%/block.kicad_sch",
+        "a$b/block.kicad_sch",
+        "//host/share/x.kicad_sch",
+        "gone.kicad_sch",
+      ]) {
+        await writeFile(
+          join(work, "erc", "erc.kicad_sch"),
+          root.replaceAll('"block.kicad_sch"', JSON.stringify(sheet)),
+        );
+        accepted(ercArgs, work);
+      }
       await writeFile(
         join(work, "erc", "erc.kicad_sch"),
         root
           .replace('(property "Sheetname" "blk1"', `(property "Sheetname" "${"S".repeat(12_000)}"`)
-          .replaceAll('"block.kicad_sch"', '"gone.kicad_sch"'),
+          .replace(
+            "\n\t(sheet\n",
+            `\n\t(text x${NBSP}" (at 0 0 0))\n\t(text y\u000b" (at 0 0 0))\n\t(sheet\n`,
+          )
+          .replace('"block.kicad_sch"', '"b\\xC3\\xA9.kicad_sch"'),
       );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", "gone.kicad_sch");
-      await writeFile(join(work, "erc", "erc.kicad_sch"), `(kicad_sch${"X".repeat(12_000)})\n`);
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /not a KiCad schematic/);
+      accepted(ercArgs, work);
+      await writeFile(join(work, "erc", "erc.kicad_sch"), root);
+      // Library tables: network paths, user variables, other library types, KiCad's own variables.
+      for (const uri of [
+        "//host/share/x.kicad_sym",
+        "${MYLIB}/x.kicad_sym",
+        "%mylib%/x.kicad_sym",
+        "${KIPRJMOD}/$E/x.kicad_sym",
+        "${KICAD10_SYMBOL_DIR}/Device.kicad_sym",
+      ]) {
+        await writeFile(
+          join(work, "erc", "sym-lib-table"),
+          table.replace("${KIPRJMOD}/fixture.kicad_sym", uri),
+        );
+        accepted(ercArgs, work);
+      }
+      for (const kind of ["HTTP", "Table", "Legacy"]) {
+        await writeFile(
+          join(work, "erc", "sym-lib-table"),
+          table.replace('(type "KiCad")', `(type "${kind}")`),
+        );
+        accepted(ercArgs, work);
+      }
+      await writeFile(join(work, "erc", "sym-lib-table"), table);
+      // Project files: text variables of any value, NaN, repeated keys, ERC's simulation model check, drawing sheets.
+      for (const changed of [
+        {
+          ...project,
+          text_variables: { TITLE: "${PROJECTNAME} rev ${REV}", REV: "B", SHARE: "//host/share" },
+        },
+        { ...project, text_variables: { KIPRJMOD: "elsewhere", KICAD10_SYMBOL_DIR: "lib" } },
+        { ...project, erc: { rule_severities: { simulation_model_issue: "error" } } },
+        { ...project, schematic: { page_layout_descr_file: "${WKS}/frame.kicad_wks" } },
+        { ...project, pcbnew: { page_layout_descr_file: "\\??\\pipe\\x.kicad_wks" } },
+      ]) {
+        await writeFile(join(work, "erc", "erc.kicad_pro"), JSON.stringify(changed));
+        accepted(ercArgs, work);
+        accepted(["review-report", "--project", "erc/erc.kicad_pro"], work);
+      }
       await writeFile(
-        join(work, "board", "defects.kicad_pro"),
-        `${"[".repeat(100_000)}${"]".repeat(100_000)}`,
+        join(work, "erc", "erc.kicad_pro"),
+        '{"erc": {"rule_severities": {"simulation_model_issue": "error", "simulation_model_issue": "ignore"}}, "x": NaN}',
       );
-      refusal(kt(["drc", "--project", "board/defects.kicad_pro"], work), "project", "defects.kicad_pro");
-      await writeFile(join(work, "board", "defects.kicad_pro"), `{"x": ${"9".repeat(5000)}}`);
-      refusal(kt(["drc", "--project", "board/defects.kicad_pro"], work), "project", "defects.kicad_pro");
-      await cp(join(fixtures, "board", "defects.kicad_pro"), join(work, "board", "defects.kicad_pro"));
-      const board = await readFile(join(fixtures, "board", "defects.kicad_pcb"), "utf8");
-      await writeFile(
-        join(work, "board", "defects.kicad_pcb"),
-        board.replace('(0 "F.Cu" signal)', '(inf "F.Cu" signal)'),
-      );
-      refusal(
-        kt(
-          ["export", "--project", "board/defects.kicad_pcb", "--kind", "gerbers", "--layers", "Nope.Layer"],
-          work,
-        ),
-        "layer",
-        "Nope.Layer",
-      );
-      // 13 levels of two sheets each: 8191 sheet instances.
+      accepted(ercArgs, work);
+      // 13 levels of two sheets each: 8191 sheet instances, read in full.
       await mkdir(join(work, "deep"));
       for (let level = 0; level <= 12; level += 1) {
         const sheets =
@@ -680,306 +895,13 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
           `(kicad_sch (version 20260306) (uuid "u${level}") ${sheets})\n`,
         );
       }
-      refusal(kt(["erc", "--project", "deep/l0.kicad_sch"], work), "project", /4096 sheet instances/);
-      const absolute = await readFile(join(fixtures, "erc", "erc.kicad_sch"), "utf8");
+      accepted(["erc", "--project", "deep/l0.kicad_sch"], work);
+      // A board of any size is streamed: the old 64 MiB parse limit is gone.
       await writeFile(
-        join(work, "erc", "erc.kicad_sch"),
-        absolute.replaceAll('"block.kicad_sch"', JSON.stringify(join(work, "erc", "block.kicad_sch"))),
+        join(work, "board", "padded.kicad_pcb"),
+        `(kicad_pcb (version 20260206)${" ".repeat(2 * 1024 * 1024)}(layers (0 "F.Cu" signal)))\n`,
       );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /absolute path/);
-      await writeFile(
-        join(work, "erc", "erc.kicad_sch"),
-        absolute.replaceAll('"block.kicad_sch"', '"../erc/block.kicad_sch"'),
-      );
-      refusal(
-        kt(["erc", "--project", "erc/erc.kicad_pro"], work),
-        "project",
-        /climbs above the project folder/,
-      );
-      await writeFile(
-        join(work, "erc", "erc.kicad_sch"),
-        absolute.replaceAll('"block.kicad_sch"', '"~/block.kicad_sch"'),
-      );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /home folder/);
-      await writeFile(join(work, "erc", "erc.kicad_sch"), absolute);
-      await writeFile(
-        join(work, "erc", "sym-lib-table"),
-        '(sym_lib_table (version 7) (lib (name "net") (type "KiCad") (uri "//host/share/x.kicad_sym") (options "") (descr "")))\n',
-      );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /network or device path/);
-      const ercProject = JSON.parse(await readFile(join(fixtures, "erc", "erc.kicad_pro"), "utf8"));
-      for (const [variables, uri] of [
-        [{ MYLIB: "//host/share" }, "${MYLIB}/x.kicad_sym"],
-        [{ MYLIB: "\\\\host\\share" }, "$(MYLIB)/x.kicad_sym"],
-        [{ A: "/", B: "/host/share" }, "${A}${B}/x.kicad_sym"],
-        [{ OUTER: "${INNER}/x", INNER: "//host/share" }, "${OUTER}.kicad_sym"],
-      ] as const) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({ ...ercProject, text_variables: variables }),
-        );
-        await writeFile(
-          join(work, "erc", "sym-lib-table"),
-          `(sym_lib_table (version 7) (lib (name "net") (type "KiCad") (uri "${uri.replaceAll("\\", "\\\\")}") (options "") (descr "")))\n`,
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /network or device path/);
-      }
-      await cp(join(fixtures, "erc", "sym-lib-table"), join(work, "erc", "sym-lib-table"));
-      await writeFile(
-        join(work, "erc", "erc.kicad_pro"),
-        JSON.stringify({
-          ...ercProject,
-          text_variables: { WKS: "//host/share" },
-          schematic: { page_layout_descr_file: "${WKS}/frame.kicad_wks" },
-        }),
-      );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /network or device path/);
-      await cp(join(fixtures, "erc", "erc.kicad_pro"), join(work, "erc", "erc.kicad_pro"));
-      for (const [variables, message] of [
-        [{ KIPRJMOD: "elsewhere" }, /redefines.*KIPRJMOD/],
-        [{ KICAD10_SYMBOL_DIR: "lib" }, /redefines.*KICAD10_SYMBOL_DIR/],
-        [{ kisys3d: "x" }, /redefines.*kisys3d/],
-        [{ DEV: "\\\\?\\D:\\x" }, /DEV.*network or device path/],
-        [{ SHARE: "//host/share" }, /SHARE.*network or device path/],
-        // A global table's `${V}/x` gives `//x` for V = "/", and KiCad expands variables inside values.
-        [{ S: "/" }, /'S'.*network or device path/],
-        [{ S: " \\ " }, /'S'.*network or device path/],
-        [{ MYLIBS: "${S}/./pipe/x" }, /MYLIBS.*network or device path/],
-        [{ MYLIBS: "/%S" }, /MYLIBS.*network or device path/],
-        [{ MYLIBS: "%S%/x" }, /MYLIBS.*network or device path/],
-        // KiCad reads a name or value only up to a NUL: these are KIPRJMOD = "/" and V = "/" to it.
-        [{ "KIPRJMOD\u0000x": "/\u0000x" }, /NUL character/],
-        [{ V: "/\u0000x" }, /NUL character/],
-      ] as const) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({ ...ercProject, text_variables: variables }),
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", message);
-      }
-      for (const uri of [
-        "${MYLIB}/x.kicad_sym",
-        "$(MYLIB)/x.kicad_sym",
-        "$MYLIB/x.kicad_sym",
-        "%MYLIB%/x.kicad_sym",
-        "%mylib%/x.kicad_sym",
-      ]) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({ ...ercProject, text_variables: { MYLIB: "libs" } }),
-        );
-        await writeFile(
-          join(work, "erc", "sym-lib-table"),
-          `(sym_lib_table (version 7) (lib (name "var") (type "KiCad") (uri "${uri}") (options "") (descr "")))\n`,
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /through a variable/);
-      }
-      // Spellings a variable scanner would miss: non-ASCII names, nested and unclosed references, empty values.
-      for (const uri of [
-        "/$Xé/./D:/x.kicad_sym",
-        "${E$X}/x.kicad_sym",
-        "%E//?/D:/x.kicad_sym",
-        "${E//?/D:/x.kicad_sym",
-        "$(E//?/D:/x.kicad_sym",
-        "$Eé//?/D:/x.kicad_sym",
-        "${KIPRJMOD}/$E/x.kicad_sym",
-      ]) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({ ...ercProject, text_variables: { E: "", Xé: "", X: "" } }),
-        );
-        await writeFile(
-          join(work, "erc", "sym-lib-table"),
-          `(sym_lib_table (version 7) (lib (name "var") (type "KiCad") (uri "${uri}") (options "") (descr "")))\n`,
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /through a variable/);
-      }
-      await writeFile(
-        join(work, "erc", "sym-lib-table"),
-        '(sym_lib_table (version 7) (lib (name "web") (type "HTTP") (uri "${KIPRJMOD}/parts.kicad_httplib") (options "") (descr "")))\n',
-      );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /type 'HTTP'/);
-      // Only KiCad's own library files; KiCad uses an entry's last type and uri, so every one is checked; a library
-      // table is read without escapes, as KiCad 10 reads it.
-      const fixtureTable = await readFile(join(fixtures, "erc", "sym-lib-table"), "utf8");
-      for (const [lib, message] of [
-        ['(type "Table") (uri "${KIPRJMOD}/nested-table")', /type 'Table'/],
-        ['(type "Legacy") (uri "${KIPRJMOD}/old.lib")', /type 'Legacy'/],
-        ['(uri "${KIPRJMOD}/fixture.kicad_sym")', /type ''/],
-        ['(type "KiCad") (type "HTTP") (uri "${KIPRJMOD}/fixture.kicad_sym")', /type 'HTTP'/],
-        [
-          '(type "KiCad") (uri "${KIPRJMOD}/fixture.kicad_sym") (uri "//host/share/x.kicad_sym")',
-          /network or device path/,
-        ],
-        ['(type "KiCad") (uri "\\\\?\\D:\\x.kicad_sym")', /network or device path/],
-        // KiCad keeps a quote inside an unquoted word, so this entry is no string to it but a second library.
-        [
-          '(type "KiCad") (uri "${KIPRJMOD}/fixture.kicad_sym") (descr x"))\n\t(lib (name "f2") (type "KiCad") (uri "//host/share/x.kicad_sym") (descr y")',
-          /network or device path/,
-        ],
-        ['(type "KiCad") (uri\u00a0"${KIPRJMOD}/fixture.kicad_sym")', /U\+00A0 outside a quoted string/],
-      ] as const) {
-        await writeFile(
-          join(work, "erc", "sym-lib-table"),
-          fixtureTable.replace(/\(type "KiCad"\) \(uri "[^"]*"\)/, lib),
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", message);
-      }
-      await cp(join(fixtures, "erc", "sym-lib-table"), join(work, "erc", "sym-lib-table"));
-      // Windows' NT prefix \??\ (any slashes) opens a device or, through \??\UNC\, a host.
-      for (const sheet of ["\\??\\pipe\\x.kicad_wks", "/??/UNC/host/share/x.kicad_wks"]) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({ ...ercProject, pcbnew: { page_layout_descr_file: sheet } }),
-        );
-        refusal(
-          kt(["erc", "--project", "erc/erc.kicad_pro"], work),
-          "project",
-          /drawing sheet on a network or device path/,
-        );
-      }
-      await writeFile(
-        join(work, "erc", "erc.kicad_pro"),
-        JSON.stringify({ ...ercProject, text_variables: { NT: "\\??\\UNC\\host\\share" } }),
-      );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /'NT'.*network or device path/);
-      for (const sheet of ["${WKS}/frame.kicad_wks", "%E//?/D:/frame.kicad_wks"]) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({
-            ...ercProject,
-            text_variables: { WKS: "frames", E: "" },
-            schematic: { page_layout_descr_file: sheet },
-          }),
-        );
-        refusal(
-          kt(["erc", "--project", "erc/erc.kicad_pro"], work),
-          "project",
-          /drawing sheet.*through a variable/,
-        );
-      }
-      // ERC's simulation model check opens every model file (and what it includes) unless it is exactly "ignore";
-      // JSON with a repeated key could read differently in KiCad, so it is refused.
-      for (const severity of ["error", "Ignore"]) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_pro"),
-          JSON.stringify({ ...ercProject, erc: { rule_severities: { simulation_model_issue: severity } } }),
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /simulation model check/);
-        refusal(
-          kt(["review-report", "--project", "erc/erc.kicad_pro"], work),
-          "project",
-          /simulation model check/,
-        );
-      }
-      await writeFile(
-        join(work, "erc", "erc.kicad_pro"),
-        '{"erc": {"rule_severities": {"simulation_model_issue": "error", "simulation_model_issue": "ignore"}}}',
-      );
-      refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /repeated key/);
-      await cp(join(fixtures, "erc", "erc.kicad_pro"), join(work, "erc", "erc.kicad_pro"));
-      // KiCad takes a sheet's first file property under any case of Sheetfile or "Sheet file", undoes hex and octal
-      // escapes, and skips lines starting with '#' (all observed with KiCad 10.0.8).
-      const sheetFile = '(property "Sheetfile" "block.kicad_sch"';
-      for (const [variant, message] of [
-        [
-          absolute.replace(sheetFile, `(property "Sheet file" "//host/share/x.kicad_sch")\n\t\t${sheetFile}`),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        [
-          absolute.replace(sheetFile, `(property "SHEETFILE" "missing.kicad_sch")\n\t\t${sheetFile}`),
-          /missing\.kicad_sch.*does not exist/,
-        ],
-        [
-          absolute.replace('"block.kicad_sch"', '"\\x2f\\x2fhost/share/x.kicad_sch"'),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        [
-          absolute.replace('"block.kicad_sch"', '"\\057\\057host/share/x.kicad_sch"'),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        [
-          absolute.replace(
-            "\n\t(sheet\n",
-            '\n# "\n\t(sheet (uuid "00000000-0000-0000-0000-0000000000bb") (property "Sheetname" "hidden") (property "Sheetfile" "//host/share/x.kicad_sch"))\n# "\n\t(sheet\n',
-          ),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        // KiCad's token rules: a quote inside an unquoted word stays in it, NUL is a blank (also before '#'),
-        // other control and Unicode space characters outside strings are refused.
-        [
-          absolute.replace(
-            "\n\t(sheet\n",
-            '\n\t(text x" (at 0 0 0))\n\t(sheet (uuid "00000000-0000-0000-0000-0000000000bb") (property "Sheetname" "hidden") (property "Sheetfile" "//host/share/x.kicad_sch"))\n\t(text y" (at 0 0 0))\n\t(sheet\n',
-          ),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        [
-          absolute.replace(
-            sheetFile,
-            `\u0000# (property "Sheetfile" "block.kicad_sch")\n\t\t(property "Sheetfile" "//host/share/x.kicad_sch"`,
-          ),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        [
-          absolute.replace("\n\t(sheet\n", `\n\t(text x${NBSP}" (at 0 0 0))\n\t(sheet\n`),
-          /U\+00A0 outside a quoted string/,
-        ],
-        [
-          absolute.replace("\n\t(sheet\n", '\n\t(text x\u000b" (at 0 0 0))\n\t(sheet\n'),
-          /U\+000B outside a quoted string/,
-        ],
-        // Only ASCII letter case: KiCad ignores a look-alike name such as U+017F.
-        [
-          absolute.replace(
-            sheetFile,
-            `(property "${LONG_S}heetfile" "block.kicad_sch")\n\t\t(property "Sheetfile" "//host/share/x.kicad_sch"`,
-          ),
-          /\/\/host\/share\/x\.kicad_sch.*absolute path/,
-        ],
-        [absolute.replace('"block.kicad_sch"', '"b\\xC3\\xA9.kicad_sch"'), /escapes a byte above 0x7F/],
-        [absolute.replace('"block.kicad_sch"', '"block\n.kicad_sch"'), /never ends on its line/],
-      ] as const) {
-        await writeFile(join(work, "erc", "erc.kicad_sch"), variant);
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", message);
-      }
-      await cp(join(fixtures, "erc", "sym-lib-table"), join(work, "erc", "sym-lib-table"));
-      await cp(join(fixtures, "erc", "erc.kicad_pro"), join(work, "erc", "erc.kicad_pro"));
-      for (const sheet of [
-        "${X}/block.kicad_sch",
-        "$(X)/block.kicad_sch",
-        "$X/block.kicad_sch",
-        "%X%/block.kicad_sch",
-        "${A{B}}/block.kicad_sch",
-        "a$b/block.kicad_sch",
-      ]) {
-        await writeFile(
-          join(work, "erc", "erc.kicad_sch"),
-          absolute.replaceAll('"block.kicad_sch"', JSON.stringify(sheet)),
-        );
-        refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /through a variable/);
-      }
-      await writeFile(join(work, "erc", "erc.kicad_sch"), absolute);
-      await writeFile(
-        join(work, "board", "defects.kicad_pro"),
-        '{"net_settings": {"classes": [{"name": "Default", "clearance": NaN}]}}',
-      );
-      refusal(kt(["drc", "--project", "board/defects.kicad_pro"], work), "project", /NaN or Infinity/);
-      await writeFile(
-        join(work, "board", "defects.kicad_pro"),
-        '{"net_settings": {"classes": [{"name": "Default", "clearance": 1e999}]}}',
-      );
-      refusal(kt(["drc", "--project", "board/defects.kicad_pro"], work), "project", /NaN or Infinity/);
-      await cp(join(fixtures, "board", "defects.kicad_pro"), join(work, "board", "defects.kicad_pro"));
-      await writeFile(
-        join(work, "board", "fp-lib-table"),
-        `(fp_lib_table (version 7)${" ".repeat(2 * 1024 * 1024)})\n`,
-      );
-      const limited = settle(
-        seam("limit", [String(1024 * 1024), "drc", "--project", "board/clean.kicad_pcb"], work),
-        "limit",
-      );
-      refusal(limited as ReturnType<typeof kt>, "project", /fp-lib-table.*larger than 1 MiB/);
+      accepted(["export", "--project", "board/padded.kicad_pcb", "--kind", "gerbers"], work);
       expect(await results(work)).toEqual([]);
     } finally {
       await rm(work, { recursive: true, force: true });
@@ -1014,41 +936,41 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     for (const key of Object.keys(now)) if (key.startsWith("electronics-results/")) delete now[key];
     return now;
   };
-  const ok = (args: string[]) => {
-    const run = kt(args, dir);
+  const ok = (args: string[], cwd: string = dir, env?: NodeJS.ProcessEnv) => {
+    const run = kt(args, cwd, env);
     expect(run.code, `${run.stdout.slice(0, 2000)}\n${run.stderr.slice(-1000)}`).toBe(0);
     expect(run.doc?.status).toBe("completed");
     return run.doc as ToolDocument;
   };
-  const full = async (doc: ToolDocument): Promise<ToolDocument> =>
-    JSON.parse(await readFile(join(dir, doc.result), "utf8"));
+  const full = async (doc: ToolDocument, cwd: string = dir): Promise<FullDocument> => stored(cwd, doc);
 
-  it("returns one format-1 document per operation with the project files and KiCad (REQ-DATA-c32834e3)", async () => {
+  it("prints a brief and stores one format-1 document per operation with the project files and KiCad (REQ-DATA-c32834e3)", async () => {
     const doc = ok(["erc", "--project", "hier/hier.kicad_pro", "--run-id", "doc-1"]);
-    expect(Object.keys(doc).sort()).toEqual(
-      [
-        "artifacts",
-        "finished",
-        "format",
-        "kicad",
-        "limits",
-        "operation",
-        "project",
-        "result",
-        "runId",
-        "started",
-        "status",
-        "summary",
-        "tool",
-        "truncated",
-        "version",
-        "warnings",
-      ].sort(),
-    );
+    expect(Object.keys(doc)).toEqual([
+      "format",
+      "tool",
+      "version",
+      "operation",
+      "status",
+      "runId",
+      "summary",
+      "warnings",
+      "assumptions",
+      "limits",
+      "project",
+      "kicad",
+      "result",
+      "report",
+      "sections",
+      "artifacts",
+      "artifactCount",
+      "truncated",
+      "query",
+    ]);
     expect(doc).toMatchObject({
       format: 1,
       tool: "kicad-tool",
-      version: "0.3.1",
+      version: "0.4.0",
       operation: "erc",
       runId: "doc-1",
       truncated: false,
@@ -1056,8 +978,32 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(doc.kicad.version).toBe(located?.version);
     expect(doc.kicad.executable).toBe(located?.executable);
     expect(doc.result).toBe("electronics-results/doc-1/result.json");
-    expect(doc.project).toMatchObject({ folder: "hier", name: "hier" });
-    const roles = Object.fromEntries(doc.project.files.map((file) => [file.path, file.role]));
+    expect(doc.report).toBe("electronics-results/doc-1/report.md");
+    expect(doc.project).toEqual({ folder: "hier", name: "hier" });
+    const stored_ = await full(doc);
+    expect(Object.keys(stored_).sort()).toEqual(
+      [
+        "format",
+        "tool",
+        "version",
+        "operation",
+        "status",
+        "runId",
+        "started",
+        "finished",
+        "kicad",
+        "project",
+        "summary",
+        "warnings",
+        "assumptions",
+        "limits",
+        "artifacts",
+        "result",
+        "report",
+        "libraries",
+      ].sort(),
+    );
+    const roles = Object.fromEntries(stored_.project.files.map((file) => [file.path, file.role]));
     expect(roles).toEqual({
       "hier/hier.kicad_pro": "project",
       "hier/hier.kicad_sch": "schematic",
@@ -1080,10 +1026,11 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         ].map((fp) => [`hier/fixture.pretty/${fp}.kicad_mod`, "library"]),
       ),
     });
-    for (const file of doc.project.files) expect(file.sha256, file.path).toBe(pristine[file.path]);
-    expect(doc.project.files.find((file) => file.path === "hier/hier.kicad_sch")?.format).toBe(20260306);
-    const stored = await full(doc);
-    expect(stored.summary).toEqual(doc.summary);
+    for (const file of stored_.project.files) expect(file.sha256, file.path).toBe(pristine[file.path]);
+    expect(stored_.project.files.find((file) => file.path === "hier/hier.kicad_sch")?.format).toBe(20260306);
+    expect(stored_.summary.counts).toEqual(doc.summary.counts);
+    // File hashes live only in result.json (R11).
+    expect(JSON.stringify(doc)).not.toMatch(/sha256/);
     expect((await readdir(join(dir, "electronics-results", "doc-1"))).sort()).toEqual([
       "erc.json",
       "report.md",
@@ -1094,13 +1041,17 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
   it("reads the hierarchy, symbol instances and nets of a project (REQ-FUNC-57feb0b5, REQ-DATA-5ff34212)", async () => {
     const doc = await full(ok(["inspect", "--project", "hier/hier.kicad_pro"]));
     expect(
-      doc.summary.hierarchy.map((sheet: { path: string; file: string }) => [sheet.path, sheet.file]),
+      doc.summary.hierarchy.map((sheet: { path: string; file: string; page: string }) => [
+        sheet.path,
+        sheet.file,
+        sheet.page,
+      ]),
     ).toEqual([
-      ["/", "hier/hier.kicad_sch"],
-      ["/ch1/", "hier/channel.kicad_sch"],
-      ["/ch2/", "hier/channel.kicad_sch"],
-      ["/monitor/", "hier/sub/monitor.kicad_sch"],
-      ["/monitor/probe/", "hier/sub/probe.kicad_sch"],
+      ["/", "hier/hier.kicad_sch", "1"],
+      ["/ch1/", "hier/channel.kicad_sch", "2"],
+      ["/ch2/", "hier/channel.kicad_sch", "3"],
+      ["/monitor/", "hier/sub/monitor.kicad_sch", "4"],
+      ["/monitor/probe/", "hier/sub/probe.kicad_sch", "5"],
     ]);
     const instances = doc.summary.instances as Array<
       Record<string, unknown> & { reference: string; uuidPath: string }
@@ -1128,7 +1079,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       ].sort(),
     );
     const byRef = Object.fromEntries(instances.map((instance) => [instance.reference, instance]));
-    // The repeated channel sheet: one symbol UUID, two sheet paths, two references.
     const [r101, r201] = [byRef.R101, byRef.R201] as unknown as Array<{
       uuidPath: string;
       sheetPath: string;
@@ -1142,8 +1092,9 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       libId: "fixture:R",
       mpn: "FX-R0603-1K",
       dnp: false,
+      unit: 1,
     });
-    expect(byRef.J1).toMatchObject({ mpn: null });
+    expect(byRef.J1).toMatchObject({ mpn: null, manufacturer: null });
     expect(byRef.C3).toMatchObject({ dnp: true, excludeFromBom: false });
     expect(byRef.H1).toMatchObject({ excludeFromBom: true, dnp: false });
     expect(byRef.TP501).toMatchObject({ sheetPath: "/monitor/probe/" });
@@ -1177,9 +1128,44 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(doc.summary.board).toBeNull();
   });
 
+  it("pages through a run's lists with query (N1, R12)", async () => {
+    const doc = ok(["inspect", "--project", "hier/hier.kicad_pro", "--run-id", "q-1"]);
+    expect(doc.sections).toMatchObject({
+      "summary.instances": 17,
+      "summary.nets": 8,
+      "summary.hierarchy": 5,
+    });
+    expect(doc.query).toContain("kicad-tool query --run q-1");
+    const listed = kt(["query", "--run", "q-1"], dir);
+    expect(listed.code, listed.stdout).toBe(0);
+    expect(JSON.parse(listed.stdout).sections).toMatchObject({ "summary.nets": 8, "project.files": 5 });
+    const first = JSON.parse(
+      kt(["query", "--run", "q-1", "--section", "instances", "--limit", "5"], dir).stdout,
+    );
+    expect(first).toMatchObject({ section: "summary.instances", total: 17, offset: 0, returned: 5, next: 5 });
+    const last = JSON.parse(
+      kt(["query", "--run", "q-1", "--section", "instances", "--offset", "15"], dir).stdout,
+    );
+    expect(last).toMatchObject({ total: 17, returned: 2, next: null });
+    const net = JSON.parse(kt(["query", "--run", "q-1", "--section", "nets", "--net", "GND"], dir).stdout);
+    expect(net.items.map((item: { name: string }) => item.name)).toEqual(["GND"]);
+    const ref = JSON.parse(
+      kt(["query", "--run", "electronics-results/q-1", "--section", "nets", "--ref", "R401"], dir).stdout,
+    );
+    expect(ref.items.map((item: { name: string }) => item.name).sort()).toEqual(["+3V3", "/monitor/MID"]);
+    const text = JSON.parse(
+      kt(["query", "--run", "q-1", "--section", "instances", "--filter", "fx-r0603"], dir).stdout,
+    );
+    expect(text.total).toBe(6);
+    expect(JSON.parse(kt(["query", "--run", "q-1", "--section", "nope"], dir).stdout).note).toMatch(
+      /No list named/,
+    );
+    refusal(kt(["query", "--run", "missing-run"], dir), "path", /no run folder/);
+  });
+
   it("writes the KiCad netlist and normalized nets (REQ-FUNC-c2f97c86)", async () => {
     const doc = ok(["netlist", "--project", "hier/hier.kicad_pro", "--run-id", "net-1"]);
-    expect(doc.artifacts.map((artifact) => artifact.path).sort()).toEqual([
+    expect([...doc.artifacts].sort()).toEqual([
       "electronics-results/net-1/netlist.net",
       "electronics-results/net-1/nets.json",
       "electronics-results/net-1/report.md",
@@ -1192,37 +1178,75 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       ["+3V3", "+5V", "/EN_A", "/EN_B", "/ch1/LED", "/ch2/LED", "/monitor/MID", "GND"].sort(),
     );
     const en = nets.nets.find((net: { name: string }) => net.name === "/EN_A");
-    expect(en.nodes).toContainEqual({ reference: "R101", pin: "1", pinFunction: "~_1", pinType: "passive" });
+    expect(en.nodes).toContainEqual({
+      reference: "R101",
+      pin: "1",
+      pinFunction: "~_1",
+      pinName: "",
+      pinType: "passive",
+    });
     expect(
       nets.components.find((component: { reference: string }) => component.reference === "R201").instances,
     ).toHaveLength(1);
   });
 
-  it("writes a normalized BOM grouped by value, footprint, MPN and DNP (REQ-DATA-1adc8a2b)", async () => {
+  it("writes a BOM grouped by value, footprint, manufacturer, MPN and DNP (REQ-DATA-1adc8a2b, N4)", async () => {
     const doc = ok(["bom", "--project", "hier/hier.kicad_pro", "--run-id", "bom-1"]);
     const csv = (await readFile(join(dir, "electronics-results/bom-1/bom.csv"), "utf8"))
       .trim()
       .split(/\r?\n/);
     expect(csv).toEqual([
-      "Quantity,References,Value,Footprint,MPN,DNP",
-      '3,"C1,C2,C10",10uF,fixture:C_0805,FX-C0805-10U,',
-      "1,C3,10uF,fixture:C_0805,FX-C0805-10U,yes",
-      '2,"D101,D201",LED_G,fixture:LED_0603,FX-LED-G,',
-      "1,J1,PWR_IN,fixture:Conn_2_THT,,",
-      "1,J2,EN_IN,fixture:Conn_2_THT,,",
-      '2,"R101,R201",1k,fixture:R_0603,FX-R0603-1K,',
-      '2,"R102,R202",100k,fixture:R_0603,FX-R0603-100K,',
-      '2,"R401,R402",10k,fixture:R_0603,FX-R0603-10K,',
-      "1,TP501,TP,fixture:TestPoint,,",
-      "1,U1,LDO_3V3,fixture:SOT-23,FX-LDO33,",
+      "Quantity,References,Value,Footprint,Manufacturer,MPN,Description,Datasheet,DNP",
+      '3,"C1,C2,C10",10uF,fixture:C_0805,,FX-C0805-10U,,,',
+      "1,C3,10uF,fixture:C_0805,,FX-C0805-10U,,,yes",
+      '2,"D101,D201",LED_G,fixture:LED_0603,,FX-LED-G,,,',
+      "1,J1,PWR_IN,fixture:Conn_2_THT,,,,,",
+      "1,J2,EN_IN,fixture:Conn_2_THT,,,,,",
+      '2,"R101,R201",1k,fixture:R_0603,,FX-R0603-1K,,,',
+      '2,"R102,R202",100k,fixture:R_0603,,FX-R0603-100K,,,',
+      '2,"R401,R402",10k,fixture:R_0603,,FX-R0603-10K,,,',
+      "1,TP501,TP,fixture:TestPoint,,,,,",
+      "1,U1,LDO_3V3,fixture:SOT-23,,FX-LDO33,,,",
     ]);
     const bom = JSON.parse(await readFile(join(dir, "electronics-results/bom-1/bom.json"), "utf8"));
     expect(bom.excluded.map((instance: { reference: string }) => instance.reference)).toEqual(["H1"]);
     expect(bom.instances).toHaveLength(17);
-    expect(doc.summary.counts).toEqual({ rows: 10, instances: 16, excluded: 1 });
+    expect(doc.summary.counts).toEqual({ rows: 10, parts: 16, excluded: 1, dnp: 1 });
+    // Manufacturer and extra fields as columns and grouping keys.
+    ok(["bom", "--project", "features", "--fields", "LCSC", "--run-id", "bom-2"]);
+    const extra = (await readFile(join(dir, "electronics-results/bom-2/bom.csv"), "utf8"))
+      .trim()
+      .split(/\r?\n/);
+    expect(extra[0]).toBe(
+      "Quantity,References,Value,Footprint,Manufacturer,MPN,Description,Datasheet,DNP,LCSC",
+    );
+    expect(extra).toContain("1,U3,LDO_3V3,fixture:SOT-23,Fixture Semi,FX-LDO33,,,,C0000001");
   });
 
-  it("reports planted ERC defects with their sheets, objects and severities (REQ-FUNC-25b51df0, REQ-FUNC-0bf83952)", async () => {
+  it("applies a KiCad 10 design variant and keeps multi-unit symbols as one part (R5, R6, N12)", async () => {
+    const inspected = await full(ok(["inspect", "--project", "features/features.kicad_pro"]));
+    expect(inspected.summary.variants).toEqual(["LITE"]);
+    expect(inspected.summary.counts).toMatchObject({ instances: 13, parts: 12 });
+    const units = inspected.summary.instances
+      .filter((instance: { reference: string }) => instance.reference === "U2")
+      .map((instance: { unit: number }) => instance.unit)
+      .sort();
+    expect(units).toEqual([1, 2]);
+    const plain = await full(ok(["bom", "--project", "features", "--run-id", "var-0"]));
+    const lite = await full(ok(["bom", "--project", "features", "--variant", "LITE", "--run-id", "var-1"]));
+    const row = (doc: FullDocument, ref: string) =>
+      doc.summary.rows.find((item: { references: string[] }) => item.references.includes(ref));
+    expect(row(plain, "R1")).toMatchObject({ dnp: false, value: "4k7" });
+    expect(row(lite, "R1")).toMatchObject({ dnp: true });
+    expect(row(plain, "R3")).toMatchObject({ value: "1k" });
+    expect(row(lite, "R3")).toMatchObject({ value: "2k2" });
+    expect(row(plain, "U2")).toMatchObject({ quantity: 1 });
+    expect(lite.summary.variant).toBe("LITE");
+    const unknown = ok(["bom", "--project", "features", "--variant", "FULL"]);
+    expect(unknown.warnings.join(" ")).toMatch(/no variant 'FULL'.*default variant/);
+  });
+
+  it("reports ERC violations with sheets, objects and exclusions (REQ-FUNC-25b51df0, REQ-FUNC-0bf83952, R1)", async () => {
     const clean = ok(["erc", "--project", "hier/hier.kicad_pro"]);
     expect(clean.summary.counts).toEqual({ error: 0, warning: 0, exclusion: 0 });
     const doc = ok(["erc", "--project", "erc/erc.kicad_pro", "--run-id", "erc-1"]);
@@ -1235,12 +1259,15 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       pin_not_driven: 2,
       pin_to_pin: 1,
     });
+    // The brief shows every type before a second item of one type.
+    expect(new Set(doc.summary.top.map((item: { type: string }) => item.type)).size).toBe(6);
+    const stored_ = await full(doc);
     const found = (
-      doc.summary.violations as Array<{
+      stored_.summary.violations as Array<{
         type: string;
         severity: string;
         sheet: { path: string };
-        items: Array<{ reference?: string; x: number; y: number }>;
+        items: Array<{ reference?: string }>;
       }>
     ).map((violation) =>
       [
@@ -1262,92 +1289,44 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         "/blk1/ pin_to_pin error U101+U201",
       ].sort(),
     );
-    const wire = doc.summary.violations.find(
+    const wire = stored_.summary.violations.find(
       (violation: { type: string }) => violation.type === "wire_dangling",
     );
     expect(wire.items[0]).toMatchObject({ x: 127, y: 76.2 });
     expect(doc.summary.ignoredChecks).toContain("simulation_model_issue");
-    expect(doc.summary.duplicateReferences).toMatchObject([
+    expect(stored_.summary.duplicateReferences).toMatchObject([
       { reference: "R1", unit: 1, count: 2, sheets: ["/", "/"] },
     ]);
-    expect(clean.summary.duplicateReferences).toEqual([]);
+    expect(doc.summary.duplicates).toEqual(["R1 x2"]);
     expect(doc.summary.duplicateCount).toBe(1);
-    const [duplicate] = doc.summary.duplicateReferences as Array<{ uuidPaths: string[] }>;
-    expect(duplicate?.uuidPaths).toHaveLength(2);
+    const [duplicate] = stored_.summary.duplicateReferences as Array<{ uuidPaths: string[] }>;
     expect(new Set(duplicate?.uuidPaths).size).toBe(2);
     for (const path of duplicate?.uuidPaths ?? []) expect(path).toMatch(/^\/[0-9a-f-]{36}$/);
-    expect(await readFile(join(dir, "electronics-results/erc-1/report.md"), "utf8")).toContain(
-      "Duplicate references (kicad-tool's check, not KiCad's): R1 (unit 1) x2",
-    );
-    // A symbol without an instance entry for its path (an edited file): KiCad picks one of its other entries, so
-    // kicad-tool leaves it out of its check and says so.
+    const report = await readFile(join(dir, "electronics-results/erc-1/report.md"), "utf8");
+    expect(report).toContain("Duplicate references (kicad-tool's check, not KiCad's): R1 (unit 1) x2");
+    expect(report.indexOf("## Summary")).toBeLessThan(report.indexOf("## Project files"));
+    // An excluded violation is an exclusion, never an error: KiCad 10 keeps its severity and marks it excluded.
+    const excluded = ok(["erc", "--project", "excl/erc.kicad_pro", "--run-id", "erc-x"]);
+    expect(excluded.summary.counts).toEqual({ error: 5, warning: 2, exclusion: 1 });
+    const excludedFull = await full(excluded);
+    expect(
+      excludedFull.summary.violations.filter((v: { type: string }) => v.type === "wire_dangling"),
+    ).toEqual([expect.objectContaining({ severity: "exclusion", kicadSeverity: "error" })]);
+    // A symbol without an instance entry for its path (an edited file): left out of the check, with a warning.
     const layouts = await workbench("layouts");
     try {
       const modern = await readFile(join(layouts, "erc", "erc.kicad_sch"), "utf8");
       const rootPath = /\(path "(\/[0-9a-f-]+)"\s*\(reference "R1"\)/.exec(modern)?.[1] as string;
-      // The second resistor's entry: the path just before the last `(reference "R1")`.
       const second = modern.lastIndexOf(`(path "${rootPath}"`, modern.lastIndexOf('(reference "R1")'));
       await writeFile(
         join(layouts, "erc", "erc.kicad_sch"),
         `${modern.slice(0, second)}(path "/11111111-1111-1111-1111-111111111111"${modern.slice(second + rootPath.length + 8)}`,
       );
-      const fallback = kt(["erc", "--project", "erc/erc.kicad_pro"], layouts);
-      expect(fallback.code, fallback.stdout).toBe(0);
-      expect(fallback.doc?.summary.duplicateReferences).toEqual([]);
-      expect(fallback.doc?.warnings.join(" ")).toMatch(
-        /1 placed symbol instance\(s\) have no reference entry/,
-      );
+      const fallback = ok(["erc", "--project", "erc/erc.kicad_pro"], layouts);
+      expect(fallback.summary.duplicateCount).toBe(0);
+      expect(fallback.warnings.join(" ")).toMatch(/1 placed symbol instance\(s\) have no reference entry/);
     } finally {
       await rm(layouts, { recursive: true, force: true });
-    }
-    const accepted = await workbench("accepted");
-    try {
-      const project = JSON.parse(await readFile(join(accepted, "erc", "erc.kicad_pro"), "utf8"));
-      await writeFile(
-        join(accepted, "erc", "erc.kicad_pro"),
-        JSON.stringify({
-          ...project,
-          text_variables: {
-            WEBSITE: "https://example.org/hw",
-            NOTE: "/ see notes",
-            KiCadRevision: "3",
-            EMPTY: "",
-            TOLERANCE: "1%",
-            SPLIT: "5% / 10 %",
-          },
-        }),
-      );
-      const table = await readFile(join(accepted, "erc", "sym-lib-table"), "utf8");
-      await writeFile(
-        join(accepted, "erc", "sym-lib-table"),
-        table.replace(
-          ")\n",
-          ')\n\t(lib (name "Device") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym") (options "") (descr ""))\n',
-        ),
-      );
-      await writeFile(
-        join(accepted, "erc", "erc.kicad_pcb"),
-        `(kicad_pcb (version 20260206)${" ".repeat(2 * 1024 * 1024)})\n`,
-      );
-      const run = settle(
-        seam("limit", [String(1024 * 1024), "erc", "--project", "erc/erc.kicad_pro"], accepted),
-        "accepted",
-      );
-      expect(run.code, run.stdout).toBe(0);
-      const board = settle(
-        seam("limit", [String(1024 * 1024), "drc", "--project", "erc/erc.kicad_pro"], accepted),
-        "board",
-      );
-      refusal(board as ReturnType<typeof kt>, "project", /erc\.kicad_pcb.*larger than 1 MiB/);
-      // Only ERC opens simulation models: a BOM runs with the model check turned on.
-      await writeFile(
-        join(accepted, "erc", "erc.kicad_pro"),
-        JSON.stringify({ ...project, erc: { rule_severities: { simulation_model_issue: "error" } } }),
-      );
-      const bom = kt(["bom", "--project", "erc/erc.kicad_pro"], accepted);
-      expect(bom.code, bom.stdout).toBe(0);
-    } finally {
-      await rm(accepted, { recursive: true, force: true });
     }
     const edges = await workbench("edges");
     try {
@@ -1358,20 +1337,17 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         join(edges, "erc", "erc.kicad_sch"),
         `${modern.slice(0, at)}(reference "")${modern.slice(at + 16)}`,
       );
-      const empty = kt(["erc", "--project", "erc/erc.kicad_pro"], edges);
-      expect(empty.code, empty.stdout).toBe(0);
-      expect(empty.doc?.summary.duplicateReferences).toEqual([]);
+      expect(ok(["erc", "--project", "erc/erc.kicad_pro"], edges).summary.duplicateCount).toBe(0);
       const shown = await kicadReferences(edges, "erc/erc.kicad_pro");
       expect(shown.filter((reference) => reference === "R1")).toHaveLength(1);
       expect(shown).toContain("R?");
       // Repeated items: KiCad takes the last `reference` of an entry and the last entry for a path, as kicad-tool does.
-      const lastReference = `${modern.slice(0, at)}(reference "R2") (reference "R1")${modern.slice(at + 16)}`;
-      await writeFile(join(edges, "erc", "erc.kicad_sch"), lastReference);
-      const repeated = kt(["erc", "--project", "erc/erc.kicad_pro"], edges);
-      expect(repeated.code, repeated.stdout).toBe(0);
-      expect(repeated.doc?.summary.duplicateReferences).toMatchObject([{ reference: "R1", count: 2 }]);
+      await writeFile(
+        join(edges, "erc", "erc.kicad_sch"),
+        `${modern.slice(0, at)}(reference "R2") (reference "R1")${modern.slice(at + 16)}`,
+      );
+      expect(ok(["erc", "--project", "erc/erc.kicad_pro"], edges).summary.duplicates).toEqual(["R1 x2"]);
       expect(await kicadReferences(edges, "erc/erc.kicad_pro")).not.toContain("R2");
-      // A later entry for the same path, after the entry's `(unit 1)` and its own closing parenthesis.
       const entry = modern.lastIndexOf("(path ", at);
       const end = modern.indexOf(")", modern.indexOf("(unit ", at) + 6) + 1;
       expect(modern.slice(end).trimStart().startsWith(")")).toBe(true);
@@ -1381,23 +1357,13 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         join(edges, "erc", "erc.kicad_sch"),
         `${modern.slice(0, close)}\n\t\t\t\t(path "${path}" (reference "R2") (unit 1))${modern.slice(close)}`,
       );
-      const later = kt(["erc", "--project", "erc/erc.kicad_pro"], edges);
-      expect(later.code, later.stdout).toBe(0);
-      expect(later.doc?.summary.duplicateReferences).toEqual([]);
+      expect(ok(["erc", "--project", "erc/erc.kicad_pro"], edges).summary.duplicateCount).toBe(0);
       expect(await kicadReferences(edges, "erc/erc.kicad_pro")).toContain("R2");
+      // Unannotated symbols (R?) are KiCad's own ERC check, not duplicates.
+      await writeFile(join(edges, "erc", "erc.kicad_sch"), modern.replaceAll('"R1"', '"R?"'));
+      expect(ok(["erc", "--project", "erc/erc.kicad_pro"], edges).summary.duplicateCount).toBe(0);
     } finally {
       await rm(edges, { recursive: true, force: true });
-    }
-    // Unannotated symbols (R?) are KiCad's own ERC check, not duplicates.
-    const work = await workbench("unannotated");
-    try {
-      const text = await readFile(join(work, "erc", "erc.kicad_sch"), "utf8");
-      await writeFile(join(work, "erc", "erc.kicad_sch"), text.replaceAll('"R1"', '"R?"'));
-      const run = kt(["erc", "--project", "erc/erc.kicad_pro"], work);
-      expect(run.code, run.stdout).toBe(0);
-      expect(run.doc?.summary.duplicateReferences).toEqual([]);
-    } finally {
-      await rm(work, { recursive: true, force: true });
     }
     expect(doc.summary.libraryIssues).toEqual([]);
     expect(
@@ -1405,11 +1371,68 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     ).toContain("erc");
   });
 
-  it("reads a project as KiCad 10 does: a quote inside a word, a symbol folder (REQ-REL-c4b14f26)", async () => {
+  it("runs a tolerantly read project: shared and missing sheets, user variables, the model check (R17-R21)", async () => {
+    const doc = ok(["erc", "--project", "tolerant/main", "--run-id", "tol-1"]);
+    const full_ = await full(doc);
+    expect(doc.summary.missingSheets).toEqual([
+      expect.objectContaining({
+        sheet: "gone",
+        file: "gone.kicad_sch",
+        reason: expect.stringContaining("does not exist"),
+      }),
+    ]);
+    expect(full_.project.files.map((file) => file.path)).toContain("tolerant/shared/block.kicad_sch");
+    expect(doc.warnings.join(" ")).toMatch(/company \(unresolved\)/);
+    expect(doc.warnings.join(" ")).toMatch(/Sheet 'gone'.*goes on/);
+    expect(doc.assumptions.join(" ")).toMatch(
+      /simulation model check \(error\) was set to ignore on the work copy/,
+    );
+    expect(doc.assumptions.join(" ")).toMatch(/--project named a folder/);
+    expect(full_.libraries).toContainEqual(
+      expect.objectContaining({ name: "company", status: "unresolved" }),
+    );
+    const inspected = await full(ok(["inspect", "--project", "tolerant/main/tolerant.kicad_pro"]));
+    expect(
+      inspected.summary.hierarchy.map((sheet: { path: string; file: string }) => [sheet.path, sheet.file]),
+    ).toEqual([
+      ["/", "tolerant/main/tolerant.kicad_sch"],
+      ["/shared/", "tolerant/shared/block.kicad_sch"],
+    ]);
+    expect(
+      inspected.summary.instances.map((instance: { reference: string }) => instance.reference).sort(),
+    ).toEqual(["J1", "R101"]);
+    // A sheet outside the workbench is read only in Bypass mode, where file tools reach the whole file system.
+    const outer = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-outer-")));
+    try {
+      const bench = join(outer, "bench");
+      await mkdir(bench);
+      await cp(join(fixtures, "tolerant", "main"), join(bench, "main"), { recursive: true });
+      await cp(join(fixtures, "tolerant", "shared"), join(outer, "shared"), { recursive: true });
+      await writeFile(
+        join(bench, "main", "tolerant.kicad_sch"),
+        (await readFile(join(fixtures, "tolerant", "main", "tolerant.kicad_sch"), "utf8")).replace(
+          '"../shared/block.kicad_sch"',
+          '"../../shared/block.kicad_sch"',
+        ),
+      );
+      const confined = ok(["netlist", "--project", "main"], bench);
+      expect(confined.summary.missingSheets.map((item: { reason: string }) => item.reason).join(" ")).toMatch(
+        /outside the workbench/,
+      );
+      const bypass = ok(["netlist", "--project", "main"], bench, {
+        ...sourceEnv(),
+        VERA_PATH_SCOPE: "filesystem",
+      });
+      expect(bypass.summary.missingSheets.map((item: { sheet: string }) => item.sheet)).toEqual(["gone"]);
+      expect(bypass.summary.counts.components).toBe(2);
+    } finally {
+      await rm(outer, { recursive: true, force: true });
+    }
+  });
+
+  it("reads a project as KiCad 10 does: a quote inside a word, a symbol folder, a backslash (REQ-REL-c4b14f26, R29)", async () => {
     const work = await workbench("agree");
     try {
-      // KiCad keeps a quote inside an unquoted word, so the sheet between the two text items is a third block for
-      // KiCad's netlist and for kicad-tool alike.
       const root = await readFile(join(work, "erc", "erc.kicad_sch"), "utf8");
       await writeFile(
         join(work, "erc", "erc.kicad_sch"),
@@ -1418,16 +1441,10 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
           '\n\t(text x" (at 0 0 0))\n\t(sheet (at 76.2 136.84) (size 20.32 7.62) (uuid "00000000-0000-0000-0000-0000000000bb") (property "Sheetname" "blk3" (at 76.2 136.14 0)) (property "Sheetfile" "block.kicad_sch" (at 76.2 145.06 0)))\n\t(text y" (at 0 0 0))\n\t(sheet\n',
         ),
       );
-      const inspected = kt(["inspect", "--project", "erc/erc.kicad_pro"], work);
-      expect(inspected.code, inspected.stdout).toBe(0);
-      const stored = JSON.parse(
-        await readFile(join(work, inspected.doc?.result as string), "utf8"),
-      ) as ToolDocument;
-      expect(stored.summary.hierarchy.map((sheet: { path: string }) => sheet.path)).toContain("/blk3/");
-      const netlist = kt(["netlist", "--project", "erc/erc.kicad_pro"], work);
-      expect(netlist.code, netlist.stdout).toBe(0);
-      const net = netlist.doc?.artifacts.find((artifact) => artifact.path.endsWith("netlist.net"))
-        ?.path as string;
+      const inspected = await full(ok(["inspect", "--project", "erc/erc.kicad_pro"], work), work);
+      expect(inspected.summary.hierarchy.map((sheet: { path: string }) => sheet.path)).toContain("/blk3/");
+      const netlist = ok(["netlist", "--project", "erc/erc.kicad_pro"], work);
+      const net = netlist.artifacts.find((artifact) => artifact.endsWith("netlist.net")) as string;
       expect(await readFile(join(work, net), "utf8")).toContain('(name "/blk3/")');
       // KiCad 10 reads a symbol library given as a folder of .kicad_sym files; kicad-tool copies them.
       await writeFile(join(work, "erc", "erc.kicad_sch"), root);
@@ -1439,63 +1456,66 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         join(work, "erc", "sym-lib-table"),
         table.replace("${KIPRJMOD}/fixture.kicad_sym", "${KIPRJMOD}/symbols"),
       );
-      const run = kt(["erc", "--project", "erc/erc.kicad_pro"], work);
-      expect(run.code, run.stdout).toBe(0);
-      expect(run.doc?.project.files.map((file) => file.path)).toContain("erc/symbols/fixture.kicad_sym");
-      const doc = JSON.parse(await readFile(join(work, run.doc?.result as string), "utf8")) as ToolDocument;
-      expect(doc.summary.libraryIssues).toEqual([]);
+      const run = await full(ok(["erc", "--project", "erc/erc.kicad_pro"], work), work);
+      expect(run.project.files.map((file) => file.path)).toContain("erc/symbols/fixture.kicad_sym");
+      expect(run.summary.libraryIssues).toEqual([]);
+      // A sheet file written with a backslash (an older Windows file) reads as a folder separator.
+      const hier = await readFile(join(work, "hier", "hier.kicad_sch"), "utf8");
+      await writeFile(
+        join(work, "hier", "hier.kicad_sch"),
+        hier.replace('"sub/monitor.kicad_sch"', '"sub\\\\monitor.kicad_sch"'),
+      );
+      const read = await full(ok(["inspect", "--project", "hier/hier.kicad_pro"], work), work);
+      expect(read.summary.hierarchy.map((sheet: { file: string }) => sheet.file)).toContain(
+        "hier/sub/monitor.kicad_sch",
+      );
+      expect(read.summary.missingSheets).toEqual([]);
     } finally {
       await rm(work, { recursive: true, force: true });
     }
   });
 
-  it("lists missing symbol libraries as ERC library issues (REQ-REL-421726b7)", async () => {
+  it("groups missing libraries as ERC library issues (REQ-REL-421726b7, R13)", async () => {
     const work = await workbench("libs");
     try {
       await rm(join(work, "hier", "sym-lib-table"));
-      const run = kt(["erc", "--project", "hier/hier.kicad_pro"], work);
-      expect(run.code, run.stdout).toBe(0);
-      const doc = JSON.parse(await readFile(join(work, run.doc?.result as string), "utf8")) as ToolDocument;
-      expect(doc.summary.libraryIssues.length).toBeGreaterThan(0);
-      const spelled = await workbench("spelled");
-      try {
-        const table = await readFile(join(spelled, "erc", "sym-lib-table"), "utf8");
-        await writeFile(
-          join(spelled, "erc", "sym-lib-table"),
-          table.replace("${KIPRJMOD}/fixture.kicad_sym", "$(KIPRJMOD)/fixture.kicad_sym"),
-        );
-        const fpTable = await readFile(join(spelled, "erc", "fp-lib-table"), "utf8");
-        await writeFile(
-          join(spelled, "erc", "fp-lib-table"),
-          fpTable.replace("${KIPRJMOD}/fixture.pretty", "%KIPRJMOD%//fixture.pretty"),
-        );
-        const other = kt(["erc", "--project", "erc/erc.kicad_pro"], spelled);
-        expect(other.code, other.stdout).toBe(0);
-        expect(other.doc?.warnings.join(" ")).not.toMatch(/outside the project folder/);
-        expect(other.doc?.project.files.map((file) => file.path)).toContain("erc/fixture.kicad_sym");
-        expect(other.doc?.project.files.map((file) => file.path)).toContain(
-          "erc/fixture.pretty/R_0603.kicad_mod",
-        );
-        const stored = JSON.parse(
-          await readFile(join(spelled, other.doc?.result as string), "utf8"),
-        ) as ToolDocument;
-        expect(stored.summary.libraryIssues).toEqual([]);
-      } finally {
-        await rm(spelled, { recursive: true, force: true });
-      }
-      for (const issue of doc.summary.libraryIssues) {
-        expect(issue.type).toBe("lib_symbol_issues");
-        expect(issue.severity).toBe("warning");
-        expect(issue.description).toContain("fixture");
-        expect(issue.items).toHaveLength(1);
-        expect(issue.items[0].description).toMatch(/^Symbol /);
-      }
+      const run = ok(["erc", "--project", "hier/hier.kicad_pro"], work);
+      expect(run.summary.libraryIssues).toEqual([
+        { kind: "symbol", library: "fixture", count: expect.any(Number) },
+      ]);
+      expect(run.summary.libraryIssues[0].count).toBeGreaterThan(0);
+      const table = await readFile(join(work, "erc", "sym-lib-table"), "utf8");
+      await writeFile(
+        join(work, "erc", "sym-lib-table"),
+        table.replace("${KIPRJMOD}/fixture.kicad_sym", "$(KIPRJMOD)/fixture.kicad_sym"),
+      );
+      const fpTable = await readFile(join(work, "erc", "fp-lib-table"), "utf8");
+      await writeFile(
+        join(work, "erc", "fp-lib-table"),
+        fpTable.replace("${KIPRJMOD}/fixture.pretty", "%KIPRJMOD%//fixture.pretty"),
+      );
+      const other = ok(["erc", "--project", "erc/erc.kicad_pro"], work);
+      const files = (await full(other, work)).project.files.map((file) => file.path);
+      expect(files).toContain("erc/fixture.kicad_sym");
+      expect(files).toContain("erc/fixture.pretty/R_0603.kicad_mod");
+      expect(other.summary.libraryIssues).toEqual([]);
+      // A vendored library past the hashed-file limit is copied without hashes, never refused (R16).
+      const hashed = settle(seam("hashed", ["4", "erc", "--project", "erc/erc.kicad_pro"], work), "hashed");
+      expect(hashed.code, hashed.stdout).toBe(0);
+      expect(hashed.doc?.warnings.join(" ")).toMatch(
+        /library file\(s\) past the first 4 project files were copied without a hash/,
+      );
+      const unhashed = (await full(hashed.doc as ToolDocument, work)).project.files.filter(
+        (file) => file.sha256 === null,
+      );
+      expect(unhashed.length).toBeGreaterThan(0);
+      for (const file of unhashed) expect(file.role).toBe("library");
     } finally {
       await rm(work, { recursive: true, force: true });
     }
   });
 
-  it("reads board layers, stackup, dimensions, tracks, vias and net classes (REQ-FUNC-fa7fc405)", async () => {
+  it("reads board layers, stackup, dimensions, tracks, vias, net classes and statistics (REQ-FUNC-fa7fc405, N7)", async () => {
     const doc = await full(ok(["inspect", "--project", "board/defects.kicad_pro"]));
     const board = doc.summary.board;
     expect(doc.summary.hierarchy).toEqual([]);
@@ -1506,7 +1526,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       ["B.Cu", "signal"],
     ]);
     expect(board.layers).toHaveLength(20);
-    expect(board.stackup.available).toBe(true);
     expect(
       board.stackup.layers.find((layer: { name: string }) => layer.name === "dielectric 1"),
     ).toMatchObject({
@@ -1527,11 +1546,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     ]);
     expect(
       board.footprints.find((footprint: { reference: string }) => footprint.reference === "H1"),
-    ).toMatchObject({
-      x: 145,
-      y: 125,
-      excludeFromPos: true,
-    });
+    ).toMatchObject({ x: 145, y: 125, excludeFromPos: true });
     const tracks = Object.fromEntries(
       board.tracks.map((track: { net: string; segments: number; length: number }) => [
         track.net,
@@ -1552,26 +1567,45 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     ]);
     expect(board.netClassPatterns).toEqual([{ netclass: "Power", pattern: "VIN" }]);
     expect(board.unconnected).toBe("not-evaluated");
+    expect(board.statistics).toMatchObject({
+      copperLayers: 2,
+      copperLayerNames: ["F.Cu", "B.Cu"],
+      minTrackWidth: 0.25,
+      viaKinds: { through: 1 },
+      viaSizes: { "0.8/0.4": 1 },
+    });
+    expect(board.statistics.impedanceInputs).toContainEqual({
+      layer: "F.Cu",
+      copperThickness: 0.035,
+      dielectric: "dielectric 1",
+      dielectricThickness: 1.51,
+      epsilonR: 4.5,
+    });
     const plain = await full(ok(["inspect", "--project", "board/clean.kicad_pcb"]));
     expect(plain.summary.board.netClasses).toEqual([]);
+    // A KiCad 9 board names nets by number; they read as names (R2).
+    const nine = await full(ok(["inspect", "--project", "kicad9/defects9.kicad_pcb"]));
+    const named = Object.fromEntries(
+      nine.summary.board.tracks.map((track: { net: string; length: number }) => [track.net, track.length]),
+    );
+    expect(named).toEqual({ VIN: 9.05, OUT: 8.1, GND: 24.45, SIG: 19.1 });
+    expect(nine.summary.board.vias).toEqual([{ net: "GND", size: 0.8, drill: 0.4, count: 1 }]);
+    expect(nine.summary.board.zones).toEqual([{ net: "GND", layers: ["B.Cu"] }]);
+    expect(nine.warnings.join(" ")).toMatch(/1 file\(s\) are in an earlier KiCad's format.*20241229/);
     const work = await workbench("nostackup");
     try {
       const text = await readFile(join(fixtures, "board", "clean.kicad_pcb"), "utf8");
       const start = text.indexOf("\t\t(stackup");
       const end = text.indexOf("\n\t\t)", start) + 4;
       await writeFile(join(work, "board", "clean.kicad_pcb"), text.slice(0, start) + text.slice(end));
-      const run = kt(["inspect", "--project", "board/clean.kicad_pcb"], work);
-      expect(run.code, run.stdout).toBe(0);
-      const stored = JSON.parse(
-        await readFile(join(work, run.doc?.result as string), "utf8"),
-      ) as ToolDocument;
-      expect(stored.summary.board.stackup).toEqual({ available: false, layers: [] });
+      const run = await full(ok(["inspect", "--project", "board/clean.kicad_pcb"], work), work);
+      expect(run.summary.board.stackup).toEqual({ available: false, layers: [] });
     } finally {
       await rm(work, { recursive: true, force: true });
     }
   });
 
-  it("reports the short, the clearance and the unrouted pad, and the DRC limit (REQ-FUNC-3c1c35b7)", async () => {
+  it("reports the short, the clearance, the unrouted pad, exclusions and the DRC limit (REQ-FUNC-3c1c35b7, R1)", async () => {
     const doc = ok(["drc", "--project", "board/defects.kicad_pro", "--run-id", "drc-1"]);
     expect(doc.summary.counts).toEqual({
       violations: { error: 2, warning: 0, exclusion: 0 },
@@ -1579,7 +1613,8 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       parity: 0,
     });
     expect(doc.summary.types).toEqual({ tracks_crossing: 1, clearance: 1, unconnected_items: 1 });
-    const clearance = doc.summary.violations.find(
+    const stored_ = await full(doc);
+    const clearance = stored_.summary.violations.find(
       (violation: { type: string }) => violation.type === "clearance",
     );
     expect(clearance.description).toContain("1.0000 mm");
@@ -1587,7 +1622,8 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       [114.05, 110],
       [115.95, 110],
     ]);
-    const crossing = doc.summary.violations.find(
+    expect(clearance.items.map((item: { reference?: string }) => item.reference)).toEqual(["R1", "R1"]);
+    const crossing = stored_.summary.violations.find(
       (violation: { type: string }) => violation.type === "tracks_crossing",
     );
     expect(
@@ -1601,15 +1637,15 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       [115.95, 110, "OUT"],
     ]);
     expect(
-      doc.summary.unconnected[0].items.map((item: { x: number; y: number }) => [item.x, item.y]),
+      stored_.summary.unconnected[0].items.map((item: { x: number; y: number }) => [item.x, item.y]),
     ).toEqual([
       [105, 113.5],
       [114.05, 120],
     ]);
     expect(
-      doc.summary.unconnected[0].items.map((item: { description: string }) => item.description).join(" "),
+      stored_.summary.unconnected[0].items.map((item: { description: string }) => item.description).join(" "),
     ).toContain("R3");
-    expect(doc.summary.zonesRefilled).toBe(false);
+    expect(doc.summary.zonesRefilled).toBe(true);
     expect(doc.summary.parityChecked).toBe(false);
     expect(doc.limits.join(" ")).toMatch(
       /zero violations does not validate function, current capacity, impedance or return paths/,
@@ -1620,51 +1656,74 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       unconnected: 0,
       parity: 0,
     });
-    expect(clean.limits.join(" ")).toMatch(/zero violations does not validate/);
-    // A board next to a schematic: DRC also compares the two (the fixture board holds none of hier's parts).
+    const excluded = ok(["drc", "--project", "excl/pcb/defects.kicad_pro"]);
+    expect(excluded.summary.counts.violations).toEqual({ error: 0, warning: 0, exclusion: 1 });
+    expect((await full(excluded)).summary.violations[0]).toMatchObject({
+      type: "tracks_crossing",
+      severity: "exclusion",
+      kicadSeverity: "error",
+    });
     const work = await workbench("parity");
     try {
       await cp(join(work, "board", "defects.kicad_pcb"), join(work, "hier", "hier.kicad_pcb"));
-      const run = kt(["drc", "--project", "hier/hier.kicad_pro"], work);
-      expect(run.code, run.stdout).toBe(0);
-      expect(run.doc?.summary.parityChecked).toBe(true);
-      expect(run.doc?.summary.counts.parity).toBeGreaterThan(0);
+      const run = ok(["drc", "--project", "hier/hier.kicad_pro"], work);
+      expect(run.summary.parityChecked).toBe(true);
+      expect(run.summary.counts.parity).toBeGreaterThan(0);
     } finally {
       await rm(work, { recursive: true, force: true });
     }
   });
 
-  it("refills zones only on the work copy and says so (REQ-FUNC-fdd959d4)", async () => {
+  it("refills zones on the work copy by default and says which was done (REQ-FUNC-fdd959d4, R10)", async () => {
     const before = (await hashes(dir))["board/defects.kicad_pcb"];
-    const record = join(dir, "calls-refill.json");
-    const run = settle(
-      seam("calls", [record, "drc", "--project", "board/defects.kicad_pro", "--refill-zones"], dir),
-      "refill",
-    );
-    expect(run.code, run.stdout).toBe(0);
-    expect(run.doc?.summary.zonesRefilled).toBe(true);
-    expect(run.doc?.summary.counts.unconnected).toBe(1);
-    const calls = JSON.parse(await readFile(record, "utf8")) as Array<{ args: string[] }>;
-    const drc = calls.find((call) => call.args[0] === "pcb" && call.args[1] === "drc");
-    expect(drc?.args).toContain("--refill-zones");
-    expect(calls.flatMap((call) => call.args)).not.toContain("--save-board");
+    for (const [flag, refilled] of [
+      [[], true],
+      [["--no-refill-zones"], false],
+    ] as const) {
+      const record = join(dir, "calls-refill.json");
+      const run = settle(
+        seam("calls", [record, "drc", "--project", "board/defects.kicad_pro", ...flag], dir),
+        "refill",
+      );
+      expect(run.code, run.stdout).toBe(0);
+      expect(run.doc?.summary.zonesRefilled).toBe(refilled);
+      expect(run.doc?.summary.counts.unconnected).toBe(1);
+      expect(run.doc?.assumptions.join(" ")).toMatch(
+        refilled ? /refilled the zones of the work copy/ : /without refilling zones/,
+      );
+      const calls = JSON.parse(await readFile(record, "utf8")) as Array<{ args: string[] }>;
+      const drc = calls.find((call) => call.args[0] === "pcb" && call.args[1] === "drc");
+      expect(drc?.args.includes("--refill-zones")).toBe(refilled);
+      expect(calls.flatMap((call) => call.args)).not.toContain("--save-board");
+      await rm(record);
+    }
     expect((await hashes(dir))["board/defects.kicad_pcb"]).toBe(before);
-    await rm(record);
   });
 
-  it("exports schematic and board PDF and SVG files with their checks (REQ-FUNC-bad2229c)", async () => {
+  it("exports schematic and board PDF and SVG files with page and file checks (REQ-FUNC-bad2229c, R8, N9)", async () => {
     const sch = ok([
       "export",
       "--project",
       "hier/hier.kicad_pro",
       "--kind",
       "sch-pdf",
+      "--per-sheet",
       "--run-id",
       "x-sch-pdf",
     ]);
-    expect(sch.summary.files).toEqual([
-      { path: "electronics-results/x-sch-pdf/exports/hier.pdf", check: "pass" },
+    expect(sch.summary.checks).toEqual([
+      { id: "pages", status: "pass", detail: "5 PDF pages for 5 sheet instances" },
     ]);
+    expect(sch.summary.files.map((file: { path: string }) => file.path)).toEqual([
+      "electronics-results/x-sch-pdf/exports/hier.pdf",
+      "electronics-results/x-sch-pdf/exports/sheets/hier-p1-root.pdf",
+      "electronics-results/x-sch-pdf/exports/sheets/hier-p2-ch1.pdf",
+      "electronics-results/x-sch-pdf/exports/sheets/hier-p3-ch2.pdf",
+      "electronics-results/x-sch-pdf/exports/sheets/hier-p4-monitor.pdf",
+      "electronics-results/x-sch-pdf/exports/sheets/hier-p5-monitor_probe.pdf",
+    ]);
+    const single = await full(sch);
+    for (const file of single.summary.files.slice(1)) expect(file.pages ?? 1).toBe(1);
     const svg = ok([
       "export",
       "--project",
@@ -1674,7 +1733,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       "--run-id",
       "x-sch-svg",
     ]);
-    expect(svg.summary.files).toHaveLength(5);
+    expect(svg.summary.fileCount).toBe(5);
     expect(svg.summary.checks).toEqual([
       { id: "files", status: "pass", detail: "5 SVG files for 5 sheet instances" },
     ]);
@@ -1692,6 +1751,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(pcb.summary.files).toEqual([
       { path: "electronics-results/x-pcb-pdf/exports/defects-pcb.pdf", check: "pass" },
     ]);
+    expect(pcb.summary.checks).toEqual([{ id: "pages", status: "pass", detail: "3 PDF pages for 3 layers" }]);
     const pcbSvg = ok([
       "export",
       "--project",
@@ -1703,11 +1763,23 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       "--run-id",
       "x-pcb-svg",
     ]);
-    expect(pcbSvg.summary.files).toHaveLength(2);
     expect(pcbSvg.summary.checks).toEqual([
       { id: "files", status: "pass", detail: "2 SVG files for 2 layers" },
     ]);
-    for (const doc of [sch, svg, pcb, pcbSvg]) {
+    // Without --layers: copper, silkscreens and fab layers, each over the outline.
+    const view = ok([
+      "export",
+      "--project",
+      "board/defects.kicad_pro",
+      "--kind",
+      "pcb-pdf",
+      "--run-id",
+      "x-pcb-view",
+    ]);
+    expect(view.summary.layers).toEqual(["F.Cu", "B.Cu", "F.SilkS", "B.SilkS", "F.Fab", "B.Fab"]);
+    expect(view.summary.commonLayers).toEqual(["Edge.Cuts"]);
+    expect(view.assumptions.join(" ")).toMatch(/default set for pcb-pdf/);
+    for (const doc of [sch, svg, pcb, pcbSvg, view]) {
       for (const file of doc.summary.files) expect(file.check, file.path).toBe("pass");
       expect(doc.summary.options).toBeDefined();
     }
@@ -1715,7 +1787,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(pdf.startsWith("%PDF-")).toBe(true);
   });
 
-  it("exports Gerber, drill and position files with explicit layers and a verification (REQ-FUNC-9cb44e40)", async () => {
+  it("exports Gerber, drill and position files with complete default layers and verifications (REQ-FUNC-9cb44e40, R3, R4, R22, R23)", async () => {
     const layers = "F.Cu,B.Cu,F.Mask,B.Mask,Edge.Cuts";
     const gerbers = ok([
       "export",
@@ -1729,7 +1801,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       "x-gerbers",
     ]);
     expect(gerbers.summary.layers).toEqual(layers.split(","));
-    const files = gerbers.summary.files as Array<{
+    const files = (await full(gerbers)).summary.files as Array<{
       path: string;
       check: string;
       layer?: string;
@@ -1746,21 +1818,72 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       "Edge.Cuts": "Profile,NP",
     });
     for (const file of files) expect(file.check, file.path).toBe("pass");
+    expect(gerbers.summary.checks).toEqual([
+      { id: "copper", status: "pass", detail: "every copper layer of the board (2) exported" },
+      { id: "outline", status: "pass", detail: "Edge.Cuts exported" },
+    ]);
     expect(gerbers.summary.options).toMatchObject({ x2: true, netlistAttributes: true, precision: 6 });
-    const drill = ok([
+    // The default set: every copper layer, masks, silkscreens, pastes and the outline.
+    const defaults = ok([
+      "export",
+      "--project",
+      "board/defects.kicad_pro",
+      "--kind",
+      "gerbers",
+      "--run-id",
+      "x-gerbers-default",
+    ]);
+    expect(defaults.summary.layers).toEqual([
+      "F.Cu",
+      "B.Cu",
+      "F.Mask",
+      "B.Mask",
+      "F.SilkS",
+      "B.SilkS",
+      "F.Paste",
+      "B.Paste",
+      "Edge.Cuts",
+    ]);
+    // KiCad's standard and user names; an unknown name is left out with a warning; a missing copper layer fails.
+    const named = ok([
+      "export",
+      "--project",
+      "board/defects.kicad_pro",
+      "--kind",
+      "gerbers",
+      "--layers",
+      "f.cu,F.Silkscreen,Nope.Layer,Edge.Cuts",
+    ]);
+    expect(named.summary.layers).toEqual(["F.Cu", "F.SilkS", "Edge.Cuts"]);
+    expect(named.warnings.join(" ")).toMatch(/no layer 'Nope.Layer'; it was left out/);
+    expect(named.summary.checks).toContainEqual({
+      id: "copper",
+      status: "fail",
+      detail: "copper layers not exported: B.Cu",
+    });
+    const stray = ok([
       "export",
       "--project",
       "board/defects.kicad_pro",
       "--kind",
       "drill",
+      "--layers",
+      "F.Cu",
       "--run-id",
       "x-drill",
     ]);
-    expect(drill.summary.counts).toEqual({ plated: 3, nonPlated: 1, boardPlated: 3, boardNonPlated: 1 });
-    expect(drill.summary.checks.find((check: { id: string }) => check.id === "holes").status).toBe("pass");
+    expect(stray.warnings.join(" ")).toMatch(/--layers F.Cu does not apply to --kind drill; it was ignored/);
+    expect(stray.summary.counts).toEqual({ plated: 3, nonPlated: 1, boardPlated: 3, boardNonPlated: 1 });
+    expect(stray.summary.checks.find((check: { id: string }) => check.id === "holes").status).toBe("pass");
     const pos = ok(["export", "--project", "board/defects.kicad_pro", "--kind", "pos", "--run-id", "x-pos"]);
-    expect(pos.summary.counts).toEqual({ rows: 5, footprints: 5 });
-    expect(pos.summary.checks.find((check: { id: string }) => check.id === "rows").status).toBe("pass");
+    expect(pos.summary.counts).toEqual({ rows: 5, footprints: 5, dnp: 0 });
+    // DNP parts stay out of the position file unless --include-dnp keeps them.
+    const fitted = ok(["export", "--project", "features", "--kind", "pos"]);
+    expect(fitted.summary.counts).toEqual({ rows: 11, footprints: 11, dnp: 1 });
+    expect(fitted.summary.checks[0].status).toBe("pass");
+    expect(fitted.assumptions.join(" ")).toMatch(/leaves out parts marked DNP/);
+    const all = ok(["export", "--project", "features", "--kind", "pos", "--include-dnp"]);
+    expect(all.summary.counts).toEqual({ rows: 12, footprints: 12, dnp: 1 });
     const cut = settle(
       seam(
         "fail",
@@ -1816,13 +1939,12 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         join(work, "board", "defects.kicad_pcb"),
         board.replace('(17 "Dwgs.User" user "User.Drawings")', '(17 "Dwgs.User" user "B.Cu")'),
       );
-      const run = kt(
+      const run = ok(
         ["export", "--project", "board/defects.kicad_pro", "--kind", "gerbers", "--layers", "F.Cu,B.Cu"],
         work,
       );
-      expect(run.code, run.stdout).toBe(0);
       const back = (
-        (run.doc?.summary.files ?? []) as Array<{ layer?: string; check: string; reason?: string }>
+        (await full(run, work)).summary.files as Array<{ layer?: string; check: string; reason?: string }>
       ).find((file) => file.layer === "B.Cu");
       expect(back?.check).toBe("fail");
       expect(back?.reason).toMatch(/Copper.*Bot/);
@@ -1831,31 +1953,231 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     }
   });
 
-  it("writes a review report that keeps KiCad checks apart from facts (REQ-FUNC-bb443178)", async () => {
+  it("writes fabrication packages with the board houses' columns (N5)", async () => {
+    const jlc = ok([
+      "export",
+      "--project",
+      "features",
+      "--kind",
+      "fab",
+      "--preset",
+      "jlcpcb",
+      "--run-id",
+      "fab-jlc",
+    ]);
+    expect(jlc.summary.preset).toBe("jlcpcb");
+    for (const check of jlc.summary.checks) expect(check.status, check.id).toBe("pass");
+    const folder = join(dir, "electronics-results/fab-jlc/exports/fab");
+    const bom = (await readFile(join(folder, "features-jlcpcb-bom.csv"), "utf8")).trim().split(/\r?\n/);
+    expect(bom[0]).toBe("Comment,Designator,Footprint,LCSC Part #");
+    expect(bom).toContain("LDO_3V3,U3,SOT-23,C0000001");
+    expect(bom.join("\n")).not.toContain("R4");
+    const cpl = (await readFile(join(folder, "features-jlcpcb-cpl.csv"), "utf8")).trim().split(/\r?\n/);
+    expect(cpl[0]).toBe("Designator,Mid X,Mid Y,Layer,Rotation");
+    expect(cpl).toHaveLength(12);
+    expect(cpl.find((line) => line.startsWith("U1,"))).toMatch(/^U1,125\.0+,-112\.0+,Top,0\.0+$/);
+    expect(jlc.limits.join(" ")).toMatch(/no rotation offsets/);
+    expect(jlc.summary.files.map((file: { path: string }) => file.path)).toContain(
+      "electronics-results/fab-jlc/exports/fab/features-jlcpcb-gerbers.zip",
+    );
+    const pcbway = ok([
+      "export",
+      "--project",
+      "features",
+      "--kind",
+      "fab",
+      "--preset",
+      "pcbway",
+      "--run-id",
+      "fab-pcbway",
+    ]);
+    expect(pcbway.summary.checks.every((check: { status: string }) => check.status === "pass")).toBe(true);
+    const pcbwayBom = await readFile(
+      join(dir, "electronics-results/fab-pcbway/exports/fab/features-pcbway-bom.csv"),
+      "utf8",
+    );
+    expect(pcbwayBom.split(/\r?\n/)[0]).toBe(
+      "Item #,Designator,Qty,Manufacturer,Mfg Part #,Description / Value,Package/Footprint,Type",
+    );
+    expect(pcbwayBom).toContain("Fixture Semi,FX-MCU-9");
+  });
+
+  it("exports 3D, IPC-2581, ODB++ and DXF files, copying 3D models only for 3D kinds (N8, R24)", async () => {
+    for (const kind of ["step", "glb", "ipc2581", "odb", "dxf"]) {
+      const doc = ok([
+        "export",
+        "--project",
+        "board/defects.kicad_pro",
+        "--kind",
+        kind,
+        "--run-id",
+        `x-${kind}`,
+      ]);
+      expect(doc.summary.fileCount, kind).toBeGreaterThan(0);
+      for (const file of doc.summary.files) expect(file.check, `${kind} ${file.path}`).toBe("pass");
+    }
+    const roles = (
+      await full(ok(["export", "--project", "board/defects.kicad_pro", "--kind", "ipc2581"]))
+    ).project.files.map((file) => file.role);
+    expect(roles).not.toContain("library");
+  });
+
+  it("copies only what an operation needs (R24)", async () => {
+    const roles = async (args: string[]) =>
+      new Set((await full(ok(args))).project.files.map((file) => file.role));
+    const bom = await roles(["bom", "--project", "features"]);
+    expect(bom.has("board")).toBe(false);
+    expect(bom.has("library")).toBe(false);
+    const erc = await roles(["erc", "--project", "features"]);
+    expect(erc.has("library")).toBe(true);
+    expect(erc.has("board")).toBe(false);
+    const drc = await roles(["drc", "--project", "features"]);
+    expect(drc.has("board")).toBe(true);
+    expect(drc.has("library")).toBe(true);
+  });
+
+  it("writes a review report with KiCad checks apart from facts, summary first (REQ-FUNC-bb443178, N3, N13, R7, R14)", async () => {
     const doc = ok(["review-report", "--project", "hier/hier.kicad_pro", "--run-id", "review-1"]);
     const report = await readFile(join(dir, "electronics-results/review-1/report.md"), "utf8");
     const headings = report.match(/^## .+$/gm) ?? [];
-    expect(headings).toEqual(["## Project", "## KiCad checks", "## Facts for review", "## Limits"]);
+    expect(headings).toEqual([
+      "## Summary",
+      "## KiCad checks",
+      "## Facts for review",
+      "## Limits",
+      "## Project files",
+    ]);
     expect(doc.summary.erc.counts).toEqual({ error: 0, warning: 0, exclusion: 0 });
     expect(doc.summary.drc).toBeNull();
     expect(doc.summary.facts.powerNets).toEqual(["+3V3", "+5V", "GND"]);
+    expect(doc.summary.facts.powerTree).toEqual(["U1: +5V -> +3V3"]);
     expect(report).toMatch(/not sized without its electrical requirements/);
     expect(report).toContain("ERC: 0 errors, 0 warnings, 0 exclusions.");
     expect(report).toContain("- Nets with a single node: none");
     const erc = ok(["review-report", "--project", "erc/erc.kicad_pro", "--run-id", "review-3"]);
     expect(erc.summary.erc.counts).toEqual({ error: 6, warning: 2, exclusion: 0 });
     expect(erc.summary.erc.duplicateCount).toBe(1);
-    expect(await readFile(join(dir, "electronics-results/review-3/report.md"), "utf8")).toContain(
-      "Duplicate references (kicad-tool's check, not KiCad's): R1 (unit 1) x2",
-    );
+    const ercReport = await readFile(join(dir, "electronics-results/review-3/report.md"), "utf8");
+    expect(ercReport).toContain("Duplicate references (kicad-tool's check, not KiCad's): R1 (unit 1) x2");
+    expect(ercReport).toMatch(/ERC findings by type:/);
     expect((await full(erc)).summary.erc.violations).toHaveLength(8);
-    expect((await full(erc)).summary.instances.length).toBeGreaterThan(0);
     const board = ok(["review-report", "--project", "board/defects.kicad_pro", "--run-id", "review-2"]);
     expect(board.summary.erc).toBeNull();
     expect(board.summary.drc.counts.unconnected).toBe(1);
     expect(await readFile(join(dir, "electronics-results/review-2/report.md"), "utf8")).toMatch(
       /zero violations does not validate/,
     );
+    // The MCU board: power tree, decoupling, I2C pull-ups, debug nets, unconnected pins, missing MPNs.
+    const facts = (await full(ok(["review-report", "--project", "features", "--run-id", "review-4"]))).summary
+      .facts;
+    expect(facts.powerTree).toEqual([
+      { reference: "U3", value: "LDO_3V3", inputs: ["+5V"], outputs: [{ net: "+3V3", loads: ["U1", "U2"] }] },
+    ]);
+    expect(facts.decoupling).toContainEqual({ reference: "U1", net: "+3V3", capacitors: ["C1"] });
+    expect(facts.decoupling).toContainEqual({ reference: "U3", net: "+5V", capacitors: ["C2"] });
+    expect(facts.i2c).toEqual([
+      { net: "/I2C_SCL", pullUps: ["R2"] },
+      { net: "/I2C_SDA", pullUps: ["R1"] },
+    ]);
+    expect(facts.debugNets).toContainEqual({ net: "/SWDIO", connectors: ["J1"], nodes: 2 });
+    expect(facts.debugNets).toContainEqual({ net: "/NRST", connectors: [], nodes: 2 });
+    expect(facts.unconnectedPins).toEqual(["U1.9"]);
+    expect(facts.singleNodeNets).toEqual([]);
+    expect(facts.withoutMpn).toEqual(["J1", "J2"]);
+    expect(facts.withoutDatasheet).toEqual(["U2", "U3"]);
+    expect(facts.dnp).toEqual(["R4"]);
+  });
+
+  it("writes a part's pin table and a C header for firmware (N2, N11)", async () => {
+    const doc = ok(["pinmap", "--project", "features", "--run-id", "pin-1"]);
+    expect(doc.assumptions.join(" ")).toMatch(/No --ref: kicad-tool took U1/);
+    expect(doc.summary.counts).toEqual({ parts: 1, pins: 9, unconnected: 1 });
+    const table = (await full(doc)).summary.pins;
+    expect(table[2]).toEqual({
+      reference: "U1",
+      pin: "3",
+      name: "PA0",
+      type: "bidirectional",
+      net: "/I2C_SDA",
+      unconnected: false,
+    });
+    expect(table[8]).toMatchObject({ pin: "9", name: "PA6", net: "", unconnected: true });
+    const header = await readFile(join(dir, "electronics-results/pin-1/pinmap_u1.h"), "utf8");
+    expect(header).toContain('#define I2C_SDA_PIN "PA0"  /* pin 3, net /I2C_SDA */');
+    expect(header).toContain('#define NRST_PIN "NRST"  /* pin 8, net /NRST */');
+    expect(header).not.toMatch(/VDD|VSS|PA6/);
+    const csv = await readFile(join(dir, "electronics-results/pin-1/pinmap.csv"), "utf8");
+    expect(csv.split(/\r?\n/)[0]).toBe("Reference,Pin,Name,Type,Net");
+    const two = ok(["pinmap", "--project", "features", "--ref", "u2,U9", "--no-header"]);
+    expect(two.summary.counts).toEqual({ parts: 1, pins: 8, unconnected: 0 });
+    expect(two.summary.header).toEqual([]);
+    expect(two.warnings.join(" ")).toMatch(/no part U9/);
+  });
+
+  it("diffs two revisions by path and by git revision (N6)", async () => {
+    const work = await workbench("diff");
+    try {
+      await cp(join(work, "features"), join(work, "features-old"), { recursive: true });
+      const sch = await readFile(join(work, "features", "features.kicad_sch"), "utf8");
+      await writeFile(
+        join(work, "features", "features.kicad_sch"),
+        sch.replace('(property "Value" "4k7"', '(property "Value" "2k2"'),
+      );
+      const pcb = await readFile(join(work, "features", "features.kicad_pcb"), "utf8");
+      await writeFile(
+        join(work, "features", "features.kicad_pcb"),
+        pcb.replace("(at 136 114)", "(at 138 114)"),
+      );
+      const doc = await full(ok(["diff", "--project", "features", "--against", "features-old"], work), work);
+      expect(doc.summary.changes).toContainEqual({
+        change: "changed",
+        item: "part R1",
+        detail: "value '4k7' -> '2k2'",
+      });
+      expect(doc.summary.changes).toContainEqual({
+        change: "moved",
+        item: "footprint D1",
+        detail: "moved (136.0, 114.0) -> (138.0, 114.0)",
+      });
+      expect(doc.summary.against).toBe("features-old/features.kicad_pro");
+      const git = spawnSync("git", ["--version"], { encoding: "utf8" });
+      if (git.status !== 0) {
+        console.warn("kicad.test.ts: git is not installed; the --against-rev case is skipped.");
+        return;
+      }
+      const run = (args: string[]) =>
+        spawnSync("git", ["-C", join(work, "features-old"), ...args], { encoding: "utf8" });
+      run(["init", "-q"]);
+      run(["-c", "user.name=t", "-c", "user.email=t@example.org", "add", "."]);
+      run(["-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q", "-m", "base"]);
+      await writeFile(
+        join(work, "features-old", "features.kicad_sch"),
+        sch.replace('(property "Value" "4k7"', '(property "Value" "10k"'),
+      );
+      const rev = await full(ok(["diff", "--project", "features-old", "--against-rev", "HEAD"], work), work);
+      expect(rev.summary.against).toBe("git revision HEAD");
+      expect(rev.summary.changes).toContainEqual({
+        change: "changed",
+        item: "part R1",
+        detail: "value '4k7' -> '10k'",
+      });
+    } finally {
+      await rm(work, { recursive: true, force: true });
+    }
+  });
+
+  it("runs the project's jobset on the copy with every output in the run folder (N10)", async () => {
+    const doc = ok(["jobset", "--project", "board/defects.kicad_pro", "--run-id", "job-1"]);
+    expect(doc.summary.counts).toEqual({ files: 2, failedJobs: 0, jobs: 1 });
+    expect(doc.summary.files).toEqual([
+      "electronics-results/job-1/exports/jobset/0/fab/defects.drl",
+      "electronics-results/job-1/exports/jobset/1/fab.zip",
+    ]);
+    expect(doc.summary.rewritten.join(" ")).toContain(
+      "'C:/kicad-tool-must-not-write-here/fab.zip' -> 'kicad-tool-out/1/fab.zip'",
+    );
+    await expect(stat("C:/kicad-tool-must-not-write-here")).rejects.toThrow();
+    expect(await sources()).toEqual(pristine);
   });
 
   it("builds every kicad-cli call itself, inside the work copy and the run (REQ-SEC-40a76c91)", async () => {
@@ -1909,7 +2231,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         "jobset",
         "--define-var",
         "-D",
-        "--variant",
         "--drawing-sheet",
         "--exit-code-violations",
       ])
@@ -1928,10 +2249,12 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       for (const args of [
         ["inspect", "--project", "hier/hier.kicad_pro"],
         ["erc", "--project", "erc/erc.kicad_pro"],
-        ["drc", "--project", "board/defects.kicad_pro", "--refill-zones"],
+        ["drc", "--project", "board/defects.kicad_pro"],
         ["bom", "--project", "hier/hier.kicad_pro"],
         ["export", "--project", "board/defects.kicad_pro", "--kind", "gerbers", "--layers", "F.Cu,B.Cu"],
         ["export", "--project", "board/defects.kicad_pro", "--kind", "gerbers", "--layers", "Nope.Layer"],
+        ["erc", "--project", "tolerant/main"],
+        ["jobset", "--project", "board"],
       ])
         expect([0, 2], args.join(" ")).toContain(kt(args, work).code);
       expect(
@@ -1947,9 +2270,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(await sources()).toEqual(pristine);
   });
 
-  it("leaves the sources unchanged when the run is stopped mid-way (REQ-REL-09628127)", async () => {
-    const leftovers = async () => (await readdir(tmpdir())).filter((name) => name.startsWith("kicad-tool-"));
-    const earlier = new Set(await leftovers());
+  it("leaves the sources unchanged when the run is stopped mid-way (REQ-REL-09628127, R28)", async () => {
     const child = spawn(
       python,
       [internals, scripts, "slow", "drc", "--project", "board/defects.kicad_pro", "--run-id", "stopped"],
@@ -1960,9 +2281,13 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
-    await new Promise<void>((done) => {
+    // The seam names its own work copy, so other kicad-tool runs at the same time (other tests, the user) do not count.
+    const copy = await new Promise<string>((done) => {
+      let text = "";
       child.stderr.on("data", (chunk: Buffer) => {
-        if (chunk.toString().includes("kicad-cli started")) done();
+        text += chunk.toString();
+        const found = /kicad-cli started in (.+)\r?\n/.exec(text);
+        if (found) done((found[1] as string).trim());
       });
     });
     if (windows)
@@ -1977,10 +2302,11 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(await sources()).toEqual(pristine);
     expect(await results(dir)).not.toContain("stopped");
     // A killed process cannot remove its work copy: the one it left holds the copy KiCad wrote into.
-    const left = (await leftovers()).filter((name) => !earlier.has(name));
-    expect(left).toHaveLength(1);
-    expect(await readdir(join(tmpdir(), left[0] as string, "project"))).toContain("defects.kicad_prl");
-    await rm(join(tmpdir(), left[0] as string), { recursive: true, force: true });
+    expect(await readdir(copy)).toContain("defects.kicad_prl");
+    const parts = copy.split(/[\\/]/);
+    const top = parts.findIndex((part) => part.startsWith("kicad-tool-"));
+    expect(top).toBeGreaterThan(0);
+    await rm(parts.slice(0, top + 1).join(sep), { recursive: true, force: true });
   });
 
   it("discards a run whose source changes while KiCad runs (REQ-REL-da746e30)", async () => {
@@ -2001,7 +2327,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     }
   });
 
-  it("copies a project at the paths it names, also through links inside its folder (REQ-REL-09628127)", async () => {
+  it("copies a project at the paths it names, also through links and ../ inside the workbench (REQ-REL-09628127, R20)", async () => {
     const work = await workbench("innerlinks");
     const outside = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-shared-")));
     try {
@@ -2015,42 +2341,34 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         join(work, "erc", "erc.kicad_sch"),
         root.replaceAll('"block.kicad_sch"', '"blk/block.kicad_sch"'),
       );
-      const erc = kt(["erc", "--project", "erc/erc.kicad_pro"], work);
-      expect(erc.code, erc.stdout).toBe(0);
-      expect(erc.doc?.summary.counts).toEqual({ error: 6, warning: 2, exclusion: 0 });
-      expect(erc.doc?.project.files.map((file) => file.path)).toContain("erc/blk/block.kicad_sch");
+      const erc = ok(["erc", "--project", "erc/erc.kicad_pro"], work);
+      expect(erc.summary.counts).toEqual({ error: 6, warning: 2, exclusion: 0 });
+      expect((await full(erc, work)).project.files.map((file) => file.path)).toContain(
+        "erc/blk/block.kicad_sch",
+      );
       // A whole sheet folder that is a link inside the project folder.
       await cp(join(work, "hier", "sub"), join(work, "hier", "real_sub"), { recursive: true });
       await rm(join(work, "hier", "sub"), { recursive: true });
       await symlink(join(work, "hier", "real_sub"), join(work, "hier", "sub"), "junction");
-      const inspect = kt(["inspect", "--project", "hier/hier.kicad_pro"], work);
-      expect(inspect.code, inspect.stdout).toBe(0);
-      expect(inspect.doc?.summary.counts).toMatchObject({ sheets: 5, instances: 17, nets: 8 });
-      // A footprint library folder and a drawing sheet outside the project folder: read nowhere, with a warning.
+      expect(ok(["inspect", "--project", "hier/hier.kicad_pro"], work).summary.counts).toMatchObject({
+        sheets: 5,
+        instances: 17,
+        nets: 8,
+      });
+      // A library named with ../ inside the workbench is copied; one linked from outside the workbench is not.
       await cp(join(work, "board", "fixture.pretty"), join(outside, "fixture.pretty"), { recursive: true });
       await rm(join(work, "board", "fixture.pretty"), { recursive: true });
       await symlink(join(outside, "fixture.pretty"), join(work, "board", "fixture.pretty"), "junction");
-      await writeFile(
-        join(outside, "frame.kicad_wks"),
-        "(kicad_wks (version 20231118) (generator pl_editor))\n",
-      );
-      const project = JSON.parse(await readFile(join(work, "board", "defects.kicad_pro"), "utf8"));
-      project.pcbnew = { page_layout_descr_file: "../outside.kicad_wks" };
-      await cp(join(outside, "frame.kicad_wks"), join(work, "outside.kicad_wks"));
-      await writeFile(join(work, "board", "defects.kicad_pro"), JSON.stringify(project));
       const table = await readFile(join(work, "erc", "sym-lib-table"), "utf8");
       await writeFile(
         join(work, "erc", "sym-lib-table"),
         table.replace("${KIPRJMOD}/fixture.kicad_sym", "${KIPRJMOD}/../erc/fixture.kicad_sym"),
       );
-      const climbing = kt(["erc", "--project", "erc/erc.kicad_pro"], work);
-      expect(climbing.code, climbing.stdout).toBe(0);
-      expect((climbing.doc?.warnings ?? []).join(" ")).toMatch(/sym-lib-table.*outside the project folder/);
-      const drc = kt(["drc", "--project", "board/defects.kicad_pro"], work);
-      expect(drc.code, drc.stdout).toBe(0);
-      const warnings = (drc.doc?.warnings ?? []).join(" ");
-      expect(warnings).toMatch(/fp-lib-table.*outside the project folder/);
-      expect(warnings).toMatch(/drawing sheet.*outside the project folder/);
+      const climbing = ok(["erc", "--project", "erc/erc.kicad_pro"], work);
+      expect(climbing.warnings.join(" ")).not.toMatch(/sym-lib-table/);
+      expect(climbing.summary.libraryIssues).toEqual([]);
+      const drc = ok(["drc", "--project", "board/defects.kicad_pro"], work);
+      expect(drc.warnings.join(" ")).toMatch(/fp-lib-table.*fixture \(outside\)/);
     } finally {
       await rm(work, { recursive: true, force: true });
       await rm(outside, { recursive: true, force: true });
@@ -2062,15 +2380,15 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     try {
       const folder = "Proiect ü 电";
       await cp(join(work, "erc"), join(work, folder), { recursive: true });
-      const run = kt(["erc", "--project", `${folder}/erc.kicad_pro`], work);
-      expect(run.code, run.stdout).toBe(0);
-      expect(run.doc?.summary.counts).toEqual({ error: 6, warning: 2, exclusion: 0 });
-      expect(run.doc?.project.folder).toBe(folder);
-      expect(run.doc?.project.files.map((file) => file.path)).toContain(`${folder}/block.kicad_sch`);
+      const run = ok(["erc", "--project", `${folder}/erc.kicad_pro`], work);
+      expect(run.summary.counts).toEqual({ error: 6, warning: 2, exclusion: 0 });
+      expect(run.project.folder).toBe(folder);
+      expect((await full(run, work)).project.files.map((file) => file.path)).toContain(
+        `${folder}/block.kicad_sch`,
+      );
       await cp(join(work, "board"), join(work, `${folder} board`), { recursive: true });
-      const drc = kt(["drc", "--project", `${folder} board/defects.kicad_pro`], work);
-      expect(drc.code, drc.stdout).toBe(0);
-      expect(drc.doc?.summary.counts).toEqual({
+      const drc = ok(["drc", "--project", `${folder} board/defects.kicad_pro`], work);
+      expect(drc.summary.counts).toEqual({
         violations: { error: 2, warning: 0, exclusion: 0 },
         unconnected: 1,
         parity: 0,
@@ -2080,19 +2398,22 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     }
   });
 
-  it("runs an older KiCad format with a warning and keeps the file (REQ-REL-426ec335)", async () => {
+  it("runs an older KiCad format with one warning and keeps the file (REQ-REL-426ec335, R13)", async () => {
     const work = await workbench("older");
     try {
-      const file = join(work, "hier", "sub", "probe.kicad_sch");
-      await writeFile(
-        file,
-        (await readFile(file, "utf8")).replace("(version 20260306)", "(version 20250114)"),
-      );
-      const before = sha256(await readFile(file));
-      const run = kt(["erc", "--project", "hier/hier.kicad_pro"], work);
-      expect(run.code, run.stdout).toBe(0);
-      expect(run.doc?.warnings.join(" ")).toMatch(/probe\.kicad_sch.*20250114.*in memory/);
-      expect(sha256(await readFile(file))).toBe(before);
+      for (const name of ["sub/probe.kicad_sch", "sub/monitor.kicad_sch"]) {
+        const file = join(work, "hier", name);
+        await writeFile(
+          file,
+          (await readFile(file, "utf8")).replace("(version 20260306)", "(version 20250114)"),
+        );
+      }
+      const before = sha256(await readFile(join(work, "hier", "sub", "probe.kicad_sch")));
+      const run = ok(["erc", "--project", "hier/hier.kicad_pro"], work);
+      const older = run.warnings.filter((text) => text.includes("earlier KiCad"));
+      expect(older).toHaveLength(1);
+      expect(older[0]).toMatch(/2 file\(s\).*probe\.kicad_sch \(20250114\).*in memory/);
+      expect(sha256(await readFile(join(work, "hier", "sub", "probe.kicad_sch")))).toBe(before);
     } finally {
       await rm(work, { recursive: true, force: true });
     }
@@ -2191,7 +2512,7 @@ it.skipIf(!uv || !kicad10)(
       const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
-      await store.install(join(root, "release/kicad-0.3.1.zip"));
+      await store.install(join(root, "release/kicad-0.4.0.zip"));
       provisioner = new core.Provisioner({
         store,
         root: join(root, "runtime"),
@@ -2207,7 +2528,7 @@ it.skipIf(!uv || !kicad10)(
       const statuses = await provisioner.install("kicad");
       expect(statuses).toMatchObject([
         { name: "kicad-cli", kind: "find", state: "ready", version: located?.version },
-        { name: "kicad-tool", kind: "script", state: "ready", version: "0.3.1" },
+        { name: "kicad-tool", kind: "script", state: "ready", version: "0.4.0" },
       ]);
       const plugin = await store.load("kicad");
       const resolved = await provisioner.resolve(plugin, "kicad-tool");

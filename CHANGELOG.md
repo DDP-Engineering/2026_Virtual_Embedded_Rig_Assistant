@@ -8,6 +8,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- kicad 0.4.0: `kicad-tool query` pages through any list of a run's result (filter by text, reference or net), so long results stay readable.
+- kicad 0.4.0: `pinmap` writes a part's pin table and a C header for firmware; `diff` lists parts, values, nets and footprints that changed against another folder or a git revision; `jobset` runs the project's KiCad jobset on a copy with every output in the run folder.
+- kicad 0.4.0: `export --kind fab` with generic, JLCPCB and PCBWay presets (Gerbers, drill, placement without DNP, BOM, zip); new kinds `step`, `glb`, `ipc2581`, `odb`, `dxf`; `sch-pdf --per-sheet`.
+- kicad 0.4.0: Review facts (power tree, decoupling per IC power pin, I2C pull-ups, debug nets, unconnected pins, parts without MPN or datasheet) and board statistics with impedance inputs.
+- kicad 0.4.0: KiCad 10 design variants (`--variant`), unit numbers of multi-unit parts, and BOM Manufacturer, Description, Datasheet and `--fields` columns that parts-search imports as they are.
 - lighting-design 0.2.0: Inter-reflections by flux transfer with estimated average, minimum, uniformity, wall, ceiling and cylindrical illuminance; UGR by CIE 117 at given or assumed observers; calculation points; Ra; LENI by the EN 15193-1 quick method.
 - lighting-design 0.2.0: A layout proposal and layout CSV export, ranking of catalog luminaires, the emergency profile checked per EN 1838, the user's own requirement table, verification from DIALux report text, and the lighting load checked against the luminaires with the matching `electrical_model_change` proposed.
 - Electrical results can be made without a model (`model: null`) and record the files they read with sha256 for freshness; units `cd/m²` and `kWh/m²`.
@@ -93,6 +98,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- kicad 0.4.0: Output is a brief of at most 8000 characters with counts and top items first; file hashes only in result.json; report.md starts with the summary.
+- kicad 0.4.0: Defaults instead of refusals: default layer sets, zones refilled before DRC, DNP parts left out of placement files, a folder accepted as the project, each listed as an assumption.
+- kicad 0.4.0: Missing sheets, unresolved or network libraries, text-variable chains, shared `../` sheets, the simulation-model setting and large vendored libraries no longer stop a run; boards of any size are read; `inspect` and `query` run without KiCad.
+- kicad 0.4.0: kicad-cli comes from VERA when given, else the highest KiCad 10 found (also per-user and Flatpak installs); each operation copies only what it reads.
 - lighting-design 0.2.0: Every argument is optional; projects, reports and photometry are read tolerantly with defaults listed as assumptions; the EN 12464-1 grid is the default and is coarsened instead of refused; the summary table comes first; skill, README and help rewritten.
 - A lighting result goes stale only when a load's category or power changes or a file it read changes, no longer when an unrelated model field changes.
 - industrial-catalog 0.2.0: Catalogs are read tolerantly (unknown keys ignored, unit spellings read, broken entries set aside with warnings, credential links dropped); every argument is optional; a missing voltage, AC-3 and table conditions take defaults listed as assumed; answers fit the tool result size with a summary first and pages that reach every item; limits are 32 MiB and 5000 items.
@@ -179,6 +188,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- kicad 0.4.0: ERC and DRC exclusions set in KiCad count as exclusions, not errors.
+- kicad 0.4.0: KiCad 8 and 9 boards show net names instead of numbers.
+- kicad 0.4.0: A Gerber set without every copper layer or the outline fails its check, and KiCad's layer names (`F.Silkscreen`, user names) are accepted.
+- kicad 0.4.0: Single-node nets no longer list KiCad's `unconnected-(...)` nets, and PDF exports check their page counts.
 - lighting-design 0.2.0: EULUMDAT files with several lamp sets, IES TILT=INCLUDE, 90..270 and 355° ranges, EULUMDAT symmetry 3 and CR line ends are read; a light output ratio mismatch no longer blocks the scenario; catalog and load problems no longer refuse the run; report-match checks dimming; photometry names with spaces or another case are found.
 - industrial-catalog 0.2.0: A missing voltage no longer eliminates devices on their 690 V value; AC3 and "3 P" match; requested ranges, "50/60 Hz" and numbers in attributes are read; a unit conflict no longer fails the whole selection; a capacity cited only at a higher voltage holds below as in protection_coordination; ratings are derated as in motor_drives; conflicting extracted values are shown.
 - parts-search 0.4.0: Operating-range ends, `==` against min/typ/max rows, and text or package spellings no longer leave a part unknown or reject it wrongly.

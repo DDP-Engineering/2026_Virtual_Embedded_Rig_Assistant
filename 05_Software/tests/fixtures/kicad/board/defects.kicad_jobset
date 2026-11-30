@@ -1,0 +1,36 @@
+{
+  "jobs": [
+    {
+      "id": "67ce9776-e3de-51db-9831-b805b0da96df",
+      "type": "pcb_export_drill",
+      "description": "Drill",
+      "settings": {
+        "output_filename": "drill/"
+      }
+    }
+  ],
+  "meta": {
+    "version": 1
+  },
+  "outputs": [
+    {
+      "id": "e4540237-be81-55cd-aae2-d868e180dadf",
+      "type": "folder",
+      "description": "Fab",
+      "only": [],
+      "settings": {
+        "output_path": "fab"
+      }
+    },
+    {
+      "id": "77b3fe2d-ef03-59ce-91eb-deeee5c53e4b",
+      "type": "archive",
+      "description": "Zip",
+      "only": [],
+      "settings": {
+        "output_path": "C:/kicad-tool-must-not-write-here/fab.zip",
+        "format": "zip"
+      }
+    }
+  ]
+}

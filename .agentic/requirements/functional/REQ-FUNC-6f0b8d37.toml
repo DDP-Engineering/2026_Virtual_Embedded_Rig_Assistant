@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-6f0b8d37"
+
+title = "Run a project's KiCad jobset on the work copy"
+
+status = "active"
+
+requirement = """
+When the agent runs `jobset`, the helper shall run the named jobset (else the project's first `.kicad_jobset`) from a copy whose destinations and job outputs all lie inside the work copy, and keep every new file under `exports/jobset/` in the run folder with KiCad's log.
+"""
+
+verification = "The board fixture's jobset gives `exports/jobset/0/fab/defects.drl` and `exports/jobset/1/fab.zip`; its absolute archive path is rewritten and nothing is written there; the sources are unchanged."
+
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/jobset.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
+
+
+spec = "specs/REQ-DATA-c32834e3.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

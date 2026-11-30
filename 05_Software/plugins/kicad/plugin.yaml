@@ -1,20 +1,20 @@
 format: 1
 id: kicad
-version: 0.3.1
+version: 0.4.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: KiCad schematic and PCB analysis
-summary: Analyse KiCad 10 schematics and boards without changing them - ERC, DRC, BOM, netlists and exports.
-description: Analyse KiCad 10 projects without changing them - sheet hierarchy, symbol instances, nets, board layers, stackup, tracks and net classes; ERC and DRC with their objects and positions; BOM, netlist and inspection or fabrication exports (PDF, SVG, Gerber, drill, position files), each checked. kicad-cli runs on a copy of the project. Requires a user-installed KiCad 10.
+summary: Analyse KiCad 10 schematics and boards without changing them - ERC, DRC, BOM, pin maps, diffs and fabrication packages.
+description: Analyse KiCad projects (files from KiCad 8 on, run by KiCad 10) without changing them - sheet hierarchy, symbol instances, nets, variants, board layers, stackup, statistics and net classes; ERC and DRC with exclusions, objects and positions; review facts (power tree, decoupling, I2C pull-ups, debug nets, missing MPNs); a BOM parts-search reads; pin maps with a C header; diffs between revisions; inspection, fabrication (JLCPCB, PCBWay) and 3D exports, each checked; the project's jobsets. kicad-cli runs on a copy of the project. Requires a user-installed KiCad 10.
 translations:
   ro:
-    summary: "Analizează scheme și plăci KiCad 10 fără să le modifice - ERC, DRC, BOM, netlisturi și exporturi."
-    description: "Analizează proiecte KiCad 10 fără să le modifice - ierarhia foilor, instanțele de simboluri, net-urile, straturile plăcii, stackup-ul, traseele și clasele de net-uri; ERC și DRC cu obiectele și pozițiile lor; BOM, netlist și exporturi de inspecție sau de fabricație (PDF, SVG, Gerber, fișiere de găurire și de poziții), fiecare verificat. kicad-cli rulează pe o copie a proiectului. Necesită KiCad 10 instalat de utilizator."
+    summary: "Analizează scheme și plăci KiCad 10 fără să le modifice - ERC, DRC, BOM, hărți de pini, diferențe și pachete de fabricație."
+    description: "Analizează proiecte KiCad (fișiere din KiCad 8 încoace, rulate de KiCad 10) fără să le modifice - ierarhia foilor, instanțele de simboluri, net-urile, variantele, straturile plăcii, stackup-ul, statisticile și clasele de net-uri; ERC și DRC cu excluderi, obiecte și poziții; fapte pentru revizie (arborele de alimentare, decuplarea, rezistențele de pull-up I2C, net-urile de depanare, MPN-urile lipsă); un BOM pe care parts-search îl citește; hărți de pini cu un header C; diferențe între revizii; exporturi de inspecție, de fabricație (JLCPCB, PCBWay) și 3D, fiecare verificat; jobset-urile proiectului. kicad-cli rulează pe o copie a proiectului. Necesită KiCad 10 instalat de utilizator."
   de:
-    summary: "KiCad-10-Schaltpläne und -Platinen analysieren, ohne sie zu ändern - ERC, DRC, Stückliste, Netzlisten und Exporte."
-    description: "KiCad-10-Projekte analysieren, ohne sie zu ändern - Blatthierarchie, Symbolinstanzen, Netze, Platinenlagen, Lagenaufbau, Leiterbahnen und Netzklassen; ERC und DRC mit ihren Objekten und Positionen; Stückliste, Netzliste und Prüf- oder Fertigungsexporte (PDF, SVG, Gerber, Bohr- und Bestückungsdateien), jeweils geprüft. kicad-cli läuft auf einer Kopie des Projekts. Erfordert ein vom Benutzer installiertes KiCad 10."
+    summary: "KiCad-10-Schaltpläne und -Platinen analysieren, ohne sie zu ändern - ERC, DRC, Stückliste, Pinbelegungen, Vergleiche und Fertigungspakete."
+    description: "KiCad-Projekte (Dateien ab KiCad 8, ausgeführt von KiCad 10) analysieren, ohne sie zu ändern - Blatthierarchie, Symbolinstanzen, Netze, Varianten, Platinenlagen, Lagenaufbau, Statistik und Netzklassen; ERC und DRC mit Ausschlüssen, Objekten und Positionen; Fakten für das Review (Versorgungsbaum, Entkopplung, I2C-Pull-ups, Debug-Netze, fehlende MPNs); eine Stückliste, die parts-search liest; Pinbelegungen mit C-Header; Vergleiche zwischen Revisionen; Prüf-, Fertigungs- (JLCPCB, PCBWay) und 3D-Exporte, jeweils geprüft; die Jobsets des Projekts. kicad-cli läuft auf einer Kopie des Projekts. Erfordert ein vom Benutzer installiertes KiCad 10."
   fr:
-    summary: "Analysez des schémas et des cartes KiCad 10 sans les modifier - ERC, DRC, BOM, netlists et exports."
-    description: "Analysez des projets KiCad 10 sans les modifier - hiérarchie des feuilles, instances de symboles, nets, couches de la carte, empilement, pistes et classes de nets ; ERC et DRC avec leurs objets et leurs positions ; BOM, netlist et exports d’inspection ou de fabrication (PDF, SVG, Gerber, perçage, fichiers de position), chacun vérifié. kicad-cli s’exécute sur une copie du projet. Nécessite un KiCad 10 installé par l’utilisateur."
+    summary: "Analysez des schémas et des cartes KiCad 10 sans les modifier - ERC, DRC, BOM, brochages, différences et dossiers de fabrication."
+    description: "Analysez des projets KiCad (fichiers depuis KiCad 8, exécutés par KiCad 10) sans les modifier - hiérarchie des feuilles, instances de symboles, nets, variantes, couches de la carte, empilement, statistiques et classes de nets ; ERC et DRC avec exclusions, objets et positions ; faits pour la revue (arbre d’alimentation, découplage, résistances de tirage I2C, nets de débogage, MPN manquants) ; une BOM que parts-search lit ; brochages avec en-tête C ; différences entre révisions ; exports d’inspection, de fabrication (JLCPCB, PCBWay) et 3D, chacun vérifié ; les jobsets du projet. kicad-cli s’exécute sur une copie du projet. Nécessite un KiCad 10 installé par l’utilisateur."
 ecosystem: electronics
 platforms: [windows-x64, linux-x64]
 docs: [README.md, "https://docs.kicad.org/10.0/en/cli/cli.html"]
@@ -37,9 +37,10 @@ rules:
   - { match: "kicad-cli {version,--version,-v,--help,-h} *", risk: safe, note: Prints KiCad's version or help. }
   - match: "kicad-cli {sch,pcb,fp,sym,jobset} *"
     risk: blocked
-    note: "kicad-cli rewrites files in the project folder it reads and can save, upgrade or run jobsets. Use kicad-tool, which runs kicad-cli on a copy of the project and never changes it."
+    note: "kicad-cli rewrites files in the project folder it reads and can save, upgrade or run jobsets. Use kicad-tool, which runs kicad-cli on a copy of the project and never changes it (also for jobsets and 3D exports)."
   - { match: "kicad-tool {--version,--help,-h}", risk: safe }
-  - match: "kicad-tool {inspect,erc,drc,bom,netlist,export,review-report} *"
+  - match: "kicad-tool {inspect,erc,drc,bom,netlist,export,review-report,pinmap,diff,jobset} *"
     risk: safe
     note: Host analysis. kicad-cli runs on a copy of the project in a temporary folder; the run creates a new run folder with result.json, report.md and KiCad's files under the results directory in the workbench and never changes the project.
     timeout: 1800
+  - { match: "kicad-tool query *", risk: safe, note: Reads one page of an earlier run's result.json; writes nothing. }

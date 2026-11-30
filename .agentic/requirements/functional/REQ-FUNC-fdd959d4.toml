@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-fdd959d4"
 
-title = "Refill zones only on the work copy and declare it"
+title = "Refill zones on the work copy by default and declare it"
 
 status = "active"
 
 requirement = """
-Where the agent passes `--refill-zones` to `drc` or `review-report`, the helper shall refill the zones of the work copy before DRC, never save the board, and report `zonesRefilled: true`.
+When the agent runs `drc` or `review-report`, the helper shall refill the zones of the work copy before DRC unless `--no-refill-zones` is given, never save the board, and report `zonesRefilled` and an assumption saying which was done.
 """
 
-verification = "A run with `--refill-zones` on the fixture board with a zone reports `zonesRefilled: true` and the board's SHA-256 is unchanged; without the flag it reports `false`; no kicad-cli call of either run contains `--save-board`."
+verification = "On the fixture board a default run passes `--refill-zones` and reports `zonesRefilled: true`, one with `--no-refill-zones` neither; both carry the assumption; the board's SHA-256 is unchanged; no call contains `--save-board`."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/operations.py", "05_Software/plugins/kicad/scripts/kicad_support/kicad.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

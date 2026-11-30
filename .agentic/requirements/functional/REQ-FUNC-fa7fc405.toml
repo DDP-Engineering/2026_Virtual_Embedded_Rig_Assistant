@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-fa7fc405"
 
-title = "Inspect board layers, stackup, dimensions, tracks, vias and net classes"
+title = "Inspect board layers, stackup, statistics, tracks, vias and net classes"
 
 status = "active"
 
 requirement = """
-When the agent runs `inspect` on a project with a board, the helper shall return the board's layers, stackup or its absence, KiCad's dimensions and counts, the footprints, per-net track count, length and widths, via sizes, zones and the project's net classes and patterns, and mark unconnected nets as not evaluated.
+When the agent runs `inspect` on a project with a board, the helper shall return the board's layers, stackup or its absence, KiCad's dimensions and counts, the footprints, per-net track count, length and widths, via sizes, zones and the project's net classes and patterns, with net names also for KiCad 8 and 9 boards that number their nets, statistics (copper layers, narrowest track, per-class rule and drawn widths, via kinds and sizes, impedance inputs) for a board of any size, and mark unconnected nets as not evaluated.
 """
 
-verification = "The fixture board gives the layer names, stackup thicknesses, outline width and height, footprint references, the track length of a net drawn with known segments and the net classes written by hand in the fixture README; a board without stackup reports `available: false`; `unconnected` is `not-evaluated`."
+verification = "The fixture board gives the layers, stackup, outline, footprints, track lengths and net classes of the fixture README and statistics with 2 copper layers, 0.25 mm narrowest track and the F.Cu impedance inputs; the KiCad 9 board gives the same nets by name; a board without stackup reports `available: false`; the 88 MB KiCad demo board is inspected."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/board.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/board.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

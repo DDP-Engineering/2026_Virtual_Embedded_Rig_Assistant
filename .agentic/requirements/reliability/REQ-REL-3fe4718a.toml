@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-REL-3fe4718a"
 
-title = "Refuse unknown export layers before plotting"
+title = "Take KiCad's layer names and leave unknown export layers out with a warning"
 
 status = "active"
 
 requirement = """
-If `--layers` names a layer that is not in the board's layer table, or is given for a kind that takes no layers, or is missing for a kind that needs it, then the helper shall refuse with exit 2 and a `layer` or `usage` problem naming the layer or kind, before running kicad-cli.
+When `--layers` names layers, the helper shall take each as kicad-cli does (canonical, KiCad's standard names or the board's user names, any letter case), leave a name the board does not have out of the plot with a warning naming it (kicad-cli would plot the others silently), use the kind's default set when none is left, and ignore with a warning a `--layers` given for a kind that takes none; it shall not refuse a layer list.
 """
 
-verification = "`gerbers --layers F.Cu,Nope.Layer` (which kicad-cli itself plots partially with exit 0) is refused naming `Nope.Layer`; `drill --layers F.Cu` and `gerbers` without layers are `usage`; no run folder remains."
+verification = "`gerbers --layers f.cu,F.Silkscreen,Nope.Layer,Edge.Cuts` plots F.Cu, F.SilkS and Edge.Cuts and warns about `Nope.Layer`; `drill --layers F.Cu` runs with a warning; `gerbers` without layers uses the default set; none of these is refused."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/exports.py", "05_Software/plugins/kicad/scripts/kicad_support/cli.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/exports.py", "05_Software/plugins/kicad/scripts/kicad_support/cli.py", "05_Software/plugins/kicad/scripts/kicad_support/board.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-11-30

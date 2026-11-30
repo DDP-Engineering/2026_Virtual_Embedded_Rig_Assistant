@@ -3,23 +3,24 @@
 A file is one top-level list. Lists become Python lists; a quoted string becomes `str`; any other token becomes
 `Atom` (a `str` subclass), so a caller can tell `"10"` from `10`. Errors name the 1-based line and column.
 
-KiCad 10 reads its files in two ways (observed with 10.0.8), and so does this reader, so a path the helper checks is
-the path KiCad opens. Both split tokens at space, tab, CR and LF only (schematics also at NUL); an unquoted token
-starts with any other character but a quote and runs to the next split or parenthesis, quotes included.
+KiCad 10 reads its files in two ways (observed with 10.0.8), and so does this reader. Both split tokens at space,
+tab, CR and LF (schematics also at NUL); an unquoted token starts with any other character but a quote and runs to
+the next split or parenthesis, quotes included.
 - Schematics, boards and netlists: a line whose first character after blanks (NUL included) is `#` is a comment;
   a quoted string ends on its own line and undoes the escapes backslash, quote, a b f n r t v, `x` with one or two
   hex digits (a lone `x` stays `x`) and one to three octal digits; a backslash before anything else stays.
 - Library tables (`raw`): no comments and no escapes; a string runs to the next quote, line breaks included.
-Where the two programs might disagree, the reader refuses instead of guessing: a control or Unicode space character
-outside a quoted string (KiCad's handling of `\\v`, NBSP and the like differs between its readers), and an escape
-of a byte above 0x7F (KiCad decodes such bytes as UTF-8, and never writes them escaped).
+Other characters outside quoted strings (a Unicode space, a control character) stay part of the token: the reader
+is tolerant and leaves any disagreement to KiCad, which reads the files itself.
+
+`iterate` reads a file one top-level item at a time, so a board of any size is read with little memory.
 """
 
 from __future__ import annotations
 
 import math
 import re
-import unicodedata
+from collections.abc import Iterator
 from typing import Any
 
 MAX_DEPTH = 256
@@ -28,20 +29,13 @@ _RAW_TOKEN = re.compile(r'([ \t\r\n]+)|(\()|(\))|("[^"]*")|([^ \t\r\n()"][^ \t\r
 _COMMENT = re.compile(r"^[ \t\r\x00]*#[^\n]*", re.M)
 _ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{1,2})|([0-7]{1,3})|(.))", re.S)
 _ESCAPES = {'"': '"', "\\": "\\", "a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v", "x": "x"}
-_UNUSUAL = frozenset({"Cc", "Zs", "Zl", "Zp"})
-
-
-class _HighByte(Exception):
-    """An escape of a byte above 0x7F."""
+_VERSION = re.compile(r"\(\s*version\s+(\d+)\s*\)")
 
 
 def _unescape(escape: re.Match[str]) -> str:
     hexadecimal, octal, other = escape.groups()
     if hexadecimal is not None or octal is not None:
-        byte = int(hexadecimal, 16) if hexadecimal is not None else int(octal, 8) & 0xFF
-        if byte > 0x7F:
-            raise _HighByte
-        return chr(byte)
+        return chr(int(hexadecimal, 16) if hexadecimal is not None else int(octal, 8) & 0xFF)
     return _ESCAPES.get(other, "\\" + other)
 
 
@@ -59,70 +53,87 @@ def _position(text: str, offset: int) -> str:
     return f"line {line}, column {column}"
 
 
-def parse(text: str, raw: bool = False) -> list[Any]:
-    """The top-level list of `text`; `raw` reads it as KiCad reads a library table."""
-    if not raw:
-        text = _COMMENT.sub(lambda comment: " " * len(comment.group(0)), text)  # Keeps every line and column.
-    stack: list[tuple[list[Any], int]] = []
-    top: list[Any] | None = None
+def _tokens(text: str, raw: bool) -> Iterator[tuple[int, int, Any]]:
+    """(kind, offset, value) for every token but blanks: 2 open, 3 close, 4 string, 5 atom."""
     for match in (_RAW_TOKEN if raw else _TOKEN).finditer(text):
         kind = match.lastindex
-        offset = match.start()
         if kind == 1:
             continue
-        if top is not None:
+        offset = match.start()
+        if kind == 4:
+            body = match.group(4)[1:-1]
+            yield 4, offset, body if raw else _ESCAPE.sub(_unescape, body)
+        elif kind == 5:
+            yield 5, offset, Atom(match.group(5))
+        elif kind == 6:
+            ending = "never ends" if raw else "never ends on its line"
+            raise SexprError(f"a quoted string that {ending} at {_position(text, offset)}")
+        else:
+            yield kind or 0, offset, None
+
+
+def _prepare(text: str, raw: bool) -> str:
+    return text if raw else _COMMENT.sub(lambda comment: " " * len(comment.group(0)), text)  # Keeps lines and columns.
+
+
+def iterate(text: str, raw: bool = False) -> Iterator[Any]:
+    """The head atom of the top-level list, then each of its items in turn (lists parsed whole)."""
+    text = _prepare(text, raw)
+    stack: list[tuple[list[Any], int]] = []
+    done = False
+    started = False
+    for kind, offset, token in _tokens(text, raw):
+        if done:
             raise SexprError(f"unexpected text after the end of the top-level list at {_position(text, offset)}")
         if kind == 2:
             if len(stack) >= MAX_DEPTH:
                 raise SexprError(f"lists nest deeper than {MAX_DEPTH} levels at {_position(text, offset)}")
             stack.append(([], offset))
+            started = True
         elif kind == 3:
             if not stack:
                 raise SexprError(f"unexpected ')' at {_position(text, offset)}")
-            done, _ = stack.pop()
-            if stack:
-                stack[-1][0].append(done)
+            item, _ = stack.pop()
+            if len(stack) == 1:
+                yield item
+            elif stack:
+                stack[-1][0].append(item)
             else:
-                top = done
-        elif kind == 4:
-            try:
-                value = match.group(4)[1:-1] if raw else _ESCAPE.sub(_unescape, match.group(4)[1:-1])
-            except _HighByte:
-                raise SexprError(f"a quoted string escapes a byte above 0x7F at {_position(text, offset)}") from None
-            if not stack:
-                raise SexprError(f"text outside any list at {_position(text, offset)}")
-            stack[-1][0].append(value)
-        elif kind == 5:
-            if not stack:
-                raise SexprError(f"text outside any list at {_position(text, offset)}")
-            token = match.group(5)
-            for index, character in enumerate(token):
-                if unicodedata.category(character) in _UNUSUAL:
-                    raise SexprError(
-                        f"the character U+{ord(character):04X} outside a quoted string at "
-                        f"{_position(text, offset + index)}; KiCad's readers may split there differently"
-                    )
-            stack[-1][0].append(Atom(token))
+                done = True
         else:
-            ending = "never ends" if raw else "never ends on its line"
-            raise SexprError(f"a quoted string that {ending} at {_position(text, offset)}")
+            if not stack:
+                raise SexprError(f"text outside any list at {_position(text, offset)}")
+            if len(stack) == 1:
+                yield token
+            else:
+                stack[-1][0].append(token)
     if stack:
         raise SexprError(f"a list opened at {_position(text, stack[-1][1])} is never closed")
-    if top is None:
+    if not started:
         raise SexprError("the file holds no list")
-    return top
+
+
+def parse(text: str, raw: bool = False) -> list[Any]:
+    """The top-level list of `text`; `raw` reads it as KiCad reads a library table."""
+    return list(iterate(text, raw))
+
+
+def version(text: str) -> int | None:
+    """The `(version N)` near the start of a file, read without parsing the rest."""
+    found = _VERSION.search(text[:4096])
+    return int(found.group(1)) if found else None
 
 
 def head(node: Any) -> str | None:
     return node[0] if isinstance(node, list) and node and isinstance(node[0], Atom) else None
 
 
-def children(node: list[Any], name: str) -> list[list[Any]]:
-    return [child for child in node[1:] if head(child) == name]
+def children(node: list[Any] | None, name: str) -> list[list[Any]]:
+    return [child for child in node[1:] if head(child) == name] if node is not None else []
 
 
-def child(node: list[Any], name: str) -> list[Any] | None:
-    for item in node[1:]:
+def child(node: list[Any] | None, name: str) -> list[Any] | None:
+    for item in node[1:] if node is not None else []:
         if head(item) == name:
             return item
     return None
@@ -132,6 +143,14 @@ def value(node: list[Any] | None, name: str, default: Any = None) -> Any:
     """The first value of the child list `name`, e.g. `value(sym, "lib_id")`."""
     found = child(node, name) if node is not None else None
     return found[1] if found is not None and len(found) > 1 else default
+
+
+def flag(node: list[Any] | None, name: str) -> bool | None:
+    """A `(name yes)` / `(name no)` flag, or a bare `(name)`; None when absent."""
+    found = child(node, name)
+    if found is None:
+        return None
+    return len(found) < 2 or str(found[1]) in ("yes", "true")
 
 
 def number(token: Any, default: float | None = None) -> float | None:
