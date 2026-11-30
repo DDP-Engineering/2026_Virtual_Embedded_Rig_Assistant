@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "kind": "ble-tool-result",
+  "tool": "ble-tool 0.2.2",
+  "operation": "subscribe-notifications",
+  "startedAt": "2026-11-30T16:40:56.324Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T164056Z-subscribe-notifications-b61f",
+  "resultPath": "arduino-iot-results/20261130T164056Z-subscribe-notifications-b61f/result.json",
+  "backend": {
+    "bleak": "3.1.0",
+    "backend": "win_rt",
+    "description": "WinRT (Windows 11, build 22000 or newer)"
+  },
+  "profile": {
+    "path": "ble/vera-esp32.json",
+    "id": "vera-esp32",
+    "pairing": "none"
+  },
+  "device": {
+    "alias": "vera-esp32",
+    "address": "A4:F0:0F:8F:D2:56",
+    "addressType": "public",
+    "profile": "vera-esp32",
+    "identity": "confirmed",
+    "mtu": 517,
+    "serial": "A4F00F8FD254"
+  },
+  "link": {
+    "connected": false,
+    "disconnectedBy": "helper",
+    "subscription": "stopped"
+  },
+  "characteristic": "counter",
+  "uuid": "8c519d01-55cb-4b9c-9ca2-4e814613b6f0",
+  "schema": {
+    "type": "uint",
+    "unit": "count",
+    "size": 4,
+    "byteOrder": "little",
+    "scale": 1.0,
+    "offset": 0.0,
+    "min": null,
+    "max": null
+  },
+  "notifications": {
+    "count": 5,
+    "bytes": 20,
+    "dropped": 0,
+    "invalid": 0,
+    "file": "arduino-iot-results/20261130T164056Z-subscribe-notifications-b61f/notifications.jsonl",
+    "csv": "arduino-iot-results/20261130T164056Z-subscribe-notifications-b61f/series.csv",
+    "limit": 120,
+    "endedBy": "duration"
+  },
+  "lifecycle": {
+    "phases": [
+      "start",
+      "identified",
+      "acting",
+      "cleaning",
+      "released"
+    ],
+    "physical": "confirmed",
+    "stopRequested": false
+  },
+  "finishedAt": "2026-11-30T16:41:04.162Z"
+}

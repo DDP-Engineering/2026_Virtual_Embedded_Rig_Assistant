@@ -1,0 +1,124 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.1",
+  "operation": "compile",
+  "startedAt": "2026-11-30T16:36:38.217Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T163638Z-compile-d8c5",
+  "fqbn": "esp32:esp32:esp32",
+  "source": {
+    "path": "VERA_ESP32",
+    "name": "VERA_ESP32",
+    "sha256": "70ffc5ef16916711195b732fdbff7416096968014de814b16e168bdb2a3fe172",
+    "files": [
+      {
+        "path": "VERA_ESP32.ino",
+        "sha256": "c40f757effb578ee9d553317d208e24ba987c8ca0fb5d663d9494301a01d3352",
+        "bytes": 4027
+      }
+    ],
+    "excluded": [],
+    "ignored": []
+  },
+  "fqbnFrom": "argument",
+  "incremental": true,
+  "board": "ESP32 Dev Module",
+  "options": {},
+  "platform": {
+    "id": "esp32:esp32",
+    "version": "4.0.0",
+    "recipesSha256": "d4139282363fe70865e934cd2afbf4b5e60291245a7478cdfce15cc856e73dd8",
+    "hooks": [
+      "recipe.hooks.core.postbuild.1.pattern=cmd /c type nul > \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/file_opts\"",
+      "recipe.hooks.core.prebuild.1.pattern=cmd /c echo \"-DARDUINO_CORE_BUILD\" > \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/file_opts\"",
+      "recipe.hooks.linking.prelink.1.pattern=\"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\configure_link_libs.cmd\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\" \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\"",
+      "recipe.hooks.objcopy.postobjcopy.1.pattern=cmd /c if exist \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\libraries\\Insights\" \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\gen_insights_package.exe\" <arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build VERA_ESP32.ino \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\"",
+      "recipe.hooks.objcopy.postobjcopy.1.pattern_args=<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build VERA_ESP32.ino \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\"",
+      "recipe.hooks.objcopy.postobjcopy.2.pattern=cmd /c if exist \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\libraries\\ESP_SR\" if exist \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\esp_sr\\srmodels.bin\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\esp_sr\\srmodels.bin\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\srmodels.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.3.pattern=\"<arduino-home>\\data\\packages\\esp32\\tools\\esptool_py\\5.3.1/esptool.exe\" --chip esp32 merge-bin -o \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.merged.bin\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.bootloader.bin\" 0x8000 \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.partitions.bin\" 0xe000 \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0/tools/partitions/boot_app0.bin\" 0x10000 \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.3.pattern_args=--chip esp32 merge-bin -o \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.merged.bin\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.bootloader.bin\" 0x8000 \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.partitions.bin\" 0xe000 \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0/tools/partitions/boot_app0.bin\" 0x10000 \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/VERA_ESP32.ino.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.4.pattern=cmd /c echo --flash-mode dio --flash-freq 80m --flash-size 4MB > \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\flash_args\" && echo 0x1000 VERA_ESP32.ino.bootloader.bin >> \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\flash_args\" && echo 0x8000 VERA_ESP32.ino.partitions.bin >> \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\flash_args\" && echo 0xe000 boot_app0.bin >> \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\flash_args\" && echo 0x10000 VERA_ESP32.ino.bin >> \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\flash_args\"",
+      "recipe.hooks.objcopy.postobjcopy.5.pattern=cmd /c copy /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\boot_app0.bin\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\boot_app0.bin\"",
+      "recipe.hooks.prebuild.1.pattern=cmd /c if exist \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\default.csv\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\default.csv\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.2.pattern=cmd /c if exist \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\partitions.csv\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\partitions.csv\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.3.pattern=cmd /c if exist \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\partitions.csv\" COPY /y \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\partitions.csv\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.4.pattern=cmd /c IF EXIST \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\bootloader.bin\" ( COPY /y \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\bootloader.bin\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\VERA_ESP32.ino.bootloader.bin\" ) ELSE ( IF EXIST \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\bootloader.bin\" ( COPY \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\bootloader.bin\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\VERA_ESP32.ino.bootloader.bin\" ) ELSE ( \"<arduino-home>\\data\\packages\\esp32\\tools\\esptool_py\\5.3.1\\esptool.exe\" --chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\VERA_ESP32.ino.bootloader.bin\" \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\bin\\bootloader_qio_80m.elf\" ) )",
+      "recipe.hooks.prebuild.4.pattern_args=--chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o",
+      "recipe.hooks.prebuild.5.pattern=cmd /c if exist \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build_opt.h\" ( fc /b \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build_opt.h\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build_opt.h\" >nul 2>nul || COPY /y \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build_opt.h\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build_opt.h\" )",
+      "recipe.hooks.prebuild.6.pattern=cmd /c if not exist \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build_opt.h\" ( if not exist \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build_opt.h\" ( type nul > \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build_opt.h\" ) else ( for %I in ( \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build_opt.h\" ) do if not %~zI==0 type nul > \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build_opt.h\" ) )",
+      "recipe.hooks.prebuild.7.pattern=cmd /c type nul > \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build/file_opts\"",
+      "recipe.hooks.prebuild.8.pattern=cmd /c COPY /y \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\sdkconfig\" \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\sdkconfig\"",
+      "recipe.hooks.savehex.fqbn_to_dir=$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null",
+      "recipe.hooks.savehex.postsavehex.0.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue -Path '<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\VERA_ESP32.ino.*' -Destination $dest\"",
+      "recipe.hooks.savehex.postsavehex.1.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\partitions.csv' ($dest + '\\partitions.csv')\"",
+      "recipe.hooks.savehex.postsavehex.2.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\sdkconfig' ($dest + '\\sdkconfig')\"",
+      "recipe.hooks.savehex.postsavehex.3.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\flash_args' ($dest + '\\flash_args')\"",
+      "recipe.hooks.savehex.postsavehex.4.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\boot_app0.bin' ($dest + '\\boot_app0.bin')\"",
+      "recipe.hooks.savehex.postsavehex.5.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\build.options.json' ($dest + '\\build.options.json')\"",
+      "recipe.hooks.savehex.postsavehex.6.pattern=\"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\zb_ota_image.exe\" --zigbee-mode= --sketch \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\sketch\\VERA_ESP32\" --bin \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\\VERA_ESP32.ino.bin\" --fqbn \"esp32:esp32:esp32\" --build-path \"<arduino-home>\\builds\\VERA_ESP32-41ac9836007e77dc\\build\""
+    ]
+  },
+  "arduinoCli": {
+    "version": "1.6.0"
+  },
+  "configSha256": "4ff8327e658dc4f816392194e353339c58416529715827e7960c1c359a0cf95a",
+  "libraries": [
+    {
+      "name": "BLE",
+      "version": "4.0.0",
+      "location": "platform",
+      "platform": "esp32:esp32@4.0.0"
+    }
+  ],
+  "sizes": [
+    {
+      "section": "text",
+      "bytes": 1128065,
+      "maxBytes": 1310720
+    },
+    {
+      "section": "data",
+      "bytes": 42432,
+      "maxBytes": 327680
+    }
+  ],
+  "binaries": [
+    {
+      "path": "binary/VERA_ESP32.ino.bin",
+      "sha256": "45a9dca313091fdcb713acd750ffa994960890c8229128e67097d987b2ef5661",
+      "bytes": 1128224
+    },
+    {
+      "path": "binary/VERA_ESP32.ino.bootloader.bin",
+      "sha256": "70b01ba160d3586e500589fb54e259161fe56ff07f0599862c97caa4992fade4",
+      "bytes": 25056
+    },
+    {
+      "path": "binary/VERA_ESP32.ino.elf",
+      "sha256": "488e105c0b83c5fece347c1dc4f4c12870479f5ecb15017ae0c84c5f55925775",
+      "bytes": 16200668
+    },
+    {
+      "path": "binary/VERA_ESP32.ino.map",
+      "sha256": "811b66e082bcc793f32a19ad0cb8c5a53fb4a67939c9e22b8a034c1f807627c4",
+      "bytes": 20462836
+    },
+    {
+      "path": "binary/VERA_ESP32.ino.merged.bin",
+      "sha256": "68d591515add9aa52c8925b8e46fe6683b99e27f00d2256c572d7222b9ee792b",
+      "bytes": 4194304
+    },
+    {
+      "path": "binary/VERA_ESP32.ino.partitions.bin",
+      "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1",
+      "bytes": 3072
+    }
+  ],
+  "diagnostics": [],
+  "log": "arduino-iot-results/20261130T163638Z-compile-d8c5/compile.log",
+  "profile": "profiles:\n  esp32:\n    fqbn: esp32:esp32:esp32\n    platforms:\n      - platform: esp32:esp32 (4.0.0)\n        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+  "finishedAt": "2026-11-30T16:37:27.023Z"
+}

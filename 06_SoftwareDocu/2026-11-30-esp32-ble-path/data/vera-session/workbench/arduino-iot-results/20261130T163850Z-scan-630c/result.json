@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "kind": "ble-tool-result",
+  "tool": "ble-tool 0.2.2",
+  "operation": "scan",
+  "startedAt": "2026-11-30T16:38:50.087Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T163850Z-scan-630c",
+  "resultPath": "arduino-iot-results/20261130T163850Z-scan-630c/result.json",
+  "scan": {
+    "mode": "active",
+    "durationS": 10,
+    "maxDevices": 500,
+    "backend": "win_rt",
+    "endedBy": "duration",
+    "devices": 8
+  },
+  "advertisers": [
+    {
+      "address": "00:00:00:00:00:00",
+      "names": [],
+      "rssiLast": -76,
+      "rssiMin": -76,
+      "rssiMax": -76,
+      "serviceUuids": [],
+      "manufacturerIds": [],
+      "manufacturerData": {},
+      "txPower": null,
+      "count": 1,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "0A:AC:77:92:08:71",
+      "names": [],
+      "rssiLast": -87,
+      "rssiMin": -90,
+      "rssiMax": -87,
+      "serviceUuids": [],
+      "manufacturerIds": [],
+      "manufacturerData": {},
+      "txPower": null,
+      "count": 2,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "1D:ED:5A:39:5C:8B",
+      "names": [],
+      "rssiLast": -91,
+      "rssiMin": -91,
+      "rssiMax": -87,
+      "serviceUuids": [],
+      "manufacturerIds": [],
+      "manufacturerData": {},
+      "txPower": null,
+      "count": 2,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "40:01:00:8A:15:57",
+      "names": [],
+      "rssiLast": -72,
+      "rssiMin": -79,
+      "rssiMax": -71,
+      "serviceUuids": [
+        "0000fd82-0000-1000-8000-00805f9b34fb"
+      ],
+      "manufacturerIds": [
+        301
+      ],
+      "manufacturerData": {
+        "301": "04000202b0310901d4e28223cc00020033000000"
+      },
+      "txPower": -3,
+      "count": 13,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "49:43:54:E8:B8:A0",
+      "names": [],
+      "rssiLast": -95,
+      "rssiMin": -95,
+      "rssiMax": -93,
+      "serviceUuids": [
+        "0000fdaa-0000-1000-8000-00805f9b34fb"
+      ],
+      "manufacturerIds": [
+        911
+      ],
+      "manufacturerData": {
+        "911": "21113465796c103041a2011526296a7f57010302"
+      },
+      "txPower": null,
+      "count": 4,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "A4:F0:0F:8F:D2:56",
+      "names": [
+        "VERA-ESP32"
+      ],
+      "rssiLast": -59,
+      "rssiMin": -60,
+      "rssiMax": -56,
+      "serviceUuids": [],
+      "manufacturerIds": [],
+      "manufacturerData": {},
+      "txPower": null,
+      "count": 80,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "D8:D6:68:C8:94:3E",
+      "names": [
+        "TY"
+      ],
+      "rssiLast": -70,
+      "rssiMin": -82,
+      "rssiMax": -69,
+      "serviceUuids": [
+        "0000a201-0000-1000-8000-00805f9b34fb"
+      ],
+      "manufacturerIds": [
+        2000
+      ],
+      "manufacturerData": {
+        "2000": "810300000c00e55bbbb8fdc6691bdd2055a6cbfa2665"
+      },
+      "txPower": null,
+      "count": 31,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    },
+    {
+      "address": "DA:13:67:48:73:25",
+      "names": [
+        "DDP Desk"
+      ],
+      "rssiLast": -76,
+      "rssiMin": -78,
+      "rssiMax": -68,
+      "serviceUuids": [],
+      "manufacturerIds": [],
+      "manufacturerData": {},
+      "txPower": -8,
+      "count": 62,
+      "registryAlias": null,
+      "candidate": false,
+      "identity": null,
+      "ambiguousName": false
+    }
+  ],
+  "finishedAt": "2026-11-30T16:39:00.316Z"
+}

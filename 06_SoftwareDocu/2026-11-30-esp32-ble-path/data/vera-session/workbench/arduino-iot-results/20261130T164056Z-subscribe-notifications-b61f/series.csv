@@ -1,0 +1,6 @@
+index,receivedAt,raw,value,unit,valid,decodeError
+1,2026-11-30T16:40:59.069Z,bb000000,187.0,count,True,
+2,2026-11-30T16:41:00.088Z,bc000000,188.0,count,True,
+3,2026-11-30T16:41:01.109Z,bd000000,189.0,count,True,
+4,2026-11-30T16:41:02.068Z,be000000,190.0,count,True,
+5,2026-11-30T16:41:03.089Z,bf000000,191.0,count,True,

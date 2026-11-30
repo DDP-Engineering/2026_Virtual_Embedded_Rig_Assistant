@@ -1,0 +1,5 @@
+{"index": 1, "receivedAt": "2026-11-30T16:40:59.069Z", "raw": "bb000000", "length": 4, "value": 187.0, "unit": "count", "valid": true, "decodeError": null}
+{"index": 2, "receivedAt": "2026-11-30T16:41:00.088Z", "raw": "bc000000", "length": 4, "value": 188.0, "unit": "count", "valid": true, "decodeError": null}
+{"index": 3, "receivedAt": "2026-11-30T16:41:01.109Z", "raw": "bd000000", "length": 4, "value": 189.0, "unit": "count", "valid": true, "decodeError": null}
+{"index": 4, "receivedAt": "2026-11-30T16:41:02.068Z", "raw": "be000000", "length": 4, "value": 190.0, "unit": "count", "valid": true, "decodeError": null}
+{"index": 5, "receivedAt": "2026-11-30T16:41:03.089Z", "raw": "bf000000", "length": 4, "value": 191.0, "unit": "count", "valid": true, "decodeError": null}

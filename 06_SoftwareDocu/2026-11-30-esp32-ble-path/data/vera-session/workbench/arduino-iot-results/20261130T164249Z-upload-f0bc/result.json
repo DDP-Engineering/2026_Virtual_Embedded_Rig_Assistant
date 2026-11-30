@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.1",
+  "operation": "upload",
+  "startedAt": "2026-11-30T16:42:49.126Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [
+    {
+      "code": "board-unverified",
+      "message": "Port COM14 shows a WCH CH340 USB bridge, so the board model was not checked against the build (esp32:esp32:esp32)."
+    }
+  ],
+  "runId": "20261130T164249Z-upload-f0bc",
+  "fqbn": "esp32:esp32:esp32",
+  "identity": "usb:1a86:7523",
+  "port": {
+    "before": "COM14",
+    "after": "COM14",
+    "reported": "COM14"
+  },
+  "build": {
+    "path": "arduino-iot-results/20261130T164200Z-compile-79b0/result.json",
+    "sha256": "f034917f2f87ae6957c628cf29bd254044571278993d02ed329350b074bfb78a",
+    "runId": "20261130T164200Z-compile-79b0"
+  },
+  "binary": {
+    "path": "arduino-iot-results/20261130T164200Z-compile-79b0/binary/VERA_ESP32.ino.bin",
+    "sha256": "b0a06105a0e128783ea935005a4b8b6d84f3457f18b01c0a5f8c4ebbbe776275"
+  },
+  "board": {
+    "identified": false,
+    "names": [],
+    "bridge": "WCH CH340"
+  },
+  "verified": false,
+  "log": "arduino-iot-results/20261130T164249Z-upload-f0bc/upload.log",
+  "serial": {
+    "port": "COM14",
+    "baud": 115200,
+    "seconds": 5,
+    "characters": 461,
+    "text": "ets Jul 29 2019 12:21:46\n\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\nconfigsip: 0, SPIWP:0xee\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\nmode:DIO, clock div:1\nload:0x3fff0040,len:4868\nload:0x40078000,len:16516\nload:0x40080400,len:3580\nentry 0x400805b4\n�VERA-ESP32 firmware 1.0\nBLE address: a4:f0:0f:8f:d2:56\nSerial number: A4F00F8FD254\nAdvertising as VERA-ESP32\nCounter: 1 Hz; LED: GPIO2 active-high (off)\n",
+    "log": "arduino-iot-results/20261130T164249Z-upload-f0bc/serial.log"
+  },
+  "finishedAt": "2026-11-30T16:43:15.871Z"
+}

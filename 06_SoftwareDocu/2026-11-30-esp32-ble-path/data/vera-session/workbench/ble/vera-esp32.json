@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "kind": "ble-tools-profile",
+  "id": "vera-esp32",
+  "name": "VERA-ESP32",
+  "pairing": "none",
+  "advertisement": { "localName": "VERA-ESP32" },
+  "limits": {
+    "connectTimeoutS": 15,
+    "operationTimeoutS": 10,
+    "maxNotificationsPerSecond": 4,
+    "maxNotifications": 120,
+    "maxBytes": 4096
+  },
+  "services": [
+    {
+      "uuid": "8c519d00-55cb-4b9c-9ca2-4e814613b6f0",
+      "characteristics": [
+        {
+          "name": "counter",
+          "uuid": "8c519d01-55cb-4b9c-9ca2-4e814613b6f0",
+          "properties": ["read", "notify"],
+          "operations": ["read", "notify"],
+          "sideEffects": "none",
+          "payload": { "type": "uint", "size": 4, "byteOrder": "little", "unit": "count" }
+        },
+        {
+          "name": "led",
+          "uuid": "8c519d02-55cb-4b9c-9ca2-4e814613b6f0",
+          "properties": ["write"],
+          "operations": ["write"],
+          "sideEffects": "changes-state",
+          "payload": { "type": "uint", "size": 1, "byteOrder": "little", "min": 0, "max": 1, "unit": "none" },
+          "writes": [
+            { "name": "led-off", "class": "actuate", "value": "fixed", "data": "00", "response": true },
+            { "name": "led-on", "class": "actuate", "value": "fixed", "data": "01", "response": true }
+          ]
+        }
+      ]
+    },
+    {
+      "uuid": "180a",
+      "characteristics": [
+        {
+          "name": "serial-number",
+          "uuid": "2a25",
+          "properties": ["read"],
+          "operations": ["read"],
+          "sideEffects": "none",
+          "payload": { "type": "utf8", "minLength": 12, "maxLength": 12, "unit": "none" },
+          "identity": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "resources": [
+    {
+      "kind": "ble-device",
+      "alias": "vera-esp32",
+      "address": "A4:F0:0F:8F:D2:56",
+      "addressType": "public",
+      "profile": "vera-esp32",
+      "serial": "A4F00F8FD254",
+      "note": "ESP32 Dev Module on COM14. BLE address confirmed by the user against the board's startup output."
+    }
+  ]
+}
