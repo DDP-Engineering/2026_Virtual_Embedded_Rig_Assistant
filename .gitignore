@@ -71,3 +71,7 @@ desktop.ini
 *.pfx
 *.p12
 *.key
+# Plugin catalogue: only the English HTML page is committed; PDF and other languages are regenerated on demand.
+06_SoftwareDocu/plugin-catalogue.pdf
+06_SoftwareDocu/plugin-catalogue.*.html
+06_SoftwareDocu/plugin-catalogue.*.pdf

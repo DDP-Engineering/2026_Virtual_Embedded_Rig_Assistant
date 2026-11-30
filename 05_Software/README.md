@@ -139,10 +139,12 @@ Node.js into `02_Tools/runtime/` and runs `npm ci` here. Then, from this folder:
 
 | Command | Does |
 |---|---|
-| `npm run verify` | lint, typecheck, catalog audit, help check and tests |
+| `npm run verify` | lint, typecheck, catalog audit, help check, plugin catalogue check and tests |
 | `npm run lint` / `npm run format` | Biome: check / apply formatting and safe fixes |
 | `npm run check:i18n` | English usage plus en/ro/de/fr completeness; rejects missing, unused and translation-only keys |
 | `npm run check:help` | App help pages and official plugin help in en/ro/de/fr, valid `name.md` links, no title-only page, `shortcuts.md` current |
+| `npm run docs:plugins` | Regenerates the printable plugin catalogue `06_SoftwareDocu/plugin-catalogue.html` (`-- --pdf` adds an A4 PDF, `-- --lang ro` another language) |
+| `npm run check:plugin-catalogue` | Fails when the committed plugin catalogue no longer matches the plugin manifests |
 | `npm run help:shortcuts` | Regenerates `help/<language>/shortcuts.md` from the shortcut registry and the interface catalogs |
 | `npm run typecheck` | `tsc -b` |
 | `npm test` | Vitest |

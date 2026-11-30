@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Printable plugin catalogue `06_SoftwareDocu/plugin-catalogue.html`, generated from the plugin manifests by `npm run docs:plugins` (optional PDF and ro/de/fr); `npm run verify` checks it is current.
 - kicad 0.4.0: `kicad-tool query` pages through any list of a run's result (filter by text, reference or net), so long results stay readable.
 - kicad 0.4.0: `pinmap` writes a part's pin table and a C header for firmware; `diff` lists parts, values, nets and footprints that changed against another folder or a git revision; `jobset` runs the project's KiCad jobset on a copy with every output in the run folder.
 - kicad 0.4.0: `export --kind fab` with generic, JLCPCB and PCBWay presets (Gerbers, drill, placement without DNP, BOM, zip); new kinds `step`, `glb`, `ipc2581`, `odb`, `dxf`; `sch-pdf --per-sheet`.
