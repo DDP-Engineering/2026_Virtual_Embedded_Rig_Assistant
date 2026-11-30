@@ -10,7 +10,9 @@ import { useRunPresentation } from "../hooks/use-run-presentation.js";
 import i18n from "../i18n.js";
 import { Plugins } from "./plugins.js";
 
-vi.mock("../api/index.js", () => ({ api: { invoke: vi.fn(), subscribe: vi.fn(() => () => {}) } }));
+vi.mock("../api/index.js", () => ({
+  api: { invoke: vi.fn(), subscribe: vi.fn(() => () => {}), getAppInfo: vi.fn() },
+}));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
@@ -684,6 +686,42 @@ it("shows the composition and the operations by risk of a reviewed and an instal
   await vi.waitFor(() => expect($("[data-plugin-review]")).not.toBeNull());
   expectBusContents($("[data-plugin-review]"));
   // A Python script program runs on the uv-managed CPython that provisioning downloads.
+  expect($("[data-review-python]").textContent).toBe(i18n.t("plugins.reviewPythonRuntime"));
+  expect($("[data-review-downloads]")).toBeNull();
+});
+
+it("names a pinned program download with this platform's size beside the Python runtime", async () => {
+  await i18n.changeLanguage("en");
+  vi.mocked(api.getAppInfo).mockResolvedValue({ platform: "win32", arch: "x64" } as Awaited<
+    ReturnType<typeof api.getAppInfo>
+  >);
+  const manifest: NonNullable<PluginReview["manifest"]> = {
+    ...busManifest,
+    programs: {
+      ...busManifest.programs,
+      "arduino-cli": {
+        install: {
+          find: { windows: ["%PATH%"] },
+          download: {
+            "windows-x64": {
+              url: "https://example.test/arduino-cli_1.6.0_Windows_64bit.zip",
+              sha256: "a".repeat(64),
+              bytes: 20404890,
+              path: "arduino-cli.exe",
+            },
+          },
+          preferDownload: true,
+        },
+        version: { args: ["version"], match: "Version: (\\d+\\.\\d+\\.\\d+)" },
+      },
+    },
+  };
+  stub({
+    review: { path: "C:/plugins/bus-tools", kind: "folder", sha256: "c".repeat(64), issues: [], manifest },
+  });
+  await render();
+  await click('[data-action="plugin-install-folder"]');
+  await vi.waitFor(() => expect($("[data-review-downloads]")?.textContent).toBe("arduino-cli (19 MB)"));
   expect($("[data-review-python]").textContent).toBe(i18n.t("plugins.reviewPythonRuntime"));
 });
 

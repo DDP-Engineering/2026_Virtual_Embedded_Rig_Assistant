@@ -1,0 +1,3 @@
+HEAD e8b7e4d31c95b32e69fb0f22f76613ae5ded76ab
+
+git status --short (empty = clean):

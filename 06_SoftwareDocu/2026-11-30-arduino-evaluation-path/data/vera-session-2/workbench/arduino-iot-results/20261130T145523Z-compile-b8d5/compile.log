@@ -1,0 +1,4 @@
+<arduino-home>\builds\BlinkCounter-6fef0a48a87ad12c\sketch\BlinkCounter\BlinkCounter.ino: In function 'void loop()':
+<arduino-home>\builds\BlinkCounter-6fef0a48a87ad12c\sketch\BlinkCounter\BlinkCounter.ino:33:5: error: 'undefinedBlinkHook' was not declared in this scope
+     undefinedBlinkHook();
+     ^~~~~~~~~~~~~~~~~~

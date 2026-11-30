@@ -63,6 +63,7 @@ import {
 } from "./plugin-library-controls.js";
 import { PackChooser, type PackPlan, PackReview, packPlan } from "./plugin-packs.js";
 import { configurationCheck, dependencyCheck, PluginStatus } from "./plugin-status.js";
+import { formatBytes } from "./workbench.js";
 
 /** One plugin of Install with dependencies: its program statuses once installed, or the failure. */
 interface InstallResult {
@@ -177,6 +178,14 @@ function Review({
   const python = Object.values(manifest?.programs ?? {}).some((program) =>
     ["pip", "script"].includes(pluginProgramKind(program)),
   );
+  // Managed program downloads, with this platform's size when the manifest declares it.
+  const info = useQuery({ queryKey: ["app.info"], queryFn: () => api.getAppInfo() });
+  const platform = info.data ? pluginPlatform(info.data.platform, info.data.arch) : undefined;
+  const downloads = Object.entries(manifest?.programs ?? {}).flatMap(([name, { install }]) => {
+    if (!("download" in install) || !install.download) return [];
+    const bytes = platform ? install.download[platform]?.bytes : undefined;
+    return [bytes === undefined ? name : `${name} (${formatBytes(bytes, i18n.language)})`];
+  });
   const risks = pluginOperations(manifest?.rules ?? []);
   const confirmLabel = scoped
     ? t("plugins.trust")
@@ -294,10 +303,14 @@ function Review({
               <dd>{programs.join(", ")}</dd>
             </>
           )}
-          {python && (
+          {(downloads.length > 0 || python) && (
             <>
               <dt>{t("plugins.reviewDownloads")}</dt>
-              <dd data-review-python>{t("plugins.reviewPythonRuntime")}</dd>
+              <dd>
+                {downloads.length > 0 && <span data-review-downloads>{downloads.join(", ")}</span>}
+                {downloads.length > 0 && python && "; "}
+                {python && <span data-review-python>{t("plugins.reviewPythonRuntime")}</span>}
+              </dd>
             </>
           )}
           {risks.length > 0 && (

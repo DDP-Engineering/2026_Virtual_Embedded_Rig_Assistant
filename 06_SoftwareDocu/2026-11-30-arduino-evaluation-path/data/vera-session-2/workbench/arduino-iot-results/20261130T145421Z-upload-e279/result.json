@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.1",
+  "operation": "upload",
+  "startedAt": "2026-11-30T14:54:21.204Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T145421Z-upload-e279",
+  "fqbn": "arduino:avr:leonardo",
+  "identity": "usb:2341:8036",
+  "port": {
+    "before": "COM19",
+    "after": "COM19",
+    "reported": "COM19"
+  },
+  "build": {
+    "path": "arduino-iot-results/20261130T145417Z-compile-0dec/result.json",
+    "sha256": "3e2c7816d0338209fda4ae7651123cdb3dac7b5daaa804b1d49d9ef8ca77bb58",
+    "runId": "20261130T145417Z-compile-0dec"
+  },
+  "binary": {
+    "path": "arduino-iot-results/20261130T145417Z-compile-0dec/binary/BlinkCounter.ino.hex",
+    "sha256": "8732fda534504debd3e31e2dc952ea46421782715f7c9f248ede1192f7b23ac4"
+  },
+  "board": {
+    "identified": true,
+    "names": [
+      "Arduino Leonardo"
+    ]
+  },
+  "verified": false,
+  "log": "arduino-iot-results/20261130T145421Z-upload-e279/upload.log",
+  "serial": {
+    "port": "COM19",
+    "baud": 115200,
+    "seconds": 7,
+    "characters": 145,
+    "text": "count=1 uptime_ms=5014\ncount=2 uptime_ms=6014\ncount=3 uptime_ms=7014\ncount=4 uptime_ms=8014\ncount=5 uptime_ms=9014\ncount=6 uptime_ms=10014\n",
+    "log": "arduino-iot-results/20261130T145421Z-upload-e279/serial.log"
+  },
+  "finishedAt": "2026-11-30T14:54:36.371Z"
+}

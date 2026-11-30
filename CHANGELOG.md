@@ -190,7 +190,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - Plugin programs on Windows receive APPDATA and LOCALAPPDATA, so tools such as arduino-cli find their per-user folders.
-- The plugin install review lists the Python runtime (uv-managed CPython) download for plugins with Python programs.
+- The plugin install review lists what installing downloads: each pinned program with its size on this platform (for example arduino-cli) and the Python runtime (uv-managed CPython) for plugins with Python programs.
 - After Install with dependencies or Check again, plugin cards show the provisioned program state instead of "Not ready: Dependencies".
 - A program run that exits nonzero, times out or fails to start shows as its own failed row in the transcript instead of inside the collapsed Operations group.
 - The Markdown session export no longer contains empty Assistant blocks for steps that only called tools.
