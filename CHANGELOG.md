@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Offline dependency kits per pack: `vera catalog kit --pack arduino,esp32` builds a kit with only those packs' plugins and the plugins they require (their program downloads, Python packages and Python, not what a program downloads later), and `plugins.kit` takes a list of up to eight kit folders.
 - esp32-idf 0.2.0: `idf-decode` names the functions and source lines of an ESP32 panic in a serial log, Xtensa or RISC-V, with the addr2line of the ELF's architecture and without approval, and says when the log came from another build.
 - esp32-idf 0.2.0: `create-project`, `create-component` and `merge-bin` run without approval and `add-dependency` asks as a device read; the skills compare two builds with `size --diff`, read a saved core dump with `coredump-info --core` and prepare a merged image for a HIL plan.
 - A plugin program can be optional: a missing one (esp32-idf's Xtensa or RISC-V addr2line) leaves the plugin ready and its row says Optional.

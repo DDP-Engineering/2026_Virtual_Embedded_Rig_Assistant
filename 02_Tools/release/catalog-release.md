@@ -97,6 +97,12 @@ npm run vera -- catalog kit --source plugins --platform windows-x64 --out ../07_
 npm run vera -- catalog kit --source plugins --platform linux-x64 --out ../07_Delivery/kit-linux-x64 --skip sigrok
 ```
 
+`--pack <id>,...` builds a smaller kit for chosen packs of `packs.yaml`: the plugins of every group of those
+packs and the plugins they require (for example `--pack arduino --out ../07_Delivery/kit-arduino-windows-x64`).
+A pack kit holds the same level-1 files as the full kit for those plugins only; what a program downloads later
+(Arduino cores, boards and libraries, PlatformIO platforms, the Zephyr SDK, ESP-IDF) is never in any kit. An
+unknown pack is refused before anything is fetched, and `kit.json` (`packs`) and the README name the packs.
+
 `--skip <id>,...` leaves official plugins out whose pinned files this computer cannot reach. Today that is sigrok,
 whose package is not published. `kit.json` (`skipped`) and the kit README name them. An id that is not an official
 plugin is refused. On Linux, run the CLI with `node src/apps/cli/dist/index.js` after a build on any system,
@@ -128,10 +134,12 @@ requirement with no wheel for the platform, or a source-only package that is not
   for online PyPI installs.
 
 **Use on the bench.** Copy the kit and set `plugins.kit` in VERA's `settings.json` to its absolute folder,
-for example `"plugins": { "kit": "D:\\vera-kit" }`. The CLI reads the same setting from its data folder. Then
-choose Install dependencies on the plugin page, or run `vera plugin provision`. Download programs install from
-the kit's file through the same verification as Install from dependency archive. A kit without a file for a
-program falls back to its pinned URL. pip and script programs install from `wheels/` only (`UV_OFFLINE`,
-`UV_FIND_LINKS`), and CPython from `python/` only (`UV_PYTHON_INSTALL_MIRROR`). Offline uv never downloads CPython
+for example `"plugins": { "kit": "D:\\vera-kit" }`, or to a list of up to eight kit folders without commas,
+for example one kit per pack. The CLI reads the same setting from its data folder. Then choose Install
+dependencies on the plugin page, or run `vera plugin provision`. Download programs install from the first listed
+kit that holds their file, through the same verification as Install from dependency archive. No kit with a file
+for a program means its pinned URL. pip and script programs install from the kits' `wheels/` folders only
+(`UV_OFFLINE`, `UV_FIND_LINKS` lists every kit), and CPython from the `python/` folder of the first kit that has
+one (`UV_PYTHON_INSTALL_MIRROR`). Offline uv never downloads CPython
 by itself, so VERA runs `uv python install` before the first of these installs. Remove the setting to install
 from the network again.

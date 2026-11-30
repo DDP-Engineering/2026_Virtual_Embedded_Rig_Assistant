@@ -37,6 +37,8 @@ export interface DependencyKitIndex {
   wheels: { file: string; sha256: string; bytes: number }[];
   python?: { file: string; bytes: number };
   vendor: { program: string; guide?: string; link?: string }[];
+  /** The packs a kit built with `--pack` covers. */
+  packs?: string[];
   /** Official plugins of the platform left out with `--skip`. */
   skipped?: string[];
   bytes: number;
@@ -108,22 +110,51 @@ interface Plan {
   vendor: DependencyKitIndex["vendor"];
 }
 
-/** What the kit of `platform` holds: the official plugins of that platform, from their manifests alone. */
+/**
+ * What the kit of `platform` holds: the selected official plugins of that platform, from their manifests alone.
+ * Without packs every official plugin is selected; with packs, the plugins of every group of those packs and every
+ * plugin they require, directly or through other required plugins.
+ */
 async function plan(
   source: string,
   platform: DependencyKitPlatform,
   skip: readonly string[],
+  packs: readonly string[] | undefined,
 ): Promise<{ issues: CatalogIssue[]; plan?: Plan }> {
   const read = await readCatalogSource(source);
   if (read.issues.length) return { issues: read.issues };
   const unknown = skip.filter((id) => !read.official.has(id));
   if (unknown.length) throw new DependencyKitError(`--skip names no official plugin: ${unknown.join(", ")}`);
+  let selected: Set<string> | undefined;
+  if (packs) {
+    const missing = packs.filter((id) => !read.packs.some((pack) => pack.id === id));
+    if (missing.length)
+      throw new DependencyKitError(`--pack names no pack of the source: ${missing.join(", ")}`);
+    // Only a plugin the kit can hold (official, on this platform) brings the plugins it requires.
+    const requires = new Map(
+      [...read.packages.values()].flatMap((pkg) =>
+        pkg.manifest && read.official.has(pkg.manifest.id) && pkg.manifest.platforms.includes(platform)
+          ? [[pkg.manifest.id, pkg.manifest.requires]]
+          : [],
+      ),
+    );
+    const pending = read.packs
+      .filter((pack) => packs.includes(pack.id))
+      .flatMap((pack) => pack.groups.flatMap((group) => group.plugins));
+    selected = new Set();
+    for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+      if (selected.has(id)) continue;
+      selected.add(id);
+      pending.push(...(requires.get(id) ?? []));
+    }
+  }
   const result: Plan = { plugins: [], downloads: new Map(), programs: [], vendor: [] };
   for (const [folder, pkg] of read.packages) {
     const manifest = pkg.manifest;
     if (
       !manifest ||
       !read.official.has(manifest.id) ||
+      (selected && !selected.has(manifest.id)) ||
       skip.includes(manifest.id) ||
       !manifest.platforms.includes(platform)
     )
@@ -215,12 +246,13 @@ function readme(index: DependencyKitIndex): string {
     `Offline install files for the programs of ${index.plugins.length} official plugins on ${index.platform}:`,
     `${index.downloads.length} download files, ${index.wheels.length} wheels${index.python ? " and the CPython 3.13 archive of VERA's uv" : ""}.`,
     `Size: ${index.bytes} bytes (${mebibytes(index.bytes)} MiB). \`kit.json\` lists every file.`,
+    ...(index.packs ? [`Packs: ${index.packs.join(", ")}.`] : []),
     ...(index.skipped ? [`Not in this kit (skipped at build): ${index.skipped.join(", ")}.`] : []),
     "",
     "## Use",
     "",
     "1. Copy this folder to the bench computer.",
-    `2. In VERA's \`settings.json\`, set \`"plugins": { "kit": "${example}" }\` to that folder (an absolute path).`,
+    `2. In VERA's \`settings.json\`, set \`"plugins": { "kit": "${example}" }\` to that folder (an absolute path); with several kits, list their folders.`,
     "3. Install the plugin, then choose Install dependencies.",
     "",
     "Download files are checked against the SHA-256 pinned in each plugin's manifest: a changed file is refused and",
@@ -249,10 +281,11 @@ export async function buildDependencyKit(
   platform: DependencyKitPlatform,
   out: string,
   tools: DependencyKitTools,
-  options: { skip?: readonly string[] } = {},
+  options: { skip?: readonly string[]; packs?: readonly string[] } = {},
 ): Promise<{ issues: CatalogIssue[]; kit?: DependencyKitIndex }> {
   const skip = [...new Set(options.skip ?? [])].sort(order);
-  const planned = await plan(source, platform, skip);
+  const packs = options.packs && [...new Set(options.packs)].sort(order);
+  const planned = await plan(source, platform, skip, packs);
   if (!planned.plan) return { issues: planned.issues };
   const { plugins, downloads, programs, vendor } = planned.plan;
   let existing: string[] | undefined;
@@ -342,6 +375,7 @@ export async function buildDependencyKit(
       wheels: index.wheels,
       ...(index.python ? { python: index.python } : {}),
       vendor: index.vendor,
+      ...(packs ? { packs } : {}),
       ...(skip.length ? { skipped: skip } : {}),
       bytes: index.bytes,
     };

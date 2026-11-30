@@ -39,25 +39,43 @@ const plainUrl = z
   .url({ protocol: /^https?$/ })
   .max(2048)
   .refine((value) => !urlParts(value)?.authority.includes("@"), "Use a URL without credentials.");
-/** Package index, proxy and offline kit that uv uses to install plugin programs, and the plugin catalog folder. */
+/** An absolute local folder of an offline dependency kit, without control characters or commas. */
+const kitFolder = z
+  .string()
+  .min(1)
+  .max(1024)
+  .refine(
+    (value) => !/[\p{Cc},]/u.test(value) && (/^[A-Za-z]:[\\/]/.test(value) || /^\/(?!\/)/.test(value)),
+    "Use an absolute local folder path without commas.",
+  );
+/** Package index, proxy and offline kits that uv uses to install plugin programs, and the plugin catalog folder. */
 export const pluginSettingsSchema = z.strictObject({
   index: plainUrl.optional(),
   proxy: plainUrl.optional(),
   catalog: catalogUrlSchema.optional(),
   /** The remote catalog's release channel; readers use `stable` when unset. */
   channel: catalogChannelSchema.optional(),
-  /** An offline dependency kit folder: download files and uv's wheels and Python come from it. */
+  /**
+   * One offline dependency kit folder or a list of them: download files and uv's wheels and Python come from the
+   * kits. A comma is refused because uv reads `UV_FIND_LINKS` as a comma-separated list.
+   */
   kit: z
-    .string()
-    .min(1)
-    .max(1024)
-    .refine(
-      (value) => !/\p{Cc}/u.test(value) && (/^[A-Za-z]:[\\/]/.test(value) || /^\/(?!\/)/.test(value)),
-      "Use an absolute local folder path.",
-    )
+    .union([
+      kitFolder,
+      z
+        .array(kitFolder)
+        .min(1)
+        .max(8)
+        .refine((folders) => new Set(folders).size === folders.length, "Name each kit folder once."),
+    ])
     .optional(),
 });
 export type PluginSettings = z.infer<typeof pluginSettingsSchema>;
+/** The kit folders of the plugin settings, in their listed order; none when no kit is set. */
+export function kitFolders(settings: Pick<PluginSettings, "kit"> | undefined): string[] {
+  const kit = settings?.kit;
+  return kit === undefined ? [] : typeof kit === "string" ? [kit] : kit;
+}
 
 /** Optional font-size overrides select these built-in sizes when unset. */
 export const typographyDefaults = { chatFontSize: 14, codeFontSize: 14 } as const;

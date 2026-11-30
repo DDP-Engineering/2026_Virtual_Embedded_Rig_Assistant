@@ -53,6 +53,14 @@ The **Plugins** page lists the official plugins of your VERA version from the ca
 
 VERA checks every file from the kit against the SHA-256 in the plugin's manifest and refuses a changed file. To install from the network again, remove `plugins.kit`.
 
+A kit can also cover only some packs, for example a kit built for the Arduino pack. It holds the programs of that pack's plugins, their Python packages and Python, but not what a program downloads later, such as Arduino cores, boards or libraries. To use several kits, list their folders, up to eight, without commas in the paths:
+
+```json
+"plugins": { "kit": ["D:\\kit-arduino", "D:\\kit-esp32"] }
+```
+
+VERA takes each download from the first kit that holds it; Python packages come from any listed kit.
+
 To install a single program from an archive you copied yourself, use **Install from dependency archive…** on the plugin's card instead.
 
 ## 5. Install the browser runtime and dictation models offline

@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Offline install, ro: Instalare offline, de: Offline-Installation, fr: Installation hors ligne }
+    text:
+      en: Use several plugin dependency kits at once, for example one kit per pack.
+      ro: Folosește mai multe kituri de dependențe pentru pluginuri, de exemplu câte unul pe pachet.
+      de: Mehrere Abhängigkeitskits für Plugins gleichzeitig nutzen, zum Beispiel eines pro Paket.
+      fr: Utilisez plusieurs kits de dépendances de plugins à la fois, par exemple un kit par pack.
+  - category: new
     topic: { en: Images, ro: Imagini, de: Bilder, fr: Images }
     text:
       en: Set image limits and resend with fewer attachments when the provider rejects the request.

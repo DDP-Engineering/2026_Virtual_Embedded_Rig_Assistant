@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e2fd9600"
+
+title = "Build a dependency kit for chosen packs"
+
+status = "active"
+
+requirement = """
+When the maintainer runs `vera catalog kit` with `--pack <id>[,<id>...]`, the CLI shall build the kit only for the official plugins of the platform that belong to a group of one of those packs or that such a plugin requires, directly or through other required plugins, apply `--skip` after that selection, and record the pack ids in `kit.json` `packs`, the README and the success line.
+"""
+
+verification = "Core kit test over a fixture catalog source with two packs: a kit for one pack holds its plugins, a plugin one of them requires and that plugin's own requirement, its download, and not the other pack's download; a community pack member and what it requires are absent, and a plugin the platform leaves out (linux-x64 kit) brings none of its requirements; kit.json and the README list `packs`. A kit for both packs holds both downloads; boundary: `--skip` of a pack member leaves it and its download out; a kit without `--pack` holds every official plugin and has no `packs`. CLI args test parses `--pack a,b` and rejects an empty list and an empty id. Inspection: `catalog.ts` prints `packs <ids>, ` in the success line."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/dependency-kit.ts", "05_Software/src/libraries/core/src/plugins/catalog-source.ts", "05_Software/src/apps/cli/src/args.ts", "05_Software/src/apps/cli/src/catalog.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/dependency-kit.test.ts", "05_Software/src/apps/cli/src/catalog-args.test.ts"]
+
+
+spec = "specs/REQ-DATA-532b02f5.md"
+
+priority = "normal"   # low | normal | high
+rationale = "A bench that needs one ecosystem copies only its programs."        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

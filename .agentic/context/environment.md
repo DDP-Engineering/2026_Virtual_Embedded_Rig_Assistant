@@ -56,7 +56,7 @@ Build-time settings, read by the desktop Vite configuration:
 
 The catalog signing private key lives outside the repository ([catalog release](../../02_Tools/release/catalog-release.md)); tests never use it.
 
-Offline dependency kits: `npm run vera -- catalog kit --source plugins --platform <windows-x64|linux-x64> --out ../07_Delivery/kit-<platform>` needs the network and the pinned uv. Build each kit on its own platform, because source-only packages with compiled code are built during the kit build. `07_Delivery/kit-*` is git-ignored. The setting `plugins.kit` points provisioning at a kit.
+Offline dependency kits: `npm run vera -- catalog kit --source plugins --platform <windows-x64|linux-x64> --out ../07_Delivery/kit-<platform>` needs the network and the pinned uv. Build each kit on its own platform, because source-only packages with compiled code are built during the kit build. `--pack <id>,...` builds a smaller kit for chosen packs. `07_Delivery/kit-*` is git-ignored. The setting `plugins.kit` points provisioning at one kit folder or a list of up to eight.
 
 Stored formats: every format is version 1 during development and any other version is invalid data (root AGENTS.md). Current-format fixtures live in `05_Software/tests/fixtures/app-data/`. Project metadata lives under `<workbench>/.vera`; test workbenches are created in the current form.
 
