@@ -5,6 +5,7 @@
   groups:
     - { name: Core, plugins: [serial-monitor, esp32-esptool], default: true }
     - { name: ESP-IDF build, plugins: [esp32-idf], default: true }
+    - { name: MicroPython, plugins: [micropython], default: false }
     - { name: Security (irreversible), plugins: [esp32-efuse], default: false }
 - id: general
   name: Firmware analysis

@@ -121,10 +121,10 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `esp32-efuse` | 0.2.2 | real esptool 5.6.0 against virtual eFuses; real ESP32-D0WD-V3 summary read in a VERA session (2026-11-30), a burn request denied at its irreversible card; never burnt |
 | `esp32-esptool` | 0.2.4 | real esptool 5.7.0 on an ESP32-D0WD-V3 DevKit (CH340) in a VERA session (2026-11-30): chip-id, flash-id, a 4 MB read-flash backup, erase-flash, write-flash restore and verify-flash; read-flash through the CH340 works at 230400 baud, not 460800 or 921600 |
 | `gdb-debug` | 0.3.0 | real xPack GDB and OpenOCD without a probe, all six profiles accepted by OpenOCD; a real probe of each kind and a board open |
-| `hil-testing` | 0.2.2 | real helper processes and runner; on 2026-11-30 a real VERA session on an ESP32 DevKit (esptool flash/verify, serial capture and send, cleanup): pass, a planted regression caught, JUnit and HTML reports; probe and instruments open |
+| `hil-testing` | 0.2.4 | real helper processes and runner; a `micropython.run` step passed on an ESP32 running MicroPython (2026-11-30); on 2026-11-30 a real VERA session on an ESP32 DevKit (esptool flash/verify, serial capture and send, cleanup): pass, a planted regression caught, JUnit and HTML reports; probe and instruments open |
 | `lab-validation` | 0.3.1 | real runner and uv provisioning; a real capture of a real circuit open |
 | `microchip-pymcuprog` | 0.2.0 | real pymcuprog: hex conversion, failed ping on a missing port; UPDI board open |
-| `micropython` | 0.2.2 | real mpremote 1.29.0 against a simulated board; real board open |
+| `micropython` | 0.3.0 | real mpremote 1.29.0 against a simulated board; on 2026-11-30 a real VERA session on an ESP32 DevKit (CH340): MicroPython 1.29.0 installed with esptool, deploy-files, install-package, run-file, a `micropython.run` HIL step and remove-file (06_SoftwareDocu/2026-11-30-micropython-path); other chips and Linux open |
 | `mqtt-tools` | 0.2.3 | real paho-mqtt 2.1.0 against the local TLS test broker; product broker and device open |
 | `platformio` | 0.2.2 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; board upload open |
 | `power-profiler` | 0.3.0 | real pyjoulescope_driver 2.5.5 without a meter; synthetic exports of other instruments; JS220, board and real exports open |

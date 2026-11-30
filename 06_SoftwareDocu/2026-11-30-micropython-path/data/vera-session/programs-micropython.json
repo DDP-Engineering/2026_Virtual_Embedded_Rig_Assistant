@@ -1,0 +1,8 @@
+[
+  {
+    "name": "micropython-tool",
+    "kind": "script",
+    "state": "ready",
+    "version": "0.3.0"
+  }
+]

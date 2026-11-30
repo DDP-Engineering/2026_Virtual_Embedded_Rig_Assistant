@@ -126,6 +126,44 @@ describe("prepareProgramRequest", () => {
       params: { reason: "outside", index: 0 },
     });
   });
+  it("leaves a device option's value alone, also where the same path exists on this computer", async () => {
+    const root = await bench();
+    const outside = await mkdtemp(join(tmpdir(), "vera-outside-"));
+    roots.push(outside);
+    await writeFile(join(outside, "other.bin"), "x");
+    const base = plugin("micropython", ["micropython-tool"]);
+    const tool = base.manifest.programs["micropython-tool"];
+    if (!tool) throw Error("fixture");
+    const board = {
+      ...base,
+      manifest: {
+        ...base.manifest,
+        programs: { "micropython-tool": { ...tool, deviceOptions: ["--remote", "--path"] } },
+      },
+    };
+    const args = [
+      "files",
+      "--path",
+      outside,
+      `--remote=${join(outside, "other.bin")}`,
+      "--source",
+      "key.bin",
+      "--remote",
+      "build/app.bin",
+    ];
+    const request = await prepareProgramRequest(
+      input(root, args, { plugin: board, program: "micropython-tool" }),
+    );
+    expect(request.deviceArgs).toEqual([2, 3, 7]);
+    // Only the host file is bound; a board path is never read here, even when the workbench has the same path.
+    expect(request.files).toEqual([{ arg: 5, path: "key.bin", sha256: sha("key") }]);
+    await verifyProgramFiles(request);
+    await expect(
+      prepareProgramRequest(
+        input(root, ["files", "--path", outside], { plugin: base, program: "micropython-tool" }),
+      ),
+    ).rejects.toMatchObject({ code: "DENIED", params: { reason: "outside", index: 2 } });
+  });
   it.runIf(process.platform === "win32")("binds the file a Windows alias opens", async () => {
     const root = await bench();
     const request = await prepareProgramRequest(

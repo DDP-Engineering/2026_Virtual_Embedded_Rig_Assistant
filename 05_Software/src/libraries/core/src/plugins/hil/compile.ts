@@ -19,7 +19,13 @@ import type { ProgramChangeRequest } from "../program-request.js";
 import type { PreparedCall } from "../program-tools.js";
 import type { ProgramResource } from "../resource-registry.js";
 import { serialPorts } from "../runner.js";
-import { type HilAdapter, type HilAwaitParams, type HilEvaluateParams, hilAdapter } from "./adapters.js";
+import {
+  type HilAdapter,
+  type HilAwaitParams,
+  type HilEvaluateParams,
+  hilAdapter,
+  hilNeedsFirmware,
+} from "./adapters.js";
 
 /** Firmware and plan files larger than this are refused. */
 export const HIL_FIRMWARE_BYTES = 64 * 1024 * 1024;
@@ -217,31 +223,34 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
   guard.assertAuthorized();
 
   // Firmware retains the same host path authority and approved bytes.
-  let firmwarePath = plan.firmware.path;
-  try {
-    const resolved = await guard.resolve(inputPath(input.own, plan.firmware.path));
-    firmwarePath = resolved.relative;
-    // The adapters pass the path as an argument: one that reads as an option is never a file to them.
-    if (firmwarePath.startsWith("-"))
-      problem("firmware.path", "The firmware path must not start with '-'; rename the file or its folder.");
-    const digest = await hashFile(resolved.absolute, HIL_FIRMWARE_BYTES);
-    if (digest !== plan.firmware.sha256)
+  let firmware: HilPlan["firmware"];
+  if (plan.firmware) {
+    let firmwarePath = plan.firmware.path;
+    try {
+      const resolved = await guard.resolve(inputPath(input.own, plan.firmware.path));
+      firmwarePath = resolved.relative;
+      // The adapters pass the path as an argument: one that reads as an option is never a file to them.
+      if (firmwarePath.startsWith("-"))
+        problem("firmware.path", "The firmware path must not start with '-'; rename the file or its folder.");
+      const digest = await hashFile(resolved.absolute, HIL_FIRMWARE_BYTES);
+      if (digest !== plan.firmware.sha256)
+        problem(
+          "firmware.sha256",
+          `The firmware's SHA-256 is ${digest}, not the plan's ${plan.firmware.sha256}.`,
+        );
+    } catch (error) {
+      input.signal?.throwIfAborted();
       problem(
-        "firmware.sha256",
-        `The firmware's SHA-256 is ${digest}, not the plan's ${plan.firmware.sha256}.`,
+        "firmware.path",
+        `The firmware ${plan.firmware.path} cannot be used: ${(error as Error).message}.`,
       );
-  } catch (error) {
-    input.signal?.throwIfAborted();
-    problem(
-      "firmware.path",
-      `The firmware ${plan.firmware.path} cannot be used: ${(error as Error).message}.`,
-    );
+    }
+    firmware = { ...plan.firmware, path: firmwarePath };
   }
   if (problems.length > 0) throw new HilPlanError(problems);
-  const firmware = { ...plan.firmware, path: firmwarePath };
   const files: HilBoundFile[] = [
     { path: planPath, sha256: planSha256, use: "plan" },
-    { path: firmwarePath, sha256: plan.firmware.sha256, use: "firmware" },
+    ...(firmware ? [{ path: firmware.path, sha256: firmware.sha256, use: "firmware" }] : []),
   ];
 
   const operations: HilOperation[] = [];
@@ -282,8 +291,12 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
         problem(`${at}.background`, `${step.use} cannot run in the background.`);
       if (group === "cleanup" && adapter.use === "await")
         problem(`${at}.use`, "A cleanup step cannot await.");
-      if (adapter.formats && !adapter.formats.includes(plan.firmware.format))
-        problem(at, `${step.use} does not take a ${plan.firmware.format} image.`);
+      if (hilNeedsFirmware(adapter) && !firmware) {
+        problem(at, `${step.use} uses the plan's firmware; add firmware (path, sha256, format) to the plan.`);
+        continue;
+      }
+      if (firmware && adapter.formats && !adapter.formats.includes(firmware.format))
+        problem(at, `${step.use} does not take a ${firmware.format} image.`);
       if (step.expect !== undefined)
         try {
           new RegExp(step.expect, "m");
@@ -571,7 +584,9 @@ export function hilNotes(compiled: CompiledHilPlan): string[] {
     ...plan.setup.wiring.map((wire) => `Wiring: ${wire}`),
     ...(plan.setup.interlocks ?? []).map((interlock) => `Interlock: ${interlock}`),
     `Firmware effect: ${plan.setup.firmwareEffect}${compiled.startsFirmware ? " (the plan starts the firmware)" : ""} - ${plan.setup.effectNote}`,
-    `Firmware: ${compiled.firmware.path} (${compiled.firmware.format}${compiled.firmware.address ? ` at ${compiled.firmware.address}` : ""}) sha256 ${compiled.firmware.sha256}`,
+    compiled.firmware
+      ? `Firmware: ${compiled.firmware.path} (${compiled.firmware.format}${compiled.firmware.address ? ` at ${compiled.firmware.address}` : ""}) sha256 ${compiled.firmware.sha256}`
+      : "Firmware: none (no step flashes or reads an image)",
     `Budget: ${plan.budget.seconds} s for the steps; cleanup up to ${compiled.cleanupSeconds} s after Stop, timeout or the end`,
     ...compiled.steps.flatMap((op, index) => describeOp(op, index + 1)),
     ...(compiled.cleanup.length > 0

@@ -348,7 +348,7 @@ describe("hil-testing package", () => {
     const manifest = load("hil-testing").manifest;
     expect(manifest).toMatchObject({
       id: "hil-testing",
-      version: "0.2.2",
+      version: "0.2.4",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -387,7 +387,7 @@ describe("hil-testing package", () => {
   it("refuses reports of unfinished, foreign or outside folders and never runs plans itself", async () => {
     const helper = (args: string[]) =>
       spawnSync(python, [SCRIPTS.hil as string, ...args], { cwd: root, encoding: "utf8" });
-    expect(helper(["--version"]).stdout.trim()).toBe("hil-testing 0.2.2");
+    expect(helper(["--version"]).stdout.trim()).toBe("hil-testing 0.2.4");
     expect(helper(["run", "hil/plan.json"]).status).toBe(2);
     await mkdir(join(root, "embedded-lab-results", "r1"), { recursive: true });
     await writeFile(
@@ -440,6 +440,9 @@ describe("hil-testing package", () => {
     });
     const page = readFileSync(join(folder, "report.html"), "utf8");
     expect(page).toContain("after-the-bad-lines");
+    // A plan without firmware (only scripts or checks) reports none.
+    expect(page).toContain("Firmware: none");
+    expect(readFileSync(join(folder, "report.md"), "utf8")).toContain("- Firmware: none");
     expect(page).toContain("2 lines of events.jsonl were not readable events");
     expect(readFileSync(join(folder, "junit.xml"), "utf8")).toContain('classname="plan.steps.setup"');
   });

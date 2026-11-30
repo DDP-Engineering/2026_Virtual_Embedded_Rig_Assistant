@@ -38,6 +38,8 @@ describe("HIL plan format 1", () => {
     expect(plan.steps).toHaveLength(5);
     expect(plan.cleanup?.[0]?.id).toBe("halt");
     expect(hilPlanProblems(minimalPlan())).toEqual([]);
+    // A plan whose steps never flash or read an image names no firmware.
+    expect(hilPlanProblems(minimalPlan({ firmware: undefined }))).toEqual([]);
   });
 
   it("names the path of every refusal", () => {

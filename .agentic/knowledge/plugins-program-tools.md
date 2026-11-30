@@ -80,7 +80,9 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
 - `files` lists each argument (or `--name=value` value) that resolves, relative to cwd or absolute
   in the host tool scope, through PathGuard to an existing regular file, with its SHA-256;
   outside paths are canonical absolute in Bypass and recognized existing outside files and directories are DENIED in other modes.
-  Missing files and opaque values remain ordinary arguments; outside directories receive canonical argument-index/path metadata without content hashing; inside directories receive path validation. On Windows `app.bin.`, `app.bin ` and `app.bin::$DATA` bind
+  The value of an option the program lists in `deviceOptions` (`--remote /lib`, `--remote=/lib`) is a path on the
+  connected device: it is never read or bound, and the request records its index in `deviceArgs` so the check
+  before the run skips it too. Missing files and opaque values remain ordinary arguments; outside directories receive canonical argument-index/path metadata without content hashing; inside directories receive path validation. On Windows `app.bin.`, `app.bin ` and `app.bin::$DATA` bind
   `app.bin`, the file Windows opens. A guard-accepted file that cannot be read fails the request.
   On Windows each segment loses trailing dots and spaces, then one `::$DATA`, `::$INDEX_ALLOCATION` or
   `:$I30:$INDEX_ALLOCATION` suffix, so `app.bin::$DATA.` and `dir::$INDEX_ALLOCATION/app.bin` bind the

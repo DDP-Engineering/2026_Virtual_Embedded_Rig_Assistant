@@ -13,7 +13,8 @@ export interface HilFirmware {
   readonly address?: string | undefined;
 }
 export interface HilBuildContext {
-  readonly firmware: HilFirmware;
+  /** The plan's firmware; absent when the plan names none (compile refuses that for an adapter that reads it). */
+  readonly firmware: HilFirmware | undefined;
   /** Workbench-relative folder of this step's own results (`embedded-lab-results/<run>/steps/<id>`). */
   readonly folder: string;
 }
@@ -34,6 +35,8 @@ export interface HilAdapter<P = any> {
   resets(params: P): boolean;
   /** Firmware formats the adapter accepts; absent when it does not read the firmware. */
   readonly formats?: readonly HilFirmware["format"][];
+  /** Reads the plan's firmware without taking a format (power.capture records the build it measured). */
+  readonly readsFirmware?: boolean;
   /** Probe selectors the step uses (reserved as `probe:<selector>`). */
   probes(params: P): string[];
   /** The step writes run folders into its folder (scpi, lab-validate, power-profile). */
@@ -58,6 +61,15 @@ export function hilAdapter(use: string): HilAdapter | undefined {
 }
 export function hilAdapterNames(): string[] {
   return [...registry.keys()].sort();
+}
+/** Whether a step of this kind needs the plan's firmware. */
+export function hilNeedsFirmware(adapter: HilAdapter): boolean {
+  return adapter.formats !== undefined || adapter.readsFirmware === true;
+}
+/** The plan's firmware for an adapter that reads it; compile has refused a plan without one. */
+function image(firmware: HilFirmware | undefined): HilFirmware {
+  if (!firmware) throw Error("This step needs the plan's firmware.");
+  return firmware;
 }
 
 // --- Parameter types -------------------------------------------------------------------------------------------
@@ -139,7 +151,7 @@ registerHilAdapter<Target>({
   use: "probe-rs.flash",
   program: "probe-rs",
   params: target,
-  args: (params, { firmware }) => ["download", ...targetArgs(params), ...imageArgs(firmware)],
+  args: (params, { firmware }) => ["download", ...targetArgs(params), ...imageArgs(image(firmware))],
   repeatable: never,
   flashes: true,
   formats: ["elf", "hex", "bin"],
@@ -151,7 +163,7 @@ registerHilAdapter<Target>({
   use: "probe-rs.verify",
   program: "probe-rs",
   params: target,
-  args: (params, { firmware }) => ["verify", ...targetArgs(params), ...imageArgs(firmware)],
+  args: (params, { firmware }) => ["verify", ...targetArgs(params), ...imageArgs(image(firmware))],
   repeatable: always,
   formats: ["elf", "hex", "bin"],
   probes: (params) => [params.probe],
@@ -195,8 +207,8 @@ registerHilAdapter<EspTarget>({
     "--port",
     params.port,
     "write-flash",
-    address(firmware),
-    firmware.path,
+    address(image(firmware)),
+    image(firmware).path,
   ],
   repeatable: never,
   flashes: true,
@@ -215,8 +227,8 @@ registerHilAdapter<EspTarget>({
     "--port",
     params.port,
     "verify-flash",
-    address(firmware),
-    firmware.path,
+    address(image(firmware)),
+    image(firmware).path,
   ],
   repeatable: always,
   resets: always,
@@ -285,6 +297,51 @@ registerHilAdapter<Send>({
   ],
   repeatable: always,
   outcome: serialOutcome,
+});
+
+// --- micropython ---------------------------------------------------------------------------------------------------
+/** micropython-tool: 1 the script raised, 2 refused before the board ran it, 3 incomplete (timeout) or a lost link. */
+const micropythonOutcome = (code: number | null, output: string): HilAttemptStatus =>
+  code === 0
+    ? "pass"
+    : code === 1
+      ? "fail"
+      : code === 2
+        ? "blocked"
+        : /"status":\s*"incomplete"/.test(output)
+          ? "incomplete"
+          : "error";
+const micropythonRun = z.strictObject({
+  port,
+  identity: plain(300),
+  script: plain(512),
+  timeout: z.number().int().min(1).max(3500).optional(),
+});
+type MicropythonRun = z.infer<typeof micropythonRun>;
+registerHilAdapter<MicropythonRun>({
+  ...base,
+  use: "micropython.run",
+  program: "micropython-tool",
+  params: micropythonRun,
+  // The script is a workbench file: VERA binds its hash when the plan is checked, like the firmware.
+  args: (params, { folder }) => [
+    "run-file",
+    "--port",
+    params.port,
+    "--identity",
+    params.identity,
+    "--source",
+    params.script,
+    "--timeout",
+    String(params.timeout ?? 60),
+    "--results-dir",
+    folder,
+  ],
+  repeatable: always,
+  // run-file soft-resets the board and runs the script: the firmware's interpreter starts afresh.
+  resets: always,
+  folders: true,
+  outcome: micropythonOutcome,
 });
 
 // --- scpi-instruments ----------------------------------------------------------------------------------------------
@@ -459,13 +516,14 @@ registerHilAdapter<z.infer<typeof powerCapture>>({
       `${name}=${value}`,
     ]),
     "--firmware",
-    firmware.path,
+    image(firmware).path,
     ...results(folder),
   ],
   repeatable: always,
   background: true,
   folders: true,
   captures: true,
+  readsFirmware: true,
   outcome: powerOutcome,
 });
 
