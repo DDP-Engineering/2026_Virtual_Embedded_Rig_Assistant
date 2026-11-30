@@ -240,7 +240,8 @@ flows from App's confirmed workbench snapshot through SessionWorkspace into Tran
 sessions in that workbench without changing stored messages, model requests, exports or permissions.
 
 Verbose shows individual technical disclosures and supplied transient reasoning. Normal
-uses expandable localized operation counts for consecutive same-turn routine tools;
+uses expandable localized operation counts for consecutive same-turn routine tools (a program run that exited
+nonzero, timed out or did not start is never routine: `programFailed` gives it its own row);
 non-tool content and essential cards split groups. Null-turn calls remain separate.
 Minimal hides routine tools and shows a working indicator during active running turns.
 Normal/Minimal omit empty finalized assistant placeholders without citations, retaining

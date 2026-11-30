@@ -32,6 +32,8 @@ export function buildSessionMarkdown(data: SessionExport, changes: ChangeDetail[
   const bookmarks = new Set(state.bookmarkedMessageIds);
   const questions = new Map(state.questions.map((question) => [question.callId, question]));
   for (const item of state.items) {
+    // A model step that only called tools leaves an empty assistant message: nothing to export.
+    if (item.kind === "assistant" && !item.text && !item.citations.length) continue;
     if (item.kind === "user" || item.kind === "assistant") {
       out.push(
         "",

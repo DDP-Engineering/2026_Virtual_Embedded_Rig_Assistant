@@ -1451,6 +1451,8 @@
     "reviewTitle": "Review {{name}}",
     "reviewBefore": "Before",
     "reviewInstallScope": "Installs to your VERA profile. Each workbench controls whether the plugin is enabled.",
+    "reviewDownloads": "Downloads",
+    "reviewPythonRuntime": "Python runtime (uv-managed CPython) when not installed yet",
     "reviewRulePosition": "Position {{position}}",
     "reviewAfter": "After",
     "reviewAbsent": "None",

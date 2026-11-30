@@ -98,6 +98,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- While a workbench has no indexed documents, the agent is told not to call search_docs, so turns no longer start with an empty document search.
 - kicad 0.4.0: Output is a brief of at most 8000 characters with counts and top items first; file hashes only in result.json; report.md starts with the summary.
 - kicad 0.4.0: Defaults instead of refusals: default layer sets, zones refilled before DRC, DNP parts left out of placement files, a folder accepted as the project, each listed as an assumption.
 - kicad 0.4.0: Missing sheets, unresolved or network libraries, text-variable chains, shared `../` sheets, the simulation-model setting and large vendored libraries no longer stop a run; boards of any size are read; `inspect` and `query` run without KiCad.
@@ -188,6 +189,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Plugin programs on Windows receive APPDATA and LOCALAPPDATA, so tools such as arduino-cli find their per-user folders.
+- The plugin install review lists the Python runtime (uv-managed CPython) download for plugins with Python programs.
+- After Install with dependencies or Check again, plugin cards show the provisioned program state instead of "Not ready: Dependencies".
+- A program run that exits nonzero, times out or fails to start shows as its own failed row in the transcript instead of inside the collapsed Operations group.
+- The Markdown session export no longer contains empty Assistant blocks for steps that only called tools.
+- arduino-cli 0.3.1: A missing core names VERA's Arduino environment folder; the test-sketch skill finds the board with `arduino-tool boards list` and keeps a native-USB board's first lines with a `while (!Serial ...)` wait.
+- serial-monitor 0.3.2: The ESP32 identify skill is no longer chosen for boards that are not ESP32.
+- arduino-cli 0.3.1: `--watch` after an upload reads what the board prints; before, the monitor quit at once and every upload reported no serial output.
+- serial-monitor 0.3.2: Boards with native USB (Arduino Leonardo, Micro, Zero, MKR, RP2040, Teensy and others) are read: DTR stays held for them, and `--dtr on|off` chooses it by hand.
 - kicad 0.4.0: ERC and DRC exclusions set in KiCad count as exclusions, not errors.
 - kicad 0.4.0: KiCad 8 and 9 boards show net names instead of numbers.
 - kicad 0.4.0: A Gerber set without every copper layer or the outline fails its check, and KiCad's layer names (`F.Silkscreen`, user names) are accepted.

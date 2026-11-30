@@ -189,7 +189,20 @@ type RunnerSettings = Required<Omit<ProgramRunnerOptions, "id" | "leases" | "lim
   Pick<ProgramRunnerOptions, "leases">;
 
 /** Variables copied from the host environment (plugins architecture §3.2), plus every LC_* variable. */
-const INHERITED = ["SystemRoot", "HOME", "USERPROFILE", "TEMP", "TMP", "TMPDIR", "LANG", "LANGUAGE"];
+// APPDATA and LOCALAPPDATA are where Windows tools keep their per-user data (arduino-cli logs "Unable to get Local App
+// Data Folder" without them); they name folders, like USERPROFILE, and hold no secret.
+const INHERITED = [
+  "SystemRoot",
+  "HOME",
+  "USERPROFILE",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "TEMP",
+  "TMP",
+  "TMPDIR",
+  "LANG",
+  "LANGUAGE",
+];
 /** The desktop session variables a program that opens windows needs (manifest `gui: true`), and only such a program. */
 export const DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] as const;
 const RUN_FILE = /^([0-9A-HJKMNP-TV-Z]{26})\.(?:log|json)$/;

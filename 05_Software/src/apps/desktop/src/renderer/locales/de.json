@@ -1451,6 +1451,8 @@
     "reviewTitle": "{{name}} prüfen",
     "reviewBefore": "Vorher",
     "reviewInstallScope": "Die Installation erfolgt in Ihrem VERA-Profil. In jeder Werkbank können Sie das Plugin separat aktivieren.",
+    "reviewDownloads": "Downloads",
+    "reviewPythonRuntime": "Python-Laufzeit (von uv verwaltetes CPython), falls noch nicht installiert",
     "reviewRulePosition": "Position {{position}}",
     "reviewAfter": "Nachher",
     "reviewAbsent": "Keine",

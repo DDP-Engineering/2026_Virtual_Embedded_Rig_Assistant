@@ -1,0 +1,33 @@
+HEAD 4355bad3010ff1bde77628626b2bdc4a0a3f1792
+
+git status --short:
+ M 05_Software/plugins/arduino-cli/plugin.yaml
+ M 05_Software/plugins/arduino-cli/scripts/arduino_support/environment.py
+ M 05_Software/plugins/serial-monitor/README.md
+ M 05_Software/plugins/serial-monitor/help/de.md
+ M 05_Software/plugins/serial-monitor/help/en.md
+ M 05_Software/plugins/serial-monitor/help/fr.md
+ M 05_Software/plugins/serial-monitor/help/ro.md
+ M 05_Software/plugins/serial-monitor/plugin.yaml
+ M 05_Software/plugins/serial-monitor/scripts/serial_monitor.py
+ M 05_Software/plugins/serial-monitor/skills/serial-console/SKILL.md
+ M 05_Software/tests/plugins/arduino-cli.test.ts
+ M 05_Software/tests/plugins/serial-monitor.test.ts
+ M 05_Software/tests/support/fake-arduino-cli.py
+?? 06_SoftwareDocu/2026-11-30-arduino-evaluation-path/
+
+git diff --stat:
+ 05_Software/plugins/arduino-cli/plugin.yaml        |  2 +-
+ .../scripts/arduino_support/environment.py         | 32 +++++++++++---
+ 05_Software/plugins/serial-monitor/README.md       |  3 ++
+ 05_Software/plugins/serial-monitor/help/de.md      |  2 +-
+ 05_Software/plugins/serial-monitor/help/en.md      |  2 +-
+ 05_Software/plugins/serial-monitor/help/fr.md      |  2 +-
+ 05_Software/plugins/serial-monitor/help/ro.md      |  2 +-
+ 05_Software/plugins/serial-monitor/plugin.yaml     |  2 +-
+ .../serial-monitor/scripts/serial_monitor.py       | 50 ++++++++++++++++++----
+ .../serial-monitor/skills/serial-console/SKILL.md  |  2 +
+ 05_Software/tests/plugins/arduino-cli.test.ts      | 14 +++---
+ 05_Software/tests/plugins/serial-monitor.test.ts   | 36 ++++++++++++++++
+ 05_Software/tests/support/fake-arduino-cli.py      | 11 ++++-
+ 13 files changed, 130 insertions(+), 30 deletions(-)

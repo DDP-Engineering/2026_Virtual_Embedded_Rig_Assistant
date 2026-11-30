@@ -1451,6 +1451,8 @@
     "reviewTitle": "Examiner {{name}}",
     "reviewBefore": "Avant",
     "reviewInstallScope": "Le plugin s’installe dans votre profil VERA. Son activation se règle dans chaque atelier.",
+    "reviewDownloads": "Téléchargements",
+    "reviewPythonRuntime": "Environnement Python (CPython géré par uv) s’il n’est pas encore installé",
     "reviewRulePosition": "Position {{position}}",
     "reviewAfter": "Après",
     "reviewAbsent": "Aucun",

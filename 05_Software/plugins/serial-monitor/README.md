@@ -5,6 +5,9 @@ one line or bytes. It is a PEP 723 script on pyserial 3.5 that VERA installs wit
 
 A port is a device name, or a simulator's pseudo-terminal (`/dev/pts/N`), `socket://host:port` or
 `rfc2217://host:port`; a terminal and a plain socket have no DTR and RTS, so `--reset` is refused there.
+DTR is released after the port opens, except on a native-USB board (Arduino Leonardo/Micro/Zero/MKR/Uno R4,
+Adafruit, SparkFun, Seeed, RP2040, Teensy, STM32 CDC), which sends only while the host holds DTR; `--dtr on|off`
+overrides the choice. Espressif native USB keeps DTR released, because there it drives IO0.
 `--until` returns the whole line it matched: a line that had not ended is read to its line break or until
 0.2 seconds pass without bytes. The frame is 8N1 unless `--bytesize`, `--parity` and `--stopbits` say
 otherwise; `--baud auto` listens at the usual rates and keeps the one that reads as text. A foreground

@@ -27,7 +27,7 @@ Agentul folosește skill-urile `serial-console`, `board-identify` și `esp32-ide
 ## Risc și aprobări
 
 - **Sigur** (rulează fără să întrebe): listarea porturilor, ajutorul și versiunea.
-- **Citire dispozitiv** (întreabă în modul **Întreabă**, rulează singur în **Editare automată**): captura consolei. Simpla deschidere a portului nu repornește placa; cu reset, aceasta repornește prin DTR/RTS.
+- **Citire dispozitiv** (întreabă în modul **Întreabă**, rulează singur în **Editare automată**): captura consolei. Simpla deschidere a portului nu repornește placa; cu reset, aceasta repornește prin DTR/RTS. Plăcile cu USB nativ, cum e Arduino Leonardo, trimit date doar cât timp DTR e activ, așa că plugin-ul îl ține activ pentru ele.
 - **Scriere dispozitiv** (întreabă în **Întreabă** și **Editare automată**): trimiterea unei linii sau a unor octeți. Firmware-ul plăcii decide ce face linia, așa că agentul trimite doar ce i-ai cerut.
 
 Cât timp o captură în fundal ține un port, VERA refuză orice altă rulare pe acel port până când captura este oprită. Ca să scrie plăcii între timp, agentul trimite prin acea captură, fără să deschidă portul din nou.

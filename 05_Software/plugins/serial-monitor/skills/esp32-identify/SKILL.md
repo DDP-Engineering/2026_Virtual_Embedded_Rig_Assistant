@@ -1,6 +1,6 @@
 ---
 name: esp32-identify
-description: Find which serial port each connected ESP32 board uses and what kind of USB bridge it has. Use before flashing, monitoring or debugging an ESP32 board, or when the user asks which boards are connected.
+description: Find which serial port each connected ESP32 board uses and what kind of USB bridge it has. Use before flashing, monitoring or debugging an ESP32 board, or when the user asks which ESP32 boards are connected; for any other board use board-identify.
 ---
 # esp32-identify
 

@@ -61,11 +61,18 @@ def main(argv):
         if spec.get("error"):
             sys.stderr.write(spec["error"])
             sys.exit(1)
+        # Like arduino-cli, the monitor ends when its standard input ends, and a board prints only some time after
+        # the port opens: a caller that closes the input at once (as communicate() does) reads nothing.
+        import threading
+
+        ended = threading.Event()
+        threading.Thread(target=lambda: (sys.stdin.read(), ended.set()), daemon=True).start()
+        if ended.wait(float(spec.get("delay", 0.3))):
+            sys.exit(0)
         # The board's bytes as they are, without the text mode's line-end translation.
         sys.stdout.buffer.write(spec.get("text", "").encode("utf-8"))
         sys.stdout.buffer.flush()
-        # Like arduino-cli, the monitor ends when its standard input ends.
-        sys.stdin.read()
+        ended.wait()
         sys.exit(0)
     if argv[:1] == ["version"]:
         out({"Application": "arduino-cli", "VersionString": scenario.get("version", "1.6.0")})

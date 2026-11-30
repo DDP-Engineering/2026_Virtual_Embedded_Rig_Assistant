@@ -1451,6 +1451,8 @@
     "reviewTitle": "Verifică {{name}}",
     "reviewBefore": "Înainte",
     "reviewInstallScope": "Se instalează în profilul VERA. Fiecare banc de lucru stabilește dacă pluginul este activ.",
+    "reviewDownloads": "Descărcări",
+    "reviewPythonRuntime": "Mediul de rulare Python (CPython gestionat de uv), dacă nu este încă instalat",
     "reviewRulePosition": "Poziția {{position}}",
     "reviewAfter": "După",
     "reviewAbsent": "Niciunul",

@@ -337,7 +337,7 @@ describe("package", { timeout: 30_000 }, () => {
   it("prints its version and lists its operations (REQ-SEC-93d5fc98)", async () => {
     const b = await bench();
     expect(spawnSync(python, ["-I", script, "--version"], { encoding: "utf8" }).stdout.trim()).toBe(
-      "arduino-tool 0.3.0",
+      "arduino-tool 0.3.1",
     );
     const help = spawnSync(python, ["-I", script, "--help"], { encoding: "utf8" }).stdout;
     for (const operation of [
@@ -2025,18 +2025,16 @@ describe.skipIf(!realTool || !boardPort || !boardIdentity)(
         "--identity",
         boardIdentity as string,
         "--verify",
+        "--watch",
+        "5",
         "--run-id",
         "u",
       ]);
       expect(sent.status, sent.stdout).toBe(0);
-      const after = (JSON.parse(sent.stdout) as { port: { after: string } }).port.after;
-      const serial = fileURLToPath(new URL("serial-monitor/scripts/serial_monitor.py", plugins));
-      const capture = spawnSync(
-        python,
-        [serial, "capture", "--port", after, "--baud", "115200", "--duration", "4"],
-        { encoding: "utf8", env },
-      );
-      expect(capture.stdout).toContain("VERA-FIXTURE arduino-cli blink 1.0.0");
+      // The plugin's own readback (arduino-cli monitor, DTR on), which also reads native-USB boards such as a
+      // Leonardo; the fixture prints its banner once a second, so a board that enumerates late still shows it.
+      const read = JSON.parse(sent.stdout) as { serial: { text: string } };
+      expect(read.serial.text).toContain("VERA-FIXTURE arduino-cli blink 1.0.0");
       expect((await stat(join(work, "arduino-iot-results/u/result.json"))).isFile()).toBe(true);
     }, 600_000);
   },

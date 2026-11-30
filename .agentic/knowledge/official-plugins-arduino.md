@@ -40,7 +40,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `arduino-cli` 0.3.0, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
+- `arduino-cli` 0.3.1, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
   `build`, `flash`), Windows x64 and Linux x64, requires serial-monitor. Program `arduino-cli`: the official 1.6.0 zip
   (Windows) or tar.gz (Linux) by SHA-256, `preferDownload`, else PATH (`/usr/local/bin`, `/usr/bin` on Linux) in
   range `>=1.6,<2`; every `arduino-cli *` command blocked. Program `arduino-tool` = `scripts/arduino_tool.py` (PEP 723,
@@ -83,7 +83,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   files, verifies them and uploads those copies with `--protocol serial`, then lists the ports again for
   `port.after` (the used port when several share the identity; null with `identity-not-found`, `identity-ambiguous`
   or, when the list fails, `ports-unlisted`; the upload's status stands). `--watch 1..120` then runs `arduino-cli
-  monitor --quiet` on that port with an open stdin, closes it after the time and returns `serial {port, baud,
+  monitor --quiet` on that port with an open stdin (two threads drain its output; `communicate()` would close the
+  input at once and the monitor would quit before the board prints), closes it after the time and returns `serial {port, baud,
   seconds, characters, text, log}` (`--baud`, else sketch.yaml's `default_port_config`, else 115200; `serial-silent`
   when nothing arrived). `compile --upload [--watch]` does both in one call: the compile's result stands and the
   printed document nests `upload` and takes its status and exit code. `upload --network --port <address>
@@ -104,8 +105,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   exit 0 pass, 2 blocked, 3 fail or error. Evidence: arduino-cli 1.6.0, arduino:avr 1.8.8 and arduino:samd 1.8.14
   on Windows 11 (real installs with dependencies, incremental compiles 3.4 s then 1.1 s for Blink, `header-missing`
   for a BME280 sketch, `attach`, a copied EEPROM example, defines, symbols for a sketch that does not fit, the
-  compilation database and the passthrough); a real upload over serial or the network, the serial readback through
-  `monitor`, port selection with real boards and native Ubuntu are pending hardware.
+  compilation database and the passthrough); on 2026-11-30 an Arduino Leonardo (native USB) proved upload over
+  serial, port and identity tracking across re-enumeration (COM17 to COM19) and the `--watch` readback, also
+  through a real VERA session (06_SoftwareDocu/2026-11-30-arduino-evaluation-path). Network upload and native
+  Ubuntu are pending.
 
 - `micropython` 0.2.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `micropython-tool` = `scripts/micropython_tool.py` (PEP 723,

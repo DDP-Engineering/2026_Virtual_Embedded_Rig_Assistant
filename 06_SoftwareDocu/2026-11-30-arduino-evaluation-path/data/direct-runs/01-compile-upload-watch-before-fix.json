@@ -1,0 +1,119 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.0",
+  "operation": "compile",
+  "startedAt": "2026-11-30T10:54:21.995Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [
+    {
+      "code": "serial-silent",
+      "message": "Nothing arrived on COM19 at 115200 baud in 6 s. Check the baud rate the sketch uses (--baud)."
+    }
+  ],
+  "runId": "leo1",
+  "fqbn": "arduino:avr:leonardo",
+  "source": {
+    "path": "sketches/LeoCounter",
+    "name": "LeoCounter",
+    "sha256": "d0ea67630fff53b13d1a23fd4605b6d8688030204a366b4ad0eca09529a87c64",
+    "files": [
+      {
+        "path": "LeoCounter.ino",
+        "sha256": "381868845a5a67b74d4395d72ba1dc4340be333a82aff67a834dceef7bae4f21",
+        "bytes": 414
+      }
+    ],
+    "excluded": [],
+    "ignored": []
+  },
+  "fqbnFrom": "connected board",
+  "incremental": true,
+  "board": "Arduino Leonardo",
+  "options": {},
+  "platform": {
+    "id": "arduino:avr",
+    "version": "1.8.8",
+    "recipesSha256": "14171240daf119d42626f20450fadc955e70d779c57a134639b04d5007194add",
+    "hooks": []
+  },
+  "arduinoCli": {
+    "version": "1.6.0"
+  },
+  "configSha256": "831f1fdfa297e8070beedd6e81cb7bca44260dc66de53b6ce40e83ebc7206ae0",
+  "libraries": [],
+  "sizes": [
+    {
+      "section": "text",
+      "bytes": 4230,
+      "maxBytes": 28672
+    },
+    {
+      "section": "data",
+      "bytes": 177,
+      "maxBytes": 2560
+    }
+  ],
+  "binaries": [
+    {
+      "path": "binary/LeoCounter.ino.eep",
+      "sha256": "788e5ffc44ae4ee912fe01f495951f96b0accd5705e184dcaea197d8b64856a6",
+      "bytes": 13
+    },
+    {
+      "path": "binary/LeoCounter.ino.elf",
+      "sha256": "55f0cd9f9154fc5a27dd46f2f7bc919d0f97b8e35d23f479164dddae232953e0",
+      "bytes": 48340
+    },
+    {
+      "path": "binary/LeoCounter.ino.hex",
+      "sha256": "fbe26af2eb5e3411179cc13fbef84198d1f7d6a0fcc1184285bfcffea3836c47",
+      "bytes": 11918
+    },
+    {
+      "path": "binary/LeoCounter.ino.with_bootloader.bin",
+      "sha256": "617fb4dbdd3de55b9f92fd96b4b685a357eb9aa0e62adf8c727b8333c0690a22",
+      "bytes": 32730
+    },
+    {
+      "path": "binary/LeoCounter.ino.with_bootloader.hex",
+      "sha256": "83746b220cec5a2d466f91382250c66e9f507ec785c37bbf6f912bbc664aa883",
+      "bytes": 90040
+    }
+  ],
+  "diagnostics": [],
+  "log": "arduino-iot-results/leo1/compile.log",
+  "profile": "profiles:\n  leonardo:\n    fqbn: arduino:avr:leonardo\n    platforms:\n      - platform: arduino:avr (1.8.8)",
+  "finishedAt": "2026-11-30T10:54:26.657Z",
+  "upload": {
+    "status": "pass",
+    "runId": "20261130T105426Z-upload-2149",
+    "port": {
+      "before": "COM19",
+      "after": "COM19",
+      "reported": "COM19"
+    },
+    "identity": "usb:2341:8036",
+    "board": {
+      "identified": true,
+      "names": [
+        "Arduino Leonardo"
+      ]
+    },
+    "binary": {
+      "path": "arduino-iot-results/leo1/binary/LeoCounter.ino.hex",
+      "sha256": "fbe26af2eb5e3411179cc13fbef84198d1f7d6a0fcc1184285bfcffea3836c47"
+    },
+    "verified": false,
+    "serial": {
+      "port": "COM19",
+      "baud": 115200,
+      "seconds": 6,
+      "characters": 0,
+      "text": "",
+      "log": "arduino-iot-results/20261130T105426Z-upload-2149/serial.log"
+    },
+    "log": "arduino-iot-results/20261130T105426Z-upload-2149/upload.log"
+  }
+}

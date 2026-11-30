@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.0",
+  "operation": "upload",
+  "startedAt": "2026-11-30T11:20:19.958Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T112019Z-upload-ced5",
+  "fqbn": "arduino:avr:leonardo",
+  "identity": "usb:2341:8036",
+  "port": {
+    "before": "COM19",
+    "after": "COM19",
+    "reported": "COM19"
+  },
+  "build": {
+    "path": "arduino-iot-results/20261130T112008Z-compile-ef73/result.json",
+    "sha256": "9c927ce58534dba2e4eda9ff3e42d34d3bb7f61d3003508ed6d5c4321996f372",
+    "runId": "20261130T112008Z-compile-ef73"
+  },
+  "binary": {
+    "path": "arduino-iot-results/20261130T112008Z-compile-ef73/binary/BlinkCounter.ino.hex",
+    "sha256": "79b5b011139a8f5b39154eab1f0b4e2c359d50990ba04d541f50e3facb8d6ba0"
+  },
+  "board": {
+    "identified": true,
+    "names": [
+      "Arduino Leonardo"
+    ]
+  },
+  "verified": false,
+  "log": "arduino-iot-results/20261130T112019Z-upload-ced5/upload.log",
+  "serial": {
+    "port": "COM19",
+    "baud": 115200,
+    "seconds": 6,
+    "characters": 67,
+    "text": "VERA-FIXTURE BlinkCounter 1.0\ncount=5\ncount=6\ncount=7\ncount=8\n",
+    "log": "arduino-iot-results/20261130T112019Z-upload-ced5/serial.log"
+  },
+  "finishedAt": "2026-11-30T11:20:34.172Z"
+}

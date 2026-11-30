@@ -24,6 +24,8 @@ The program `serial` (plugin serial-monitor) has three commands. Run it only thr
 3. Capture:
    - Boot log: `serial capture --port P --reset --until "<last expected line>" --duration 10`.
      `--reset` pulses RTS with DTR released, which restarts ESP32-style boards into their application.
+   - A native-USB board (Arduino Leonardo, Micro, Zero, MKR, RP2040, Teensy) sends only while DTR is held;
+     serial-monitor holds it for them by itself. If such a board stays silent, try `--dtr on`.
    - Without `--reset` opening the port does not restart an ESP32 board, so a capture shows only what
      the running firmware prints from now on.
    - `--until` is a Python regular expression (at most 1024 characters) searched in each line. The line

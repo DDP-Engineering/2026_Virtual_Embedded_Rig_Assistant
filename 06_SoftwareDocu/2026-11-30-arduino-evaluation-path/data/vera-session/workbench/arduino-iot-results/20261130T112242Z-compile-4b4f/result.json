@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.0",
+  "operation": "compile",
+  "startedAt": "2026-11-30T11:22:42.070Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T112242Z-compile-4b4f",
+  "fqbn": "arduino:avr:leonardo",
+  "source": {
+    "path": "BlinkCounter",
+    "name": "BlinkCounter",
+    "sha256": "b2c09f27a2853e3cdc78e30b02a88db636410eeb175292ec93b0d342deebbe15",
+    "files": [
+      {
+        "path": "BlinkCounter.ino",
+        "sha256": "935437caf03ab38c77540b22338bda4832481aed8c75c22bb33d3d3558dd07c3",
+        "bytes": 995
+      }
+    ],
+    "excluded": [],
+    "ignored": []
+  },
+  "fqbnFrom": "argument",
+  "incremental": true,
+  "board": "Arduino Leonardo",
+  "options": {},
+  "platform": {
+    "id": "arduino:avr",
+    "version": "1.8.8",
+    "recipesSha256": "3e4385a79687d8666f4dfd56efbdc82616913883f7b33037e27e18c9775159b3",
+    "hooks": []
+  },
+  "arduinoCli": {
+    "version": "1.6.0"
+  },
+  "configSha256": "831f1fdfa297e8070beedd6e81cb7bca44260dc66de53b6ce40e83ebc7206ae0",
+  "libraries": [],
+  "sizes": [
+    {
+      "section": "text",
+      "bytes": 4656,
+      "maxBytes": 28672
+    },
+    {
+      "section": "data",
+      "bytes": 162,
+      "maxBytes": 2560
+    }
+  ],
+  "binaries": [
+    {
+      "path": "binary/BlinkCounter.ino.eep",
+      "sha256": "788e5ffc44ae4ee912fe01f495951f96b0accd5705e184dcaea197d8b64856a6",
+      "bytes": 13
+    },
+    {
+      "path": "binary/BlinkCounter.ino.elf",
+      "sha256": "9dc29eb68fd203bd57d0eba5b0788cafe657c558d099a811ab8ec202e98b3094",
+      "bytes": 51516
+    },
+    {
+      "path": "binary/BlinkCounter.ino.hex",
+      "sha256": "67345906f100bf665720b2880747a9cc40f8b0e9da65a2aacb94b7ad12fedc90",
+      "bytes": 13121
+    },
+    {
+      "path": "binary/BlinkCounter.ino.with_bootloader.bin",
+      "sha256": "617fb4dbdd3de55b9f92fd96b4b685a357eb9aa0e62adf8c727b8333c0690a22",
+      "bytes": 32730
+    },
+    {
+      "path": "binary/BlinkCounter.ino.with_bootloader.hex",
+      "sha256": "83746b220cec5a2d466f91382250c66e9f507ec785c37bbf6f912bbc664aa883",
+      "bytes": 90040
+    }
+  ],
+  "diagnostics": [],
+  "log": "arduino-iot-results/20261130T112242Z-compile-4b4f/compile.log",
+  "profile": "profiles:\n  leonardo:\n    fqbn: arduino:avr:leonardo\n    platforms:\n      - platform: arduino:avr (1.8.8)",
+  "finishedAt": "2026-11-30T11:22:43.666Z"
+}

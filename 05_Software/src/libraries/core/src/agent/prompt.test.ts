@@ -184,6 +184,15 @@ describe("system prompt", () => {
     expect(now).toHaveBeenCalledTimes(1);
   });
 
+  it("tells the model not to call search_docs while no document is indexed", () => {
+    const args = input();
+    const empty = prompt.buildSystemPrompt({ ...args, env: { ...args.env, indexedDocuments: 0 } }).text;
+    expect(empty).not.toContain(rules[1]);
+    expect(empty).toContain("- The workbench has no indexed documents yet: do not call search_docs.");
+    expect(empty).toContain("Use enabled web_search and web_read when the workbench files do not answer");
+    expect(prompt.buildSystemPrompt(args).text).toContain(`- ${rules[1]}`);
+  });
+
   it("exposes the final character size including Unicode and marker without mutating input", () => {
     const args = input();
     args.pinned = "🧪".repeat(6000);

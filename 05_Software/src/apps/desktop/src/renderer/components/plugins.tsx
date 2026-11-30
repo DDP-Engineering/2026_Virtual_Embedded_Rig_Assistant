@@ -8,11 +8,17 @@ import type {
   PluginReview,
   PluginSummary,
 } from "@vera/shared";
-import { configurationNeeds, pluginOperations, pluginPlatform, pluginText } from "@vera/shared";
+import {
+  configurationNeeds,
+  pluginOperations,
+  pluginPlatform,
+  pluginProgramKind,
+  pluginText,
+} from "@vera/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
-import { observeProgramAction } from "../hooks/use-run-presentation.js";
+import { observeProgramAction, readProgramStatuses } from "../hooks/use-run-presentation.js";
 import { ErrorMessage } from "./error-message.js";
 import { helpLanguage } from "./help.js";
 import {
@@ -167,6 +173,10 @@ function Review({
   const [error, setError] = useState<unknown>();
   const { manifest } = review;
   const programs = Object.keys(manifest?.programs ?? {});
+  // Python packages and scripts run on VERA's uv-managed CPython, which provisioning downloads once.
+  const python = Object.values(manifest?.programs ?? {}).some((program) =>
+    ["pip", "script"].includes(pluginProgramKind(program)),
+  );
   const risks = pluginOperations(manifest?.rules ?? []);
   const confirmLabel = scoped
     ? t("plugins.trust")
@@ -282,6 +292,12 @@ function Review({
             <>
               <dt>{t("plugins.programs")}</dt>
               <dd>{programs.join(", ")}</dd>
+            </>
+          )}
+          {python && (
+            <>
+              <dt>{t("plugins.reviewDownloads")}</dt>
+              <dd data-review-python>{t("plugins.reviewPythonRuntime")}</dd>
             </>
           )}
           {risks.length > 0 && (
@@ -955,7 +971,23 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
       if (live.current) setInstallResults(rows);
     }
     if (live.current) setBusy(false);
-    void changed();
+    await changed();
+    await refreshCards(current.installed);
+  }
+  /** The installed cards show what provisioning or Check again found, not "Not checked". */
+  async function refreshCards(ids: readonly string[]) {
+    const plugins = client.getQueryData<PluginSummary[]>(["plugins", workbench?.id ?? null]) ?? [];
+    await Promise.all(
+      plugins
+        .filter((plugin) => ids.includes(plugin.id))
+        .map((plugin) =>
+          readProgramStatuses(
+            client,
+            pluginProgramsKey(workbench?.id, plugin),
+            programsRequest(plugin.id),
+          ).catch(() => {}),
+        ),
+    );
   }
   async function checkAgain(id: string) {
     const update = (patch: Partial<InstallResult>) =>
@@ -963,6 +995,7 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
     update({ busy: true, error: undefined });
     try {
       update({ busy: false, statuses: await api.invoke("plugins.check", programsRequest(id)) });
+      await refreshCards([id]);
     } catch (failure) {
       update({ busy: false, error: failure });
     }

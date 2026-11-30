@@ -49,7 +49,12 @@ export function useRunPresentation(workbenchId?: string) {
   }, [client, workbenchId]);
 }
 
-function readProgramStatuses(client: QueryClient, queryKey: QueryKey, request: Request<"plugins.programs">) {
+/** A passive read that publishes a plugin's current program statuses under its key. */
+export function readProgramStatuses(
+  client: QueryClient,
+  queryKey: QueryKey,
+  request: Request<"plugins.programs">,
+) {
   return client.fetchQuery({
     queryKey,
     staleTime: 0,

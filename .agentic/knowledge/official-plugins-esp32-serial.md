@@ -22,7 +22,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `serial-monitor` 0.3.1, ecosystem `general`, platforms `windows-x64`, `linux-x64`, program `serial` with
+- `serial-monitor` 0.3.2, ecosystem `general`, platforms `windows-x64`, `linux-x64`, program `serial` with
   `install: { script: scripts/serial_monitor.py }` (pyserial 3.5), probed with `--version`
   (`serial-monitor <version>`). `list` adds `usb_interface` (from the end of pyserial's location) when it is known,
   which is what tells the two ports of one adapter apart, and reports `null` for an FTDI serial number shorter than
@@ -68,7 +68,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - Rules: `serial {--version,--help,-h}` and `serial list *` are `safe`, `serial capture *` is `device-read` with a
   reset note, `serial send *` is `device-write` with a firmware note; any other command line keeps the platform's
   unmatched default `device-write`.
-- `list` never opens a port. Capture and send open with DTR asserted and RTS released, then release DTR, so the
+- `list` never opens a port. Capture and send open with DTR asserted and RTS released, then release DTR (`--dtr
+  auto` keeps it asserted for native-USB vendors in `HOLD_DTR` - Arduino, Adafruit, SparkFun, Seeed, Raspberry Pi,
+  Teensy, STM32 CDC - whose USB CDC sends only while DTR is held; Espressif native USB stays released, its DTR
+  drives IO0; `--dtr on|off` overrides; a reset ends with that DTR state), so the
   lines never pass through the reset state DTR released + RTS asserted (Linux raises both lines on open; POSIX
   also `exclusive=True`); only `capture --reset` asserts RTS (200 ms, DTR re-applied after each RTS change for
   Windows usbser.sys) and clears the input buffer before releasing RTS, so the new boot output is kept.

@@ -1,0 +1,50 @@
+{
+  "model": "chatgpt/gpt-6.2-sol (settings defaultModel; session modelRef null = default; usage.updated calibration.modelRef in export)",
+  "plugins": [
+    {
+      "id": "arduino-cli",
+      "version": "0.3.0",
+      "tier": "official",
+      "source": "catalog",
+      "sha256": "1bf3a6b87486018a087f41a638af9712800d6e8734d7fe733858afebb6a0c0bd",
+      "installedAt": "2026-11-30T11:11:12.228Z",
+      "enabled": true,
+      "issues": []
+    },
+    {
+      "id": "serial-monitor",
+      "version": "0.3.1",
+      "tier": "official",
+      "source": "catalog",
+      "sha256": "1149673d42ece9f61bf2ce962ba6494a76701a4476b70f6744ac064af02d3354",
+      "installedAt": "2026-11-30T11:11:04.239Z",
+      "enabled": true,
+      "issues": []
+    }
+  ],
+  "programs": {
+    "arduino-cli": [
+      {
+        "name": "arduino-cli",
+        "kind": "download",
+        "state": "ready",
+        "version": "1.6.0",
+        "range": ">=1.6,<2"
+      },
+      {
+        "name": "arduino-tool",
+        "kind": "script",
+        "state": "ready",
+        "version": "0.3.0"
+      }
+    ],
+    "serial-monitor": [
+      {
+        "name": "serial",
+        "kind": "script",
+        "state": "ready",
+        "version": "0.3.1"
+      }
+    ]
+  }
+}

@@ -27,7 +27,7 @@ The agent uses the `serial-console`, `board-identify` and `esp32-identify` skill
 ## Risk and approvals
 
 - **Safe** (runs without asking): listing ports, help and version.
-- **Device read** (asks in **Ask** mode, runs on its own in **Auto-edit**): capturing the console. Opening the port alone does not restart the board; with a reset it restarts through DTR/RTS.
+- **Device read** (asks in **Ask** mode, runs on its own in **Auto-edit**): capturing the console. Opening the port alone does not restart the board; with a reset it restarts through DTR/RTS. Boards with native USB, such as an Arduino Leonardo, send only while DTR is held, so the plugin holds it for them.
 - **Device write** (asks in **Ask** and **Auto-edit**): sending one line or bytes. The board's firmware decides what the line does, so the agent sends only what you asked for.
 
 While a background capture holds a port, VERA refuses any other run on that port until the capture is stopped. To write to the board meanwhile, the agent sends through that capture instead of opening the port again.

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.0",
+  "operation": "upload",
+  "startedAt": "2026-11-30T10:55:20.254Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [
+    {
+      "code": "serial-silent",
+      "message": "Nothing arrived on COM19 at 115200 baud in 6 s. Check the baud rate the sketch uses (--baud)."
+    }
+  ],
+  "runId": "20261130T105520Z-upload-72f1",
+  "fqbn": "arduino:avr:leonardo",
+  "identity": "usb:2341:8036",
+  "port": {
+    "before": "COM19",
+    "after": "COM19",
+    "reported": "COM19"
+  },
+  "build": {
+    "path": "arduino-iot-results/leo1/result.json",
+    "sha256": "7ee4b489ae0f7d1b67ae42fe17f8cb47c44a3d0d427b89f0284888c678c4fc0a",
+    "runId": "leo1"
+  },
+  "binary": {
+    "path": "arduino-iot-results/leo1/binary/LeoCounter.ino.hex",
+    "sha256": "fbe26af2eb5e3411179cc13fbef84198d1f7d6a0fcc1184285bfcffea3836c47"
+  },
+  "board": {
+    "identified": true,
+    "names": [
+      "Arduino Leonardo"
+    ]
+  },
+  "verified": false,
+  "log": "arduino-iot-results/20261130T105520Z-upload-72f1/upload.log",
+  "serial": {
+    "port": "COM19",
+    "baud": 115200,
+    "seconds": 6,
+    "characters": 0,
+    "text": "",
+    "log": "arduino-iot-results/20261130T105520Z-upload-72f1/serial.log"
+  },
+  "finishedAt": "2026-11-30T10:55:29.636Z"
+}

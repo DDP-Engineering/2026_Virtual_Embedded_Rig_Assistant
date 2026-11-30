@@ -54,8 +54,8 @@ its canonical path before the preflight and again before spawning. Ordinary prog
   closed; a run with `input` gets stdin as a pipe that receives exactly the input and is then closed, an early exit's
   EPIPE ignored) and, off Windows, `detached` so it leads its own process group. Provisioner probes and uv calls start
   the same way: started detached on Windows, a console program such as KiCad's kicad-cli prints nothing.
-- The environment holds only PATH (tool paths first), SystemRoot, HOME, USERPROFILE, TEMP, TMP,
-  TMPDIR, LANG, LANGUAGE and LC_* from the host, then the program's variables, then PYTHONUTF8=1 and
+- The environment holds only PATH (tool paths first), SystemRoot, HOME, USERPROFILE, APPDATA,
+  LOCALAPPDATA (Windows tools keep per-user data there), TEMP, TMP, TMPDIR, LANG, LANGUAGE and LC_* from the host, then the program's variables, then PYTHONUTF8=1 and
   NO_COLOR=1; names compare case-insensitively on Windows, so one PATH key remains.
 - `cwd` resolves through `PathGuard` and must be a directory, else DENIED; a symlinked `.vera/runs`
   is DENIED. All refusals (DENIED, BUSY) happen before anything is spawned.

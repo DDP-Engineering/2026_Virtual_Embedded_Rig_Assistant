@@ -1,6 +1,6 @@
 ---
 name: arduino-test-sketch
-description: How to write a small Arduino test sketch, build it, upload it to the board and read what it prints, in one call. Use whenever a task uploads to an Arduino board, needs a quick hardware check or a sensor test, or wants to see a board's serial output after an upload.
+description: How to write a small Arduino test sketch, build it, upload it to the board and read what it prints, in one call. Use whenever a task uploads to an Arduino board, needs a quick hardware check or a sensor test, or wants to see a board's serial output after an upload, or asks which Arduino board is connected and on which port.
 ---
 # arduino-test-sketch
 
@@ -13,12 +13,22 @@ flash and starts the new firmware at once, and it may drive whatever is wired to
   `Serial.println("VERA-FIXTURE <name> <version>");`, then one line per measurement or step (`name=value unit`).
 - Keep outputs safe by default: do not switch pins that drive motors, relays or heaters unless the user confirmed
   what is connected. A sensor sketch only reads.
+- Boards with native USB (Leonardo, Micro, Zero, MKR, Nano 33, Uno R4 Minima, RP2040) lose what the sketch prints
+  before the computer opens the port. Start `setup()` with `while (!Serial && millis() < 4000) {}` so the boot banner
+  is kept; the wait ends by itself when nothing is connected.
+
+## Which board is connected
+
+`arduino-tool boards list` lists the serial ports with the board each one identifies (name, FQBN, USB identity). It
+runs without asking; use it rather than `arduino-tool cli -- board list`. Compile and upload find the board and the
+port by themselves, so there is no need to list the ports before each upload.
 
 ## Build, upload and read in one call
 
 `arduino-tool compile --sketch <folder> --upload --watch 5` compiles the sketch, uploads the build when it passes and
 reads the board's serial port for 5 seconds (1 to 120). The result's `upload.serial.text` is what the board printed;
-opening the port restarts most boards, so the boot banner is in it. `--baud <n>` names another rate than 115200 (or
+opening the port restarts boards with a USB bridge (Uno, Mega, Nano), so their boot banner is in it; native-USB
+boards need the `while (!Serial ...)` wait above. `--baud <n>` names another rate than 115200 (or
 the sketch.yaml's `default_port_config`). VERA asks before an upload, in Ask and in Auto-edit mode.
 
 - The board (`--fqbn`) comes as for any compile: the call, the sketch's `sketch.yaml`, or the one connected board

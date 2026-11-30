@@ -13,6 +13,9 @@ as `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`, relative to the repository root
 
 - [Local model evaluation after the citation fix](2026-11-24-vera-local-model-evaluation.html)
   documents the November 23–24, 2026 compatibility and grounding runs.
+- [Arduino evaluation path](2026-11-30-arduino-evaluation-path/README.md) records the developer workflow with
+  VERA on a real Arduino Leonardo (actor, VERA, interface, result), the versions and commit used, the session
+  data and the findings.
 
 The release artifact smoke is
 described beside its code in

@@ -34,7 +34,13 @@ import { ToolDetails } from "./tool-details.js";
 import { TranscriptImages } from "./transcript-images.js";
 import { contentOffset, scrollTarget } from "./transcript-navigation.js";
 import { type NavigatorMessage, TranscriptNavigator } from "./transcript-navigator.js";
-import { searchMatch, streamingBlocks, type ToolItem, transcriptRows } from "./transcript-projection.js";
+import {
+  programFailed,
+  searchMatch,
+  streamingBlocks,
+  type ToolItem,
+  transcriptRows,
+} from "./transcript-projection.js";
 import { TranscriptScroll } from "./transcript-scroll.js";
 
 /**
@@ -582,7 +588,7 @@ const ToolRow = memo(function ToolRow({
 }) {
   return (
     <article data-message-kind="tool" className="transcript-item tool">
-      {(detail === "verbose" || item.status === "error") && (
+      {(detail === "verbose" || item.status === "error" || programFailed(item)) && (
         <ToolDetails item={item} update={update} sessionId={sessionId} />
       )}
       {item.name === "web_download" && item.status === "ok" && (

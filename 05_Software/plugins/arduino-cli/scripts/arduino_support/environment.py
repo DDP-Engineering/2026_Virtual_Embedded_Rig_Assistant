@@ -17,6 +17,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -314,20 +315,41 @@ class Cli:
         """What the board prints on `port` for `seconds`, and arduino-cli's own message when the port did not open.
 
         arduino-cli's monitor ends when its standard input ends, so it gets a pipe that stays open until it is
-        ended here.
+        ended here. `communicate()` would close that pipe at once (the monitor then quits before the board prints
+        anything, seen with a Leonardo), so two threads drain the output while the pipe stays open.
         """
         argv = [self.executable, "--config-file", str(self.path), "monitor", "--port", port, "--protocol", "serial", "--config", f"baudrate={baud}", "--quiet"]
         process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self.stage.folder)
+        out: list[bytes] = []
+        err: list[bytes] = []
+
+        def drain(stream: Any, sink: list[bytes], limit: int) -> None:
+            kept = 0
+            for chunk in iter(lambda: stream.read1(65536), b""):
+                if kept < limit:
+                    sink.append(chunk[: limit - kept])
+                    kept += len(sink[-1])
+
+        readers = [
+            threading.Thread(target=drain, args=(process.stdout, out, OUTPUT_LIMIT), daemon=True),
+            threading.Thread(target=drain, args=(process.stderr, err, 65536), daemon=True),
+        ]
+        for reader in readers:
+            reader.start()
         try:
-            out, err = process.communicate(timeout=seconds)
+            # The monitor ends by itself only when the port fails; otherwise it reads until the time is up.
+            process.wait(timeout=seconds)
         except subprocess.TimeoutExpired:
             # Its input ending is how the monitor ends by itself; it is killed only when that does not work.
             if process.stdin:
                 process.stdin.close()
-                process.stdin = None
             try:
                 process.wait(timeout=2)
             except subprocess.TimeoutExpired:
                 process.kill()
-            out, err = process.communicate()
-        return out[:OUTPUT_LIMIT].decode("utf-8", "replace"), err[:65536].decode("utf-8", "replace")
+                process.wait()
+        for reader in readers:
+            reader.join(timeout=2)
+        if process.stdin and not process.stdin.closed:
+            process.stdin.close()
+        return b"".join(out).decode("utf-8", "replace"), b"".join(err).decode("utf-8", "replace")

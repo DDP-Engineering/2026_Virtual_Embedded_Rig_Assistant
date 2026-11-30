@@ -30,7 +30,7 @@ import time
 import serial
 from serial.tools import list_ports
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 BY_ID = "/dev/serial/by-id"
 SYS_TTY = "/sys/class/tty"
 # The partial line searched by --until keeps at most this many characters.
@@ -85,6 +85,20 @@ FAMILIES = {
     (0x1FC9, None): "NXP",
     (0x03EB, None): "Microchip (Atmel)",
     (0x04D8, None): "Microchip",
+}
+# Boards whose microcontroller is the USB device itself (USB CDC in the sketch): their serial output is sent only
+# while the host holds DTR, so `--dtr auto` keeps it asserted for them. An Arduino-made bridge (Uno, Mega) resets
+# only on DTR's edge, which the open already gives, so holding DTR there changes nothing. Espressif native USB is
+# left out: its DTR drives IO0, and a chip that restarts with IO0 held low stays in its ROM bootloader.
+HOLD_DTR = {
+    (0x2341, None),  # Arduino: Leonardo, Micro, Zero, MKR, Nano 33, Uno R4 (bridges unaffected)
+    (0x2A03, None),  # Arduino (arduino.org)
+    (0x239A, None),  # Adafruit
+    (0x1B4F, None),  # SparkFun
+    (0x2886, None),  # Seeed Studio (XIAO)
+    (0x2E8A, None),  # Raspberry Pi RP2040/RP2350
+    (0x16C0, 0x0483),  # Teensy
+    (0x0483, 0x5740),  # STM32 USB CDC
 }
 EOL = {"crlf": b"\r\n", "lf": b"\n", "cr": b"\r", "none": b""}
 ESCAPES = {b"r": b"\r", b"n": b"\n", b"t": b"\t", b"0": b"\0", b"e": b"\x1b", b"\\": b"\\"}
@@ -187,12 +201,21 @@ def list_command():
     return 0
 
 
+def holds_dtr(device):
+    """Whether `--dtr auto` keeps DTR asserted on this port: a board whose microcontroller is the USB device."""
+    for info in list_ports.comports():
+        if info.device == device and info.vid is not None:
+            return (info.vid, info.pid) in HOLD_DTR or (info.vid, None) in HOLD_DTR
+    return False
+
+
 def open_port(args):
     """Opens the port, then releases DTR and RTS, without the reset state DTR released with RTS asserted.
 
     Linux raises both lines when a port opens and pyserial then applies DTR before RTS, so DTR stays asserted
-    until RTS is released: the lines go from both asserted, to DTR only, to none. Returns the port and whether
-    it has the two lines: a simulator's pseudo-terminal and a raw socket have none.
+    until RTS is released: the lines go from both asserted, to DTR only, to none. A native-USB board (HOLD_DTR, or
+    --dtr on) keeps DTR asserted, because it sends nothing while the host does not hold it. Returns the port and
+    whether it has the two lines: a simulator's pseudo-terminal and a raw socket have none.
     """
     network = "://" in args.port
     connection = serial.serial_for_url(args.port, do_not_open=True)
@@ -206,8 +229,10 @@ def open_port(args):
     if os.name == "posix" and not network:
         connection.exclusive = True
     connection.open()
+    hold = args.dtr == "on" or (args.dtr == "auto" and not network and holds_dtr(args.port))
+    args.hold_dtr = hold
     try:
-        connection.dtr = False
+        connection.dtr = hold
     except OSError as error:
         if error.errno not in (errno.ENOTTY, errno.EINVAL):
             raise
@@ -215,7 +240,7 @@ def open_port(args):
     return connection, not network or args.port.lower().startswith("rfc2217://")
 
 
-def reset(port):
+def reset(port, hold_dtr=False):
     """Pulses EN low through RTS with IO0 high (DTR released): the chip restarts into its application."""
     port.dtr = False
     port.rts = True
@@ -225,7 +250,8 @@ def reset(port):
     # Drop what the old firmware printed while the chip is still held in reset, so --until sees only the new boot.
     port.reset_input_buffer()
     port.rts = False
-    port.dtr = port.dtr
+    # A native-USB board sends again only once DTR is held (see open_port).
+    port.dtr = hold_dtr
 
 
 def readable(data):
@@ -233,13 +259,13 @@ def readable(data):
     return sum(1 for byte in data if 32 <= byte < 127 or byte in (9, 10, 13, 27)) / len(data)
 
 
-def detect_baud(port, restart):
+def detect_baud(port, restart, hold_dtr=False):
     """Listens at each usual rate and returns (share readable, rate) of the best, or None when nothing arrived."""
     best = None
     for rate in BAUD_RATES:
         port.baudrate = rate
         if restart:
-            reset(port)
+            reset(port, hold_dtr)
         else:
             port.reset_input_buffer()
         data = b""
@@ -686,6 +712,12 @@ def parser():
         command.add_argument("--until", type=expression, help="stop when a line matches this regex")
         command.add_argument("--max-bytes", type=positive_int, default=1048576)
         command.add_argument("--timestamps", action="store_true", help="start every line with the seconds since reading began")
+        command.add_argument(
+            "--dtr",
+            choices=["auto", "on", "off"],
+            default="auto",
+            help="hold DTR while reading: auto holds it for native-USB boards (Arduino, RP2040, Teensy, ...), which send only then",
+        )
 
     capture = commands.add_parser("capture", help="read the console", allow_abbrev=False)
     port_options(capture, 10.0, True)
@@ -739,7 +771,7 @@ def main(argv=None):
             print(f"serial-monitor: {NO_LINES}", file=sys.stderr)
             return 3
         if detect:
-            found = detect_baud(port, args.reset)
+            found = detect_baud(port, args.reset, args.hold_dtr)
             if found is None:
                 print(f"serial-monitor: {NO_DATA_RESET if args.reset else NO_DATA}", file=sys.stderr)
                 return 3
@@ -751,7 +783,7 @@ def main(argv=None):
                 flush=True,
             )
         if args.command == "capture" and args.reset:
-            reset(port)
+            reset(port, args.hold_dtr)
         if args.command == "send":
             port.write(payload)
             port.flush()

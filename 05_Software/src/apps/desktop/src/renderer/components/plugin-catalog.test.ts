@@ -802,6 +802,39 @@ it("installs a plugin with its required plugins and programs and lists what stay
 });
 
 // REQ-FUNC-34191c6f
+it("shows the installed card ready once Install with dependencies has provisioned its programs", async () => {
+  await i18n.changeLanguage("en");
+  const ready = [{ name: "arduino-cli", kind: "download", state: "ready", version: "1.6.0" }] as const;
+  stub({ catalog: view(dependencyCatalog), provision: { "serial-monitor": [], "arduino-cli": [...ready] } });
+  // The list holds what was installed so far; a passive read returns what provisioning left.
+  const base = vi.mocked(api.invoke).getMockImplementation() as (...args: unknown[]) => Promise<unknown>;
+  vi.mocked(api.invoke).mockImplementation((async (channel: string, request: { id: string }) => {
+    if (channel === "plugins.list")
+      return calls("plugins.catalogInstall").map((install) =>
+        installed((install as { id: string }).id, "1.0.0"),
+      );
+    if (channel === "plugins.programs") return request.id === "arduino-cli" ? [...ready] : [];
+    return base(channel, request);
+  }) as never);
+  await render();
+  await vi.waitFor(() => expect($('[data-catalog-plugin="arduino-cli"]')).not.toBeNull());
+  await click('[data-catalog-plugin="arduino-cli"] [data-action="catalog-install-all"]');
+  await vi.waitFor(() => expect($("[data-plugin-review]")).not.toBeNull());
+  await click('[data-action="plugin-install"]');
+  await vi.waitFor(() => expect($("[data-plugin-review]")?.textContent).toContain("arduino-cli"));
+  await click('[data-action="plugin-install"]');
+  await vi.waitFor(() => expect($('[data-install-result="arduino-cli"]')).not.toBeNull());
+  await vi.waitFor(() =>
+    expect($('[data-plugin="arduino-cli"] [data-plugin-status]')?.getAttribute("data-plugin-status")).toBe(
+      "ready",
+    ),
+  );
+  expect(calls("plugins.programs")).toEqual(
+    expect.arrayContaining([{ id: "serial-monitor" }, { id: "arduino-cli" }]),
+  );
+});
+
+// REQ-FUNC-34191c6f
 it("installs only the plugins when Install is chosen without dependencies", async () => {
   await i18n.changeLanguage("en");
   stub({ catalog: view(dependencyCatalog), required: { kicad: false } });

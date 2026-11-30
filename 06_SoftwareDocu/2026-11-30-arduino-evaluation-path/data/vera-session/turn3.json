@@ -1,0 +1,216 @@
+{
+  "n": 3,
+  "prompt": "Also print the uptime in milliseconds on each line, upload again and show me the output. How much flash and RAM does the sketch use?",
+  "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T11:21:01.430Z",
+  "endedAt": "2026-11-30T11:21:57.959Z",
+  "wallSeconds": 56.529,
+  "turn": {
+    "turnId": "01M8P2ZMV64ESWREBV4K47AYKH",
+    "steps": 8,
+    "stopReason": "end"
+  },
+  "finalAnswer": "Rebuilt and uploaded the updated `BlinkCounter` sketch to the **Arduino Leonardo on `COM19`**. Each serial line now includes `uptime_ms`. [[arduino-iot-results/20261130T112125Z-upload-690f/result.json#L7-L40]]\n\n**Serial output captured at 115200 baud:** [[arduino-iot-results/20261130T112125Z-upload-690f/serial.log#L1-L8]]\n\n```text\nVERA-FIXTURE BlinkCounter 1.1 uptime_ms=5006\ncount=5 uptime_ms=5006\ncount=6 uptime_ms=6008\ncount=7 uptime_ms=7010\ncount=8 uptime_ms=8001\ncount=9 uptime_ms=9003\ncount=10 uptime_ms=10004\ncount=11 uptime_ms=11005\n```\n\n| Memory | Used | Available | Usage |\n|---|---:|---:|---:|\n| Flash | 4,656 bytes | 28,672 bytes | 16.2% |\n| Static RAM | 162 bytes | 2,560 bytes | 6.3% |\n\nThe RAM figure is the build-time static allocation, not peak runtime usage. [[arduino-iot-results/20261130T112121Z-compile-90c6/result.json#L41-L52]]\n\nUploaded HEX SHA-256: `67345906f100bf665720b2880747a9cc40f8b0e9da65a2aacb94b7ad12fedc90`. [[arduino-iot-results/20261130T112125Z-upload-690f/result.json#L7-L40]]",
+  "assistantMessages": [
+    "",
+    "I’ll add `uptime_ms` to the serial output, then rebuild, upload, and capture the new output and memory usage.",
+    "",
+    "",
+    "Rebuilt and uploaded the updated `BlinkCounter` sketch to the **Arduino Leonardo on `COM19`**. Each serial line now includes `uptime_ms`. [[arduino-iot-results/20261130T112125Z-upload-690f/result.json#L7-L40]]\n\n**Serial output captured at 115200 baud:** [[arduino-iot-results/20261130T112125Z-upload-690f/serial.log#L1-L8]]\n\n```text\nVERA-FIXTURE BlinkCounter 1.1 uptime_ms=5006\ncount=5 uptime_ms=5006\ncount=6 uptime_ms=6008\ncount=7 uptime_ms=7010\ncount=8 uptime_ms=8001\ncount=9 uptime_ms=9003\ncount=10 uptime_ms=10004\ncount=11 uptime_ms=11005\n```\n\n| Memory | Used | Available | Usage |\n|---|---:|---:|---:|\n| Flash | 4,656 bytes | 28,672 bytes | 16.2% |\n| Static RAM | 162 bytes | 2,560 bytes | 6.3% |\n\nThe RAM figure is the build-time static allocation, not peak runtime usage. [[arduino-iot-results/20261130T112121Z-compile-90c6/result.json#L41-L52]]\n\nUploaded HEX SHA-256: `67345906f100bf665720b2880747a9cc40f8b0e9da65a2aacb94b7ad12fedc90`. [[arduino-iot-results/20261130T112125Z-upload-690f/result.json#L7-L40]]"
+  ],
+  "tools": [
+    {
+      "id": "call_a324a517efe840dcaaf6c006cd2bbad7|fc_00a63d959b790fb3016b0d5c20b34487d29229351e1d55d916",
+      "name": "search_docs",
+      "args": {
+        "query": "BlinkCounter Arduino Leonardo millis uptime flash static RAM compile report"
+      },
+      "status": "ok",
+      "durationMs": 20,
+      "summary": "{\"results\":[],\"coverage\":\"complete\",\"usage\":{\"mode\":null,\"reason\":\"no-candidates\"}}"
+    },
+    {
+      "id": "call_791d2d421cc64fa3a410f96b2f4ba525|fc_00a63d959b790fb3016b0d5c219ef087d284b90d714be659ca",
+      "name": "read",
+      "args": {
+        "path": "BlinkCounter/BlinkCounter.ino"
+      },
+      "status": "ok",
+      "durationMs": 23,
+      "summary": "{\"text\":\"1: constexpr unsigned long kPeriodMs = 1000;\\n2: constexpr unsigned long kLedOnMs = 100;\\n3: \\n4: unsigned long cycleStartMs;\\n5: unsigned long counter = 0;\\n6: bool ledOn = false;\\n7: bool bannerPending = true;\\n8: \\n9: void setup() {\\n10:   pinMode(LED_BUILTIN, OUTPUT);\\n11:   digitalWrite(LED_BUILTIN, LOW);\\n12:   Serial.begin(115200);\\n13:   cycleStartMs = millis();\\n14: }\\n15: \\n16: void loop() {\\n17:   const unsigned long now = millis();\\n18: \\n19:   if (!Serial) {\\n20:     bannerPending = true;\\n21:   }\\n22: \\n23:   if (now - cycleStartMs >= kPeriodMs) {\\n24:     cycleStartMs += kPeriodMs;\\n25:     digitalWrite(LED_BUILTIN, HIGH);\\n26:     ledOn = true;\\n27:     ++counter;\\n28: \\n29:     if (Serial) {\\n30:       if (bannerPending) {\\n31:         Serial.println(F(\\\"VERA-FIXTURE BlinkCounter 1.0\\\"));\\n32:         bannerPending = false;\\n33:       }\\n34:       Serial.print(F(\\\"count=\\\"));\\n35:       Serial.println(counter);\\n36:     }\\n37:   }\\n38: \\n39:   if (ledOn && now - cycleStartMs >= kLedOnMs) {\\n40:     digitalWrite(LED_BUILTIN, LOW);\\n41:     ledOn = false;\\n42:   }\\n43: }\",\"totalLines\":43,\"truncated\":false,\"ref\":\"BlinkCounter/BlinkCounter.ino#L1-L43\"}"
+    },
+    {
+      "id": "call_9d2ba486bca14a52a7fb85cca6224668|fc_00a63d959b790fb3016b0d5c26320887d280d4f20b82e3dfd0",
+      "name": "edit",
+      "args": {
+        "path": "BlinkCounter/BlinkCounter.ino",
+        "oldString": "        Serial.println(F(\"VERA-FIXTURE BlinkCounter 1.0\"));\n        bannerPending = false;\n      }\n      Serial.print(F(\"count=\"));\n      Serial.println(counter);",
+        "newString": "        Serial.print(F(\"VERA-FIXTURE BlinkCounter 1.1 uptime_ms=\"));\n        Serial.println(now);\n        bannerPending = false;\n      }\n      Serial.print(F(\"count=\"));\n      Serial.print(counter);\n      Serial.print(F(\" uptime_ms=\"));\n      Serial.println(now);"
+      },
+      "status": "ok",
+      "durationMs": 1527,
+      "summary": "{\"path\":\"BlinkCounter/BlinkCounter.ino\",\"replacements\":1,\"added\":5,\"removed\":2}"
+    },
+    {
+      "id": "call_b7a6c1cdd09f4e41b90e37a0e5aa4387|fc_00a63d959b790fb3016b0d5c296f7c87d2a325c9d6622c597d",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "list"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 247,
+      "summary": "{\"exitCode\":0,\"durationMs\":184,\"risk\":\"safe\",\"output\":\"[\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM19\\\",\\r\\n    \\\"vid_pid\\\": \\\"2341:8036\\\",\\r\\n    \\\"serial_number\\\": \\\"5&393A40CE&0&7\\\",\\r\\n    \\\"family\\\": \\\"Arduino\\\",\\r\\n    \\\"description\\\": \\\"USB Serial Device (COM19)\\\",\\r\\n    \\\"by_id\\\": null,\\r\\n    \\\"usb_interface\\\": 0\\r\\n  },\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM3\\\",\\r\\n    \\\"vid_pid\\\": null,\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM3)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  },\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM4\\\",\\r\\n    \\\"vid_pid\\\": null,\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM4)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  }\\r\\n]\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8P302910WQTAJESB3MPJTTZ.log\"}"
+    },
+    {
+      "id": "call_9e01af45ed94475d96a4d9f4336bf18d|fc_00a63d959b790fb3016b0d5c2eb9a487d296f6a99b994ac28f",
+      "name": "run_program",
+      "args": {
+        "program": "arduino-tool",
+        "args": [
+          "compile",
+          "--sketch",
+          "BlinkCounter",
+          "--fqbn",
+          "arduino:avr:leonardo",
+          "--port",
+          "COM19",
+          "--upload",
+          "--watch",
+          "8",
+          "--baud",
+          "115200"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 20899,
+      "summary": "{\"exitCode\":0,\"durationMs\":20212,\"risk\":\"device-write\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"arduino-tool-result\\\",\\n  \\\"tool\\\": \\\"arduino-tool 0.3.0\\\",\\n  \\\"operation\\\": \\\"compile\\\",\\n  \\\"startedAt\\\": \\\"2026-11-30T11:21:21.720Z\\\",\\n  \\\"status\\\": \\\"pass\\\",\\n  \\\"errors\\\": [],\\n  \\\"warnings\\\": [],\\n  \\\"runId\\\": \\\"20261130T112121Z-compile-90c6\\\",\\n  \\\"fqbn\\\": \\\"arduino:avr:leonardo\\\",\\n  \\\"source\\\": {\\n    \\\"path\\\": \\\"BlinkCounter\\\",\\n    \\\"name\\\": \\\"BlinkCounter\\\",\\n    \\\"sha256\\\": \\\"b2c09f27a2853e3cdc78e30b02a88db636410eeb175292ec93b0d342deebbe15\\\",\\n    \\\"files\\\": [\\n      {\\n        \\\"path\\\": \\\"BlinkCounter.ino\\\",\\n        \\\"sha256\\\": \\\"935437caf03ab38c77540b22338bda4832481aed8c75c22bb33d3d3558dd07c3\\\",\\n        \\\"bytes\\\": 995\\n      }\\n    ],\\n    \\\"excluded\\\": [],\\n    \\\"ignored\\\": []\\n  },\\n  \\\"fqbnFrom\\\": \\\"argument\\\",\\n  \\\"incremental\\\": true,\\n  \\\"board\\\": \\\"Arduino Leonardo\\\",\\n  \\\"options\\\": {},\\n  \\\"platform\\\": {\\n    \\\"id\\\": \\\"arduino:avr\\\",\\n    \\\"version\\\": \\\"1.8.8\\\",\\n    \\\"recipesSha256\\\": \\\"3e4385a79687d8666f4dfd56efbdc82616913883f7b33037e27e18c9775159b3\\\",\\n    \\\"hooks\\\": []\\n  },\\n  \\\"arduinoCli\\\": {\\n    \\\"version\\\": \\\"1.6.0\\\"\\n  },\\n  \\\"configSha256\\\": \\\"831f1fdfa297e8070beedd6e81cb7bca44260dc66de53b6ce40e83ebc7206ae0\\\",\\n  \\\"libraries\\\": [],\\n  \\\"sizes\\\": [\\n    {\\n      \\\"section\\\": \\\"text\\\",\\n      \\\"bytes\\\": 4656,\\n      \\\"maxBytes\\\": 28672\\n    },\\n    {\\n      \\\"section\\\": \\\"data\\\",\\n      \\\"bytes\\\": 162,\\n      \\\"maxBytes\\\": 2560\\n    }\\n  ],\\n  \\\"binaries\\\": [\\n    {\\n      \\\"path\\\": \\\"binary/BlinkCounter.ino.eep\\\",\\n      \\\"sha256\\\": \\\"788e5ffc44ae4ee912fe01f495951f96b0accd5705e184dcaea197d8b64856a6\\\",\\n      \\\"bytes\\\": 13\\n    },\\n    {\\n      \\\"path\\\": \\\"binary/BlinkCounter.ino.elf\\\",\\n      \\\"sha256\\\": \\\"55f2f394fe0701484db343f12c45c25a254f2be09fe0dec3d98318b3bf5ae7f5\\\",\\n      \\\"bytes\\\": 51516\\n    },\\n    {\\n      \\\"path\\\": \\\"binary/BlinkCounter.ino.hex\\\",\\n      \\\"sha256\\\": \\\"67345906f100bf665720b2880747a9cc40f8b0e9da65a2aacb94b7ad12fedc90\\\",\\n      \\\"bytes\\\": 13121\\n    },\\n    {\\n      \\\"path\\\": \\\"binary/BlinkCounter.ino.with_bootloader.bin\\\",\\n      \\\"sha256\\\": \\\"617fb4dbdd3de55b9f92fd96b4b685a357eb9aa0e62adf8c727b8333c0690a22\\\",\\n      \\\"bytes\\\": 32730\\n    },\\n    {\\n      \\\"path\\\": \\\"binary/BlinkCounter.ino.with_bootloader.hex\\\",\\n      \\\"sha256\\\": \\\"83746b220cec5a2d466f91382250c66e9f507ec785c37bbf6f912bbc664aa883\\\",\\n      \\\"bytes\\\": 90040\\n    }\\n  ],\\n  \\\"diagnostics\\\": [],\\n  \\\"log\\\": \\\"arduino-iot-results/20261130T112121Z-compile-90c6/compile.log\\\",\\n  \\\"profile\\\": \\\"profiles:\\\\n  leonardo:\\\\n    fqbn: arduino:avr:leonardo\\\\n    platforms:\\\\n      - platform: arduino:avr (1.8.8)\\\",\\n  \\\"finishedAt\\\": \\\"2026-11-30T11:21:25.393Z\\\",\\n  \\\"upload\\\": {\\n    \\\"status\\\": \\\"pass\\\",\\n    \\\"runId\\\": \\\"20261130T112125Z-upload-690f\\\",\\n    \\\"port\\\": {\\n      \\\"before\\\": \\\"COM19\\\",\\n      \\\"after\\\": \\\"COM19\\\",\\n      \\\"reported\\\": \\\"COM19\\\"\\n    },\\n    \\\"identity\\\": \\\"usb:2341:8036\\\",\\n    \\\"board\\\": {\\n      \\\"identified\\\": true,\\n      \\\"names\\\": [\\n        \\\"Arduino Leonardo\\\"\\n      ]\\n    },\\n    \\\"binary\\\": {\\n      \\\"path\\\": \\\"arduino-iot-results/20261130T112121Z-compile-90c6/binary/BlinkCounter.ino.hex\\\",\\n      \\\"sha256\\\": \\\"67345906f100bf665720b2880747a9cc40f8b0e9da65a2aacb94b7ad12fedc90\\\"\\n    },\\n    \\\"verified\\\": false,\\n    \\\"serial\\\": {\\n      \\\"port\\\": \\\"COM19\\\",\\n      \\\"baud\\\": 115200,\\n      \\\"seconds\\\": 8,\\n      \\\"characters\\\": 218,\\n      \\\"text\\\": \\\"VERA-FIXTURE BlinkCounter 1.1 uptime_ms=5006\\\\ncount=5 uptime_ms=5006\\\\ncount=6 uptime_ms=6008\\\\ncount=7 uptime_ms=7010\\\\ncount=8 uptime_ms=8001\\\\ncount=9 uptime_ms=9003\\\\ncount=10 uptime_ms=10004\\\\ncount=11 uptime_ms=11005\\\\n\\\",\\n      \\\"log\\\": \\\"arduino-iot-results/20261130T112125Z-upload-690f/serial.log\\\"\\n    },\\n    \\\"log\\\": \\\"arduino-iot-results/20261130T112125Z-upload-690f/upload.log\\\"\\n  }\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8P3088P94XR021W703JEWMT.log\"}"
+    },
+    {
+      "id": "call_21f4637f313247e0bac84dd412f020e2|fc_00a63d959b790fb3016b0d5c488c0087d2b8f5d400aef178bf",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261130T112125Z-upload-690f/serial.log"
+      },
+      "status": "ok",
+      "durationMs": 36,
+      "summary": "{\"text\":\"1: VERA-FIXTURE BlinkCounter 1.1 uptime_ms=5006\\n2: count=5 uptime_ms=5006\\n3: count=6 uptime_ms=6008\\n4: count=7 uptime_ms=7010\\n5: count=8 uptime_ms=8001\\n6: count=9 uptime_ms=9003\\n7: count=10 uptime_ms=10004\\n8: count=11 uptime_ms=11005\",\"totalLines\":8,\"truncated\":false,\"ref\":\"arduino-iot-results/20261130T112125Z-upload-690f/serial.log#L1-L8\"}"
+    },
+    {
+      "id": "call_60e700bff9f74d74a1ca9fc84c924000|fc_00a63d959b790fb3016b0d5c4ad8b487d2ade46f54d868af0d",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261130T112121Z-compile-90c6/result.json",
+        "offset": 41,
+        "limit": 12
+      },
+      "status": "ok",
+      "durationMs": 33,
+      "summary": "{\"text\":\"41:   \\\"sizes\\\": [\\n42:     {\\n43:       \\\"section\\\": \\\"text\\\",\\n44:       \\\"bytes\\\": 4656,\\n45:       \\\"maxBytes\\\": 28672\\n46:     },\\n47:     {\\n48:       \\\"section\\\": \\\"data\\\",\\n49:       \\\"bytes\\\": 162,\\n50:       \\\"maxBytes\\\": 2560\\n51:     }\\n52:   ],\",\"totalLines\":84,\"truncated\":true,\"nextOffset\":53,\"ref\":\"arduino-iot-results/20261130T112121Z-compile-90c6/result.json#L41-L52\"}"
+    },
+    {
+      "id": "call_565d85e70c2a41b68c92c7bdfe45c0b6|fc_00a63d959b790fb3016b0d5c4ad8b487d29420d99a77a02eea",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261130T112125Z-upload-690f/result.json",
+        "offset": 7,
+        "limit": 34
+      },
+      "status": "ok",
+      "durationMs": 35,
+      "summary": "{\"text\":\"7:   \\\"status\\\": \\\"pass\\\",\\n8:   \\\"errors\\\": [],\\n9:   \\\"warnings\\\": [],\\n10:   \\\"runId\\\": \\\"20261130T112125Z-upload-690f\\\",\\n11:   \\\"fqbn\\\": \\\"arduino:avr:leonardo\\\",\\n12:   \\\"identity\\\": \\\"usb:2341:8036\\\",\\n13:   \\\"port\\\": {\\n14:     \\\"before\\\": \\\"COM19\\\",\\n15:     \\\"after\\\": \\\"COM19\\\",\\n16:     \\\"reported\\\": \\\"COM19\\\"\\n17:   },\\n18:   \\\"build\\\": {\\n19:     \\\"path\\\": \\\"arduino-iot-results/20261130T112121Z-compile-90c6/result.json\\\",\\n20:     \\\"sha256\\\": \\\"334d217c0330a2976ea16d90541eab129ada3ac46c03d70297b91e038f17c127\\\",\\n21:     \\\"runId\\\": \\\"20261130T112121Z-compile-90c6\\\"\\n22:   },\\n23:   \\\"binary\\\": {\\n24:     \\\"path\\\": \\\"arduino-iot-results/20261130T112121Z-compile-90c6/binary/BlinkCounter.ino.hex\\\",\\n25:     \\\"sha256\\\": \\\"67345906f100bf665720b2880747a9cc40f8b0e9da65a2aacb94b7ad12fedc90\\\"\\n26:   },\\n27:   \\\"board\\\": {\\n28:     \\\"identified\\\": true,\\n29:     \\\"names\\\": [\\n30:       \\\"Arduino Leonardo\\\"\\n31:     ]\\n32:   },\\n33:   \\\"verified\\\": false,\\n34:   \\\"log\\\": \\\"arduino-iot-results/20261130T112125Z-upload-690f/upload.log\\\",\\n35:   \\\"serial\\\": {\\n36:     \\\"port\\\": \\\"COM19\\\",\\n37:     \\\"baud\\\": 115200,\\n38:     \\\"seconds\\\": 8,\\n39:     \\\"characters\\\": 218,\\n40:     \\\"text\\\": \\\"VERA-FIXTURE BlinkCounter 1.1 uptime_ms=5006\\\\ncount=5 uptime_ms=5006\\\\ncount=6 uptime_ms=6008\\\\ncount=7 uptime_ms=7010\\\\ncount=8 uptime_ms=8001\\\\ncount=9 uptime_ms=9003\\\\ncount=10 uptime_ms=10004\\\\ncount=11 uptime_ms=11005\\\\n\\\",\",\"totalLines\":44,\"truncated\":true,\"nextOffset\":41,\"ref\":\"arduino-iot-results/20261130T112125Z-upload-690f/result.json#L7-L40\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T11:21:15.163Z",
+      "tSec": 14,
+      "approvalId": "apv_01M8P300RG06FS33DMW8K416X3",
+      "tool": "edit",
+      "path": "BlinkCounter/BlinkCounter.ino",
+      "bytes": 995,
+      "diff": "Index: BlinkCounter/BlinkCounter.ino\n===================================================================\n--- BlinkCounter/BlinkCounter.ino\n+++ BlinkCounter/BlinkCounter.ino\n@@ -27,13 +27,16 @@\n     ++counter;\n \n     if (Serial) {\n       if (bannerPending) {\n-        Serial.println(F(\"VERA-FIXTURE BlinkCounter 1.0\"));\n+        Serial.print(F(\"VERA-FIXTURE BlinkCounter 1.1 uptime_ms=\"));\n+        Serial.println(now);\n         bannerPending = false;\n       }\n       Serial.print(F(\"count=\"));\n-      Serial.println(counter);\n+      Serial.print(counter);\n+      Serial.print(F(\" uptime_ms=\"));\n+      Serial.println(now);\n     }\n   }\n \n   if (ledOn && now - cycleStartMs >= kLedOnMs) {\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T11:21:15.229Z"
+    },
+    {
+      "at": "2026-11-30T11:21:21.342Z",
+      "tSec": 20,
+      "approvalId": "apv_01M8P307NBM2M8H52XCNEJ8JBV",
+      "tool": "run_program",
+      "path": "arduino-tool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "arduino-cli",
+        "program": "arduino-tool",
+        "programVersion": "0.3.0",
+        "args": [
+          "compile",
+          "--sketch",
+          "BlinkCounter",
+          "--fqbn",
+          "arduino:avr:leonardo",
+          "--port",
+          "COM19",
+          "--upload",
+          "--watch",
+          "8",
+          "--baud",
+          "115200"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Runs the installed core's compiler, recipes and hooks on this computer on a copy of the sketch and writes a new run folder; it never installs anything.",
+          "Compiles the sketch and, when the build passes, writes it to the board's flash; the new firmware starts at once and may drive the board's outputs. With --watch it then reads the board's serial port."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T11:21:21.399Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8P300RG06FS33DMW8K416X3",
+      "tool": "edit",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8P307NBM2M8H52XCNEJ8JBV",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 119728,
+    "outputTokens": 876,
+    "promptIds": [
+      "01M8P2ZMV6DZSDXFNGNDEDVAS9"
+    ],
+    "contextTokens": 28456,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 28456,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.18526332239412407
+    }
+  }
+}

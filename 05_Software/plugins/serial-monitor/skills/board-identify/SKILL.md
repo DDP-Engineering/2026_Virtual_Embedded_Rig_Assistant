@@ -15,7 +15,7 @@ description: Find which boards and debug probes are connected, on which serial p
    | ST-Link V2-1 or V3 virtual COM port | an STM32 Nucleo or Discovery board; the same cable flashes and debugs | stm32-cubeprog or probe-rs |
    | SEGGER J-Link, CMSIS-DAP (DAPLink) virtual COM port | a debug probe with a UART pass-through; the board is behind it | probe-rs, gdb-debug |
    | Raspberry Pi Pico | a Pico running MicroPython, CircuitPython or a C SDK program with USB serial | micropython, circuitpython, probe-rs |
-   | Arduino, Teensy | an Arduino-compatible board | arduino-cli (`board list` names the exact model) |
+   | Arduino, Teensy | an Arduino-compatible board | arduino-cli: `arduino-tool boards list` names the exact model and FQBN without asking |
    | STM32 USB CDC, Nordic Semiconductor, NXP, Microchip, Texas Instruments XDS110 | firmware or a vendor probe that presents a serial port | ask which board it is |
    | FTDI, Prolific, a bare CP210x or CH34x adapter | a USB-to-serial cable; anything can be behind it | ask what it is wired to |
    | null | a built-in or Bluetooth port, or an unknown device | ask before using it |

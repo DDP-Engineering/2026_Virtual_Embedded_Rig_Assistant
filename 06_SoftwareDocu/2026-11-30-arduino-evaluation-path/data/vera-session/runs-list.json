@@ -1,0 +1,211 @@
+{
+  "runs": [
+    {
+      "id": "01M8P32PR83TP0FHDEG4H5TCFG",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "compile",
+        "--sketch",
+        "BlinkCounter",
+        "--fqbn",
+        "arduino:avr:leonardo"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:22:41.802Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 1878,
+      "state": "exited",
+      "log": ".vera/runs/01M8P32PR83TP0FHDEG4H5TCFG.log"
+    },
+    {
+      "id": "01M8P326ZFX0CY78JJX4W6AN0G",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "compile",
+        "--sketch",
+        "BlinkCounter",
+        "--fqbn",
+        "arduino:avr:leonardo"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:22:25.649Z",
+      "end": "exited",
+      "exitCode": 3,
+      "durationMs": 1365,
+      "state": "exited",
+      "log": ".vera/runs/01M8P326ZFX0CY78JJX4W6AN0G.log"
+    },
+    {
+      "id": "01M8P3088P94XR021W703JEWMT",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "compile",
+        "--sketch",
+        "BlinkCounter",
+        "--fqbn",
+        "arduino:avr:leonardo",
+        "--port",
+        "COM19",
+        "--upload",
+        "--watch",
+        "8",
+        "--baud",
+        "115200"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:21:21.435Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 20212,
+      "state": "exited",
+      "log": ".vera/runs/01M8P3088P94XR021W703JEWMT.log"
+    },
+    {
+      "id": "01M8P302910WQTAJESB3MPJTTZ",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "serial-monitor",
+      "program": "serial",
+      "args": [
+        "list"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:21:15.298Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 184,
+      "state": "exited",
+      "log": ".vera/runs/01M8P302910WQTAJESB3MPJTTZ.log"
+    },
+    {
+      "id": "01M8P2YBY3P05Z11B3W0EN4PE0",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "upload",
+        "--build",
+        "arduino-iot-results/20261130T112008Z-compile-ef73/result.json",
+        "--port",
+        "COM19",
+        "--watch",
+        "6",
+        "--baud",
+        "115200"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:20:19.657Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 14535,
+      "state": "exited",
+      "log": ".vera/runs/01M8P2YBY3P05Z11B3W0EN4PE0.log"
+    },
+    {
+      "id": "01M8P2Y0Y6FW8VSD0XAXM3VNYS",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "compile",
+        "--sketch",
+        "BlinkCounter",
+        "--fqbn",
+        "arduino:avr:leonardo"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:20:08.392Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 4115,
+      "state": "exited",
+      "log": ".vera/runs/01M8P2Y0Y6FW8VSD0XAXM3VNYS.log"
+    },
+    {
+      "id": "01M8P2XWKG12VXM7V3JVK66X4J",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "serial-monitor",
+      "program": "serial",
+      "args": [
+        "list"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:20:03.955Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 205,
+      "state": "exited",
+      "log": ".vera/runs/01M8P2XWKG12VXM7V3JVK66X4J.log"
+    },
+    {
+      "id": "01M8P2Q7X8WHS8PXAPPEJZTRYQ",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "compile",
+        "--sketch",
+        "BlinkCounter",
+        "--fqbn",
+        "arduino:avr:leonardo",
+        "--port",
+        "COM19",
+        "--upload",
+        "--watch",
+        "6",
+        "--baud",
+        "115200"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:16:26.158Z",
+      "end": "exited",
+      "exitCode": 2,
+      "durationMs": 969,
+      "state": "exited",
+      "log": ".vera/runs/01M8P2Q7X8WHS8PXAPPEJZTRYQ.log"
+    },
+    {
+      "id": "01M8P2M26NWFJHGEDP0NZ0BNA0",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "arduino-cli",
+      "program": "arduino-tool",
+      "args": [
+        "cli",
+        "--",
+        "board",
+        "list",
+        "--format",
+        "json"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:14:42.007Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 1389,
+      "state": "exited",
+      "log": ".vera/runs/01M8P2M26NWFJHGEDP0NZ0BNA0.log"
+    },
+    {
+      "id": "01M8P2KEKDHJJAMCRVG1AZVMFK",
+      "sessionId": "ses_01M8P2CR27HACB3KDFJJV1TXXJ",
+      "plugin": "serial-monitor",
+      "program": "serial",
+      "args": [
+        "list"
+      ],
+      "background": false,
+      "startedAt": "2026-11-30T11:14:21.937Z",
+      "end": "exited",
+      "exitCode": 0,
+      "durationMs": 193,
+      "state": "exited",
+      "log": ".vera/runs/01M8P2KEKDHJJAMCRVG1AZVMFK.log"
+    }
+  ]
+}

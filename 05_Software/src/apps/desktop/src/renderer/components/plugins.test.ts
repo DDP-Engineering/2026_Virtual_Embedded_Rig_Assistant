@@ -683,6 +683,8 @@ it("shows the composition and the operations by risk of a reviewed and an instal
   await click('[data-action="plugin-install-folder"]');
   await vi.waitFor(() => expect($("[data-plugin-review]")).not.toBeNull());
   expectBusContents($("[data-plugin-review]"));
+  // A Python script program runs on the uv-managed CPython that provisioning downloads.
+  expect($("[data-review-python]").textContent).toBe(i18n.t("plugins.reviewPythonRuntime"));
 });
 
 // REQ-UX-c49dc727, REQ-UX-b62eb1e0
@@ -723,6 +725,7 @@ it("says a skills-only plugin runs no programs and declares no operations, in en
     expect(screen.querySelector("[data-operations]")).toBeNull();
     expect(screen.textContent).toContain(i18n.t("plugins.operations.none"));
     expect(screen.querySelector("[data-file]")).toBeNull();
+    expect(screen.querySelector("[data-review-python]")).toBeNull();
     await act(async () => root.unmount());
     container.remove();
   }

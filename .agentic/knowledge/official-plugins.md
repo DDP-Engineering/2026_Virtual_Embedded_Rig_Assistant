@@ -114,7 +114,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `renode` | 0.3.1 | real Renode 1.17.0 on Windows 11; virtual boards, no hardware |
 | `wireshark-tshark` | 0.12.0 | native Windows offline inspection, traffic statistics, follow, Automotive Ethernet and general networking profiles; earlier live loopback on Windows/Npcap |
 | `wireshark-dumpcap` | 0.3.0 | native Windows discovery and isolated WSL2 loopback with offline readback. Native Windows and Ubuntu live acceptance are milestone checks. |
-| `arduino-cli` | 0.3.0 | real installs, incremental compiles, examples, symbols and the passthrough with arduino-cli 1.6.0; upload (serial, network), serial readback, port choice with real boards open |
+| `arduino-cli` | 0.3.1 | real installs, compiles, examples, symbols and the passthrough with arduino-cli 1.6.0; serial upload, `--watch` readback and port tracking on an Arduino Leonardo, also in a real VERA session; network upload and native Ubuntu open |
 | `ble-tools` | 0.2.2 | real Bleak 3.1.0; scan, discovery, notify and write on a real CH9143 bridge on Windows 11; read, pairing, BlueZ open |
 | `can-python` | 0.2.2 | real python-can on a udp_multicast bus on Windows; a real slcan adapter opened listen-only by hand, no bus; frames on a real bus and vcan0 open |
 | `circuitpython` | 0.2.2 | real circup 3.1.0 on simulated volumes; real board and bundle download open |
@@ -131,7 +131,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `probe-rs` | 0.3.0 | real probe-rs CLI; three CMSIS-DAP probes and an ST-LINK/V2 listed and opened on Windows 11, FT232H and WCH-Link need WinUSB; any target, RTT open |
 | `raspberry-pi-linux` | 0.3.0 | real asyncssh 2.24.1 against an SSH test server in WSL; a Raspberry Pi and a real OpenSSH server open |
 | `scpi-instruments` | 0.2.1 | real PyVISA 1.16.2 + pyvisa-py against simulated servers; real instruments open |
-| `serial-monitor` | 0.3.1 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; a board's console open |
+| `serial-monitor` | 0.3.2 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held |
 | `sigrok` | 0.2.0 | real pinned sigrok-cli 0.8.0 installed from the verified archive; ATK-DL16/Hantek captures open |
 | `stm32-cubeprog` | 0.2.1 | real STM32CubeProgrammer 2.23.0 CLI; an ST-LINK/V2 listed with serial and firmware, no target; Nucleo open |
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |

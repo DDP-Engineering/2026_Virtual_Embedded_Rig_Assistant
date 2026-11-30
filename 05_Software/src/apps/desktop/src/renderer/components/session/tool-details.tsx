@@ -8,7 +8,7 @@ import { CompletedProgramDetails } from "./approval-card.js";
 import { BoundedText, ToolOutput } from "./bounded-text.js";
 import { Disclosure } from "./disclosure.js";
 import { PlanItems } from "./plan-tab.js";
-import type { ToolItem } from "./transcript-projection.js";
+import { PROGRAM_TOOLS, resultRecord, type ToolItem } from "./transcript-projection.js";
 
 function defineTranslationKeys<const T extends readonly string[]>(keys: T): T {
   return keys;
@@ -103,18 +103,6 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
 const string = (value: unknown) => (typeof value === "string" ? value : undefined);
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 
-/** Presentation hints are optional: excerpts and unfamiliar results stay available in technical details. */
-function resultRecord(item: ToolItem) {
-  for (const text of [item.preview, item.summary]) {
-    if (!text || text.length > 64 * 1024) continue;
-    try {
-      const result = record(JSON.parse(text));
-      if (result) return result;
-    } catch {}
-  }
-  return undefined;
-}
-
 /** Human-readable activity, with exact arguments/output loaded only when technical details are opened. */
 export const ToolDetails = memo(function ToolDetails({
   item,
@@ -133,7 +121,7 @@ export const ToolDetails = memo(function ToolDetails({
     : 0;
   const args = item.truncated?.args === undefined ? (record(item.args) ?? {}) : {};
   const result = resultRecord(item);
-  const program = ["run_command", "run_program", "program_output", "program_stop"].includes(item.name);
+  const program = PROGRAM_TOOLS.includes(item.name);
   const exitCode = program ? number(result?.exitCode) : undefined;
   const failed = item.status === "error" || (program && (result?.timedOut === true || !!result?.error));
   const stopped = !failed && program && result?.stopped === true;

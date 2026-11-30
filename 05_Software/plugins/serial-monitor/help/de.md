@@ -27,7 +27,7 @@ Der Agent verwendet die Skills `serial-console`, `board-identify` und `esp32-ide
 ## Risiko und Freigaben
 
 - **Sicher** (läuft ohne Rückfrage): Auflisten von Ports, Hilfe und Version.
-- **Gerät lesen** (fragt im Modus **Nachfragen** nach, läuft in **Auto-Edit** selbstständig): Aufzeichnen der Konsole. Das bloße Öffnen des Ports startet das Board nicht neu; mit einem Reset startet es über DTR/RTS neu.
+- **Gerät lesen** (fragt im Modus **Nachfragen** nach, läuft in **Auto-Edit** selbstständig): Aufzeichnen der Konsole. Das bloße Öffnen des Ports startet das Board nicht neu; mit einem Reset startet es über DTR/RTS neu. Boards mit nativem USB, etwa ein Arduino Leonardo, senden nur, solange DTR gesetzt ist; das Plugin setzt es für sie.
 - **Gerät schreiben** (fragt in **Nachfragen** und **Auto-Edit** nach): Senden einer Zeile oder von Bytes. Die Firmware des Boards entscheidet, was die Zeile bewirkt, daher sendet der Agent nur, was Sie verlangt haben.
 
 Solange eine Aufzeichnung im Hintergrund einen Port belegt, lehnt VERA jeden anderen Lauf auf diesem Port ab, bis die Aufzeichnung gestoppt ist. Um dem Board währenddessen etwas zu senden, sendet der Agent über diese Aufzeichnung, statt den Port erneut zu öffnen.

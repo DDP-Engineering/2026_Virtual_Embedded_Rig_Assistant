@@ -287,7 +287,8 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         installed = platforms.get(platform_id)
         if not installed:
             pinned = f"{platform_id}@{core[2]}" if core and core[2] else platform_id
-            raise Refused([problem("core-missing", f"Core {platform_id} is not installed in VERA's Arduino environment; install it with: arduino-tool install core {pinned}")])
+            # The folder tells a user with another Arduino setup where VERA looked (VERA never uses the IDE's folders).
+            raise Refused([problem("core-missing", f"Core {platform_id} is not installed in VERA's Arduino environment ({environment.root}); install it with: arduino-tool install core {pinned}")])
         if core and core[2] and installed != core[2]:
             raise Refused([problem("core-version", f"Core {platform_id} {installed} is installed, not {core[2]}; install the version you need with: arduino-tool install core {platform_id}@{core[2]}")])
         folder = environment.platform_folder(vendor, arch, installed)

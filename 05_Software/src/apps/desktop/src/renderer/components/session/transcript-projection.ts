@@ -4,6 +4,39 @@ import type { ChatDetail, SessionState } from "@vera/shared";
 type Item = SessionState["items"][number];
 export type ToolItem = Extract<Item, { kind: "tool" }>;
 
+const record = (value: unknown) =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+/** Presentation hints are optional: excerpts and unfamiliar results stay available in technical details. */
+export function resultRecord(item: ToolItem) {
+  for (const text of [item.preview, item.summary]) {
+    if (!text || text.length > 64 * 1024) continue;
+    try {
+      const result = record(JSON.parse(text));
+      if (result) return result;
+    } catch {}
+  }
+  return undefined;
+}
+export const PROGRAM_TOOLS = ["run_command", "run_program", "program_output", "program_stop"];
+const failures = new WeakMap<ToolItem, boolean>();
+/** A program call that completed as a tool but whose run timed out, did not start or exited nonzero. */
+export function programFailed(item: ToolItem): boolean {
+  if (item.status !== "ok" || !PROGRAM_TOOLS.includes(item.name)) return false;
+  let failed = failures.get(item);
+  if (failed === undefined) {
+    const result = resultRecord(item);
+    const exitCode = result?.exitCode;
+    failed =
+      result?.timedOut === true ||
+      !!result?.error ||
+      (result?.stopped !== true && typeof exitCode === "number" && exitCode !== 0);
+    failures.set(item, failed);
+  }
+  return failed;
+}
+
 /** Lower-cased message text per item object; an unchanged item keeps its identity (PERF-02). */
 const lowered = new WeakMap<Item, string>();
 /** Whether a user or assistant message contains `needle`, which the caller has lower-cased. */
@@ -79,6 +112,7 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
       item.kind === "tool" &&
       item.status === "ok" &&
       (item.name === "run_program" || item.name === "run_command") &&
+      !programFailed(item) &&
       !questions.has(item.id) &&
       !!decided?.length &&
       decided.every(
@@ -100,6 +134,7 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
     const routine =
       item.kind === "tool" &&
       item.status !== "error" &&
+      !programFailed(item) &&
       !approvals.has(item.id) &&
       !questions.has(item.id) &&
       !(item.name === "web_download" && item.status === "ok");

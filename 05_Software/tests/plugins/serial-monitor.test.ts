@@ -643,6 +643,42 @@ describe("capture", () => {
       { op: "close" },
     ]);
   });
+  it("holds DTR for a native-USB board, which sends only while the host holds it", async () => {
+    // An Arduino Leonardo (ATmega32U4, USB CDC in the sketch) printed nothing with DTR released (observed).
+    const leonardo: Port = {
+      device: "COM19",
+      vid: 0x2341,
+      pid: 0x8036,
+      description: "Arduino Leonardo (COM19)",
+    };
+    const ports = [leonardo, S3, CP210X];
+    const held = await serial(["capture", "--port", "COM19", "--duration", "0.1"], {
+      ports,
+      chunks: ["hi\r\n"],
+    });
+    expect(held.code).toBe(0);
+    expect(held.stdout).toBe("hi\r\n");
+    expect(held.records).toEqual([
+      expect.objectContaining({ op: "open", port: "COM19", dtr: true, rts: false }),
+      { op: "dtr", value: true },
+      { op: "close" },
+    ]);
+    // A reset (RTS pulse with DTR released) ends with DTR held again.
+    const reset = await serial(["capture", "--port", "COM19", "--reset", "--duration", "0.1"], { ports });
+    expect(reset.records.at(-2)).toEqual({ op: "dtr", value: true });
+    // ESP32 native USB and bridges keep DTR released: there it drives IO0 or a reset circuit.
+    for (const port of ["COM7", "COM4"]) {
+      const released = await serial(["capture", "--port", port, "--duration", "0.1"], { ports });
+      expect(released.records[1]).toEqual({ op: "dtr", value: false });
+    }
+    // --dtr overrides the choice both ways.
+    const off = await serial(["capture", "--port", "COM19", "--duration", "0.1", "--dtr", "off"], { ports });
+    expect(off.records[1]).toEqual({ op: "dtr", value: false });
+    const on = await serial(["send", "--port", "COM4", "--text", "x", "--duration", "0.1", "--dtr", "on"], {
+      ports,
+    });
+    expect(on.records[1]).toEqual({ op: "dtr", value: true });
+  });
 });
 
 describe("send", () => {

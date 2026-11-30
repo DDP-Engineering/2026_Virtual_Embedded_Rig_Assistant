@@ -173,6 +173,26 @@ it("groups consecutive completed external calls without hiding pending approvals
   await render(state, "verbose");
   expect(container.querySelector("[data-external-tool-group]")).toBeNull();
 });
+it.each(["normal", "minimal"] as const)(
+  "shows a program that exited nonzero as its own failed row in %s detail",
+  async (detail) => {
+    const state = emptySessionState();
+    const compile = (id: string, exitCode: number) => ({
+      kind: "tool" as const,
+      id,
+      turnId: "turn1",
+      name: "run_program",
+      args: { program: "arduino-tool", args: ["compile"] },
+      status: "ok" as const,
+      summary: JSON.stringify({ exitCode, durationMs: 1, risk: "safe", output: "{}", truncated: false }),
+    });
+    state.items = [compile("failed", 3), compile("passed", 0)];
+    await render(state, detail);
+    const rows = container.querySelectorAll('[data-message-kind="tool"] [data-tool-status]');
+    expect([...rows].map((row) => row.getAttribute("data-tool-status"))).toEqual(["error"]);
+    expect(rows[0]?.textContent).toContain("Exit code: 3");
+  },
+);
 
 it("treats calls the mode approved automatically as routine, but keeps user decisions visible", async () => {
   const state = fixture();

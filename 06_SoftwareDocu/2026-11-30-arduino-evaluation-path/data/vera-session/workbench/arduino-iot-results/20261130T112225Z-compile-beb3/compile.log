@@ -1,0 +1,4 @@
+<arduino-home>\builds\BlinkCounter-0a018144d924682a\sketch\BlinkCounter\BlinkCounter.ino: In function 'void loop()':
+<arduino-home>\builds\BlinkCounter-0a018144d924682a\sketch\BlinkCounter\BlinkCounter.ino:17:3: error: 'blinkCounterMissingFunction' was not declared in this scope
+   blinkCounterMissingFunction();
+   ^~~~~~~~~~~~~~~~~~~~~~~~~~~

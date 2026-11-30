@@ -27,7 +27,7 @@ L’agent utilise les compétences `serial-console`, `board-identify` et `esp32-
 ## Risques et approbations
 
 - **Sûr** (exécuté sans demander) : liste des ports, aide et version.
-- **Lecture appareil** (demande en mode **Demander**, exécuté directement en mode **Modification auto**) : capture de la console. L’ouverture du port seule ne redémarre pas la carte ; avec une réinitialisation, elle redémarre par DTR/RTS.
+- **Lecture appareil** (demande en mode **Demander**, exécuté directement en mode **Modification auto**) : capture de la console. L’ouverture du port seule ne redémarre pas la carte ; avec une réinitialisation, elle redémarre par DTR/RTS. Les cartes à USB natif, comme une Arduino Leonardo, n’envoient rien tant que DTR n’est pas maintenu ; le plugin le maintient pour elles.
 - **Écriture appareil** (demande en modes **Demander** et **Modification auto**) : envoi d’une ligne ou d’octets. Le firmware de la carte décide de l’effet de la ligne ; l’agent n’envoie donc que ce que vous avez demandé.
 
 Tant qu’une capture en arrière-plan occupe un port, VERA refuse toute autre exécution sur ce port jusqu’à l’arrêt de la capture. Pour écrire à la carte entre-temps, l’agent envoie par cette capture au lieu d’ouvrir de nouveau le port.
