@@ -304,6 +304,14 @@ describe("validated invoke router", () => {
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({ channel: "app.settings.update", reason: "response" }),
     );
+    // A handler that cannot reach the model provider answers offline, so the page does not call it internal.
+    update.mockRejectedValueOnce(
+      Error("OAuth refresh failed for openai", { cause: new TypeError("fetch failed") }),
+    );
+    expect(await invoke(event, "app.settings.update", {})).toEqual({
+      ok: false,
+      error: { code: "OFFLINE", messageKey: "errors.providerOffline" },
+    });
   });
   it.each(["missing", "__proto__", "constructor", "toString"])(
     "rejects unknown channel %s",

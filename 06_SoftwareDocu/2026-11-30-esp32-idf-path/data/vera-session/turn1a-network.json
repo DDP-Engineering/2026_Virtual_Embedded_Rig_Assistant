@@ -1,0 +1,26 @@
+{
+  "n": 1,
+  "prompt": "I have a generic ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash) on COM14 with the LED on GPIO2, active-high. Create a new ESP-IDF project called blink_counter that blinks the LED once a second and logs a counter with ESP_LOGI every second. Set the target to esp32 and build it. Don't flash yet.",
+  "sessionId": "ses_01M8PV5Q0ZKXV4XWZAQT3BQAZC",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T18:23:55.836Z",
+  "endedAt": "2026-11-30T18:23:57.347Z",
+  "wallSeconds": 1.511,
+  "turn": {
+    "turnId": "01M8PV60HTMTNR5JBRD5RCNT02",
+    "steps": 0,
+    "stopReason": "error"
+  },
+  "finalAnswer": null,
+  "assistantMessages": [],
+  "tools": [],
+  "approvals": [],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [],
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

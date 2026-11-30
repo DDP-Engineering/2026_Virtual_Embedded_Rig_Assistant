@@ -230,8 +230,12 @@ async function namedPath(
     if (read.stream !== undefined) {
       const base = resolve(cwd, read.stream);
       await guard.assertNotExcluded(base);
-      // A stream holds other bytes than the file the approval could hash.
-      if (read.stream && (await exists(base))) throw denied({ reason: "stream", index });
+      // A stream holds other bytes than the file the approval could hash. A folder's name followed by a space,
+      // as in a log pattern `blink_counter: Counter`, is text: it names no stream a program would open.
+      const colon = value.search(/(?<!^[A-Za-z]):/);
+      const text = /\s/.test(value[colon + 1] ?? "");
+      if (read.stream && (await exists(base)) && !(text && (await lstat(base)).isDirectory()))
+        throw denied({ reason: "stream", index });
       return undefined;
     }
     path = read.path;

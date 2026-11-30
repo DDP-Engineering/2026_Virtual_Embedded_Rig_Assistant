@@ -27,6 +27,8 @@ as `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`, relative to the repository root
   declares, identifies, reads, records and writes it from the PC.
 - [ESP32 hardware-in-the-loop path](2026-11-30-esp32-hil-path/README.md) turns the board checks into a HIL
   test plan run with one approval, and catches a planted regression.
+- [ESP32 ESP-IDF path](2026-11-30-esp32-idf-path/README.md) installs ESP-IDF v6.1.1 with EIM and builds, flashes,
+  sizes, reconfigures, decodes a panic and reads a core dump on the same board.
 
 The release artifact smoke is
 described beside its code in

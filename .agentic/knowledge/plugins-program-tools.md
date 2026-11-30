@@ -88,7 +88,9 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   from `X:\` elsewhere (programs start without `=X:` variables); `\\.\X:` binds like the plain path,
   `\\?\X:` names are taken literally (no trimming), and a rooted `\x` is on the working directory's
   drive. A remaining `:` names a stream: when its base exists the request is DENIED
-  `{reason: stream, index}`. The NT prefix `\??\` reads like `\\?\`, and `//?/` like `\\.\`. Without any
+  `{reason: stream, index}`, except a folder base followed by `: ` (log text such as an ESP-IDF tag in a
+  `--until` pattern), which stays an ordinary argument. A turn or IPC failure whose error or cause is a network
+  failure (`networkFailure`, shared) reports `OFFLINE` `errors.providerOffline` instead of INTERNAL. The NT prefix `\??\` reads like `\\?\`, and `//?/` like `\\.\`. Without any
   file-system access, a share path on this machine (`localhost`, loopback addresses such as `[::1]` and
   `0--1.ipv6-literal.net`, the host name with or without a domain, the addresses of its network
   interfaces) and a path below a volume or device (`\\?\Volume{…}\…`, GLOBALROOT) are DENIED

@@ -137,7 +137,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |
 | `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
-| `esp32-idf` | 0.1.0 | EIM transport only; no ESP-IDF installation or board found, real build/flash/panic open |
+| `esp32-idf` | 0.1.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in a VERA session (2026-11-30): set-target, build, size, sdkconfig.defaults + reconfigure, xtensa-addr2line panic decode, coredump-info; RISC-V targets and Linux open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |
 | `lighting-design` | 0.2.0 | offline engine and fixture tests, minimal project and 60 x 40 m hall through the runtime; real projects, DIALux reports and native Ubuntu open; road lighting (EN 13201) not built |

@@ -192,6 +192,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- A model provider that cannot be reached (for example an OAuth token refresh while offline) says so, "The model provider cannot be reached. Check your internet connection, then retry.", instead of "An internal application error occurred".
+- A plugin program run through EIM on Windows (ESP-IDF's idf.py) reports the command's failure; before, a failed build ended with exit code 0.
+- A program argument such as the log pattern `blink_counter: Counter: 5$` is no longer refused as a file stream because a folder of that name exists.
 - The Docs panel lists up to its configured number of results (up to 100) in keyword and hybrid search; it stopped at 50.
 - ngspice and ltspice: in Bypass mode a netlist include from outside the working directory is copied inside the run folder, so the run's cleanup removes it.
 - hil-testing 0.2.2: A failed or errored step's JUnit message and the reports' new Why section say what the step waited for and what the device answered.

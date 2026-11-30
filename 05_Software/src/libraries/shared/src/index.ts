@@ -15,7 +15,7 @@ export * from "./downloads.js";
 export * from "./electrical-model.js";
 export * from "./embedding-model-manifest.js";
 export * from "./embedding-models.js";
-export { providerRetryAfterSchema } from "./errors.js";
+export { networkFailure, providerOffline, providerRetryAfterSchema } from "./errors.js";
 export * from "./events.js";
 export * from "./git-diff.js";
 export * from "./git-history.js";

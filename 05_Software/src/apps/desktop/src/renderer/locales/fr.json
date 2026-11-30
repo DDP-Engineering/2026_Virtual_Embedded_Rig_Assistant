@@ -155,6 +155,7 @@
     "CONTEXT_LIMIT": "La limite de contexte a été atteinte.",
     "PROVIDER": "Le fournisseur n’a pas pu traiter la requête.",
     "OFFLINE": "Impossible de joindre {{endpoint}}. Réessayez.",
+    "providerOffline": "Le fournisseur du modèle est injoignable. Vérifiez votre connexion Internet, puis réessayez.",
     "INTERNAL": "Une erreur interne de l’application s’est produite. Réessayez.",
     "YAML_INVALID": "YAML non valide à la ligne {{line}}, colonne {{column}}.",
     "CONFIG_INVALID": "Configuration du banc de travail non valide dans {{path}}, ligne {{line}}."

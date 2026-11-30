@@ -1431,7 +1431,7 @@ it.each(["linux", "win32"] as const)(
     expect(s.host.programs[0]?.executable).toBe(eim);
     expect(s.host.programs[0]?.args).toEqual([
       "run",
-      `${platform === "win32" ? "& " : ""}"idf.py" "--version"`,
+      platform === "win32" ? '& "idf.py" "--version"; exit $LASTEXITCODE' : '"idf.py" "--version"',
     ]);
     expect(await s.provisioner.resolve(await s.store.load("tools"), "idf.py")).toMatchObject({
       executable: eim,

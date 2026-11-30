@@ -155,6 +155,7 @@
     "CONTEXT_LIMIT": "The context limit was reached.",
     "PROVIDER": "The provider could not complete the request.",
     "OFFLINE": "Cannot reach {{endpoint}}. Retry.",
+    "providerOffline": "The model provider cannot be reached. Check your internet connection, then retry.",
     "INTERNAL": "An internal application error occurred. Retry.",
     "YAML_INVALID": "Invalid YAML at line {{line}}, column {{column}}.",
     "CONFIG_INVALID": "Invalid workbench configuration at {{path}}, line {{line}}."

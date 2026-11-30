@@ -3,6 +3,8 @@ import {
   channels,
   type InvokeResult,
   isChannel,
+  networkFailure,
+  providerOffline,
   type Request,
   type Response,
   veraError,
@@ -99,6 +101,11 @@ export function createInvokeRouter(options: {
       return { ok: true, value: response.data };
     } catch (error: unknown) {
       const known = veraErrorSchema.safeParse(error);
+      // A provider that cannot be reached (a token refresh, a model list) is no internal failure.
+      if (!known.success && networkFailure(error)) {
+        internal(name, "handler", "network");
+        return { ok: false, error: providerOffline };
+      }
       if (!known.success)
         return internal(
           name,

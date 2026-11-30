@@ -10,6 +10,8 @@ import {
   acceptsImages,
   advancedSettings,
   type ModelCapabilities,
+  networkFailure,
+  providerOffline,
   providerRetryAfterSchema,
   type VeraError,
   veraError,
@@ -219,7 +221,9 @@ export class ReferenceRuntime implements AgentRuntime {
                   messageKey: "provider.modelUnavailable",
                   retryable: false,
                 }
-              : { type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false },
+              : networkFailure(error)
+                ? { type: "error", code: "OFFLINE", messageKey: providerOffline.messageKey, retryable: true }
+                : { type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false },
         );
       }
     } finally {
@@ -545,7 +549,12 @@ export class ReferenceRuntime implements AgentRuntime {
         if (signal.aborted) return "aborted";
         if (summarizing) return "limit";
         this.report("Model stream failed", error);
-        this.emit({ type: "error", code: "PROVIDER", messageKey: "errors.PROVIDER", retryable: true });
+        // A provider that cannot be reached (an OAuth refresh before the stream) says so instead of failing vaguely.
+        this.emit(
+          networkFailure(error)
+            ? { type: "error", code: "OFFLINE", messageKey: providerOffline.messageKey, retryable: true }
+            : { type: "error", code: "PROVIDER", messageKey: "errors.PROVIDER", retryable: true },
+        );
         return "error";
       }
       if (signal.aborted) {

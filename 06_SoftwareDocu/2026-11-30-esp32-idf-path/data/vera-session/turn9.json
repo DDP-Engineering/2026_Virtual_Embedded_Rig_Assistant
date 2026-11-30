@@ -1,0 +1,347 @@
+{
+  "n": 9,
+  "prompt": "Put the flash backup esp32-COM14-flash-backup.bin back on the board and show me it runs.",
+  "sessionId": "ses_01M8PV5Q0ZKXV4XWZAQT3BQAZC",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T18:55:49.107Z",
+  "endedAt": "2026-11-30T18:57:47.770Z",
+  "wallSeconds": 118.663,
+  "turn": {
+    "turnId": "01M8PX0CZ0H27B9TQ53H4AFG2X",
+    "steps": 11,
+    "stopReason": "end"
+  },
+  "finalAnswer": "Restored `esp32-COM14-flash-backup.bin` to **COM14**. Esptool wrote all **4,194,304 bytes** starting at `0x00000000` and verified the written data. [[.vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log#L74-L74]] [[.vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log#L76-L76]]\n\nAfter reset, the restored firmware booted as **`BlinkCounter v2`** and printed one count per second. The serial capture showed counts 1 through 8: [[.vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log#L11-L11]] [[.vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log#L12-L20]]\n\n```text\ncount=1 uptime_ms=11\ncount=2 uptime_ms=1010\ncount=3 uptime_ms=2010\ncount=4 uptime_ms=3010\ncount=5 uptime_ms=4010\ncount=6 uptime_ms=5010\ncount=7 uptime_ms=6010\ncount=8 uptime_ms=7010\n```",
+  "assistantMessages": [
+    "",
+    "I’ll confirm the flash size on COM14, then restore the full backup. That will overwrite the current `blink_counter` firmware and the on-device core dump. After the write verifies, I’ll reset the board and capture what the restored firmware prints.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Restored `esp32-COM14-flash-backup.bin` to **COM14**. Esptool wrote all **4,194,304 bytes** starting at `0x00000000` and verified the written data. [[.vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log#L74-L74]] [[.vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log#L76-L76]]\n\nAfter reset, the restored firmware booted as **`BlinkCounter v2`** and printed one count per second. The serial capture showed counts 1 through 8: [[.vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log#L11-L11]] [[.vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log#L12-L20]]\n\n```text\ncount=1 uptime_ms=11\ncount=2 uptime_ms=1010\ncount=3 uptime_ms=2010\ncount=4 uptime_ms=3010\ncount=5 uptime_ms=4010\ncount=6 uptime_ms=5010\ncount=7 uptime_ms=6010\ncount=8 uptime_ms=7010\n```"
+  ],
+  "tools": [
+    {
+      "id": "call_70e87e1118ef41ae88a97c113bd5f4ae|fc_053bd0babd353f08016b0dc6bb4ce087d2b6773b0907fcbbd4",
+      "name": "read",
+      "args": {
+        "path": "esp32-COM14-flash-backup.bin"
+      },
+      "status": "ok",
+      "durationMs": 38,
+      "summary": "{\"binary\":true,\"bytes\":4194304,\"sha256\":\"141773a686cadc6a862ed1f9faf91cce24b0ef30db4715dec14228673a7f9f89\"}"
+    },
+    {
+      "id": "call_fcde5d49e76e48468db5d370436cc907|fc_053bd0babd353f08016b0dc6bcaea487d29d52bd2d641d6c2f",
+      "name": "grep",
+      "args": {
+        "path": ".vera/runs",
+        "glob": "*.log",
+        "pattern": "Read .* bytes from 0x00000000|esp32-COM14-flash-backup\\.bin",
+        "maxResults": 15
+      },
+      "status": "error",
+      "durationMs": 97,
+      "summary": "{\"isError\":true,\"error\":\"Path is ignored by the workbench.\"}"
+    },
+    {
+      "id": "call_10f2d3cf1e644bfa85b7888c706c094c|fc_053bd0babd353f08016b0dc6bcaea487d29477e0dad9b8b2db",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "list"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 254,
+      "summary": "{\"exitCode\":0,\"durationMs\":196,\"risk\":\"safe\",\"output\":\"[\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM14\\\",\\r\\n    \\\"vid_pid\\\": \\\"1A86:7523\\\",\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": \\\"WCH CH340\\\",\\r\\n    \\\"description\\\": \\\"USB-SERIAL CH340 (COM14)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  },\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM3\\\",\\r\\n    \\\"vid_pid\\\": null,\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM3)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  },\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM4\\\",\\r\\n    \\\"vid_pid\\\": null,\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM4)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  }\\r\\n]\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PX0MKBZ4A5FY25JJ3KP5M7.log\"}"
+    },
+    {
+      "id": "call_c20f4137acee4863b051a663ea188cdb|fc_053bd0babd353f08016b0dc6c45fc087d29d2696ed67de309e",
+      "name": "run_program",
+      "args": {
+        "program": "esptool",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "flash-id"
+        ],
+        "timeout": 30
+      },
+      "status": "ok",
+      "durationMs": 3362,
+      "summary": "{\"exitCode\":0,\"durationMs\":2189,\"risk\":\"device-read\",\"output\":\"esptool v5.7.0\\r\\nSerial port COM14:\\r\\nConnecting....\\r\\nConnected to ESP32 on COM14:\\r\\nChip type:          ESP32-D0WD-V3 (revision v3.1)\\r\\nFeatures:           Wi-Fi, BT, Dual Core + LP Core, 240MHz, Vref calibration in eFuse, Coding Scheme None\\r\\nCrystal frequency:  40MHz\\r\\nMAC:                a4:f0:0f:8f:d2:54\\r\\n\\r\\nUploading stub flasher...\\r\\nRunning stub flasher...\\r\\nStub flasher running.\\r\\n\\r\\nFlash Memory Information:\\r\\n=========================\\r\\nManufacturer: 5e\\r\\nDevice: 4016\\r\\nDetected flash size: 4MB\\r\\nFlash voltage set by a strapping pin: 3.3V\\r\\n\\r\\nHard resetting via RTS pin...\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PX0XMEQTJ2S18255WAJ24C.log\"}"
+    },
+    {
+      "id": "call_c4a10796d4c44fc0b85acfcbd2c1c957|fc_053bd0babd353f08016b0dc6cdb49c87d28a85437f25948c72",
+      "name": "run_program",
+      "args": {
+        "program": "esptool",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "--baud",
+          "230400",
+          "--before",
+          "default-reset",
+          "--after",
+          "hard-reset",
+          "write-flash",
+          "--flash-mode",
+          "keep",
+          "--flash-size",
+          "keep",
+          "--flash-freq",
+          "keep",
+          "0x0",
+          "esp32-COM14-flash-backup.bin"
+        ],
+        "timeout": 600,
+        "background": true
+      },
+      "status": "ok",
+      "durationMs": 747,
+      "summary": "{\"handle\":\"01M8PX16YV7CPWEA7GME9BF78B\",\"risk\":\"device-write\",\"log\":\".vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log\"}"
+    },
+    {
+      "id": "call_ea1562a6a5fa49cbac17527bf4f74b08|fc_053bd0babd353f08016b0dc6d3496087d29bb0b00b10f89f39",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8PX16YV7CPWEA7GME9BF78B",
+        "waitMs": 180000,
+        "until": "Hard resetting|fatal error"
+      },
+      "status": "ok",
+      "durationMs": 48388,
+      "summary": "{\"output\":\"esptool v5.7.0\\r\\nSerial port COM14:\\r\\nConnecting.....\\r\\nConnected to ESP32 on COM14:\\r\\nChip type:          ESP32-D0WD-V3 (revision v3.1)\\r\\nFeatures:           Wi-Fi, BT, Dual Core + LP Core, 240MHz, Vref calibration in eFuse, Coding Scheme None\\r\\nCrystal frequency:  40MHz\\r\\nMAC:                a4:f0:0f:8f:d2:54\\r\\n\\r\\nUploading stub flasher...\\r\\nRunning stub flasher...\\r\\nStub flasher running.\\r\\nChanging baud rate to 230400...\\r\\nChanged.\\r\\n\\r\\nConfiguring flash size...\\r\\nFlash will be erased from 0x00000000 to 0x003fffff...\\r\\nCompressed 4194304 bytes to 895089...\\r\\nWriting at 0x00009100 >                                1.8% 16.00kB/874.11kB [0s] \\r\\nWriting at 0x0001b972 =                                3.7% 32.00kB/874.11kB [1s] \\r\\nWriting at 0x00023d0e =>                               5.5% 48.00kB/874.11kB [2s] \\r\\nWriting at 0x0002927a ==                               7.3% 64.00kB/874.11kB [2s] \\r\\nWriting at 0x0002e4b4 ==>                              9.2% 80.00kB/874.11kB [3s] \\r\\nWriting at 0x00033acc ===                             11.0% 96.00kB/874.11kB [4s] \\r\\nWriting at 0x00039b0f ===>                            12.8% 112.00kB/874.11kB [5s] \\r\\nWriting at 0x000427f6 ====                            14.6% 128.00kB/874.11kB [5s] \\r\\nWriting at 0x00049d1d ====>                           16.5% 144.00kB/874.11kB [6s] \\r\\nWriting at 0x0004f87d =====                           18.3% 160.00kB/874.11kB [7s] \\r\\nWriting at 0x00055332 ======                          20.1% 176.00kB/874.11kB [8s] \\r\\nWriting at 0x00106410 ======>                         22.0% 192.00kB/874.11kB [8s] \\r\\nWriting at 0x00113b11 =======                         23.8% 208.00kB/874.11kB [14s] \\r\\nWriting at 0x0011e6db =======>                        25.6% 224.00kB/874.11kB [15s] \\r\\nWriting at 0x0012614b ========                        27.5% 240.00kB/874.11kB [16s] \\r\\nWriting at 0x0012be85 ========>                       29.3% 256.00kB/874.11kB [16s] \\r\\nWriting at 0x001319b8 =========                       31.1% 272.00kB/874.11kB [17s] \\r\\nWriting at 0x0013704c =========>                      32.9% 288.00kB/874.11kB [18s] \\r\\nWriting at 0x0013c62b ==========                      34.8% 304.00kB/874.11kB [19s] \\r\\nWriting at 0x00141c84 ==========>                     36.6% 320.00kB/874.11kB [19s] \\r\\nWriting at 0x001473d2 ===========>                    38.4% 336.00kB/874.11kB [20s] \\r\\nWriting at 0x0014cb9b ============                    40.3% 352.00kB/874.11kB [21s] \\r\\nWriting at 0x00152751 ============>                   42.1% 368.00kB/874.11kB [22s] \\r\\nWriting at 0x00157a80 =============                   43.9% 384.00kB/874.11kB [22s] \\r\\nWriting at 0x0015dd7b =============>                  45.8% 400.00kB/874.11kB [23s] \\r\\nWriting at 0x00163b75 ==============                  47.6% 416.00kB/874.11kB [24s] \\r\\nWriting at 0x001694a1 ==============>                 49.4% 432.00kB/874.11kB [25s] \\r\\nWriting at 0x0016f30c ===============                 51.3% 448.00kB/874.11kB [25s] \\r\\nWriting at 0x00174b05 ===============>                53.1% 464.00kB/874.11kB [26s] \\r\\nWriting at 0x0017a35e ================                54.9% 480.00kB/874.11kB [27s] \\r\\nWriting at 0x00180653 =================               56.7% 496.00kB/874.11kB [27s] \\r\\nWriting at 0x0018b536 =================>              58.6% 512.00kB/874.11kB [28s] \\r\\nWriting at 0x00191458 ==================              60.4% 528.00kB/874.11kB [29s] \\r\\nWriting at 0x0019715f ==================>             62.2% 544.00kB/874.11kB [30s] \\r\\nWriting at 0x0019d06e ===================             64.1% 560.00kB/874.11kB [30s] \\r\\nWriting at 0x001a318c ===================>            65.9% 576.00kB/874.11kB [31s] \\r\\nWriting at 0x001a8a24 ====================            67.7% 592.00kB/874.11kB [32s] \\r\\nWriting at 0x001af07e ====================>           69.6% 608.00kB/874.11kB [33s] \\r\\nWriting at 0x001b553e =====================           71.4% 624.00kB/874.11kB [33s] \\r\\nWriting at 0x001bb400 =====================>          73.2% 640.00kB/874.11kB [34s] \\r\\nWriting at 0x001c14b3 ======================>         75.0% 656.00kB/874.11kB [35s] \\r\\nWriting at 0x001c6c7c =======================         76.9% 672.00kB/874.11kB [36s] \\r\\nWriting at 0x001cc8ac =======================>        78.7% 688.00kB/874.11kB [36s] \\r\\nWriting at 0x001d2554 ========================        80.5% 704.00kB/874.11kB [37s] \\r\\nWriting at 0x001d8482 ========================>       82.4% 720.00kB/874.11kB [38s] \\r\\nWriting at 0x001de7a2 =========================       84.2% 736.00kB/874.11kB [38s] \\r\\nWriting at 0x001e4a5e =========================>      86.0% 752.00kB/874.11kB [39s] \\r\\nWriting at 0x001eac3c ==========================      87.9% 768.00kB/874.11kB [40s] \\r\\nWriting at 0x001f04b2 ==========================>     89.7% 784.00kB/874.11kB [41s] \\r\\nWriting at 0x001f713a ===========================     91.5% 800.00kB/874.11kB [41s] \\r\\nWriting at 0x001fc82e ============================    93.4% 816.00kB/874.11kB [42s] \\r\\nWriting at 0x0020216f ============================>   95.2% 832.00kB/874.11kB [43s] \\r\\nWriting at 0x00207e6c =============================   97.0% 848.00kB/874.11kB [44s] \\r\\nWriting at 0x0020dd47 =============================>  98.8% 864.00kB/874.11kB [44s] \\r\\nWriting at 0x00400000 ============================== 100.0% 874.11kB/874.11kB [45s] \\r\\nWrote 4194304 bytes (895089 compressed) at 0x00000000 in 48.0 seconds (699.4 kbit/s).\\r\\nVerifying written data...\\r\\nHash of data verified.\\r\\n\\r\\nHard resetting via RTS pin...\\r\\n\",\"truncated\":false,\"running\":true,\"matched\":true}"
+    },
+    {
+      "id": "call_f6e2bcef18ea41efbb284515a9ffc8ee|fc_053bd0babd353f08016b0dc707be8487d28cdd9b14931c0b97",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8PX16YV7CPWEA7GME9BF78B",
+        "waitMs": 5000
+      },
+      "status": "ok",
+      "durationMs": 22,
+      "summary": "{\"output\":\"\",\"truncated\":false,\"running\":false,\"exitCode\":0}"
+    },
+    {
+      "id": "call_cffd3b5a80cd4871a26eabef082f8bb3|fc_053bd0babd353f08016b0dc70c34a487d2ac74b9c5ad2187ce",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--baud",
+          "115200",
+          "--reset",
+          "--duration",
+          "8"
+        ],
+        "timeout": 20
+      },
+      "status": "ok",
+      "durationMs": 9792,
+      "summary": "{\"exitCode\":0,\"durationMs\":8444,\"risk\":\"device-read\",\"output\":\"ets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\nconfigsip: 0, SPIWP:0xee\\r\\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\\r\\nmode:DIO, clock div:1\\r\\nload:0x3fff0040,len:4868\\r\\nload:0x40078000,len:16516\\r\\nload:0x40080400,len:3580\\r\\nentry 0x400805b4\\r\\n�BlinkCounter v2\\r\\ncount=1 uptime_ms=11\\r\\ncount=2 uptime_ms=1010\\r\\ncount=3 uptime_ms=2010\\r\\ncount=4 uptime_ms=3010\\r\\ncount=5 uptime_ms=4010\\r\\ncount=6 uptime_ms=5010\\r\\ncount=7 uptime_ms=6010\\r\\ncount=8 uptime_ms=7010\\r\\n[serial-monitor] COM14: 512 bytes, stopped by duration\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log\"}"
+    },
+    {
+      "id": "call_35a5b34b380243ea93e49b3c7381fa6c|fc_053bd0babd353f08016b0dc71a8ec887d28cfac5aa5b3f5733",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log",
+        "offset": 12,
+        "limit": 9
+      },
+      "status": "ok",
+      "durationMs": 38,
+      "summary": "{\"text\":\"12: count=1 uptime_ms=11\\n13: count=2 uptime_ms=1010\\n14: count=3 uptime_ms=2010\\n15: count=4 uptime_ms=3010\\n16: count=5 uptime_ms=4010\\n17: count=6 uptime_ms=5010\\n18: count=7 uptime_ms=6010\\n19: count=8 uptime_ms=7010\\n20: [serial-monitor] COM14: 512 bytes, stopped by duration\",\"totalLines\":20,\"truncated\":false,\"ref\":\".vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log#L12-L20\",\"sha256\":\"cc11833a7851f60c768313fd7bbf9ea5367bdb76807f81bc9f6bc9906d4e0a2d\"}"
+    },
+    {
+      "id": "call_2dd080c3e2f94c85bcf5dd9e560b065d|fc_053bd0babd353f08016b0dc71c848887d2a129a996ccef66f7",
+      "name": "grep",
+      "args": {
+        "path": ".vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log",
+        "pattern": "Wrote 4194304|Hash of data verified"
+      },
+      "status": "ok",
+      "durationMs": 108,
+      "summary": "{\"matches\":[{\"path\":\".vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log\",\"line\":74,\"text\":\"Wrote 4194304 bytes (895089 compressed) at 0x00000000 in 48.0 seconds (699.4 kbit/s).\",\"ref\":\".vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log#L74-L74\"},{\"path\":\".vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log\",\"line\":76,\"text\":\"Hash of data verified.\",\"ref\":\".vera/runs/01M8PX16YV7CPWEA7GME9BF78B.log#L76-L76\"}],\"truncated\":false}"
+    },
+    {
+      "id": "call_ee0ecdecb0654ec2b6056821b90c9bbe|fc_053bd0babd353f08016b0dc721d6b087d299b7f9f9a0bea017",
+      "name": "grep",
+      "args": {
+        "path": ".vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log",
+        "pattern": "BlinkCounter v2"
+      },
+      "status": "ok",
+      "durationMs": 91,
+      "summary": "{\"matches\":[{\"path\":\".vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log\",\"line\":11,\"text\":\"�BlinkCounter v2\",\"ref\":\".vera/runs/01M8PX34EHYT6VVNTRM1CKF9AV.log#L11-L11\"}],\"truncated\":false}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T18:56:06.200Z",
+      "tSec": 17,
+      "approvalId": "apv_01M8PX0WHMAM7H73RMZFWSHGFJ",
+      "tool": "run_program",
+      "path": "esptool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-esptool",
+        "program": "esptool",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "flash-id"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Resets the chip into its bootloader."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T18:56:06.263Z"
+    },
+    {
+      "at": "2026-11-30T18:56:15.745Z",
+      "tSec": 27,
+      "approvalId": "apv_01M8PX16ADT6VXHFVB50DSQRHN",
+      "tool": "run_program",
+      "path": "esptool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-esptool",
+        "program": "esptool",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "--baud",
+          "230400",
+          "--before",
+          "default-reset",
+          "--after",
+          "hard-reset",
+          "write-flash",
+          "--flash-mode",
+          "keep",
+          "--flash-size",
+          "keep",
+          "--flash-freq",
+          "keep",
+          "0x0",
+          "esp32-COM14-flash-backup.bin"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Overwrites firmware or data stored on the chip."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T18:56:15.796Z"
+    },
+    {
+      "at": "2026-11-30T18:57:18.711Z",
+      "tSec": 90,
+      "approvalId": "apv_01M8PX336B4VB6W02254MKQPPY",
+      "tool": "run_program",
+      "path": "serial",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "serial-monitor",
+        "program": "serial",
+        "programVersion": "0.3.2",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--baud",
+          "115200",
+          "--reset",
+          "--duration",
+          "8"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Opens the port and reads the console; with --reset it restarts the board through DTR/RTS."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T18:57:18.770Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8PX0WHMAM7H73RMZFWSHGFJ",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PX16ADT6VXHFVB50DSQRHN",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PX336B4VB6W02254MKQPPY",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 1151892,
+    "outputTokens": 1148,
+    "promptIds": [
+      "01M8PX0CZ01R8FE1E607KH1BPG"
+    ],
+    "contextTokens": 143190,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 143190,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.22186929056756982
+    }
+  }
+}

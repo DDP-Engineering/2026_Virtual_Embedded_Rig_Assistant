@@ -256,6 +256,18 @@ describe("Windows spellings of named files", () => {
     ).rejects.toMatchObject({ code: "DENIED", params: { reason: "stream", index: 0 } });
     const ordinary = await prepareProgramRequest(input(root, ["missing.bin:payload", "host:1234"]));
     expect(ordinary.files).toEqual([]);
+    // A folder name followed by ": " is log text (an ESP-IDF tag in a --until pattern), not a stream; a folder's
+    // real stream and a file's stream spelled with a space stay refused.
+    const pattern = await prepareProgramRequest(
+      input(root, ["--until", "build: Counter: 5$|Guru Meditation|Rebooting\\.\\.\\."]),
+    );
+    expect(pattern.files).toEqual([]);
+    await expect(prepareProgramRequest(input(root, ["build:payload"]))).rejects.toMatchObject({
+      params: { reason: "stream", index: 0 },
+    });
+    await expect(prepareProgramRequest(input(root, ["build/app.bin: payload"]))).rejects.toMatchObject({
+      params: { reason: "stream", index: 0 },
+    });
     const device = `\\\\?\\${root}\\build\\app.bin:payload`;
     await expect(prepareProgramRequest(input(root, [device]))).rejects.toMatchObject({
       params: { reason: "stream", index: 0 },

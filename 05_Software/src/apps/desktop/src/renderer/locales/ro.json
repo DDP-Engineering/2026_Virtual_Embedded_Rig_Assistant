@@ -155,6 +155,7 @@
     "CONTEXT_LIMIT": "Limita contextului a fost atinsă.",
     "PROVIDER": "Furnizorul nu a putut finaliza cererea.",
     "OFFLINE": "Nu se poate accesa {{endpoint}}. Reîncearcă.",
+    "providerOffline": "Furnizorul modelului nu poate fi contactat. Verifică conexiunea la internet, apoi reîncearcă.",
     "INTERNAL": "A apărut o eroare internă a aplicației. Reîncearcă.",
     "YAML_INVALID": "YAML invalid la linia {{line}}, coloana {{column}}.",
     "CONFIG_INVALID": "Configurație invalidă a workbench-ului la {{path}}, linia {{line}}."

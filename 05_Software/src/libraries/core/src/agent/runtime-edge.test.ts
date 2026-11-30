@@ -304,6 +304,20 @@ it("empty terminal stream yields an error and tool cap closes all unexecuted pai
   expect(messages.filter((m) => m.role === "toolResult")).toHaveLength(calls.length);
   expect(capped.events.filter((event) => event.type === "error")).toEqual([]);
 });
+it("reports a provider it cannot reach as offline, not as an internal error", async () => {
+  // An OAuth token refresh that fails on the network, wrapped by the model library before any stream starts.
+  const refresh: LlmGateway["stream"] = () => {
+    throw Error("OAuth refresh failed for openai", { cause: new TypeError("fetch failed") });
+  };
+  const offline = fixture(refresh);
+  expect((await offline.runtime.send("go")).stopReason).toBe("error");
+  expect(offline.events).toContainEqual({
+    type: "error",
+    code: "OFFLINE",
+    messageKey: "errors.providerOffline",
+    retryable: true,
+  });
+});
 it("hands swallowed turn-loop exceptions to the host log and survives a failing logger", async () => {
   const failing: LlmGateway["stream"] = async function* () {
     yield { type: "text", delta: "partial" };

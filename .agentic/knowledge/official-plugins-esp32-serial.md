@@ -52,7 +52,12 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - `esp32-idf` is format 1, requires serial-monitor and detects user-installed EIM/IDF (`>=5.4,<7`).
   Its idf.py find search locates eim and invokes `run` with `launcherMode: string`. Official EIM 0.20.1
   on Windows and native Ubuntu takes one COMMAND string through PowerShell/Bash; the README records
-  the measured platform quoting and its limits. VERA starts the launcher without a shell.
+  the measured platform quoting and its limits. VERA starts the launcher without a shell. EIM's PowerShell
+  executor ends with exit code 0 after a failed command, so on Windows the command string ends with
+  `; exit $LASTEXITCODE` (EIM 0.23.0 then reports a failure as 1). Evidence, 2026-11-30: EIM 0.23.0 put ESP-IDF
+  v6.1.1 where `-p` pointed and the toolchains and `eim_idf.json` in `C:\Espressif\tools` (5.2 GB), where the
+  addr2line search paths find them; a VERA session on an ESP32-D0WD-V3 built, sized, reconfigured, flashed,
+  decoded a panic and read a core dump (06_SoftwareDocu/2026-11-30-esp32-idf-path).
 
 - `esp32-efuse` 0.2.2, ESP32, Windows x64/Linux x64: the official Security (irreversible)
   group defaults off. Both espefuse and espsecure use pip esptool>=5,<6 and help-based version

@@ -7,7 +7,8 @@ describe("launcherArgs", () => {
     const command = ["idf.py", "spaced path", "", "tail\\", "two\\\\slashes"];
     expect(launcherArgs(["run"], command, "string", "win32")).toEqual([
       "run",
-      '& "idf.py" "spaced path" "" "tail\\" "two\\\\slashes"',
+      // EIM's PowerShell executor would end with 0 after a failed command; the run exits with its code.
+      '& "idf.py" "spaced path" "" "tail\\" "two\\\\slashes"; exit $LASTEXITCODE',
     ]);
     expect(launcherArgs(["run"], command, "string", "linux")).toEqual([
       "run",

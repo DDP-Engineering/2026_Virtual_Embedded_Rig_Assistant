@@ -155,6 +155,7 @@
     "CONTEXT_LIMIT": "Das Kontextlimit wurde erreicht.",
     "PROVIDER": "Der Anbieter konnte die Anfrage nicht abschließen.",
     "OFFLINE": "{{endpoint}} ist nicht erreichbar. Erneut versuchen.",
+    "providerOffline": "Der Modellanbieter ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
     "INTERNAL": "Ein interner Anwendungsfehler ist aufgetreten. Erneut versuchen.",
     "YAML_INVALID": "Ungültiges YAML in Zeile {{line}}, Spalte {{column}}.",
     "CONFIG_INVALID": "Ungültige Workbench-Konfiguration bei {{path}}, Zeile {{line}}."

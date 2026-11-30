@@ -29,7 +29,9 @@ export function launcherArgs(
     if (UNSAFE.test(token)) throw { ...veraError("INVALID"), params: { index } };
     return `"${platform === "win32" ? token : token.replaceAll("\\", "\\\\")}"`;
   });
-  return [...launcher, `${platform === "win32" ? "& " : ""}${quoted.join(" ")}`];
+  // EIM's PowerShell executor ends with exit code 0 after a failed native command; exiting with the command's
+  // own code makes a failed `idf.py build` fail the run (EIM reports any nonzero code as 1).
+  return [...launcher, platform === "win32" ? `& ${quoted.join(" ")}; exit $LASTEXITCODE` : quoted.join(" ")];
 }
 
 /** Build the actual argv once for both version probes and approved program runs. */

@@ -1,4 +1,6 @@
 import {
+  networkFailure,
+  providerOffline,
   providerRetryAfterSchema,
   type QwenCloudPlan,
   type VeraError,
@@ -194,6 +196,11 @@ export function mapProviderError(
     /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|connection error|network error/i.test(raw)
   )
     return { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint: scrub(endpoint) } };
+  // A network failure wrapped by the model library (an OAuth refresh) names no endpoint of its own.
+  if (networkFailure(error))
+    return endpoint
+      ? { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint: scrub(endpoint) } }
+      : providerOffline;
   const openCode = openCodeError(failure, raw);
   if (openCode) return openCode;
   const reason =

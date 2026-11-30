@@ -1,0 +1,1 @@
+HEAD 8a00518c plus the working-tree fixes I-1, I-2, I-3 from turn 6 on (see README)
