@@ -10,6 +10,7 @@ Runs in the current folder. Install the toolchain first with `python 02_Tools/en
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 
@@ -17,12 +18,27 @@ import toolchain as tc
 
 
 def packages_stale() -> bool:
-    """True when 05_Software/node_modules is missing or older than package-lock.json."""
+    """True when 05_Software/node_modules is missing or lacks a package version package-lock.json requires."""
     lock = tc.SOFTWARE / "package-lock.json"
     installed = tc.SOFTWARE / "node_modules" / ".package-lock.json"
     if not lock.exists():
         return False
-    return not installed.exists() or installed.stat().st_mtime < lock.stat().st_mtime
+    if not installed.exists():
+        return True
+    if installed.stat().st_mtime >= lock.stat().st_mtime:
+        return False
+    # A newer lock is not yet a stale install: a release rewrites it for VERA's own version numbers alone.
+    try:
+        wanted = json.loads(lock.read_text(encoding="utf-8"))["packages"]
+        have = json.loads(installed.read_text(encoding="utf-8"))["packages"]
+    except (OSError, ValueError, KeyError):
+        return True
+    return any(
+        name.startswith("node_modules/")
+        and not entry.get("optional")
+        and have.get(name, {}).get("version") != entry.get("version")
+        for name, entry in wanted.items()
+    )
 
 
 def main(argv: list[str]) -> int:

@@ -8,7 +8,8 @@ read a core dump. Run end to end on a real board in a real VERA session, on the 
 **Verdict:** the path works. Every turn gave the right answer; size, panic decoding and the build ran without
 approval, and a core dump was read and explained. The session found three VERA defects, all fixed and proven in
 the same session (see [Findings](#findings)). A second session proved esp32-idf 0.2.0, which implements the
-review's proposals ([Second session](#second-session-esp32-idf-020)).
+review's proposals ([Second session](#second-session-esp32-idf-020)); a third proved the capture fix it led to and ran the HIL plan
+([Third session](#third-session-serial-monitor-033-and-the-hil-run)).
 
 ## Setup
 
@@ -79,13 +80,25 @@ Findings of the second session:
 
 | # | Finding | Status |
 |---|---|---|
-| F-1 | `serial capture` writes only to its run log under `.vera/runs/`, which `idf-decode` does not accept, so the model copied the log into the workbench with a shell command (one approval) | Fixed: serial-monitor 0.3.3 `serial capture --save FILE` also writes what the capture shows to a workbench file (not under `.vera`; opened on the first byte, so a failed port leaves an earlier file as it was); the esp32-panic skill captures with `--save`. Tested with the fake port, not yet in a session |
+| F-1 | `serial capture` writes only to its run log under `.vera/runs/`, which `idf-decode` does not accept, so the model copied the log into the workbench with a shell command (one approval) | Fixed: serial-monitor 0.3.3 `serial capture --save FILE` also writes what the capture shows to a workbench file (not under `.vera`; opened on the first byte, so a failed port leaves an earlier file as it was); the esp32-panic skill captures with `--save`. Proven in the third session |
 | F-2 | The build-fix skill's example `led_strip^3.1.1` cannot pass EIM's command string | Fixed: the skill names `"<namespace>/<name>==<version>"` and says not to write `^`, `<` or `>` |
+
+## Third session: serial-monitor 0.3.3 and the HIL run
+
+serial-monitor 0.3.3 and hil-testing 0.2.2 were installed with Update on the Plugins page (no review: neither
+changes programs or rules); a new session in the same workbench, same model and mode.
+
+| # | Actor (developer) | VERA | Interface | Result |
+|---|---|---|---|---|
+| 1 | "The blink_counter project crashes on purpose a few seconds after start. Flash its current build to the ESP32 on COM14, capture the crash into a log file in the workbench and decode it to my source lines." | `serial list`, `esptool chip-id`, `write-flash`, `serial capture --reset --duration 10 --save logs/blink_counter-COM14-crash.log`, `idf-decode --elf blink_counter/build/blink_counter.elf --log logs/blink_counter-COM14-crash.log` (516 ms) | Chat, three device cards; no shell | `StoreProhibited` at `blink_counter.c:33` in `app_main`, the log's ELF hash matching; the model chose `--save` from the skill - 79 s (the same work took 147 s with the shell copy) |
+| 2 | "Run the HIL plan hil/hello-vera-com14.json on the board and tell me whether it passed." | `hil check`, `hil run` (esptool flash of `merged-binary.bin` at `0x0`, reset, capture until `main_task: Calling app_main`) | Chat, two cards | **PASS**: image verified, the boot log names `hello_vera` - 47 s |
+
+The board was then restored from the host (`esptool write-flash 0x0 esp32-COM14-flash-backup.bin`, "Hash of data
+verified"); a capture shows BlinkCounter v2.
 
 ## What is not covered
 
 - RISC-V ESP32 chips (C3, C6, H2) and `riscv-addr2line`, Linux, OTA partitions, menuconfig (blocked, interactive).
-- Running the HIL plan of turn 4, and `serial capture --save` in a session.
 
 ## Data
 
@@ -95,6 +108,7 @@ Findings of the second session:
 | [`data/vera-session/session-export.md`](data/vera-session/session-export.md), `.json` | VERA's own session export |
 | [`data/vera-session/workbench/blink_counter/`](data/vera-session/workbench/blink_counter/) | The project as left after turn 8: sources, `sdkconfig.defaults`, `sdkconfig`; build folders left out |
 | [`data/vera-session/programs-esp32-idf.json`](data/vera-session/programs-esp32-idf.json), `plugins-list.json` | The plugin's program states and the installed plugins |
+| [`data/vera-session-3/`](data/vera-session-3/) | The third session: `turn1.json`, `turn2.json`, the session export, the updated programs and screenshots |
 | [`data/vera-session-2/`](data/vera-session-2/) | The second session: `turn1.json` to `turn4.json`, the session export, the program states after the update and the screenshots of the update review and of each turn |
 
 User names in paths are replaced by `<user>`.

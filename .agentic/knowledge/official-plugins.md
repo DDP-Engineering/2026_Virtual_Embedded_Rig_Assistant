@@ -131,7 +131,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `probe-rs` | 0.3.0 | real probe-rs CLI; three CMSIS-DAP probes and an ST-LINK/V2 listed and opened on Windows 11, FT232H and WCH-Link need WinUSB; any target, RTT open |
 | `raspberry-pi-linux` | 0.3.0 | real asyncssh 2.24.1 against an SSH test server in WSL; a Raspberry Pi and a real OpenSSH server open |
 | `scpi-instruments` | 0.2.1 | real PyVISA 1.16.2 + pyvisa-py against simulated servers; real instruments open |
-| `serial-monitor` | 0.3.3 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held |
+| `serial-monitor` | 0.3.3 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held; an ESP32 panic captured with `--save` into the workbench and decoded (2026-11-30) |
 | `sigrok` | 0.2.0 | real pinned sigrok-cli 0.8.0 installed from the verified archive; ATK-DL16/Hantek captures open |
 | `stm32-cubeprog` | 0.2.1 | real STM32CubeProgrammer 2.23.0 CLI; an ST-LINK/V2 listed with serial and firmware, no target; Nucleo open |
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |
