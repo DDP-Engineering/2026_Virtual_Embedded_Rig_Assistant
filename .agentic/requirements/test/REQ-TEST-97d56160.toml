@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-TEST-97d56160"
+
+title = "Prove fuzzing with planted defects on Windows and Linux with a real clang"
+
+status = "active"
+
+requirement = """
+The firmware-fuzzing tests shall carry fixtures with a planted out-of-bounds read, a fixed module, a hang, an allocation bomb, a harness defect and an MCU-dependent module, and shall run them with a real clang on Windows x64 and Linux x64 when VERA_TEST_FUZZ_CLANG names it, reporting a skip marker otherwise.
+"""
+
+verification = "Run tests/plugins/firmware-fuzzing.test.ts on Windows with llvm-mingw 20261117 and in WSL2 Ubuntu with clang 18: the planted defect is found, reproduced and minimized, the other endings are classified, and the sanitizer combinations recorded as verified are address and address+undefined."
+
+affected_paths = ["05_Software/tests/plugins/firmware-fuzzing.test.ts", "05_Software/tests/fixtures/fuzzing/README.md", "05_Software/tests/support/fuzz-units.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-fuzzing.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

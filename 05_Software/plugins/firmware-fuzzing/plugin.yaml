@@ -1,0 +1,58 @@
+format: 1
+id: firmware-fuzzing
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Firmware fuzzing (libFuzzer)
+summary: Fuzz host-portable firmware modules such as parsers with libFuzzer and sanitizers, within declared time, memory and corpus budgets.
+description: Checks a libFuzzer harness and its module before anything is built (one entry point, no main, no MCU headers, register addresses or inline assembly), builds the fuzz target with AddressSanitizer and UndefinedBehaviorSanitizer, and runs it within a time, per-input, memory and corpus budget. Each finding keeps the crashing input, the stack, the compiler and the source hashes, and is classified as an application defect, a harness defect or a resource ending (timeout, out of memory). Reproduces and minimizes inputs, and refuses a build whose sources changed. Running the target runs your code on this computer, so it needs your approval; no crash within a budget certifies nothing.
+translations:
+  ro:
+    summary: "Fuzzing cu libFuzzer și sanitizere pe module de firmware portabile pe host, cum sunt parserele, în bugete declarate de timp, memorie și corpus."
+    description: "Verifică un harness libFuzzer și modulul lui înainte de orice build (un singur punct de intrare, fără main, fără headere de MCU, adrese de registre sau asamblare inline), construiește ținta de fuzzing cu AddressSanitizer și UndefinedBehaviorSanitizer și o rulează într-un buget de timp, timp pe intrare, memorie și corpus. Fiecare constatare păstrează intrarea care produce crash-ul, stiva, compilatorul și hash-urile surselor și este clasificată ca defect al aplicației, defect al harness-ului sau terminare din cauza resurselor (timeout, lipsă de memorie). Reproduce și minimizează intrări și refuză un build ale cărui surse s-au schimbat. Rularea țintei rulează codul tău pe acest calculator, deci cere aprobarea ta; lipsa crash-urilor într-un buget nu certifică nimic."
+  de:
+    summary: "Host-portable Firmware-Module wie Parser mit libFuzzer und Sanitizern fuzzen, innerhalb festgelegter Zeit-, Speicher- und Korpusgrenzen."
+    description: "Prüft einen libFuzzer-Harness und sein Modul, bevor etwas gebaut wird (genau ein Einstiegspunkt, kein main, keine MCU-Header, Registeradressen oder Inline-Assembler), baut das Fuzzing-Ziel mit AddressSanitizer und UndefinedBehaviorSanitizer und führt es innerhalb eines Budgets für Zeit, Zeit pro Eingabe, Speicher und Korpus aus. Jeder Befund behält die auslösende Eingabe, den Stack, den Compiler und die Quell-Hashes und wird als Anwendungsfehler, Harness-Fehler oder Ressourcenende (Zeitüberschreitung, Speichermangel) eingestuft. Reproduziert und minimiert Eingaben und lehnt einen Build ab, dessen Quellen sich geändert haben. Das Ziel auszuführen führt Ihren Code auf diesem Computer aus und braucht daher Ihre Freigabe; kein Absturz innerhalb eines Budgets bescheinigt nichts."
+  fr:
+    summary: "Fuzzez avec libFuzzer et des sanitizers des modules firmware portables sur l’hôte, comme des parseurs, dans des budgets déclarés de temps, mémoire et corpus."
+    description: "Vérifie un harness libFuzzer et son module avant toute construction (un seul point d’entrée, pas de main, pas d’en-têtes de MCU, d’adresses de registres ni d’assembleur en ligne), construit la cible de fuzzing avec AddressSanitizer et UndefinedBehaviorSanitizer et l’exécute dans un budget de temps, de temps par entrée, de mémoire et de corpus. Chaque constat conserve l’entrée en cause, la pile, le compilateur et les empreintes des sources, et est classé comme défaut de l’application, défaut du harness ou fin due aux ressources (délai dépassé, mémoire épuisée). Reproduit et minimise des entrées, et refuse un build dont les sources ont changé. Exécuter la cible exécute votre code sur cet ordinateur et demande donc votre accord ; l’absence de crash dans un budget ne certifie rien."
+ecosystem: general
+platforms: [windows-x64, linux-x64]
+programs:
+  clang:
+    install:
+      find:
+        linux: ["$PATH", "/usr/lib/llvm-*/bin/clang", "/usr/local/bin/clang"]
+      hint: "On Ubuntu run: sudo apt install clang (libFuzzer and the sanitizers come with its compiler runtime). On Windows choose Install dependencies for the pinned llvm-mingw toolchain."
+      download:
+        windows-x64:
+          url: https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip
+          sha256: 4d002e330a0f703625aa5ccbc37e96f8f824413e163bfc7336774aabd2c3a412
+          bytes: 191082415
+          path: llvm-mingw-20261117-ucrt-x86_64/bin/clang.exe
+    version: { args: [--version], match: 'clang version (\d+\.\d+\.\d+)', range: ">=14" }
+    timeout: 600
+  fuzz:
+    install: { script: scripts/fuzz_tool.py }
+    version: { args: [--version], match: '^fuzz (\d+\.\d+\.\d+)' }
+    timeout: 3600
+    uses: [clang]
+# The agent never compiles directly: fuzz checks the harness and module first and builds with its own flags.
+rules:
+  - match: "clang *"
+    risk: blocked
+    note: "Use fuzz: it checks the harness and module before building and passes only its own flags."
+  - { match: "fuzz {--version,--help,-h}", risk: safe }
+  - match: "fuzz {inspect,report} *"
+    risk: safe
+    note: Reads the harness and module as text, or a run folder; runs nothing.
+  - match: "fuzz build *"
+    risk: safe
+    note: Compiles the checked harness and module with the identified clang and fixed flags into a new run folder; runs no project code.
+    timeout: 900
+  - match: "fuzz {run,reproduce,minimize} *"
+    risk: device-write
+    note: Host execution. Runs the project's fuzz target (its code) on this computer within the declared budget; writes a new run folder and never touches a device or network.
+    timeout: 3600
+docs:
+  - README.md
+  - https://llvm.org/docs/LibFuzzer.html

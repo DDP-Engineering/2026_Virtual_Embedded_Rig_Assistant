@@ -19,6 +19,7 @@
   groups:
     - { name: Static analysis (clang-tidy), plugins: [firmware-static-analysis], default: true }
     - { name: "SBOM and vulnerabilities (Syft, Grype)", plugins: [firmware-supply-chain], default: true }
+    - { name: Fuzzing (libFuzzer), plugins: [firmware-fuzzing], default: false }
 - id: wireshark
   name: Wireshark
   groups:

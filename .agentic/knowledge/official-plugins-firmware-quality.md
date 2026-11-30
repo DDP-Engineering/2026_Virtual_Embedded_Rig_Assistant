@@ -6,11 +6,14 @@ Select for `firmware-static-analysis` (clang-tidy and the Clang Static Analyzer 
 `compile_commands.json`: `static-analysis inspect|checks|analyze|fixes|compare|report`, run folders in
 `firmware-quality-results/`, SARIF, baselines, suppressions, `--query-driver`) and `firmware-supply-chain` (Syft and
 Grype through `supply-chain inspect|generate|validate|db-status|db-update|db-import|scan|compare|report`, CycloneDX/SPDX
-SBOMs, ESP-IDF `dependencies.lock` components, the Grype database home). Start at
+SBOMs, ESP-IDF `dependencies.lock` components, the Grype database home) and `firmware-fuzzing` (libFuzzer through
+`fuzz inspect|build|run|reproduce|minimize|report`, harness and MCU checks, budgets, finding classes). Start at
 `05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py`; focused tests in
 `05_Software/tests/plugins/firmware-static-analysis.test.ts`, or at
 `05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py` and
-`05_Software/tests/plugins/firmware-supply-chain.test.ts`. ELF size, symbols and crash addresses belong to
+`05_Software/tests/plugins/firmware-supply-chain.test.ts`, or at
+`05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py` and `05_Software/tests/plugins/firmware-fuzzing.test.ts`.
+ELF size, symbols and crash addresses belong to
 `binutils` ([Firmware analysis](official-plugins-analysis.md)); building a project belongs to the build plugins
 ([Firmware build](official-plugins-firmware-build.md)). Shared plugin conventions: [Official plugins](official-plugins.md).
 
@@ -24,6 +27,10 @@ writes a source file. Fix candidates are applied by the agent through VERA's edi
 `firmware-supply-chain` 0.1.0 (same pack, windows-x64 and linux-x64) inventories dependencies and matches them against
 a vulnerability database. Its script program `supply-chain` (standard library) `uses` the pinned downloads `syft`
 1.57.2 and `grype` 0.122.1, which are blocked for direct runs; it never uploads sources and never upgrades anything.
+
+`firmware-fuzzing` 0.1.0 (same pack, off by default, windows-x64 and linux-x64) fuzzes host-portable modules. Its
+script program `fuzz` (standard library) `uses` `clang`: the user's clang on Linux (find), the pinned llvm-mingw
+20261117 download on Windows; `clang` is blocked for direct runs.
 
 ## Public interface
 
@@ -50,6 +57,13 @@ a vulnerability database. Its script program `supply-chain` (standard library) `
   0 pass or no difference, 1 matches at or above `--fail-on` or differences, 2 refused, 3 stale-database unknown,
   interrupted or error.
 
+- `fuzz` (spec `.agentic/specs/REQ-DATA-19157fe0.md`): `inspect` (`vera-fuzz-inspection`), `build` (run folder with the
+  target, runtime DLLs on Windows and `build.json` kind `vera-fuzz-build`), `run` (`fuzz.json` kind `vera-fuzz-run`,
+  `artifacts/`, `corpus/` copy, `fuzz.log`), `reproduce` (`reproduce.json`), `minimize` (`minimize.json`, `minimized`),
+  `report`. Rules: inspect/build/report safe, run/reproduce/minimize device-write (they run project code). Exit codes: 0
+  completed without a finding (minimize: preserved), 1 a finding, 2 refused (also `build-stale`), 3 limit, interrupted
+  or error.
+
 ## Invariants
 
 - Each unit's clang arguments are rebuilt from an allow-list (defines, include folders, forced includes, `-std`,
@@ -73,6 +87,15 @@ a vulnerability database. Its script program `supply-chain` (standard library) `
 - ESP-IDF components come only from exact versions in `dependencies.lock`; `idf` carries the CPE
   `cpe:2.3:a:espressif:esp-idf:<version>`; ELF/PE files without package metadata are listed, never inventoried.
 
+- `fuzz` refuses, before any compiler runs, a harness without exactly one `LLVMFuzzerTestOneInput` or with `main`,
+  MCU-dependent files (device/RTOS headers, numeric-address pointer casts, inline assembly) and defines starting with
+  `-`; the compiler gets only the helper's flags. Windows builds use SanitizerCoverage plus the libFuzzer runtime archive
+  (llvm-mingw refuses `-fsanitize=fuzzer`); Linux uses `-fsanitize=fuzzer`.
+- A run stops at its time budget, per-input timeout, memory limit or corpus-file limit; `fuzz.json` is pre-written
+  `interrupted`; the target stays in the helper's process group or tree so VERA's Stop ends it. Findings: crash, timeout,
+  oom, leak with class application, harness, resource or unknown; no crash gives verdict `unknown`, never pass.
+- run, reproduce and minimize refuse `build-stale` when the harness, a source or the target changed since the build.
+
 ## Key behaviors
 
 - `REQ-FUNC-d96e60f8` — official package, pinned engine, rules, skill, help, catalog and pack.
@@ -90,6 +113,13 @@ a vulnerability database. Its script program `supply-chain` (standard library) `
 - `REQ-REL-c4e73e45` — missing database refused, stale database never passes.
 - `REQ-TEST-a7d7a789` — fixture and real Syft/Grype on Windows and Linux.
 
+- `REQ-FUNC-dd58f0c1` — official fuzzing package, blocked clang, device-write runs, skill, help, catalog and pack.
+- `REQ-DATA-19157fe0` — fuzz operations and documents (spec).
+- `REQ-SEC-5e56602d` — harness, MCU, path and define checks before compiling.
+- `REQ-REL-2003a12d` — budgets, endings and interrupted records.
+- `REQ-REL-c3ebe790` — stale builds refused; minimization preserved.
+- `REQ-TEST-97d56160` — planted-defect fixtures and real clang on Windows and Linux.
+
 ## Files
 
 - `05_Software/plugins/firmware-static-analysis/` — manifest, README (engine source, licence, rules), help in four
@@ -98,3 +128,5 @@ a vulnerability database. Its script program `supply-chain` (standard library) `
   expected checks), `tests/support/fake-clang-tidy.py`.
 - `05_Software/plugins/firmware-supply-chain/`, `05_Software/tests/plugins/firmware-supply-chain.test.ts`,
   `tests/fixtures/supply-chain/` (README lists the expected matches), `tests/support/fake-supply-chain-tool.py`.
+- `05_Software/plugins/firmware-fuzzing/`, `05_Software/tests/plugins/firmware-fuzzing.test.ts`, `tests/fixtures/fuzzing/`
+  (README lists the expected endings), `tests/support/fuzz-units.py`.

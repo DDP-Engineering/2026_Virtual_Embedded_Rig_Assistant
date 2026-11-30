@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-19157fe0"
+
+title = "Define the fuzzing operations, build record, run results, findings and exit codes"
+
+status = "active"
+
+requirement = """
+The `fuzz` helper shall implement the operations, option syntax, build record, run, reproduction and minimization results, finding classification, states, verdicts and exit codes that the linked specification defines.
+"""
+
+verification = "Plugin tests run inspect and the refusals without a compiler, the log classifier on recorded sanitizer and libFuzzer outputs, and build, run, reproduce, minimize and report with the real clang when available, checking each document's kind, fields, classification, state, verdict and exit code against the spec."
+
+affected_paths = ["05_Software/plugins/firmware-fuzzing/scripts/fuzz_tool.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/__init__.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/build.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/classify.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/errors.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/workspace.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-fuzzing.test.ts"]
+
+
+spec = "specs/REQ-DATA-19157fe0.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

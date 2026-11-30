@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-5e56602d"
+
+title = "Refuse MCU-dependent modules, incompatible harnesses and inputs outside the workbench before compiling"
+
+status = "active"
+
+requirement = """
+Before any compiler runs, the `fuzz` helper shall refuse a harness without exactly one `LLVMFuzzerTestOneInput` definition or with a `main` definition, refuse a module that the linked specification marks MCU-dependent (device headers, absolute register addresses, inline assembly), refuse paths outside the workbench, and pass the compiler only its own fixed flags with the given defines and include folders.
+"""
+
+verification = "Plugin test without a compiler: inspect and build on the fixture's MCU module report `mcu-dependent` with each reason and exit 2, a harness without the entry point and one with `main` are refused `harness-invalid`, a source outside the workbench is refused, a define holding `-fplugin` text is refused, and no build folder is written."
+
+affected_paths = ["05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/check.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/build.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-fuzzing.test.ts"]
+
+
+spec = "specs/REQ-DATA-19157fe0.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
