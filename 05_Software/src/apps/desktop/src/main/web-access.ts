@@ -101,10 +101,11 @@ export class WebAccessService {
       this.saving = true;
       this.provider.revoke();
       try {
-        if (input.apiKey)
+        const apiKey = input.apiKey;
+        if (apiKey)
           await this.host.credentials.modify(
             id,
-            async () => ({ type: "api_key", key: input.apiKey! }),
+            async () => ({ type: "api_key", key: apiKey }),
             input.storageConsent === undefined ? undefined : { storageConsent: input.storageConsent },
           );
         await this.host.settings.update({
