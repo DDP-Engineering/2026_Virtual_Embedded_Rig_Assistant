@@ -1,0 +1,516 @@
+[
+  {
+    "id": "arduino-cli",
+    "issues": [],
+    "version": "0.3.1",
+    "name": "Arduino CLI",
+    "description": "Native Arduino sketches with a pinned arduino-cli - install cores and libraries (the latest or a named version, with their dependencies) into VERA's own Arduino environment, compile a sketch incrementally into a traceable run folder (flash and RAM, the libraries and core versions used, hashes), upload that build to the board and read its serial output, all in one call when asked. The board comes from the call, from the sketch's sketch.yaml or from the one board that is connected, and a missing header names the libraries that provide it. Library examples, defines, the largest symbols and network (OTA) upload are offered too, and any other arduino-cli command runs in VERA's environment after approval. The Arduino IDE's own folders are never touched.",
+    "ecosystem": "arduino",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "b7a3d337c28000ba0c36237a08b1466405779425ac66bf332f66562f266e1e3c",
+    "installedAt": "2026-11-30T15:07:52.184Z",
+    "irreversible": [
+      {
+        "match": "arduino-tool {upload,compile} * --programmer *",
+        "note": "An upload through a programmer overwrites the board's bootloader; later uploads over USB need the bootloader burned again with a programmer."
+      },
+      {
+        "match": "arduino-tool cli * {burn-bootloader,--programmer,-P} *",
+        "note": "Burning a bootloader or uploading through a programmer overwrites the board's bootloader and fuses."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "arduino-cli",
+      "version": "0.3.1",
+      "name": "Arduino CLI",
+      "summary": "Build an Arduino sketch, upload it and read what the board prints in one call, with a pinned arduino-cli in VERA's own environment.",
+      "description": "Native Arduino sketches with a pinned arduino-cli - install cores and libraries (the latest or a named version, with their dependencies) into VERA's own Arduino environment, compile a sketch incrementally into a traceable run folder (flash and RAM, the libraries and core versions used, hashes), upload that build to the board and read its serial output, all in one call when asked. The board comes from the call, from the sketch's sketch.yaml or from the one board that is connected, and a missing header names the libraries that provide it. Library examples, defines, the largest symbols and network (OTA) upload are offered too, and any other arduino-cli command runs in VERA's environment after approval. The Arduino IDE's own folders are never touched.",
+      "translations": {
+        "ro": {
+          "summary": "Compilează un sketch Arduino, îl încarcă și citește ce afișează placa, într-un singur apel, cu un arduino-cli fixat în mediul propriu al VERA.",
+          "description": "Sketch-uri Arduino native cu un arduino-cli fixat - instalează core-uri și biblioteci (ultima versiune sau una numită, cu dependențele lor) în mediul Arduino propriu al VERA, compilează incremental un sketch într-un folder de rulare trasabil (flash și RAM, versiunile bibliotecilor și ale core-ului folosite, hash-uri), încarcă acel build pe placă și îi citește ieșirea serială, totul într-un singur apel când i se cere. Placa vine din apel, din sketch.yaml al sketch-ului sau de la singura placă conectată, iar un header lipsă numește bibliotecile care îl oferă. Oferă și exemple de biblioteci, definiții, cele mai mari simboluri și încărcare prin rețea (OTA), iar orice altă comandă arduino-cli rulează în mediul VERA după aprobare. Folderele proprii ale Arduino IDE nu sunt atinse niciodată."
+        },
+        "de": {
+          "summary": "Einen Arduino-Sketch bauen, hochladen und lesen, was das Board ausgibt, in einem Aufruf, mit festgelegtem arduino-cli in VERAs eigener Umgebung.",
+          "description": "Native Arduino-Sketches mit festgelegtem arduino-cli - Cores und Bibliotheken (die neueste oder eine benannte Version, mit ihren Abhängigkeiten) in VERAs eigene Arduino-Umgebung installieren, einen Sketch inkrementell in einen nachvollziehbaren Laufordner kompilieren (Flash und RAM, verwendete Bibliotheks- und Core-Versionen, Hashes), diesen Build auf das Board hochladen und dessen serielle Ausgabe lesen, auf Wunsch alles in einem Aufruf. Das Board kommt aus dem Aufruf, aus der sketch.yaml des Sketches oder vom einzigen angeschlossenen Board, und ein fehlender Header nennt die Bibliotheken, die ihn bereitstellen. Dazu kommen Bibliotheksbeispiele, Defines, die größten Symbole und Upload über das Netzwerk (OTA); jeder andere arduino-cli-Befehl läuft nach Freigabe in VERAs Umgebung. Die Ordner der Arduino IDE werden nie berührt."
+        },
+        "fr": {
+          "summary": "Compilez un sketch Arduino, téléversez-le et lisez ce que la carte affiche, en un seul appel, avec un arduino-cli épinglé dans l’environnement propre à VERA.",
+          "description": "Sketches Arduino natifs avec un arduino-cli épinglé - installer des cores et des bibliothèques (la dernière version ou une version nommée, avec leurs dépendances) dans l’environnement Arduino propre à VERA, compiler un sketch de façon incrémentale dans un dossier d’exécution traçable (flash et RAM, versions des bibliothèques et du core utilisées, hashs), téléverser ce build sur la carte et lire sa sortie série, le tout en un seul appel sur demande. La carte vient de l’appel, du sketch.yaml du sketch ou de la seule carte connectée, et un en-tête manquant nomme les bibliothèques qui le fournissent. S’y ajoutent les exemples de bibliothèques, les définitions, les plus grands symboles et le téléversement par le réseau (OTA) ; toute autre commande arduino-cli s’exécute dans l’environnement de VERA après approbation. Les dossiers propres à l’IDE Arduino ne sont jamais touchés."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "arduino",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [
+        "serial-monitor"
+      ],
+      "programs": {
+        "arduino-cli": {
+          "install": {
+            "find": {
+              "windows": [
+                "%PATH%"
+              ],
+              "linux": [
+                "$PATH",
+                "/usr/local/bin/arduino-cli",
+                "/usr/bin/arduino-cli"
+              ]
+            },
+            "hint": "Choose Install programs for the pinned arduino-cli 1.6.0, or install arduino-cli 1.6 or newer (below 2) yourself from https://arduino.github.io/arduino-cli/latest/installation/.",
+            "download": {
+              "windows-x64": {
+                "url": "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Windows_64bit.zip",
+                "sha256": "2769b9b282ce597db9679d8ec14d726d57004ca4205ef4d7a795bf36b6cdc9d8",
+                "path": "arduino-cli.exe",
+                "bytes": 20404890
+              },
+              "linux-x64": {
+                "url": "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Linux_64bit.tar.gz",
+                "sha256": "321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250",
+                "path": "arduino-cli",
+                "bytes": 20111675
+              }
+            },
+            "preferDownload": true
+          },
+          "version": {
+            "args": [
+              "version"
+            ],
+            "match": "Version: (\\d+\\.\\d+\\.\\d+)",
+            "range": ">=1.6,<2"
+          },
+          "timeout": 60
+        },
+        "arduino-tool": {
+          "install": {
+            "script": "scripts/arduino_tool.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "^arduino-tool (\\d+\\.\\d+\\.\\d+)"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "install",
+              "attach",
+              "upload"
+            ]
+          },
+          "timeout": 1800,
+          "uses": [
+            "arduino-cli"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "match": "arduino-cli *",
+          "risk": "blocked",
+          "note": "arduino-cli by itself would use the Arduino IDE's folders. Use arduino-tool, which runs it in VERA's own Arduino environment; `arduino-tool cli -- <command>` runs any arduino-cli command there."
+        },
+        {
+          "match": "arduino-tool {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "arduino-tool {inspect,report,clean} *",
+          "risk": "safe",
+          "note": "Reads a sketch, VERA's Arduino environment or run folders; report writes a new run folder, clean removes only VERA's build cache, kept build folders and the staging folders of ended runs."
+        },
+        {
+          "match": "arduino-tool boards *",
+          "risk": "safe",
+          "note": "Looks up installed board definitions offline, or lists the serial ports with the installed discovery tools (which also browse the local network by mDNS; network ports are ignored)."
+        },
+        {
+          "match": "arduino-tool {cores,libraries} *",
+          "risk": "safe",
+          "note": "Lists or searches the installed packages and the downloaded indexes offline."
+        },
+        {
+          "match": "arduino-tool compile *",
+          "risk": "safe",
+          "note": "Runs the installed core's compiler, recipes and hooks on this computer on a copy of the sketch and writes a new run folder; it never installs anything.",
+          "timeout": 1800
+        },
+        {
+          "match": "arduino-tool install *",
+          "risk": "device-read",
+          "note": "Downloads from Arduino's index or the named https index into VERA's own Arduino environment - the named core or libraries, the latest version unless one is given, with a library's dependencies and without post-install scripts; the Arduino IDE is not changed.",
+          "timeout": 3600
+        },
+        {
+          "match": "arduino-tool attach *",
+          "risk": "device-read",
+          "note": "Writes the sketch's board and port into its sketch.yaml, where later compiles and uploads find them."
+        },
+        {
+          "match": "arduino-tool upload *",
+          "risk": "device-write",
+          "note": "Writes the verified binary of the named compile run to the board's flash; the new firmware starts at once and may drive the board's outputs. With --watch it then reads the board's serial port. With --programmer it also overwrites the bootloader.",
+          "timeout": 900
+        },
+        {
+          "match": "arduino-tool compile * --upload *",
+          "risk": "device-write",
+          "note": "Compiles the sketch and, when the build passes, writes it to the board's flash; the new firmware starts at once and may drive the board's outputs. With --watch it then reads the board's serial port.",
+          "timeout": 2700
+        },
+        {
+          "match": "arduino-tool {upload,compile} * --programmer *",
+          "risk": "irreversible",
+          "note": "An upload through a programmer overwrites the board's bootloader; later uploads over USB need the bootloader burned again with a programmer."
+        },
+        {
+          "match": "arduino-tool examples *",
+          "risk": "safe",
+          "note": "Lists the example sketches of the installed libraries."
+        },
+        {
+          "match": "arduino-tool examples copy *",
+          "risk": "device-read",
+          "note": "Copies one example of an installed library into the workbench as a new sketch folder; nothing is overwritten."
+        },
+        {
+          "match": "arduino-tool clean * --runs *",
+          "risk": "device-read",
+          "note": "Removes arduino-tool's run folders (compile and upload results with their binaries) from the workbench, except the newest ones."
+        },
+        {
+          "match": "arduino-tool cli *",
+          "risk": "device-write",
+          "note": "Runs the arduino-cli command after `--` as it is, in VERA's own Arduino environment and in the workbench; depending on the command it may change the environment, the workbench or the board.",
+          "timeout": 1800
+        },
+        {
+          "match": "arduino-tool cli * {burn-bootloader,--programmer,-P} *",
+          "risk": "irreversible",
+          "note": "Burning a bootloader or uploading through a programmer overwrites the board's bootloader and fuses."
+        }
+      ],
+      "docs": [
+        "README.md",
+        "https://docs.arduino.cc/arduino-cli/"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "arduino-build-fix",
+          "description": "How to compile an Arduino sketch with arduino-tool and fix what the compiler reports - the board, the core, missing libraries and code errors. Use whenever a task builds an .ino sketch, picks a board (FQBN) or core, or reads Arduino compile errors."
+        },
+        {
+          "name": "arduino-libraries",
+          "description": "How to find and install Arduino libraries for a sketch with arduino-tool, and use a library folder of the project. Use whenever a sketch includes a library header, a compile reports a missing header, or the user asks which library to use for a sensor or protocol."
+        },
+        {
+          "name": "arduino-test-sketch",
+          "description": "How to write a small Arduino test sketch, build it, upload it to the board and read what it prints, in one call. Use whenever a task uploads to an Arduino board, needs a quick hardware check or a sensor test, or wants to see a board's serial output after an upload, or asks which Arduino board is connected and on which port."
+        }
+      ],
+      "files": [],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "esp32-esptool",
+    "issues": [],
+    "version": "0.2.2",
+    "name": "ESP32 esptool",
+    "description": "Identify, flash, erase and read Espressif chips over a serial port with esptool v5. Use for any ESP32 programming task, such as confirming the chip type, writing the images of an ESP-IDF build, verifying them or erasing the flash.",
+    "ecosystem": "esp32",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "95115ddd7cdaf04bfcafbdb3a84b9068004210274cf9e1aa1d30425ff39295ad",
+    "installedAt": "2026-11-30T15:08:13.477Z",
+    "irreversible": [
+      {
+        "match": "esptool * {write-mem,write-flash-status} *",
+        "note": "Writes chip registers or the flash status register directly; eFuse bits set this way can never be cleared, and some flash chips have one-time lock bits."
+      },
+      {
+        "match": "esptool * --force *",
+        "note": "--force skips esptool's security checks; on a chip with secure boot or flash encryption the write or erase can make it unbootable for good."
+      },
+      {
+        "match": "esptool * {--encrypt,--encrypt-files} *",
+        "note": "--encrypt and --encrypt-files write images through the chip's flash encryption; with eFuse settings that do not fit, the chip cannot boot what was written."
+      },
+      {
+        "match": "esptool * --ignore-flash-enc-efuse *",
+        "note": "--ignore-flash-enc-efuse skips esptool's check of the flash-encryption eFuses; an encrypted write to a chip that is not set up for it can leave it unbootable."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "esp32-esptool",
+      "version": "0.2.2",
+      "name": "ESP32 esptool",
+      "summary": "Identify, flash, verify, erase and read Espressif chips over a serial port with esptool.",
+      "description": "Identify, flash, erase and read Espressif chips over a serial port with esptool v5. Use for any ESP32 programming task, such as confirming the chip type, writing the images of an ESP-IDF build, verifying them or erasing the flash.",
+      "translations": {
+        "ro": {
+          "summary": "Identifică, programează, verifică, șterge și citește cipuri Espressif printr-un port serial, cu esptool.",
+          "description": "Identifică, programează, șterge și citește cipuri Espressif printr-un port serial, cu esptool v5. Folosește-l pentru orice sarcină de programare ESP32, de exemplu confirmarea tipului cipului, scrierea imaginilor unui build ESP-IDF, verificarea lor sau ștergerea flash-ului."
+        },
+        "de": {
+          "summary": "Espressif-Chips über einen seriellen Port mit esptool identifizieren, flashen, verifizieren, löschen und auslesen.",
+          "description": "Espressif-Chips über einen seriellen Port mit esptool v5 identifizieren, flashen, löschen und auslesen. Für jede ESP32-Programmieraufgabe, etwa den Chiptyp bestätigen, die Images eines ESP-IDF-Builds schreiben, sie verifizieren oder den Flash löschen."
+        },
+        "fr": {
+          "summary": "Identifiez, flashez, vérifiez, effacez et lisez des puces Espressif sur un port série avec esptool.",
+          "description": "Identifiez, flashez, effacez et lisez des puces Espressif sur un port série avec esptool v5. Pour toute tâche de programmation ESP32, comme confirmer le type de puce, écrire les images d’un build ESP-IDF, les vérifier ou effacer la flash."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "esp32",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [
+        "serial-monitor"
+      ],
+      "programs": {
+        "esptool": {
+          "install": {
+            "pip": "esptool>=5,<6"
+          },
+          "version": {
+            "args": [
+              "version"
+            ],
+            "match": "v(\\d+\\.\\d+\\.\\d+)",
+            "range": ">=5,<6"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "write-flash",
+              "erase-flash",
+              "erase-region",
+              "load-ram",
+              "write-mem",
+              "write-flash-status"
+            ]
+          },
+          "timeout": 120
+        }
+      },
+      "rules": [
+        {
+          "match": "esptool {version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "esptool * {merge-bin,image-info,elf2image} *",
+          "risk": "safe"
+        },
+        {
+          "match": "esptool * {chip-id,read-mac,flash-id,read-mem,read-flash-status,read-flash-sfdp,get-security-info,read-sdc-chip-info,verify-sdc-certificate,run} *",
+          "risk": "device-read",
+          "note": "Resets the chip into its bootloader."
+        },
+        {
+          "match": "esptool * {read-flash,verify-flash,dump-mem} *",
+          "risk": "device-read",
+          "note": "Resets the chip into its bootloader.",
+          "timeout": 1800
+        },
+        {
+          "match": "esptool * {write-flash,erase-flash,erase-region} *",
+          "risk": "device-write",
+          "note": "Overwrites firmware or data stored on the chip.",
+          "timeout": 1800
+        },
+        {
+          "match": "esptool * load-ram *",
+          "risk": "device-write",
+          "note": "Runs code loaded into the chip's RAM instead of its firmware until the next reset; the approval binds that image's hash."
+        },
+        {
+          "match": "esptool * {write-mem,write-flash-status} *",
+          "risk": "irreversible",
+          "note": "Writes chip registers or the flash status register directly; eFuse bits set this way can never be cleared, and some flash chips have one-time lock bits."
+        },
+        {
+          "match": "esptool * --force *",
+          "risk": "irreversible",
+          "note": "--force skips esptool's security checks; on a chip with secure boot or flash encryption the write or erase can make it unbootable for good."
+        },
+        {
+          "match": "esptool * {--encrypt,--encrypt-files} *",
+          "risk": "irreversible",
+          "note": "--encrypt and --encrypt-files write images through the chip's flash encryption; with eFuse settings that do not fit, the chip cannot boot what was written."
+        },
+        {
+          "match": "esptool * --ignore-flash-enc-efuse *",
+          "risk": "irreversible",
+          "note": "--ignore-flash-enc-efuse skips esptool's check of the flash-encryption eFuses; an encrypted write to a chip that is not set up for it can leave it unbootable."
+        }
+      ],
+      "docs": [
+        "https://docs.espressif.com/projects/esptool/en/latest/"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "esp32-flash",
+          "description": "How to identify an ESP32 chip and flash, verify and reset it with esptool, then capture its boot log. Use before any esptool run, and whenever a task flashes an ESP-IDF build or erases or reads an ESP32's flash."
+        }
+      ],
+      "files": [
+        "README.md"
+      ],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "serial-monitor",
+    "issues": [],
+    "version": "0.3.2",
+    "name": "Serial monitor",
+    "description": "List serial ports with their USB IDs and board family, capture a board's console (optionally after a DTR/RTS reset, with timestamps or as a hex dump) and send it one line or bytes. Use to find a board's port and to read its boot log, console output or a binary reply; a simulator's terminal or socket works as a port.",
+    "ecosystem": "general",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "f1e1b3326fbc9ee08781b7f07cf39ff3bd80bc79f87b0034b3e23861a2f68250",
+    "installedAt": "2026-11-30T15:07:50.042Z",
+    "irreversible": [],
+    "manifest": {
+      "format": 1,
+      "id": "serial-monitor",
+      "version": "0.3.2",
+      "name": "Serial monitor",
+      "summary": "List serial ports by USB ID, capture a board's console and send it a line or bytes.",
+      "description": "List serial ports with their USB IDs and board family, capture a board's console (optionally after a DTR/RTS reset, with timestamps or as a hex dump) and send it one line or bytes. Use to find a board's port and to read its boot log, console output or a binary reply; a simulator's terminal or socket works as a port.",
+      "translations": {
+        "ro": {
+          "summary": "Listează porturile seriale după ID-ul USB, capturează consola unei plăci și îi trimite o linie.",
+          "description": "Listează porturile seriale cu ID-urile USB și familia plăcii, capturează consola unei plăci (opțional după un reset prin DTR/RTS) și îi trimite o linie. Folosește-l pentru a afla portul unei plăci și pentru a-i citi logul de pornire sau ieșirea din consolă."
+        },
+        "de": {
+          "summary": "Serielle Ports nach USB-ID auflisten, die Konsole eines Boards aufzeichnen und ihm eine Zeile senden.",
+          "description": "Serielle Ports mit ihren USB-IDs und ihrer Board-Familie auflisten, die Konsole eines Boards aufzeichnen (optional nach einem Reset über DTR/RTS) und ihm eine Zeile senden. Verwenden Sie es, um den Port eines Boards zu finden und sein Boot-Log oder seine Konsolenausgabe zu lesen."
+        },
+        "fr": {
+          "summary": "Listez les ports série par ID USB, capturez la console d’une carte et envoyez-lui une ligne.",
+          "description": "Listez les ports série avec leurs ID USB et leur famille de cartes, capturez la console d’une carte (éventuellement après une réinitialisation par DTR/RTS) et envoyez-lui une ligne. Pour trouver le port d’une carte et lire son journal de démarrage ou sa sortie console."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "general",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [],
+      "programs": {
+        "serial": {
+          "install": {
+            "script": "scripts/serial_monitor.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "serial-monitor (\\d+\\.\\d+\\.\\d+)"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "capture",
+              "send"
+            ]
+          }
+        }
+      },
+      "rules": [
+        {
+          "match": "serial {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "serial list *",
+          "risk": "safe"
+        },
+        {
+          "match": "serial capture *",
+          "risk": "device-read",
+          "note": "Opens the port and reads the console; with --reset it restarts the board through DTR/RTS.",
+          "timeout": 3600
+        },
+        {
+          "match": "serial send *",
+          "risk": "device-write",
+          "note": "Writes one line or the given bytes to the device; the device's firmware decides what they do."
+        }
+      ],
+      "docs": [
+        "https://pyserial.readthedocs.io/en/latest/"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "board-identify",
+          "description": "Find which boards and debug probes are connected, on which serial ports, and which VERA tools fit each. Use when the user asks what is plugged in, or before the first flash, capture or debug session with a board that is not an ESP32."
+        },
+        {
+          "name": "esp32-identify",
+          "description": "Find which serial port each connected ESP32 board uses and what kind of USB bridge it has. Use before flashing, monitoring or debugging an ESP32 board, or when the user asks which ESP32 boards are connected; for any other board use board-identify."
+        },
+        {
+          "name": "serial-console",
+          "description": "How to list serial ports, capture a board's console and send it a line or bytes with the serial program. Use before any serial run, and whenever a task needs a boot log, console output or a binary reply."
+        }
+      ],
+      "files": [
+        "README.md"
+      ],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  }
+]

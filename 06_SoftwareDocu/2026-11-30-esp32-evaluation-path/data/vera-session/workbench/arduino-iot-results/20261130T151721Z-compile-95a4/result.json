@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.1",
+  "operation": "compile",
+  "startedAt": "2026-11-30T15:17:21.270Z",
+  "status": "fail",
+  "errors": [
+    {
+      "code": "compile-failed",
+      "message": "Error during build: exit status 1"
+    }
+  ],
+  "warnings": [],
+  "runId": "20261130T151721Z-compile-95a4",
+  "fqbn": "esp32:esp32:esp32",
+  "source": {
+    "path": "BlinkCounter",
+    "name": "BlinkCounter",
+    "sha256": "4c3144e8b689e6a217ce1e4024952c18779ec833f8ad220b030249b574bf2fe9",
+    "files": [
+      {
+        "path": "BlinkCounter.ino",
+        "sha256": "a8050618773e9716e46b913949c14d26d1fc309d89e4393129151ae907f14715",
+        "bytes": 884
+      }
+    ],
+    "excluded": [],
+    "ignored": []
+  },
+  "fqbnFrom": "argument",
+  "incremental": true,
+  "board": "ESP32 Dev Module",
+  "options": {},
+  "platform": {
+    "id": "esp32:esp32",
+    "version": "4.0.0",
+    "recipesSha256": "4e09c15d7056e87258989f9562aa31142859ac4c8a1d7c68198e837301f9dc26",
+    "hooks": [
+      "recipe.hooks.core.postbuild.1.pattern=cmd /c type nul > \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/file_opts\"",
+      "recipe.hooks.core.prebuild.1.pattern=cmd /c echo \"-DARDUINO_CORE_BUILD\" > \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/file_opts\"",
+      "recipe.hooks.linking.prelink.1.pattern=\"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\configure_link_libs.cmd\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\" \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\"",
+      "recipe.hooks.objcopy.postobjcopy.1.pattern=cmd /c if exist \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\libraries\\Insights\" \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\gen_insights_package.exe\" <arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build BlinkCounter.ino \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\"",
+      "recipe.hooks.objcopy.postobjcopy.1.pattern_args=<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build BlinkCounter.ino \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\"",
+      "recipe.hooks.objcopy.postobjcopy.2.pattern=cmd /c if exist \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\libraries\\ESP_SR\" if exist \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\esp_sr\\srmodels.bin\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\esp_sr\\srmodels.bin\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\srmodels.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.3.pattern=\"<arduino-home>\\data\\packages\\esp32\\tools\\esptool_py\\5.3.1/esptool.exe\" --chip esp32 merge-bin -o \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.merged.bin\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.bootloader.bin\" 0x8000 \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.partitions.bin\" 0xe000 \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0/tools/partitions/boot_app0.bin\" 0x10000 \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.3.pattern_args=--chip esp32 merge-bin -o \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.merged.bin\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.bootloader.bin\" 0x8000 \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.partitions.bin\" 0xe000 \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0/tools/partitions/boot_app0.bin\" 0x10000 \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/BlinkCounter.ino.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.4.pattern=cmd /c echo --flash-mode dio --flash-freq 80m --flash-size 4MB > \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\flash_args\" && echo 0x1000 BlinkCounter.ino.bootloader.bin >> \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\flash_args\" && echo 0x8000 BlinkCounter.ino.partitions.bin >> \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\flash_args\" && echo 0xe000 boot_app0.bin >> \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\flash_args\" && echo 0x10000 BlinkCounter.ino.bin >> \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\flash_args\"",
+      "recipe.hooks.objcopy.postobjcopy.5.pattern=cmd /c copy /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\boot_app0.bin\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\boot_app0.bin\"",
+      "recipe.hooks.prebuild.1.pattern=cmd /c if exist \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\default.csv\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\default.csv\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.2.pattern=cmd /c if exist \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\partitions.csv\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\partitions.csv\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.3.pattern=cmd /c if exist \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\partitions.csv\" COPY /y \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\partitions.csv\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.4.pattern=cmd /c IF EXIST \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\bootloader.bin\" ( COPY /y \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\bootloader.bin\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\BlinkCounter.ino.bootloader.bin\" ) ELSE ( IF EXIST \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\bootloader.bin\" ( COPY \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\bootloader.bin\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\BlinkCounter.ino.bootloader.bin\" ) ELSE ( \"<arduino-home>\\data\\packages\\esp32\\tools\\esptool_py\\5.3.1\\esptool.exe\" --chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\BlinkCounter.ino.bootloader.bin\" \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\bin\\bootloader_qio_80m.elf\" ) )",
+      "recipe.hooks.prebuild.4.pattern_args=--chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o",
+      "recipe.hooks.prebuild.5.pattern=cmd /c if exist \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build_opt.h\" ( fc /b \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build_opt.h\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build_opt.h\" >nul 2>nul || COPY /y \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build_opt.h\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build_opt.h\" )",
+      "recipe.hooks.prebuild.6.pattern=cmd /c if not exist \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build_opt.h\" ( if not exist \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build_opt.h\" ( type nul > \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build_opt.h\" ) else ( for %I in ( \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build_opt.h\" ) do if not %~zI==0 type nul > \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build_opt.h\" ) )",
+      "recipe.hooks.prebuild.7.pattern=cmd /c type nul > \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build/file_opts\"",
+      "recipe.hooks.prebuild.8.pattern=cmd /c COPY /y \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\sdkconfig\" \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\sdkconfig\"",
+      "recipe.hooks.savehex.fqbn_to_dir=$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null",
+      "recipe.hooks.savehex.postsavehex.0.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue -Path '<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\BlinkCounter.ino.*' -Destination $dest\"",
+      "recipe.hooks.savehex.postsavehex.1.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\partitions.csv' ($dest + '\\partitions.csv')\"",
+      "recipe.hooks.savehex.postsavehex.2.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\sdkconfig' ($dest + '\\sdkconfig')\"",
+      "recipe.hooks.savehex.postsavehex.3.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\flash_args' ($dest + '\\flash_args')\"",
+      "recipe.hooks.savehex.postsavehex.4.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\boot_app0.bin' ($dest + '\\boot_app0.bin')\"",
+      "recipe.hooks.savehex.postsavehex.5.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\build.options.json' ($dest + '\\build.options.json')\"",
+      "recipe.hooks.savehex.postsavehex.6.pattern=\"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\zb_ota_image.exe\" --zigbee-mode= --sketch \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\sketch\\BlinkCounter\" --bin \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\\BlinkCounter.ino.bin\" --fqbn \"esp32:esp32:esp32\" --build-path \"<arduino-home>\\builds\\BlinkCounter-dce7fb53f999489c\\build\""
+    ]
+  },
+  "arduinoCli": {
+    "version": "1.6.0"
+  },
+  "configSha256": "4ff8327e658dc4f816392194e353339c58416529715827e7960c1c359a0cf95a",
+  "libraries": [],
+  "sizes": [],
+  "binaries": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "file": "BlinkCounter.ino",
+      "line": 21,
+      "column": 3,
+      "message": "'intentionallyUndefined' was not declared in this scope"
+    }
+  ],
+  "log": "arduino-iot-results/20261130T151721Z-compile-95a4/compile.log",
+  "finishedAt": "2026-11-30T15:17:27.692Z"
+}

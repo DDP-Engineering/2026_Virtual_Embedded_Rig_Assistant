@@ -28,7 +28,10 @@ Find a board's FQBN with `arduino-tool boards search <name>` and its options wit
 - `core-missing`: the message holds the command, `arduino-tool install core <vendor:arch>` (a download: the latest
   version, or `@<version>` for a named one). A core outside Arduino's own index needs its index first:
   `arduino-tool install index --index-url <https url>` (ESP32:
-  `https://espressif.github.io/arduino-esp32/package_esp32_index.json`).
+  `https://espressif.github.io/arduino-esp32/package_esp32_index.json`). In the sentence before the install, tell
+  the user the size: `arduino:avr` takes about 250 MB on disk, `esp32:esp32` downloads about 2.3 GB and takes
+  about 11 GB on disk (compilers and libraries for every ESP32 chip). Run a large install in the background and
+  wait for it.
 - `header-missing`: a library is not installed. The error names the libraries that provide the header and the
   command for the likeliest one; see the arduino-libraries skill.
 - `fqbn-unknown` (with `candidates`), `fqbn-option` (with the `declared` values), `fqbn-required`: fix the board; do

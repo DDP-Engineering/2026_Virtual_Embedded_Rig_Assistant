@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.1",
+  "operation": "upload",
+  "startedAt": "2026-11-30T15:14:22.824Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [
+    {
+      "code": "board-unverified",
+      "message": "Port COM14 shows a WCH CH340 USB bridge, so the board model was not checked against the build (esp32:esp32:esp32)."
+    }
+  ],
+  "runId": "20261130T151422Z-upload-776e",
+  "fqbn": "esp32:esp32:esp32",
+  "identity": "usb:1a86:7523",
+  "port": {
+    "before": "COM14",
+    "after": "COM14",
+    "reported": "COM14"
+  },
+  "build": {
+    "path": "arduino-iot-results/20261130T151352Z-compile-f642/result.json",
+    "sha256": "88cee26014c6faa37fe836c15fc21fac6d8e120beb8b29d3ab9a635441868b43",
+    "runId": "20261130T151352Z-compile-f642"
+  },
+  "binary": {
+    "path": "arduino-iot-results/20261130T151352Z-compile-f642/binary/BlinkCounter.ino.bin",
+    "sha256": "5ef411eddc2f113ac4fe6469dddcdf29970f6038e40096d54de5722c4ef1ce6d"
+  },
+  "board": {
+    "identified": false,
+    "names": [],
+    "bridge": "WCH CH340"
+  },
+  "verified": false,
+  "log": "arduino-iot-results/20261130T151422Z-upload-776e/upload.log",
+  "serial": {
+    "port": "COM14",
+    "baud": 115200,
+    "seconds": 7,
+    "characters": 376,
+    "text": "ets Jul 29 2019 12:21:46\n\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\nconfigsip: 0, SPIWP:0xee\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\nmode:DIO, clock div:1\nload:0x3fff0040,len:4868\nload:0x40078000,len:16516\nload:0x40080400,len:3580\nentry 0x400805b4\n�BlinkCounter v1\ncount=1\ncount=2\ncount=3\ncount=4\ncount=5\ncount=6\n",
+    "log": "arduino-iot-results/20261130T151422Z-upload-776e/serial.log"
+  },
+  "finishedAt": "2026-11-30T15:14:41.538Z"
+}

@@ -16,6 +16,8 @@ as `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`, relative to the repository root
 - [Arduino evaluation path](2026-11-30-arduino-evaluation-path/README.md) records the developer workflow with
   VERA on a real Arduino Leonardo (actor, VERA, interface, result), the versions and commit used, the session
   data and the findings.
+- [ESP32 evaluation path](2026-11-30-esp32-evaluation-path/README.md) repeats it on an ESP32 DevKit (CH340) with
+  the Arduino core installed from the chat.
 
 The release artifact smoke is
 described beside its code in

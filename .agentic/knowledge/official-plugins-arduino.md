@@ -40,7 +40,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `arduino-cli` 0.3.1, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
+- `arduino-cli` 0.3.2, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
   `build`, `flash`), Windows x64 and Linux x64, requires serial-monitor. Program `arduino-cli`: the official 1.6.0 zip
   (Windows) or tar.gz (Linux) by SHA-256, `preferDownload`, else PATH (`/usr/local/bin`, `/usr/bin` on Linux) in
   range `>=1.6,<2`; every `arduino-cli *` command blocked. Program `arduino-tool` = `scripts/arduino_tool.py` (PEP 723,
@@ -107,8 +107,11 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   for a BME280 sketch, `attach`, a copied EEPROM example, defines, symbols for a sketch that does not fit, the
   compilation database and the passthrough); on 2026-11-30 an Arduino Leonardo (native USB) proved upload over
   serial, port and identity tracking across re-enumeration (COM17 to COM19) and the `--watch` readback, also
-  through a real VERA session (06_SoftwareDocu/2026-11-30-arduino-evaluation-path). Network upload and native
-  Ubuntu are pending.
+  through a real VERA session (06_SoftwareDocu/2026-11-30-arduino-evaluation-path). The same day an ESP32-D0WD-V3
+  DevKit behind a CH340 proved the Espressif index and `esp32:esp32` install from the chat (2.3 GB download, 11 GB
+  on disk, 181 s), upload and `--watch` readback from the boot banner on, in a real VERA session
+  (06_SoftwareDocu/2026-11-30-esp32-evaluation-path). The arduino-build-fix skill states a core's size before its
+  install. Network upload and native Ubuntu are pending.
 
 - `micropython` 0.2.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `micropython-tool` = `scripts/micropython_tool.py` (PEP 723,

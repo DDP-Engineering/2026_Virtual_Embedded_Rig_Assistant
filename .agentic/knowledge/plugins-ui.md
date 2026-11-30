@@ -92,7 +92,9 @@ card with Dependencies (`dependencyCheck`: unavailable, missing required plugins
 vendor programs, not checked, ready; holds Check, Install and Re-install), Configuration (`configurationCheck`; Configure
 expands the card on its Configuration section) and Use (enabled in the open workbench only, since `plugins.list`
 reports `enabled` for it; Open workbench comes from App: the open workbench's editor, or the folder chooser). The block
-shows Ready only when all three are ready and otherwise names the others; it keeps `data-readiness` (`programReadiness`)
+shows Ready only when all three are ready and otherwise names the others ("Not ready: …" for a real problem, "Not
+checked yet: …" when the only open checks have not run; `plugins.programs` runs on request and its result is kept per
+workbench, so an opened workbench starts unchecked); it keeps `data-readiness` (`programReadiness`)
 for the library filter. `renderer/components/plugin-packs.tsx`: Install a pack lists the index packs with their default
 groups checked; `packPlan` orders the checked groups' plugins after their required catalog plugins (`installOrder`),
 leaves out plugins of another platform, missing from the catalog or requiring a left-out plugin, and lists installed

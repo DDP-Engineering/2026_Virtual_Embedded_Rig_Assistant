@@ -114,7 +114,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `renode` | 0.3.1 | real Renode 1.17.0 on Windows 11; virtual boards, no hardware |
 | `wireshark-tshark` | 0.12.0 | native Windows offline inspection, traffic statistics, follow, Automotive Ethernet and general networking profiles; earlier live loopback on Windows/Npcap |
 | `wireshark-dumpcap` | 0.3.0 | native Windows discovery and isolated WSL2 loopback with offline readback. Native Windows and Ubuntu live acceptance are milestone checks. |
-| `arduino-cli` | 0.3.1 | real installs, compiles, examples, symbols and the passthrough with arduino-cli 1.6.0; serial upload, `--watch` readback and port tracking on an Arduino Leonardo, also in a real VERA session; network upload and native Ubuntu open |
+| `arduino-cli` | 0.3.2 | real installs, compiles, examples, symbols and the passthrough with arduino-cli 1.6.0; serial upload, `--watch` readback and port tracking on an Arduino Leonardo and an ESP32-D0WD-V3 DevKit (CH340; `esp32:esp32` index and core installed from the chat), both in real VERA sessions; network upload and native Ubuntu open |
 | `ble-tools` | 0.2.2 | real Bleak 3.1.0; scan, discovery, notify and write on a real CH9143 bridge on Windows 11; read, pairing, BlueZ open |
 | `can-python` | 0.2.2 | real python-can on a udp_multicast bus on Windows; a real slcan adapter opened listen-only by hand, no bus; frames on a real bus and vcan0 open |
 | `circuitpython` | 0.2.2 | real circup 3.1.0 on simulated volumes; real board and bundle download open |

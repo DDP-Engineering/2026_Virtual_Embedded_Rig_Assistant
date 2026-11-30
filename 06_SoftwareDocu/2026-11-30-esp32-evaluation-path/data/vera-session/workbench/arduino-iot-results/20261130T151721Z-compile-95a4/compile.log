@@ -1,0 +1,4 @@
+<arduino-home>\builds\BlinkCounter-dce7fb53f999489c\sketch\BlinkCounter\BlinkCounter.ino: In function 'void loop()':
+<arduino-home>\builds\BlinkCounter-dce7fb53f999489c\sketch\BlinkCounter\BlinkCounter.ino:21:3: error: 'intentionallyUndefined' was not declared in this scope
+   21 |   intentionallyUndefined();
+      |   ^~~~~~~~~~~~~~~~~~~~~~

@@ -189,6 +189,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Plugin cards whose programs have not been checked yet say "Not checked yet: Dependencies" instead of "Not ready: Dependencies".
+- arduino-cli 0.3.2: The build-fix skill tells the user a core's size before installing it (esp32:esp32 downloads about 2.3 GB and takes about 11 GB on disk) and runs a large install in the background.
 - Plugin programs on Windows receive APPDATA and LOCALAPPDATA, so tools such as arduino-cli find their per-user folders.
 - The plugin install review lists what installing downloads: each pinned program with its size on this platform (for example arduino-cli) and the Python runtime (uv-managed CPython) for plugins with Python programs.
 - After Install with dependencies or Check again, plugin cards show the provisioned program state instead of "Not ready: Dependencies".

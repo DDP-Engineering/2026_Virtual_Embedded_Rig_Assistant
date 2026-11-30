@@ -74,7 +74,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   drives IO0; `--dtr on|off` overrides; a reset ends with that DTR state), so the
   lines never pass through the reset state DTR released + RTS asserted (Linux raises both lines on open; POSIX
   also `exclusive=True`); only `capture --reset` asserts RTS (200 ms, DTR re-applied after each RTS change for
-  Windows usbser.sys) and clears the input buffer before releasing RTS, so the new boot output is kept.
+  Windows usbser.sys) and clears the input buffer before releasing RTS, so the new boot output is kept. Real
+  boards, 2026-11-30, in VERA sessions: an Arduino Leonardo is read with DTR held, and an ESP32 DevKit behind a
+  CH340 is read without a restart (its uptime kept counting).
 - Any exception from the port (SerialException; OSError or termios.error on Linux; ValueError for an unsupported
   setting) is exit 3 with
   the bytes already read kept.

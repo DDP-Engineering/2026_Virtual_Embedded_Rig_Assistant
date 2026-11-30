@@ -1684,6 +1684,7 @@
       "title": "Stare",
       "ready": "Gata",
       "notReady": "Nu este gata: {{checks}}",
+      "notChecked": "Neverificat încă: {{checks}}",
       "dependencies": "Dependențe",
       "configuration": "Configurare",
       "missingNames": "Lipsesc: {{names}}",

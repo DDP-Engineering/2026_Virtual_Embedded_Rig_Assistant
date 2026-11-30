@@ -1684,6 +1684,7 @@
       "title": "Status",
       "ready": "Ready",
       "notReady": "Not ready: {{checks}}",
+      "notChecked": "Not checked yet: {{checks}}",
       "dependencies": "Dependencies",
       "configuration": "Configuration",
       "missingNames": "Missing: {{names}}",

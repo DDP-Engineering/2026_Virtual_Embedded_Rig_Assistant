@@ -1023,6 +1023,10 @@ it("is Ready only with ready programs and nothing to configure", async () => {
   expect($(`${card} [data-plugin-status]`).getAttribute("data-plugin-status")).toBe("attention");
   expect(check(card, "dependencies").getAttribute("data-state")).toBe("unchecked");
   expect(check(card, "dependencies").textContent).toContain(i18n.t("plugins.status.state.unchecked"));
+  // Before a check the summary says so, not "Not ready".
+  expect($(`${card} [data-status-summary]`).textContent).toBe(
+    i18n.t("plugins.status.notChecked", { checks: i18n.t("plugins.status.dependencies") }),
+  );
   expect($(`${card} [data-action="status-configure"]`)).toBeNull();
   await click(`${card} [data-action="plugin-check"]`);
   await vi.waitFor(() =>

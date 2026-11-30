@@ -89,10 +89,17 @@ export function PluginStatus({
     external: t("plugins.status.state.external"),
     unchecked: t("plugins.status.state.unchecked"),
   };
-  const pending = [
-    ...(dependencies && dependencies.state !== "ready" ? [label.dependencies] : []),
-    ...(declared && configuration.state !== "ready" ? [label.configuration] : []),
+  const open = [
+    ...(dependencies && dependencies.state !== "ready"
+      ? [{ label: label.dependencies, check: dependencies }]
+      : []),
+    ...(declared && configuration.state !== "ready"
+      ? [{ label: label.configuration, check: configuration }]
+      : []),
   ];
+  const pending = open.map((entry) => entry.label);
+  // A check that has not run yet is not a problem: the summary says so instead of "Not ready".
+  const attention = open.filter((entry) => entry.check.state !== "unchecked").map((entry) => entry.label);
   const names = dependencies?.names.join(", ") ?? "";
   const dependencyText =
     dependencies?.state === "missing"
@@ -132,9 +139,11 @@ export function PluginStatus({
       aria-label={t("plugins.status.title")}
     >
       <p role="status" data-status-summary>
-        {pending.length
-          ? t("plugins.status.notReady", { checks: pending.join(", ") })
-          : t("plugins.status.ready")}
+        {attention.length
+          ? t("plugins.status.notReady", { checks: attention.join(", ") })
+          : pending.length
+            ? t("plugins.status.notChecked", { checks: pending.join(", ") })
+            : t("plugins.status.ready")}
       </p>
       <ul>
         {dependencies && row("dependencies", dependencies, dependencyText)}
