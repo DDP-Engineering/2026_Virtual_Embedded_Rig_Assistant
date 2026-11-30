@@ -2,9 +2,9 @@
 
 ## Where AEGIS applies
 
-Use the AEGIS workflow only to implement the product: production code and its tests, built from the
-work packages in `00_Planning/plan/`. Documentation changed as part of such an implementation stays
-in that task.
+Use the AEGIS workflow only to implement the product: production code and its tests, built from planned
+work packages: Gitea issues, or a batch in `00_Planning/plan/` while one is planned. Delete that folder
+once its batch is implemented. Documentation changed as part of such an implementation stays in that task.
 
 Do not open AEGIS tasks, journals or requirements for anything else: repository operations (Git,
 remotes, labels, configuration, `02_Tools` setup), planning and architecture documents in

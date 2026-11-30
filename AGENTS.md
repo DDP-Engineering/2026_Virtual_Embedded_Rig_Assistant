@@ -2,9 +2,9 @@
 
 ## Where AEGIS applies
 
-Use the AEGIS workflow only to implement the product: production code and its tests, built from the
-work packages in `00_Planning/plan/`. Documentation changed as part of such an implementation stays
-in that task.
+Use the AEGIS workflow only to implement the product: production code and its tests, built from planned
+work packages: Gitea issues, or a batch in `00_Planning/plan/` while one is planned. Delete that folder
+once its batch is implemented. Documentation changed as part of such an implementation stays in that task.
 
 Do not open AEGIS tasks, journals or requirements for anything else: repository operations (Git,
 remotes, labels, configuration, `02_Tools` setup), planning and architecture documents in
@@ -86,7 +86,8 @@ Remote publication still follows the repository's approval requirements.
 
 ## Automated implementation cycle
 
-The user has authorized sequential implementation of all work packages in `00_Planning/plan/`.
+The user has authorized sequential implementation of every work package in the current
+`00_Planning/plan/` batch, while one exists.
 The coordinating chat creates one Codex implementation chat per eligible ticket, on `master` in
 autopilot, and may send follow-up instructions for progress and corrections. Keep only one
 implementation chat active in the shared checkout. Implementation chats prepare and validate the
