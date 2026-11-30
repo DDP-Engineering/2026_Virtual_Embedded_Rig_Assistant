@@ -142,8 +142,39 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   return typed unavailability. Files runs its current-source and locator checks
   within the same attempt. Main reads lightweight candidate paths plus ranked
   passages; the worker caches vectors under the epoch, model and filter key.
-- Frozen gate: hybrid24/28 overall,14/14 EN,11/14 RO; keyword/semantic reported
-  separately. Locator matches use exact path/page/heading with top5 chunks.
+- Retrieval gate (`npm run eval:retrieval`, evaluators/retrieval/product-eval.mjs): with the BGE
+  default it passes when hybrid recall@5 is at least 0.85 overall, 0.95 for English and 0.75 for
+  Romanian questions over the English demo corpus; keyword and semantic are reported separately.
+  Locator matches use exact path/page/heading with top5 chunks.
+
+## Embedding models
+
+| Model | Use | Vector | Prefixes |
+|---|---|---|---|
+| `Xenova/bge-small-en-v1.5` (default, `defaultEmbeddingModelId`) | English; ONNX q8, about 35 MB of assets | 384, CLS pooling, normalized | query `Represent this sentence for searching relevant passages: `, passage none |
+| `Xenova/multilingual-e5-small` | multilingual; ONNX q8, about 140 MB of assets | 384, mean pooling, normalized | `query: `, `passage: ` |
+
+The default and the recall gate under Invariants are the measured choice: the gate runs with the
+BGE default. Both models ship in every package under `<resources>/models/<model-id>/`
+(`05_Software/src/models/` in development), each with a `model-manifest.json` that pins the revision,
+dtype, pooling, prefixes and every file's size and SHA-256. Stored vectors carry the model id
+`<modelId>@<revision>:<sha256 of dtype, embedding and files>` (core `embeddingModelId`); a document
+without vectors for the current id is embedded again.
+
+## Reference syntax
+
+Shared `refs.ts` parses and formats every citation target; the model cites as `[[<ref>]]`.
+
+| Target | Format |
+|---|---|
+| PDF page or slide; range | `<path>#p=<n>`; `<path>#p=<n>-<m>` |
+| Section or sheet; text before the first heading (not Markdown) | `<path>#h=<slug>`; `<path>#h=` |
+| Lines (text files, Markdown preamble, read/grep results) | `<path>#L<a>-L<b>` |
+| Session artifact | `artifact:<name>` |
+| Help page | `help:<page>`, `help:plugin/<id>` |
+
+Slugs (core `extraction.ts` `slugger`): lower case, characters other than letters, digits, `_`,
+`-` and spaces removed, spaces become `-`, an empty title becomes `section`, repeats get `-1`, `-2`.
 
 ## Architecture
 

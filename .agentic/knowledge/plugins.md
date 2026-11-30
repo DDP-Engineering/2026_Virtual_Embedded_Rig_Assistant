@@ -54,3 +54,26 @@ ProgramRunner runs the program through the `ProcessHost` port and keeps its log 
 `.vera/runs/`. The catalog client reads signed channel indexes with the bundled release as fallback, and
 the Plugins page presents the library, installs, configuration and runs. Each page above states its own
 interface, invariants, requirement ids and files.
+
+## Package layout and activation
+
+A plugin carries no per-command code; the agent runs its programs only through the generic program
+tools, with an argument array and never a shell.
+
+```
+<id>/
+  plugin.yaml              manifest, format 1; the folder name is the id
+  skills/<name>/SKILL.md   Agent Skills, source `plugin` in the skill catalog
+  scripts/*.py             optional helpers with PEP 723 inline dependencies (install kind `script`)
+  help/{en,ro,de,fr}.md    user help shown in Help and on the plugin card
+  README.md                technical reference
+```
+
+Other files (profiles, data sets) are package data. Installing never enables, provisions or runs
+anything. Only enabled, issue-free plugins reach the agent: resolved programs in the prompt's
+`<programs>` block and skills in the skill catalog. Folder and zip installs and enabling do not
+enforce `requires`; a missing required plugin shows in the plugin's status. A few built-in tools are
+offered only while their official provider plugin is enabled in the workbench: shared `tools.ts`
+`pluginToolProviders` maps them (`apply_candidate` to `kicad-layout`, `parts_search` to
+`parts-search`, the `wireshark_*` tools to `wireshark-tshark` or `wireshark-dumpcap`, and the
+electrical tools to their electrical plugins).

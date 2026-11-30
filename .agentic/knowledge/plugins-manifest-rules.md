@@ -59,6 +59,40 @@ specified in `.agentic/specs/REQ-FUNC-80b2033a.md`.
   `decide` under policy `confirm` refuses missing or different typed text with INVALID
   `approval.confirmMismatch` (still pending) and refuses `switchToAutoEdit` with INVALID.
 
+## Risk levels and the mode matrix
+
+| Risk | Meaning |
+|---|---|
+| `safe` | no effect on hardware |
+| `device-read` | touches hardware without changing stored state; may reset or halt the target |
+| `device-write` | changes stored state that a reflash restores |
+| `irreversible` | permanent device change or physical actuation |
+| `blocked` | never runs (for example interactive interfaces) |
+
+`programPolicy(mode, risk, trial)` in shared `program-rules.ts` maps each command to a policy:
+`run` (no approval record), `mode` (runs, recorded as decided by mode), `user` (approval), `confirm`
+(approval with the typed confirmation word) or `refuse`.
+
+| Mode | `safe` | `device-read` | `device-write` | `irreversible` | `blocked` | trial plugin (not blocked) |
+|---|---|---|---|---|---|---|
+| `read-only` | run | refuse | refuse | refuse | refuse | refuse |
+| `ask` | run | user | user | confirm | refuse | user; irreversible confirm |
+| `auto-edit` | run | mode | user; a saved command prefix gives mode | confirm | refuse | user; irreversible confirm |
+| `bypass` | run | mode | mode | mode | refuse | user; irreversible confirm |
+
+The saved-prefix exception (core `agent/approvals.ts`, `agent.allowed_commands`) never applies to a
+trial plugin, a request that requires explicit user approval or a HIL plan. A request marked
+`explicitUserApproval` turns `run` and `mode` into `user`.
+
+## Maturity, platforms and tiers
+
+- `pluginMaturity(version)`: a `0.x.y` version or a semver pre-release tag is `pre-release`; any other
+  version from `1.0.0` up is `stable`.
+- `platforms` is a non-empty subset of `windows-x64`, `linux-x64`, `linux-arm64`; dependency kits
+  exist for `windows-x64` and `linux-x64` only.
+- Tiers (`pluginTierSchema`) are `official`, `community`, `local` and `trial`; the
+  [plugin store](plugins-store.md) states how each is assigned.
+
 ## Change map
 
 | Change requested | Start with | Focused verification |

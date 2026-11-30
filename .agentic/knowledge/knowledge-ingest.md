@@ -73,7 +73,7 @@ createPdfExtractor accepts optional Node worker resourceLimits; existing ingest 
 - index.volume {files, bytes} follows every selection and counts only the selected (not
   skipped) documents; Ingester.volume() and
   WorkbenchService.documentVolume() return the last one (null before the first) and
-  docs.volume exposes it with the guard and the resolved Document volume warning (`documentVolumeLimitFor`, workbench over application). The Documents section preview warns above the
+  docs.volume exposes it with the guard and the resolved Document volume warning (`documentVolumeLimitFor`, workbench over application; Advanced `docVolumeFiles` default 2000 files and `docVolumeMB` default 2048 MiB). Above the warning indexing continues. The Documents section preview warns above the
   shared limit and when its bounded scan stops early, as "at least N files" (RULING-004).
   The status snapshot carries the measured volume alongside selection progress and the guard.
 - DocumentsRepository list/get/save/remove/clearDerived/replaceChunks uses the current schema (schema_version 1).

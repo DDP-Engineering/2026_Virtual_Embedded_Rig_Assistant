@@ -19,6 +19,18 @@ owns folder authority and the writer lock.
   idempotent `close(preserveSource?)`. A guarded session route requires existing initialized
   storage so stale notification clicks leave an absent or empty database unchanged.
 
+## Tables
+
+| Area | Tables |
+|---|---|
+| Identity | `meta` (key/value: schema_version, workbench_id, created_by, embedding_epoch, index counters and state) |
+| Sessions | `sessions` (title, model_ref, permission_mode, status, archived); `session_delegations`, `session_delegation_requests` |
+| Transcript | `messages` (verbatim model messages by seq); `events` (persisted session events by seq) |
+| Tools | `tool_calls`; `approvals` (request SHA-256 and JSON, decision, decided_by, consumed_at); `changes` (diff, before/after SHA-256) |
+| Output | `artifacts` (metadata; files in `.vera/artifacts/`); `todos` (the plan, one row per session) |
+| Documents | `documents` (path, kind, sha256, bytes, mtime, pages, status, error); `document_extractions` (full extraction JSON) |
+| Index | `chunks` (ordinal, locator_json, text); FTS5 `chunks_fts` (unicode61 words) and `chunks_tri` (trigrams), maintained by triggers; `embeddings` (one 384-float vector and model id per chunk) |
+
 ## Invariants
 
 - schemaSql defines the complete current schema, including keyword indexes,

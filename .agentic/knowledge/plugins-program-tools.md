@@ -65,7 +65,7 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   until? 1..512}` -> `{output, truncated, running, exitCode?, timedOut?, error?, matched?}`; `program_stop {handle}` ->
   `{exitCode, stopped, timedOut, durationMs, output, truncated, log}`. `ProgramResolver.resolve(plugin,
   program)` -> `{executable, prefix?, launcher?, env?, version?}` or undefined; `unresolvedPrograms`; `ProgramHost`;
-  `ProgramSession` (per-session handles); `programTimeout`; `programError`; `programPromptEntries(host,
+  `ProgramSession` (per-session handles: it keeps at most 32, dropping the oldest finished runs beyond that); `programTimeout`; `programError`; `programPromptEntries(host,
   skills)` -> `{name, version, plugin, description, skills}[]`; `DEFAULT_PROGRAM_TIMEOUT` 600 is the default of the Program timeout ceiling (workbench or application, REQ-FUNC-e1d2f670): `programTimeout(..., ceiling)` and `timeoutCap(current, ceiling)` use rule ?? program ?? ceiling; run_program and HIL read `toolLimit(ctx, "programTimeout")`; run_command binds min(requested, Shell command timeout ceiling) into its approval at prepare (REQ-FUNC-ae2806b9).
 - `verifyProgramFiles(request, signal?)` re-hashes a request's files (CONFLICT on any difference);
   `RunRequest.beforeSpawn` runs it after the log opens, right before spawn.

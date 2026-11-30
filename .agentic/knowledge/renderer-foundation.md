@@ -25,6 +25,30 @@ Application metadata is displayed in Settings About; a Help (?) button beside th
 [Help](help.md) view;
 the title bar has File/Edit/View menus and no Help menu. F10 focuses the native-menu triggers;
 left/right/Home/End move focus and Down or Enter opens the selected native menu.
+Theme tokens, text sizes, product-wide UI rules and keyboard conventions are in [UI theme](ui-theme.md).
+
+### Sidebar and main area
+
+- The expanded sidebar has New Workbench, Open Workbench and Plugins, the recent workbench list
+  (pinned first, the active workbench's sessions nested under it), and at the bottom Settings beside
+  the DDP Engineering maker logo. A workbench row menu offers Pin/Unpin, Move up/Move down, Edit
+  workbench, Open in Explorer, Close workbench and Remove from list; a missing folder shows
+  "Folder missing". Collapsed, the rail keeps the actions and adds a Workbenches button that expands it.
+- With no workbench, page or session shown, the main area shows only the VERA mark
+  (`data-empty-workbench`), plus model setup when no default model is set.
+
+### Right panel tabs
+
+- Tab order is `rightPanelTabIds` (shared `workbench.ts`): Instructions and skills (`context`),
+  Files (`docs`), Changes, Artifacts, Plan, Bookmarks, Runs, Terminal. The workbench field
+  `interface.right_panel_tabs` (Edit workbench > Interface > Right panel tabs) picks the visible
+  tabs; `defaultRightPanelTabs` is every tab except Bookmarks.
+- Instructions and skills, Changes, Artifacts, Plan and Bookmarks have content only with an open
+  chat session; Files, Runs and Terminal with any open workbench. A tab without content shows
+  "Panel content will be available here."
+- With every tab hidden the panel and its toggle are absent and the main area offers a Right
+  panel tabs button; a shortcut or request for a hidden tab shows a status naming the setting
+  instead of revealing it. Close is a control, not a tab.
 
 ## Public interface
 
@@ -52,7 +76,7 @@ component coverage is command-settings.test.ts and session/approval-card.test.ts
   read-only/warnings and the keyboard pinned dialog are owned by [workbench](workbench.md).
 - Shell supplies resizable/collapsible sidebar and right panel; session Context shows pinned context/skills, Changes presents completed session edits/counts/diffs and reveal through the [Changes](changes.md) component; Docs presents the live document index; documents open as tabs of the chat area beside the Chat tab ([document viewer](document-viewer.md)); Artifacts opens/reveals/exports session content; Plan displays current session todos; Bookmarks (opt-in: `defaultRightPanelTabs` leaves it out of new workbenches and Restore defaults) lists, filters, jumps to and removes current-session bookmarks ([transcript navigation and bookmarks](chat-ui-transcript-navigation.md)); Runs lists the open workbench's plugin program runs with their logs and Stop ([Plugins page and Runs tab](plugins-ui.md)).
   Below1280px the right panel overlays the centre. Tabs expose stable linked panels and a single Tab stop with Left/Right/Home/End activation.
-- Settings pages are Providers, Web access, Appearance and language (Light/Dark/System, six interface scales, chat and code text sizes, System/en/ro/de/fr), Commands, Permissions (confirmed delegated Full Access), Notifications, Dictation ([local models, spoken language, recording mode and shortcuts](dictation.md)), Keyboard shortcuts, Updates (distribution-specific state/actions), Data & privacy (four app masking switches with explicit Save/Cancel), Advanced and About. [Providers](providers.md) owns masked credentials, endpoint forms and consent.
+- Settings opens on Appearance and language. Settings pages are Providers, Web access, Appearance and language (Light/Dark/System, six interface scales, chat and code text sizes, System/en/ro/de/fr), Commands, Permissions (confirmed delegated Full Access), Notifications, Dictation ([local models, spoken language, recording mode and shortcuts](dictation.md)), Keyboard shortcuts, Updates (distribution-specific state/actions), Data & privacy (four app masking switches with explicit Save/Cancel), Advanced and About. [Providers](providers.md) owns masked credentials, endpoint forms and consent.
 - Settings save policy (REQ-UX-032aab57, REQ-UX-6a1c936e, REQ-UX-58a693f3): Appearance, Commands, Notifications, Keyboard shortcuts, Updates, Data & privacy and Advanced render `SettingsPageHeader` (Cancel/Save top right) over `useSettingsDraft`, which drops edits equal to the confirmed value, so a confirmed save clears the draft and a failed one keeps it. Pages report dirty through `Settings dirtyChanged`; App `leaveEditor` and the guarded `setSection` ask Discard/Stay (`projects.discardChanges`) before leaving Settings or switching pages. Appearance edits are previewed through `hooks/appearance-preview.ts`, merged over confirmed values in usePreferences and cleared on unmount. Update actions (check, download, restart) stay immediate. The session Advanced dialog (REQ-UX-8663749f) keeps a draft and sends `session.advanced.set` per changed key only on Save. Its **Compact now** button (`data-action="compact-session"`, REQ-UX-692b8471) calls `session.compact` at once, outside the draft; it is disabled while the session runs, waits for approval or summarizes, shows the outcome as a status line and a refusal as an error. `AdvancedField` renders a switch key as a select Inherit/On/Off whose Inherit option names the inherited state and source (REQ-UX-91d7a481); `advancedFieldValue` keeps only a stored value of the setting's own type. A choice key renders as a select of Inherit and its options (REQ-UX-6a8a987d). The Live timing tooltip reads "Applies right away" and New "Applies to the next terminal, worker, run or opened session". The shared pager (`components/pager.tsx`, REQ-UX-052f5851) starts a list at its own size, else the resolved Rows per page from `hooks/app-advanced.ts`; a size picked in the list stays for that list (REQ-UX-441b5a9d). Providers and Web access keep their own inline actions until SAVE-02.
 - About renders a brand band (DDP logo, name, version, license name and Required Notice lines), the application name, version, platform, architecture, portable state and system locale
   from strict app.info, optional runtime versions (Electron, Chromium, Node.js, V8 from AppInfo.runtime), the license text (repo-root LICENSE.txt) and a third-party components table. Home contains workbench actions and recents. Build/signing labels do not

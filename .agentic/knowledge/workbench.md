@@ -27,6 +27,34 @@ file/event ports. Renderer displays Welcome, pinned editor and session workbench
 mode offers empty, missing, read-only and warning fixtures. The creation page, the editor page and the
 sidebar are described in [workbench editor](workbench-editor.md).
 
+## The `.vera/` folder and workbench.yaml keys
+
+Settings, credentials, user skills and installed plugins stay in the application's user data folder;
+a workbench keeps only these entries under `<root>/.vera/`:
+
+| Entry | Content |
+|---|---|
+| `workbench.yaml` | Configuration; parsed with unique keys, saved atomically through the write queue with `yaml` stringify (comments and formatting are not kept) |
+| `WORKBENCH.md` | Instructions; the system prompt carries them in `<workbench>` tags, at most the first 16384 UTF-8 bytes (core `agent/prompt.ts`). Create writes the English template (headings Device under test, Bench setup, Conventions, Known issues) unless the file exists |
+| `.veraignore` | Optional, gitignore syntax relative to the root |
+| `.gitignore` | Written exclusively on create when missing: `*` with exceptions for `.gitignore`, `workbench.yaml`, `WORKBENCH.md`, `.veraignore` and `skills/` |
+| `skills/<name>/` | Workbench [skills](skills.md) |
+| `plugins/<id>/` | Workbench-scoped plugin packages ([plugin store](plugins-store.md)) |
+| `lock` | `{pid, app, since, token}` of the owning process |
+| `vera.db` (+ `-wal`, `-shm`) | [Workbench storage](workbench-storage.md) |
+| `cache/extract/<sha256>.json` | Extraction cache, at most 128 MiB per entry (a larger extraction fails processing); entries whose hash no document uses are pruned after an ingest pass (core `knowledge/cache-prune.ts`) |
+| `artifacts/<session-id>/` | Session [artifacts](artifacts.md) |
+| `attachments/<session-id>/` | Images attached in the composer |
+| `downloads/<id>/` | [PDF downloads](pdf-downloads.md) |
+| `runs/<run-id>.log`, `.json` | Program run logs and records; the newest 200 are kept ([plugin runner](plugins-runner.md)) |
+
+Workbench.yaml keys beyond those in Public interface: `skills.disabled` and `tools.disabled` (names
+hidden from this workbench); `interface.right_panel_tabs`, an ordered unique list of `context`, `docs`,
+`changes`, `artifacts`, `plan`, `bookmarks`, `runs`, `terminal` (default all but `bookmarks`);
+`interface.git_status` ([Files Git status](files-git-status.md)); `agent.permission_mode` (default `ask`)
+and `agent.model` (`null` or `"<providerId>/<modelId>"`). Only `format`, `id` and `name` (1-80 characters
+after trimming) are required; every block has its schema default.
+
 ## Public interface
 
 - A native notification target uses the captured canonical folder and workbench ID. Guarded opens
@@ -119,14 +147,16 @@ sidebar are described in [workbench editor](workbench-editor.md).
   (REQ-FUNC-2336bfd2). Shared docs.gitignore (default true, format 1) switches the .gitignore part for indexing, the documentation
   scan/preview (workbench.scanDocs/previewDocs carry `gitignore`) and the Files tab; the agent PathGuard, files(query) and
   relativeFolder keep .veraignore only (REQ-FUNC-eade110e, REQ-UX-adae0c2f).
+- Shared docs.include defaults to `["docs/**"]` (shared/workbench.ts).
 - Shared docs.maxFileMB (optional positive MB of at most 500, 1 MB = 1 MiB; the PDF/Office size limit, 100 MiB when unset) and docs.maxFiles (positive integer,
   default 10000) stay at format 1; a patch maxFileMB null removes it, and invalid values fail
-  workbenchSchema/workbenchPatchSchema (REQ-DATA-9fd427f1, REQ-DATA-3bae7e69). maxFiles is stored
-  and validated only; nothing enforces it yet. Documents & RAG shows "Maximum file size (MB)" and
+  workbenchSchema/workbenchPatchSchema (REQ-DATA-9fd427f1, REQ-DATA-3bae7e69). maxFiles is the
+  count guard limit that [knowledge ingest](knowledge-ingest.md) enforces (above it nothing is indexed
+  until Index anyway). Text files have their own Advanced limit `textFileMB` (1-64, default 20 MiB). Documents & RAG shows "Maximum file size (MB)" and
   "Maximum indexed files" as text fields parsed in components/workbench-documents.tsx (empty size =
   unset; invalid text puts NaN in the draft, marks the field with an alert, and workbenchDocsSchema
   keeps editor Save and New Workbench Create disabled) (REQ-UX-b189ed46, REQ-UX-4c2257b2). The
-  documentation preview still applies only the fixed size limits.
+  documentation preview applies the same size limits as the indexer selection.
 - Shared workbenchSchema/configWarnings/mergeWorkbench/workbenchTemplate supply format1 defaults,
   passthrough extensions, unresolved disabled-name warnings and the specified English pinned template.
 - Native app.chooseFolder uses Electron dialog; instrumented compilation accepts VERA_TEST_DIALOG_PATH.

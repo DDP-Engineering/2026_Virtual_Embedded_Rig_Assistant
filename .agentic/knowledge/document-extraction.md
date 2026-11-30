@@ -9,7 +9,8 @@ tests are extraction.test.ts and office.test.ts, real worker/cache/ingest tests
 processor.test.ts. Queue/discovery/ownership and extension-to-kind mapping route
 to [knowledge ingest](knowledge-ingest.md); SQLite to
 [workbench storage](workbench-storage.md). The workbench's registered model
-supplies the tokenizer and passage prefix. `00_Planning/Workbench.md` (Embeddings) states the BGE default and its recall gate.
+supplies the tokenizer and passage prefix; [document search](document-search.md) (Embedding models) states the
+registered models, the BGE default and its recall gate.
 
 ## Purpose and boundaries
 
@@ -51,7 +52,9 @@ generation supplies fictional board documents for document and retrieval tests.
   and original physical lines. extractHtml uses a parsed tree with decoded
   entities, block breaks and h1–h6 headings. extractText retains physical lines.
 - chunkDocument packs page, slide and heading paragraphs, splitting oversized text
-  safely; text windows contain 60 lines/advance 50 and CSV repeats the original
+  safely: a split prefers the last blank line, then the last space, that fits. With the
+  workbench chunk settings (every ingest) a text file is split as a whole; without settings
+  (tests, tools) text windows contain 60 lines/advance 50. CSV chunks repeat the original
   header. locator_json stores page (PDF page or slide number), heading path/slug
   (Markdown line range), or line range.
 - `npm run make:demo-pdfs` renders three Markdown sources to demo-board/docs, and
@@ -84,7 +87,11 @@ generation supplies fictional board documents for document and retrieval tests.
 - Sources and cache ancestors refuse links/junctions; cache files also refuse
   hardlinks. Reads are bounded; cache JSON is version/kind/hash/schema validated.
   Malformed/incompatible entries regenerate from verified bytes.
-- Cache lives at .vera/cache/extract/<sha256>.json, keyed by kind. Exclusive
+- PDF extraction reads at most 50000 pages and 32 Mi characters; later pages are left out.
+  The PDF and office worker deadline is the base deadline or 30 s per MiB of source, at most
+  15 minutes (worker-host.ts). The processor embeds chunks in calls of 64 (`EMBED_BATCH`), so
+  each embedder deadline covers one batch.
+- Cache lives at .vera/cache/extract/<sha256>.json (an extraction whose cache entry would exceed 128 MiB fails processing), keyed by kind. Exclusive
   temporary writes publish atomically under abort/ownership checks (in the desktop
   [indexer process](indexer-process.md) the check is cancellation, best effort); owned
   temporary files are cleaned on failure. Content-addressed extraction survives

@@ -27,11 +27,31 @@ release with `delivery:release -- --publish` is what offers a version to install
 the Linux part also carries a signed flat apt repository (`apt-repository.mjs`), so the same feed folder is
 the apt source `deb [signed-by=...] <feed> /` of deb installs.
 
+The feed is an electron-updater generic folder: `latest.yml`, `beta.yml`, `latest-linux.yml`, `beta-linux.yml`,
+the installers and their `.blockmap` files (`updateFilePattern`). `latest-linux.yml` lists the AppImage and the
+deb. electron-builder also writes `alpha*.yml`, which VERA never reads. GitHub serves `releases/latest/download/`
+from the newest published release not marked pre-release, so a version with a pre-release part
+(`1.3.0-beta.1`), published as a GitHub pre-release, reaches no installed build through the release feed.
+A build without a feed schedules no check, and Check now reports "This build has no update feed configured."
+
+| Distribution | Behaviour |
+|---|---|
+| installed (NSIS, AppImage) | check, download (on click in Notify, at once in Download automatically), install |
+| portable (Windows ZIP) | check only; "Open download link" opens the feed's `.exe` after confirmation |
+| managed (deb, or Linux not started as an AppImage) | check only; the confirmed link is the feed's `.deb` |
+
+Installation of a downloaded update starts on Restart to update or when the main window closes or the app
+quits: VERA defers it while a turn runs or an approval waits, retries every 100 ms, drains session,
+workbench, settings and log persistence, and then calls electron-updater's `quitAndInstall`. Release notes
+come from the feed, cut at 65,536 characters. An unreachable feed shows "The update feed could not be
+reached. Check again to retry." and changes nothing else. Without network, the newer NSIS installer run by
+hand upgrades in place and keeps app data; an older installer rolls back the same way.
+
 ## Invariants
 
 - Release feeds require HTTPS without credentials/query/fragment. Instrumented builds also
   permit compile-time loopback HTTP. Runtime settings/environment cannot replace the feed.
-- Off disables scheduling; Check now works. Enabled checks run at startup and every resolved Update check
+- Off disables scheduling; Check now works. Turning updates on or changing the channel checks at once. Enabled checks run at startup and every resolved Update check
   interval (application Advanced, 1-168 h, default 6; `preferences().intervalHours`). A saved interval change
   restarts the wait without a check (REQ-FUNC-a16121c6); unchanged preferences preserve the scheduled deadline
   through other settings writes.

@@ -103,6 +103,8 @@ provisions the plugins installed before it.
 
 ## Public interface
 
+- The management toolbar's Check all dependencies runs `plugins.check` for each listed plugin without
+  issues, one at a time, and reports completed checks and failures (plugins.tsx `checkAll`).
 - Desktop main `RunPresentation` projects args, command text/canonical cwd, run errors and tail/full
   logs through live Program runs masking, default false. Explicit workbench choices override app
   defaults; global unscoped program status requests use app defaults. Raw records/logs stay intact.

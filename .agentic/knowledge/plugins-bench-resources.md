@@ -17,7 +17,9 @@ workbench. [Plugins](plugins.md) is the index of the plugin pages.
 Bench resources: a program that declares `resources {option, kinds, grace, cleanup, cleanupTimeout}` claims
 the `lab/resources.json` alias a call names with `option`. Program-tools resolves it to identity keys before approval
 and binds the aliases and the registry hash into the request; the runner refuses a second holder (BUSY) in-process
-and through `ResourceLeases`, a per-user lease folder the desktop app and the CLI share, supervises the run with a stop
+and through `ResourceLeases`, a per-user lease folder the desktop app and the CLI share (`leaseRoot`:
+`%LOCALAPPDATA%\VERA\leases` on Windows, `$XDG_RUNTIME_DIR/vera-leases` on Linux, else a temporary
+`vera-leases` folder), supervises the run with a stop
 request and a grace period, runs the declared cleanup once after an interrupted actuation and reports the physical
 state. `ResourceLeases` is the only lease registry; later identity kinds extend the registry schema and key function.
 Debug probes are identity kind `probe` (`resource` `VID:PID:SERIAL`), keyed `probe:<vid>:<pid>:<serial>` and

@@ -95,6 +95,15 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   heading, line and artifact icons. Full refs remain in tooltip/accessible labels.
   Unverified and malformed refs render inert warning chips. Verified document chips open the scoped viewer through session/message-bound host revalidation. Verified packet chips open the localized Wireshark dialog with an optional display filter, native launch diagnostics and a status when VERA adds the cited frame to a hiding filter.
 
+- Assistant replies and code blocks have a Copy action (`session/message-actions.tsx`, `app.clipboard.write`).
+  A completed code block labelled `powershell`/`pwsh`/`ps1` or `bash` also has Run in terminal: it
+  dispatches to the one running compatible user terminal, asks for a destination when several exist,
+  and otherwise creates a new clean terminal (no shell profile). Streaming blocks cannot run.
+- A tool row shows a short action, the affected file, page or command and its status; Technical
+  details holds the tool name, duration and the raw arguments and result (`session/tool-details.tsx`).
+- A decided approval card states whether the user or the permission mode decided it.
+- While the history summary runs, the composer's context indicator turns from a gauge into a spinner
+  and its tooltip names the step (`usage-meter.tsx`).
 - Queued user rows show a localized pending status until message.delivered clears the marker; the event-backed projection retains pending rows after interruption and restart.
 
 ## Session workspace and inspectors

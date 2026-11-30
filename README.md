@@ -55,7 +55,7 @@ instruments.
 
 VERA is **pre-release**. The current release is **0.3.0** (2026-11-25).
 Stored formats can still change between versions, and no migrations are provided yet. See the
-[changelog](CHANGELOG.md) for what changed and [00_Planning](00_Planning/Overview.md) for the product
+[changelog](CHANGELOG.md) for what changed and [project.md](.agentic/context/project.md) for the product
 definition.
 
 ## Quick start
@@ -133,7 +133,6 @@ better-sqlite3, Vitest, Playwright and Biome.
 
 | Folder | Content |
 |---|---|
-| [00_Planning](00_Planning/Overview.md) | Product definition: overview, architecture and decisions |
 | [01_Documentation](01_Documentation/README.md) | Project-wide rules: code style, releases |
 | [02_Tools](02_Tools/README.md) | Environment, build, release and delivery tooling |
 | [03_Hardware](03_Hardware/README.md) | Hardware profiles and bench setups |
@@ -172,7 +171,8 @@ To write or change a plugin, read
   (F1).
 - **Developer guide:** [05_Software/README.md](05_Software/README.md).
 - **Evaluators:** [Methods and run commands](05_Software/evaluators/README.md).
-- **Architecture:** [00_Planning/Overview.md](00_Planning/Overview.md) and the documents it lists.
+- **Architecture:** [.agentic/context/project.md](.agentic/context/project.md) and the component pages in
+  [.agentic/knowledge](.agentic/knowledge/).
 - **Code style:** [01_Documentation/Code_Style.md](01_Documentation/Code_Style.md).
 - **Releases and changelog:** [01_Documentation/Releases.md](01_Documentation/Releases.md) and
   [CHANGELOG.md](CHANGELOG.md).

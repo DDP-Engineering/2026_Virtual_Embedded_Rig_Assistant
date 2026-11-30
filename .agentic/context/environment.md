@@ -12,7 +12,7 @@
 
 ## Setup
 
-Run the setup script from the repository root: `python 02_Tools/environment/setup.py` (Ubuntu: `python3`). It downloads the verified pinned Node.js, runs `npm ci` in `05_Software` and checks the Ubuntu system libraries. It never installs system packages; it prints the `sudo apt install` line for missing ones. Linux source setup also needs `build-essential`, because npm compiles the pinned node-pty module there.
+Run the setup script from the repository root: `python 02_Tools/environment/setup.py` (Ubuntu: `python3`). It downloads the verified pinned Node.js, runs `npm ci` in `05_Software` with the npm and Electron caches in `02_Tools/cache/` and checks the Ubuntu system libraries (Electron runtime libraries, native build tools, `xvfb`). It never installs system packages; it prints the `sudo apt install` line for missing ones. Linux source setup also needs `build-essential`, because npm compiles the pinned node-pty module there.
 
 `npm ci` installs the pinned Electron binary through `install-electron`. `allowScripts` in `05_Software/package.json` permits the install scripts of the pinned esbuild and node-pty and denies those of better-sqlite3, onnxruntime-node, protobufjs and electron-winstaller, which use their platform prebuilds.
 
@@ -74,7 +74,7 @@ Live provider checks run through the manual commands marked below. The provider 
 
 ## Build and run
 
-Run every command from `05_Software`. When Node is not on PATH, prefix it with the wrapper: `python ../02_Tools/environment/npmw.py npm run <script>` (also `npx` and `node`).
+Run every command from `05_Software`. When Node is not on PATH, prefix it with the wrapper: `python ../02_Tools/environment/npmw.py npm run <script>` (also `npx` and `node`). The wrapper runs the pinned toolchain whatever is on PATH and warns when `05_Software/node_modules` is missing or older than `package-lock.json`.
 
 | Command | Use |
 |---|---|
@@ -88,7 +88,7 @@ Run every command from `05_Software`. When Node is not on PATH, prefix it with t
 | `npm run prepare:plugins` | Builds the official plugins into the bundled catalog release in `07_Delivery/plugins/` (git-ignored). |
 | `npm run prepare:windows-runtime` | Windows only. Copies the pinned Microsoft VC++ DLLs, checking hashes and the Microsoft signature. |
 | `npm run package` / `npm run package:test` | Host x64 release or instrumented build: NSIS and portable ZIP on Windows, AppImage and deb on Linux. Needs a native host of that platform. See [native packaging](../knowledge/native-packaging.md). |
-| `npm run delivery:vera`, `delivery:plugins`, `delivery:plugin-deps`, `delivery:components`, `delivery:verify`, `delivery:release` | Collect, verify and publish checksummed deliveries in `07_Delivery/vera-<version>/`; the apt repository check needs `gpgv` (Git for Windows ships one). See the Delivery section of [02_Tools/README.md](../../02_Tools/README.md). |
+| `npm run delivery:vera`, `delivery:plugins`, `delivery:plugin-deps`, `delivery:components`, `delivery:verify`, `delivery:release` | Collect, verify and publish checksummed deliveries in `07_Delivery/vera-<version>/`; the apt repository check needs `gpgv` (Git for Windows ships one). See [delivery parts](../knowledge/delivery-parts.md). |
 
 Clean, offline Windows execution and real VC++ self-containment are required before a final release and are not established on the development host. The offline Windows probe needs network isolation and a machine that permits unsigned executables; a Smart App Control refusal is a failed environment probe. The Linux offline probe runs in an isolated VM.
 
@@ -140,9 +140,22 @@ Clean, offline Windows execution and real VC++ self-containment are required bef
 
 There is no upgrade-safety suite, because every stored format is version 1.
 
+### Test layers
+
+| Layer | Where | Vitest project |
+|---|---|---|
+| Unit and component | beside the code in `src/libraries/*` and `src/apps/*`; renderer tests use jsdom and the mock API | `@vera/shared`, `core`, `core-resources` (heavy suites), `cli`, `desktop` |
+| Tooling | `tests/tooling/` | `tooling` |
+| Integration | `tests/integration/` | `integration` |
+| Packaging | `tests/packaging/` | `packaging` |
+| Plugins | `tests/plugins/<name>.test.ts` | `plugins` |
+| End-to-end | `tests/e2e/*.spec.ts` | Playwright |
+
 ### Rules and limits common to all suites
 
-- Vitest installs a non-loopback fetch and socket guard before application modules. E2e blocks non-loopback traffic, keeps Chromium sandboxing and uses temporary `userData`.
+- Vitest installs a non-loopback fetch and socket guard (`tests/support/network-setup.ts`) before application modules. It covers the test process only; child processes (Python helpers, uv, Git) get loopback endpoints from their tests. E2e specs install `tests/e2e/network-guard.ts` in the app's main process, block non-loopback traffic, keep Chromium sandboxing and use temporary `userData`.
+- Fixtures are fictional. Tests copy them and never change them in place.
+- A tool-gated case without its program reports a named skip, `skips <suite>: <reason>` (`tests/support/skip-marker.ts`).
 - Runtime, session and UI suites use deterministic replay and loopback transports. Focused dictation
   acceptance opts in with VERA_DICTATION_MODEL_ROOT to exercise verified Whisper download responses,
   the local worker, sandboxed capture from fixture audio, draft insertion and cancellation.
@@ -218,5 +231,5 @@ Opt-in variables enable cases that use a real tool. Without them those cases are
 - [AEGIS commands and layout](../aegis.toml)
 - [Software README](../../05_Software/README.md): commands and source layout
 - [Test inventory](../../05_Software/tests/README.md): test folders, execution cost, e2e runner
-- [Quality](../../00_Planning/Delivery.md): verification routes
-- [Software tooling](../knowledge/software-tooling.md), [native packaging](../knowledge/native-packaging.md), [release smoke](../knowledge/release-smoke.md): component detail
+- [Software tooling](../knowledge/software-tooling.md), [native packaging](../knowledge/native-packaging.md), [delivery parts](../knowledge/delivery-parts.md), [updates](../knowledge/updates.md), [release smoke](../knowledge/release-smoke.md): component detail
+- [Releases](../../01_Documentation/Releases.md): versions, changelog, release notes and cutting a release

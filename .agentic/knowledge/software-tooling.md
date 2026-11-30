@@ -44,6 +44,10 @@ which owns verified assets, native staging and artifact measurements.
 
 - Direct dependency versions are exact; install from the committed lockfile using npm ci.
   Core pins @earendil-works/pi-ai1.1.0 for the gateway, zod4.6.7/typebox1.3.27 for tool-schema projection, yaml2.9.1, ulid3.0.2 and ignore7.0.12 for parsing, identity and ignore rules; tinyglobby0.2.17 for file discovery and diff9.0.0 for structured unified file patches/counts. Tooling pins esbuild0.25.12 for isolated worker bundles.
+- `.npmrc` sets `save-exact=true` and `engine-strict=true`; `engines` requires Node `>=24 <25`; workspaces are `src/libraries/*` and `src/apps/*`.
+  Besides the pins in [environment](../context/environment.md), the stack pins Vite 7.3.8, React 19.3.0, Tailwind CSS 4.3.3,
+  lucide-react 1.55.0, TanStack Query 5.104.1 (renderer requests), `@huggingface/transformers` 4.3.1 on onnxruntime-node 1.30.0
+  (CPU local embeddings), pdfjs-dist 6.4.299 (PDF text in Node and the renderer viewer) and electron-updater 6.8.10.
 - Desktop Vite main resolves core/shared from source; preload/renderer resolve shared from source.
   Core/desktop Vitest resolve their library dependencies from source; TypeScript supplies generated output for library consumers.
 - The tooling TypeScript project references shared/core before compiling e2e contracts and worker-host test consumers.
@@ -54,6 +58,19 @@ which owns verified assets, native staging and artifact measurements.
 - E2e uses temporary userData and explicit Chromium sandboxing; non-loopback Node and Chromium requests are blocked.
 - Native ingest retains its original first-index assertion/deadline. On failure only, its fixture captures timestamped index phases, document statuses, volume and IPC responsiveness as JSON under VERA_E2E_EVIDENCE_DIR (or in the failed-test output when no directory is supplied); no diagnostic is emitted on success.
 - Linux acceptance runs through xvfb-run with platform-specific dependencies separate from Windows. VERA_E2E_SESSION_WRAPPER optionally names an executable that starts a window manager on that same display and then runs the supplied Node/Playwright argv; maximize/restore checks require that real manager.
+
+## Module boundaries
+
+Biome `noRestrictedImports` overrides in `biome.json` enforce these rules in `npm run lint`;
+`tests/tooling/boundaries.test.ts` lints probe files at real workspace paths. Core test and test-support files may import `child_process`.
+
+| Package | Must not import |
+|---|---|
+| `shared` | `electron`, `react`, any `node:*` module, `@vera/core`, `@vera/desktop`, `@vera/cli` (zod only) |
+| `core` | `electron`, `react`, `@vera/desktop`, `@vera/cli`, any path under `apps/`, `child_process`, `node:child_process` (use `ProcessHost`) |
+| `desktop/preload` | `@vera/core`, any path under `libraries/core`, `react` |
+| `desktop/renderer` | `electron`, any `node:*` module, `@vera/core`, any path under `libraries/core` |
+| `desktop/main`, `cli` | no rule |
 
 ## Change map
 

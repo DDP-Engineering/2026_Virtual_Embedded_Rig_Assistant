@@ -55,9 +55,19 @@ override and uses Electron dialog. Shutdown closes the sessions of every open wo
 window.menu accepts only file/edit/view/help plus bounded integer window-local popup
 coordinates through the authorized main-frame router. Native menus use fixed role templates;
 coordinates clamp to content bounds. Browser mock acknowledges the native-only operation.
+File and Edit are the native fileMenu and editMenu roles. A packaged View menu offers only Reset zoom,
+Zoom in, Zoom out and Toggle full screen; a development build uses the full viewMenu role.
+
+The first launch (no valid window state) opens centred at 1200 by 800, bounded by the primary display
+and never below the 1024 by 640 minimum.
 
 ## Invariants
 
+- There is no native application menu bar (`Menu.setApplicationMenu(null)`); File, Edit, View and Help are
+  title-bar popups from window-chrome.ts.
+- `vera://app` answers only GET and HEAD, serves only allowlisted file types with their MIME type and sends
+  the production CSP and `X-Content-Type-Options: nosniff` (security.ts).
+- A `preload-error` destroys the window (security.ts).
 - `main/index.ts` imports `main/inference-telemetry.ts` first; through core's `disableOnnxRuntimeTelemetry`
   it sets ORT_DISABLE_TELEMETRY=1, and on Windows ORT_RUNNING_UNIT_TESTS=1 (the only switch Windows'
   onnxruntime.dll reads; without it ORT registers its Microsoft-telemetry ETW provider), while the main

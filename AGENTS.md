@@ -7,16 +7,16 @@ work packages: Gitea issues, or a batch in `00_Planning/plan/` while one is plan
 once its batch is implemented. Documentation changed as part of such an implementation stays in that task.
 
 Do not open AEGIS tasks, journals or requirements for anything else: repository operations (Git,
-remotes, labels, configuration, `02_Tools` setup), planning and architecture documents in
-`00_Planning/`, standalone documentation, brainstorming, research or questions. Do those directly.
+remotes, labels, configuration, `02_Tools` setup), planning documents in
+`00_Planning/plan/`, standalone documentation, brainstorming, research or questions. Do those directly.
 
 ## Repository layout
 
 Place new files by responsibility; each folder's README holds its inventory. The other numbered
 folders are listed in `README.md`.
 
-- `00_Planning/`: the product definition (`Overview.md` and the documents it lists) and work packages under `plan/`. `06_SoftwareDocu/`: explanatory software
-  documentation. `07_Delivery/`: selected, validated deliveries.
+- `.agentic/`: the description of the software (context, component knowledge, requirements). `00_Planning/plan/`:
+  temporary work packages, deleted once implemented. `06_SoftwareDocu/`: explanatory software documentation. `07_Delivery/`: selected, validated deliveries.
 - `02_Tools/environment/`, `build/`, `release/`: setup and the pinned toolchain, build and static
   checks, packaging and release-environment launchers. Their JavaScript imports packages through
   `environment/software.mjs` from `05_Software/node_modules`; never install a second dependency tree.
@@ -48,7 +48,7 @@ configuration and data contracts as authoritative. Unless the user explicitly re
 - Change a stored format in place at version 1, and update code, tests, fixtures and documentation
   together. Any other version value is invalid data, reported like other invalid data. Data written
   by an earlier development build may stop loading; delete or recreate it instead of converting it.
-- Upgrade and migration safety (`00_Planning/System.md` law L10) is deferred until 1.0.0, the first
+- Upgrade and migration safety (law L10 in `.agentic/context/project.md`) is deferred until 1.0.0, the first
   public release. The application's update feature itself (download, SHA-512 check, install) is a
   feature, not compatibility, and stays.
 - CHANGELOG entries and release notes never promise an upgrade path from an earlier pre-release;

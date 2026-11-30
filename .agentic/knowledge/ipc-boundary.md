@@ -20,6 +20,13 @@ React reads metadata and settings through TanStack Query, applies confirmed pref
 
 createDeltaCoalescer is a separately tested utility whose callers supply merge policy and flush ordering.
 
+## Transport
+
+- Three Electron channels carry the contract: `vera:invoke` (every call), `vera:subscription` (session subscribe and unsubscribe) and `vera:event` (main to renderer).
+- Channels are named `namespace.method`. Namespaces: `app`, `window`, `workbench`, `session`, `docs`, `git`, `indexer`, `downloads`, `skills`, `plugins`, `runs`, `terminal`, `commands`, `providers`, `web`, `browser`, `parts`, `mqtt`, `wokwi`, `wireshark`, `dictation`, `artifacts`, `changes`, `help`, `update`.
+- A `VeraError` carries a `code`, an i18n `messageKey` (`errors.<code>` by default) and optional string or number `params` (`shared/src/errors.ts`).
+- Events travel as `{ topic, id, seq?, subscriptionId?, event }`, validated by `eventEnvelopeSchema` on both sides. A session subscriber first receives the persisted events after `sinceSeq`, then live ones. App and workbench events are broadcast on `vera:event` and filtered in the preload.
+
 ## Plugin authoring controls
 
 Shared channels include strict `plugins.promote {id,sha256}` and `plugins.export {id,sha256}`.

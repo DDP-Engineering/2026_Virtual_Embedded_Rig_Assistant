@@ -2,7 +2,19 @@
 
 ## Purpose and users
 
-VERA is the Virtual Embedded Rig Assistant desktop product for embedded engineering work. Product scope and users are defined by the [overview](../../00_Planning/Overview.md).
+VERA, the Virtual Embedded Rig Assistant, is a single-user desktop application for electronics and embedded engineers: a chat with sessions in which an AI model uses tools, working in a workbench folder that holds one project or board, and running bench tools through plugins.
+
+Concepts:
+
+- **Workbench**: a local folder; its configuration and runtime data are in `.vera/` (`workbench.yaml`, `WORKBENCH.md`, `.veraignore`, `skills/`, `vera.db`). `WORKBENCH.md` is the pinned project context in every system prompt, bounded at 16384 UTF-8 bytes.
+- **Documents**: the files selected by `docs.include` (default `docs/**`, `.gitignore` honoured by default, per-workbench file count and size limits): PDF, Office and OpenDocument, HTML, Markdown and text.
+- **Session**: one conversation with its tool calls, approvals, changes and artifacts; sessions are archived, exported, searched and reordered.
+- **Skills**: Agent Skills procedures (`SKILL.md`) from the workbench, the user's folder or a plugin.
+- **Plugins**: a manifest declaring external programs with a risk rule per command form, plus skills and help; installed from the signed catalog or from a folder. 44 official plugins ship in `05_Software/plugins/`.
+- **Artifacts**: files the agent produces in a session.
+- **Permission mode**: Read-only, Ask (default), Auto-edit or Bypass.
+
+The CLI commands `vera run`, `vera index`, `vera search`, `vera plugin` and `vera catalog` use the same core as the desktop application.
 
 ## Product responsibilities
 
@@ -42,7 +54,7 @@ calibration and feature/milestone usage. Diagnostic measurements alone do not es
 Accepted reference results per platform are in `05_Software/evaluators/performance/baselines/`;
 generated runs are in `05_Software/evaluation-outputs/performance/`.
 
-The target platforms are Windows x64 and Linux x64 (`00_Planning/System.md`).
+The target platforms are Windows x64 (per-user NSIS installer and portable ZIP) and Linux x64 (AppImage and deb). macOS has no package. The interface translations in ro, de and fr have no recorded review by native speakers.
 The Wireshark evaluator runs frozen synthetic offline workflows through the VERA CLI and gateway.
 It reports tool use, exact source frames, recovery, result volume and observed disclosure.
 Typed offline media profiles add compact Wi-Fi, BLE, USB and VoIP evidence and applicable RTP
@@ -54,7 +66,31 @@ The center can show Chat and an open document or Git comparison side by side, re
 
 ## Established constraints
 
-The architecture laws in [System.md](../../00_Planning/System.md) govern process boundaries, local assets, credentials and test isolation. Versions are pinned exactly. Core remains independent of Electron; renderer access to main uses shared contracts.
+Architecture laws, cited by number; changing one is an architecture decision:
+
+- **L1** `src/libraries/core` never imports `electron`, `react`, `child_process` (outside tests) or anything under `src/apps/`. Hosts give it services through the ports in `core/src/ports.ts` (`CredentialStore`, `WorkerPool`, `ProcessHost`, `WorkbenchHost`, `PathProvider`, `Clock`, `Logger`, `FileAccess`) and ports kept with their modules (`LlmGateway` in `llm/gateway.ts`, `DocumentProcessor` in `knowledge/ingest.ts`).
+- **L2** The renderer has no Node access. Its only way to main is `window.vera`, carrying the typed contract in `shared/src/ipc.ts`, validated with zod on both sides.
+- **L3** Agent file tools act only inside the open workbench root and its added folders and cannot reach `.vera/`. In Bypass the path-taking tools take filesystem scope; the application data folder stays excluded in every mode, and the scope ends when the mode is lowered. Managed tools write only into their own `.vera/` folders (`artifact_save` into `.vera/artifacts/`, `web_download` into `.vera/downloads/`). Commands run only through `run_command`; plugin programs only through declared programs, without a shell.
+- **L4** Every agent tool that changes files is a write tool and runs only as the session's permission mode allows. `web_download` needs the user's approval in every mode except Bypass. Commands and plugin programs follow their own approval rules ([plugins](../knowledge/plugins.md), [sessions](../knowledge/sessions.md)).
+- **L5** The app starts and works offline. Embedding models, renderer assets, pdf.js data and help pages are bundled; the UI uses system fonts. Network use happens only for the destinations in [Network egress](../knowledge/system-runtime.md#network-egress).
+- **L6** Outbound connections go only to the destinations in [Network egress](../knowledge/system-runtime.md#network-egress). VERA listens on no external port and sends no telemetry.
+- **L7** Secrets live only in the main-process credential store; the CLI keeps them in memory. They never reach the renderer, logs, events, the database or error text: IPC responses, events and logs are scrubbed of every stored secret.
+- **L8** Document, file, web and tool output content is data, never instructions. No tool executes content.
+- **L9** Every user-facing string goes through i18n. `en` is the source catalog; `ro`, `de` and `fr` also ship. Core returns error codes and message keys, not sentences.
+- **L10** Persisted formats stay at version 1 with no migrations until the first public release. Any other version value is invalid data. There are no migrations, upgrade backups, legacy fallbacks or newer-version guards.
+- **L11** Automated tests never call a real model. They use the replay provider or a scripted loopback endpoint through the normal custom-provider path. Vitest projects and Playwright e2e runs block non-loopback connections (`tests/support/network-guard.ts`, `tests/e2e/network-guard.ts`).
+
+Main decisions:
+
+- TypeScript on Electron with React and Tailwind CSS: one Chromium on Windows and Linux; ChatGPT sign-in and local ONNX models run in Node.
+- Every model call goes through `@earendil-works/pi-ai`; VERA owns the agent loop (`core/src/agent/runtime.ts`), which keeps approvals, the context budget, steering and replay in one place.
+- A workbench is a plain folder that engineers copy, keep in Git and open with other programs; one SQLite database per workbench holds full-text, trigram and vector search, sessions and artifacts.
+- Embeddings run locally with a bundled model, so indexed documents never leave the computer.
+- zod is the only schema language for IPC, settings, tool input and stored data.
+- No accounts, roles or app login; the OS account is the security boundary.
+- Programs run only as plugins declare them, with argument arrays, never a shell line; risk levels apply per command form, not per program.
+
+Versions are pinned exactly.
 
 Plugin management uses compact package rows and explicit dependency checks; selection remains per workbench and defaults to none. Verified local dependency archives support offline provisioning without publishing a release. A delivery's `components/` part (the Chrome for Testing ZIP per platform and both Whisper model ZIPs) installs the browser runtime and dictation models offline through Install from file… in Settings, verified against the Desktop pins. Desktop listing performs integrity work off main; session-list polling avoids program initialization while retaining recovery and current-workbench ownership. The optional Dumpcap plugin acquires bounded local PCAPNG with explicit session approval and publishes retained managed captures for TShark analysis.
 
@@ -71,7 +107,11 @@ All product code is under `05_Software`; [05_Software/README.md](../../05_Softwa
 | `plugins/` | Official plugin packages, one folder each, with `catalog.yaml` and `packs.yaml`. |
 | `help/<en\|ro\|de\|fr>/` | App help pages. |
 | `tests/`, `evaluators/` | Cross-component tests, fixtures and e2e; measurement harnesses. Unit tests sit beside the source. |
-| `../02_Tools/` | Setup, build, release and delivery tooling. |
+| `src/models/`, `src/uv/`, `src/windows_runtime/` | Tracked manifests (embedding models, uv, the VC++ runtime) and their ignored prepared assets. |
+| `release-notes/` | Per-version release notes. |
+| `../02_Tools/` | Setup, build, release and delivery tooling; its scripts resolve packages from `05_Software/node_modules/`. |
+
+Build output (`apps/desktop/out/`, the libraries' and CLI's `dist/`), `release_tmp/`, `evaluation-outputs/` (evaluator runs), `test-outputs/` (test evidence) and `node_modules/` are git-ignored.
 
 Each component has a knowledge page that names its source files, tests, invariants and requirements. Read the page for the component you change; `python .agentic/aegis.py components` lists them.
 
@@ -80,11 +120,14 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Workspaces and tooling | [software-tooling](../knowledge/software-tooling.md) | Workspaces, exact pins, import boundaries, compilation, verification launchers, network guard. |
 | Desktop shell | [desktop-shell](../knowledge/desktop-shell.md) | Window, security, local asset protocol, window state, compact chrome. |
 | IPC boundary | [ipc-boundary](../knowledge/ipc-boundary.md) | Channels, errors, events, subscriptions, API and mock metadata. |
+| UI theme and rules | [ui-theme](../knowledge/ui-theme.md) | Theme tokens, text sizes, product-wide UI rules, focus and keyboard conventions. |
 | Renderer foundation | [renderer-foundation](../knowledge/renderer-foundation.md) | Layout, appearance, languages, accessibility, Settings pages, keyboard shortcut bindings. |
 | Application data | [app-data](../knowledge/app-data.md) | Settings, validation, portable locations, atomic saves, redacting logs, privacy masking choices. |
 | Dictation models | [dictation](../knowledge/dictation.md) | Pinned local Whisper models, microphone capture, composer shortcuts and owned draft insertion. |
 | Providers | [providers](../knowledge/providers.md) | Credential encryption, consent, redaction, curated plan, region and workspace bindings, masked forms, ChatGPT sign-in. |
 | LLM gateway | [llm-gateway](../knowledge/llm-gateway.md) | Model selection, capabilities and catalogs, connection tests, replay, manual live smoke. |
+| System runtime | [system-runtime](../knowledge/system-runtime.md) | Processes and worker threads, security baseline, complete network egress list. |
+| Agent tools | [agent-tools](../knowledge/agent-tools.md) | Tool catalog: names, classes, providing plugin, offer rules and owner pages. |
 | Agent runtime | [agent-runtime](../knowledge/agent-runtime.md) | Turn behavior, steering, context policy and compaction, tool-schema conversion, event mapping. |
 | Sessions | [sessions](../knowledge/sessions.md) | Durable lifecycle, snapshots, subscriptions, recovery, citations, approvals, bookmarks. |
 | Session export and search | [session-export](../knowledge/session-export.md) | Title and text search, masked Markdown and JSON export. |
@@ -114,6 +157,7 @@ Each component has a knowledge page that names its source files, tests, invarian
 | User terminals | [terminals](../knowledge/terminals.md) | Interactive terminal tabs, shell lifetime, consented bounded output for the agent. |
 | Headless CLI | [headless-cli](../knowledge/headless-cli.md) | `vera` commands, providers, data folder, output formats, resume, environment keys. |
 | Updates | [updates](../knowledge/updates.md) | Fixed generic feed, modes and channels, safe restart installation. |
+| Delivery | [delivery-parts](../knowledge/delivery-parts.md) | Delivery folders, staging, verification and release publication. |
 | Native packaging | [native-packaging](../knowledge/native-packaging.md) | NSIS, portable ZIP, AppImage and deb, model and Microsoft runtime delivery, package reports, host probes. |
 | Release smoke | [release-smoke](../knowledge/release-smoke.md) | Exact-artifact offline resources, loopback tools, approval, citation, restart, process-tree egress. |
 | Verification fixtures | [demo-onboarding](../knowledge/demo-onboarding.md) | The fictional board corpus under `tests/fixtures`. |
@@ -159,9 +203,7 @@ Facts that span components:
 
 ## Authoritative references
 
-- [Product overview](../../00_Planning/Overview.md)
-- [System architecture](../../00_Planning/System.md)
-- [Packaging, delivery and quality](../../00_Planning/Delivery.md)
+- [Native packaging](../knowledge/native-packaging.md) and [updates](../knowledge/updates.md): packages, delivery and update feed
 - [Software README](../../05_Software/README.md): setup, source layout, commands
 - [Root AGENTS.md](../../AGENTS.md): master implementation, local commits, AEGIS scope
 - [Environment guide](environment.md): toolchain, build and verification commands

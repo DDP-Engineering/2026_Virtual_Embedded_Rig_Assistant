@@ -1,0 +1,87 @@
+# Delivery parts
+
+## Routing
+
+Select for `delivery:vera`, `delivery:plugins`, `delivery:plugin-deps`, `delivery:verify`,
+`delivery:release`, `07_Delivery/vera-<version>/`, `delivery.json`, `SHA256SUMS`, `RELEASE-NOTES.md`,
+delivery warnings and GitHub release publishing. Start at `02_Tools/delivery/delivery-common.mjs`; focused
+tests are `05_Software/tests/tooling/delivery.test.ts` and `tests/tooling/github-release.test.ts`.
+Building the installers themselves belongs to [native packaging](native-packaging.md) (also the
+`components/` part); the update feed and the apt repository belong to [updates](updates.md); the catalog
+format and signing to [plugin catalog](plugins-catalog.md). Version numbers and the release procedure are in
+[Releases](../../01_Documentation/Releases.md).
+
+## Purpose and boundaries
+
+The delivery scripts collect independently built, checksummed parts into one folder per desktop version:
+VERA for Windows, VERA for Linux, the plugin catalog, the offline dependency kits and the offline components.
+A plugin ships in the catalog with its own version, so a plugin fix needs no new installer. Everything in
+`07_Delivery/` except `README.md` is git-ignored.
+
+## Public interface
+
+npm scripts from `05_Software`:
+
+| Script | Writes |
+|---|---|
+| `delivery:vera -- --platform windows-x64\|linux-x64` | `vera-<platform>/`: runs `npm run package` in release mode only with the public release feed, then copies the installers and the update feed files named by `package-report.json` |
+| `delivery:plugins [-- --signing-key <pem>]` | `plugins/`: runs `prepare:plugins`, signs the channel indexes when a key is given, adds `vera-plugins-<version>.zip` |
+| `delivery:plugin-deps -- --platform … [--skip <ids>]` | `plugin-deps/vera-plugin-deps-<version>-<platform>.zip` from `vera catalog kit` (default `--skip sigrok`); needs network |
+| `delivery:components` | `components/` ([native packaging](native-packaging.md)) |
+| `delivery:verify [-- <folder> --7zip <path> --gpgv <path>]` | nothing; checks the delivery |
+| `delivery:release [-- <folder>] [--publish]` | the GitHub draft release `v<version>`; `--publish` publishes it as the latest release |
+
+```
+07_Delivery/
+  plugins/               working catalog release (prepare:plugins), packaged as <resources>/plugins/
+  vera-<version>/
+    vera-windows-x64/    VERA-<v>-win-x64.exe, VERA-<v>-win-x64.zip, feed files, RELEASE-NOTES.md, SHA256SUMS
+    vera-linux-x64/      VERA-<v>-linux-*.AppImage, VERA-<v>-linux-*.deb, feed files, apt repository
+                         with VERA_APT_KEY, RELEASE-NOTES.md, SHA256SUMS
+    plugins/             <id>-<version>.zip, index*.json, *.sig when signed, vera-plugins-<version>.zip,
+                         LICENSE.txt, SHA256SUMS
+    plugin-deps/         vera-plugin-deps-<version>-<platform>.zip, SHA256SUMS
+    components/          browser runtime and dictation model ZIPs, THIRD-PARTY-NOTICES.md, SHA256SUMS
+    delivery.json        per part: version, commit, dirty flag, host, build time, signing, update feed,
+                         apt key; files with SHA-256 and size
+```
+
+`<version>` is the desktop package version; while it is `0.0.0` the folder is `vera-0.0.0-<short commit>`.
+`RELEASE-NOTES.md` is the English text of that version's release-notes file.
+
+## Invariants
+
+- A desktop part and a dependency kit are built only on their own platform's host.
+- A build script refuses an existing part; `--replace` rebuilds only that part. A part is written in a
+  staging folder and renamed into place at the end, so a failure leaves no half-written part.
+- `delivery.json` belongs to one version; recording a part of another version fails.
+- `delivery:verify` checks every `SHA256SUMS` and `delivery.json` entry, one version throughout, the expected
+  files per part, the model members inside each desktop artifact, the channel files, the plugin zips against
+  the indexes, every present index signature, the apt repository and the components. It lists present and
+  missing parts and exits 1 on a mismatch; it publishes nothing.
+- Warnings do not fail `delivery:verify`; they mark the delivery as not ready to release: unsigned Windows
+  installers, a catalog without `.sig` files, a Linux part without an apt repository, a desktop part without
+  an update feed, parts from different commits, and parts built from a tree with local changes.
+- `delivery:release` runs `delivery:verify` first and refuses a `0.0.0-*` delivery, a missing desktop part,
+  mixed commits, a dirty tree and installers built for another feed. A draft is invisible to the feed.
+- Plugin programs are never in the installer or the plugin zips; the dependency kit carries them
+  ([plugin provisioning](plugins-provisioning.md) owns the kit layout).
+
+## Key behaviors
+
+- `REQ-FUNC-102c1232` — the `components` part.
+- `REQ-REL-70db8095` — verification refuses missing or changed model members.
+- `REQ-PLAT-be9e76a2` — apt repository verification.
+- Parts, staging, `--replace` and `delivery.json` (no req).
+- Delivery warnings and GitHub release publishing (no req).
+
+## Files
+
+- `02_Tools/delivery/delivery-common.mjs` — version and folder, host check, `SHA256SUMS`, `delivery.json`,
+  staging, warnings.
+- `02_Tools/delivery/build-vera-installers.mjs`, `build-plugin-packages.mjs`, `build-plugin-deps-kit.mjs` —
+  part builders.
+- `02_Tools/delivery/verify-delivery.mjs`, `verify-embedding-archive.mjs` — delivery check.
+- `02_Tools/delivery/publish-github-release.mjs` — draft and published GitHub release.
+- `05_Software/tests/tooling/delivery.test.ts`, `github-release.test.ts` — part and publishing seams.
+- `07_Delivery/README.md` — offline installation on a bench ("INSTALL").

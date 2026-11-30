@@ -49,6 +49,11 @@ machine snapshot. Source changes after that last check cannot alter snapshot byt
 processes continue. Managed pip environments are partitioned by workbench and package hash, download blobs by content hash.
 Portable exports exclude install records. Desktop ProvisionerHosts tracks request-bound hosts, closes active probes/installs at quit, awaits their operations/process exits/tree kills and rejects new admission.
 
+Tiers recorded in install.json: `official` for a catalog plugin listed under `official` in the
+catalog source's `catalog.yaml`, `community` for any other catalog plugin, `local` for a folder or zip
+install, a promoted trial or a trusted workbench package, and `trial` for a package the agent
+installed from a draft ([plugin builder](plugins-builder.md)).
+
 ## Public interface
 
 - Desktop package listing runs the complete PluginStore integrity path in `plugin-list-worker`, with only identical pending scopes coalesced and shutdown termination. No completed integrity result is reused by this seam. Main rechecks current workbench/database before returning.
@@ -77,7 +82,8 @@ Portable exports exclude install records. Desktop ProvisionerHosts tracks reques
 
 - Imports refuse symbolic links and junctions (DENIED), unsafe or case-colliding paths, a root
   `install.json`, more than 4096 files or a 256 KiB manifest (INVALID), before anything is written; the
-  package size is not limited. Zip entries are counted from the central directory before inflating.
+  package size is not limited. Zip entries are counted from the central directory before inflating;
+  an entry over 128 MiB or a zip over 512 MiB inflated is refused (`PLUGIN_LIMITS`).
 - An invalid manifest refuses install with INVALID and `params {issue, path?}`; the installed
   plugins stay unchanged. A valid reinstall replaces the whole folder through `staging/`.
 - The integrity hash covers every file except the root install.json, in sorted path order, framed

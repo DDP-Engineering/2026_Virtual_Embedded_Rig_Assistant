@@ -7,8 +7,8 @@ work packages: Gitea issues, or a batch in `00_Planning/plan/` while one is plan
 once its batch is implemented. Documentation changed as part of such an implementation stays in that task.
 
 Do not open AEGIS tasks, journals or requirements for anything else: repository operations (Git,
-remotes, labels, configuration, `02_Tools` setup), planning and architecture documents in
-`00_Planning/`, standalone documentation, brainstorming, research or questions. Do those directly.
+remotes, labels, configuration, `02_Tools` setup), planning documents in
+`00_Planning/plan/`, standalone documentation, brainstorming, research or questions. Do those directly.
 
 <!-- AEGIS:BEGIN (managed by .agentic/aegis.py init) -->
 

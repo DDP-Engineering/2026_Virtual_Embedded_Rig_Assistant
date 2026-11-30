@@ -14,6 +14,31 @@ Core owns versioned settings and serial updates through injected host ports. Des
 paths, clock, atomic filesystem and JSON logs, loads settings before creating the renderer,
 and drains accepted updates/log writes on quit. Shared owns persisted and patch schemas.
 
+## Data locations
+
+`<userData>` is `%APPDATA%\VERA` on Windows and `~/.config/VERA` on Linux (`VERA Test` in instrumented
+builds, from `app.setName`); `--user-data-dir=<dir>` selects that folder; a portable `vera.portable`
+marker selects `<app folder>/data/` and wins over `--user-data-dir`. The CLI uses `--data <dir>` or an
+owned temporary folder removed on exit.
+
+| `<userData>` path | Content (owner) |
+|---|---|
+| `settings.json` | Non-secret preferences (this page) |
+| `credentials.json` | `safeStorage`-encrypted secrets ([providers](providers.md)) |
+| `logs/vera-YYYY-MM-DD.log` | Redacted JSON-line logs (this page) |
+| `skills/<name>/SKILL.md` | User skills ([skills](skills.md)) |
+| `plugins/` | `installed/`, `staging/`, `workbenches/`, `runtime/` (uv's CPython and plugin programs), `catalog/` ([plugins](plugins.md)) |
+| `window-state.json` | Window bounds ([desktop-shell](desktop-shell.md)) |
+| `display-identities.json` | Display identity key (this page) |
+| `delegated-full-access.json`, `model-calibration/` | Profile setting and calibration records (this page) |
+| `browser-runtime/`, `dictation-models/` | Desktop browser runtime and Whisper models ([browser runtime](browser-runtime.md), [dictation](dictation.md)) |
+| `wireshark-frames/` | Temporary frame snapshots for native Wireshark handoff ([communication plugins](official-plugins-communication.md)) |
+
+Read-only `<resources>` in the package hold the embedding models (`models/<model-id>/`), the official
+plugin catalog release (`plugins/`), `uv/` and help pages (`help/`). Workbench data stays in the
+workbench folder and its `.vera/`. `safeStorage` secrets are bound to the OS user account, so a copied
+portable folder carries settings and skills but its stored secrets do not decrypt on another machine.
+
 ## Public interface
 
 - Optional strict `privacy.mask` holds app booleans for display/runs/agent/exports. First-run settings

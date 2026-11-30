@@ -41,6 +41,8 @@ of workbench and chat-provider settings.
 
 ## Invariants
 
+- Models download only from `https://huggingface.co`, with redirects allowed only to its CDN hosts
+  (`us.aws.cdn.hf.co`, `cas-bridge.xethub.hf.co`; dictation/transfer.ts).
 - Download targets and redirect origins are fixed. Every artifact has pinned length and SHA-256.
   A picked archive is extracted by core `extractZip` with limits of the pinned bytes and entry count;
   an unreadable archive, an extra, missing or changed file, or a path outside the model is an

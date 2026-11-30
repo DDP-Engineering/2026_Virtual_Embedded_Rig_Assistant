@@ -36,6 +36,8 @@ Core skills/create-plugin.ts owns the body; plugins/authoring.test.ts proves loa
 ## Public interface
 
 - SkillCatalog.list/metadata/load/read/path use current roots and admission callback.
+- The system prompt lists the enabled valid skills as `- <name>: <description>` lines in one `<skills>`
+  block, left out when there are none (core `agent/prompt.ts`).
 - `load_skill {name,file?,offset?}` is read-class. Long results use the configured tool result budget and return a one-based `nextOffset` for the next page of the projected text. Its `repair` lower-cases the name, turns spaces and underscores into hyphens and drops `./` segments from `file`, the way SKILL.md cites its files. A missing skill and a missing file get their own messages; the first lists the enabled skills. `help` repairs a page name the same way (letter case, `.md`) and names the pages when one does not exist.
 - skills.list/open/create/save/toggle carry workbenchId; open/create/save targets use only
   workbench/user source (`skillEditableSourceSchema`; plugin is INVALID) and folder name, never

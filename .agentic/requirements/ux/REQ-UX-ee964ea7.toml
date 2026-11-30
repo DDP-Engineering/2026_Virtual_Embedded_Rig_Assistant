@@ -12,7 +12,7 @@ When the user consults notification Help, VERA shall explain the background wind
 
 verification = "Inspection: check Settings Help in each supported language for the three background states, approval review in VERA, the running-app requirement, OS delivery controls and what to use in unsupported environments."
 
-affected_paths = ["05_Software/help/","00_Planning/Interface.md"]
+affected_paths = ["05_Software/help/",".agentic/knowledge/help.md"]
 
 linked_tests = []
 

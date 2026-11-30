@@ -208,7 +208,7 @@ export function programArgumentRefusal(
   }
   return null;
 }
-/** The risk-level by permission-mode matrix of `00_Planning/Plugins.md`, with the trial override. */
+/** The risk-level by permission-mode matrix in `.agentic/knowledge/plugins-manifest-rules.md`, with the trial override. */
 export function programPolicy(mode: PermissionMode, risk: PluginRisk, trial: boolean): ProgramPolicy {
   if (risk === "blocked" || (mode === "read-only" && (trial || risk !== "safe"))) return "refuse";
   if (trial) return risk === "irreversible" ? "confirm" : "user";

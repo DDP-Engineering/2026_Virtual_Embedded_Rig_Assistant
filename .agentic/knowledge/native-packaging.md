@@ -94,6 +94,41 @@ VERA_UPDATE_URL configures generic update metadata and the compiled main feed. T
 runtime closure includes electron-updater and its pinned transitive dependencies. The main bundle externalizes sharp, and staging explicitly collects its pinned x64 native runtime alongside its JavaScript loader.
 [Updates](updates.md) owns channels, mode controls, distribution capabilities and safe installation.
 
+### Artifacts and payload
+
+`package.mjs` (`distributionConfig`) extends `electron-builder.yml` with identity, targets, signing and the
+update feed. Artifacts are named `VERA-<version>-<os>-<arch>.<ext>`, for example `VERA-<v>-win-x64.exe` and
+`VERA-<v>-win-x64.zip`; instrumented builds use `VERA-test-…`, app id `engineering.ddp.vera.test`, product
+"VERA Test" and executable `vera-test` (release: `engineering.ddp.vera`, "VERA", `vera`).
+
+| Target | Build |
+|---|---|
+| NSIS (Windows) | per user, one-click, never elevates; uninstall keeps app data |
+| portable ZIP (Windows) | a second builder pass whose `afterPack` writes `vera.portable`; the user unzips and starts `vera.exe` |
+| AppImage, deb (Linux) | one pass; deb category Development, maintainer DDP Engineering |
+
+The build fails unless exactly the two artifacts of its platform exist. Payload:
+
+- `app.asar`: the electron-vite bundle (`out/`) and the runtime packages kept outside it (better-sqlite3,
+  @huggingface/transformers, onnxruntime-node, sharp, pdfjs-dist, electron-updater, node-pty,
+  playwright-core) with their dependencies; native files in `app.asar.unpacked`.
+- `<resources>/models/<id>/`, `<resources>/uv/`, `<resources>/plugins/` (catalog release without plugin
+  programs) and `<resources>/help/` (the `05_Software/help` pages).
+- Windows only: the pinned VC++ DLLs and `NOTICE.txt`.
+- Beside the executable: `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (name, version and licence of each
+  direct dependency of the bundled workspaces, from `package-lock.json`; `third-party.mjs`).
+
+Prepack and postpack reject a path over 160 characters, a file named `.env*`, `credentials*.json`, `*.pfx`,
+`*.p12` or `*.key`, and text holding an OpenAI, GitHub or AWS key pattern or a PEM private key. The build
+fingerprints its inputs (scripts, builder config, lock file, manifests) and fails when they change during
+the run. Each mode's output folder is deleted and rebuilt. No package needs network to install or start.
+
+Signing is requested when `WIN_CSC_LINK`, `CSC_LINK`, `VERA_CERTIFICATE_SHA1` or `VERA_CERTIFICATE_SUBJECT`
+is set on a Windows build; `forceCodeSigning` then requires a valid Authenticode signature on the executable
+and the installer. Linux artifacts are not signed. `package-report.json` records `signing` as `requested`,
+`unsigned` or `not-applicable`; `app.info` reports `signed`, `unsigned` or `not-applicable`, and About shows
+no signing label.
+
 ## Invariants
 
 - Packaging compiles its own fixed test identity; runtime environment cannot enable release probes.
@@ -105,7 +140,7 @@ runtime closure includes electron-updater and its pinned transitive dependencies
 - Archive sizes and their largest unpacked contributors are recorded for all desktop targets.
 - Prepack rejects secret files/material, relative paths longer than160, and missing native/model/pdf assets, with sanitized diagnostics.
 - Microsoft VC++14.51.36247.0 source/catalog signatures and committed SHA256/byte pins materialize five unmodified app-local DLLs; caches and each packaged target are verified. Linux excludes Windows resources.
-- Explicit signing credentials/selectors force Windows signing and valid Authenticode verification; missing credentials permit localized unsigned About. app.info exposes immutable test/signing identity.
+- Explicit signing credentials/selectors force Windows signing and valid Authenticode verification; missing credentials produce a working unsigned build. app.info exposes immutable test/signing identity.
 - Probes require packaged app and absolute output, use temporary SQLite with cleanup, and keep renderer
   sandbox/CSP/origin/IPC contracts. Worker deadline is five minutes with termination/disposal.
 - Host evidence is independent of application results. Windows helper enumerates hidden adapters and all IP compartments and checks loopback-only routes without changing
@@ -140,6 +175,7 @@ Native acceptance exercises real SQLite, local CPU indexing/search and PDF throu
 
 ## Files
 
+- `02_Tools/release/third-party.mjs` — `THIRD-PARTY-NOTICES.txt` from the bundled workspaces' lock entries.
 - `02_Tools/release/{package,package-checks}.mjs`, `02_Tools/environment/{prepare-model,prepare-windows-runtime}.mjs` — collection, source/cache integrity, sanitized prepack, target isolation and reports.
 - `05_Software/src/windows_runtime/windows-runtime-manifest.json` — pinned Microsoft x64 app-local runtime provenance.
 - `main/app-info.ts`, shared ipc.ts, renderer Metadata/locales — immutable build/signature identity in About.

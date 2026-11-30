@@ -87,8 +87,16 @@ strict public projections. Renderer holds a password draft until save/cancel and
   or Linux basic_text requires a fresh explicit choice. Refusal keeps the new key in memory and removes
   any prior disk value for that slot. Unavailable encryption plus accepted disk storage is explicitly
   marked unprotected base64; encoding supplies no confidentiality.
-- credentials.json has schemaVersion 1. Any other version, an unknown key or other invalid content
-  fails INVALID before decryption. Invalid files and failed atomic saves retain source bytes. Accepted queues drain before logs.
+- credentials.json has schemaVersion 1. At load, a file that is not JSON, has another version or has
+  no entries object is copied to `credentials.json.damaged`, logged as `credentials.file.damaged`, and
+  the store starts empty so keys can be entered again; the next save replaces the file. A single entry
+  that is malformed or cannot be decrypted is skipped (`credentials.entries.skipped`) and the other
+  entries stay usable. Failed atomic saves retain source bytes. Accepted queues drain before logs.
+- Credential ids: `openai`, `chatgpt`, `custom:<slug>`, `web:<provider>`, `parts:<supplier>`,
+  `mqtt:<ref>` and `wokwi:<ref>`.
+- A secret shorter than 6 characters (`SECRET_MIN_LENGTH`) is not registered for scrubbing, so it is
+  never replaced by `[REDACTED]`; scrub replaces each registered secret and its JSON-escaped form,
+  longest first.
 - Every loaded/submitted/replaced/deleted secret remains registered through process exit. Logger scrubs
   content at capture/write; IPC error params and event user text are scrubbed before transport.
   The six published OAuth scopes openid/profile/email/offline_access/resource.invoke/chatgpt.tokens.use.direct
