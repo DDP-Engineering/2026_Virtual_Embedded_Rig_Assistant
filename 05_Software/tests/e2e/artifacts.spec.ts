@@ -84,7 +84,7 @@ async function launch(root: string, folder: string) {
   let target: string | undefined;
   const hashes: Record<string, string> = {};
   if (process.env.VERA_E2E_EVIDENCE_DIR) {
-    target = join(process.env.VERA_E2E_EVIDENCE_DIR, `wp19-${randomUUID()}`);
+    target = join(process.env.VERA_E2E_EVIDENCE_DIR, `artifacts-${randomUUID()}`);
     await mkdir(target, { recursive: true });
     const manifest = JSON.parse(await readFile(join(loaded.entry, "package.json"), "utf8")) as {
       main: string;

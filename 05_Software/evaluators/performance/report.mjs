@@ -1,7 +1,7 @@
 // REQ-TEST-58d27601 REQ-TEST-c0e68f23 REQ-TEST-7cc7bf91
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 export const metrics = [
   "loadMs",
@@ -268,6 +268,10 @@ export function compare(report, reference) {
       }
   return { status: failures.length ? "failed" : "passed", failures, differences, summary };
 }
+/** The Markdown summary beside a report: summary.md next to run.json, otherwise <name>.json.md. */
+export const summaryPathFor = (path) =>
+  basename(path) === "run.json" ? join(dirname(path), "summary.md") : `${path}.md`;
+
 export async function saveReport(path, report) {
   const summary = report.kind ? report.summary : summarize(report);
   // A run gets its own folder under evaluation-outputs/performance/; the harness creates it.

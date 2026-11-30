@@ -35,7 +35,13 @@ export async function writeReport({ input, reference, output }, toModel) {
   const referenceModel = reference
     ? toModel(JSON.parse(await readFile(reference, "utf8")), reference)
     : undefined;
-  const target = resolve(output ?? reportPathFor(input));
+  // A comparison sits beside the run as compared-with-<reference run folder>.html.
+  const target = resolve(
+    output ??
+      (reference
+        ? join(dirname(input), `compared-with-${basename(dirname(reference))}.html`)
+        : reportPathFor(input)),
+  );
   await refuseExisting(target);
   await writeFile(target, renderReport(model, referenceModel), { flag: "wx" });
   return target;

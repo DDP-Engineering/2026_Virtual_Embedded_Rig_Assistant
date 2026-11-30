@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { defaultRunPath } from "../shared/identity.mjs";
 
 const require = createRequire(import.meta.url);
 const software = fileURLToPath(new URL("../../", import.meta.url));
@@ -11,11 +12,9 @@ const [provider, model] = process.argv.slice(2);
 if (!["local", "hosted"].includes(provider) || process.argv.length > 4) {
   throw Error("Usage: npm run eval:analysis-skills -- <local|hosted> [model]");
 }
-const parent = join(software, "evaluation-outputs", "analysis-skills");
-await mkdir(parent, { recursive: true });
-const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-const output = await mkdtemp(join(parent, `${stamp}-${provider}-`));
-await mkdir(join(output, "electron"));
+// One folder per run: <date>_<time>_<platform>_<provider>[_<model>].
+const output = dirname(defaultRunPath("analysis-skills", [provider, model]));
+await mkdir(join(output, "electron"), { recursive: true });
 const host = join(output, "host.mjs");
 await build({
   absWorkingDir: software,

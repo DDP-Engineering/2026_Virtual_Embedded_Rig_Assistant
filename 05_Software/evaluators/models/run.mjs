@@ -5,7 +5,7 @@ import { z } from "zod";
 import { threshold } from "../shared/agent-report.mjs";
 import { parseEventLines } from "../shared/events.mjs";
 import { familyMain, runAsScript } from "../shared/family-cli.mjs";
-import { software } from "../shared/identity.mjs";
+import { runId, software } from "../shared/identity.mjs";
 import { formatValue, renderReport } from "../shared/report-html.mjs";
 import { languageOf, matchesAll } from "../shared/text.mjs";
 
@@ -268,7 +268,9 @@ async function matrix(values) {
     ],
     cases: [],
   };
-  const target = resolve(values.output ?? join(software, "evaluation-outputs/models/matrix.html"));
+  const target = resolve(
+    values.output ?? join(software, "evaluation-outputs/models", `${runId("compatibility-matrix")}.html`),
+  );
   try {
     await access(target);
     throw Error(`Output already exists: ${target}`);

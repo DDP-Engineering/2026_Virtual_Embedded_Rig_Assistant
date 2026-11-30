@@ -26,8 +26,8 @@ folders are listed in `README.md`.
   `fixtures/` holds input data only; `support/` holds runners, reporters and fixture generators.
 - `05_Software/evaluators/<family>/`: harnesses that produce measurements and scores. Each family folder
   holds its code with the entry point `run.mjs`, its method in `README.md`, its frozen `cases/` and
-  its accepted `baselines/`. Generated runs go to `05_Software/evaluation-outputs/<family>/<run-id>/`,
-  evidence of functional tests and work packages to `05_Software/test-outputs/<ticket>/`; Git ignores both.
+  its accepted `baselines/`. Generated runs go to `05_Software/evaluation-outputs/<family>/<date>_<time>_<platform>_<subject>/`,
+  evidence of functional tests to `05_Software/test-outputs/<spec-name>/`; Git ignores both.
 - Product code never imports tests or evaluators. Run npm and node from `05_Software` through
   `python ../02_Tools/environment/npmw.py`.
 

@@ -81,17 +81,21 @@ Rules:
 
 - **One name per family everywhere:** the folder `evaluators/<family>/`, the npm script
   `eval:<family>` and the output folder `evaluation-outputs/<family>/`.
-- **One folder per run:** `evaluation-outputs/<family>/<YYYYMMDD-HHMMSS>-<label>/`, holding `run.json`
-  and the reports made from it. The harness creates missing parent folders and refuses an existing
-  output file.
-- **Date reports and evidence:** use a leading `YYYY-MM-DD` and a descriptive label for manually
-  named run folders and reports. Add `HHMMSS` when needed to distinguish runs on the same date.
-  Keep the harness's timestamp on automatically named runs. A run's standard `run.json` and
-  `report.html` inherit the date from their parent folder.
-- **Keep a comparable history:** retain selected complete runs with their `run.json` and report
-  under the same family. Reuse the label for the same setup, for example
-  `evaluation-outputs/compaction/YYYY-MM-DD-qwen-32k/`. Record changes to the cases, model or settings
-  before interpreting differences between dates. Archive intermediate attempts separately from this history.
+- **One self-describing folder per run:** every harness names its run folder
+  `evaluation-outputs/<family>/<YYYY-MM-DD>_<HHMMSS>_<platform>_<subject>[_<variant>]/` without being
+  told (`runId` in `shared/identity.mjs`), holding `run.json` and the reports made from it. Platform
+  is `windows`, `linux`, `wsl2` or `macos`. Subject is what ran: the model with its reasoning level
+  (`qwen-qwen3.8-27b_reasoning-low`), `scripted-replay`, or the scenario (`session-quick`,
+  `agent-load`, `demo-board_bge-small-en-v1.5`). `--label` adds a variant such as `web-off`.
+  `--output` overrides the path only when a run must go elsewhere. The harness creates missing parent
+  folders and refuses an existing output file.
+- **Files inside a run folder:** `run.json`, `report.html`, `summary.md` (performance),
+  `events/` (agent families), `run-rescored.json` (after `rescore`) and
+  `compared-with-<reference run folder>.html` (after `report --reference`).
+- **Keep a comparable base, not every attempt:** keep the newest run per family, model and platform,
+  plus the `scripted-replay` run, including runs below a threshold. Delete repeats, aborted and
+  intermediate runs. Record changes to the cases, model or settings before interpreting differences
+  between dates.
 - **Use the repository-relative report destination:** save an HTML, PPTX or DOCX prepared for a user
   in `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`. Keep harness-generated reports and raw evidence in
   their run folders. Use repository-relative links from a presentation report to its evidence when practical.
@@ -106,4 +110,4 @@ Rules:
 - Evaluators do not use `02_Tools/cache/`, which serves the environment, the build and the release.
   The area `node_modules/.cache/evaluators/` can be deleted whenever no evaluator is running.
 - Evidence of functional tests and work packages (screenshots, receipts, logs per ticket) is not
-  evaluator output: it goes to [`../test-outputs/<ticket>/`](../test-outputs/README.md).
+  evaluator output: it goes to [`../test-outputs/<spec-name>/`](../test-outputs/README.md).

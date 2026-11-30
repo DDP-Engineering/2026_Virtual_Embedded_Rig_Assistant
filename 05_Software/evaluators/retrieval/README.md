@@ -14,13 +14,15 @@ them exits with code 1.
 
 ```powershell
 python ../02_Tools/environment/npmw.py npm run eval:retrieval
-python ../02_Tools/environment/npmw.py npm run eval:retrieval -- --output evaluation-outputs/retrieval/<run-id>/run.json
+python ../02_Tools/environment/npmw.py npm run eval:retrieval -- --model Xenova/multilingual-e5-small
 ```
 
 `--scratch <parent>` chooses the parent of the temporary folder (default
 `node_modules/.cache/evaluators/retrieval/`); the run's folder is deleted in `finally`.
-`--output <new file>` saves the complete result with the harness hash and commit, writes
-`report.html` beside it, creates missing parent folders and refuses an existing file.
+Every run saves the complete result with the harness hash and commit to
+`evaluation-outputs/retrieval/<date>_<time>_<platform>_demo-board_<embedding model>/run.json`
+(`layout` uses `<date>_<time>_<platform>_layout_<model>/`), writes `report.html` beside it and refuses
+an existing file; `--output <run.json>` overrides the path.
 `eval:retrieval report --input <run.json> [--reference <run.json>]` renders a saved run again; two
 runs compare when they use the same questions and harness, so two embedding models can be compared.
 

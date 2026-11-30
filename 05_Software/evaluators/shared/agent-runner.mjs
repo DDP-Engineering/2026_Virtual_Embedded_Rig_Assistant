@@ -193,11 +193,11 @@ export async function runAgentFamily(spec, options) {
     const missing = selected.filter((item) => !item.replayPath).map((item) => item.id);
     if (missing.length) throw Error(`Cases without a replay script: ${missing.join(", ")}`);
   }
-  const label =
-    options.label ??
-    (options.provider === "replay"
-      ? "replay"
-      : `${options.model}${options.reasoning ? `-${options.reasoning}` : ""}`);
+  const label = [
+    options.provider === "replay" ? "scripted-replay" : options.model,
+    options.provider !== "replay" && options.reasoning && `reasoning-${options.reasoning}`,
+    options.label,
+  ];
   const output = resolve(options.output ?? defaultRunPath(spec.family, label));
   const folder = dirname(output);
   try {

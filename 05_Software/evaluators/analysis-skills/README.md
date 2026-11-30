@@ -28,4 +28,4 @@ in the run folder. The tool list offers no device, write or web operations.
 Each `run.json` records model identity, actual calls and outcomes, the report and plan bytes, and
 checks for skill choice, issued citations, the read of the report at the saved hash, individual
 case readiness and execution-only routing. A failed check or provider error exits nonzero.
-Run folders live under `evaluation-outputs/analysis-skills/`.
+Each run writes `evaluation-outputs/analysis-skills/<date>_<time>_<platform>_<local|hosted>[_<model>]/`.

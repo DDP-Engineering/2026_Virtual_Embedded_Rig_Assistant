@@ -5,22 +5,31 @@ one folder per run.
 
 ```
 evaluation-outputs/
-  <family>/                       # performance, retrieval, ...
-    <YYYYMMDD-HHMMSS>-<label>/    # one run
-      run.json                    # the complete run, the input of every report and comparison
-      run.json.md, report.html    # reports made from run.json
+  <family>/                                                  # smoke, models, retrieval, ...
+    <YYYY-MM-DD>_<HHMMSS>_<platform>_<subject>[_<variant>]/  # one run
+      run.json                   # the complete run, the input of every report and comparison
+      report.html                # the report made from run.json
+      summary.md                 # performance only: the Markdown summary
+      events/                    # agent families: the session events of every case
+      compared-with-<run>.html   # optional: this run compared with another run folder
 ```
+
+Examples: `models/2026-11-22_142524_windows_qwen-qwen3.8-27b_reasoning-low/`,
+`smoke/2026-11-21_211141_windows_scripted-replay_web-off/`,
+`retrieval/2026-11-22_160401_windows_demo-board_bge-small-en-v1.5/`,
+`performance/2026-11-15_211323_wsl2_session-full_v0.1.0/`. Platform is `windows`, `linux`, `wsl2`
+or `macos`; subject is the model and its reasoning level, `scripted-replay` (the deterministic
+scripts, no model) or the measured scenario. A file beside the run folders, such as
+`models/<date>_<time>_<platform>_compatibility-matrix.html`, compares several runs.
 
 Everything here except this README is ignored by Git. The harnesses create the folders and refuse
 an existing output file. A run worth keeping is promoted to
 `evaluators/<family>/baselines/<YYYY-MM-DD>-<platform>-<label>/` in a reviewed change. Before deleting
 or renaming a run, check whether a report, comparison or task journal links to it.
 
-Keep completed snapshots chosen for comparison under the same family, one dated folder per run.
-Use `YYYY-MM-DD-<label>` for manually named runs and add `HHMMSS` to distinguish same-day runs.
-Keep the same descriptive label when repeating the same setup. Retain `run.json` and the matching
-report together, including when the run falls below a threshold. A dated local index, when present,
-lists the retained runs by family and date. Archive intermediate attempts separately.
+Keep a base for comparison, not every attempt: the newest run per family, model and platform, plus
+the `scripted-replay` run of each family, including runs below a threshold. Delete repeats, aborted
+runs and intermediate attempts. Retain `run.json` and its report together.
 Reports prepared for users go in [`06_SoftwareDocu/`](../../06_SoftwareDocu/README.md).
 
 Not here: scratch data (profiles, databases, intermediate builds) stays in each evaluator's own

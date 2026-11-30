@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
+import { release } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,16 +41,30 @@ const slug = (text) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60) || "run";
 
-/** `<YYYYMMDD-HHMMSS>-<label>`, in local time, as the folder name of one run. */
-export function runId(label, now = new Date()) {
-  const p = (n) => String(n).padStart(2, "0");
-  const stamp = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
-  return `${stamp}-${slug(label)}`;
+/** The platform a run measured: windows, macos, linux, or wsl2 for Linux inside WSL. */
+export function platformName(platform = process.platform, kernel = release()) {
+  if (platform === "win32") return "windows";
+  if (platform === "darwin") return "macos";
+  if (platform === "linux") return /microsoft/i.test(kernel) ? "wsl2" : "linux";
+  return slug(platform);
 }
 
-/** evaluation-outputs/<family>/<run-id>/run.json */
-export const defaultRunPath = (family, label) =>
-  join(software, "evaluation-outputs", family, runId(label), "run.json");
+/**
+ * `<YYYY-MM-DD>_<HHMMSS>_<platform>_<subject>`, in local time, as the folder name of one run. The
+ * subject names what ran: a model (with its reasoning level), `scripted-replay` or a scenario; an
+ * array joins its parts with `_`, for example `["qwen/qwen3.8-27b", "reasoning-low"]`.
+ */
+export function runId(subject, now = new Date(), platform = platformName()) {
+  const p = (n) => String(n).padStart(2, "0");
+  const date = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  const time = `${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+  const parts = (Array.isArray(subject) ? subject : [subject]).filter(Boolean).map(slug);
+  return [date, time, platform, ...(parts.length ? parts : ["run"])].join("_");
+}
+
+/** evaluation-outputs/<family>/<run-id>/run.json, with the run id from runId. */
+export const defaultRunPath = (family, subject) =>
+  join(software, "evaluation-outputs", family, runId(subject), "run.json");
 
 /** The HTML report beside a run: report.html next to run.json, otherwise <name>.html. */
 export const reportPathFor = (runPath) =>

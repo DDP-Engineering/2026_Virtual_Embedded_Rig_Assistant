@@ -188,8 +188,8 @@ test("native Bypass edits and runs in a sibling repository, exports absolute pat
     ).toMatchObject({ status: "error" });
     expect(await runs()).toHaveLength(2);
     expect(await outboundAttempts(app)).toEqual([]);
-    if (process.env.VERA_BYP01_EVIDENCE_DIR) {
-      const evidence = process.env.VERA_BYP01_EVIDENCE_DIR;
+    if (process.env.VERA_PROGRAM_BYPASS_EVIDENCE_DIR) {
+      const evidence = process.env.VERA_PROGRAM_BYPASS_EVIDENCE_DIR;
       await mkdir(evidence, { recursive: true });
       for (const format of ["json", "md"])
         await cp(join(scratch, `export.${format}`), join(evidence, `export.${format}`));

@@ -58,20 +58,20 @@ plugin suite. The Raspberry Pi SSH fixture additionally uses the default WSL Lin
 
 Native `e2e/privacy-settings.spec.ts` covers both privacy pages in en/ro/de/fr, unsaved confirmation,
 live inherited defaults, new-workbench choices, independent owners and process restart persistence.
-Original screenshots/receipts use `test-outputs/mask05/native`.
+Original screenshots/receipts use `test-outputs/privacy-settings/native`.
 
 `e2e/text-encodings.spec.ts` verifies Latin-1/UTF16 BOM decoding, encoding changes,
 explicit replacement and measured distant wrapped Find/Go to line in browser and native Electron.
-Owned receipts/screenshots and original logs live under `test-outputs/view02`.
+Owned receipts/screenshots and original logs live under `test-outputs/text-encodings`.
 
 `e2e/large-text.spec.ts` uses `support/large-text-fixture.ts` to generate genuine 200 MiB variable-row
 logs for browser and native byte scrolling, late Find, exact Go to line, cancellation, heap/pulse
-measurements and native live Display refresh. Original evidence lives in `test-outputs/view03`.
+measurements and native live Display refresh. Original evidence lives in `test-outputs/large-text`.
 
 `e2e/large-text-citations.spec.ts` proves compact indexed and actual issued large-text citations,
 source-range placement, scalar Find counts/wrapping, Escape focus and live Display. The standalone
 `support/large-text-source-probe.ts` checks verified revision/date and same-size replacement with
-restored exact mtime on pinned Windows/WSL2 Node. Original proof stays in `test-outputs/view03`.
+restored exact mtime on pinned Windows/WSL2 Node. Original proof stays in `test-outputs/large-text`.
 
 Dictation acceptance sets VERA_DICTATION_MODEL_ROOT to a directory containing the verified
 whisper-base and whisper-small installs. Build the desktop to run
@@ -99,8 +99,8 @@ TERM-05 adds `packaging/terminal-runtime.test.ts` for native PTY architecture/he
 and `e2e/terminal.spec.ts` for actual typed input, resize/reflow, per-terminal agent consent,
 Linux background-job cleanup on close/workbench replacement/shutdown,
 revocation, close/switch cleanup and CSP under native or extracted packaged Electron. Set
-`VERA_TERM05_APP` to an explicitly extracted app binary and `VERA_TERM05_EVIDENCE_DIR` to owned
-evidence. `VERA_TERM05_SKIP_AGENT=1` limits release-artifact smoke to user terminal behavior.
+`VERA_TERMINAL_APP` to an explicitly extracted app binary and `VERA_TERMINAL_EVIDENCE_DIR` to owned
+evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user terminal behavior.
 
 ### Tooling
 
@@ -347,43 +347,43 @@ Bypass acceptance (`e2e/bypass.spec.ts`) covers per-change confirmation/cancella
 
 Confined agent-input application-data exclusions also have shared core coverage in `src/libraries/core/src/tools/app-data-inputs.test.ts`, with candidate/apply, program/runner and HIL regressions beside those implementations.
 
-`e2e/program-bypass.spec.ts` uses two owned sibling Git repositories and the local echo-tools fixture to verify Bypass edits, real outside cwd execution, absolute JSON/Markdown export paths, workbench-owned logs, and background revocation after turn completion. `VERA_BYP01_EVIDENCE_DIR` retains exports, native snapshot and original logs. `core/src/plugins/program-bypass.test.ts` adds mode, argument-hash, alias and exclusion boundaries; `core/src/sessions/programs.test.ts` checks the durable session revocation signal.
+`e2e/program-bypass.spec.ts` uses two owned sibling Git repositories and the local echo-tools fixture to verify Bypass edits, real outside cwd execution, absolute JSON/Markdown export paths, workbench-owned logs, and background revocation after turn completion. `VERA_PROGRAM_BYPASS_EVIDENCE_DIR` retains exports, native snapshot and original logs. `core/src/plugins/program-bypass.test.ts` adds mode, argument-hash, alias and exclusion boundaries; `core/src/sessions/programs.test.ts` checks the durable session revocation signal.
 
 `integration/hil-bypass.test.ts` runs real standard-library HIL/lab-validation helpers on owned sibling inputs, checking canonical requests, host input policy exclusions and workbench-only output without instruments or external accounts.
 
-`e2e/command-prefixes.spec.ts` covers native command approval, format1 persistence/restart, Auto-edit/Ask and destructive refusal, immediate removal including credential-masked grants and unrelated-save preservation, plus four-language browser editor Save/Cancel. Native receipts use VERA_TERM02_EVIDENCE_DIR.
+`e2e/command-prefixes.spec.ts` covers native command approval, format1 persistence/restart, Auto-edit/Ask and destructive refusal, immediate removal including credential-masked grants and unrelated-save preservation, plus four-language browser editor Save/Cancel. Native receipts use VERA_COMMAND_PREFIXES_EVIDENCE_DIR.
 
 `e2e/additional-folders.spec.ts` proves native General chooser Save/Cancel, sibling Ask read/command,
 unlisted/protected refusal, restart, pending-request revocation, masked unrelated save/removal and
-four-locale browser controls. VERA_TERM03_EVIDENCE_DIR retains native proof. Core
+four-locale browser controls. VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR retains native proof. Core
 `tools/additional-folders.test.ts` covers ordinary file operations, worker revocation and protected aliases.
 
 `integration/additional-folders.test.ts` runs `support/additional-folder-platform-probe.ts` against real files and shell processes; the same probe bundles for pinned WSL2 Node without a second dependency tree.
 
-`e2e/command-runs.spec.ts` proves real sibling server readiness, live masked command/folder/output, Runs Stop of the whole tree, next agent output stopped, full viewer logs, exit code/duration and session isolation. Original receipts use `VERA_TERM04_EVIDENCE_DIR`.
+`e2e/command-runs.spec.ts` proves real sibling server readiness, live masked command/folder/output, Runs Stop of the whole tree, next agent output stopped, full viewer logs, exit code/duration and session isolation. Original receipts use `VERA_COMMAND_RUNS_EVIDENCE_DIR`.
 
 `support/command-runs-platform-probe.ts` bundles current source for pinned Linux Node: real sibling command server, scoped run identity, short-read-safe full/tail logs, Stop and next agent output.
 
-`e2e/run-masking.spec.ts` proves native stored MQTT credentials in actual command output, run arguments/canonical cwd, provisioning statuses, tail/full logs and terminal snapshots with live app/workbench overrides and two-workbench isolation. Original receipts/logs use test-outputs/mask03; no delivery artifacts are rebuilt.
+`e2e/run-masking.spec.ts` proves native stored MQTT credentials in actual command output, run arguments/canonical cwd, provisioning statuses, tail/full logs and terminal snapshots with live app/workbench overrides and two-workbench isolation. Original receipts/logs use test-outputs/run-masking; no delivery artifacts are rebuilt.
 
-`e2e/agent-masking.spec.ts` proves stored MQTT credential masking with live independent agent/exports choices, snapshot/detail/search, native JSON/Markdown and artifact exports, and irreversible saved redaction. Original logs/receipt use test-outputs/mask04. Focused CLI process cases share the same contracts without external providers.
+`e2e/agent-masking.spec.ts` proves stored MQTT credential masking with live independent agent/exports choices, snapshot/detail/search, native JSON/Markdown and artifact exports, and irreversible saved redaction. Original logs/receipt use test-outputs/agent-masking. Focused CLI process cases share the same contracts without external providers.
 
 `e2e/hex-viewer.spec.ts` exercises native Hex border Find, partial rows/nonprintables, bounded DOM,
 keyboard selection, actual clipboard and live stored-credential Display masking in four locales.
-Original logs/screenshots/receipt stay in `test-outputs/view04`.
+Original logs/screenshots/receipt stay in `test-outputs/hex-viewer`.
 
 `e2e/viewer-modes.spec.ts` checks automatic binary/unknown Hex, explicit replacement Text,
 Markdown Rendered/Text/Hex and remembered real-extension mode in browser and native Electron.
 Native acceptance uses two Markdown files, an opaque secret-named source and a full process restart.
-Original logs, screenshots and receipts remain under ignored `test-outputs/view05`.
+Original logs, screenshots and receipts remain under ignored `test-outputs/viewer-modes`.
 
 `e2e/image-preview.spec.ts` checks all six unindexed image formats, Hex for each, inert scripted SVG,
 fit/resize/400%/zoom-back geometry, original resource identity, live Display and corrupt-image Retry
 in browser and Windows Electron. `support/image-preview-fixtures.ts` generates the fixtures.
-Original logs/screenshots/receipts live in ignored `test-outputs/view06`.
+Original logs/screenshots/receipts live in ignored `test-outputs/image-preview`.
 
 `e2e/terminal-replay.spec.ts` couples the real TerminalService/node-pty backend to the real xterm
 surface through a local test bridge. It checks shell protocol queries, tab reselection and renderer
 reload without submitting commands through the user's terminal. Historical queries must not send
 replies again; a new query must still receive its reply. Evidence stays in
-`test-outputs/terminal-input-fix/`.
+`test-outputs/terminal-replay/`.

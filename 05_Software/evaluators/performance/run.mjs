@@ -5,10 +5,10 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { writeReport } from "../shared/family-cli.mjs";
-import { reportPathFor } from "../shared/identity.mjs";
+import { defaultRunPath, reportPathFor } from "../shared/identity.mjs";
 import { renderReport } from "../shared/report-html.mjs";
 import { runAgentLoad, toAgentLoadReportModel } from "./agent-load.mjs";
-import { calibrate, compare, saveReport } from "./report.mjs";
+import { calibrate, compare, saveReport, summaryPathFor } from "./report.mjs";
 import { toReportModel } from "./report-model.mjs";
 
 export async function main(args) {
@@ -59,8 +59,13 @@ export async function main(args) {
     console.log(target);
     return 0;
   }
-  if (!values.output) throw Error("--output is required");
-  for (const path of [values.output, `${values.output}.md`]) {
+  // Without --output a run gets its own folder: session-<mode>, session-calibration or session-comparison.
+  const subject =
+    command === "run"
+      ? `session-${values.mode ?? "quick"}`
+      : `session-${command === "calibrate" ? "calibration" : "comparison"}`;
+  values.output = resolve(values.output ?? defaultRunPath("performance", subject));
+  for (const path of [values.output, summaryPathFor(values.output)]) {
     try {
       await access(path);
     } catch (e) {

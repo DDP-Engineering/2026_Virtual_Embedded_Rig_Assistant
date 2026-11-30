@@ -29,7 +29,7 @@ python ../02_Tools/environment/npmw.py npm run eval:smoke -- run --provider repl
 python ../02_Tools/environment/npmw.py npm run eval:smoke -- run --base-url http://127.0.0.1:1234/v1 --model qwen/qwen3.8-27b --reasoning low
 
 # Report again, optionally compared with an earlier run.
-python ../02_Tools/environment/npmw.py npm run eval:smoke -- report --input evaluation-outputs/smoke/<run-id>/run.json --reference <run.json> --output <new.html>
+python ../02_Tools/environment/npmw.py npm run eval:smoke -- report --input evaluation-outputs/smoke/<run-id>/run.json --reference <run.json>
 ```
 
 Its end-to-end test on replay is `tests/integration/eval-smoke.test.ts`.

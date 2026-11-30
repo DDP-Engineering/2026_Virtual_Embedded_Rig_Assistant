@@ -45,7 +45,7 @@ test("native read/edit records a change through sandboxed IPC and retains it aft
       cwd: process.cwd(),
     }));
     if (process.env.VERA_E2E_EVIDENCE_DIR) {
-      const target = join(process.env.VERA_E2E_EVIDENCE_DIR, `wp16-${randomUUID()}`);
+      const target = join(process.env.VERA_E2E_EVIDENCE_DIR, `write-edit-${randomUUID()}`);
       await mkdir(target, { recursive: true });
       const packageData = JSON.parse(await readFile(join(loaded.entry, "package.json"), "utf8")) as {
         main: string;

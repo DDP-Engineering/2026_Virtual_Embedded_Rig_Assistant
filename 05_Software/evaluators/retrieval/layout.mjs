@@ -48,7 +48,10 @@ const pageOf = (locator) => (locator?.type === "page" ? locator.page : null);
 export async function runLayout(values) {
   const text = await readFile(CASES, "utf8");
   const cases = casesSchema.parse(parse(text));
-  const output = resolve(values.output ?? defaultRunPath("retrieval", `layout-${values.model ?? "default"}`));
+  const output = resolve(
+    values.output ??
+      defaultRunPath("retrieval", ["layout", values.model?.split("/").pop() ?? "default-model"]),
+  );
   try {
     await access(output);
     throw Error(`Output already exists: ${output}`);

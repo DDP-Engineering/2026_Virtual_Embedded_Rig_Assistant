@@ -63,8 +63,11 @@ tokens the server reports, depending on the model's tokenizer.
 # One model per run; load it first with the context you want to measure.
 python ../02_Tools/environment/npmw.py npm run eval:models -- run --base-url http://127.0.0.1:1234/v1 --model qwen/qwen3.8-27b --reasoning low
 # One matrix over several runs of the same suite.
-python ../02_Tools/environment/npmw.py npm run eval:models -- matrix --inputs <run.json>,<run.json> --output evaluation-outputs/models/<name>.html
+python ../02_Tools/environment/npmw.py npm run eval:models -- matrix --inputs <run.json>,<run.json>
 ```
+
+The matrix goes to `evaluation-outputs/models/<date>_<time>_<platform>_compatibility-matrix.html`
+unless `--output` names another file.
 
 LM Studio loads a model on first use with its own default context unless it is loaded beforehand
 (`lms load <model> --context-length 32768 --gpu max`); the matrix shows the loaded context, so a

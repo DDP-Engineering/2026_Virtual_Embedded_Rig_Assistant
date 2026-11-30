@@ -15,7 +15,7 @@ const quote = (value: string) =>
 
 test("user terminal types interactively, reflows, isolates consent and ships a working native PTY", async () => {
   test.setTimeout(150000);
-  const evidence = resolve(process.env.VERA_TERM05_EVIDENCE_DIR ?? "test-outputs/term05/native");
+  const evidence = resolve(process.env.VERA_TERMINAL_EVIDENCE_DIR ?? "test-outputs/terminal/native");
   await mkdir(evidence, { recursive: true });
   const scratch = await realpath(await mkdtemp(join(evidence, "owned-")));
   const bench = join(scratch, "bench"),
@@ -62,7 +62,7 @@ setInterval(() => {}, 1000);
   env.TERM05_COPY = secret;
   env.VERA_TERM05_CREDENTIAL = secret;
   env.TERM05_API_KEY = secret;
-  const packaged = process.env.VERA_TERM05_APP;
+  const packaged = process.env.VERA_TERMINAL_APP;
   const app = await _electron.launch({
     executablePath:
       packaged ??
@@ -190,7 +190,7 @@ setInterval(() => {}, 1000);
     await page.screenshot({ path: join(evidence, "terminal.png") });
 
     const reads: unknown[] = [];
-    if (process.env.VERA_TERM05_SKIP_AGENT !== "1") {
+    if (process.env.VERA_TERMINAL_SKIP_AGENT !== "1") {
       await page.locator('[data-action="new-session"]').click();
       const sessionId = await page
         .locator('[data-session][aria-current="page"]')

@@ -108,5 +108,5 @@ carry its capability and publication contract. Renderer `mocks/mockApi.ts` mirro
 exports expose their contracts. `02_Tools/build/generate-help-shortcuts.mjs` generates localized
 shortcut guidance; `help/<language>/permissions.md` documents consent; `chat-and-sessions.md` links to it.
 `02_Tools/environment/setup.py` checks Linux native build prerequisites; `prepare-windows-runtime.mjs`
-supports separately pinned runtime caches. Native acceptance selects `VERA_TERM05_APP` and retains
-receipts under `VERA_TERM05_EVIDENCE_DIR`; WSL2 does not establish native Ubuntu/clean-install acceptance.
+supports separately pinned runtime caches. Native acceptance selects `VERA_TERMINAL_APP` and retains
+receipts under `VERA_TERMINAL_EVIDENCE_DIR`; WSL2 does not establish native Ubuntu/clean-install acceptance.

@@ -264,9 +264,14 @@ describe("run identity", () => {
     expect(await identity.harnessHash([dir])).toBe(first);
     await writeFile(join(dir, "run.mjs"), "export const a = 2;\n");
     expect(await identity.harnessHash([dir])).not.toBe(first);
-    expect(identity.runId("Custom qwen/qwen3.8-27b low", new Date(2026, 10, 21, 9, 5, 7))).toBe(
-      "20261121-090507-custom-qwen-qwen3.8-27b-low",
+    const at = new Date(2026, 10, 21, 9, 5, 7);
+    expect(identity.runId(["qwen/qwen3.8-27b", "reasoning-low", ""], at, "windows")).toBe(
+      "2026-11-21_090507_windows_qwen-qwen3.8-27b_reasoning-low",
     );
+    expect(identity.runId("Session full", at, "wsl2")).toBe("2026-11-21_090507_wsl2_session-full");
+    expect(identity.platformName("linux", "6.18.33.2-microsoft-standard-WSL2")).toBe("wsl2");
+    expect(identity.platformName("linux", "6.8.0-45-generic")).toBe("linux");
+    expect(identity.platformName("win32", "10.0.26300")).toBe("windows");
     expect(identity.reportPathFor(join("a", "run.json"))).toBe(join("a", "report.html"));
     expect(identity.reportPathFor(join("a", "x.json"))).toBe(join("a", "x.html"));
   });

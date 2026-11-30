@@ -21,8 +21,10 @@ downloaded. The runner owns a temporary build/profile/workbench and leaves deskt
 
 ## Commands
 
-Give every run its own folder, `evaluation-outputs/performance/<run-id>/`; the harness creates it.
-`run.json`, the adjacent `run.json.md` summary and, for `run`, `report.html` are exclusive-create and
+Every command writes its own folder, `evaluation-outputs/performance/<date>_<time>_<platform>_<subject>/`
+(subject `session-quick`, `session-full`, `session-calibration`, `session-comparison` or `agent-load`);
+`--output <run.json>` overrides it. `run.json`, the adjacent `summary.md` and, for `run`,
+`report.html` are exclusive-create and
 never overwritten. `eval:performance report --input <run.json> [--reference <run.json>]` renders a
 saved run as HTML; a reference from another host, fixture, harness or build mode is reported as
 incompatible, as `compare` would refuse it.

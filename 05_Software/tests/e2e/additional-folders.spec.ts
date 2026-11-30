@@ -228,13 +228,13 @@ test("native additional folder grants persist, authorize Ask operations and revo
     ).toEqual(["error", "error"]);
     expect(await readFile(join(profile, "protected.txt"), "utf8")).toBe("PROTECTED");
     await expect(stat(join(profile, "new.txt"))).rejects.toMatchObject({ code: "ENOENT" });
-    if (process.env.VERA_TERM03_EVIDENCE_DIR) {
-      await mkdir(process.env.VERA_TERM03_EVIDENCE_DIR, { recursive: true });
+    if (process.env.VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR) {
+      await mkdir(process.env.VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR, { recursive: true });
       await writeFile(
-        join(process.env.VERA_TERM03_EVIDENCE_DIR, "native.json"),
+        join(process.env.VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR, "native.json"),
         JSON.stringify({ platform: process.platform, grants, successSnapshot, snapshot }, null, 2),
       );
-      await page.screenshot({ path: join(process.env.VERA_TERM03_EVIDENCE_DIR, "native.png") });
+      await page.screenshot({ path: join(process.env.VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR, "native.png") });
     }
   } finally {
     await app.close();

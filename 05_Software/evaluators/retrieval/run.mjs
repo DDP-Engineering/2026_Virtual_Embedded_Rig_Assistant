@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { build } from "esbuild";
 import { writeReport } from "../shared/family-cli.mjs";
-import { gitState, harnessHash, reportPathFor } from "../shared/identity.mjs";
+import { defaultRunPath, gitState, harnessHash, reportPathFor } from "../shared/identity.mjs";
 import { renderReport } from "../shared/report-html.mjs";
 import { runLayout, toLayoutReportModel } from "./layout.mjs";
 import { toReportModel } from "./report-model.mjs";
@@ -79,13 +79,19 @@ try {
     .update(await readFile(join(software, "evaluators/retrieval/cases/demo-board.yaml")))
     .digest("hex");
   result.identity = { harnessHash: await harnessHash([folder]), ...gitState(), startedAt };
-  if (values.output) {
-    // A run gets its own folder under evaluation-outputs/retrieval/; the harness creates it.
-    const output = resolve(values.output);
-    await mkdir(dirname(output), { recursive: true });
-    await writeFile(output, `${JSON.stringify(result, null, 2)}\n`, { flag: "wx" });
-    await writeFile(reportPathFor(output), renderReport(toReportModel(result, output)), { flag: "wx" });
-  }
+  // A run gets its own folder under evaluation-outputs/retrieval/, named after the embedding model.
+  const model = result.modelId.split("@")[0].split("/").pop();
+  const output = resolve(values.output ?? defaultRunPath("retrieval", ["demo-board", model]));
+  await mkdir(dirname(output), { recursive: true });
+  await writeFile(
+    output,
+    `${JSON.stringify(result, null, 2)}
+`,
+    { flag: "wx" },
+  );
+  await writeFile(reportPathFor(output), renderReport(toReportModel(result, output)), { flag: "wx" });
+  process.stdout.write(`${output}
+`);
   process.stdout.write(
     `${JSON.stringify({ pass: result.pass, modelId: result.modelId, metrics: Object.fromEntries(Object.entries(result.metrics).map(([mode, m]) => [mode, { overall: m.overall, en: m.en, ro: m.ro }])) })}\n`,
   );

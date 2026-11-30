@@ -195,13 +195,13 @@ test("native command prefix approval persists across restart and removal restore
     await card().getByRole("button", { name: "Deny", exact: true }).click();
     snapshot = await invoke(page, "session.get", { sessionId: id });
     expect(snapshot.snapshot.approvals.at(-1)).toMatchObject({ decision: "denied", by: "user" });
-    if (process.env.VERA_TERM02_EVIDENCE_DIR) {
-      await mkdir(process.env.VERA_TERM02_EVIDENCE_DIR, { recursive: true });
+    if (process.env.VERA_COMMAND_PREFIXES_EVIDENCE_DIR) {
+      await mkdir(process.env.VERA_COMMAND_PREFIXES_EVIDENCE_DIR, { recursive: true });
       await writeFile(
-        join(process.env.VERA_TERM02_EVIDENCE_DIR, "native.json"),
+        join(process.env.VERA_COMMAND_PREFIXES_EVIDENCE_DIR, "native.json"),
         JSON.stringify({ platform: process.platform, saved, snapshot }, null, 2),
       );
-      await page.screenshot({ path: join(process.env.VERA_TERM02_EVIDENCE_DIR, "native.png") });
+      await page.screenshot({ path: join(process.env.VERA_COMMAND_PREFIXES_EVIDENCE_DIR, "native.png") });
     }
   } finally {
     await app.close();

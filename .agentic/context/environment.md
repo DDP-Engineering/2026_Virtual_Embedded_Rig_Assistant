@@ -185,7 +185,7 @@ There is no upgrade-safety suite, because every stored format is version 1.
 - Native `session-delegation.spec.ts` runs replay launch, reasoning, independent parent work and
   result use, linked transcripts, Stop, missed notification recovery and restart. Set the optional
   `VERA_DELEGATION_PROOF_DIR` to an existing owned folder to keep the two UI captures.
-- Optional outputs: `VERA_E2E_EVIDENCE_DIR` (ingest diagnostics on failure), `VERA_NAV_SCREENSHOT` and `VERA_PDF_SCREENSHOT` (screenshot path prefixes), `VERA_TERM02_EVIDENCE_DIR`, `VERA_TERM03_EVIDENCE_DIR`, `VERA_TERM05_EVIDENCE_DIR` and `VERA_BYP01_EVIDENCE_DIR` (native receipts). `VERA_TERM05_APP` points the terminal spec at an extracted packaged binary.
+- Optional outputs: `VERA_E2E_EVIDENCE_DIR` (ingest diagnostics on failure), `VERA_NAV_SCREENSHOT` and `VERA_PDF_SCREENSHOT` (screenshot path prefixes), `VERA_COMMAND_PREFIXES_EVIDENCE_DIR`, `VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR`, `VERA_TERMINAL_EVIDENCE_DIR` and `VERA_PROGRAM_BYPASS_EVIDENCE_DIR` (native receipts). `VERA_TERMINAL_APP` points the terminal spec at an extracted packaged binary.
 
 ### Plugin suites
 

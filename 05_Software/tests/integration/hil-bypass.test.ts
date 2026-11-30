@@ -166,8 +166,8 @@ it("runs the real HIL validation helper on sibling cwd, plan, firmware and sourc
   expect(generated.sources.s.path).toBe(join(outside, "capture.csv").replaceAll("\\", "/"));
   expect(stored.steps[0].attempts[0].exitCode).toBe(0);
   await expect(readFile(join(outside, ".vera/runs"))).rejects.toBeDefined();
-  if (process.env.VERA_BYP02_EVIDENCE_DIR) {
-    const evidence = join(process.env.VERA_BYP02_EVIDENCE_DIR, "hil-real");
+  if (process.env.VERA_HIL_BYPASS_EVIDENCE_DIR) {
+    const evidence = join(process.env.VERA_HIL_BYPASS_EVIDENCE_DIR, "hil-real");
     await mkdir(evidence, { recursive: true });
     await cp(folder, join(evidence, "result"), { recursive: true });
     await cp(join(root, ".vera/runs"), join(evidence, "logs"), { recursive: true });
