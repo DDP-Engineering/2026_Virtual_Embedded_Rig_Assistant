@@ -133,6 +133,7 @@ better-sqlite3, Vitest, Playwright and Biome.
 
 | Folder | Content |
 |---|---|
+| [00_Planning](00_Planning/README.md) | Temporary work packages and planning notes, deleted once implemented |
 | [01_Documentation](01_Documentation/README.md) | Project-wide rules: code style, releases |
 | [02_Tools](02_Tools/README.md) | Environment, build, release and delivery tooling |
 | [03_Hardware](03_Hardware/README.md) | Hardware profiles and bench setups |
