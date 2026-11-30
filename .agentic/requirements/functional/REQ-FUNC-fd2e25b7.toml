@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-fd2e25b7"
+
+title = "Evaluate one image against a recipe"
+
+status = "active"
+
+requirement = """
+When vision-inspect evaluate-image runs, the helper shall record for each criterion its ROI, measure, unit, value, rule and verdict, give the image verdict fail when any criterion fails, unknown when none fails and any is unknown, and pass otherwise, and write the image as read and an overlay of the ROIs, objects and verdicts.
+"""
+
+verification = "Tests evaluate rendered good plates (pass, exit 0) and plates with a missing hole, an undersized hole, a rotated plate and an empty fixture (fail on exactly the planted criterion, exit 1), and check input.png and overlay.png in the run folder."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/evaluate.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/measure.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/overlay.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

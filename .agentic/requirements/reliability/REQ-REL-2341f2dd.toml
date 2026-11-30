@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-2341f2dd"
+
+title = "Never pass a criterion for a missing or cut object"
+
+status = "active"
+
+requirement = """
+If a measure that needs an object finds none in its ROI, or the largest object touches the ROI border, then the vision-inspection helper shall make the criterion unknown with reason no-object or object-cut, never pass.
+"""
+
+verification = "Tests evaluate a plate whose first hole is covered by an occluding patch (hole1-d unknown object-cut, verdict not pass) and an empty fixture (hole diameters unknown no-object)."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/measure.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

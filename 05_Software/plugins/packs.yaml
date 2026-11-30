@@ -78,3 +78,4 @@
   name: Industrial vision
   groups:
     - { name: Camera capture and calibration, plugins: [vision-camera], default: true }
+    - { name: Visual inspection, plugins: [vision-inspection], default: true }

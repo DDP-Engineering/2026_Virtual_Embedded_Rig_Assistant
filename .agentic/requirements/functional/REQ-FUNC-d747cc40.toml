@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d747cc40"
+
+title = "Check an inspection recipe before it is used"
+
+status = "active"
+
+requirement = """
+When vision-inspect validate-recipe runs, the helper shall print every problem of the recipe with its JSON path - unknown fields, a missing or second rule, equals on a measure other than count, mm units without a plane or px units with one, a ROI outside the image, an unknown or non-text ROI name, a plane chessboard that is not found, of equal parity or of another size, an unusable or mismatched calibration - and write nothing.
+"""
+
+verification = "Tests validate the rendered recipe (completed, no problem) and recipes with each listed fault (refused, recipe-invalid naming the path or the cause), and check that no results folder exists."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/recipe.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

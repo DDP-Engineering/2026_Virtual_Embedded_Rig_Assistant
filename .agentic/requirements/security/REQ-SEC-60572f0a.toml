@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-60572f0a"
+
+title = "Keep inspection offline and safe"
+
+status = "active"
+
+requirement = """
+The vision-inspection plugin shall rate every vision-inspect operation safe and its helper shall open no device, network connection or other program.
+"""
+
+verification = "A test classifies each operation with the manifest rules (safe) and checks that the support package imports no network, subprocess or camera-enumeration module and never opens a VideoCapture."
+
+affected_paths = ["05_Software/plugins/vision-inspection/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

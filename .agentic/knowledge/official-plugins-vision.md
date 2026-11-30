@@ -13,6 +13,16 @@ calibration.py calibrate/validate/undistort and applicability, target.py, report
 enumeration `tests/fixtures/vision-camera/fake-enumerate/` and the view renderer
 `tests/support/render-chessboard-views.py`.
 
+Select also for `vision-inspection` (program `vision-inspect`, a PEP 723 script on opencv-python-headless 5.1.0.95 and
+numpy 2.5.5): declarative inspection recipes, planar measurements in millimetres, verdicts per criterion, labelled
+dataset evaluation with false-accept/false-reject rates, the test-reuse flag and run comparison; skill
+visual-inspection. Start at `05_Software/plugins/vision-inspection/plugin.yaml`, `scripts/vision_inspect.py` and
+`scripts/vision_inspection/` (cli.py, recipe.py checks and resolution, plane.py mapping and chessboard orientation,
+measure.py segmentation and measures, evaluate.py one image, overlay.py, dataset.py, stats.py, compare.py, report.py)
+with spec `.agentic/specs/REQ-DATA-945323e2.md`; tests `05_Software/tests/plugins/vision-inspection.test.ts` with
+`tests/support/render-inspection-parts.py`. `calib.py`, `images.py`, `workspace.py` and `errors.py` are byte-identical
+in both vision plugins (vision-inspection.test.ts compares them).
+
 The registry kind `camera`, its lease key and the reservation belong to
 [Plugin bench resources](plugins-bench-resources.md) (spec `.agentic/specs/REQ-DATA-f2cbfc23.md` §1). What all
 official plugins share is on [Official plugins](official-plugins.md).
@@ -22,7 +32,8 @@ official plugins share is on [Official plugins](official-plugins.md).
 `vision-camera` gives the agent a camera on the bench and a calibration it can prove. The operating system's device
 list comes from cv2_enumerate_cameras, frames and calibration from OpenCV; the helper adds identity, bounds, quality
 flags, traceable results and the applicability rules of a calibration. It captures still frames only: no preview,
-streaming, video, stereo, depth or part inspection, and it changes no driver.
+streaming, video, stereo or depth, and it changes no driver. `vision-inspection` inspects images offline with a recipe
+that is data, not code, and drives nothing; trained models are VIS-03 (#170).
 
 ## Public interface
 
@@ -37,6 +48,12 @@ streaming, video, stereo, depth or part inspection, and it changes no driver.
   4 error, 5 interrupted. A refusal prints `camera-refusal` and writes nothing.
 - Manifest: `VISION_CAMERA_REGISTRY=${workbench}/lab/resources.json`; `resources {option: --camera, kinds: [camera],
   grace: 5, cleanup: [release], cleanupTimeout: 30}`; ecosystem `vision`, pack `vision` (Industrial vision).
+
+- `vision-inspect` (all operations safe): `validate-recipe` prints `recipe-check`; `evaluate-image`, `evaluate-dataset
+  [--split]` and `compare` write `vision-results/<run-id>/` with `result.json` (kind `inspection-result`), `report.md`,
+  `input.png`/`overlay.png` or `overlays/`. Refusals print `inspection-refusal` with every problem (`recipe-invalid` with
+  JSON paths, `dataset-invalid`, `size-mismatch`, calibration codes). Exit codes as vision-camera, 1 = evaluate-image
+  fail.
 
 ## Invariants
 
@@ -66,6 +83,18 @@ streaming, video, stereo, depth or part inspection, and it changes no driver.
   (`--tolerance-px` 1 by default, or `--tolerance-mm`). A plane homography absorbs scale, so it cannot test the focal
   length in millimetres (REQ-FUNC-9527a4f6, REQ-DATA-c3aefe3e, REQ-FUNC-7a810333).
 - An unexpected exception ends the run with `result.json`, status `error` and exit 4 (`result.CURRENT`), never exit 1.
+- Inspection measures in the image as captured: each pixel coordinate is undistorted (K kept) and mapped through the plane
+  homography; nothing is resampled. The chessboard frame is oriented (origin next to a black corner square, x along C,
+  right-handed). Areas and diameters use component pixel counts times the local area scale (a contour polygon or
+  cv2.circle-style edges bias small holes by about half a pixel); `count` counts objects not touching the ROI border
+  and, like every measure, is unknown when one lies outside the reference region; chessboards need one even and one
+  odd count; `px` recipes refuse a plane; datasets refuse a repeated image content; overlays are numbered;
+  Otsu below `minContrast` finds no object. Unknown (`image-quality`, `no-object`, `object-cut`, `outside-reference`)
+  is never a pass; image verdict fail > unknown > pass (REQ-FUNC-fd2e25b7, REQ-FUNC-27acb8ac, REQ-REL-94b2e490,
+  REQ-REL-677cb811, REQ-REL-2341f2dd).
+- Dataset rates: positive = defect, false accept = defect judged pass, false reject = good judged fail, unknown its own
+  column; Wilson 95 % intervals; `test-reused` when the results folder holds a run of the same test images (`testSet`
+  hash) with another recipe hash (REQ-FUNC-d10ef721, REQ-DATA-b8652e13).
 - Capture run folders are re-hashed before use (`image-changed`); images are decoded from bytes (non-ASCII paths);
   path options follow the shared `workspace.py` (byte-identical copy) (REQ-DATA-13460720).
 
@@ -78,6 +107,9 @@ streaming, video, stereo, depth or part inspection, and it changes no driver.
 | Calibration, validation, undistortion, applicability | `vision_camera/calibration.py`, `images.py` | vision-camera.test.ts "with a calibration" |
 | Target page sizes | `vision_camera/target.py` | target test |
 | Risk rules | `plugin.yaml` | rule classification test |
+| Recipe fields, measures, rules | `vision_inspection/recipe.py`, `measure.py` | vision-inspection.test.ts recipe and evaluation tests |
+| Plane mapping, reference region | `vision_inspection/plane.py` | millimetre and outside-reference tests |
+| Dataset metrics, reuse, comparison | `vision_inspection/dataset.py`, `stats.py`, `compare.py` | dataset tests |
 
 ## Key behaviors
 
@@ -91,6 +123,10 @@ streaming, video, stereo, depth or part inspection, and it changes no driver.
   `REQ-DATA-c3aefe3e` / `REQ-FUNC-7a810333` / `REQ-FUNC-c8452d63` / `REQ-DATA-13460720` - target, calibration,
   validation, applicability, undistortion and image integrity.
 - `REQ-SEC-ebcfd128` / `REQ-SEC-b55a5b4e` / `REQ-PLAT-95cf7a1b` - risk rules, local bounded frames, platforms.
+- vision-inspection: `REQ-DATA-945323e2` formats; `REQ-FUNC-d747cc40` recipe checks; `REQ-FUNC-fd2e25b7` /
+  `REQ-FUNC-27acb8ac` / `REQ-REL-94b2e490` / `REQ-REL-677cb811` / `REQ-REL-2341f2dd` / `REQ-FUNC-e98e7316` image
+  evaluation; `REQ-FUNC-d10ef721` / `REQ-DATA-b8652e13` / `REQ-DATA-2367cdfe` / `REQ-FUNC-767660f2` datasets;
+  `REQ-SEC-60572f0a` / `REQ-PLAT-eba77635` safety and platforms.
 
 ## Files
 
@@ -99,5 +135,9 @@ streaming, video, stereo, depth or part inspection, and it changes no driver.
   packages) and reports a skip without it; the package, rule and registry tests run everywhere.
 - `05_Software/tests/fixtures/vision-camera/fake-enumerate/` - scripted cv2_enumerate_cameras (image-sequence devices).
 - `05_Software/tests/support/render-chessboard-views.py` - chessboard views through a known camera model (truth.json).
+- `05_Software/plugins/vision-inspection/` - manifest, helper, skill visual-inspection, help, README.
+- `05_Software/tests/plugins/vision-inspection.test.ts`, `05_Software/tests/support/render-inspection-parts.py` - a plate
+  with 8 mm holes, a chessboard reference, the true calibration, a recipe and a labelled tune/test set rendered through a
+  known camera and pose (holes drawn with exact coverage).
 - `05_Software/tests/support/vision-camera-stub.py` - the helper with a scripted camera (hung read, absent automatic
   modes, an unexpected failure) in place of cv2.VideoCapture.

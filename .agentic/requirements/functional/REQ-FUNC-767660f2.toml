@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-767660f2"
+
+title = "Compare two dataset runs"
+
+status = "active"
+
+requirement = """
+When vision-inspect compare runs on two evaluate-dataset runs, the helper shall list every image both evaluated with its label, split and both verdicts, mark those whose verdicts differ, and give per split the differences of false-accept, false-reject and unknown rates.
+"""
+
+verification = "A test compares runs of a recipe and of a stricter copy: every common image is listed, the disagreeing images are exactly those whose verdict differs and the test false-reject difference equals the difference of the two runs' rates; comparing a compare run is refused."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/compare.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
