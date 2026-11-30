@@ -24,7 +24,7 @@ L’agent trouve lui-même la carte et le port lorsqu’une seule convient, et v
 
 ## Risques et approbations
 
-- Sûr, exécuté sans demander : examen d’un sketch, liste des cartes et des exemples de bibliothèques, recherches de cartes, de cores et de bibliothèques, compilation (qui exécute le compilateur et les hooks de build du core sur cet ordinateur), rapports d’exécution et nettoyage des dossiers de build de VERA.
+- Sûr, exécuté sans demander : examen d’un sketch, liste des cartes et des exemples de bibliothèques, recherches de cartes, de cores et de bibliothèques, compilation (qui exécute le compilateur et les hooks de build du core sur cet ordinateur), lignes du sketch d’un plantage, rapports d’exécution et nettoyage des dossiers de build de VERA.
 - Lecture appareil : installation de cores, de bibliothèques et d’index, qui télécharge dans l’environnement Arduino de VERA, mémorisation de la carte et du port d’un sketch dans son `sketch.yaml`, copie d’un exemple de bibliothèque dans le banc de travail comme nouveau sketch et suppression des anciens dossiers d’exécution.
 - Écriture appareil : téléversement, par USB ou par le réseau, y compris dans le cadre d’une compilation, qui écrit la flash de la carte et démarre aussitôt le nouveau firmware ; et toute autre commande arduino-cli que l’agent transmet avec `arduino-tool cli`.
 - Irréversible : téléversement avec `--programmer` ou gravure d’un bootloader, qui écrase le bootloader. VERA vous demande de taper le mot de confirmation, sauf en mode Contournement.

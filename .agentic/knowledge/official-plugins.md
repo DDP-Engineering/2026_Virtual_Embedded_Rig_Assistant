@@ -114,12 +114,12 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `renode` | 0.3.1 | real Renode 1.17.0 on Windows 11; virtual boards, no hardware |
 | `wireshark-tshark` | 0.12.0 | native Windows offline inspection, traffic statistics, follow, Automotive Ethernet and general networking profiles; earlier live loopback on Windows/Npcap |
 | `wireshark-dumpcap` | 0.3.0 | native Windows discovery and isolated WSL2 loopback with offline readback. Native Windows and Ubuntu live acceptance are milestone checks. |
-| `arduino-cli` | 0.3.2 | real installs, compiles, examples, symbols and the passthrough with arduino-cli 1.6.0; serial upload, `--watch` readback and port tracking on an Arduino Leonardo and an ESP32-D0WD-V3 DevKit (CH340; `esp32:esp32` index and core installed from the chat), both in real VERA sessions; network upload and native Ubuntu open |
+| `arduino-cli` | 0.3.3 | real installs, compiles, examples, symbols and the passthrough with arduino-cli 1.6.0; serial upload, `--watch` readback and port tracking on an Arduino Leonardo and an ESP32-D0WD-V3 DevKit (CH340; `esp32:esp32` index and core installed from the chat), both in real VERA sessions; network upload and native Ubuntu open |
 | `ble-tools` | 0.2.2 | real Bleak 3.1.0; scan, discovery, notify and write on a real CH9143 bridge on Windows 11; on 2026-11-30 a real VERA session on an ESP32 peripheral: scan, profile written by the agent, identify with serial, read, notifications and an actuate write; pairing, BlueZ open |
 | `can-python` | 0.2.2 | real python-can on a udp_multicast bus on Windows; a real slcan adapter opened listen-only by hand, no bus; frames on a real bus and vcan0 open |
 | `circuitpython` | 0.2.2 | real circup 3.1.0 on simulated volumes; real board and bundle download open |
 | `esp32-efuse` | 0.2.2 | real esptool 5.6.0 against virtual eFuses; real ESP32-D0WD-V3 summary read in a VERA session (2026-11-30), a burn request denied at its irreversible card; never burnt |
-| `esp32-esptool` | 0.2.3 | real esptool 5.7.0 on an ESP32-D0WD-V3 DevKit (CH340) in a VERA session (2026-11-30): chip-id, flash-id, a 4 MB read-flash backup, erase-flash, write-flash restore and verify-flash; read-flash through the CH340 works at 230400 baud, not 460800 or 921600 |
+| `esp32-esptool` | 0.2.4 | real esptool 5.7.0 on an ESP32-D0WD-V3 DevKit (CH340) in a VERA session (2026-11-30): chip-id, flash-id, a 4 MB read-flash backup, erase-flash, write-flash restore and verify-flash; read-flash through the CH340 works at 230400 baud, not 460800 or 921600 |
 | `gdb-debug` | 0.3.0 | real xPack GDB and OpenOCD without a probe, all six profiles accepted by OpenOCD; a real probe of each kind and a board open |
 | `hil-testing` | 0.2.1 | real helper processes and runner; real board and probe open |
 | `lab-validation` | 0.3.1 | real runner and uv provisioning; a real capture of a real circuit open |

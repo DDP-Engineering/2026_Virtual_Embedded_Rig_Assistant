@@ -1,6 +1,6 @@
 format: 1
 id: arduino-cli
-version: 0.3.2
+version: 0.3.3
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Arduino CLI
 summary: Build an Arduino sketch, upload it and read what the board prints in one call, with a pinned arduino-cli in VERA's own environment.
@@ -69,6 +69,9 @@ rules:
     risk: safe
     note: Runs the installed core's compiler, recipes and hooks on this computer on a copy of the sketch and writes a new run folder; it never installs anything.
     timeout: 1800
+  - match: "arduino-tool decode *"
+    risk: safe
+    note: Reads a compile run's program and a crash log in the workbench and names the crash's functions and lines with the build's own addr2line, offline; nothing is written.
   - match: "arduino-tool install *"
     risk: device-read
     note: Downloads from Arduino's index or the named https index into VERA's own Arduino environment - the named core or libraries, the latest version unless one is given, with a library's dependencies and without post-install scripts; the Arduino IDE is not changed.

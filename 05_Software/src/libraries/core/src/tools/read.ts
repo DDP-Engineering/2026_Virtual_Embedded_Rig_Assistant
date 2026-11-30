@@ -70,7 +70,7 @@ export const readTool: ToolDefinition = {
   name: "read",
   class: "read",
   description:
-    "Read numbered text from a workbench file or exact current-session artifact:<name>. Continue at nextOffset when present; lineClipped means the last line is partial; growing means the file was being appended to, so read again for newer lines. Artifact reads return a verified SHA-256. Use read_doc for PDFs.",
+    "Read numbered text from a workbench file or exact current-session artifact:<name>. Continue at nextOffset when present; lineClipped means the last line is partial; growing means the file was being appended to, so read again for newer lines. Every read returns the whole file's SHA-256; a binary file (firmware image, flash backup) returns binary, bytes and sha256 instead of text, so use read to hash a file. Use read_doc for PDFs.",
   params: z.strictObject({
     path: z
       .string()
@@ -113,11 +113,24 @@ export const readTool: ToolDefinition = {
     const file = await readWindow(guard, args.path, offset, limit, signal, {
       maxChars,
       allowGrowth: true,
+      describeBinary: true,
     }).catch((error) => {
       // Deleted between the check and the read.
       if (entryDisappeared(error)) throw missing();
       throw error;
     });
+    // A firmware image, backup or archive has no lines: its size and hash identify it. No edit fingerprint is kept,
+    // since text tools never change a binary file.
+    if (file.binary) {
+      guard.assertAuthorized();
+      return {
+        ...(isAbsolute(file.target.relative) ? { path: file.target.relative } : {}),
+        binary: true,
+        bytes: file.size,
+        sha256: file.sha256,
+        ...(file.growing ? { growing: true } : {}),
+      };
+    }
     const deferClippedLine = file.lineClipped && file.selected.length > 1;
     const selected = deferClippedLine ? file.selected.slice(0, -1) : file.selected;
     const end = selected.at(-1)?.line;
@@ -136,6 +149,7 @@ export const readTool: ToolDefinition = {
       ...(file.growing ? { growing: true } : {}),
       ...(end !== undefined && end < file.totalLines ? { nextOffset: end + 1 } : {}),
       ...(ref ? { ref } : {}),
+      sha256: file.sha256,
     };
   },
 };

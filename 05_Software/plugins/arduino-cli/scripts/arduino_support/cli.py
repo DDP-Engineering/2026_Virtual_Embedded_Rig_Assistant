@@ -2,7 +2,7 @@
 
 inspect, boards list|details|search, cores list|search, libraries list|search, examples list|copy,
 install index|core|library, attach, compile (with --upload and --watch: build, upload and read the board's serial
-output in one call), upload (serial, or --network for OTA), report, clean, and cli -- <any other arduino-cli command>
+output in one call), upload (serial, or --network for OTA), decode (a crash's addresses as sketch lines), report, clean, and cli -- <any other arduino-cli command>
 in VERA's own Arduino environment. One JSON document on stdout; exit 0 pass, 2 refused before arduino-cli acted,
 3 failed.
 """
@@ -15,7 +15,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, boards, compile, extras, indexes, report, sketch, upload, workspace
+from . import TOOL, VERSION, boards, compile, decode, extras, indexes, report, sketch, upload, workspace
 from .environment import HTTPS_URL, Cli, Environment, ToolFailed, ToolMissing, Unusable
 from .report import Refused, problem
 
@@ -108,6 +108,11 @@ def _parser() -> Parser:
     send.add_argument("--build", required=True, metavar="RESULT_JSON")
     sending(send)
     results(send)
+
+    decoding = operations.add_parser("decode", help="name the functions and sketch lines of a crash's addresses, offline, with the build's own toolchain", allow_abbrev=False)
+    decoding.add_argument("--build", required=True, metavar="RESULT_JSON", help="the compile run whose program crashed")
+    decoding.add_argument("--log", metavar="FILE", help="a serial log with the crash (an ESP32 panic's PC and Backtrace)")
+    decoding.add_argument("--address", action="append", metavar="HEX", help="an address to name (repeatable)")
 
     summary = operations.add_parser("report", help="summarize compile and upload run folders", allow_abbrev=False)
     summary.add_argument("--run", action="append", required=True, metavar="DIR")
@@ -419,7 +424,7 @@ def main(argv: list[str]) -> int:
         stream.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")  # type: ignore[union-attr]
     started = report.stamp()
     operation = next((value for value in argv if not value.startswith("-")), "arguments")
-    document = report.header(operation if operation in {"inspect", "boards", "cores", "libraries", "examples", "install", "attach", "compile", "upload", "report", "clean", "cli"} else "arguments", None, started)
+    document = report.header(operation if operation in {"inspect", "boards", "cores", "libraries", "examples", "install", "attach", "compile", "upload", "decode", "report", "clean", "cli"} else "arguments", None, started)
     try:
         args = _parser().parse_args(argv)
         if getattr(args, "run_id", None) and not workspace.valid_run_id(args.run_id):
@@ -447,6 +452,8 @@ def main(argv: list[str]) -> int:
             code = _compile(cwd, spelled, environment, args, document)
         elif args.operation == "upload":
             code = upload.run(cwd, spelled, environment, args, document)
+        elif args.operation == "decode":
+            code = decode.run(cwd, spelled, environment, args, document)
         elif args.operation == "report":
             code = _report(cwd, spelled, args, document)
         elif args.runs:

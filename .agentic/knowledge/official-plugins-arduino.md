@@ -40,12 +40,12 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `arduino-cli` 0.3.2, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
+- `arduino-cli` 0.3.3, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
   `build`, `flash`), Windows x64 and Linux x64, requires serial-monitor. Program `arduino-cli`: the official 1.6.0 zip
   (Windows) or tar.gz (Linux) by SHA-256, `preferDownload`, else PATH (`/usr/local/bin`, `/usr/bin` on Linux) in
   range `>=1.6,<2`; every `arduino-cli *` command blocked. Program `arduino-tool` = `scripts/arduino_tool.py` (PEP 723,
   standard library), `uses: [arduino-cli]`, timeout 1800 s, subcommand help for `install`, `attach`, `upload`. Risks:
-  `inspect`, `report`, `clean`, `boards *`, `cores *`, `libraries *`, `examples *` and `compile` safe (a compile runs
+  `inspect`, `report`, `clean`, `boards *`, `cores *`, `libraries *`, `examples *`, `decode` and `compile` safe (a compile runs
   the core's recipes and hooks on the host, like any build); `install *` (3600 s), `attach *`, `examples copy *` and
   `clean * --runs *` device-read; `upload *` (900 s), `compile * --upload *` (2700 s) and `cli *` device-write;
   an upload or compile with `--programmer`, and `cli` with `burn-bootloader`, `--programmer` or `-P`, irreversible. VERA's Arduino
@@ -92,7 +92,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   port; `boards list` adds the network ports under `network`. Compile also takes `--define NAME[=VALUE]` (as
   `compiler.c.extra_flags`/`compiler.cpp.extra_flags`, single-quoted when the value has spaces or quotes) and
   `--build-property KEY=VALUE`, each set with its own kept build folder; `--symbols N` (and any build that "exceeds
-  available space") adds `symbols {flash, ram}` from the toolchain's nm next to `compiler.size.cmd`;
+  available space") adds `symbols {flash, ram}` from the toolchain's nm next to `compiler.size.cmd`; a compile also
+  records `toolchain.addr2line` (found the same way, written with `<arduino-home>`) for `decode --build RESULT
+  [--log FILE] [--address HEX]...`, which checks the ELF's recorded hash, takes an ESP32 panic's `PC` and
+  `Backtrace:` addresses (64 at most), runs `addr2line -a -p -f -i -C` and returns `frames` (function, file, line,
+  `sketch`, a line `ref` for sketch files mapped from the build's `sketch/<name>/` copy, `inlinedBy`), `reason`,
+  `excvaddr` and `elfMatches` against the panic's `ELF file SHA256` (`elf-mismatch` warning); refusals
+  `no-addresses`, `decode-unavailable`, `elf-missing`, `build-failed`; nothing is written;
   `--compile-commands` copies the build path's `compile_commands.json` into the run folder. `examples list [--library]
   [--fqbn]` and `examples copy --library --example [--to]` use `lib examples`; the copy is a new sketch folder with
   its main file renamed after it. `cli [--online] -- COMMAND ...` runs any arduino-cli command with VERA's

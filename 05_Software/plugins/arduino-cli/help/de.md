@@ -24,7 +24,7 @@ Der Agent findet Board und Port selbst, wenn nur eines passt, und fragt Sie, wen
 
 ## Risiko und Freigaben
 
-- Sicher, läuft ohne Rückfrage: einen Sketch untersuchen, Boards und Bibliotheksbeispiele auflisten, Board-, Core- und Bibliotheksabfragen, Kompilieren (das den Compiler und die Build-Hooks des Cores auf diesem Computer ausführt), Laufberichte und das Bereinigen von VERAs Build-Ordnern.
+- Sicher, läuft ohne Rückfrage: einen Sketch untersuchen, Boards und Bibliotheksbeispiele auflisten, Board-, Core- und Bibliotheksabfragen, Kompilieren (das den Compiler und die Build-Hooks des Cores auf diesem Computer ausführt), die Sketch-Zeilen eines Absturzes benennen, Laufberichte und das Bereinigen von VERAs Build-Ordnern.
 - Gerät lesen: Installieren von Cores, Bibliotheken und Indizes, das in VERAs Arduino-Umgebung herunterlädt, das Merken von Board und Port eines Sketches in dessen `sketch.yaml`, das Kopieren eines Bibliotheksbeispiels in die Workbench als neuen Sketch und das Entfernen alter Laufordner.
 - Gerät schreiben: Hochladen, über USB oder über das Netzwerk, auch als Teil eines Kompiliervorgangs, das den Flash des Boards beschreibt und die neue Firmware sofort startet; außerdem jeder andere arduino-cli-Befehl, den der Agent mit `arduino-tool cli` weitergibt.
 - Irreversibel: Hochladen mit `--programmer` oder das Brennen eines Bootloaders, das den Bootloader überschreibt. VERA fordert Sie auf, das Bestätigungswort einzugeben, außer im Bypass.

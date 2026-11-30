@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- arduino-cli 0.3.3: `arduino-tool decode` names the functions and sketch lines of a crash's addresses (an ESP32 panic's PC and backtrace in a serial log) with the build's own addr2line, offline and without approval, and says when the log came from another build.
+- The agent's read tool returns a file's SHA-256, and for a binary file (firmware image, flash backup) its size and SHA-256 instead of an error, so a file is hashed without a shell command.
 - Printable plugin catalogue `06_SoftwareDocu/plugin-catalogue.html`, generated from the plugin manifests by `npm run docs:plugins` (optional PDF and ro/de/fr); `npm run verify` checks it is current.
 - kicad 0.4.0: `kicad-tool query` pages through any list of a run's result (filter by text, reference or net), so long results stay readable.
 - kicad 0.4.0: `pinmap` writes a part's pin table and a C header for firmware; `diff` lists parts, values, nets and footprints that changed against another folder or a git revision; `jobset` runs the project's KiCad jobset on a copy with every output in the run folder.
@@ -190,6 +192,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Updating a plugin from the Plugins page also installs its programs, as Install with dependencies does, so the agent no longer loses a program after an update.
 - PowerShell commands of the agent show the objects they print (tables from Get-Item, Get-FileHash and the like); before, the wrapper's exit dropped them and only plain strings came through.
 - esp32-esptool 0.2.3: The flash skill reads flash through a CH340 at 230400 baud (higher rates fail with Corrupt data, 115200 takes twice as long) and checks a backup with verify-flash instead of a shell hash.
 - esp32-efuse 0.2.2: The review skill reads a burn command's help without an irreversible confirmation.

@@ -345,6 +345,8 @@ it("shows changed rules for an update and installs unchanged rules directly", as
   await click('[data-plugin="esp32-esptool"] [data-action="plugin-update"]');
   await vi.waitFor(() => expect(calls("plugins.catalogInstall")).toHaveLength(1));
   expect($("[data-plugin-review]")).toBeNull();
+  // The new version's programs are installed too, so the agent keeps them after the update.
+  await vi.waitFor(() => expect(calls("plugins.provision")).toEqual([{ id: "esp32-esptool" }]));
 
   await click('[data-library-status="all"]');
   await click('[data-plugin="serial-monitor"] [data-action="plugin-update"]');

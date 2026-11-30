@@ -37,7 +37,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   [--eol crlf|lf|cr|none] [--duration 1] ...` writes one line, then reads like capture.
 - Exit codes: 0 done, 2 invalid arguments (no port opened), 3 port failure (EACCES adds the `dialout`/`uucp`
   instruction, others a list-again hint), 4 `--until` never matched.
-- `esp32-esptool` 0.2.3, ecosystem `esp32`, `requires: [serial-monitor]`, program `esptool` with
+- `esp32-esptool` 0.2.4, ecosystem `esp32`, `requires: [serial-monitor]`, program `esptool` with
   `install: { pip: "esptool>=5,<6" }`, resolved to `<runtime>/tools/esp32-esptool/bin/esptool[.exe]`, probed with
   `esptool version` (`v(\d+\.\d+\.\d+)`, range `>=5,<6`; any other version is unavailable with problem `range`),
   program timeout 120 s. Skill `esp32-flash`: port and chip first, offsets and images from `build/flasher_args.json`

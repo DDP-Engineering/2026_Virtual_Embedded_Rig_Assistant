@@ -64,7 +64,8 @@ esptool v5 spells commands and options with hyphens (`write-flash`, `--flash-mod
   `esptool --chip C --port P --baud 460800 read-flash 0x0 0x400000 backup.bin` (minutes for several MB). Through a
   CH340 (`1A86:7523`) use `--baud 230400` from the start: 460800 and above fail with `Corrupt data`, and 230400 reads
   4 MB in about 3 minutes (115200 takes 6). Run a long read in the background and wait for it.
-- Check a backup or a written image with `verify-flash` against the file; it needs no separate hash of the file.
+- Check a backup or a written image with `verify-flash` against the file. For a file's size and SHA-256, `read` it:
+  a binary file returns `bytes` and `sha256`; no shell command is needed.
 - Flash size and security state: `flash-id`, `get-security-info`.
 
 ## Results

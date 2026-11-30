@@ -15,7 +15,7 @@ turns; VERA asked the user only what it could not know (the LED pin and which ad
 | Board | ESP32 DevKit, ESP32-D0WD-V3, CH340 on COM14; LED on GPIO2, active high |
 | Host | Windows 11 Enterprise 10.0.26300 with the laptop's own Bluetooth adapter (WinRT) |
 | VERA source | Commit `653d9add`, clean tree ([`data/vera-session/repo-state.txt`](data/vera-session/repo-state.txt)); built with `npm run prepare:plugins` and `npm run build` |
-| Plugins | `ble-tools` 0.2.2 (installed for this run), `arduino-cli` 0.3.2 with `esp32:esp32` 4.0.0, `serial-monitor` 0.3.2 |
+| Plugins | `ble-tools` 0.2.2 (installed for this run), `arduino-cli` 0.3.1 with `esp32:esp32` 4.0.0, `serial-monitor` 0.3.2 |
 | Programs | ble-tool 0.2.2 (Bleak 3.1.0), arduino-cli 1.6.0, serial 0.3.2 |
 | Model | `chatgpt/gpt-6.2-sol` through the ChatGPT subscription; mode Ask |
 | Workbench | New, with the three plugins enabled |

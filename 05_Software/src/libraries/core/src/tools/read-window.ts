@@ -26,6 +26,8 @@ type ReadWindowOptions = {
    * lines it cited are unchanged exactly when that prefix still has the analysed hash.
    */
   prefixBytes?: number | undefined;
+  /** A binary file is hashed whole instead of refused; the result has no lines and `binary` set. */
+  describeBinary?: boolean;
 };
 
 /**
@@ -93,6 +95,7 @@ async function scanWindow(
     let position = 0;
     let outputCharacters = 0;
     let sourceBytes = 0;
+    let binary = false;
     let clipped = false;
     let lineClipped = false;
     let retentionEnded = false;
@@ -158,24 +161,27 @@ async function scanWindow(
           encoding = bom;
           decoder = new TextDecoder(bom, { fatal: !options.utf8Log });
         } else if (!options.utf8Log && isBinary(bytes)) {
-          throw Error("Cannot read a binary file. Choose a text file.");
+          if (!options.describeBinary) throw Error("Cannot read a binary file. Choose a text file.");
+          binary = true;
         }
       }
       hash.update(bytes);
       if (prefix && options.prefixBytes !== undefined && position < options.prefixBytes)
         prefix.update(bytes.subarray(0, options.prefixBytes - position));
-      consume(decode(bytes));
+      if (!binary) consume(decode(bytes));
       position += bytesRead;
     }
     const after = await handle.stat();
     const growing = options.allowGrowth === true && after.size > before.size;
-    try {
-      consume(decode());
-    } catch (error) {
-      // The snapshot of a growing file may end inside a character the writer has not finished.
-      if (!growing) throw error;
+    if (!binary) {
+      try {
+        consume(decode());
+      } catch (error) {
+        // The snapshot of a growing file may end inside a character the writer has not finished.
+        if (!growing) throw error;
+      }
+      if (hasContent) endLine();
     }
-    if (hasContent) endLine();
     const currentTarget = await guard.resolve(path);
     const currentStat = await lstat(currentTarget.absolute);
     signal.throwIfAborted();
@@ -199,6 +205,7 @@ async function scanWindow(
       truncated: clipped || offset - 1 + limit < totalLines,
       lineClipped,
       growing,
+      binary,
       sha256: hash.digest("hex"),
       ...(prefix && options.prefixBytes !== undefined && position >= options.prefixBytes
         ? { prefixSha256: prefix.digest("hex") }

@@ -1,0 +1,55 @@
+{
+  "n": 1,
+  "prompt": "What are the size and SHA-256 of esp32-COM14-flash-backup.bin?",
+  "sessionId": "ses_01M8PQCS02A0X15T93DTRMAC6R",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T17:17:50.147Z",
+  "endedAt": "2026-11-30T17:17:57.718Z",
+  "wallSeconds": 7.571,
+  "turn": {
+    "turnId": "01M8PQCZTPH0DS7S387ET6XHYD",
+    "steps": 1,
+    "stopReason": "end"
+  },
+  "finalAnswer": "- **File:** `esp32-COM14-flash-backup.bin`\n- **Size:** 4,194,304 bytes (4 MiB)\n- **SHA-256:** `141773a686cadc6a862ed1f9faf91cce24b0ef30db4715dec14228673a7f9f89`",
+  "assistantMessages": [
+    "",
+    "- **File:** `esp32-COM14-flash-backup.bin`\n- **Size:** 4,194,304 bytes (4 MiB)\n- **SHA-256:** `141773a686cadc6a862ed1f9faf91cce24b0ef30db4715dec14228673a7f9f89`"
+  ],
+  "tools": [
+    {
+      "id": "call_3acc925163724a0d977a28d659251211|fc_06c2076e0de1f13a016b0dafc0e08087d2be03a8784f88ac9c",
+      "name": "read",
+      "args": {
+        "path": "esp32-COM14-flash-backup.bin"
+      },
+      "status": "ok",
+      "durationMs": 25,
+      "summary": "{\"binary\":true,\"bytes\":4194304,\"sha256\":\"141773a686cadc6a862ed1f9faf91cce24b0ef30db4715dec14228673a7f9f89\"}"
+    }
+  ],
+  "approvals": [],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [],
+  "usage": {
+    "inputTokens": 12730,
+    "outputTokens": 105,
+    "promptIds": [
+      "01M8PQCZTP9BB2SWTWDP4PCVK1"
+    ],
+    "contextTokens": 7164,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 7164,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.18588460534331216
+    }
+  }
+}

@@ -24,7 +24,7 @@ Agentul găsește singur placa și portul atunci când se potrivește doar una �
 
 ## Risc și aprobări
 
-- Sigur, rulează fără să întrebe: inspectarea unui sketch, listarea plăcilor și a exemplelor de biblioteci, căutările de plăci, core-uri și biblioteci, compilarea (care rulează compilatorul și hook-urile de build ale core-ului pe acest computer), rapoartele de rulare și curățarea folderelor de build ale VERA.
+- Sigur, rulează fără să întrebe: inspectarea unui sketch, listarea plăcilor și a exemplelor de biblioteci, căutările de plăci, core-uri și biblioteci, compilarea (care rulează compilatorul și hook-urile de build ale core-ului pe acest computer), găsirea liniilor din sketch ale unui crash, rapoartele de rulare și curățarea folderelor de build ale VERA.
 - Citire dispozitiv: instalarea de core-uri, biblioteci și indexuri, care descarcă în mediul Arduino al VERA, memorarea plăcii și a portului unui sketch în `sketch.yaml`, copierea unui exemplu de bibliotecă în workbench ca sketch nou și ștergerea folderelor vechi de rulare.
 - Scriere dispozitiv: încărcarea, prin USB sau prin rețea, și ca parte a unei compilări, care scrie memoria flash a plăcii și pornește imediat noul firmware; și orice altă comandă arduino-cli pe care agentul o transmite cu `arduino-tool cli`.
 - Ireversibil: încărcarea cu `--programmer` sau scrierea unui bootloader, care suprascrie bootloaderul. VERA îți cere să tastezi cuvântul de confirmare, cu excepția modului Bypass.

@@ -849,6 +849,8 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
     programs: boolean;
     installed: string[];
     reviewed: boolean;
+    /** An update: reviewed only when its programs or rules change, then its programs are installed. */
+    update?: boolean;
     failed?: { id: string; error: unknown };
   }>(undefined);
   /** Install a pack: choosing the pack and its groups, then its one review. */
@@ -925,7 +927,7 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
       while (rest.length) {
         const [id = "", ...after] = rest;
         const reviewed = await api.invoke("plugins.catalogReview", { id });
-        if ((reviewed.required || run.current?.programs) && !run.current?.reviewed) {
+        if ((reviewed.required || (run.current?.programs && !run.current.update)) && !run.current?.reviewed) {
           setQueue(after);
           setReview({ review: reviewed.review, catalog: reviewed });
           return;
@@ -951,8 +953,8 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
       setBusy(false);
     }
   }
-  function startCatalog(ids: readonly string[], programs: boolean, reviewed = false) {
-    run.current = { programs, installed: [], reviewed };
+  function startCatalog(ids: readonly string[], programs: boolean, reviewed = false, update = false) {
+    run.current = { programs, installed: [], reviewed, update };
     void reviewCatalog(ids);
   }
   const programsRequest = (id: string) => ({ id, ...(workbench ? { workbenchId: workbench.id } : {}) });
@@ -1295,7 +1297,9 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
                           installed={installedIds}
                           busy={busy}
                           install={(id, programs) =>
-                            startCatalog(item.catalog?.update ? [id] : installOrder(view, [id]), programs)
+                            item.catalog?.update
+                              ? startCatalog([id], true, false, true)
+                              : startCatalog(installOrder(view, [id]), programs)
                           }
                         />
                       );
@@ -1323,7 +1327,10 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
                             .catch(setError)
                             .finally(() => setBusy(false));
                         }}
-                        update={entry && { entry, busy, start: () => startCatalog([plugin.id], false) }}
+                        // An update installs the new version's programs too: the agent never loses a program it had.
+                        update={
+                          entry && { entry, busy, start: () => startCatalog([plugin.id], true, false, true) }
+                        }
                       />
                     );
                   })}

@@ -19,12 +19,13 @@ Arduino CLI builds and uploads native Arduino sketches (`.ino` projects) with a 
 - "Which boards are connected?"
 - "Start from the BME280 library's example sketch."
 - "The sketch no longer fits on the Uno. What takes the most flash?"
+- "My ESP32 crashes after start. Where in my code?"
 
 The agent finds the board and the port by itself when only one fits, and asks you when several are connected. A board behind a USB bridge chip (CH340, FTDI, CP210x) cannot identify itself, so tell the agent which board it is; the upload then runs with a note that the model was not checked.
 
 ## Risk and approvals
 
-- Safe, runs without asking: inspecting a sketch, listing boards and library examples, board, core and library lookups, compiling (which runs the core's compiler and build hooks on this computer), run reports and cleaning VERA's build folders.
+- Safe, runs without asking: inspecting a sketch, listing boards and library examples, board, core and library lookups, compiling (which runs the core's compiler and build hooks on this computer), naming the sketch lines of a crash, run reports and cleaning VERA's build folders.
 - Device-read: installing cores, libraries and indexes, which downloads into VERA's Arduino environment, remembering a sketch's board and port in its `sketch.yaml`, copying a library example into the workbench as a new sketch, and removing old run folders.
 - Device-write: uploading, over USB or the network, also as part of a compile, which writes the board's flash and starts the new firmware at once; and any other arduino-cli command the agent passes on with `arduino-tool cli`.
 - Irreversible: uploading with `--programmer` or burning a bootloader, which overwrites the bootloader. VERA asks you to type the confirmation word, except in Bypass.

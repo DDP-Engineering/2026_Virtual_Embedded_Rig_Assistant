@@ -127,17 +127,26 @@ it("handles empty files, offset beyond end, line limit and byte ceiling", async 
   expect(ctx.lastReads.get(target.key)?.sha256).toBe(createHash("sha256").update(data).digest("hex"));
   expect(ctx.lastReads.size).toBe(3);
 });
-it("refuses binaries and PDFs and records no failed fingerprint", async () => {
+it("returns a binary file's size and SHA-256 instead of text, refuses PDFs and records no fingerprint", async () => {
   const ctx = context();
-  await writeFile(join(root, "blob"), Buffer.from([0, 1]));
+  // Larger than one read block, so the hash covers every block of a flash backup.
+  const blob = Buffer.concat([Buffer.from([0, 1, 0, 0]), Buffer.alloc(200_000, 0xff)]);
+  await writeFile(join(root, "blob"), blob);
   await writeFile(join(root, "vendor.PDF"), "%PDF");
-  await expect(api.readTool.execute(ctx, { path: "blob" }, new AbortController().signal)).rejects.toThrow(
-    /binary/i,
-  );
+  expect(await api.readTool.execute(ctx, { path: "blob" }, new AbortController().signal)).toEqual({
+    binary: true,
+    bytes: blob.length,
+    sha256: createHash("sha256").update(blob).digest("hex"),
+  });
   await expect(
     api.readTool.execute(ctx, { path: "vendor.PDF" }, new AbortController().signal),
   ).rejects.toThrow(/read_doc/);
   expect(ctx.lastReads.size).toBe(0);
+  // A text read carries the whole file's hash too.
+  await writeFile(join(root, "notes.txt"), "a\nb\n");
+  expect(
+    await api.readTool.execute(ctx, { path: "notes.txt", limit: 1 }, new AbortController().signal),
+  ).toMatchObject({ text: "1: a", sha256: createHash("sha256").update("a\nb\n").digest("hex") });
 });
 it("counts mixed line endings when a CRLF crosses a read block boundary", async () => {
   const path = "mixed.txt";

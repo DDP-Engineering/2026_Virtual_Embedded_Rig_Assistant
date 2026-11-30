@@ -12,7 +12,10 @@ Core supplies context-bound tool definitions, canonical confinement, ignored dis
 
 - Internal readWindow snapshots include physical size, exact stat date and a dev/ino/size/mtimeMs/ctimeMs
   revision for compact verified document sources. read tool output keeps its existing bounded text,
-  line counts, SHA fingerprint and refs; it does not expose the host revision. workbench/read-bytes.ts
+  line counts, SHA fingerprint and refs and returns the whole file's `sha256`; it does not expose the host
+  revision. A binary file (readWindow `describeBinary`) returns `{binary: true, bytes, sha256}` instead of
+  lines, hashed in the same streaming pass and without an edit fingerprint (REQ-FUNC-091ba439), so hashing a
+  flash backup needs no shell command. workbench/read-bytes.ts
   returns the same revision privately for the Display host to verify before disclosing citation windows.
   [Document viewer](document-viewer.md) owns the sealed transport and original newline metadata.
 

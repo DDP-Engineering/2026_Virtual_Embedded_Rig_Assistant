@@ -337,7 +337,7 @@ describe("package", { timeout: 30_000 }, () => {
   it("prints its version and lists its operations (REQ-SEC-93d5fc98)", async () => {
     const b = await bench();
     expect(spawnSync(python, ["-I", script, "--version"], { encoding: "utf8" }).stdout.trim()).toBe(
-      "arduino-tool 0.3.2",
+      "arduino-tool 0.3.3",
     );
     const help = spawnSync(python, ["-I", script, "--help"], { encoding: "utf8" }).stdout;
     for (const operation of [
@@ -1581,6 +1581,110 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     const none = b.run([...base, "--symbols", "5"]);
     expect(none.code).toBe(0);
     expect(none.doc.warnings.map((warning) => warning.code)).toContain("symbols-unavailable");
+  });
+
+  it("decodes a crash log into sketch lines with the build's own addr2line", async () => {
+    const b = await bench();
+    // The toolchain lives in VERA's Arduino environment, so the result records it as <arduino-home>.
+    const tools = join(b.home, "tools");
+    await mkdir(tools, { recursive: true });
+    const copy = "/env/builds/VeraBlink-0123abcd/sketch/VeraBlink";
+    await writeFile(
+      join(tools, "addr.txt"),
+      [
+        `0x400d1a25: writeThroughNull() at ${copy}/VeraBlink.ino:5`,
+        `0x400d1a22: setup() at ${copy}/VeraBlink.ino:16`,
+        " (inlined by) loopTask(void*) at /env/data/packages/esp32/cores/main.cpp:42",
+        "0x400f4721: ?? ??:0",
+        "",
+      ].join("\n"),
+    );
+    const addr2line = join(tools, windows ? "fake-addr2line.cmd" : "fake-addr2line");
+    await writeFile(
+      addr2line,
+      windows ? '@type "%~dp0addr.txt"\r\n' : '#!/bin/sh\ncat "$(dirname "$0")/addr.txt"\n',
+    );
+    if (!windows) await chmod(addr2line, 0o755);
+    const properties = [`compiler.path=${tools}${windows ? "\\" : "/"}`, "compiler.size.cmd=fake-size"];
+    await b.write({ compile: { build_properties: properties } });
+    const built = b.run(base);
+    expect(built.code, built.stdout).toBe(0);
+    expect((built.doc.toolchain as { addr2line: string }).addr2line).toMatch(
+      /^<arduino-home>[\\/]tools[\\/]fake-addr2line/,
+    );
+    const result = `arduino-iot-results/${built.doc.runId}/result.json`;
+    const elf = sha256(Buffer.from("ELF"));
+    const panic = (hash: string) =>
+      [
+        "Guru Meditation Error: Core  1 panic'ed (StoreProhibited). Exception was unhandled.",
+        "PC      : 0x400d1a25  PS      : 0x00060a30  A0      : 0x800d1a81",
+        "EXCVADDR: 0x00000000  LBEG    : 0x4008a2b5",
+        "Backtrace: 0x400d1a22:0x3ffb2260 0x400d1a81:0x3ffb2280 0x400f4721:0x3ffb22a0",
+        `ELF file SHA256: ${hash}`,
+        "",
+      ].join("\r\n");
+    await writeFile(join(b.work, "crash.log"), panic(elf.slice(0, 16)));
+    const decoded = b.run(["decode", "--build", result, "--log", "crash.log"]);
+    expect(decoded.code, decoded.stdout).toBe(0);
+    expect(decoded.doc).toMatchObject({
+      operation: "decode",
+      reason: "Core  1 panic'ed (StoreProhibited). Exception was unhandled.",
+      excvaddr: "0x00000000",
+      elfMatches: true,
+      addresses: ["0x400d1a25", "0x400d1a22", "0x400d1a81", "0x400f4721"],
+    });
+    expect(decoded.doc.frames).toEqual([
+      {
+        address: "0x400d1a25",
+        function: "writeThroughNull()",
+        file: "sketches/VeraBlink/VeraBlink.ino",
+        line: 5,
+        sketch: true,
+        ref: "sketches/VeraBlink/VeraBlink.ino#L5-L5",
+      },
+      {
+        address: "0x400d1a22",
+        function: "setup()",
+        file: "sketches/VeraBlink/VeraBlink.ino",
+        line: 16,
+        sketch: true,
+        ref: "sketches/VeraBlink/VeraBlink.ino#L16-L16",
+      },
+      {
+        address: "0x400d1a22",
+        function: "loopTask(void*)",
+        file: "/env/data/packages/esp32/cores/main.cpp",
+        line: 42,
+        sketch: false,
+        inlinedBy: true,
+      },
+      { address: "0x400f4721", function: null, file: null, line: null, sketch: false },
+    ]);
+    // A log from another build still decodes, with a warning that the lines may be wrong.
+    await writeFile(join(b.work, "other.log"), panic("0123456789abcdef"));
+    const other = b.run(["decode", "--build", result, "--log", "other.log"]);
+    expect(other.code).toBe(0);
+    expect(other.doc.elfMatches).toBe(false);
+    expect(other.doc.warnings.map((warning) => warning.code)).toEqual(["elf-mismatch"]);
+    expect(b.run(["decode", "--build", result, "--address", "0x400d1a25"]).doc.addresses).toEqual([
+      "0x400d1a25",
+    ]);
+    for (const [extra, code] of [
+      [[], "no-addresses"],
+      [["--address", "sketch"], "arguments"],
+      [["--log", "../outside.log"], "path"],
+    ] as const)
+      expect(codes(b.run(["decode", "--build", result, ...extra]).doc), extra.join(" ")).toEqual([code]);
+    // A build whose toolchain has no addr2line cannot be decoded, and says so.
+    await b.write({});
+    const plain = b.run(base);
+    expect(plain.doc.toolchain).toBeUndefined();
+    expect(
+      codes(
+        b.run(["decode", "--build", `arduino-iot-results/${plain.doc.runId}/result.json`, "--address", "0x1"])
+          .doc,
+      ),
+    ).toEqual(["decode-unavailable"]);
   });
 
   it("runs any other arduino-cli command in VERA's own environment", async () => {

@@ -1,6 +1,6 @@
 ---
 name: arduino-test-sketch
-description: How to write a small Arduino test sketch, build it, upload it to the board and read what it prints, in one call. Use whenever a task uploads to an Arduino board, needs a quick hardware check or a sensor test, or wants to see a board's serial output after an upload, or asks which Arduino board is connected and on which port.
+description: How to write a small Arduino test sketch, build it, upload it to the board and read what it prints, in one call. Use whenever a task uploads to an Arduino board, needs a quick hardware check or a sensor test, or wants to see a board's serial output after an upload, asks which Arduino board is connected and on which port, or where in the sketch a board crashed.
 ---
 # arduino-test-sketch
 
@@ -43,6 +43,14 @@ the sketch.yaml's `default_port_config`). VERA asks before an upload, in Ask and
 - `--verify` reads the flash back after writing. `--programmer <id>` uploads through a programmer and overwrites the
   bootloader: only on the user's explicit request. On Windows a USBasp (`--programmer usbasp`) needs a libusb or
   WinUSB driver that the user installs with Zadig; without it the upload fails with `could not find USB device`.
+
+## When the board crashes
+
+An ESP32 panic (`Guru Meditation Error`, `Backtrace:`) names only addresses. Decode them with the build that was
+on the board, without asking and without a shell: `arduino-tool decode --build
+arduino-iot-results/<compile-run>/result.json --log <serial log with the crash>` (the upload's `serial.log` or a
+`serial capture` log), or `--address 0x...` for addresses alone. Each frame has its function, file and line;
+frames in the sketch carry a `ref` to cite. `elfMatches: false` means the log came from another build.
 
 ## Over the network, and anything else
 

@@ -27,6 +27,7 @@ board-identification service.
 | `cores list`, `cores search`, `libraries list`, `libraries search` | safe | installed packages and the downloaded indexes |
 | `examples list [--library NAME] [--fqbn F]` | safe | the example sketches of installed libraries |
 | `compile --sketch DIR [--fqbn F] [--define NAME=VALUE] [--symbols N]` | safe | runs the core's compiler, recipes and hooks on a copy of the sketch |
+| `decode --build RESULT [--log FILE] [--address HEX]...` | safe | names the functions and sketch lines of a crash's addresses (an ESP32 panic's PC and backtrace in a serial log) with the build's own addr2line, offline |
 | `report --run DIR...`, `clean` | safe | summary of run folders; removal of the build cache, the kept build folders and ended staging folders |
 | `install index`, `install core V:A[@VERSION]`, `install library NAME[@VERSION]...` | device-read | downloads into VERA's Arduino environment |
 | `attach --sketch DIR [--fqbn F] [--port P]` | device-read | writes the board and port into the sketch's `sketch.yaml` |

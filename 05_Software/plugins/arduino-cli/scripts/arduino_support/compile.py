@@ -399,6 +399,10 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
                 match = pattern.search(compiler_out)
                 if match:
                     document["sizes"].append({"section": section, "bytes": int(match.group(1)), "maxBytes": int(match.group(2))})
+        # The toolchain's addr2line, for `decode` of a crash of this build later; written with <arduino-home>.
+        addr2line = extras.toolchain_tool(properties, "addr2line")
+        if addr2line is not None:
+            document["toolchain"] = {"addr2line": stage.redact(str(addr2line))}
         too_big = isinstance(result, dict) and TOO_BIG in str(result.get("error") or "")
         if args.symbols or too_big:
             largest = extras.symbols(properties, work / "build" / f"{the_sketch.name}.ino.elf", args.symbols or 15)

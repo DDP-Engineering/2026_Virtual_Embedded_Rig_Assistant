@@ -27,20 +27,26 @@ RUNS_KEPT = 5
 REFUSED_COMMANDS = {"daemon": "it never ends", "--config-file": "VERA's own configuration is the point of this command", "--config-dir": "VERA's own configuration is the point of this command"}
 
 
-def symbol_tool(properties: list[str]) -> Path | None:
-    """The toolchain's nm, found next to the size tool the core's recipes name."""
+def toolchain_tool(properties: list[str], tool: str) -> Path | None:
+    """A binutils program of the build's toolchain (nm, addr2line), found next to the size tool the core's recipes
+    name: xtensa-esp32-elf-size gives xtensa-esp32-elf-addr2line."""
     values = dict(item.split("=", 1) for item in properties if "=" in item)
     folder = values.get("compiler.path", "")
     size = re.split(r"[\\/]", values.get("compiler.size.cmd", ""))[-1]
     if not folder or "size" not in size:
         return None
-    name = "nm".join(size.rsplit("size", 1))
+    name = tool.join(size.rsplit("size", 1))
     stem = name[:-4] if name.lower().endswith(".exe") else name
     for extension in ("", ".exe", ".cmd", ".bat") if os.name == "nt" else ("",):
         candidate = Path(folder) / (stem + extension)
         if candidate.is_file():
             return candidate
     return None
+
+
+def symbol_tool(properties: list[str]) -> Path | None:
+    """The toolchain's nm, found next to the size tool the core's recipes name."""
+    return toolchain_tool(properties, "nm")
 
 
 def symbols(properties: list[str], elf: Path, limit: int) -> dict[str, list[dict]] | None:

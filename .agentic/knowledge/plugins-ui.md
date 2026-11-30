@@ -65,7 +65,9 @@ Updates with program or rule changes expose both definitions. An unreadable inst
 Eligible official skills packages install directly using the reviewed hash. Install with dependencies
 (`data-action="catalog-install-all"`) requests confirmation and then calls
 `plugins.provision` for each plugin it installed, one at a time, and shows a `data-install-results` block (the
-Programs list per plugin, the not-ready ones with problem and guide, Check again = `plugins.check`). The expanded
+Programs list per plugin, the not-ready ones with problem and guide, Check again = `plugins.check`). An update (a
+card's Update to …, the catalog card's update) is a run with `update: true`: it shows the review only when programs
+or rules change, then provisions the updated plugin's programs the same way, so the agent keeps them. The expanded
 installed card lists the manifest's required plugins and, per checked program, `data-automatic` and the found `path`
 (ready find/external programs) or "In VERA's program folder". Re-install (`plugins.reinstall`, `Provisioner.reinstall`)
 installs every managed program again (uv `--reinstall`; downloads fetched again, verified and swapped in through the
