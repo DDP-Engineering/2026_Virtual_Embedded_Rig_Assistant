@@ -157,7 +157,11 @@ describe("literal shell syntax", () => {
       expect(args[4]).toContain("UTF8Encoding");
       expect(args[4]).toContain("exit $LASTEXITCODE");
       // The fallback for Constrained Language Mode needs no .NET call.
-      expect(args[4]).toMatch(/LanguageMode -eq 'FullLanguage'.*else \{ Invoke-Expression \$veraCommand \}$/);
+      expect(args[4]).toMatch(
+        /LanguageMode -eq 'FullLanguage'.*else \{ Invoke-Expression \$veraCommand \| Out-Default \}/,
+      );
+      // The exit follows the formatted output instead of running inside the evaluated command.
+      expect(args[4]).toMatch(/\| Out-Default \}; if \(\$global:veraOk\) \{ exit 0 \}/);
     },
   );
 });

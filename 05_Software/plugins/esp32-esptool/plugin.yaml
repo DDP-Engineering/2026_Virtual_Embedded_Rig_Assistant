@@ -1,6 +1,6 @@
 format: 1
 id: esp32-esptool
-version: 0.2.2
+version: 0.2.3
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: ESP32 esptool
 summary: Identify, flash, verify, erase and read Espressif chips over a serial port with esptool.

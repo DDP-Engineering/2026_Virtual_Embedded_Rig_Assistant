@@ -1,0 +1,343 @@
+{
+  "n": 6,
+  "prompt": "Write and upload a sketch that crashes on purpose (write through a null pointer 3 seconds after start). Capture the crash output and tell me exactly where in my code it crashed.",
+  "sessionId": "ses_01M8PJ0NS41B4HMVNG7QZ8A12H",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T16:00:14.804Z",
+  "endedAt": "2026-11-30T16:02:14.271Z",
+  "wallSeconds": 119.467,
+  "turn": {
+    "turnId": "01M8PJYXJGVP32Y4GK7DGXC05H",
+    "steps": 16,
+    "stopReason": "end"
+  },
+  "finalAnswer": "Uploaded `NullWriteCrash` to **COM14**. The ESP32 crashed at **`NullWriteCrash/NullWriteCrash.ino:5`**, inside `writeThroughNull()`, on this statement: [[NullWriteCrash/NullWriteCrash.ino#L1-L21]]\n\n```cpp\n*crashTarget = 0x12345678u;\n```\n\nThe serial capture showed a **`StoreProhibited`** panic on core 1, with faulting instruction address `PC = 0x400d1a25` and write address `EXCVADDR = 0x00000000`. I decoded the PC against the uploaded build’s ELF, whose SHA-256 prefix matched the one printed by the panic handler. The backtrace also resolved the caller to `setup()` at **line 16**, immediately after the three-second wait. [[arduino-iot-results/20261130T160113Z-upload-f68e/serial.log#L11-L26]] [[arduino-iot-results/20261130T160113Z-upload-f68e/serial.log#L27-L41]] [[.vera/runs/01M8PK21A37EQF7BDACFEV1XPC.log#L1-L4]]\n\nThe board rebooted and started the crash sketch again. I left it installed; the original flash backup was not changed.",
+  "assistantMessages": [
+    "",
+    "",
+    "I’ll create `NullWriteCrash/NullWriteCrash.ino` with a deliberate null-pointer write at the three-second mark, then upload it to COM14 and decode the captured crash against the exact build. This will replace BlinkCounter on the board; the full flash backup will stay untouched.",
+    "",
+    "",
+    "",
+    "",
+    "Uploaded `NullWriteCrash` to **COM14**. The ESP32 crashed at **`NullWriteCrash/NullWriteCrash.ino:5`**, inside `writeThroughNull()`, on this statement: [[NullWriteCrash/NullWriteCrash.ino#L1-L21]]\n\n```cpp\n*crashTarget = 0x12345678u;\n```\n\nThe serial capture showed a **`StoreProhibited`** panic on core 1, with faulting instruction address `PC = 0x400d1a25` and write address `EXCVADDR = 0x00000000`. I decoded the PC against the uploaded build’s ELF, whose SHA-256 prefix matched the one printed by the panic handler. The backtrace also resolved the caller to `setup()` at **line 16**, immediately after the three-second wait. [[arduino-iot-results/20261130T160113Z-upload-f68e/serial.log#L11-L26]] [[arduino-iot-results/20261130T160113Z-upload-f68e/serial.log#L27-L41]] [[.vera/runs/01M8PK21A37EQF7BDACFEV1XPC.log#L1-L4]]\n\nThe board rebooted and started the crash sketch again. I left it installed; the original flash backup was not changed."
+  ],
+  "tools": [
+    {
+      "id": "call_9937bdccfb094f04ac5bb21dc4d54cc9|fc_010591ba58490e60016b0d9d94ba1887d2a0dd0443dcbedb0a",
+      "name": "load_skill",
+      "args": {
+        "name": "arduino-build-fix"
+      },
+      "status": "ok",
+      "durationMs": 123,
+      "summary": "{\"name\":\"arduino-build-fix\",\"text\":\"# arduino-build-fix\\n\\n`arduino-tool` (plugin arduino-cli) compiles a sketch with VERA's own pinned arduino-cli, in VERA's own Arduino\\nenvironment. Run it only through `run_program`. A compile never installs anything and never changes the sketch.\\n\\n## Compile\\n\\n`arduino-tool compile --sketch <folder>` builds the sketch; the main file is named after its folder\\n(`Blink/Blink.ino`). It needs no approval and is quick to repeat: VERA keeps a build folder per sketch and board, so\\nonly what changed is rebuilt (`--clean` rebuilds everything).\\n\\nThe board is the first of these that exists:\\n\\n1. `--fqbn <vendor:arch:board>` on the call, with options when the board has them (`arduino:avr:nano:cpu=atmega328old`).\\n2. `default_fqbn` in the sketch's `sketch.yaml`. `arduino-tool attach --sketch <folder> --fqbn <fqbn> [--port <port>]`\\n   writes it there once, so later calls need no board.\\n3. The one connected board that identifies itself.\\n\\nFind a board's FQBN with `arduino-tool boards search <name>` and its options with `arduino-tool boards details\\n--fqbn <fqbn>`. Never take the board model from a USB bridge chip (CH340, FTDI, CP210x): ask the user which board it is.\\n\\n## What a compile may ask for\\n\\n- `core-missing`: the message holds the command, `arduino-tool install core <vendor:arch>` (a download: the latest\\n  version, or `@<version>` for a named one). A core outside Arduino's own index needs its index first:\\n  `arduino-tool install index --index-url <https url>` (ESP32:\\n  `https://espressif.github.io/arduino-esp32/package_esp32_index.json`).\\n- `header-missing`: a library is not installed. The error names the libraries that provide the header and the\\n  command for the likeliest one; see the arduino-libraries skill.\\n- `fqbn-unknown` (with `candidates`), `fqbn-option` (with the `declared` values), `fqbn-required`: fix the board; do\\n  not guess when the candidates do not settle it.\\n\\n## Variants, and a sketch that does not fit\\n\\n- `--define NAME[=VALUE]` (repeatable) defines a preprocessor symbol for the sketch, its libraries and the core\\n  (`--define DEBUG=1`); `--build-property KEY=VALUE` overrides a build property of the core (`--build-property\\n  build.f_cpu=8000000L`). Each set of defines keeps its own build folder, so switching between a debug and a plain\\n  build stays quick. The result records them (`defines`, `buildProperties`).\\n- A sketch that does not fit fails with \\\"exceeds available space\\\", and its result already holds `symbols`: the\\n  largest symbols in flash and in RAM with their bytes (`kind` text, rodata, data or bss). On a passing build near a\\n  maximum, ask for them with `--symbols 20`. Shrink or move the largest first (on AVR, `PROGMEM` and `F()` keep\\n  tables and strings out of RAM).\\n- `--compile-commands` keeps the build's `compile_commands.json` in the run folder, for clangd or another tool.\\n\\n## Reading the result\\n\\n- Exit 3, status `fail`: `diagnostics[]` give `file` (relative to the sketch), `line`, `column`, `severity` and\\n  `message`. Fix the first error first: later ones often follow from it.\\n- Exit 0, status `pass`: `sizes` (text = flash, data = static RAM, with the board's maxima), `libraries` (every\\n  library used, with version and where it came from), `platform` (the core and its version) and `profile` - the\\n  same versions as an Arduino build profile, also saved as `profile.yaml`. A build near a maximum needs attention\\n  before an upload.\\n- `--core <vendor:arch@version>` and `--library <name[@version]>` are checks for a build that must use exact\\n  versions: the compile refuses when something else is installed.\\n- The run folder `arduino-iot-results/<run-id>/` holds `result.json`, `report.md`, `compile.log`, the sources as\\n  compiled and the binaries. `sketch-profile-unused`: the profiles of a `sketch.yaml` are not used.\\n- To build and upload in one call, add `--upload` (the arduino-test-sketch skill).\\n\"}"
+    },
+    {
+      "id": "call_e939a6067c5242a6b831f48bbfd45b55|fc_010591ba58490e60016b0d9d95a07087d2ade4b941edddbe64",
+      "name": "load_skill",
+      "args": {
+        "name": "arduino-libraries"
+      },
+      "status": "ok",
+      "durationMs": 125,
+      "summary": "{\"name\":\"arduino-libraries\",\"text\":\"# arduino-libraries\\n\\nLibraries live in VERA's own Arduino environment, never in the Arduino IDE's sketchbook. A build may use three kinds:\\nlibraries of the core (`SPI`, `Wire`, `EEPROM` ...), index libraries installed with `arduino-tool install library`\\nand library folders of the workbench passed with `--library-dir <folder>`.\\n\\n## A missing header\\n\\nA compile that fails on `#include <X.h>` reports `header-missing` with the libraries that provide that header, the\\nlikeliest first, and the install command. Install it and compile again. When several libraries are named and the\\nsketch does not make the choice clear (two unrelated `Servo.h`), prefer the one named like the header or the\\nvendor's own, and tell the user which you chose.\\n\\n## Choosing and installing\\n\\n- `arduino-tool libraries search <topic>`: name, latest version, sentence and `architectures` (the library must\\n  support the board's architecture). Prefer the vendor's own or the most widely used maintained library.\\n- `arduino-tool install library \\\"<name>\\\"` installs the latest version with its dependencies; several names install\\n  in one call, and `\\\"<name>@<version>\\\"` installs a named version. Quote names with spaces. The result's `installed`\\n  lists every library and version that was added or replaced. `--no-deps` leaves the dependencies out.\\n- Installing is a download; in Ask mode VERA asks the user. The first install fetches Arduino's indexes by itself;\\n  `arduino-tool install index` refreshes them when a new library or version is not found.\\n- `arduino-tool libraries list` shows what is installed and in which version.\\n\\n## Examples\\n\\n`arduino-tool examples list --library \\\"<name>\\\"` lists a library's example sketches; `--fqbn <fqbn>` adds the\\nlibraries of that board's core (`EEPROM`, `Wire`, `SPI`). `arduino-tool examples copy --library \\\"<name>\\\" --example\\n<example> --to <folder>` copies one into the workbench as a new sketch, its main file renamed after the folder; it\\nnever overwrites. For a sensor or display used for the first time, start from the library's own example and change\\nthe copy.\\n\\n## In the build\\n\\nA compile needs no list of libraries: it uses what the sketch includes, and the result's `libraries[]` records each\\none with its version and location (`platform`, `index` or `local`). `library-ambiguous` means arduino-cli found\\nseveral libraries for one header and chose one: read `compile.log`, then keep only the intended one installed or pass\\nthe intended local one with `--library-dir`. For a build that must use exact versions, name them:\\n`--library \\\"<name>@<version>\\\"` refuses the compile when another version is installed.\\n\"}"
+    },
+    {
+      "id": "call_e7b315b02ad14c58a5c872d1d89bfd81|fc_010591ba58490e60016b0d9d95a07087d2a6c450714b58eb7b",
+      "name": "load_skill",
+      "args": {
+        "name": "arduino-test-sketch"
+      },
+      "status": "ok",
+      "durationMs": 126,
+      "summary": "{\"name\":\"arduino-test-sketch\",\"text\":\"# arduino-test-sketch\\n\\nTest sketches are ordinary Arduino code: no VERA runtime, Firmata or bridge firmware. Uploading writes the board's\\nflash and starts the new firmware at once, and it may drive whatever is wired to the board's pins.\\n\\n## Writing the sketch\\n\\n- Print a version banner at boot and periodically, at 115200 baud, for example\\n  `Serial.println(\\\"VERA-FIXTURE <name> <version>\\\");`, then one line per measurement or step (`name=value unit`).\\n- Keep outputs safe by default: do not switch pins that drive motors, relays or heaters unless the user confirmed\\n  what is connected. A sensor sketch only reads.\\n- Boards with native USB (Leonardo, Micro, Zero, MKR, Nano 33, Uno R4 Minima, RP2040) lose what the sketch prints\\n  before the computer opens the port. Start `setup()` with `while (!Serial && millis() < 4000) {}` so the boot banner\\n  is kept; the wait ends by itself when nothing is connected.\\n\\n## Which board is connected\\n\\n`arduino-tool boards list` lists the serial ports with the board each one identifies (name, FQBN, USB identity). It\\nruns without asking; use it rather than `arduino-tool cli -- board list`. Compile and upload find the board and the\\nport by themselves, so there is no need to list the ports before each upload.\\n\\n## Build, upload and read in one call\\n\\n`arduino-tool compile --sketch <folder> --upload --watch 5` compiles the sketch, uploads the build when it passes and\\nreads the board's serial port for 5 seconds (1 to 120). The result's `upload.serial.text` is what the board printed;\\nopening the port restarts boards with a USB bridge (Uno, Mega, Nano), so their boot banner is in it; native-USB\\nboards need the `while (!Serial ...)` wait above. `--baud <n>` names another rate than 115200 (or\\nthe sketch.yaml's `default_port_config`). VERA asks before an upload, in Ask and in Auto-edit mode.\\n\\n- The board (`--fqbn`) comes as for any compile: the call, the sketch's `sketch.yaml`, or the one connected board\\n  that identifies itself (the arduino-build-fix skill).\\n- The port is found by itself when one port fits: the sketch.yaml's `default_port`, the one port whose board is the\\n  build's, or the one USB serial port. Otherwise `port-required` lists the ports: let the user say which, then pass\\n  `--port <port>`. `arduino-tool boards list` shows the ports with their boards and identities.\\n- `arduino-tool attach --sketch <folder> --fqbn <fqbn> --port <port>` remembers board and port in the sketch, so the\\n  next call is just `compile --sketch <folder> --upload`.\\n- `arduino-tool upload --build arduino-iot-results/<compile-run>/result.json [--port <port>] [--watch 5]` uploads an\\n  earlier build as it was compiled; it refuses with `conflict` when the sketch changed since.\\n- `--verify` reads the flash back after writing. `--programmer <id>` uploads through a programmer and overwrites the\\n  bootloader: only on the user's explicit request. On Windows a USBasp (`--programmer usbasp`) needs a libusb or\\n  WinUSB driver that the user installs with Zadig; without it the upload fails with `could not find USB device`.\\n\\n## Over the network, and anything else\\n\\n- A board that already runs a sketch with network upload (ESP32, ESP8266, Arduino boards with OTA):\\n  `arduino-tool upload --build <result.json> --network --port <address>`, or `--network --port <address>` on a\\n  `compile --upload`. `arduino-tool boards list` shows the boards found on the network under `network`.\\n  `--password-file <file>` names a workbench file whose first line is the board's OTA password; never put a\\n  password on the command line. `--watch` needs a serial port.\\n- `arduino-tool cli -- <arduino-cli command ...>` runs any other arduino-cli command in VERA's own Arduino\\n  environment: `cli -- burn-bootloader -b <fqbn> -p <port> -P <programmer>`, `cli -- debug --info -b <fqbn> -p\\n  <port>`, `cli --online -- lib upgrade`. VERA asks before each one; prefer arduino-tool's own operation when one\\n  fits. A command that waits for input (the interactive monitor or debugger) does not work there: use the\\n  serial-monitor plugin.\\n- `arduino-tool clean --runs` removes old run folders from `arduino-iot-results/` and keeps the newest five\\n  (`--keep <n>`).\\n\\n## Reading the result\\n\\n- `board-unverified`: the port shows a USB bridge (CH340, FTDI, CP210x) or nothing that identifies a board, so the\\n  board model was not checked against the build. The upload still ran; a wrong board shows as a failed upload or a\\n  silent serial port. `board-mismatch`: the port identifies as another model than the build's - say so; compatible\\n  boards often report a borrowed identity.\\n- `serial-silent`: nothing arrived. Check the baud rate the sketch uses, then that the sketch prints at all.\\n- `upload-failed`: read `upload.log` in the run folder. On BUSY, another run holds the port: stop a serial capture\\n  on it first.\\n- `port.after` is where the board is after the upload (boards like the Leonardo come back on another port). For a\\n  longer look at the output use the serial-monitor plugin: `serial capture --port <port.after> --duration 30`.\\n- Report the binary hash, the port and what the board printed. If the banner never comes, say so; do not upload\\n  again on your own.\\n\"}"
+    },
+    {
+      "id": "call_ba7f54c04a46443e9c5c0d310dc17e48|fc_010591ba58490e60016b0d9d95a07087d2a986efddc7532ffc",
+      "name": "list",
+      "args": {
+        "depth": 2
+      },
+      "status": "ok",
+      "durationMs": 34,
+      "summary": "{\"entries\":[{\"name\":\"esp32-COM14-flash-backup.bin\",\"type\":\"file\",\"bytes\":4194304}]}"
+    },
+    {
+      "id": "call_4c6b71f8107d4456a40c6eb537f2ec23|fc_010591ba58490e60016b0d9d9a95f887d2836e39a7d1fe3f36",
+      "name": "run_program",
+      "args": {
+        "program": "arduino-tool",
+        "args": [
+          "boards",
+          "list"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 1873,
+      "summary": "{\"exitCode\":0,\"durationMs\":1790,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"arduino-tool-result\\\",\\n  \\\"tool\\\": \\\"arduino-tool 0.3.1\\\",\\n  \\\"operation\\\": \\\"boards\\\",\\n  \\\"startedAt\\\": \\\"2026-11-30T16:00:28.076Z\\\",\\n  \\\"status\\\": \\\"pass\\\",\\n  \\\"errors\\\": [],\\n  \\\"warnings\\\": [],\\n  \\\"ports\\\": [\\n    {\\n      \\\"address\\\": \\\"COM3\\\",\\n      \\\"label\\\": \\\"COM3\\\",\\n      \\\"identity\\\": \\\"serial:COM3\\\",\\n      \\\"stable\\\": false,\\n      \\\"vid\\\": null,\\n      \\\"pid\\\": null,\\n      \\\"serialNumber\\\": null,\\n      \\\"identified\\\": false,\\n      \\\"boards\\\": []\\n    },\\n    {\\n      \\\"address\\\": \\\"COM4\\\",\\n      \\\"label\\\": \\\"COM4\\\",\\n      \\\"identity\\\": \\\"serial:COM4\\\",\\n      \\\"stable\\\": false,\\n      \\\"vid\\\": null,\\n      \\\"pid\\\": null,\\n      \\\"serialNumber\\\": null,\\n      \\\"identified\\\": false,\\n      \\\"boards\\\": []\\n    },\\n    {\\n      \\\"address\\\": \\\"COM14\\\",\\n      \\\"label\\\": \\\"COM14\\\",\\n      \\\"identity\\\": \\\"usb:1a86:7523\\\",\\n      \\\"stable\\\": false,\\n      \\\"vid\\\": \\\"1a86\\\",\\n      \\\"pid\\\": \\\"7523\\\",\\n      \\\"serialNumber\\\": null,\\n      \\\"identified\\\": false,\\n      \\\"boards\\\": [],\\n      \\\"bridge\\\": \\\"WCH CH340\\\",\\n      \\\"candidates\\\": []\\n    }\\n  ],\\n  \\\"ignored\\\": 0,\\n  \\\"finishedAt\\\": \\\"2026-11-30T16:00:29.658Z\\\"\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJZA7AH6JYX1AN5JS2TBXD.log\"}"
+    },
+    {
+      "id": "call_64d3ccec012041a6926017ced8941f86|fc_010591ba58490e60016b0d9d9ba5cc87d2a623bbd15e67bb7b",
+      "name": "run_program",
+      "args": {
+        "program": "arduino-tool",
+        "args": [
+          "boards",
+          "search",
+          "ESP32 Dev Module"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 737,
+      "summary": "{\"exitCode\":0,\"durationMs\":661,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"arduino-tool-result\\\",\\n  \\\"tool\\\": \\\"arduino-tool 0.3.1\\\",\\n  \\\"operation\\\": \\\"boards\\\",\\n  \\\"startedAt\\\": \\\"2026-11-30T16:00:29.939Z\\\",\\n  \\\"status\\\": \\\"pass\\\",\\n  \\\"errors\\\": [],\\n  \\\"warnings\\\": [],\\n  \\\"boards\\\": [\\n    {\\n      \\\"name\\\": \\\"ESP32S31 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32s31\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32C5 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32c5\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32P4 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32p4\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32H2 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32h2\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32C6 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32c6\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32S3 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32s3\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32C3 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32c3\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32S2 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32s2\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"ESP32S3 Dev Module Octal (WROOM2)\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:esp32s3-octal\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    },\\n    {\\n      \\\"name\\\": \\\"Onehorse ESP32 Dev Module\\\",\\n      \\\"fqbn\\\": \\\"esp32:esp32:onehorse32dev\\\",\\n      \\\"platform\\\": \\\"esp32:esp32\\\",\\n      \\\"version\\\": \\\"4.0.0\\\"\\n    }\\n  ],\\n  \\\"finishedAt\\\": \\\"2026-11-30T16:00:30.391Z\\\"\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJZC1E2KWP7P3B1CCM7SHM.log\"}"
+    },
+    {
+      "id": "call_e352c656d69a4cd09bcdc6c55d6ece85|fc_010591ba58490e60016b0d9d9ba5cc87d29776663912559de3",
+      "name": "load_skill",
+      "args": {
+        "name": "esp32-panic"
+      },
+      "status": "error",
+      "durationMs": 81,
+      "summary": "{\"isError\":true,\"code\":\"NOT_FOUND\",\"error\":\"There is no skill esp32-panic. Enabled skills: arduino-build-fix, arduino-libraries, arduino-test-sketch, board-identify, create-plugin, esp32-efuse-review, esp32-flash, esp32-identify, serial-console.\"}"
+    },
+    {
+      "id": "call_56a53600872841ce85a9a57f25bf6329|fc_010591ba58490e60016b0d9da2e34487d29c865c41aa574212",
+      "name": "write",
+      "args": {
+        "path": "NullWriteCrash/NullWriteCrash.ino",
+        "content": "// Deliberate ESP32 panic test. Do not deploy as application firmware.\nstatic volatile uint32_t *volatile crashTarget = nullptr;\n\nstatic __attribute__((noinline)) void writeThroughNull() {\n  *crashTarget = 0x12345678u;\n}\n\nvoid setup() {\n  const unsigned long started = millis();\n  Serial.begin(115200);\n  Serial.println(\"NullWriteCrash v1: deliberate null write in 3000 ms\");\n  Serial.flush();\n  while (millis() - started < 3000UL) {\n    delay(1);\n  }\n  writeThroughNull();\n}\n\nvoid loop() {\n  delay(1000);\n}\n"
+      },
+      "status": "ok",
+      "durationMs": 703,
+      "summary": "{\"path\":\"NullWriteCrash/NullWriteCrash.ino\",\"bytes\":508,\"created\":true}"
+    },
+    {
+      "id": "call_2cc336fafd95452a978108838f17a52a|fc_010591ba58490e60016b0d9daa1a4087d29dd5134a2600292c",
+      "name": "run_program",
+      "args": {
+        "program": "arduino-tool",
+        "args": [
+          "compile",
+          "--sketch",
+          "NullWriteCrash",
+          "--fqbn",
+          "esp32:esp32:esp32",
+          "--port",
+          "COM14",
+          "--compile-commands",
+          "--upload",
+          "--watch",
+          "6",
+          "--baud",
+          "115200"
+        ],
+        "timeout": 300
+      },
+      "status": "ok",
+      "durationMs": 47541,
+      "summary": "{\"exitCode\":0,\"durationMs\":46969,\"risk\":\"device-write\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"arduino-tool-result\\\",\\n  \\\"tool\\\": \\\"arduino-tool 0.3.1\\\",\\n  \\\"operation\\\": \\\"compile\\\",\\n  \\\"startedAt\\\": \\\"2026-11-30T16:00:44.215Z\\\",\\n  \\\"status\\\": \\\"pass\\\",\\n  \\\"errors\\\": [],\\n  \\\"warnings\\\": [],\\n  \\\"runId\\\": \\\"20261130T160044Z-compile-3576\\\",\\n  \\\"fqbn\\\": \\\"esp32:esp32:esp32\\\",\\n  \\\"source\\\": {\\n    \\\"path\\\": \\\"NullWriteCrash\\\",\\n    \\\"name\\\": \\\"NullWriteCrash\\\",\\n    \\\"sha256\\\": \\\"1897edcca86e24e245f6ad570ffaf86f313d31bfd9233bd7d465b0a6727b8f0c\\\",\\n    \\\"files\\\": [],\\n    \\\"excluded\\\": [],\\n    \\\"ignored\\\": []\\n  },\\n  \\\"fqbnFrom\\\": \\\"argument\\\",\\n  \\\"incremental\\\": true,\\n  \\\"board\\\": \\\"ESP32 Dev Module\\\",\\n  \\\"options\\\": {},\\n  \\\"platform\\\": {\\n    \\\"id\\\": \\\"esp32:esp32\\\",\\n    \\\"version\\\": \\\"4.0.0\\\",\\n    \\\"recipesSha256\\\": \\\"76385812dd7057503ac5637485a941e74f12a8841db0a802e42327247af151ae\\\",\\n    \\\"hooks\\\": [\\n      \\\"recipe.hooks.core.postbuild.1.pattern=cmd /c type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build/file_opts\\\\\\\"\\\",\\n      \\\"recipe.hooks.core.prebuild.1.pattern=cmd /c echo \\\\\\\"-DARDUINO_CORE_BUILD\\\\\\\" > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build/file_opts\\\\\\\"\\\",\\n      \\\"recipe.hooks.linking.prelink.1.pattern=\\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\configure_link_libs.cmd\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.1.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\libraries\\\\\\\\Insights\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\gen_insights_package.exe\\\\\\\" <arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build NullWriteCrash.ino \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.1.pattern_args=<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build NullWriteCrash.ino \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.2.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\libraries\\\\\\\\ESP_SR\\\\\\\" if exist \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\esp_sr\\\\\\\\srmodels.bin\\\\\\\" COPY /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\esp_sr\\\\\\\\srmodels.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\srmodels.bin\\\\\\\"\\\",\\n[3320 characters omitted here; the log has all of them]\\nme>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\partitions.csv\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.4.pattern=cmd /c IF EXIST \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\bootloader.bin\\\\\\\" ( COPY /y \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\bootloader.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\NullWriteCrash.ino.bootloader.bin\\\\\\\" ) ELSE ( IF EXIST \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\variants\\\\\\\\esp32\\\\\\\\bootloader.bin\\\\\\\" ( COPY \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\variants\\\\\\\\esp32\\\\\\\\bootloader.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\NullWriteCrash.ino.bootloader.bin\\\\\\\" ) ELSE ( \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esptool_py\\\\\\\\5.3.1\\\\\\\\esptool.exe\\\\\\\" --chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\NullWriteCrash.ino.bootloader.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\bin\\\\\\\\bootloader_qio_80m.elf\\\\\\\" ) )\\\",\\n      \\\"recipe.hooks.prebuild.4.pattern_args=--chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o\\\",\\n      \\\"recipe.hooks.prebuild.5.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build_opt.h\\\\\\\" ( fc /b \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build_opt.h\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" >nul 2>nul || COPY /y \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build_opt.h\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" )\\\",\\n      \\\"recipe.hooks.prebuild.6.pattern=cmd /c if not exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build_opt.h\\\\\\\" ( if not exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ( type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ) else ( for %I in ( \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ) do if not %~zI==0 type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ) )\\\",\\n      \\\"recipe.hooks.prebuild.7.pattern=cmd /c type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build/file_opts\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.8.pattern=cmd /c COPY /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\sdkconfig\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\sdkconfig\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.fqbn_to_dir=$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.0.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue -Path '<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\NullWriteCrash.ino.*' -Destination $dest\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.1.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\partitions.csv' ($dest + '\\\\\\\\partitions.csv')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.2.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\sdkconfig' ($dest + '\\\\\\\\sdkconfig')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.3.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\flash_args' ($dest + '\\\\\\\\flash_args')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.4.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\partitions\\\\\\\\boot_app0.bin' ($dest + '\\\\\\\\boot_app0.bin')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.5.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\build.options.json' ($dest + '\\\\\\\\build.options.json')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.6.pattern=\\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\zb_ota_image.exe\\\\\\\" --zigbee-mode= --sketch \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\sketch\\\\\\\\NullWriteCrash\\\\\\\" --bin \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\\NullWriteCrash.ino.bin\\\\\\\" --fqbn \\\\\\\"esp32:esp32:esp32\\\\\\\" --build-path \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\NullWriteCrash-daa840030c7d5674\\\\\\\\build\\\\\\\"\\\"\\n    ]\\n  },\\n  \\\"arduinoCli\\\": {\\n    \\\"version\\\": \\\"1.6.0\\\"\\n  },\\n  \\\"configSha256\\\": \\\"4ff8327e658dc4f816392194e353339c58416529715827e7960c1c359a0cf95a\\\",\\n  \\\"libraries\\\": [],\\n  \\\"sizes\\\": [\\n    {\\n      \\\"section\\\": \\\"text\\\",\\n      \\\"bytes\\\": 288385,\\n      \\\"maxBytes\\\": 1310720\\n    },\\n    {\\n      \\\"section\\\": \\\"data\\\",\\n      \\\"bytes\\\": 23208,\\n      \\\"maxBytes\\\": 327680\\n    }\\n  ],\\n  \\\"binaries\\\": [],\\n  \\\"diagnostics\\\": [],\\n  \\\"log\\\": \\\"arduino-iot-results/20261130T160044Z-compile-3576/compile.log\\\",\\n  \\\"compileCommands\\\": \\\"arduino-iot-results/20261130T160044Z-compile-3576/compile_commands.json\\\",\\n  \\\"profile\\\": \\\"profiles:\\\\n  esp32:\\\\n    fqbn: esp32:esp32:esp32\\\\n    platforms:\\\\n      - platform: esp32:esp32 (4.0.0)\\\\n        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json\\\",\\n  \\\"finishedAt\\\": \\\"2026-11-30T16:01:13.313Z\\\",\\n  \\\"upload\\\": {\\n    \\\"status\\\": \\\"pass\\\",\\n    \\\"runId\\\": \\\"20261130T160113Z-upload-f68e\\\",\\n    \\\"port\\\": {\\n      \\\"before\\\": \\\"COM14\\\",\\n      \\\"after\\\": \\\"COM14\\\",\\n      \\\"reported\\\": \\\"COM14\\\"\\n    },\\n    \\\"identity\\\": \\\"usb:1a86:7523\\\",\\n    \\\"board\\\": {\\n      \\\"identified\\\": false,\\n      \\\"names\\\": [],\\n      \\\"bridge\\\": \\\"WCH CH340\\\"\\n    },\\n    \\\"binary\\\": {\\n      \\\"path\\\": \\\"arduino-iot-results/20261130T160044Z-compile-3576/binary/NullWriteCrash.ino.bin\\\",\\n      \\\"sha256\\\": \\\"3ee7f56105a1bd190300e1a1ce48ef04ad160ba0e79e1e8543904b2cd17da8ea\\\"\\n    },\\n    \\\"verified\\\": false,\\n    \\\"serial\\\": {\\n      \\\"port\\\": \\\"COM14\\\",\\n      \\\"baud\\\": 115200,\\n      \\\"seconds\\\": 6,\\n      \\\"characters\\\": 1522,\\n      \\\"text\\\": \\\"ets Jul 29 2019 12:21:46\\\\n\\\\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\\\nconfigsip: 0, SPIWP:0xee\\\\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\\\\nmode:DIO, clock div:1\\\\nload:0x3fff0040,len:4868\\\\nload:0x40078000,len:16516\\\\nload:0x40080400,len:3580\\\\nentry 0x400805b4\\\\n�NullWriteCrash v1: deliberate null write in 3000 ms\\\\nGuru Meditation Error: Core  1 panic'ed (StoreProhibited). Exception was unhandled.\\\\n\\\\nCore  1 register dump:\\\\nPC      : 0x400d1a25  PS      : 0x00060530  A0      : 0x800d1a84  A1      : 0x3ffb20e0  \\\\nA2      : 0x00000bd6  A3      : 0x00000033  A4      : 0x00000078  A5      : 0x00000003  \\\\nA6      : 0x0001c200  A7      : 0x00000078  A8      : 0x00000000  A9      : 0x12345678  \\\\nA10     : 0x00000bd6  A11     : 0x00000000  A12     : 0x00000bd6  A13     : 0x00007b80  \\\\nA14     : 0x00000000  A15     : 0x3ffc211c  SAR     : 0x0000000a  EXCCAUSE: 0x0000001d  \\\\nEXCVADDR: 0x00000000  LBEG    : 0x4008310d  LEND    : 0x40083115  LCOUNT  : 0x00000027  \\\\n\\\\n\\\\nBacktrace: 0x400d1a22:0x3ffb20e0 0x400d1a81:0x3ffb2100 0x400d42d6:0x3ffb2130 0x400f4721:0x3ffb2150\\\\n\\\\n\\\\n\\\\n\\\\nELF file SHA256: 928ce4166\\\\n\\\\nRebooting...\\\\nets Jul 29 2019 12:21:46\\\\n\\\\nrst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\\\nconfigsip: 0, SPIWP:0xee\\\\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\\\\nmode:DIO, clock div:1\\\\nload:0x3fff0040,len:4868\\\\nload:0x40078000,len:16516\\\\nload:0x40080400,len:3580\\\\nentry 0x400805b4\\\\n�NullWriteCrash v1: deliberate null write in 3000 ms\\\\n\\\",\\n      \\\"log\\\": \\\"arduino-iot-results/20261130T160113Z-upload-f68e/serial.log\\\"\\n    },\\n    \\\"log\\\": \\\"arduino-iot-results/20261130T160113Z-upload-f68e/upload.log\\\"\\n  },\\n  \\\"omitted\\\": {\\n    \\\"warnings\\\": 1,\\n    \\\"binaries\\\": 6,\\n    \\\"source.files\\\": 1\\n  }\\n}\\n\",\"truncated\":true,\"log\":\".vera/runs/01M8PJZSZ0CKQAAHWY62RTAVPC.log\"}"
+    },
+    {
+      "id": "call_439deecd8f7e427e86879e20c1da5888|fc_010591ba58490e60016b0d9ddddbe087d287f29b6c8124d231",
+      "name": "glob",
+      "args": {
+        "pattern": "*.elf",
+        "path": "arduino-iot-results/20261130T160044Z-compile-3576"
+      },
+      "status": "ok",
+      "durationMs": 22,
+      "summary": "{\"paths\":[\"arduino-iot-results/20261130T160044Z-compile-3576/binary/NullWriteCrash.ino.elf\"],\"truncated\":false}"
+    },
+    {
+      "id": "call_91ac58a86da34ac890f261948996d1d0|fc_010591ba58490e60016b0d9de0c79487d28b863e0818a1fe18",
+      "name": "read",
+      "args": {
+        "path": "NullWriteCrash/NullWriteCrash.ino"
+      },
+      "status": "ok",
+      "durationMs": 25,
+      "summary": "{\"text\":\"1: // Deliberate ESP32 panic test. Do not deploy as application firmware.\\n2: static volatile uint32_t *volatile crashTarget = nullptr;\\n3: \\n4: static __attribute__((noinline)) void writeThroughNull() {\\n5:   *crashTarget = 0x12345678u;\\n6: }\\n7: \\n8: void setup() {\\n9:   const unsigned long started = millis();\\n10:   Serial.begin(115200);\\n11:   Serial.println(\\\"NullWriteCrash v1: deliberate null write in 3000 ms\\\");\\n12:   Serial.flush();\\n13:   while (millis() - started < 3000UL) {\\n14:     delay(1);\\n15:   }\\n16:   writeThroughNull();\\n17: }\\n18: \\n19: void loop() {\\n20:   delay(1000);\\n21: }\",\"totalLines\":21,\"truncated\":false,\"ref\":\"NullWriteCrash/NullWriteCrash.ino#L1-L21\"}"
+    },
+    {
+      "id": "call_91c14153a198420eaeeed0a2f979375c|fc_010591ba58490e60016b0d9de0c79487d2b90accba40bd2e5d",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261130T160113Z-upload-f68e/serial.log",
+        "offset": 11,
+        "limit": 16
+      },
+      "status": "ok",
+      "durationMs": 23,
+      "summary": "{\"text\":\"11: �NullWriteCrash v1: deliberate null write in 3000 ms\\n12: Guru Meditation Error: Core  1 panic'ed (StoreProhibited). Exception was unhandled.\\n13: \\n14: Core  1 register dump:\\n15: PC      : 0x400d1a25  PS      : 0x00060530  A0      : 0x800d1a84  A1      : 0x3ffb20e0  \\n16: A2      : 0x00000bd6  A3      : 0x00000033  A4      : 0x00000078  A5      : 0x00000003  \\n17: A6      : 0x0001c200  A7      : 0x00000078  A8      : 0x00000000  A9      : 0x12345678  \\n18: A10     : 0x00000bd6  A11     : 0x00000000  A12     : 0x00000bd6  A13     : 0x00007b80  \\n19: A14     : 0x00000000  A15     : 0x3ffc211c  SAR     : 0x0000000a  EXCCAUSE: 0x0000001d  \\n20: EXCVADDR: 0x00000000  LBEG    : 0x4008310d  LEND    : 0x40083115  LCOUNT  : 0x00000027  \\n21: \\n22: \\n23: Backtrace: 0x400d1a22:0x3ffb20e0 0x400d1a81:0x3ffb2100 0x400d42d6:0x3ffb2130 0x400f4721:0x3ffb2150\\n24: \\n25: \\n26: \",\"totalLines\":41,\"truncated\":true,\"nextOffset\":27,\"ref\":\"arduino-iot-results/20261130T160113Z-upload-f68e/serial.log#L11-L26\"}"
+    },
+    {
+      "id": "call_6ebbccdebc5044b0a7c7684475c931ac|fc_010591ba58490e60016b0d9de0c79487d2bcabf04b87b22f20",
+      "name": "grep",
+      "args": {
+        "path": "arduino-iot-results/20261130T160044Z-compile-3576/compile_commands.json",
+        "pattern": "xtensa",
+        "maxResults": 1
+      },
+      "status": "ok",
+      "durationMs": 83,
+      "summary": "{\"matches\":[{\"path\":\"arduino-iot-results/20261130T160044Z-compile-3576/compile_commands.json\",\"line\":5,\"text\":\"   \\\"D:\\\\\\\\TEMP\\\\\\\\vera-esp\\\\\\\\profile\\\\\\\\.vera-arduino\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp-x32\\\\\\\\2512/bin/xtensa-esp32-elf-g++\\\",\",\"ref\":\"arduino-iot-results/20261130T160044Z-compile-3576/compile_commands.json#L5-L5\"}],\"truncated\":true}"
+    },
+    {
+      "id": "call_3c6b3e799e1441fab8180253b3af9535|fc_010591ba58490e60016b0d9de4919087d290ea7c54e0bacce8",
+      "name": "run_command",
+      "args": {
+        "command": "$elf = 'arduino-iot-results/20261130T160044Z-compile-3576/binary/NullWriteCrash.ino.elf'; $addr = 'D:\\TEMP\\vera-esp\\profile\\.vera-arduino\\data\\packages\\esp32\\tools\\esp-x32\\2512\\bin\\xtensa-esp32-elf-addr2line.exe'; $hash = (Get-FileHash -LiteralPath $elf -Algorithm SHA256 -ErrorAction Stop).Hash; Write-Output ('ELF SHA-256: ' + $hash); if (-not $hash.StartsWith('928CE4166')) { exit 1 }; & $addr -a -f -C -i -p -e $elf 0x400d1a25 0x400d1a22 0x400d1a81 0x400d42d6 0x400f4721; exit $LASTEXITCODE",
+        "timeout": 30
+      },
+      "status": "ok",
+      "durationMs": 13788,
+      "summary": "{\"exitCode\":0,\"durationMs\":1569,\"output\":\"ELF SHA-256: 928CE41665085008E958C68513D85DAAFF61F4E1DDA1ACFF9124804B720B01DD\\r\\n0x400d1a25: writeThroughNull() at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\builds\\\\NullWriteCrash-daa840030c7d5674\\\\sketch\\\\NullWriteCrash/NullWriteCrash.ino:5\\r\\n0x400d1a22: writeThroughNull() at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\builds\\\\NullWriteCrash-daa840030c7d5674\\\\sketch\\\\NullWriteCrash/NullWriteCrash.ino:5\\r\\n0x400d1a81: setup() at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\builds\\\\NullWriteCrash-daa840030c7d5674\\\\sketch\\\\NullWriteCrash/NullWriteCrash.ino:16\\r\\n0x400d42d6: loopTask(void*) at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\data\\\\packages\\\\esp32\\\\hardware\\\\esp32\\\\4.0.0\\\\cores\\\\esp32/main.cpp:69\\r\\n0x400f4721: vPortTaskWrapper at /home/runner/work/esp32-arduino-lib-builder/esp32-arduino-lib-builder/build/../esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:147\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PK21A37EQF7BDACFEV1XPC.log\"}"
+    },
+    {
+      "id": "call_e5c52fa340694be796429faabc88a21f|fc_010591ba58490e60016b0d9dfb6d4887d2987f0301ecfc41e1",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PK21A37EQF7BDACFEV1XPC.log",
+        "limit": 4
+      },
+      "status": "ok",
+      "durationMs": 27,
+      "summary": "{\"text\":\"1: ELF SHA-256: 928CE41665085008E958C68513D85DAAFF61F4E1DDA1ACFF9124804B720B01DD\\n2: 0x400d1a25: writeThroughNull() at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\builds\\\\NullWriteCrash-daa840030c7d5674\\\\sketch\\\\NullWriteCrash/NullWriteCrash.ino:5\\n3: 0x400d1a22: writeThroughNull() at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\builds\\\\NullWriteCrash-daa840030c7d5674\\\\sketch\\\\NullWriteCrash/NullWriteCrash.ino:5\\n4: 0x400d1a81: setup() at D:\\\\TEMP\\\\vera-esp\\\\profile\\\\.vera-arduino\\\\builds\\\\NullWriteCrash-daa840030c7d5674\\\\sketch\\\\NullWriteCrash/NullWriteCrash.ino:16\",\"totalLines\":6,\"truncated\":true,\"nextOffset\":5,\"ref\":\".vera/runs/01M8PK21A37EQF7BDACFEV1XPC.log#L1-L4\"}"
+    },
+    {
+      "id": "call_6503e0fc1a4647f68b09d993c6f5909d|fc_010591ba58490e60016b0d9dfd112087d2a9bb525eb0943577",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261130T160113Z-upload-f68e/serial.log",
+        "offset": 27,
+        "limit": 15
+      },
+      "status": "ok",
+      "durationMs": 28,
+      "summary": "{\"text\":\"27: \\n28: ELF file SHA256: 928ce4166\\n29: \\n30: Rebooting...\\n31: ets Jul 29 2019 12:21:46\\n32: \\n33: rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\n34: configsip: 0, SPIWP:0xee\\n35: clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\\n36: mode:DIO, clock div:1\\n37: load:0x3fff0040,len:4868\\n38: load:0x40078000,len:16516\\n39: load:0x40080400,len:3580\\n40: entry 0x400805b4\\n41: �NullWriteCrash v1: deliberate null write in 3000 ms\",\"totalLines\":41,\"truncated\":false,\"ref\":\"arduino-iot-results/20261130T160113Z-upload-f68e/serial.log#L27-L41\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T16:00:39.259Z",
+      "tSec": 24,
+      "approvalId": "apv_01M8PJZMR53W7978BJVNPMQQH7",
+      "tool": "write",
+      "path": "NullWriteCrash/NullWriteCrash.ino",
+      "bytes": 508,
+      "diff": "Index: NullWriteCrash/NullWriteCrash.ino\n===================================================================\n--- NullWriteCrash/NullWriteCrash.ino\n+++ NullWriteCrash/NullWriteCrash.ino\n@@ -0,0 +1,21 @@\n+// Deliberate ESP32 panic test. Do not deploy as application firmware.\n+static volatile uint32_t *volatile crashTarget = nullptr;\n+\n+static __attribute__((noinline)) void writeThroughNull() {\n+  *crashTarget = 0x12345678u;\n+}\n+\n+void setup() {\n+  const unsigned long started = millis();\n+  Serial.begin(115200);\n+  Serial.println(\"NullWriteCrash v1: deliberate null write in 3000 ms\");\n+  Serial.flush();\n+  while (millis() - started < 3000UL) {\n+    delay(1);\n+  }\n+  writeThroughNull();\n+}\n+\n+void loop() {\n+  delay(1000);\n+}\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T16:00:39.324Z"
+    },
+    {
+      "at": "2026-11-30T16:00:43.914Z",
+      "tSec": 29,
+      "approvalId": "apv_01M8PJZSF6B54TRVBVBK5856AJ",
+      "tool": "run_program",
+      "path": "arduino-tool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "arduino-cli",
+        "program": "arduino-tool",
+        "programVersion": "0.3.1",
+        "args": [
+          "compile",
+          "--sketch",
+          "NullWriteCrash",
+          "--fqbn",
+          "esp32:esp32:esp32",
+          "--port",
+          "COM14",
+          "--compile-commands",
+          "--upload",
+          "--watch",
+          "6",
+          "--baud",
+          "115200"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Runs the installed core's compiler, recipes and hooks on this computer on a copy of the sketch and writes a new run folder; it never installs anything.",
+          "Compiles the sketch and, when the build passes, writes it to the board's flash; the new firmware starts at once and may drive the board's outputs. With --watch it then reads the board's serial port."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T16:00:43.970Z"
+    },
+    {
+      "at": "2026-11-30T16:01:45.142Z",
+      "tSec": 90,
+      "approvalId": "apv_01M8PK1NDGF4SWZJECAYEYX1M0",
+      "tool": "run_command",
+      "path": "shell",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "vera",
+        "program": "shell",
+        "programVersion": null,
+        "args": [
+          "$elf = 'arduino-iot-results/20261130T160044Z-compile-3576/binary/NullWriteCrash.ino.elf'; $addr = 'D:\\TEMP\\vera-esp\\profile\\.vera-arduino\\data\\packages\\esp32\\tools\\esp-x32\\2512\\bin\\xtensa-esp32-elf-addr2line.exe'; $hash = (Get-FileHash -LiteralPath $elf -Algorithm SHA256 -ErrorAction Stop).Hash; Write-Output ('ELF SHA-256: ' + $hash); if (-not $hash.StartsWith('928CE4166')) { exit 1 }; & $addr -a -f -C -i -p -e $elf 0x400d1a25 0x400d1a22 0x400d1a81 0x400d42d6 0x400f4721; exit $LASTEXITCODE"
+        ],
+        "cwd": "D:\\TEMP\\vera-esp\\bringup",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "manual-approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T16:01:57.055Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8PJZMR53W7978BJVNPMQQH7",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJZSF6B54TRVBVBK5856AJ",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PK1NDGF4SWZJECAYEYX1M0",
+      "tool": "run_command",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 361359,
+    "outputTokens": 1405,
+    "promptIds": [
+      "01M8PJYXJGV637BWCWYNWWBW25"
+    ],
+    "contextTokens": 55075,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 55075,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.19504258817949624
+    }
+  }
+}

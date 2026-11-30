@@ -226,19 +226,17 @@ export function shellArguments(shell: CommandShell, command: string): string[] {
     return ["/d", "/s", "/c", `"${command}"`];
   }
   if (shell.kind !== "powershell") return [shell.kind === "bash" ? "-lc" : "-c", command];
-  const literal =
-    `${command}\n$veraOk = $?; if ($veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`.replaceAll(
-      "'",
-      "''",
-    );
+  const literal = `${command}\n$global:veraOk = $?`.replaceAll("'", "''");
   // Constrained Language Mode (WDAC, AppLocker) refuses the .NET calls. There the command still runs
-  // with its exit status; cmdlet text keeps the console code page, as Cmd output does.
+  // with its exit status; cmdlet text keeps the console code page, as Cmd output does. The command's
+  // objects are formatted (Out-Default) before the exit: an exit inside the evaluated text would end
+  // the process while a table is still being formatted, and its output would be lost.
   return [
     "-NoLogo",
     "-NoProfile",
     "-NonInteractive",
     "-Command",
-    `$veraCommand = '${literal}'; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); & ([scriptblock]::Create($veraCommand)) } else { Invoke-Expression $veraCommand }`,
+    `$veraCommand = '${literal}'; $global:veraOk = $true; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); . ([scriptblock]::Create($veraCommand)) | Out-Default } else { Invoke-Expression $veraCommand | Out-Default }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
   ];
 }
 

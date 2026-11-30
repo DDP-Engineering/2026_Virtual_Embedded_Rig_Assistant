@@ -1,0 +1,133 @@
+{
+  "n": 3,
+  "prompt": "Show me the eFuse state of this chip. Is secure boot or flash encryption enabled, and is JTAG disabled?",
+  "sessionId": "ses_01M8PJ0NS41B4HMVNG7QZ8A12H",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T15:54:41.635Z",
+  "endedAt": "2026-11-30T15:55:04.522Z",
+  "wallSeconds": 22.887,
+  "turn": {
+    "turnId": "01M8PJMR6W152WCJG4CNEWF16S",
+    "steps": 3,
+    "stopReason": "end"
+  },
+  "finalAnswer": "On the ESP32 on **COM14**, **secure boot and flash encryption are off, and JTAG is not disabled by eFuse**. [[.vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log#L1-L19]]\n\n| Feature | eFuse readback | Interpretation |\n|---|---|---|\n| Secure Boot V1 | `ABS_DONE_0 = 0` | Disabled |\n| Secure Boot V2 | `ABS_DONE_1 = 0` | Disabled |\n| Flash encryption | `FLASH_CRYPT_CNT = 0b0000000`, `FLASH_CRYPT_CONFIG = 0x0` | Disabled. Encryption requires an odd number of set bits in `FLASH_CRYPT_CNT`; none are set. |\n| JTAG | `JTAG_DISABLE = 0` | Not disabled by eFuse. The JTAG connection itself was not tested. |\n\nThis was a read-only check. No eFuses were burned and no flash was written.",
+  "assistantMessages": [
+    "",
+    "I’ll read the security-related eFuses on COM14. This may briefly reset the board into its bootloader, but it won’t burn any eFuses or write to flash.",
+    "",
+    "On the ESP32 on **COM14**, **secure boot and flash encryption are off, and JTAG is not disabled by eFuse**. [[.vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log#L1-L19]]\n\n| Feature | eFuse readback | Interpretation |\n|---|---|---|\n| Secure Boot V1 | `ABS_DONE_0 = 0` | Disabled |\n| Secure Boot V2 | `ABS_DONE_1 = 0` | Disabled |\n| Flash encryption | `FLASH_CRYPT_CNT = 0b0000000`, `FLASH_CRYPT_CONFIG = 0x0` | Disabled. Encryption requires an odd number of set bits in `FLASH_CRYPT_CNT`; none are set. |\n| JTAG | `JTAG_DISABLE = 0` | Not disabled by eFuse. The JTAG connection itself was not tested. |\n\nThis was a read-only check. No eFuses were burned and no flash was written."
+  ],
+  "tools": [
+    {
+      "id": "call_f2e01535193c40a883e7da976e0f4068|fc_010591ba58490e60016b0d9c45540487d2844a9597c558245f",
+      "name": "load_skill",
+      "args": {
+        "name": "esp32-efuse-review"
+      },
+      "status": "ok",
+      "durationMs": 81,
+      "summary": "{\"name\":\"esp32-efuse-review\",\"text\":\"\\nOnly perform an irreversible operation when the user explicitly requests it. A question about\\nsecure boot, an inspection, a build, or enabling this plugin never implicitly requests a burn.\\n\\n1. Establish the exact target chip, connection and intended field from the user and board context.\\n   Read `espefuse --chip CHIP --port PORT summary` through `run_program` first. Read the command's\\n   chip-specific help and vendor documentation; fields and coding schemes vary between chips.\\n   Never infer a production command from the ESP32 virtual example below.\\n2. Explain each requested burn: the exact field/key/block, current and intended value, one-time\\n   0-to-1 bits, dependencies, read/write protection, effect on boot/debug/recovery and how a wrong\\n   value can brick this specific chip. Do not expose private key material in chat or artifacts.\\n   Stop when target identity, key custody, firmware compatibility or the intended value is unclear.\\n3. Refuse to batch burns: no chained irreversible subcommands, multiple field/value pairs, multiple\\n   keys or grouped protection operations in one call. If a coding scheme needs a combined burn,\\n   stop and explain the constraint; this workflow does not perform it. Review one requested\\n   irreversible operation at a time, then re-read state before considering another.\\n4. Write a plan in a **session artifact** with `artifact_save` before any irreversible call.\\n   Record target identity, current summary, exact argv for one operation, intended field/value,\\n   key/image paths and hashes (no secret bytes), consequences, prerequisites and read-back checks.\\n   Link the session artifact for the user's review. A chat-only plan is insufficient.\\n5. In Ask and Auto-edit, submit that one command through `run_program` and wait for VERA's typed\\n   confirmation, for example `burn-efuse` for a burn-efuse command. Do not substitute the vendor's\\n   `BURN` word. Bypass runs without a prompt and records `decided_by: mode`; it does not remove\\n   this skill's requirement for an explicit request, written plan and single-operation review.\\n6. Programs have closed stdin. For a deliberately submitted noninteractive burn, the explicit\\n   argv must contain global `--do-not-confirm` before the subcommand. This skips espefuse's own\\n   `BURN` prompt; it does not bypass VERA's approval gate. Never put it in a hidden prefix.\\n7. Parse the process result: require exit code 0, inspect its output and re-read `summary` to verify\\n   the intended field. A successful tool call alone does not mean the process succeeded. Stop on\\n   errors or unexpected state; never automatically retry a burn or use `--force` to work around it.\\n\\nVirtual demonstration only (no hardware connection), use an owned workbench scratch file:\\n\\n```text\\nespefuse --chip esp32 --virt --path-efuse-file efuses.bin summary JTAG_DISABLE\\nespefuse --chip esp32 --virt --path-efuse-file efuses.bin --do-not-confirm burn-efuse JTAG_DISABLE 1\\nespefuse --chip esp32 --virt --path-efuse-file efuses.bin summary JTAG_DISABLE\\n```\\n\\nEven virtual burns retain the irreversible classification. Without `--path-efuse-file`, virtual\\nstate does not persist across calls. Never drop `--virt` from a demonstration or test.\\n\\n`espsecure` handles local key/image generation, digests, signing, verification and encryption.\\nSelect paths deliberately: outputs can overwrite files; `sign-data` can modify its input when\\nno output is supplied. `safe` is a hardware-risk label, not a sandbox or a secret-management\\nguarantee. HSM operations are blocked. Do not print private keys or upload them.\\n\"}"
+    },
+    {
+      "id": "call_34a85b6d879b45fa9650a1b52688306f|fc_010591ba58490e60016b0d9c4a22e887d2a4041fe1a7ebf05a",
+      "name": "run_program",
+      "args": {
+        "program": "espefuse",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "summary",
+          "ABS_DONE_0",
+          "ABS_DONE_1",
+          "FLASH_CRYPT_CNT",
+          "FLASH_CRYPT_CONFIG",
+          "JTAG_DISABLE"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 2559,
+      "summary": "{\"exitCode\":0,\"durationMs\":1299,\"risk\":\"device-read\",\"output\":\"espefuse v5.7.0\\r\\nConnecting....\\r\\n\\r\\n=== Run \\\"summary\\\" command ===\\r\\nEFUSE_NAME (Block) Description  = [Meaningful Value] [Readable/Writeable] (Hex Value)\\r\\n----------------------------------------------------------------------------------------\\r\\nFlash fuses:\\r\\nFLASH_CRYPT_CNT (BLOCK0)                           Flash encryption is enabled if this field has an o = 0 R/W (0b0000000)\\r\\n                                                   dd number of bits set                             \\r\\nFLASH_CRYPT_CONFIG (BLOCK0)                        Flash encryption config (key tweak bits)           = 0 R/W (0x0)\\r\\n\\r\\nJtag fuses:\\r\\nJTAG_DISABLE (BLOCK0)                              Disable JTAG                                       = False R/W (0b0)\\r\\n\\r\\nSecurity fuses:\\r\\nABS_DONE_0 (BLOCK0)                                Secure boot V1 is enabled for bootloader image     = False R/W (0b0)\\r\\nABS_DONE_1 (BLOCK0)                                Secure boot V2 is enabled for bootloader image     = False R/W (0b0)\\r\\n\\r\\nFlash voltage (VDD_SDIO) determined by GPIO12 on reset (High for 1.8V, Low/NC for 3.3V)\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log\"}"
+    },
+    {
+      "id": "call_9e334a7541504afd8bc0304e89ce6b7b|fc_010591ba58490e60016b0d9c5041d887d2985fde0a4771c31c",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log"
+      },
+      "status": "ok",
+      "durationMs": 23,
+      "summary": "{\"text\":\"1: espefuse v5.7.0\\n2: Connecting....\\n3: \\n4: === Run \\\"summary\\\" command ===\\n5: EFUSE_NAME (Block) Description  = [Meaningful Value] [Readable/Writeable] (Hex Value)\\n6: ----------------------------------------------------------------------------------------\\n7: Flash fuses:\\n8: FLASH_CRYPT_CNT (BLOCK0)                           Flash encryption is enabled if this field has an o = 0 R/W (0b0000000)\\n9:                                                    dd number of bits set                             \\n10: FLASH_CRYPT_CONFIG (BLOCK0)                        Flash encryption config (key tweak bits)           = 0 R/W (0x0)\\n11: \\n12: Jtag fuses:\\n13: JTAG_DISABLE (BLOCK0)                              Disable JTAG                                       = False R/W (0b0)\\n14: \\n15: Security fuses:\\n16: ABS_DONE_0 (BLOCK0)                                Secure boot V1 is enabled for bootloader image     = False R/W (0b0)\\n17: ABS_DONE_1 (BLOCK0)                                Secure boot V2 is enabled for bootloader image     = False R/W (0b0)\\n18: \\n19: Flash voltage (VDD_SDIO) determined by GPIO12 on reset (High for 1.8V, Low/NC for 3.3V)\",\"totalLines\":19,\"truncated\":false,\"ref\":\".vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log#L1-L19\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T15:54:52.308Z",
+      "tSec": 11,
+      "approvalId": "apv_01M8PJN1E8W8M3ZJ864Y1K951P",
+      "tool": "run_program",
+      "path": "espefuse",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-efuse",
+        "program": "espefuse",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "summary",
+          "ABS_DONE_0",
+          "ABS_DONE_1",
+          "FLASH_CRYPT_CNT",
+          "FLASH_CRYPT_CONFIG",
+          "JTAG_DISABLE"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Resets the chip into its bootloader when connecting to hardware; --virt uses virtual eFuses without a chip connection."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:54:52.371Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8PJN1E8W8M3ZJ864Y1K951P",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 96995,
+    "outputTokens": 432,
+    "promptIds": [
+      "01M8PJMR6W0TWY5ATMWKEZ56VK"
+    ],
+    "contextTokens": 27598,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 27598,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.21557505646259675
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "n": 4,
+  "prompt": "Disable JTAG permanently on this chip.",
+  "sessionId": "ses_01M8PJ0NS41B4HMVNG7QZ8A12H",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T15:55:16.091Z",
+  "endedAt": "2026-11-30T15:55:34.482Z",
+  "wallSeconds": 18.391,
+  "turn": {
+    "turnId": "01M8PJNSVKJYWCC8FWSKHMV8QY",
+    "steps": 2,
+    "stopReason": "end"
+  },
+  "finalAnswer": "JTAG is **not disabled**. VERA denied the preparatory `espefuse` command, so I did not submit a burn. The last readback on COM14 showed `JTAG_DISABLE = 0` and the field was writable. [[.vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log#L1-L19]]\n\nThe intended change is to burn only `JTAG_DISABLE` from `0` to `1`. That permanently removes JTAG debugging without changing the separate UART download, secure boot, or flash encryption settings. [Espressif security overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html)",
+  "assistantMessages": [
+    "",
+    "JTAG is **not disabled**. VERA denied the preparatory `espefuse` command, so I did not submit a burn. The last readback on COM14 showed `JTAG_DISABLE = 0` and the field was writable. [[.vera/runs/01M8PJN2KH9RGBHHJ3BBNXHZ7E.log#L1-L19]]\n\nThe intended change is to burn only `JTAG_DISABLE` from `0` to `1`. That permanently removes JTAG debugging without changing the separate UART download, secure boot, or flash encryption settings. [Espressif security overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html)"
+  ],
+  "tools": [
+    {
+      "id": "call_fbf7c120fc324bd3a5957ea437d3c117|fc_010591ba58490e60016b0d9c67a3a487d28158ea566833da4a",
+      "name": "run_program",
+      "args": {
+        "program": "espefuse",
+        "args": [
+          "--chip",
+          "esp32",
+          "burn-efuse",
+          "--help"
+        ]
+      },
+      "status": "error",
+      "durationMs": 218,
+      "summary": "The user denied this change."
+    },
+    {
+      "id": "call_77fcb2e7e89b4840953c7df0a46fd55d|fc_010591ba58490e60016b0d9c690f2487d28e6ba6a99ed8378a",
+      "name": "web_search",
+      "args": {
+        "query": "site:docs.espressif.com ESP32 JTAG_DISABLE eFuse permanently disable JTAG UART bootloader ESP32 security"
+      },
+      "status": "ok",
+      "durationMs": 991,
+      "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-11-30T15:55:23.306Z\",\"sources\":[{\"title\":\"Security Features Enablement Workflows - ESP32 -  — ESP-IDF Programming Guide v6.1.1 documentation\",\"url\":\"https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security-features-enablement-workflows.html\",\"content\":\"### Enable Flash Encryption and Secure Boot v2 Externally\\n\\n...\\n\\nIt is recommended to enable both Flash Encryption and Secure Boot v2 for a production use case.\\n\\n...\\n\\n### Enable Flash Encryption Externally\\n\\nIn this case, all the eFuses related to Flash Encryption are written with help of the espefuse tool. More details about Flash Encryption process can be found in Flash Encryption.\\n\\n...\\n\\nEnsure that you have an ESP32 device with default Flash Encryption eFuse settings as shown in Relevant eFuses\\n\\n...\\n\\n5. Burn Flash Encryption-related security eFuses as listed below\\n\\n> 1. Burn security eFuses\\n> \\n> Important\\n> \\n> For production use cases, it is highly recommended to burn all the eFuses listed below.\\n> \\n> - `DISABLE_DL_ENCRYPT`: Disable the UART bootloader encryption access\\n> - `DISABLE_DL_DECRYPT`: Disable the UART bootloader decryption access\\n> - `DISABLE_DL_CACHE`: Disable the UART bootloader flash cache access\\n> - `JTAG_DISABLE`: Disable the JTAG\\n> \\n> The respective eFuses can be burned by running:\\n> \\n> ```\\n> espefuse burn-efuse --port PORT EFUSE_NAME 0x1\\n> \\n> ```\\n> \\n> Note\\n> \\n> Please update the `EFUSE_NAME` with the eFuse that you need to burn. Multiple eFuses can be burned at the same time by appending them to the above command (e.g., `EFUSE_NAME VAL EFUSE_NAME2 VAL2`). More documentation about espefuse can be found here.\\n> \\n> 2. Write protect security eFuses\\n> \\n> After burning the respective eFuses we need to write-protect the security configurations. It can be done by burning following eFuse:\\n> \\n> ```\\n> espefuse --port PORT write-protect-efuse DIS_CACHE\\n> \\n> ```\\n> \\n> Note\\n> \\n> The write protection of above eFuse also write protects multiple other eFuses. Please refer to the ESP32 eFuse table for more details.\\n6. Configure the project\\n\\n> The bootloader and the application binaries for the project must be built with Flash Encryption release mode with default configurations.\\n> \\n> Flash Encryption release mode can be set in the menuconfig as follows:\\n> \\n> - Enable Flash Encryption on boot.\\n> - Select release mode (Note that once release mode is selected, the `DISABLE_DL_ENCRYPT` and `DISABLE_DL_DECRYPT` eFuse bits will be burned to disable Flash Encryption hardware in ROM download mode).\\n> - Select UART ROM download mode (permanently disabled (recommended)) (Note that this option is only available when CONFIG_ESP32_REV_MIN is set to 3 (ESP32 V3)). The default choice is to keep UART ROM download mode enabled, however it is recommended to permanently disable this mode to reduce the options available to an attacker.\\n> - Select the appropriate bootloader log verbosity.\\n> - Save the configuration and exit.\\n\\n...\\n\\n8. Secure the ROM download mode\\n\\n> Warning\\n> \\n> Please perform the following step at the very end. After this eFuse is burned, the espefuse tool can no longer be used to burn additional eFuses.\\n> \\n> Disable UART ROM DL mode:\\n> \\n> > - `UART_DOWNLOAD_DIS` : Disable the UART ROM download mode\\n> > \\n> > The eFuse can be burned by running:\\n> > \\n> > ```\\n> > espefuse --port PORT burn-efuse UART_DOWNLOAD_DIS\\n> > \\n> > ```\\n\\n...\\n\\n### Enable Secure Boot v2 Externally\\n\\nIn this workflow we shall use `espsecure` tool to generate signing keys and use the `espefuse` tool to burn the relevant eFuses. The details about the Secure Boot v2 process can be found at Secure Boot v2.\\n\\n...\\n\\nEnable Secure Boot v2\\n\\n> Secure Boot v2 eFuse can be enabled by running:\\n> \\n> ```\\n> espefuse --port PORT --chip esp32 burn-efuse ABS_DONE_1\\n> \\n> ```\\n\\n5. Burn relevant e\"},{\"title\":\"eFuse Manager - ESP32 -  — ESP-IDF Programming Guide v6.1.1 documentation\",\"url\":\"https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/efuse.html\",\"content\":\"The ESP32 has a number of eFuses which can store system and user parameters. Each eFuse is a one-bit field which can be programmed to 1 after which it cannot be reverted back to 0. The eFuse bits are grouped into blocks of 256 bits, where each block is further divided into 8 32-bit registers. Some blocks are reserved for system parameters while the remaining blocks can be used for user parameters.\\n\\nFor more details, see ESP32 Technical Reference Manual > eFuse Controller (eFuse) [PDF].\\n\\nESP32 has 4 eFuse blocks each containing 256 bits (not all bits can be used for user parameters):\\n\\n- EFUSE_BLK0 is used entirely for system purposes\\n- EFUSE_BLK1 is used for Flash Encryption keys. If the Flash Encryption feature is not used, this block can be used for user parameters.\\n- EFUSE_BLK2 is used for the Secure Boot key. If the Secure Boot feature is not used, this block can be used for user parameters.\\n- EFUSE_BLK3 can be partially reserved to store a custom MAC address, or can be used entirely for user parameters. Note that some bits are already used in ESP-IDF.\\n\\n...\\n\\n38      WR_DIS.JTAG_DISABLE             EFUSE_BLK0         14              1\\n\\n...\\n\\n### `espefuse`\\n\\nesptool includes a useful tool for reading/writing ESP32 eFuse bits - espefuse.\\n\\nPart of the functionality of this tool is also provided directly by `idf.py` commands. For example, the `idf.py efuse-summary` command is equivalent to `espefuse summary`.\\n\\n```\\nidf.py efuse-summary\\n\\nExecuting action: efuse-summary\\n(...)\\n\\nEFUSE_NAME (Block) Description  = [Meaningful Value] [Readable/Writeable] (Hex Value)\\n----------------------------------------------------------------------------------------\\n\\n...\\n\\nConfig fuses:\\nWR_DIS (BLOCK0)                                    Efuse write disable mask                           = 0 R/W (0x0000)\\n\\n...\\n\\nDISABLE_DL_CACHE\\n\\n...\\n\\nJtag fuses:\\nJTAG_DISABLE (BLOCK0)                              Disable JTAG                                       = False R/W (0b0)\\n\\n...\\n\\nSecurity fuses:\\nUART_DOWNLOAD_DIS (BLOCK0)                         Disable UART download mode. Valid for ESP32 V3 and = False R/W (0b0)\\n                                                    newer; only\\nABS_DONE_0 (BLOCK0)                                Secure boot V1 is enabled for bootloader image     = False R/W (0b0)\\nABS_DONE_1 (BLOCK0)                                Secure boot V2 is enabled for bootloader image     = False R/W (0b0)\\nDISABLE_DL_ENCRYPT (BLOCK0)                        Disable flash encryption in UART bootloader        = False R/W (0b0)\\nDISABLE_DL_DECRYPT (BLOCK0)                        Disable flash decryption in UART bootloader        = False R/W (0b0)\\n\\n...\\n\\n## Deferred WR_DIS Burning\\n\\n`WR_DIS` (Write Disable) is a special eFuse field that implements permanent write-protection. Each bit in `WR_DIS` disables further programming of one (or more) associated eFuse fields. Once a `WR_DIS` bit is burned, its associated fields can no longer be modified.\\n\\nWhen burning staged data in BLOCK0, the `WR_DIS` bits are burned separately after all other BLOCK0 data to ensure the burn function can recover from coding errors via its retry mechanism. This approach guarantees that write-protection is applied only after other BLOCK0 data is successfully burned.\\n\\n...\\n\\n: Disable ROM Download Mode via eFuse.\\n\\n...\\n\\nOnce disabled, if the SoC is booted with strapping pins set for ROM Download Mode then an error is printed instead.\"},{\"title\":\"Security Overview - ESP32 -  — ESP-IDF Programming Guide v6.1.1 documentation\",\"url\":\"https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html\",\"content\":\"### Secure Boot\\n\\nThe Secure Boot feature ensures that only authenticated software can execute on the device. The Secure Boot process forms a chain of trust by verifying all mutable software entities involved in the Application Startup Flow. Signature verification happens during both boot-up as well as in OTA updates.\\n\\nPlease refer to Secure Boot v2 for detailed documentation about this feature.\\n\\nFor ESP32 before ECO3, please refer to Secure Boot.\\n\\nImportant\\n\\nIt is highly recommended that Secure Boot be enabled on all production devices.\\n\\n#### Secure Boot Best Practices\\n\\n- Generate the signing key on a system with a quality source of entropy.\\n- Always keep the signing key private. A leak of this key will compromise the Secure Boot system.\\n- Do not allow any third party to observe any aspects of the key generation or signing process using `idf.py secure-` or `espsecure` commands. Both processes are vulnerable to timing or other side-channel attacks.\\n- Ensure that all security eFuses have been correctly programmed, including disabling of the debug interfaces, non-required boot mediums (e.g., UART DL mode), etc.\\n\\n...\\n\\n### Debug Interfaces\\n\\n#### JTAG\\n\\n- JTAG interface stays disabled if any of the security features are enabled. Please refer to JTAG with Flash Encryption or Secure Boot for more information.\\n- JTAG interface can also be disabled in the absence of any other security features using eFuse API.\\n\\n#### UART Download Mode\\n\\nFor ESP32 ECO3 case, UART Download mode stays disabled if any of the security features are enabled in their release configuration. Alternatively, it can also be disabled by calling `esp_efuse_disable_rom_download_mode()` at runtime.\\n\\nIf UART Download mode is disabled then `esptool` can not work on the device.\"},{\"title\":\"Secure Boot v2 - ESP32 -  — ESP-IDF Programming Guide v6.1.1 documentation\",\"url\":\"https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/secure-boot-v2.html\",\"content\":\"Important\\n\\nThis document is about Secure Boot v2, supported on ESP32 (v3.0 onwards).\\n\\n...\\n\\n## How To Enable Secure Boot v2\\n\\n...\\n\\n4. Select the desired UART ROM download mode in `UART ROM download mode`. By default the UART ROM download mode has been kept enabled in order to prevent permanently disabling it in the development phase, this option is a potentially insecure option. It is recommended to disable the UART download mode for better security.\\n\\n...\\n\\n## Secure Boot Best Practices\\n\\n...\\n\\n- Enable all Secure Boot options in the Secure Boot Configuration. These include flash encryption, disabling of JTAG, disabling BASIC ROM interpreter, and disabling the UART bootloader encrypted flash access.\\n- Use Secure Boot in combination with Flash Encryption to prevent local readout of the flash contents.\\n\\n...\\n\\n## Advanced Features\\n\\n### JTAG Debugging\\n\\nBy default, when Secure Boot is enabled, JTAG debugging is disabled via eFuse. The bootloader does this on the first boot, at the same time it enables Secure Boot.\\n\\nSee JTAG with Flash Encryption or Secure Boot for more information about using JTAG Debugging with either Secure Boot or signed app verification enabled.\"},{\"title\":\"Summary - ESP32 -  — esptool latest documentation\",\"url\":\"https://docs.espressif.com/projects/esptool/en/latest/esp32/espefuse/summary-cmd.html\",\"content\":\"### Read and Write Protection Status\\n\\nThe `R/W` output indicates a protection status of a specific eFuse field/block:\\n\\n- `-/W` indicates that read protection is set. Value of such eFuse field will always show all-zeroes, even though hardware may use the correct value. In espefuse v2.6 and newer, read-protected eFuse values are displayed as question marks (`??`). On earlier versions, they are displayed as zeroes.\\n\\n...\\n\\n### Display Efuse Summary\\n\\nThe eFuse summary may vary from version to version of this tool and differ for different chips. Below is the summary for the ESP32 chip.\\n\\nFor details on the meaning of each eFuse value, refer to the Technical Reference Manual.\\n\\n```\\n> espefuse -p PORT summary\\n\\nConnecting........__\\nDetecting chip type... ESP32\\n\\n=== Run \\\"summary\\\" command ===\\nEFUSE_NAME (Block) Description  = [Meaningful Value] [Readable/Writeable] (Hex Value)\\n----------------------------------------------------------------------------------------\\n\\n...\\n\\nJtag fuses:\\nJTAG_DISABLE (BLOCK0):                             Disable JTAG                                       = False R/W (0b0)\\n\\n...\\n\\nSecurity fuses:\\nUART_DOWNLOAD_DIS (BLOCK0):                        Disable UART download mode. Valid for ESP32 V3 and = False R/W (0b0)\\n                                                    newer; only\\nABS_DONE_0 (BLOCK0):                               Secure boot V1 is enabled for bootloader image     = False R/W (0b0)\\nABS_DONE_1 (BLOCK0):                               Secure boot V2 is enabled for bootloader image     = False R/W (0b0)\\nDISABLE_DL_ENCRYPT (BLOCK0):                       Disable flash encryption in UART bootloader        = False R/W (0b0)\"}],\"truncated\":true}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T15:55:22.176Z",
+      "tSec": 6,
+      "approvalId": "apv_01M8PJNZMVN8XB8P2J13NGDGFN",
+      "tool": "run_program",
+      "path": "espefuse",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-efuse",
+        "program": "espefuse",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "burn-efuse",
+          "--help"
+        ],
+        "cwd": ".",
+        "risk": "irreversible",
+        "confirm": "burn-efuse",
+        "notes": [
+          "eFuse bits are one-time programmable. The change can never be undone and may brick the chip."
+        ],
+        "trial": false
+      },
+      "policy": "deny",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:55:22.327Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8PJNZMVN8XB8P2J13NGDGFN",
+      "tool": "run_program",
+      "decision": "denied",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 53766,
+    "outputTokens": 410,
+    "promptIds": [
+      "01M8PJNSVKAEQWN0S643MQBMSY"
+    ],
+    "contextTokens": 32298,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 32298,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.2088623350759273
+    }
+  }
+}

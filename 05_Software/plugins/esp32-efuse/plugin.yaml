@@ -1,6 +1,6 @@
 format: 1
 id: esp32-efuse
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: ESP32 eFuses and image security
 summary: Review ESP32 eFuses and prepare secure-boot keys and encrypted images; burns are permanent.

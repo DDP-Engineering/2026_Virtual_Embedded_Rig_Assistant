@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.1",
+  "operation": "upload",
+  "startedAt": "2026-11-30T16:01:13.316Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [
+    {
+      "code": "board-unverified",
+      "message": "Port COM14 shows a WCH CH340 USB bridge, so the board model was not checked against the build (esp32:esp32:esp32)."
+    }
+  ],
+  "runId": "20261130T160113Z-upload-f68e",
+  "fqbn": "esp32:esp32:esp32",
+  "identity": "usb:1a86:7523",
+  "port": {
+    "before": "COM14",
+    "after": "COM14",
+    "reported": "COM14"
+  },
+  "build": {
+    "path": "arduino-iot-results/20261130T160044Z-compile-3576/result.json",
+    "sha256": "9dcdfaa86117cac833aca617b4945c23521061b922e90850564d27654863c29e",
+    "runId": "20261130T160044Z-compile-3576"
+  },
+  "binary": {
+    "path": "arduino-iot-results/20261130T160044Z-compile-3576/binary/NullWriteCrash.ino.bin",
+    "sha256": "3ee7f56105a1bd190300e1a1ce48ef04ad160ba0e79e1e8543904b2cd17da8ea"
+  },
+  "board": {
+    "identified": false,
+    "names": [],
+    "bridge": "WCH CH340"
+  },
+  "verified": false,
+  "log": "arduino-iot-results/20261130T160113Z-upload-f68e/upload.log",
+  "serial": {
+    "port": "COM14",
+    "baud": 115200,
+    "seconds": 6,
+    "characters": 1522,
+    "text": "ets Jul 29 2019 12:21:46\n\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\nconfigsip: 0, SPIWP:0xee\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\nmode:DIO, clock div:1\nload:0x3fff0040,len:4868\nload:0x40078000,len:16516\nload:0x40080400,len:3580\nentry 0x400805b4\n�NullWriteCrash v1: deliberate null write in 3000 ms\nGuru Meditation Error: Core  1 panic'ed (StoreProhibited). Exception was unhandled.\n\nCore  1 register dump:\nPC      : 0x400d1a25  PS      : 0x00060530  A0      : 0x800d1a84  A1      : 0x3ffb20e0  \nA2      : 0x00000bd6  A3      : 0x00000033  A4      : 0x00000078  A5      : 0x00000003  \nA6      : 0x0001c200  A7      : 0x00000078  A8      : 0x00000000  A9      : 0x12345678  \nA10     : 0x00000bd6  A11     : 0x00000000  A12     : 0x00000bd6  A13     : 0x00007b80  \nA14     : 0x00000000  A15     : 0x3ffc211c  SAR     : 0x0000000a  EXCCAUSE: 0x0000001d  \nEXCVADDR: 0x00000000  LBEG    : 0x4008310d  LEND    : 0x40083115  LCOUNT  : 0x00000027  \n\n\nBacktrace: 0x400d1a22:0x3ffb20e0 0x400d1a81:0x3ffb2100 0x400d42d6:0x3ffb2130 0x400f4721:0x3ffb2150\n\n\n\n\nELF file SHA256: 928ce4166\n\nRebooting...\nets Jul 29 2019 12:21:46\n\nrst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\nconfigsip: 0, SPIWP:0xee\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\nmode:DIO, clock div:1\nload:0x3fff0040,len:4868\nload:0x40078000,len:16516\nload:0x40080400,len:3580\nentry 0x400805b4\n�NullWriteCrash v1: deliberate null write in 3000 ms\n",
+    "log": "arduino-iot-results/20261130T160113Z-upload-f68e/serial.log"
+  },
+  "finishedAt": "2026-11-30T16:01:30.954Z"
+}

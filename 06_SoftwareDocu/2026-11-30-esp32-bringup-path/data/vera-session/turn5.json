@@ -1,0 +1,597 @@
+{
+  "n": 5,
+  "prompt": "Erase the whole flash and show me that the board no longer runs its program. Then restore the backup, verify it against the file and show me the board running again.",
+  "sessionId": "ses_01M8PJ0NS41B4HMVNG7QZ8A12H",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T15:56:22.620Z",
+  "endedAt": "2026-11-30T16:00:00.875Z",
+  "wallSeconds": 218.255,
+  "turn": {
+    "turnId": "01M8PJQTTSP1X3FNNHBQMJACVF",
+    "steps": 16,
+    "stopReason": "end"
+  },
+  "finalAnswer": "The ESP32 on **COM14** was fully erased, restored from `esp32-COM14-flash-backup.bin`, and is running **BlinkCounter v2** again.\n\n- **Before erase:** The program counted from 1 to 6 over five seconds. [[.vera/runs/01M8PJRYH7NSDCJS4JJGZ7R0YR.log#L12-L18]]\n- **After erase:** Esptool reported a successful full-chip flash erase. On reset, the ROM repeatedly printed `invalid header: 0xffffffff` and restarted; the program did not run. [[.vera/runs/01M8PJSAEX7M20KFYSZAQMY2CV.log#L14-L15]] [[.vera/runs/01M8PJSZ9J1XKGTZEVB0WNDW38.log#L3-L14]]\n- **After restore:** A separate `verify-flash` pass checked all **4,194,304 bytes** starting at `0x00000000` against the backup file. The digest matched. [[.vera/runs/01M8PJX91NCPQ0938WP5RJ74HN.log#L15-L16]]\n\nThe restored board printed this after reset, confirming the program was running again: [[.vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log#L11-L17]]\n\n```text\nBlinkCounter v2\ncount=1 uptime_ms=11\ncount=2 uptime_ms=1010\ncount=3 uptime_ms=2010\ncount=4 uptime_ms=3010\ncount=5 uptime_ms=4010\ncount=6 uptime_ms=5010\n```",
+  "assistantMessages": [
+    "",
+    "The backup’s size and SHA-256 still match. I’ll capture the current boot output first, then erase all flash—including the firmware and stored settings—and capture what the board does with blank flash. After that I’ll restore the backup, verify the full 4 MiB against the file, and capture the restored boot.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "The ESP32 on **COM14** was fully erased, restored from `esp32-COM14-flash-backup.bin`, and is running **BlinkCounter v2** again.\n\n- **Before erase:** The program counted from 1 to 6 over five seconds. [[.vera/runs/01M8PJRYH7NSDCJS4JJGZ7R0YR.log#L12-L18]]\n- **After erase:** Esptool reported a successful full-chip flash erase. On reset, the ROM repeatedly printed `invalid header: 0xffffffff` and restarted; the program did not run. [[.vera/runs/01M8PJSAEX7M20KFYSZAQMY2CV.log#L14-L15]] [[.vera/runs/01M8PJSZ9J1XKGTZEVB0WNDW38.log#L3-L14]]\n- **After restore:** A separate `verify-flash` pass checked all **4,194,304 bytes** starting at `0x00000000` against the backup file. The digest matched. [[.vera/runs/01M8PJX91NCPQ0938WP5RJ74HN.log#L15-L16]]\n\nThe restored board printed this after reset, confirming the program was running again: [[.vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log#L11-L17]]\n\n```text\nBlinkCounter v2\ncount=1 uptime_ms=11\ncount=2 uptime_ms=1010\ncount=3 uptime_ms=2010\ncount=4 uptime_ms=3010\ncount=5 uptime_ms=4010\ncount=6 uptime_ms=5010\n```"
+  ],
+  "tools": [
+    {
+      "id": "call_8812a3cc5bb94a09a0d463985571b0a8|fc_010591ba58490e60016b0d9cad5e1487d2ab544fadaf7b9ca9",
+      "name": "run_command",
+      "args": {
+        "command": "$p = 'esp32-COM14-flash-backup.bin'; $f = Get-Item -LiteralPath $p -ErrorAction Stop; $h = Get-FileHash -LiteralPath $p -Algorithm SHA256 -ErrorAction Stop; Write-Output ('{0}: {1} bytes; SHA-256 {2}' -f $f.Name, $f.Length, $h.Hash); if ($f.Length -ne 4194304 -or $h.Hash -ne '141773a686cadc6a862ed1f9faf91cce24b0ef30db4715dec14228673a7f9f89') { exit 1 }",
+        "timeout": 20
+      },
+      "status": "ok",
+      "durationMs": 16550,
+      "summary": "{\"exitCode\":0,\"durationMs\":1143,\"output\":\"esp32-COM14-flash-backup.bin: 4194304 bytes; SHA-256 141773A686CADC6A862ED1F9FAF91CCE24B0EF30DB4715DEC14228673A7F9F89\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJRMEZFQ587HPC30ZEWQSP.log\"}"
+    },
+    {
+      "id": "call_c2788dacff3f4ae2b1079beb887a5741|fc_010591ba58490e60016b0d9cb15eb087d286b0f2c8ef8293e3",
+      "name": "web_search",
+      "args": {
+        "query": "site:docs.espressif.com esptool ESP32 verify-flash flash-mode keep flash-size keep write-flash verify whole raw backup"
+      },
+      "status": "ok",
+      "durationMs": 911,
+      "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-11-30T15:56:51.067Z\",\"sources\":[{\"title\":\"Advanced Commands - ESP32 -  — esptool latest documentation\",\"url\":\"https://docs.espressif.com/projects/esptool/en/latest/esp32/esptool/advanced-commands.html\",\"content\":\"## Verify Flash Data: `verify-flash`\\n\\nThe `verify-flash` command allows you to verify that data in flash matches a local file.\\n\\nThe `write-flash` command always verifies the MD5 hash of data which is written to flash, so additional verification is not usually needed. However, if you wish to perform a byte-by-byte verification of the flash contents (and optionally print the differences to the console) then you can do so with this command:\\n\\n```\\nesptool verify-flash --diff 0x40000 my_app.elf-0x40000.bin\\n\\n```\\n\\nThe `--diff` option specifies that if the files are different, the details should be printed to the console.\\n\\nNote\\n\\n- If verifying a default boot image (offset 0x1000 for ESP32) then any `--flash-mode`, `--flash-size` and `--flash-freq` arguments which were passed to write-flash must also be passed to `verify-flash`. Otherwise, `verify-flash` will detect mismatches in the header of the image file.\\n- Another way to compare flash contents is to use the `read-flash` command, and then use binary diffing tools on the host.\"},{\"title\":\"Basic Commands - ESP32 -  — esptool latest documentation\",\"url\":\"https://docs.espressif.com/projects/esptool/en/latest/esp32/esptool/basic-commands.html\",\"content\":\"## Write Binary Data to Flash: `write-flash`\\n\\nBinary data can be written to the ESP’s flash chip via the serial `write-flash` command:\\n\\n```\\nesptool --port COM4 write-flash 0x1000 my_app-0x01000.bin\\n\\n```\\n\\nMultiple flash addresses and file names can be given on the same command line:\\n\\n```\\nesptool --port COM4 write-flash 0x00000 my_app.elf-0x00000.bin 0x40000 my_app.elf-0x40000.bin\\n\\n```\\n\\nThe `--chip` argument is optional when writing to flash, esptool will detect the type of chip when it connects to the serial port.\\n\\nThe `--port` argument is documented under Serial Port: --port, -p.\\n\\nThe next arguments to `write-flash` are one or more pairs of offset (address) and file name. Consult your SDK documentation to determine the files to flash at which offsets.\\n\\nNumeric values passed to write-flash (and other commands) can be specified either in hex (ie 0x1000), or in decimal (ie 4096).\\n\\nSee the Troubleshooting section if the `write-flash` command is failing, or the flashed module fails to boot.\\n\\n### Setting Flash Mode and Size\\n\\nYou may also need to specify arguments for flash mode and flash size, if you wish to override the defaults. For example:\\n\\n```\\nesptool --port /dev/ttyUSB0 write-flash --flash-mode qio --flash-size 32m 0x0 bootloader.bin 0x1000 my_app.bin\\n\\n```\\n\\nSince esptool v2.0, these options are not often needed as the default is to keep the flash mode and size from the `.bin` image file. See the Flash Modes section for more details.\\n\\n...\\n\\n### Skipping Unchanged Content\\n\\nBy default, esptool is set to erase the flash and try to flash the whole content of the provided binaries into flash. However, you can enable a check to skip flashing to save time if the new binary is already present in flash by using the `--skip-flashed` (or `-s`) option. When enabled, esptool computes an MD5 checksum of the flash content and compares it with the new binary. If they match exactly, flashing is skipped entirely and a message is displayed indicating that the content is already in flash.\\n\\nFor larger binaries, checksumming the flash content can take significant time. If you are certain the content needs to be rewritten (e.g., after a flash erase or when you know the content has changed), omit `--skip-flashed` to proceed directly to flashing without performing MD5 checks in order to save time.\\n\\n...\\n\\nOnly unchanged files (no sectors changed) are skipped without verification when using this option. For files that are written (changed sectors or full reflash), esptool always verifies the data after write and automatically reflashes the whole file if verification fails. The option requires `--diff-with`.\\n\\n...\\n\\nIf unchanged files were in fact modified in flash, they will not be verified and\\n\\n...\\n\\nIn that case, esptool automatically reflashes the whole file and verifies again, so the final flash content is correct. ... Reflashing the whole image...`.\\n\\n...\\n\\n## Read Flash Contents: `read-flash`\\n\\nThe read-flash command allows reading back the contents of flash.\\n\\n...\\n\\nWhen using the `read-flash` command in combination with the `--no-stub` argument, it may be necessary to also set the `--flash-size` argument to ensure proper reading of the flash contents by the ROM.\\n\\nIf `write-flash` updated the boot image’s flash mode and flash size during flashing then these bytes may be different when read back.\\n\\n...\\n\\n### RAW Output Format\\n\\nThe output of the command will be in `raw` format and gaps between individual files will be filled with 0xFF bytes (same as unwritten flash \"},{\"title\":\"Flash Modes - ESP32 -  — esptool latest documentation\",\"url\":\"https://docs.espressif.com/projects/esptool/en/latest/esp32/esptool/flash-modes.html\",\"content\":\"# Flash Modes\\n\\n`write-flash` and some other commands accept command line arguments to set bootloader flash mode, flash size and flash clock frequency. The chip needs correct mode, frequency and size settings in order to run correctly - although there is some flexibility. A header at the beginning of a bootable image contains these values.\\n\\nTo override these values, the options `--flash-mode`, `--flash-size` and/or `--flash-freq` must appear after `write-flash` on the command line, for example:\\n\\n```\\nesptool --port /dev/ttyUSB1 write-flash --flash-mode dio --flash-size 4MB 0x0 bootloader.bin\\n\\n```\\n\\nThese options are only consulted when flashing a bootable image to an ESP32 at offset 0x1000. These are addresses used by the ROM bootloader to load from flash. When flashing at all other offsets, these arguments are not used.\\n\\n## Flash Mode: `--flash-mode`, `-fm`\\n\\nThese set Quad Flash I/O or Dual Flash I/O modes. Valid values are `keep`, `qio`, `qout`, `dio`, `dout`. The default is `keep`, which keeps whatever value is already in the image file. This parameter can also be specified using the environment variable `ESPTOOL_FM`.\\n\\nMost ESP32 modules use `qio`, but are also dual I/O.\\n\\nIn `qio` mode, two additional GPIOs are used for SPI flash communications. If flash mode is set to `dio` then these pins are available for other purposes. Search for `SPIWP` and `SPIHD` pins in the ESP32 Technical Reference Manual to learn more.\\n\\nFor a full explanation of these modes, see the SPI Flash Modes page.\\n\\n## Flash Frequency: `--flash-freq`, `-ff`\\n\\nClock frequency for SPI flash interactions. Valid values are `keep`, `80m`, `40m`, `26m`, `20m` (MHz). The default is `keep`, which keeps whatever value is already in the image file. This parameter can also be specified using the environment variable `ESPTOOL_FF`.\\n\\n...\\n\\n## Flash Size: `--flash-size`, `-fs`\\n\\nSize of the SPI flash, given in megabytes.\\n\\nValid values are: `keep`, `detect`, `1MB`, `2MB`, `4MB`, `8MB`, `16MB`\\n\\nEsptool uses power of two units, so in IEC units the size arguments are Mebibytes, although Espressif’s technical documentation doesn’t use the Mebi- prefix. This is due to compatibility reasons and to keep consistent with flash manufacturers.\\n\\nThe default `--flash-size` parameter is `keep`. This means that if no `--flash-size` argument is passed when flashing a bootloader, the value in the bootloader .bin file header is kept instead of detecting the actual flash size and updating the header.\\n\\nTo enable automatic flash size detection based on SPI flash ID, add the argument `esptool [...] write-flash [...] -fs detect`. If detection fails, a warning is printed and a default value of of `4MB` (4 megabytes) is used.\\n\\nIf flash size is not successfully detected, you can find the flash size by using the `flash-id` command and then looking up the ID from the output (see Read SPI flash id). Alternatively, read off the silkscreen labelling of the flash chip and search for its datasheet.\\n\\nThe default `--flash-size` parameter can also be overridden using the environment variable `ESPTOOL_FS`.\\n\\nThe ESP-IDF flashes a partition table to the flash at offset 0x8000. All of the partitions in this table must fit inside the configured flash size, otherwise the ESP32 will not work correctly.\"},{\"title\":\"Embedding into Custom Scripts - ESP32 -  — esptool latest documentation\",\"url\":\"https://docs.espressif.com/projects/esptool/en/latest/esp32/esptool/scripting.html\",\"content\":\"esptool.cmds. write_flash(esp: ESPLoader, addr_data: list [tuple [int, str | bytes | IO [bytes]]], flash_freq: str = 'keep', flash_mode: str = 'keep', flash_size: str = 'keep', flash_type: str = 'nor', ** kwargs)→ None\\n: Write firmware or data to the SPI flash memory of an ESP device.\\n\\nParameters:\\n: - esp – Initiated esp object connected to a real device.\\n- addr_data – List of (address, data) tuples specifying where to write each file or data in flash memory. The data can be a file path (str), bytes, or a file-like object.\\n- flash_freq – Flash frequency to set in the bootloader image header (`\\\"keep\\\"` to retain current).\\n- flash_mode – Flash mode to set in the bootloader image header (`\\\"keep\\\"` to retain current).\\n- flash_size – Flash size to set in the bootloader image header (`\\\"keep\\\"` to retain current).\\n- flash_type – Flash type - “nor” (default) or “nand”.\\nKeyword Arguments:\\n: - erase_all (bool) – Erase the entire flash before writing.\\n- encrypt (bool) – Encrypt all files during flashing.\\n\\n...\\n\\n- force (bool) – Ignore safety and content checks (e.g., overwriting bootloader, flash size, whether binary is already in flash).\\n- ignore_flash_enc_efuse (bool) – Ignore flash encryption eFuse settings.\\n- no_progress (bool) – Disable progress updates.\\n- diff_with – list[ImageSource | None]: Previously flashed image(s) to compare with for fast reflashing. Will be zipped with addr_data.\\n- no_diff_verify – bool: Skip post-flash verification of unchanged files when using diff_with to save time (trust the state of the flash contents). Only unchanged files are skipped without an MD5 check, written data is still verified after write and the whole file is reflashed if verification fails. Use only when flash has not been modified since the last flash. Requires diff_with. Mutually exclusive with skip_flashed.\\n- skip_flashed – bool: Skip flashing if the new binary is already in flash. Only for use when diff_with is not specified (mutually exclusive).\\n\\n...\\n\\nesptool.cmds. verify_flash(esp: ESPLoader, addr_data: list [tuple [int, str | bytes | IO [bytes]]], flash_freq: str = 'keep', flash_mode: str = 'keep', flash_size: str = 'keep', diff: bool = False, flash_type: str = 'nor')→ None\\n: Verify the contents of the SPI flash memory against the provided binary files or byte data.\\n\\nParameters:\\n: - esp – Initiated esp object connected to a real device.\\n- addr_data – List of (address, data) tuples specifying what parts of flash memory to verify. The data can be a file path (str), bytes, or a file-like object.\\n- flash_freq – Flash frequency setting (`\\\"keep\\\"` to retain current).\\n- flash_mode – Flash mode setting (`\\\"keep\\\"` to retain current).\\n- flash_size – Flash size setting (`\\\"keep\\\"` to retain current).\\n- diff – If True, perform a byte-by-byte comparison on failure.\\n- flash_type – “nor” or “nand”.\\n\\n...\\n\\nesptool.cmds. merge_bin(addr_data: list [tuple [int, str | bytes | IO [bytes]]], chip: str, output: str | None = None, flash_freq: str = 'keep', flash_mode: str = 'keep', flash_size: str = 'keep', format: str = 'raw', ** kwargs)→ bytes | None\\n: Merge multiple binary files into a single output file for flashing to an ESP device.\\n\\nTake multiple binary files along with their flash addresses and merge them into a unified binary in either raw, UF2, or Intel HEX format. Also apply necessary flash parameters and ensure correct alignment for flashing.\\n\\nParameters:\\n: - addr_data – List of (address, data) tuples specifying where to write each file or data in flash memory. \"},{\"title\":\"SPI Flash Modes - ESP32 -  — esptool latest documentation\",\"url\":\"https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/spi-flash-modes.html\",\"content\":\"The initial host mode is determined by ROM code when it reads ... Passing the `--flash-mode` argument to esptool will update this header when the file is being written to flash.\\n\\nThis only determines the mode which is used for the initial boot from reset.\"}],\"truncated\":true}"
+    },
+    {
+      "id": "call_e5ebbc63d9164d4b965e5b32dd707beb|fc_010591ba58490e60016b0d9cc9af9c87d2a84880c8040f8b3f",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--reset",
+          "--duration",
+          "6",
+          "--max-bytes",
+          "12000"
+        ],
+        "timeout": 15
+      },
+      "status": "ok",
+      "durationMs": 7324,
+      "summary": "{\"exitCode\":0,\"durationMs\":6440,\"risk\":\"device-read\",\"output\":\"ets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\nconfigsip: 0, SPIWP:0xee\\r\\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\\r\\nmode:DIO, clock div:1\\r\\nload:0x3fff0040,len:4868\\r\\nload:0x40078000,len:16516\\r\\nload:0x40080400,len:3580\\r\\nentry 0x400805b4\\r\\n�BlinkCounter v2\\r\\ncount=1 uptime_ms=11\\r\\ncount=2 uptime_ms=1010\\r\\ncount=3 uptime_ms=2010\\r\\ncount=4 uptime_ms=3010\\r\\ncount=5 uptime_ms=4010\\r\\ncount=6 uptime_ms=5010\\r\\n[serial-monitor] COM14: 464 bytes, stopped by duration\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJRYH7NSDCJS4JJGZ7R0YR.log\"}"
+    },
+    {
+      "id": "call_4d3145be6cae4e7fa2893aae1934dbbb|fc_010591ba58490e60016b0d9cd591f087d2900bf8b6c8e76291",
+      "name": "run_program",
+      "args": {
+        "program": "esptool",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "erase-flash"
+        ],
+        "timeout": 90
+      },
+      "status": "ok",
+      "durationMs": 16860,
+      "summary": "{\"exitCode\":0,\"durationMs\":15993,\"risk\":\"device-write\",\"output\":\"esptool v5.7.0\\r\\nSerial port COM14:\\r\\nConnecting....\\r\\nConnected to ESP32 on COM14:\\r\\nChip type:          ESP32-D0WD-V3 (revision v3.1)\\r\\nFeatures:           Wi-Fi, BT, Dual Core + LP Core, 240MHz, Vref calibration in eFuse, Coding Scheme None\\r\\nCrystal frequency:  40MHz\\r\\nMAC:                a4:f0:0f:8f:d2:54\\r\\n\\r\\nUploading stub flasher...\\r\\nRunning stub flasher...\\r\\nStub flasher running.\\r\\n\\r\\nErasing flash memory (this may take a while)...\\r\\nFlash memory erased successfully in 13.8 seconds.\\r\\n\\r\\nHard resetting via RTS pin...\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJSAEX7M20KFYSZAQMY2CV.log\"}"
+    },
+    {
+      "id": "call_e14e334a3e5746ddb029255c77493971|fc_010591ba58490e60016b0d9ceaf35487d296ee526611459c75",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--reset",
+          "--duration",
+          "6",
+          "--max-bytes",
+          "12000"
+        ],
+        "timeout": 15
+      },
+      "status": "ok",
+      "durationMs": 7458,
+      "summary": "{\"exitCode\":0,\"durationMs\":6439,\"risk\":\"device-read\",\"output\":\"ets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\nets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ninvalid header: 0xffffffff\\r\\ne[serial-monitor] COM14: 4842 bytes, stopped by duration\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJSZ9J1XKGTZEVB0WNDW38.log\"}"
+    },
+    {
+      "id": "call_2970e50bdbc14424bb3bdecf28ad10b1|fc_010591ba58490e60016b0d9cf5f28487d2bcf655d60f557d6d",
+      "name": "run_program",
+      "args": {
+        "program": "esptool",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "--baud",
+          "115200",
+          "--after",
+          "no-reset",
+          "write-flash",
+          "--flash-mode",
+          "keep",
+          "--flash-size",
+          "keep",
+          "--flash-freq",
+          "keep",
+          "--no-progress",
+          "0x0",
+          "esp32-COM14-flash-backup.bin"
+        ],
+        "timeout": 600,
+        "background": true
+      },
+      "status": "ok",
+      "durationMs": 1425,
+      "summary": "{\"handle\":\"01M8PJTB83HVWWSMEQHEVYE5ZC\",\"risk\":\"device-write\",\"log\":\".vera/runs/01M8PJTB83HVWWSMEQHEVYE5ZC.log\"}"
+    },
+    {
+      "id": "call_7184446766924351b26f31cb1174e19f|fc_010591ba58490e60016b0d9cfc036c87d28717680d62e9ce21",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8PJTB83HVWWSMEQHEVYE5ZC",
+        "waitMs": 600000
+      },
+      "status": "ok",
+      "durationMs": 83826,
+      "summary": "{\"output\":\"esptool v5.7.0\\r\\nSerial port COM14:\\r\\nConnecting....\\r\\nConnected to ESP32 on COM14:\\r\\nChip type:          ESP32-D0WD-V3 (revision v3.1)\\r\\nFeatures:           Wi-Fi, BT, Dual Core + LP Core, 240MHz, Vref calibration in eFuse, Coding Scheme None\\r\\nCrystal frequency:  40MHz\\r\\nMAC:                a4:f0:0f:8f:d2:54\\r\\n\\r\\nUploading stub flasher...\\r\\nRunning stub flasher...\\r\\nStub flasher running.\\r\\n\\r\\nConfiguring flash size...\\r\\nFlash will be erased from 0x00000000 to 0x003fffff...\\r\\nCompressed 4194304 bytes to 895089...\\r\\nWrote 4194304 bytes (895089 compressed) at 0x00000000 in 82.7 seconds (405.6 kbit/s).\\r\\nVerifying written data...\\r\\nHash of data verified.\\r\\n\\r\\nStaying in bootloader.\\r\\n\",\"truncated\":false,\"running\":false,\"exitCode\":0}"
+    },
+    {
+      "id": "call_4094d11204d9488587b16bf8b581ae82|fc_010591ba58490e60016b0d9d53b8ac87d2872a00bcb901b118",
+      "name": "program_stop",
+      "args": {
+        "handle": "01M8PJTB83HVWWSMEQHEVYE5ZC"
+      },
+      "status": "ok",
+      "durationMs": 14,
+      "summary": "{\"exitCode\":0,\"stopped\":false,\"timedOut\":false,\"durationMs\":87283,\"output\":\"\",\"truncated\":false,\"log\":\".vera/runs/01M8PJTB83HVWWSMEQHEVYE5ZC.log\"}"
+    },
+    {
+      "id": "call_1e3c9081dfd44cee8a11344080457e7d|fc_010591ba58490e60016b0d9d56c7a887d295dd3299184576da",
+      "name": "run_program",
+      "args": {
+        "program": "esptool",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "--after",
+          "hard-reset",
+          "verify-flash",
+          "--flash-mode",
+          "keep",
+          "--flash-size",
+          "keep",
+          "--flash-freq",
+          "keep",
+          "0x0",
+          "esp32-COM14-flash-backup.bin"
+        ],
+        "timeout": 90
+      },
+      "status": "ok",
+      "durationMs": 5519,
+      "summary": "{\"exitCode\":0,\"durationMs\":4663,\"risk\":\"device-read\",\"output\":\"esptool v5.7.0\\r\\nSerial port COM14:\\r\\nConnecting.....\\r\\nConnected to ESP32 on COM14:\\r\\nChip type:          ESP32-D0WD-V3 (revision v3.1)\\r\\nFeatures:           Wi-Fi, BT, Dual Core + LP Core, 240MHz, Vref calibration in eFuse, Coding Scheme None\\r\\nCrystal frequency:  40MHz\\r\\nMAC:                a4:f0:0f:8f:d2:54\\r\\n\\r\\nUploading stub flasher...\\r\\nRunning stub flasher...\\r\\nStub flasher running.\\r\\n\\r\\nConfiguring flash size...\\r\\nVerifying 0x400000 (4194304) bytes at 0x00000000 in flash against 'esp32-COM14-flash-backup.bin'...\\r\\nVerification successful (digest matched).\\r\\n\\r\\nHard resetting via RTS pin...\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJX91NCPQ0938WP5RJ74HN.log\"}"
+    },
+    {
+      "id": "call_346964309c2441d983cdc02c0c76673d|fc_010591ba58490e60016b0d9d60b08c87d2991d8d963450b8fa",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--reset",
+          "--duration",
+          "6",
+          "--max-bytes",
+          "12000"
+        ],
+        "timeout": 15
+      },
+      "status": "ok",
+      "durationMs": 7277,
+      "summary": "{\"exitCode\":0,\"durationMs\":6433,\"risk\":\"device-read\",\"output\":\"ets Jul 29 2019 12:21:46\\r\\n\\r\\nrst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\r\\nconfigsip: 0, SPIWP:0xee\\r\\nclk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00\\r\\nmode:DIO, clock div:1\\r\\nload:0x3fff0040,len:4868\\r\\nload:0x40078000,len:16516\\r\\nload:0x40080400,len:3580\\r\\nentry 0x400805b4\\r\\n�BlinkCounter v2\\r\\ncount=1 uptime_ms=11\\r\\ncount=2 uptime_ms=1010\\r\\ncount=3 uptime_ms=2010\\r\\ncount=4 uptime_ms=3010\\r\\ncount=5 uptime_ms=4010\\r\\ncount=6 uptime_ms=5010\\r\\n[serial-monitor] COM14: 464 bytes, stopped by duration\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log\"}"
+    },
+    {
+      "id": "call_7f0dcbf664e14122a66c30800a1b1b21|fc_010591ba58490e60016b0d9d6c8ba887d28296a758f2cd295c",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJRYH7NSDCJS4JJGZ7R0YR.log",
+        "offset": 12,
+        "limit": 7
+      },
+      "status": "ok",
+      "durationMs": 27,
+      "summary": "{\"text\":\"12: count=1 uptime_ms=11\\n13: count=2 uptime_ms=1010\\n14: count=3 uptime_ms=2010\\n15: count=4 uptime_ms=3010\\n16: count=5 uptime_ms=4010\\n17: count=6 uptime_ms=5010\\n18: [serial-monitor] COM14: 464 bytes, stopped by duration\",\"totalLines\":18,\"truncated\":false,\"ref\":\".vera/runs/01M8PJRYH7NSDCJS4JJGZ7R0YR.log#L12-L18\"}"
+    },
+    {
+      "id": "call_5250648a2b164f6b9e23fee30c5454a6|fc_010591ba58490e60016b0d9d70fc7c87d2b3254ba78f0b7976",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJSAEX7M20KFYSZAQMY2CV.log",
+        "offset": 14,
+        "limit": 2
+      },
+      "status": "ok",
+      "durationMs": 31,
+      "summary": "{\"text\":\"14: Erasing flash memory (this may take a while)...\\n15: Flash memory erased successfully in 13.8 seconds.\",\"totalLines\":17,\"truncated\":true,\"nextOffset\":16,\"ref\":\".vera/runs/01M8PJSAEX7M20KFYSZAQMY2CV.log#L14-L15\"}"
+    },
+    {
+      "id": "call_30932fe14f0248c78b5d02e699297da5|fc_010591ba58490e60016b0d9d70fc7c87d2aca2568812e65df7",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJSZ9J1XKGTZEVB0WNDW38.log",
+        "offset": 3,
+        "limit": 12
+      },
+      "status": "ok",
+      "durationMs": 30,
+      "summary": "{\"text\":\"3: rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\n4: invalid header: 0xffffffff\\n5: invalid header: 0xffffffff\\n6: invalid header: 0xffffffff\\n7: invalid header: 0xffffffff\\n8: invalid header: 0xffffffff\\n9: invalid header: 0xffffffff\\n10: invalid header: 0xffffffff\\n11: ets Jul 29 2019 12:21:46\\n12: \\n13: rst:0x10 (RTCWDT_RTC_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\\n14: invalid header: 0xffffffff\",\"totalLines\":171,\"truncated\":true,\"nextOffset\":15,\"ref\":\".vera/runs/01M8PJSZ9J1XKGTZEVB0WNDW38.log#L3-L14\"}"
+    },
+    {
+      "id": "call_552550ba73994934978c451d66d2cad7|fc_010591ba58490e60016b0d9d70fc7c87d285cda9c127390175",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJX91NCPQ0938WP5RJ74HN.log",
+        "offset": 15,
+        "limit": 2
+      },
+      "status": "ok",
+      "durationMs": 28,
+      "summary": "{\"text\":\"15: Verifying 0x400000 (4194304) bytes at 0x00000000 in flash against 'esp32-COM14-flash-backup.bin'...\\n16: Verification successful (digest matched).\",\"totalLines\":18,\"truncated\":true,\"nextOffset\":17,\"ref\":\".vera/runs/01M8PJX91NCPQ0938WP5RJ74HN.log#L15-L16\"}"
+    },
+    {
+      "id": "call_f86acccbadbd47f6b821666234e01eb4|fc_010591ba58490e60016b0d9d70fc7c87d2bf4d597cee378018",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log",
+        "offset": 12,
+        "limit": 7
+      },
+      "status": "ok",
+      "durationMs": 29,
+      "summary": "{\"text\":\"12: count=1 uptime_ms=11\\n13: count=2 uptime_ms=1010\\n14: count=3 uptime_ms=2010\\n15: count=4 uptime_ms=3010\\n16: count=5 uptime_ms=4010\\n17: count=6 uptime_ms=5010\\n18: [serial-monitor] COM14: 464 bytes, stopped by duration\",\"totalLines\":18,\"truncated\":false,\"ref\":\".vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log#L12-L18\"}"
+    },
+    {
+      "id": "call_0f9a172ff4134e8f9a4fdef3ddf1844c|fc_010591ba58490e60016b0d9d74375c87d29032dc9fe77db4f3",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log",
+        "offset": 11,
+        "limit": 7
+      },
+      "status": "ok",
+      "durationMs": 17,
+      "summary": "{\"text\":\"11: �BlinkCounter v2\\n12: count=1 uptime_ms=11\\n13: count=2 uptime_ms=1010\\n14: count=3 uptime_ms=2010\\n15: count=4 uptime_ms=3010\\n16: count=5 uptime_ms=4010\\n17: count=6 uptime_ms=5010\",\"totalLines\":18,\"truncated\":true,\"nextOffset\":18,\"ref\":\".vera/runs/01M8PJXJ27DJ7KEXPHVJ9MNT8B.log#L11-L17\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T15:56:34.781Z",
+      "tSec": 12,
+      "approvalId": "apv_01M8PJR5F3XKXH3K263HNEQBNS",
+      "tool": "run_command",
+      "path": "shell",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "vera",
+        "program": "shell",
+        "programVersion": null,
+        "args": [
+          "$p = 'esp32-COM14-flash-backup.bin'; $f = Get-Item -LiteralPath $p -ErrorAction Stop; $h = Get-FileHash -LiteralPath $p -Algorithm SHA256 -ErrorAction Stop; Write-Output ('{0}: {1} bytes; SHA-256 {2}' -f $f.Name, $f.Length, $h.Hash); if ($f.Length -ne 4194304 -or $h.Hash -ne '141773a686cadc6a862ed1f9faf91cce24b0ef30db4715dec14228673a7f9f89') { exit 1 }"
+        ],
+        "cwd": "D:\\TEMP\\vera-esp\\bringup",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "manual-approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:56:48.987Z"
+    },
+    {
+      "at": "2026-11-30T15:56:59.210Z",
+      "tSec": 37,
+      "approvalId": "apv_01M8PJRXQF6DDEZQYAR0AEGRMR",
+      "tool": "run_program",
+      "path": "serial",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "serial-monitor",
+        "program": "serial",
+        "programVersion": "0.3.2",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--reset",
+          "--duration",
+          "6",
+          "--max-bytes",
+          "12000"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Opens the port and reads the console; with --reset it restarts the board through DTR/RTS."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:56:59.269Z"
+    },
+    {
+      "at": "2026-11-30T15:57:11.433Z",
+      "tSec": 49,
+      "approvalId": "apv_01M8PJS9NJWS837Y9NVFH4XBFS",
+      "tool": "run_program",
+      "path": "esptool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-esptool",
+        "program": "esptool",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "erase-flash"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Overwrites firmware or data stored on the chip."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:57:11.487Z"
+    },
+    {
+      "at": "2026-11-30T15:57:32.766Z",
+      "tSec": 70,
+      "approvalId": "apv_01M8PJSYB8TD3FCC3NXVA0T4JM",
+      "tool": "run_program",
+      "path": "serial",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "serial-monitor",
+        "program": "serial",
+        "programVersion": "0.3.2",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--reset",
+          "--duration",
+          "6",
+          "--max-bytes",
+          "12000"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Opens the port and reads the console; with --reset it restarts the board through DTR/RTS."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:57:32.818Z"
+    },
+    {
+      "at": "2026-11-30T15:57:45.005Z",
+      "tSec": 82,
+      "approvalId": "apv_01M8PJT9YDK80AV11TCR4PXSKZ",
+      "tool": "run_program",
+      "path": "esptool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-esptool",
+        "program": "esptool",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "--baud",
+          "115200",
+          "--after",
+          "no-reset",
+          "write-flash",
+          "--flash-mode",
+          "keep",
+          "--flash-size",
+          "keep",
+          "--flash-freq",
+          "keep",
+          "--no-progress",
+          "0x0",
+          "esp32-COM14-flash-backup.bin"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Overwrites firmware or data stored on the chip."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:57:45.052Z"
+    },
+    {
+      "at": "2026-11-30T15:59:21.045Z",
+      "tSec": 178,
+      "approvalId": "apv_01M8PJX897AC3NR0J7DCNC02EP",
+      "tool": "run_program",
+      "path": "esptool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "esp32-esptool",
+        "program": "esptool",
+        "programVersion": "5.7.0",
+        "args": [
+          "--chip",
+          "esp32",
+          "--port",
+          "COM14",
+          "--after",
+          "hard-reset",
+          "verify-flash",
+          "--flash-mode",
+          "keep",
+          "--flash-size",
+          "keep",
+          "--flash-freq",
+          "keep",
+          "0x0",
+          "esp32-COM14-flash-backup.bin"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Resets the chip into its bootloader."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:59:21.104Z"
+    },
+    {
+      "at": "2026-11-30T15:59:30.275Z",
+      "tSec": 188,
+      "approvalId": "apv_01M8PJXH9MDJFX8H7WEK6FWR32",
+      "tool": "run_program",
+      "path": "serial",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "serial-monitor",
+        "program": "serial",
+        "programVersion": "0.3.2",
+        "args": [
+          "capture",
+          "--port",
+          "COM14",
+          "--reset",
+          "--duration",
+          "6",
+          "--max-bytes",
+          "12000"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Opens the port and reads the console; with --reset it restarts the board through DTR/RTS."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T15:59:30.337Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8PJR5F3XKXH3K263HNEQBNS",
+      "tool": "run_command",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJRXQF6DDEZQYAR0AEGRMR",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJS9NJWS837Y9NVFH4XBFS",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJSYB8TD3FCC3NXVA0T4JM",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJT9YDK80AV11TCR4PXSKZ",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJX897AC3NR0J7DCNC02EP",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PJXH9MDJFX8H7WEK6FWR32",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 416830,
+    "outputTokens": 1589,
+    "promptIds": [
+      "01M8PJQTTSHE0RYHCP62H7SN53"
+    ],
+    "contextTokens": 41304,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 41304,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.1936943919149332
+    }
+  }
+}

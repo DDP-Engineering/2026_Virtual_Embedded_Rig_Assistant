@@ -7,8 +7,10 @@ Only perform an irreversible operation when the user explicitly requests it. A q
 secure boot, an inspection, a build, or enabling this plugin never implicitly requests a burn.
 
 1. Establish the exact target chip, connection and intended field from the user and board context.
-   Read `espefuse --chip CHIP --port PORT summary` through `run_program` first. Read the command's
-   chip-specific help and vendor documentation; fields and coding schemes vary between chips.
+   Read `espefuse --chip CHIP --port PORT summary` through `run_program` first. Read a burn command's
+   help as exactly two arguments, `espefuse burn-efuse --help`: it runs without approval, while
+   `--chip` or `--port` in front makes it a burn that needs the irreversible confirmation. Take the
+   chip's fields from the summary and the vendor documentation; fields and coding schemes vary.
    Never infer a production command from the ESP32 virtual example below.
 2. Explain each requested burn: the exact field/key/block, current and intended value, one-time
    0-to-1 bits, dependencies, read/write protection, effect on boot/debug/recovery and how a wrong

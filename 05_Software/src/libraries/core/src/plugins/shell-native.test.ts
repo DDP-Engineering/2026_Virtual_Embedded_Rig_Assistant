@@ -45,6 +45,13 @@ for (const option of installed) {
       expect(result.text).toContain(marker);
       const failure = await run(shell.kind === "cmd" ? "exit /b 7" : "exit 7");
       expect(failure.exit.code).toBe(7);
+      if (shell.kind === "powershell") {
+        // Objects reach the output as a formatted table, not only strings.
+        const table = await run("Get-Item -LiteralPath . | Select-Object PSIsContainer");
+        expect(table.exit.code).toBe(0);
+        expect(table.text).toMatch(/PSIsContainer[\s\S]*True/);
+        expect((await run("Get-Item -LiteralPath vera-missing-file")).exit.code).toBe(1);
+      }
     },
     20000,
   );

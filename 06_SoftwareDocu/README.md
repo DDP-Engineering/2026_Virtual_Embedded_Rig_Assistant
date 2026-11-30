@@ -18,6 +18,8 @@ as `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`, relative to the repository root
   data and the findings.
 - [ESP32 evaluation path](2026-11-30-esp32-evaluation-path/README.md) repeats it on an ESP32 DevKit (CH340) with
   the Arduino core installed from the chat.
+- [ESP32 bring-up path](2026-11-30-esp32-bringup-path/README.md) reads the chip, backs up, erases, restores and
+  verifies the flash, reviews the eFuses, refuses a permanent change and finds a crash, on the same board.
 
 The release artifact smoke is
 described beside its code in

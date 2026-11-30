@@ -118,8 +118,8 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `ble-tools` | 0.2.2 | real Bleak 3.1.0; scan, discovery, notify and write on a real CH9143 bridge on Windows 11; read, pairing, BlueZ open |
 | `can-python` | 0.2.2 | real python-can on a udp_multicast bus on Windows; a real slcan adapter opened listen-only by hand, no bus; frames on a real bus and vcan0 open |
 | `circuitpython` | 0.2.2 | real circup 3.1.0 on simulated volumes; real board and bundle download open |
-| `esp32-efuse` | 0.2.1 | real esptool 5.6.0 against virtual eFuses; real chip open (never burnt) |
-| `esp32-esptool` | 0.2.2 | real esptool 5.6.0 provisioned and run; identify/flash on real ESP32 boards open |
+| `esp32-efuse` | 0.2.2 | real esptool 5.6.0 against virtual eFuses; real ESP32-D0WD-V3 summary read in a VERA session (2026-11-30), a burn request denied at its irreversible card; never burnt |
+| `esp32-esptool` | 0.2.3 | real esptool 5.7.0 on an ESP32-D0WD-V3 DevKit (CH340) in a VERA session (2026-11-30): chip-id, flash-id, a 4 MB read-flash backup, erase-flash, write-flash restore and verify-flash; read-flash through the CH340 works at 230400 baud, not 460800 or 921600 |
 | `gdb-debug` | 0.3.0 | real xPack GDB and OpenOCD without a probe, all six profiles accepted by OpenOCD; a real probe of each kind and a board open |
 | `hil-testing` | 0.2.1 | real helper processes and runner; real board and probe open |
 | `lab-validation` | 0.3.1 | real runner and uv provisioning; a real capture of a real circuit open |

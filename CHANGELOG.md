@@ -189,6 +189,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- PowerShell commands of the agent show the objects they print (tables from Get-Item, Get-FileHash and the like); before, the wrapper's exit dropped them and only plain strings came through.
+- esp32-esptool 0.2.3: The flash skill reads flash through a CH340 at 230400 baud (higher rates fail with Corrupt data, 115200 takes twice as long) and checks a backup with verify-flash instead of a shell hash.
+- esp32-efuse 0.2.2: The review skill reads a burn command's help without an irreversible confirmation.
 - Plugin cards whose programs have not been checked yet say "Not checked yet: Dependencies" instead of "Not ready: Dependencies".
 - arduino-cli 0.3.2: The build-fix skill tells the user a core's size before installing it (esp32:esp32 downloads about 2.3 GB and takes about 11 GB on disk) and runs a large install in the background.
 - Plugin programs on Windows receive APPDATA and LOCALAPPDATA, so tools such as arduino-cli find their per-user folders.

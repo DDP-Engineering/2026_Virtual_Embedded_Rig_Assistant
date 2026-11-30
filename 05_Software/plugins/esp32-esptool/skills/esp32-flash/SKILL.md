@@ -61,7 +61,10 @@ esptool v5 spells commands and options with hyphens (`write-flash`, `--flash-mod
 
 - Erase everything: `esptool --chip C --port P erase-flash` (also removes NVS data and Wi-Fi credentials); say so first.
 - Back up flash: read the size from `flash-id` (`Detected flash size: 4MB`), then
-  `esptool --chip C --port P --baud 460800 read-flash 0x0 0x400000 backup.bin` (minutes for several MB).
+  `esptool --chip C --port P --baud 460800 read-flash 0x0 0x400000 backup.bin` (minutes for several MB). Through a
+  CH340 (`1A86:7523`) use `--baud 230400` from the start: 460800 and above fail with `Corrupt data`, and 230400 reads
+  4 MB in about 3 minutes (115200 takes 6). Run a long read in the background and wait for it.
+- Check a backup or a written image with `verify-flash` against the file; it needs no separate hash of the file.
 - Flash size and security state: `flash-id`, `get-security-info`.
 
 ## Results

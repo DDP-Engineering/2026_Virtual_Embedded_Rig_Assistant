@@ -37,7 +37,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   [--eol crlf|lf|cr|none] [--duration 1] ...` writes one line, then reads like capture.
 - Exit codes: 0 done, 2 invalid arguments (no port opened), 3 port failure (EACCES adds the `dialout`/`uucp`
   instruction, others a list-again hint), 4 `--until` never matched.
-- `esp32-esptool` 0.2.0, ecosystem `esp32`, `requires: [serial-monitor]`, program `esptool` with
+- `esp32-esptool` 0.2.3, ecosystem `esp32`, `requires: [serial-monitor]`, program `esptool` with
   `install: { pip: "esptool>=5,<6" }`, resolved to `<runtime>/tools/esp32-esptool/bin/esptool[.exe]`, probed with
   `esptool version` (`v(\d+\.\d+\.\d+)`, range `>=5,<6`; any other version is unavailable with problem `range`),
   program timeout 120 s. Skill `esp32-flash`: port and chip first, offsets and images from `build/flasher_args.json`
@@ -49,7 +49,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   on Windows and native Ubuntu takes one COMMAND string through PowerShell/Bash; the README records
   the measured platform quoting and its limits. VERA starts the launcher without a shell.
 
-- `esp32-efuse` 0.2.0, ESP32, Windows x64/Linux x64: the official Security (irreversible)
+- `esp32-efuse` 0.2.2, ESP32, Windows x64/Linux x64: the official Security (irreversible)
   group defaults off. Both espefuse and espsecure use pip esptool>=5,<6 and help-based version
   probes. summary/dump/check-error/get-custom-mac/adc-info are device-read; every burn-* plus
   write/read-protect-efuse and set-flash-voltage are irreversible with the OTP/brick note.
