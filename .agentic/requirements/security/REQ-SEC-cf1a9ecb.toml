@@ -7,10 +7,10 @@ title = "Mark timestamps that are not on the capture's clock"
 status = "active"
 
 requirement = """
-When a segment timestamp file declares a clock other than the capture's own (the meter's sample clock, or the file's time for an import), such as the PC arrival time of a UART line, names another capture, or gives no capture hash or provenance, the analyzer shall use the times as given and record it: sync external with a note that the event edges are uncertain by the offset between the clocks, and notes for another capture or the missing fields.
+When a segment timestamp file declares a clock other than the capture's own (the meter's sample clock, or the file's time for an import), such as the PC arrival time of a UART line, names another capture, or gives no capture hash or provenance, the analyzer shall use the times as given and record it: sync method timestamps marked external with the file's clock and a note that the event edges are uncertain by the offset between the clocks, and notes for another capture or the missing fields.
 """
 
-verification = "Tests give a timestamp file with clock host-receive (sync external, note sync-external, the events found), one with a capture id of another run (note timestamps-other-capture) and text lines without hash or provenance (note timestamps-unverified); none is refused."
+verification = "Tests give a timestamp file with clock host-receive (sync method timestamps, clock host-receive, external true, note sync-external, the events found), one with a capture id of another run (note timestamps-other-capture) and text lines without hash or provenance (note timestamps-unverified); none is refused."
 
 affected_paths = ["05_Software/plugins/power-profiler/scripts/power_support/segment.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-29
+updated = 2026-11-30

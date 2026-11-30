@@ -6,7 +6,7 @@ title = "Catalog list and updates on the Plugins page"
 
 status = "active"
 
-requirement = "When the Plugins page shows the catalog, it shall show its source, the unreachable or invalid notice, every catalog plugin with its tier, version and installed state with an Install action, and on installed plugins with an update an Update action that opens the review screen when the review is required and installs directly otherwise, then installs the updated plugin's programs."
+requirement = "When the Plugins page shows the catalog, it shall show its source unless it is the bundled catalog, the unreachable or invalid notice, every catalog plugin with its tier, version and installed state with an Install action, and on installed plugins with an update an Update action that opens the review screen when the review is required and installs directly otherwise, then installs the updated plugin's programs."
 
 verification = "Component test: a community plugin shows its tier badge; an update with required review opens the review screen, one without installs without it and then calls plugins.provision for the plugin; the bundled source with problem unreachable shows the notice. Global folder/local and ZIP/trial imports retain reviewed updates with matching catalog installed version while preserving source/tier and excluding same-id scoped collisions; stale-version observations do not offer an update. Native e2e: after the loopback catalog publishes a version that changes a rule, Check for updates shows Update and Update opens the review screen."
 

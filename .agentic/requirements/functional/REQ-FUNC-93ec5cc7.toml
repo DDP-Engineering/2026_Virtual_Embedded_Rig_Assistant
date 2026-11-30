@@ -6,7 +6,7 @@ title = "Report session activity across open workbenches"
 
 status = "active"
 
-requirement = "When the renderer requests session.activity, the desktop app shall return every open workbench runtime with its workbench ID, name, folder and whether it is in the foreground, each with its top-level sessions that are running or awaiting approval, by session ID, masked title and status."
+requirement = "When the renderer requests session.activity, the desktop app shall return every open workbench runtime with its workbench ID, name, folder and whether it is in the foreground, each with its top-level sessions that are running or awaiting approval, by session ID, masked title and status, with the pending question ID or plan decision it awaits where one applies."
 
 verification = "Router test with scripted runtimes and main replay test with real runtimes: A in the background with a turn awaiting approval and B in the foreground; session.activity lists B first as foreground with no sessions and A as background with its session awaiting_approval; boundary: once A settles and is released only B is listed. Shared schema test rejects an unknown status. Native e2e lists both workbenches with A's masked title."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-11-30

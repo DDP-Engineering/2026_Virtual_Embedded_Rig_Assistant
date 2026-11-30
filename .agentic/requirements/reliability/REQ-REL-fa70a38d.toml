@@ -7,10 +7,10 @@ title = "Refuse a run folder that is not a saved kicad-layout candidate"
 status = "active"
 
 requirement = """
-If `--run` does not name a kicad-layout run folder inside the working directory, or the candidate file differs from the state's SHA-256, then the tool shall refuse with problem `run` or `changed` and exit 2 before exporting anything.
+If `--run` does not name a kicad-layout run folder inside the working directory (anywhere in VERA's Bypass mode), names a folder inside `.vera` or a network or device path, or the candidate file differs from the state's SHA-256, then the tool shall refuse with problem `run` or `changed` and exit 2 before exporting anything.
 """
 
-verification = "Offline: a folder without state.json is refused run; a candidate whose bytes changed after its save is refused changed; neither creates a freerouting folder."
+verification = "Offline: a folder without state.json is refused run; a candidate whose bytes changed after its save is refused changed; neither creates a freerouting folder; a run folder copied into .vera and a network path are refused run."
 
 affected_paths = ["05_Software/plugins/freerouting/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-30

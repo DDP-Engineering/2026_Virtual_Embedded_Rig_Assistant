@@ -2,13 +2,13 @@ schema = 1
 
 id = "REQ-UX-541a5bee"
 
-title = "Offer a context menu on Docs tree items"
+title = "Offer a context menu on Files tree items"
 
 status = "active"
 
-requirement = "When the user right-clicks a Docs tree item or presses Shift+F10 or the context menu key on it, the desktop app shall show a menu with Open, Attach as context, Open in, Show in Explorer, Copy and Properties, operable with arrow keys, Enter and Escape that returns focus to the item, and the tree rows shall show no buttons."
+requirement = "When the user right-clicks a Files tree item or presses Shift+F10 or the context menu key on it, the desktop app shall show a menu with Open, Show as Hex for a file, Attach as context, Attach image for a raster image, Open in, Show in Explorer (Show in Finder on macOS, Show in folder on Linux), Copy and Properties, plus the Git actions that apply, operable with arrow keys, Home, End, Enter and Escape that returns focus to the item, and the tree rows shall show no buttons."
 
-verification = "Renderer test: right-clicking docs/a.pdf shows Open, Attach as context, Open in, Show in Explorer, Copy and Properties; Open on a file opens it in Source and on a folder expands it; Shift+F10 and the context menu key open the menu with focus on its first item; ArrowDown and ArrowUp wrap, Escape and Tab close it and Escape focuses the row; a press outside closes it; rows contain no buttons."
+verification = "Renderer test: right-clicking docs/a.pdf shows Open, Show as Hex, Attach as context, Open in, Show in Explorer, Copy and Properties; Open on a file opens it in a document tab and on a folder expands it; Shift+F10 and the context menu key open the menu with focus on its first item; ArrowDown and ArrowUp wrap, Home and End jump, Escape and Tab close it and Escape focuses the row; a press outside closes it; rows contain no buttons."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/tree-menu.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/components/documents/open-externally.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-11-30

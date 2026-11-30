@@ -7,12 +7,12 @@ title = "Delete only an owned, verified Zephyr build folder"
 status = "active"
 
 requirement = """
-When clean or pristine deletes a build folder, the zephyr helper shall delete only a folder inside the workbench that carries a valid marker, re-checked at deletion time, without following links or junctions inside it, and shall never delete application, workspace or SDK files.
+When clean or pristine deletes a build folder, the zephyr helper shall delete only a folder inside the workbench (anywhere in Bypass, where VERA sets VERA_PATH_SCOPE=filesystem) that carries a valid marker, re-checked at deletion time, without following links or junctions inside it, and shall never delete application, workspace or SDK files.
 """
 
-verification = "Clean an owned folder that contains a link to a folder of sources: the folder is gone, the link target and its files remain; clean on a folder without marker, on the application folder and on a buildDir outside the workbench is refused and nothing is deleted."
+verification = "Clean an owned folder that contains a link to a folder of sources: the folder is gone, the link target and its files remain; clean on a folder without marker, on the application folder and, outside Bypass, on a buildDir outside the workbench is refused and nothing is deleted."
 
-affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/builddir.py", "05_Software/plugins/zephyr/scripts/zephyr_support/ops.py"]
+affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/builddir.py", "05_Software/plugins/zephyr/scripts/zephyr_support/ops.py", "05_Software/plugins/zephyr/scripts/zephyr_support/request.py", "05_Software/plugins/zephyr/scripts/zephyr_support/workspace.py"]
 
 linked_tests = ["05_Software/tests/plugins/zephyr.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-30

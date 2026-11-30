@@ -82,7 +82,8 @@ ingest queue, ownership checks and every SQLite write; it reaches the indexer on
 - `REQ-NFR-f3e0377c` — main warms a workbench's embedding worker with one `embed` on the first message when the
   database holds vectors of the current model; the first rank then skips the model load.
 - `REQ-FUNC-5e627a51` — keyword fallback when the indexer cannot rank.
-- `REQ-REL-cb8c082d` — a document that crashed the indexer twice is failed until it changes.
+- `REQ-REL-cb8c082d` — content that crashed the indexer twice stays failed until it changes or the user
+  retries failed documents.
 
 ## Files
 

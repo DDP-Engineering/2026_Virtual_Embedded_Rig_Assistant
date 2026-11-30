@@ -92,9 +92,10 @@ Each operation reads and copies only what it needs:
   no variable and not absolute) that lies inside the workbench (anywhere in Bypass mode) is copied, also with `../`
   (a `.kicad_mod`/`.kicad_sym` folder file by file); KiCad's own `KICAD<n>_...`/`KISYS...` variables, absolute paths,
   network paths (with a warning) and library types other than `KiCad` are left to KiCad, which reads them in place; a
-  drawing sheet on a network path likewise gets a warning and is read by KiCad; a user variable
+  drawing sheet on a network path likewise gets a warning and is read by KiCad; a drawing sheet named through a
+  variable, by an absolute path or outside the workbench is left to KiCad uncopied, without a warning; a user variable
   kicad-tool cannot fill in marks the library `unresolved`, one outside the workbench `outside`, each with a
-  warning. `result.json` lists every library with its table, name, type, uri and status.
+  warning. `result.json` lists every library (not drawing sheets) with its table, name, type, uri and status.
 - Project file: invalid JSON gives a warning, KiCad's defaults and no copy of the file; any text variable and any
   value is accepted. When ERC runs and `erc.rule_severities.simulation_model_issue` is not `ignore`, the copy of
   the project file sets it to `ignore` and an assumption says so (the check would open every model file).
@@ -227,8 +228,9 @@ an assumption): Gerbers and fab every copper layer top to bottom, `F.Mask`, `B.M
 layer; DXF `Edge.Cuts`, `F.Fab`, `B.Fab`. Presets of `fab`: `generic` (kicad-tool's BOM and KiCad's position file),
 `jlcpcb` (BOM `Comment,Designator,Footprint,LCSC Part #` with the LCSC number from a field named like `LCSC`, CPL
 `Designator,Mid X,Mid Y,Layer,Rotation`), `pcbway` (BOM `Item #,Designator,Qty,Manufacturer,Mfg Part #,Description /
-Value,Package/Footprint,Type`, the same CPL); DNP rows are left out; rotations are KiCad's and a limit says no
-rotation offsets were applied. A failed check is reported, not hidden; the run still completes.
+Value,Package/Footprint,Type`, the same CPL); the position file and CPL leave DNP parts out unless `--include-dnp`;
+the `generic` BOM keeps DNP rows flagged, the `jlcpcb` and `pcbway` BOMs leave them out; rotations are KiCad's and,
+for `jlcpcb` and `pcbway`, a limit says no rotation offsets were applied. A failed check is reported, not hidden; the run still completes.
 
 ### 6.7 review-report
 
@@ -284,7 +286,7 @@ returned, next}` within the brief's bound (`next` null on the last page). Writes
 |---|---|---|
 | 0 | `completed` | the operation ran; violations, findings and failed export checks are results |
 | 2 | `refused` | `usage` (unknown operation, missing required option, diff without a revision), `path` (outside the working directory outside Bypass mode, an existing run folder, no run to query), `project` (no project file, a file KiCad could not read either: malformed, KiCad 5 or older than KiCad 8 or newer than KiCad 10; no schematic or board the operation needs; a project file resolving outside the workbench; git cannot give the revision), `kicad` (no KiCad 10, for every operation but `inspect` and `query`) - before any kicad-cli run of the operation; nothing is left in the results directory |
-| 3 | `failed` | `run` (kicad-cli could not start, exited with a code it does not allow, timed out - each call at most 1500 s and all calls of a run within 1700 s - or produced no expected output; the message quotes the last 2000 characters of its output; or any other unexpected error after the copy), `source` (a source changed during the run), `output` (the work folder or the run folder could not be created or written); the run folder is removed |
+| 3 | `failed` | `run` (kicad-cli could not start, exited with a code it does not allow, timed out - each call at most 1500 s and all calls of a run within 1700 s - or produced no expected output; the message quotes the last 2000 characters of its output; or any other unexpected error after the copy), `source` (a source changed during the run), `output` (the work folder or the run folder could not be created or written); for `run` and `source` failures no run folder is created, and an `output` failure removes a half-written one |
 
 A refusal or failure prints `{format, tool, version, operation, status, runId?, errors: [{code, path, message}]}`.
 

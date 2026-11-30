@@ -14,12 +14,12 @@ title = "Workbench semantic and hybrid document search"
 status = "active"
 
 requirement = """
-When a workbench document query is submitted, the system shall return bounded deterministic keyword, semantic or hybrid results with precise chunk references, local normalized cosine top50 and one-based RRF60, meeting the frozen overall and language hybrid recall floors.
+When a workbench document query is submitted, the system shall return bounded deterministic keyword, semantic or hybrid results with precise chunk references, local normalized cosine top 50 and one-based RRF 60 keeping 50 fused candidates or the requested count when larger, meeting the frozen overall and language hybrid recall floors.
 """
 
 verification = "Seed the frozen ordered demo corpus, execute all raw questions through production search and check exact path/locator top5; unit cases pin fusion ties, filtering, defaults, snippets and missing/failed semantic state."
 
-affected_paths = ["05_Software/package.json", "05_Software/src/libraries/core/src/knowledge/keyword.test.ts", "05_Software/src/libraries/core/src/knowledge/keyword.ts", "05_Software/src/libraries/core/src/knowledge/search.test.ts", "05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/evaluators/retrieval/run.mjs", "05_Software/evaluators/retrieval/product-eval.mjs"]
+affected_paths = ["05_Software/package.json", "05_Software/src/libraries/core/src/knowledge/keyword.test.ts", "05_Software/src/libraries/core/src/knowledge/keyword.ts", "05_Software/src/libraries/core/src/knowledge/search.test.ts", "05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/src/libraries/core/src/knowledge/search-ranking.ts", "05_Software/evaluators/retrieval/run.mjs", "05_Software/evaluators/retrieval/product-eval.mjs"]
 
 linked_tests = ["05_Software/src/libraries/core/src/knowledge/search.test.ts", "05_Software/src/libraries/core/src/knowledge/keyword.test.ts", "05_Software/tests/integration/retrieval.test.ts"]
 
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-12
-updated = 2026-11-15
+updated = 2026-11-30

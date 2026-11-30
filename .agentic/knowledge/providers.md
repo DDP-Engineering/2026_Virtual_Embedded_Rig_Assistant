@@ -58,9 +58,9 @@ strict public projections. Renderer holds a password draft until save/cancel and
 - ProviderSettings list/save/remove/enableModels/recordToolSupport/close serializes provider edits and supplies configured/hint metadata.
 - providers.list({}) returns OpenAI, ChatGPT-subscription ticks and custom configurations and secureStorage. Public schemas
   select known non-secret fields. providers.save returns saved or consent-required; remove returns{}.
-- Settings > Providers shows each connected provider as a card (the ChatGPT subscription when signed in, OpenAI
-  when configured, each custom connection) with Edit, Test, Remove and its `providers.models` catalog as
-  checkboxes with a Default radio per ticked model (filter and pager above ten). Ticks and default are a page draft: the header Save sends them in one
+- Settings > Providers lists each connected provider (the ChatGPT subscription when signed in, OpenAI
+  when configured, each custom connection) beside Add provider; the detail panel of the selected one shows its
+  name, Edit, Test, Remove and its `providers.models` catalog as checkboxes with a Default radio per ticked model (filter and pager above ten). Ticks and default are a page draft: the header Save sends them in one
   `providers.models.enable {providers:[{id, models|null}], defaultModel?}` write (ids `chatgpt`, `openai`, `custom:<slug>`;
   `null` removes a list; at least one provider or a defaultModel). A defaultModel must name a known provider and,
   when it has a list, a ticked model (else INVALID); unticking the current default without naming another clears it. They are stored as `enabledModels` on `providers.openai`, `providers.chatgpt` and each
@@ -145,7 +145,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
 - REQ-FUNC-6c666347 — validated provider IPC boundary.
 - REQ-UX-fb4b9424 — masked localized and accessible provider editor.
 - REQ-UX-1eb152b7 and REQ-FUNC-8446181d — localized per-model image opt-in, settings persistence and invalid ID rejection.
-- REQ-UX-fe31a037 — provider cards with model ticks, header Save/Cancel and the add/edit dialog.
+- REQ-UX-fe31a037 — provider list with a detail panel and model ticks, header Save/Cancel and the add/edit dialog.
 - REQ-DATA-ccf2e8cb and REQ-FUNC-9e37b9f0 — stored ticks per provider; a new connection ticks its chosen model.
 - REQ-FUNC-701b5178 — model choices offer only ticked models.
 
@@ -160,7 +160,7 @@ Paths relative to `05_Software`.
 - src/apps/desktop/src/main/{credentials,provider-settings}.ts — crypto persistence and coordinated operations.
 - src/apps/desktop/src/renderer/components/provider-image-switch.tsx — model-specific switch shared by both custom editors.
 - src/apps/desktop/src/main/{index,ipc-router,events}.ts — startup/drain, handlers, known-secret response guards.
-- src/apps/desktop/src/renderer/components/{providers,settings}.tsx, provider-models.tsx, provider-preset-selector.tsx, {openai-provider,custom-provider,lmstudio}-editor.tsx, providers.css and providers.test.ts — cards, model ticks and default, add/edit dialog, masked forms and consent modal.
+- src/apps/desktop/src/renderer/components/{providers,settings}.tsx, provider-models.tsx, provider-preset-selector.tsx, {openai-provider,custom-provider,lmstudio}-editor.tsx, providers.css and providers.test.ts — provider list and detail panel, model ticks and default, add/edit dialog, masked forms and consent modal.
 - src/apps/desktop/src/renderer/components/model-catalog.ts and model-catalog.test.ts — picker catalogs filtered by ticks.
 - src/apps/desktop/src/renderer/mocks/mockApi.ts — metadata-only provider fixtures.
 - src/apps/desktop/src/renderer/locales/{en,ro,de,fr}.json and styles.css — translations and rem/layout.

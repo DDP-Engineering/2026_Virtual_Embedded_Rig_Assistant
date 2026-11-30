@@ -7,10 +7,10 @@ title = "Refuse an unusable Monte Carlo section"
 status = "active"
 
 requirement = """
-If a `monteCarlo` section lacks `samples`, a normal distribution lacks `sigmas`, the sample count is outside 100..100000, the seed is not an integer or outside 0..2^63-1, or limits give min above max, then the script shall refuse the request with code `insufficient`, `limit`, `schema`, `domain` or `contradiction`, and exit 2.
+If a `monteCarlo` section lacks `samples`, a normal distribution lacks `sigmas`, the sample count is outside 100..100000, the seed is not an integer or outside 0..2^63-1, limits give min above max, or the draws that the target refuses as outside its domain exceed 100 for one sample or the number of samples asked for, then the script shall refuse the request with code `insufficient`, `limit`, `schema`, `domain` or `contradiction`, and exit 2.
 """
 
-verification = "The divider request with `monteCarlo` {seed: 1} gives `insufficient` naming `monteCarlo.samples`; a normal distribution without `sigmas`, counts of 50 and 100001, a seed of -1 or 1.5, an unknown distribution and limits with min above max are each refused with the field path; a missing seed, a missing distribution and limits without `monteCarlo` are computed with stated defaults (REQ-FUNC-4ac67c0d, REQ-FUNC-cd05145a); a sample that the target refuses is reported with its sample number."
+verification = "The divider request with `monteCarlo` {seed: 1} gives `insufficient` naming `monteCarlo.samples`; a normal distribution without `sigmas`, counts of 50 and 100001, a seed of -1 or 1.5, an unknown distribution and limits with min above max are each refused with the field path; a missing seed, a missing distribution and limits without `monteCarlo` are computed with stated defaults (REQ-FUNC-4ac67c0d, REQ-FUNC-cd05145a); normal distributions of 99 % at 0.1 sigmas give `domain` at `target.input.rTop` or `target.input.rBottom` with a message that starts with the Monte Carlo sample number and gives the share of draws outside the domain and the input's range."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/tolerance.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-29
+updated = 2026-11-30

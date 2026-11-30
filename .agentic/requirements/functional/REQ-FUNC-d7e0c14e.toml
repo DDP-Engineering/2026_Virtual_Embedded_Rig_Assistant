@@ -6,7 +6,7 @@ title = "Stage a deploy candidate and compare it with the remote project"
 
 status = "active"
 
-requirement = "When deploy-candidate runs, pi-tool shall remove the project's earlier staged candidates, upload the project files into a new staging folder below the remote root, verify each staged hash (removing its own partial folder when staging fails), classify each file as new, changed, unchanged or conflict (a remote file whose hash is neither the candidate's nor the one VERA last applied) and list remote-only files, and shall write candidate.json without changing any project file on the board."
+requirement = "When deploy-candidate runs, pi-tool shall upload the project files into a new staging folder below the remote root, verify each staged hash (removing its own partial folder when staging fails), remove the project's earlier staged candidates once the new one is complete, classify each file as new, changed, unchanged or conflict (a remote file whose hash is neither the candidate's nor the one VERA last applied) and list remote-only files, and shall write candidate.json without changing any project file on the board."
 
 verification = "A first deploy plans four new files and leaves no project folder before apply; against a remote project with one hand-edited file, an unchanged one and an extra file the plan shows conflict, unchanged and remote-only; staging again after a refused apply reports the earlier candidate pruned and its folder is gone."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-30

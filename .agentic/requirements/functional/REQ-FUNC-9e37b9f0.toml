@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-FUNC-9e37b9f0"
 
-title = "Offer only the chosen model from a newly connected provider"
+title = "Offer only the chosen model from a newly connected provider and keep ticks across edits"
 
 status = "active"
 
 requirement = """
-When the user saves a new provider connection, the desktop shall tick only the model chosen in the connection editor, so that only this model of the new provider is offered.
+When the user saves a new provider connection or the first OpenAI model, the desktop shall tick only the chosen model, so that only this model of the new provider is offered; when the user edits a connection, the desktop shall keep its ticks (an absent list stays absent) and add a changed active model to an existing list.
 """
 
-verification = "Create an LM Studio or preset connection that discovers several models with one chosen; its stored list is exactly the chosen model and the picker offers only it; editing a connection later keeps its ticks."
+verification = "Create an LM Studio or preset connection that discovers several models with one chosen; its stored list is exactly the chosen model and the picker offers only it; a first OpenAI model is ticked alone; editing a connection keeps its ticks and adds a changed active model to them, a connection without a list keeps it absent, and a same-model save keeps an untick."
 
 affected_paths = [
   "05_Software/src/apps/desktop/src/main/provider-settings.ts",
@@ -27,4 +27,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-11-30

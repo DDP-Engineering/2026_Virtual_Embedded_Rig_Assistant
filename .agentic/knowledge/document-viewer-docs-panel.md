@@ -1,4 +1,4 @@
-# Docs panel and file tree
+# Files panel and file tree
 
 ## Routing
 
@@ -52,7 +52,7 @@ a current snapshot and coalesced workbench updates.
   reasons. Its index section only subscribes while visible. Files and Overview share cached
   docs.list records and coalesced document refreshes and disable Reindex while stopped, pending
   or read-only.
-- Docs tree (documents/docs-tree.tsx) lists the whole workbench folder.
+- Files tree (documents/docs-tree.tsx) lists the whole workbench folder.
   docs.tree({workbenchId,path}) lists one folder (folders first, natural order, at most 5,000
   with `truncated`, links left out); a folder's entries load when it is expanded. Entries the
   .vera, .git, node_modules and .veraignore rules hide from the agent and the index, or that a
@@ -165,7 +165,7 @@ a current snapshot and coalesced workbench updates.
 - REQ-FUNC-889beffd, REQ-FUNC-2e3fad2d, REQ-FUNC-70dc2e8f, REQ-FUNC-98e9d760 — confined tree
   listing, name find, text read and entry properties.
 - REQ-UX-c28dde55, REQ-UX-795a7f61, REQ-UX-775eb693, REQ-UX-9f16abf2, REQ-UX-2d9cdf43,
-  REQ-UX-fdd495b8, REQ-UX-541a5bee, REQ-UX-4d1b3324 — Docs tree, folder counts, opening,
+  REQ-UX-fdd495b8, REQ-UX-541a5bee, REQ-UX-4d1b3324 — Files tree, folder counts, opening,
   filter, memory, keyboard, context menu and Properties.
 - REQ-UX-ed65cbbc, REQ-UX-2504362b, REQ-UX-d455531b — ignored entries in italic with faded icons, document
   hits under the filtered tree, one search box with Reindex and Collapse all on one row.

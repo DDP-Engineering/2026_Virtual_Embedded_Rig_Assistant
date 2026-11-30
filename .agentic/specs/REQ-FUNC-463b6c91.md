@@ -21,7 +21,7 @@ underscore, or made only of capital letters, ranked by ascending bm25 then id.
 Each list is capped at max(50, limit). An optional path predicate or document ID
 list is resolved to indexed document IDs and applied in the MATCH query before
 the cap. When fragments exist, combine these two lists with RRF60 (one-based ranks,
-deduplicated ids, descending score then numeric id) and cap the union at 50.
+deduplicated ids, descending score then numeric id) and cap the union at max(50, limit).
 Without fragments preserve word
 bm25 order. bm25 is the best available raw lexical score; rank is the downstream
 fusion interface. Search is a synchronous read of persisted indexed chunks and

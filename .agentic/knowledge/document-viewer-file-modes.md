@@ -13,7 +13,7 @@ and main/display-bytes.ts. Focused tests are file-mode.test.ts, hex-source.test.
 large-text.test.ts, read-text-file.test.ts, read-bytes.test.ts, display-bytes.test.ts and
 tests/e2e/{viewer-modes,hex-viewer,large-text,text-encodings,image-preview}.spec.ts.
 [Document viewer](document-viewer.md) owns tabs, verified citations, PDF/office bodies and Display
-identities; the [Docs panel](document-viewer-docs-panel.md) owns the Files tree whose rows open these
+identities; the [Files panel](document-viewer-docs-panel.md) owns the Files tree whose rows open these
 modes; [workbench](workbench.md) owns statEntry and the readBytes lifetime.
 
 ## Purpose and boundaries

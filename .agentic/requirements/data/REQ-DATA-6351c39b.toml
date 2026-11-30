@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-DATA-6351c39b"
 
-title = "Set each official plugin version from its evidence"
+title = "Version each official plugin by its changes and keep stable for complete proofs"
 
 status = "active"
 
-requirement = "Each official plugin manifest shall declare version 1.0.0 only when its real-tool and, where it drives hardware or a cloud service, real-hardware proofs exist on every declared platform, and otherwise the 0.x.0 version of its recorded evidence level: 0.3.0 when only the native Ubuntu proof is open, 0.2.0 when the real tool ran on Windows but hardware or cloud proof is open, 0.1.0 when only offline evidence exists."
+requirement = "Each official plugin manifest shall declare a semantic version that is raised whenever the package changes; a 0.x version shall mark the plugin pre-release, and a version of 1.0.0 or above shall be declared only when its real-tool and, where it drives hardware or a cloud service, real-hardware proofs exist on every declared platform. The proof state of each plugin shall be recorded in the evidence table of the official plugins knowledge page, and each bundled helper's VERSION shall equal its plugin's manifest version."
 
-verification = "Inspection: compare every `05_Software/plugins/*/plugin.yaml` version with the evidence table in `.agentic/knowledge/official-plugins.md`; `vera catalog check` on `05_Software/plugins` passes."
+verification = "Inspection: every `05_Software/plugins/*/plugin.yaml` version is a valid semantic version; only plugins whose evidence-table row in `.agentic/knowledge/official-plugins.md` lists no open proof on a declared platform (today ltspice) are at 1.0.0 or above; `pluginMaturity` shows 0.x versions as pre-release; `vera catalog check` on `05_Software/plugins` passes."
 
-affected_paths = ["05_Software/plugins", ".agentic/knowledge/official-plugins.md"]
+affected_paths = ["05_Software/plugins", ".agentic/knowledge/official-plugins.md", "05_Software/src/libraries/shared/src/plugins.ts"]
 
-linked_tests = ["05_Software/tests/packaging/prepare-plugins.test.ts"]
+linked_tests = ["05_Software/tests/packaging/prepare-plugins.test.ts", "05_Software/src/libraries/shared/src/plugins.test.ts"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = "Users see which plugins are proven; stable stays reserved for complete evidence."        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-15
+updated = 2026-11-30

@@ -2,7 +2,7 @@
 
 ## Routing
 
-Select for the Files Git overlay, its workbench opt-in, change rows, refresh, file comparison and history tabs, and Desktop's unattended local Git reads. Start at `main/git/read.ts` and `renderer/components/documents/git-status.tsx` under `05_Software/src/apps/desktop/src/`. [Docs panel](document-viewer-docs-panel.md) owns ordinary Files paths and actions. [Document viewer](document-viewer.md) owns the central tab strip beside Chat.
+Select for the Files Git overlay, its workbench opt-in, change rows, refresh, file comparison and history tabs, and Desktop's unattended local Git reads. Start at `main/git/read.ts` and `renderer/components/documents/git-status.tsx` under `05_Software/src/apps/desktop/src/`. [Files panel](document-viewer-docs-panel.md) owns ordinary Files paths and actions. [Document viewer](document-viewer.md) owns the central tab strip beside Chat.
 
 ## Purpose and boundaries
 

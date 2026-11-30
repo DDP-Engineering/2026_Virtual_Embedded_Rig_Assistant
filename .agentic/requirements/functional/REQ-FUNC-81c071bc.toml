@@ -7,10 +7,10 @@ title = "Refuse excess image references"
 status = "active"
 
 requirement = """
-If a chat message references more than eight images, VERA shall refuse the message as invalid before recording it.
+If a chat message references more images than the session's Images per message setting (1 to 32, default 8), VERA shall refuse the message as invalid before recording it.
 """
 
-verification = "Send nine image references through the IPC schema and session service and check refusal without a durable message."
+verification = "With the default setting, nine image references pass the IPC schema and the session service refuses them as INVALID (chat.imagesLimit, count 8) without a durable message; 33 references fail the IPC schema; a setting of 10 admits ten images."
 
 affected_paths = ["05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/session.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-19
+updated = 2026-11-30

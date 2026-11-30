@@ -52,7 +52,7 @@ A UTF-8 JSON file in the workbench (at most 64 KiB), named by `--request`. Unkno
 - `configs` (CONF_FILE, at least one), `extraConfigs` (EXTRA_CONF_FILE), `overlays` (DTC_OVERLAY_FILE, may be empty):
   paths relative to `app`, existing regular files inside it. The build passes them explicitly, so Zephyr picks no
   `boards/<board>.conf|.overlay` on its own; such files in `app` that the request does not list are `implicit-input`.
-- `buildDir`: workbench-relative, inside the workbench, outside `.vera`, `app`, `workspace` and `sdk`, never a link.
+- `buildDir`: workbench-relative, inside the workbench (anywhere in Bypass, `VERA_PATH_SCOPE=filesystem`), outside `.vera`, `app`, `workspace` and `sdk`, never a link.
 - `tests` (test-build only): `root`, a test application folder (workbench-relative or absolute) with `testcase.yaml`
   and `CMakeLists.txt`, and `scenarios`, the scenario names to build (at least one). For test-build `app` may equal
   `tests.root`.

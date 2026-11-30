@@ -6,11 +6,9 @@ title = "Operate the message navigator from the keyboard"
 
 status = "active"
 
-requirement = """
-The message navigator shall be a single Tab stop separate from the scroll rail, move focus with ArrowUp/ArrowDown and Home/End without scrolling, activate with Enter or Space, expose the current marker with aria-current and use localized en/ro/de labels with visible focus in every theme.
-"""
+requirement = "The message navigator shall be a single Tab stop separate from the scroll rail, move focus with ArrowUp/ArrowDown and Home/End without scrolling, activate with Enter or Space, expose the current marker with aria-current and use localized labels in English, Romanian, German and French with visible focus in every theme."
 
-verification = "Component and browser tests tab into the navigator once, move with arrows and Home/End without scrolling, activate with Enter and Space, check aria-current and the role=scrollbar keys still working; the i18n check covers en/ro/de."
+verification = "Component and browser tests tab into the navigator once, move with arrows and Home/End without scrolling, activate with Enter and Space, check aria-current and the role=scrollbar keys still working; the i18n check covers en, ro, de and fr."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-navigator.tsx", "05_Software/src/apps/desktop/src/renderer/locales/", "05_Software/src/apps/desktop/src/renderer/styles.css"]
 
@@ -23,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-11
-updated = 2026-11-11
+updated = 2026-11-30

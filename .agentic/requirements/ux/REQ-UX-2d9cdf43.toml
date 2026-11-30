@@ -6,7 +6,7 @@ title = "Remember expanded folders and collapse them all"
 
 status = "active"
 
-requirement = "While a workbench is open, the desktop app shall restore the Docs tree's expanded folders saved for that workbench and shall collapse all folders when the user chooses Collapse all."
+requirement = "While a workbench is open, the desktop app shall restore the Files tree's expanded folders saved for that workbench, dropping saved folders that are gone, and shall collapse all folders when the user chooses Collapse all."
 
 verification = "Renderer test: expanded folders survive a remount and differ per workbench; Collapse all closes every folder and the saved state is cleared."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-11-30

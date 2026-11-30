@@ -7,7 +7,7 @@ title = "Write fabrication packages and 3D and interchange exports"
 status = "active"
 
 requirement = """
-When the agent runs `export` with kind `fab`, the helper shall write the Gerber, drill and DNP-free position files, a zip of the Gerber and drill files and a BOM, in the `generic`, `jlcpcb` or `pcbway` columns of `--preset`, with the checks of the single kinds and a limit that no rotation offsets were applied; with kind `step`, `glb`, `ipc2581`, `odb` or `dxf` it shall write that file with a header check, copying 3D models only for `step` and `glb`.
+When the agent runs `export` with kind `fab`, the helper shall write the Gerber, drill and position files (DNP parts left out unless `--include-dnp`), a zip of the Gerber and drill files and a BOM, in the `generic`, `jlcpcb` or `pcbway` columns of `--preset`, with the checks of the single kinds and, for `jlcpcb` and `pcbway`, a limit that no rotation offsets were applied; with kind `step`, `glb`, `ipc2581` or `odb` it shall write that file, and with `dxf` one file per layer, each with a header check, copying 3D models only for `step` and `glb`.
 """
 
 verification = "On the features fixture the jlcpcb package passes its checks, its BOM has `Comment,Designator,Footprint,LCSC Part #` with U3's LCSC number and no DNP part, its CPL 11 rows `Designator,Mid X,Mid Y,Layer,Rotation`; the pcbway BOM has its header; on the board fixture each of step, glb, ipc2581, odb and dxf passes."

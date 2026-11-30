@@ -72,10 +72,10 @@ reports a `requires` that names no catalog plugin, and catalog installs review r
 from a folder or zip ignore it. Platform behaviour such as risk
 policy, approvals, timeouts and the serial-port guard is not repeated in the packages.
 
-Each manifest's version records its evidence level (table below):
-1.0.0 only with every real-tool and real-hardware proof on each declared platform (today only the Windows-only
-ltspice), 0.3.0 when only native Ubuntu is open, 0.2.0 when the real tool ran on Windows but hardware or cloud proof
-is open, 0.1.0 with offline evidence only. Each bundled helper's `VERSION` (its `--version`, result and state records) equals its plugin's manifest version.
+Each manifest's version is a semantic version raised whenever the package changes; a 0.x version is pre-release
+(`pluginMaturity`), and 1.0.0 or above is declared only with every real-tool and real-hardware proof on each declared
+platform (today only the Windows-only ltspice). The proof state of each plugin is the evidence table below, not the
+version number (REQ-DATA-6351c39b). Each bundled helper's `VERSION` (its `--version`, result and state records) equals its plugin's manifest version.
 Every manifest carries a one-line `summary` (at most 160 characters) for the catalog card, written from its
 description; the description keeps the details for the install review.
 

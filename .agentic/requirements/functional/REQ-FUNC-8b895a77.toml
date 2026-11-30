@@ -14,7 +14,7 @@ verification = "Core tests: the report of a stored network result names the meth
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/report.ts", "05_Software/src/libraries/core/src/electrical/tools.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/network-tool.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/network-tool.test.ts", "05_Software/src/libraries/core/src/electrical/report.test.ts"]
 
 
 spec = "specs/REQ-DATA-42ce122f.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-11-30

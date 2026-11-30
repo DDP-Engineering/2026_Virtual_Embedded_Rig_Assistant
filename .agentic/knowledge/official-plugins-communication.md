@@ -37,8 +37,8 @@ device commands follow their own program risk and approval rules.
 - `wireshark-dumpcap` 0.3.0 is find-only and optional in the Wireshark pack, with the skill
   `wireshark-rolling-capture`. Discovery probes Dumpcap 4.2 or later and lists local devices; `activity`
   runs `dumpcap -S -M` for a few seconds (`ProgramRunner.captureOutput` with `stopAfterMs`) and returns the
-  last packet and drop counts per interface. The prepared Start tool selects the interface by ID or listed
-  name (`selectInterface`), takes an optional pcap filter that dumpcap itself compiles (no filter grammar in
+  last packet and drop counts per interface. The prepared Start tool selects the interface by exact ID, then
+  listed name in any letter case, then a name part only one interface has (`selectInterface`), takes an optional pcap filter that dumpcap itself compiles (no filter grammar in
   VERA), `durationSeconds` (default 30, max 3600), `totalBytes` (default 16 MiB, max 64 MiB), `promiscuous`
   (default true; `-p` only when false) and `background`. Its request is a plain device-read
   `run_program` request without `explicitUserApproval`: Ask asks, Auto-edit and Bypass run it. The control

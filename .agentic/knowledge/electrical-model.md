@@ -168,7 +168,7 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - REQ-REL-003c3adc — list unreadable catalogs and read warnings without stopping the others.
 - REQ-REL-6546e9a4 — return the same selection for the same catalog and request.
 - REQ-TEST-647c2266 — two real Schneider Electric families typed from cited public pages.
-- REQ-UX-d32cc9db — electrical tool descriptions in the workbench tools editor (en/ro/de/fr).
+- REQ-UX-d32cc9db — electrical tool descriptions in the workbench Plugins section (en/ro/de/fr).
 - REQ-DATA-e3d5c15f — strict assemblies in the result and the report.
 
 ## Files

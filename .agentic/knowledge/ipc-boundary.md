@@ -119,7 +119,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   Workbench index.progress/index.document transport batch counters and typed
   records/removals; main redacts paths while retaining enums/hashes/counts.
   docs.tree/find/read/stat (exact workbenchId; folder entries, name matches, a text view and
-  entry properties of the Docs tree; tree entries carry `ignored`) are confined by core
+  entry properties of the Files tree; tree entries carry `ignored`) are confined by core
   workbench/tree.ts; docs.openers {} -> {apps}, docs.openWith {workbenchId,path,app},
   docs.reveal {workbenchId,path}, docs.copyPath {workbenchId,path,form}, docs.systemApps
   {workbenchId,path} -> {apps:[{id,name}]} and docs.openSystemApp {workbenchId,path,app} -> {}

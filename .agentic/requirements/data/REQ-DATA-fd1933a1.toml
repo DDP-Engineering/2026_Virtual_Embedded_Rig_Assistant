@@ -1,6 +1,6 @@
 schema = 1
 id = "REQ-DATA-fd1933a1"
-title = "Keep immutable PDF downloads inside the current workbench"
+title = "Keep immutable downloads inside the current workbench"
 status = "active"
 requirement = """
 When storing or retrieving a managed download, VERA shall confine immutable files and validated provenance to the current workbench .vera/downloads directory without following filesystem links, overwriting files or adding them to the RAG index.
@@ -12,4 +12,4 @@ spec = "specs/pdf-downloads.md"
 priority = "normal"
 rationale = "Accepted agent download and internal PDF viewer feature; managed .vera ownership."
 created = 2026-10-30
-updated = 2026-11-15
+updated = 2026-11-30

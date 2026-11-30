@@ -7,14 +7,14 @@ title = "Classify zephyr operations by their effective host and device risk"
 status = "active"
 
 requirement = """
-The zephyr plugin's rules shall rate tools, inspect, artifacts and test-run safe, build, test-build, clean and prepare-workspace device-write as host execution or workspace change, flash device-write and irreversible with --firmware-effect actuates, and every direct call of the STM32CubeProgrammer CLI blocked.
+The zephyr plugin's rules shall rate zephyr tools, inspect, artifacts, test-run, differences, --version and --help and zephyr-flash tools, release, --version and --help safe, build, test-build, clean and prepare-workspace device-write as host execution or workspace change, flash device-write and irreversible with --firmware-effect actuates, and every direct call of the STM32CubeProgrammer CLI blocked; the manifest shall declare --help of build, test-build, clean, prepare-workspace and flash as verified subcommand help, so those exact calls are safe.
 """
 
-verification = "Evaluate the manifest rules for each operation line through VERA's rule matcher: the risks are as stated and a direct stm32_programmer_cli call is blocked."
+verification = "Evaluate the manifest rules for each operation line through VERA's rule matcher: the risks are as stated, build carries the 3600 s timeout and the host-execution note, prepare-workspace the network note, and a direct stm32_programmer_cli call is blocked; the subcommand-help test lists the declared help subcommands of zephyr and zephyr-flash."
 
 affected_paths = ["05_Software/plugins/zephyr/plugin.yaml"]
 
-linked_tests = ["05_Software/tests/plugins/zephyr.test.ts"]
+linked_tests = ["05_Software/tests/plugins/zephyr.test.ts", "05_Software/tests/plugins/subcommand-help.test.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-30

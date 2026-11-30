@@ -44,7 +44,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   idle period starts; `createModelDocumentServices(..., limits)` passes the application Embedding worker idle
   time and Document extraction time limit, which the desktop indexer receives with every IndexerHost message
   (`limits`) and the CLI resolves in-process (REQ-FUNC-bfbd70b6, REQ-FUNC-aa35b135).
-- The Docs panel search passes `panelK` (its resolved Docs panel results, 10-100, default 20) to
+- The Files panel search passes `panelK` (its resolved Docs panel results, 10-100, default 20) to
   `DocumentKnowledge.search`; the agent's search_docs k stays 1-20. KeywordSearch and hybrid fusion keep max(50, k) candidates; cosine hits stay
   capped at 50 by the embedding worker, so semantic-only mode lists at most 50 (REQ-FUNC-4b36dede).
 - DocumentKnowledge(root,db,embeddingsProvider?,defaults?) supplies search(query,k?,mode?,
@@ -173,6 +173,7 @@ Shared `refs.ts` parses and formats every citation target; the model cites as `[
 | Section or sheet; text before the first heading (not Markdown) | `<path>#h=<slug>`; `<path>#h=` |
 | Lines (text files, Markdown preamble, read/grep results) | `<path>#L<a>-L<b>` |
 | Session artifact | `artifact:<name>` |
+| Capture frame (lowercase 64-hex identity, frame from 1) | `capture:<64 hex>#f=<frame>` |
 | Help page | `help:<page>`, `help:plugin/<id>` |
 
 Slugs (core `extraction.ts` `slugger`): lower case, characters other than letters, digits, `_`,

@@ -219,7 +219,7 @@ problem.
   - `remove-object` {id}
   - `add-relation` {relation} (id optional: generated)
   - `remove-relation` {id}
-  - `import` {path, mapping}: `path` is a workbench file holding a model document (format 1);
+  - `import` {path, mapping}: `path` is a workbench file (in Bypass any path) holding a model document (format 1);
     `mapping` names every source, object and relation ID of the file as `"new"` (added with that ID)
     or as an existing ID of the same kind (and object type) whose content it replaces, keeping the
     existing ID; relation endpoints and source citations are rewritten through the mapping. The

@@ -7,10 +7,10 @@ title = "Run to a hardware breakpoint within a bounded time"
 status = "active"
 
 requirement = """
-When `gdb-debug break --at <location> --timeout <s>` runs, the helper shall insert one hardware breakpoint, continue the core, report a hit only for a stop of that breakpoint number, interrupt the core when the timeout or a Stop comes first, take a snapshot and delete the breakpoint before applying the exit policy.
+When `gdb-debug break --at <location> --timeout <s>` runs, the helper shall insert one hardware breakpoint, continue the core, report a hit only for a stop of that breakpoint number, interrupt the core when the timeout or a Stop comes first, delete the breakpoint while the core is halted, and take a snapshot unless a Stop ended the wait, before applying the exit policy.
 """
 
-verification = "Integration tests script a hit on the requested breakpoint (status pass, hit true, snapshot present, -break-delete sent), a timeout (interrupt sent, status incomplete, hit false) and a stop for another breakpoint number (hit false)."
+verification = "Integration tests script a hit on the requested breakpoint (status pass, hit true, snapshot present, -break-delete sent), a timeout (interrupt sent, status incomplete, hit false), a stop for another breakpoint number (hit false) and a VERA Stop during the wait (interrupt sent, status incomplete, problem stopped)."
 
 affected_paths = ["05_Software/plugins/gdb-debug/scripts/gdb_support/operations.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-30

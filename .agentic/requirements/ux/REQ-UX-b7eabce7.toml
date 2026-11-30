@@ -1,12 +1,12 @@
 schema = 1
 id = "REQ-UX-b7eabce7"
-title = "Romanian and German catalog semantics"
+title = "Romanian, German and French catalog semantics"
 status = "active"
-requirement = """VERA shall present Romanian and German UI catalogs that preserve English source meaning, placeholders, technical identifiers and consistent interface terminology across every renderer screen and structured error."""
-verification = """Inspection: full semantic comparison of every ro/de entry against en, static check:i18n key validation plus placeholder parity inspection, followed by pending human native-language catalog review before release."""
+requirement = """VERA shall present Romanian, German and French UI catalogs that preserve English source meaning, placeholders, technical identifiers and consistent interface terminology across every renderer screen and structured error."""
+verification = """Inspection: full semantic comparison of every ro/de/fr entry against en, static check:i18n key validation plus placeholder parity inspection, followed by pending human native-language catalog review before release."""
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
 linked_tests = ["05_Software/tests/tooling/i18n.test.ts"]
 spec = "specs/REQ-UX-52f83eb7.md"
 priority = "normal"
 created = 2026-10-13
-updated = 2026-11-15
+updated = 2026-11-30

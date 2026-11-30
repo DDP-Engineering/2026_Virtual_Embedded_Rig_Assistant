@@ -6,9 +6,9 @@ title = "Fall back to keyword search when the indexer cannot rank"
 
 status = "active"
 
-requirement = "If semantic ranking for search_docs fails because the indexer is stopped or interrupted, VERA shall return the keyword results for the same query and state that semantic ranking is unavailable, and shall keep failing other ranking errors."
+requirement = "If semantic ranking for search_docs fails because the indexer is stopped or interrupted or the embedding deadline passes, VERA shall return the keyword results for the same query and state that semantic ranking is unavailable, and shall keep failing other ranking errors."
 
-verification = "Core search test: with an embedding port whose rank rejects with a retry error, hybrid and semantic searches return the keyword hit and a message saying semantic ranking is unavailable; a rank error without the retry mark still rejects."
+verification = "Core search test: with an embedding port whose rank rejects with a retry error, hybrid and semantic searches return the keyword hit and a message saying semantic ranking is unavailable; a rank error with the EMBEDDING_DEADLINE code falls back the same way in hybrid mode; a rank error without the retry mark still rejects."
 
 affected_paths = ["05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/src/libraries/core/src/knowledge/search-ranking.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-21
+updated = 2026-11-30

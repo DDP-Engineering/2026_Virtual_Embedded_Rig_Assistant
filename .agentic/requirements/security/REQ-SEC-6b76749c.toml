@@ -6,7 +6,7 @@ title = "Send only constant remote commands and keep arguments on stdin"
 
 status = "active"
 
-requirement = "pi-tool shall send as SSH exec requests only the constant install and run commands of its bundled remote helper version, carrying every operation, argument, path, file content and command line in the request on stdin, so no text reaches the board's login shell; the helper starts tasks from an argv list and hands only the command line of an exec operation, which the user approved as such, to a shell."
+requirement = "pi-tool shall send as SSH exec requests only the constant install and run commands of its bundled remote helper version, carrying every operation, argument, path, file content and command line in the request on stdin, so no text reaches the board's login shell; the helper starts tasks from an argv list and hands to a shell only the command line of an exec operation, which the user approved as such, and the virtual-environment setup command pi-tool builds from the project's quoted requirements path."
 
 verification = "Over deploys, run-task calls with arguments holding spaces, `; touch` and `$(id)` and exec calls, the test server's exec log holds exactly two distinct commands, both `/usr/bin/python3 -I -c '...'`; no pwned file exists below the test home and the task prints each argument literally."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-28
+updated = 2026-11-30

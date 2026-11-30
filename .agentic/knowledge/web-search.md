@@ -18,7 +18,7 @@ WebProvider is the vendor-neutral search/read port. ConfiguredWebProvider select
 - WebProvider.search/read receive AbortSignal. Exa normalizes the current MCP Title/URL/Highlights search blocks and fetch title/URL header. Invalid/empty/unusable responses are actionable errors, not invented results.
 - Exa reuses one idle connection within an agent turn. Stop and Web access changes revoke live calls, and a reused session rejected as expired can reconnect once within the same request deadline.
 - Workbench tools.disabled denies both read-class tools through the canonical catalog. Existing execution/activity events persist the calls/results.
-- Markdown HTTP(S) source buttons show translated browser confirmation in a body portal; cancel/Escape restore focus without invoking IPC. Confirmation uses existing app.openExternal with confirmed=true. Relative/file/script/credential links and remote images stay inert.
+- Markdown HTTP(S) source buttons open on one click through app.openExternal with confirmed=true. Only a failed open shows a translated dialog in a body portal that opens again (Open) or cancels; cancel/Escape restore focus without invoking IPC. Relative/file/script/credential links and remote images stay inert.
 
 ## Invariants
 

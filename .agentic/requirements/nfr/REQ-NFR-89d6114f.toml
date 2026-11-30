@@ -6,13 +6,13 @@ title = "Do not walk excluded folders while discovering documents"
 
 status = "active"
 
-requirement = "While discovering documents, VERA shall not list the contents of a folder excluded by docs.exclude, the workbench .veraignore or the permanent .git, node_modules and .vera rules, except that the .vera folder's workbench.yaml and .veraignore stay watched for policy changes."
+requirement = "While discovering documents, VERA shall not list the contents of a folder excluded by docs.exclude, the workbench .veraignore, the .gitignore files while docs.gitignore is on, or the permanent .git, node_modules and .vera rules, except that the .vera folder's workbench.yaml and .veraignore and the applicable .gitignore files stay watched for policy changes."
 
-verification = "Core ingest test: folders excluded by docs.exclude, .veraignore and node_modules each hold files and a nested folder; neither the discovery directory reader nor the file watcher lists or registers those folders or their children, while included folders are listed, watched and their documents indexed."
+verification = "Core ingest test: folders excluded by docs.exclude, .veraignore and node_modules each hold files and a nested folder; neither the discovery directory reader nor the file watcher lists or registers those folders or their children, while included folders are listed, watched and their documents indexed; with docs.gitignore on, nothing inside a folder that .gitignore excludes is opened."
 
-affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts", "05_Software/src/libraries/core/src/knowledge/selection.ts", "05_Software/src/libraries/core/src/workbench/ignore.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts::lists and watches no folder excluded by docs.exclude, .veraignore or node_modules", "05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts::keeps folders that an allowlist .veraignore re-includes", "05_Software/src/libraries/core/src/knowledge/ingest.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts::lists and watches no folder excluded by docs.exclude, .veraignore or node_modules", "05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts::keeps folders that an allowlist .veraignore re-includes", "05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts::leaves out what the root and nested .gitignore files exclude while docs.gitignore is on", "05_Software/src/libraries/core/src/knowledge/ingest.test.ts"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-11-30

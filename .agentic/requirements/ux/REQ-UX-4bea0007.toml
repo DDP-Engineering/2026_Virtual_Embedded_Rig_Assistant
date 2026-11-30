@@ -3,7 +3,7 @@ id = "REQ-UX-4bea0007"
 title = "Workspace context panel"
 status = "active"
 requirement = """
-When a workbench is open, the Context tab shall display current WORKBENCH.md in a collapsed, word-wrapped, scrollable block and the available-skill state, alongside the Docs, Changes, Artifacts, Plan and Runs tabs.
+When a workbench is open, the Context tab shall display current WORKBENCH.md in a collapsed, word-wrapped, scrollable block and the available-skill state, alongside the Docs, Changes, Artifacts, Plan, Bookmarks, Runs and Terminal tabs.
 """
 verification = "Component/mock Context preview (collapsed by default) and empty skills; API failure Retry."
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/", "05_Software/src/apps/desktop/package.json", "05_Software/package-lock.json", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/tests/fixtures/llm-scripts/"]
@@ -11,4 +11,4 @@ linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/wo
 spec = "specs/REQ-UX-4bea0001.md"
 priority = "normal"
 created = 2026-10-11
-updated = 2026-11-15
+updated = 2026-11-30

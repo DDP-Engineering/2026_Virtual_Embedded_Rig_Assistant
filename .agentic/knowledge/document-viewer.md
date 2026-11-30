@@ -11,7 +11,7 @@ Display masking, shared/documents.ts, core/knowledge/viewer.ts and
 renderer/components/documents (viewer-context, document-tabs, pdf-viewer). Focused tests are viewer.test.ts, search.test.ts,
 documents.test.ts, document-tabs.test.ts and tests/e2e/{citations,documents,office-documents}.spec.ts.
 [File viewing modes](document-viewer-file-modes.md) owns ordinary-file Rendered/Text/Hex modes,
-byte-backed text, Hex, image preview and docs.readBytes; the [Docs panel](document-viewer-docs-panel.md)
+byte-backed text, Hex, image preview and docs.readBytes; the [Files panel](document-viewer-docs-panel.md)
 owns Docs status/search/reindex/progress, the folder tree, its menus, file actions and OS openers.
 [Document search](document-search.md) owns retrieval/extraction validity;
 [sessions](sessions.md) owns successful-tool issuance; [ingest](knowledge-ingest.md)
@@ -101,7 +101,7 @@ progress travels through existing workbench events.
 - Document tabs: HTML5 drag and drop moves a document tab before the tab it is
   dropped on in its pin group or to the end of that group via `[data-tab-strip-end]`; Chat is not draggable and refuses drops
   (REQ-UX-e0410483). The tab context menu (right click, Shift+F10, menu key; `TreeMenu`) offers
-  Close, Close others, Close to the right, Move left, Move right, Pin tab or Unpin tab, then the file actions of the [Docs panel](document-viewer-docs-panel.md)
+  Close, Close others, Close to the right, Move left, Move right, Pin tab or Unpin tab, then the file actions of the [Files panel](document-viewer-docs-panel.md)
   (REQ-UX-67abf562); the provider's `move(key, before)` and `closeMany(keys, keep)` back it. One
   window keydown listener, idle while a `dialog[open]` exists or an IME composes, handles
   Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+PageDown / Ctrl+PageUp (select with wrap, REQ-UX-fd131983),

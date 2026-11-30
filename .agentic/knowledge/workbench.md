@@ -96,9 +96,9 @@ after trimming) are required; every block has its schema default.
   closed workbenches NOT_FOUND; ignored/binary files are valid. Tests: read-bytes.test.ts and the
   focused service test.
 
-- listFolder/findFiles/readText/statEntry(workbenchId, ...) run the Docs tree reads of core
+- listFolder/findFiles/readText/statEntry(workbenchId, ...) run the Files tree reads of core
   workbench/tree.ts on the active workbench folder (CONFLICT otherwise). They need no storage,
-  so read-only snapshots browse too; the [Docs panel](document-viewer-docs-panel.md) owns their contract.
+  so read-only snapshots browse too; the [Files panel](document-viewer-docs-panel.md) owns their contract.
 
 - WorkbenchService owns one writable background Ingester and reindexDocuments;
   close/replacement stops and drains ingest before lock/storage release. Read-only
@@ -219,7 +219,7 @@ All paths below are relative to05_Software.
 - src/libraries/shared/src/workbench.ts and workbench.test.ts — format/warnings/template/merge.
 - src/libraries/shared/src/{ipc,events,settings}.ts — channels/events/recent metadata.
 - src/libraries/core/src/workbench/{service,ignore,guard}.ts and service.test.ts/guard.test.ts — lifecycle/ownership/saves/completion.
-- src/libraries/core/src/workbench/tree.ts and tree.test.ts — confined Docs tree listing, find, text read and properties.
+- src/libraries/core/src/workbench/tree.ts and tree.test.ts — confined Files tree listing, find, text read and properties.
 - src/libraries/core/src/{ports,index}.ts — WorkbenchHost and public exports.
 - src/libraries/core/package.json and package-lock.json — exact yaml/ulid/ignore pins.
 - src/apps/desktop/src/main/index.ts — service wiring, native picker, handlers and shutdown.
