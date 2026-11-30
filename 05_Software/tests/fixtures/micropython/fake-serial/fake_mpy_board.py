@@ -11,7 +11,7 @@ raw-paste (0x05 'A' 0x01) is refused with "R\\x00", or with `rawPaste` accepted 
 control 0x01, end 0x04 acknowledged with 0x04). Code runs in CPython with small fakes of os, sys, machine, gc,
 hashlib and time over the host folder `fs`. Faults (`faults`): disconnectAfterChunks, resetAfterChunks, silentAfterChunks,
 noSpaceAfterBytes, corruptWrites, renameErrno, concurrentWrite {path, afterChunks, content}, slowChunks (seconds), hardResetPort,
-hardResetLost. A "chunk" is a code submission starting with `w(b` (the helper's write snippet).
+hardResetLost. Firmware `freq`, `flashSize` (an `esp` module) and `memAlloc` feed identify. A "chunk" is a code submission starting with `w(b` (the helper's write snippet).
 """
 
 from __future__ import annotations
@@ -412,7 +412,9 @@ class Board:
                 platform=firmware.get("platform", "rp2"),
             )
         if name == "gc":
-            return SimpleNamespace(collect=lambda: None, mem_free=lambda: firmware.get("memFree", 187264))
+            return SimpleNamespace(collect=lambda: None, mem_free=lambda: firmware.get("memFree", 187264), mem_alloc=lambda: firmware.get("memAlloc", 4096))
+        if name == "esp" and "flashSize" in firmware:
+            return SimpleNamespace(flash_size=lambda: firmware["flashSize"])
         if name == "machine":
 
             def reset():
@@ -428,7 +430,7 @@ class Board:
                 board.lost = True
                 raise _Reset()
 
-            return SimpleNamespace(unique_id=lambda: bytes.fromhex(firmware.get("uniqueId", "e6614c311b7e1234")), reset=reset)
+            return SimpleNamespace(unique_id=lambda: bytes.fromhex(firmware.get("uniqueId", "e6614c311b7e1234")), reset=reset, freq=lambda: firmware.get("freq", 125000000))
         if name in ("hashlib", "uhashlib"):
             return SimpleNamespace(sha256=_hashlib.sha256) if self.config.get("hashlib", True) else None
         if name in ("binascii", "ubinascii"):

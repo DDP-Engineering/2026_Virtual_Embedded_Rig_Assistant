@@ -1,7 +1,8 @@
 """Arguments, dispatch and the one JSON document of micropython-tool (spec REQ-DATA-cb0ccbea).
 
-There is no REPL, connect, exec, eval, mount, mip or firmware operation, and no argument is ever run as code
-(REQ-SEC-bf7892ca): run-file and deploy-file take workbench files, which VERA's approval binds by hash.
+There is no REPL, connect, exec, eval, mount or firmware operation, and no argument is ever run as code
+(REQ-SEC-bf7892ca): run-file, deploy-file and deploy-files take workbench files, which VERA's approval binds by hash;
+install-package takes micropython-lib package names and writes only the files their index entries list.
 """
 
 from __future__ import annotations
@@ -12,14 +13,29 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, deploy, operations, ports, remote, report, workspace
+from . import TOOL, VERSION, deploy, operations, packages, ports, remote, report, workspace
 from .device import BoardError, BoardOSError, Session
 from .report import Ended, Refused, problem
 
-OPERATIONS = ("ports", "identify", "files", "read-file", "deploy-file", "run-file", "capture-output", "reset", "report")
-DEVICE = OPERATIONS[1:8]
-RESTARTABLE = ("identify", "files", "read-file", "deploy-file", "run-file", "capture-output")
+OPERATIONS = (
+    "ports",
+    "identify",
+    "files",
+    "read-file",
+    "deploy-file",
+    "deploy-files",
+    "remove-file",
+    "install-package",
+    "run-file",
+    "capture-output",
+    "reset",
+    "report",
+)
+DEVICE = OPERATIONS[1:11]
+RESTARTABLE = ("identify", "files", "read-file", "deploy-file", "deploy-files", "remove-file", "install-package", "run-file", "capture-output")
 DEPLOY_LIMIT = 1024 * 1024
+DEPLOY_FILES = 64
+DEPLOY_TOTAL = 4 * 1024 * 1024
 RUN_LIMIT = 256 * 1024
 SHA256 = re.compile(r"[0-9a-fA-F]{64}")
 
@@ -42,6 +58,9 @@ def _parser() -> Parser:
         ("files", "list the board's files"),
         ("read-file", "copy a board file into the run folder"),
         ("deploy-file", "write a workbench file to the board through a verified temporary copy"),
+        ("deploy-files", "write several workbench files below a board folder; identical files are left alone"),
+        ("remove-file", "remove a file or an empty folder from the board"),
+        ("install-package", "install a micropython-lib package and its dependencies"),
         ("run-file", "run a workbench script from RAM with a deadline"),
         ("capture-output", "read the board's console for a bounded time"),
         ("reset", "soft or hard reset, finding the board again by identity"),
@@ -64,6 +83,17 @@ def _parser() -> Parser:
     expect.add_argument("--expect-absent", action="store_true")
     put.add_argument("--mkdir", action="store_true")
     put.add_argument("--startup", action="store_true")
+    many = commands["deploy-files"]
+    many.add_argument("--source", action="append", required=True, help="a workbench file; repeat for each file")
+    many.add_argument("--base", default=".", help="the workbench folder that matches --remote (default: the working directory)")
+    many.add_argument("--remote", default="/", help="the board folder (default /)")
+    many.add_argument("--startup", action="store_true")
+    commands["remove-file"].add_argument("--remote", required=True)
+    commands["remove-file"].add_argument("--expect-sha256")
+    package = commands["install-package"]
+    package.add_argument("--package", action="append", required=True, help="name or name@version; repeat for several")
+    package.add_argument("--target", default="/lib")
+    package.add_argument("--index", default=packages.INDEX)
     commands["run-file"].add_argument("--source", required=True)
     commands["run-file"].add_argument("--timeout", type=int, default=60)
     commands["run-file"].add_argument("--max-output", type=int, default=65536)
@@ -102,6 +132,21 @@ def _check(args: Any) -> None:
             raise Refused([problem("startup-file", f"{args.remote} runs at every start of the board; add --startup to replace it on purpose.")])
         if args.expect_sha256 is not None and not SHA256.fullmatch(args.expect_sha256):
             raise Refused([problem("arguments", "--expect-sha256 takes 64 hexadecimal digits.")])
+    if args.operation == "deploy-files":
+        args.remote = remote.path(args.remote, "--remote")
+        if len(args.source) > DEPLOY_FILES:
+            raise Refused([problem("too-large", f"deploy-files takes at most {DEPLOY_FILES} files.")])
+    if args.operation == "remove-file":
+        args.remote = remote.path(args.remote, "--remote")
+        if args.remote == "/":
+            raise Refused([problem("remote-path", "--remote must name a file or folder, not /.")])
+        if args.expect_sha256 is not None and not SHA256.fullmatch(args.expect_sha256):
+            raise Refused([problem("arguments", "--expect-sha256 takes 64 hexadecimal digits.")])
+    if args.operation == "install-package":
+        args.target = remote.path(args.target, "--target")
+        args.index = packages.index_url(args.index)
+        for value in args.package:
+            packages.spec(value)
     if args.operation == "run-file":
         _range(args.timeout, 1, 3500, "--timeout")
         _range(args.max_output, 1024, 1024 * 1024, "--max-output")
@@ -119,8 +164,35 @@ def _source(cwd: Path, spelled: Path, raw: str, limit: int) -> tuple[Path, bytes
     return path, path.read_bytes()
 
 
+def _many(cwd: Path, spelled: Path, args: Any) -> list[dict[str, Any]]:
+    """deploy-files: each --source with its board path below --remote, mirroring its place below --base."""
+    try:
+        base = workspace.confined(cwd, args.base, "--base", spelled)
+    except workspace.PathRefused as error:
+        raise Refused([problem("path", str(error))]) from error
+    items: list[dict[str, Any]] = []
+    total = 0
+    for raw in args.source:
+        path, data = _source(cwd, spelled, raw, DEPLOY_LIMIT)
+        try:
+            below = path.relative_to(base)
+        except ValueError as error:
+            raise Refused([problem("path", f"--source {raw} does not lie inside --base {args.base}.")]) from error
+        target = remote.path(args.remote.rstrip("/") + "/" + below.as_posix(), "--source")
+        if remote.startup(target) and not args.startup:
+            raise Refused([problem("startup-file", f"{target} runs at every start of the board; add --startup to replace it on purpose.")])
+        if any(item["remote"] == target for item in items):
+            raise Refused([problem("arguments", f"{target} is named twice.")])
+        total += len(data)
+        if total > DEPLOY_TOTAL:
+            raise Refused([problem("too-large", f"deploy-files takes at most {DEPLOY_TOTAL} bytes in one run.")])
+        items.append({"source": workspace.relative(cwd, path), "remote": target, "data": data})
+    return items
+
+
 def _device(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> int:
     data = b""
+    items = _many(cwd, spelled, args) if args.operation == "deploy-files" else []
     if args.operation in ("deploy-file", "run-file"):
         _, data = _source(cwd, spelled, args.source, DEPLOY_LIMIT if args.operation == "deploy-file" else RUN_LIMIT)
         if args.operation == "run-file":
@@ -140,6 +212,8 @@ def _device(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> in
         copy.parent.mkdir()
         copy.write_bytes(data)
         document["source"] = {"path": workspace.relative(cwd, copy), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    if items:
+        document["remote"] = args.remote
     session = Session(entry, args.baud, document)
     try:
         try:
@@ -161,6 +235,12 @@ def _device(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> in
                     operations.read_file(session, cwd, folder, document, args.remote)
                 elif args.operation == "deploy-file":
                     deploy.run(session, folder, document, data, args.remote, args)
+                elif args.operation == "deploy-files":
+                    deploy.run_many(session, folder, document, items)
+                elif args.operation == "remove-file":
+                    operations.remove_file(session, document, args.remote, args.expect_sha256)
+                elif args.operation == "install-package":
+                    packages.install(session, cwd, folder, document, args.package, args.target, args.index)
                 elif args.operation == "run-file":
                     operations.run_file(session, cwd, folder, document, data, args.timeout, args.max_output)
                 else:

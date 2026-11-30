@@ -7,7 +7,7 @@ HIL testing runs finite hardware-in-the-loop test plans on a real board. A plan 
 - **hil**: a script in the plugin, installed automatically by **Install dependencies** on the plugin page.
 - The plugins whose operations the plan uses, enabled in the workbench: probe-rs, esp32-esptool, serial-monitor, scpi-instruments and lab-validation.
 - The board with its probe or serial port, and instruments declared in `lab/resources.json` when the plan names them by alias.
-- The firmware file to test; the plan records its SHA-256.
+- The firmware file to test; the plan records its SHA-256. A plan that only runs scripts or checks (MicroPython, serial, instruments) needs none.
 
 ## How to use it
 

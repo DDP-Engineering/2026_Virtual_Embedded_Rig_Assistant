@@ -15,8 +15,9 @@ only variable parts are validated paths, sizes and data written with `repr`. It 
 stdout. Exit codes: 0 status `pass`; 1 `fail`; 2 `blocked` (refused before the board's file system or code was
 touched; `errors[]` say why); 3 `incomplete` or `error`.
 
-There is no REPL, `connect`, `exec`, `eval`, `mount`, `mip` or firmware operation; an unknown operation or option is
-`blocked` with code `arguments`. No argument is executed as code: `run-file` and `deploy-file` take workbench files.
+There is no REPL, `connect`, `exec`, `eval`, `mount` or firmware operation; an unknown operation or option is
+`blocked` with code `arguments`. No argument is executed as code: `run-file`, `deploy-file` and `deploy-files` take
+workbench files; `install-package` takes micropython-lib package names and writes only the files their index lists.
 
 ### Operations
 
@@ -27,13 +28,16 @@ There is no REPL, `connect`, `exec`, `eval`, `mount`, `mip` or firmware operatio
 | `files` | device options, `[--path /] [--depth 1..16, default 8]` | interrupts | yes |
 | `read-file` | device options, `--remote PATH` (at most 1 MiB) | interrupts | yes, `files/<name>` |
 | `deploy-file` | device options, `--source FILE --remote PATH [--expect-sha256 HEX \| --expect-absent] [--mkdir] [--startup]` | interrupts, writes the file system | yes |
+| `deploy-files` | device options, `--source FILE` (1-64, 4 MiB in all) `[--base DIR, default .] [--remote DIR, default /] [--startup]` | interrupts, writes the file system | yes |
+| `remove-file` | device options, `--remote PATH [--expect-sha256 HEX]` | interrupts, removes a file or an empty folder | yes |
+| `install-package` | device options, `--package NAME[@VERSION]` (repeatable) `[--target DIR, default /lib] [--index URL]` | interrupts, writes the file system | yes, `files/package/` |
 | `run-file` | device options, `--source FILE [--timeout 1..3500, default 60] [--max-output 1024..1048576, default 65536]` | soft reset, runs code | yes, `output.txt` |
 | `capture-output` | device options, `--duration 1..600` | none, or interrupt and soft reset with `--restart` | yes, `output.txt` |
 | `reset` | device options, `--mode soft\|hard` | restarts the board | yes |
 | `report` | `--run DIR [--run DIR]... [--title TEXT]` | none | yes, `report.md` |
 
 Device options: `--port PORT --identity KEY` (both required), `--restart` (identify, files, read-file, deploy-file,
-run-file, capture-output: after the operation, a soft reset from the normal REPL so boot.py and main.py run again),
+deploy-files, remove-file, install-package, run-file, capture-output: after the operation, a soft reset from the normal REPL so boot.py and main.py run again),
 `--baud 9600..2000000` (default 115200). Every operation with a run folder takes `--run-id ID` (1...64 of
 `[A-Za-z0-9._-]`, starting and ending with a letter or digit) and `--results-dir DIR` (default
 `arduino-iot-results`); the folder `<results-dir>/<run-id>/` is created exclusively inside the working directory and
@@ -70,7 +74,12 @@ Opening a port can itself restart some boards (ESP32 DTR/RTS auto-reset); mpremo
 bridges on Windows, nothing else is promised.
 
 `identify` adds `firmware {implementation, version, machine, platform, release, mpy}`, `uniqueId` (hex of
-`machine.unique_id()` or null), `memFree`, `filesystem {size, free, blockSize}` of `/` (null when `os.statvfs` fails).
+`machine.unique_id()` or null), `memFree`, `filesystem {size, free, blockSize}` of `/` (null when `os.statvfs` fails),
+`heapTotal` (`gc.mem_free() + gc.mem_alloc()`), `cpuFrequency` (`machine.freq()`) and `flashSize` (`esp.flash_size()`),
+each null where the board lacks it.
+
+The values of `--remote`, `--path` and `--target` are board paths: the manifest lists them as `deviceOptions`, so
+VERA never reads them as paths on the computer.
 
 ### Remote paths (REQ-SEC-d31255bc, REQ-SEC-b493a006)
 
@@ -120,13 +129,34 @@ the port list, `device-reset` when the bytes received since the failing exchange
 else `no-response`; `application: unknown`; `phase` says how far the deploy came. A killed helper leaves the
 `incomplete` result.json of step 4 or 7. No firmware backup or restore is attempted.
 
+### deploy-files, remove-file and install-package
+
+`deploy-files` places each `--source` below `--remote` as it lies below `--base` (a source outside `--base` is
+`blocked path`; a target named twice `arguments`; boot.py/main.py without `--startup` `startup-file`), all before
+the port opens. On the board a target with the same SHA-256 is `unchanged`; a space check for the rest precedes the
+first write (`no-space`); every other file goes through deploy-file's steps 3-8 with missing folders created. A
+refusal after the first write is `fail` with its code and the number written. The document has `files` (each
+`source`, `remote`, `size`, `sha256`, `action` unchanged|written|failed, and for a written one `before`,
+`mechanism`, `verified`), `written` and `unchanged`.
+
+`remove-file` removes one file (`--expect-sha256` against the board's hash, else `conflict`) or an empty folder
+(`not-empty`, `remote-missing`); the document's `removed` has `remote`, `type` and a file's `size` and `sha256`.
+
+`install-package` reads `sys.implementation._mpy & 0xFF` (`py` when 0), then for each package and its dependencies
+`<index>/package/<mpy>/<name>/<version or latest>.json`; a `urls` entry is `package-unsupported`. Each listed file is
+downloaded from `<index>/file/<hash[:2]>/<hash>` and must match its index short hash (`hash-mismatch`); HTTP 404 is
+`package-not-found`, other failures `download-failed`; at most 64 files and 4 MiB; all of it before anything is
+written. The files are kept in `files/package/` and written below `--target` like deploy-files; the document adds
+`index`, `mpy` and `packages`.
+
 ### run-file (REQ-FUNC-ab3282a4)
 
 `--source` (at most 256 KiB, valid UTF-8, copied to `files/source`) is sent after a soft reset with raw-paste execution
 and is never stored on the board. Output (stdout) is captured until the first end marker, up to `--max-output` bytes
 (`outputTruncated` counts the rest), the traceback until the second; both bounded by `--timeout` from the start of
 execution. No traceback -> `pass`; a traceback -> `fail` with `traceback` (last 4000 characters) and `exception` (its
-last line); the deadline -> Ctrl-C, `incomplete timeout`, `application: interrupted`. `output.txt` holds the output.
+last line); the deadline -> Ctrl-C, `incomplete timeout`, `application: interrupted`. `output.txt` holds the output;
+the board's output is also written to stderr line by line while it arrives (capture-output does the same).
 Stop kills the helper; it does not stop code already running on the board.
 
 ### capture-output and reset (REQ-FUNC-eddae180, REQ-FUNC-2c9933c0)

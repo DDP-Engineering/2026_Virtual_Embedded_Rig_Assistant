@@ -64,7 +64,9 @@ export const hilPlanSchema = z
       .refine((firmware) => (firmware.format === "bin") === (firmware.address !== undefined), {
         message: "A bin image needs its address; elf and hex images carry their own.",
         path: ["address"],
-      }),
+      })
+      // A plan whose steps never flash or read an image (a MicroPython script, serial or instrument checks) names none.
+      .optional(),
     budget: z.strictObject({ seconds }),
     steps: z.array(hilStepSchema).min(1).max(64),
     cleanup: z.array(hilCleanupStepSchema).max(16).optional(),

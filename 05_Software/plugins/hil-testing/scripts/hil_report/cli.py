@@ -207,7 +207,7 @@ def markdown(result: dict[str, Any]) -> str:
         f"- Plan: `{plan.get('id')}` ({plan.get('path')}, sha256 {plan.get('sha256')})",
         f"- Status: **{result.get('status')}**; physical state: **{result.get('physical')}**; risk {result.get('risk')}",
         f"- Board: {setup.get('board')} revision {setup.get('revision')}; firmware effect {setup.get('firmwareEffect')}",
-        f"- Firmware: {firmware.get('path')} ({firmware.get('format')}) sha256 {firmware.get('sha256')}",
+        f"- Firmware: {firmware.get('path')} ({firmware.get('format')}) sha256 {firmware.get('sha256')}" if firmware else "- Firmware: none",
         f"- Started {result.get('started')}, ended {result.get('ended')}",
         "",
         "| Group | Step | Phase | Use | Status | Attempts |",
@@ -279,7 +279,7 @@ def report_html(result: dict[str, Any], events: list[dict[str, Any]], skipped: i
 <p>Status <strong class="{e(result.get('status'))}">{e(result.get('status'))}</strong>; physical state <strong>{e(result.get('physical'))}</strong>; risk {e(result.get('risk'))}; started {e(result.get('started'))}, ended {e(result.get('ended'))}</p>
 <h2>Setup</h2><p>{e(setup.get('board'))} revision {e(setup.get('revision'))}: {e(setup.get('description'))}</p><ul>{wiring}</ul>
 <p>Firmware effect {e(setup.get('firmwareEffect'))}: {e(setup.get('effectNote'))}</p>
-<p>Firmware {e(firmware.get('path'))} ({e(firmware.get('format'))}) sha256 {e(firmware.get('sha256'))}</p>
+<p>{f"Firmware {e(firmware.get('path'))} ({e(firmware.get('format'))}) sha256 {e(firmware.get('sha256'))}" if firmware else "Firmware: none"}</p>
 <h2>Steps</h2><table><tr><th>Group</th><th>Step</th><th>Phase</th><th>Use</th><th>Status</th><th>Attempt</th><th>Exit</th><th>t (ms)</th><th>Problem</th><th>Links</th></tr>{"".join(rows)}</table>
 {f"<h2>Why</h2><ul>{reasons}</ul>" if reasons else ""}
 <h2>Problems</h2><ul>{problems or "<li>none</li>"}</ul>
