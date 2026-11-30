@@ -6,8 +6,8 @@ Select for `arduino-cli` (pinned arduino-cli 1.6.0 and the `arduino-tool` script
 examples, install, attach, compile (with `--upload --watch` in one call), upload (serial or network), report, clean and
 the `cli --` passthrough in VERA's own Arduino environment; skills arduino-build-fix, arduino-libraries
 and arduino-test-sketch); `micropython` (the pinned-mpremote `micropython-tool` script: ports, identify, files,
-read-file, deploy-file through a verified temporary copy, run-file from RAM, capture-output, reset, report; skills
-micropython-deploy and micropython-test-script); and `circuitpython` (the pinned-circup `circuitpython-tool` script:
+read-file, deploy-file and deploy-files through verified temporary copies, remove-file, install-package, run-file
+from RAM, capture-output, reset, report; skills micropython-install, micropython-deploy and micropython-test-script); and `circuitpython` (the pinned-circup `circuitpython-tool` script:
 devices, identify, inspect-code, inspect-libraries, prepare-libraries from a pinned bundle tag, deploy to the
 CIRCUITPY drive one verified file at a time, capture-output, report; skills circuitpython-deploy and
 circuitpython-libraries).
@@ -20,8 +20,8 @@ tests/plugins/arduino-cli.test.ts, tests/support/fake-arduino-cli.py and tests/f
 coverage. Its workspace.py is a byte-identical copy of ngspice-tool's.
 
 For micropython, start at plugins/micropython/plugin.yaml, scripts/micropython_tool.py and scripts/micropython_support/
-(cli.py dispatch and argument limits, device.py session and board snippets, deploy.py, operations.py, ports.py identity
-keys, remote.py board paths, report.py) with spec .agentic/specs/REQ-DATA-cb0ccbea.md; tests/plugins/micropython.test.ts
+(cli.py dispatch and argument limits, device.py session and board snippets, deploy.py, operations.py, packages.py
+mip index, ports.py identity keys, remote.py board paths, report.py) with spec .agentic/specs/REQ-DATA-cb0ccbea.md; tests/plugins/micropython.test.ts
 and tests/fixtures/micropython/ (fake-serial: a simulated board speaking the raw REPL; fake-mpremote: a minimal
 SerialTransport client - offline evidence only) own its coverage. Its workspace.py is a byte-identical copy of arduino-tool's.
 
@@ -119,12 +119,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   2026-11-30-esp32-bringup-path). The arduino-build-fix skill states a core's size before its install. Network
   upload and native Ubuntu are pending.
 
-- `micropython` 0.2.2, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; activities `flash`,
-  `testing`), Windows x64 and Linux x64. Program `micropython-tool` = `scripts/micropython_tool.py` (PEP 723,
-  `mpremote==1.29.0`, `pyserial==3.5`, `platformdirs==4.14.0`), timeout 300 s, subcommand help for `deploy-file`,
-  `run-file`. Risks: `ports`, `report` safe;
+- `micropython` 0.3.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; ESP32 pack, group
+  "MicroPython", default off; activities `flash`, `testing`), Windows x64 and Linux x64. Program `micropython-tool` =
+  `scripts/micropython_tool.py` (PEP 723, `mpremote==1.29.0`, `pyserial==3.5`, `platformdirs==4.14.0`), timeout 300 s,
+  subcommand help for `deploy-file`, `deploy-files`, `remove-file`, `install-package`, `run-file`; `deviceOptions`
+  `--remote`, `--path`, `--target` (board paths VERA never reads as host paths). Risks: `ports`, `report` safe;
   `identify`, `files`, `read-file`, `capture-output`, `reset` device-read (notes: interrupts or restarts the running
-  program; read-file 900 s, capture-output 660 s); `deploy-file`, `run-file` device-write (900 s, 3600 s); `deploy-file * --startup *` irreversible. The helper
+  program; read-file 900 s, capture-output 660 s); `deploy-file`, `run-file` device-write (900 s, 3600 s), `deploy-files` (1800 s), `remove-file`, `install-package` (1800 s) device-write;
+  `{deploy-file,deploy-files} * --startup *` irreversible. The helper
   uses mpremote's `SerialTransport` and sends only fixed snippets: no REPL, connect, exec, eval, mount or firmware
   operation. Device operations list the ports first (`port-missing`, `identity-mismatch`), open the raw REPL without a
   soft reset (run-file with one), refuse firmware other than MicroPython >=1.22 (`incompatible-firmware`), and leave the
@@ -140,8 +142,23 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   timeout`), verdict from the traceback. capture-output reads without sending (`firmware: null`), or checks the firmware and restarts first; reset hard waits up to
   15 s for the identity (`port-lost`). Results `arduino-iot-results/<run-id>/` (`result.json` kind
   `micropython-tool-result`, `report.md`, `files/`, `output.txt`); exit 0 pass, 1 fail, 2 blocked, 3 incomplete or
-  error. Evidence: the simulated board with the fake client and the real mpremote 1.29.0 (opt-in); no real
-  board yet.
+  error. identify adds `cpuFrequency` (`machine.freq()`), `flashSize` (`esp.flash_size()`) and `heapTotal`
+  (`gc.mem_free()+gc.mem_alloc()`), null where a board lacks them. run-file and capture-output also echo the console
+  line by line on stderr (`operations.Echo`). deploy-files: up to 64 `--source` files (4 MiB), each placed below
+  `--remote` as it lies below `--base`; refusals (startup file, outside `--base`, duplicate target, space) precede the
+  first write; a target the board holds with the same SHA-256 is `unchanged`; every other file goes through deploy-file's
+  copy (`deploy.run_many`, missing folders created) and a refusal after a write is a `fail` naming what was written.
+  remove-file: one file (`--expect-sha256`, `conflict`) or an empty folder (`not-empty`). install-package: `name` or
+  `name@version` (no URL), mip index `https://micropython.org/pi/v2` (`--index`), `<index>/package/<mpy>/<name>/<version>.json`
+  with `mpy` = `sys.implementation._mpy & 0xFF` or `py`, dependencies recursively, `urls` entries refused
+  (`package-unsupported`); every file downloaded and checked against its index short hash (`hash-mismatch`,
+  `package-not-found`, `download-failed`, all before the board) and kept in the run folder, then written below
+  `--target` (default `/lib`) like deploy-files. Evidence: the simulated board with the fake client and a local
+  index; the real mpremote 1.29.0 (opt-in); on 2026-11-30 a VERA session on an ESP32 (CH340) with MicroPython
+  1.29.0 (06_SoftwareDocu/2026-11-30-micropython-path). Opening the port through the CH340 does not reset the board.
+  Skill micropython-install: chip-id/flash-id, the micropython.org firmware page per chip, `web_download`, `erase-flash`,
+  `write-flash` at `0x1000` (ESP32, S2) or `0x0` (S3, C3, C6), wait for the first boot, identify; recovery of a board
+  whose boot.py or main.py blocks the REPL.
 
 - `circuitpython` 0.2.2, ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `circuitpython-tool` = `scripts/circuitpython_tool.py` (PEP 723,

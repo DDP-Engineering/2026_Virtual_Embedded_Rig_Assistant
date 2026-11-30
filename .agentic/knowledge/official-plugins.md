@@ -122,10 +122,10 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `esp32-efuse` | 0.2.2 | real esptool 5.6.0 against virtual eFuses; real ESP32-D0WD-V3 summary read in a VERA session (2026-11-30), a burn request denied at its irreversible card; never burnt |
 | `esp32-esptool` | 0.2.4 | real esptool 5.7.0 on an ESP32-D0WD-V3 DevKit (CH340) in a VERA session (2026-11-30): chip-id, flash-id, a 4 MB read-flash backup, erase-flash, write-flash restore and verify-flash; read-flash through the CH340 works at 230400 baud, not 460800 or 921600 |
 | `gdb-debug` | 0.3.0 | real xPack GDB and OpenOCD without a probe, all six profiles accepted by OpenOCD; a real probe of each kind and a board open |
-| `hil-testing` | 0.2.2 | real helper processes and runner; on 2026-11-30 a real VERA session on an ESP32 DevKit (esptool flash/verify, serial capture and send, cleanup): pass, a planted regression caught, JUnit and HTML reports; probe and instruments open |
+| `hil-testing` | 0.2.4 | real helper processes and runner; a `micropython.run` step passed on an ESP32 running MicroPython (2026-11-30); on 2026-11-30 a real VERA session on an ESP32 DevKit (esptool flash/verify, serial capture and send, cleanup): pass, a planted regression caught, JUnit and HTML reports; probe and instruments open |
 | `lab-validation` | 0.3.1 | real runner and uv provisioning; a real capture of a real circuit open |
 | `microchip-pymcuprog` | 0.2.0 | real pymcuprog: hex conversion, failed ping on a missing port; UPDI board open |
-| `micropython` | 0.2.2 | real mpremote 1.29.0 against a simulated board; real board open |
+| `micropython` | 0.3.0 | real mpremote 1.29.0 against a simulated board; on 2026-11-30 a real VERA session on an ESP32 DevKit (CH340): MicroPython 1.29.0 installed with esptool, deploy-files, install-package, run-file, a `micropython.run` HIL step and remove-file (06_SoftwareDocu/2026-11-30-micropython-path); other chips and Linux open |
 | `mqtt-tools` | 0.2.3 | real paho-mqtt 2.1.0 against the local TLS test broker; product broker and device open |
 | `platformio` | 0.2.2 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; board upload open |
 | `vision-camera` | 0.1.0 | real OpenCV 5.1 with DirectShow on Windows 11: list, inspect and capture on a USB UVC webcam (1d6c:0103) and in a real VERA session (GPT-6.2-Sol); calibration and validation on rendered views of a known camera model, reproduced exactly in WSL2 Ubuntu 24.04; native Ubuntu live capture and a printed-target calibration open |
@@ -133,7 +133,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `probe-rs` | 0.3.0 | real probe-rs CLI; three CMSIS-DAP probes and an ST-LINK/V2 listed and opened on Windows 11, FT232H and WCH-Link need WinUSB; any target, RTT open |
 | `raspberry-pi-linux` | 0.3.0 | real asyncssh 2.24.1 against an SSH test server in WSL; a Raspberry Pi and a real OpenSSH server open |
 | `scpi-instruments` | 0.2.1 | real PyVISA 1.16.2 + pyvisa-py against simulated servers; real instruments open |
-| `serial-monitor` | 0.3.3 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held |
+| `serial-monitor` | 0.3.3 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held; an ESP32 panic captured with `--save` into the workbench and decoded (2026-11-30) |
 | `sigrok` | 0.2.0 | real pinned sigrok-cli 0.8.0 installed from the verified archive; ATK-DL16/Hantek captures open |
 | `stm32-cubeprog` | 0.2.1 | real STM32CubeProgrammer 2.23.0 CLI; an ST-LINK/V2 listed with serial and firmware, no target; Nucleo open |
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |

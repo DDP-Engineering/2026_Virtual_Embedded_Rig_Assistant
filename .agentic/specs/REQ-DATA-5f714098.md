@@ -69,6 +69,7 @@ A JSON file of at most 256 KiB, UTF-8, unique keys; every object is strict (an u
 | `setup.firmwareEffect` | `device-read`, `device-write` or `irreversible`: what the running firmware does outside the chip (required) |
 | `setup.effectNote` | 1-500 characters: the effect in words (required) |
 | `setup.interlocks` | optional, 0-16 entries of 1-200 characters (hardware interlocks or watchdogs of the setup) |
+| `firmware` | optional: required as soon as a step flashes, verifies or reads the image (an adapter with formats, or `power.capture`); a plan of scripts, serial or instrument steps names none, and its result and reports say so |
 | `firmware.path` | an existing regular file allowed by the shared tool policy, at most 64 MiB |
 | `firmware.sha256` | 64 hex; must equal the file's SHA-256 at compile time |
 | `firmware.format` | `elf`, `hex` or `bin`; `bin` needs `firmware.address` (`0x` + 1-8 hex digits) |
@@ -102,6 +103,7 @@ program's own manifest rules classify the built command line.
 | `esptool.verify` | `esptool --chip C --port P verify-flash A <firmware>` (format `bin`) | port, chip | repeatable, resets |
 | `serial.capture` | `serial capture --port P --baud B --duration D [--until R] [--reset]` | port, baud, duration, until?, reset? | repeatable (not with reset), background, resets with reset |
 | `serial.send` | `serial send --port P --baud B --text T --eol E --duration D [--until R]` | port, baud, text, eol?, duration, until? | repeatable |
+| `micropython.run` | `micropython-tool run-file --port P --identity K --source S --timeout T --results-dir <step folder>` | port, identity, script, timeout? (default 60) | repeatable, resets; exit 1 fail, 2 blocked, 3 incomplete when the JSON status is incomplete, else error |
 | `scpi.identify`, `scpi.status` | `scpi identify|status --instrument A --results-dir <step folder>` | instrument | repeatable |
 | `scpi.read` | `scpi read --instrument A [--channel CH] --results-dir <step folder>` | instrument, channel? | repeatable |
 | `scpi.capture` | `scpi capture --instrument A --channel CH --results-dir <step folder>` | instrument, channel | repeatable |
