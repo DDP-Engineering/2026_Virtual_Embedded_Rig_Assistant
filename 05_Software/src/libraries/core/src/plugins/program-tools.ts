@@ -774,7 +774,12 @@ export async function programPromptEntries(
       .map((skill) => skill.name);
     for (const name of Object.keys(programs).sort()) {
       const resolved = await host.resolver.resolve(plugin, name, signal);
-      if (!resolved) continue;
+      // An enabled plugin's program that is not installed is named too, so the model says what the user can do
+      // instead of guessing that the plugin is off.
+      if (!resolved) {
+        entries.push({ name, version: null, plugin: id, description, skills: names, missing: true });
+        continue;
+      }
       await plugin.verify?.();
       entries.push({
         name,

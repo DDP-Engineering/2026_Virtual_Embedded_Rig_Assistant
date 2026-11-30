@@ -256,6 +256,32 @@ describe("programs block (REQ-FUNC-48cc01a9)", () => {
     expect(result.text.indexOf("</skills>")).toBeLessThan(result.text.indexOf("<programs>"));
     expect(result.text.indexOf("</programs>")).toBeLessThan(result.text.indexOf("Environment:"));
   });
+  it("names an enabled program that is not installed and what the user does about it", () => {
+    const result = prompt.buildSystemPrompt({
+      ...input(),
+      programs: [
+        {
+          name: "arduino-cli",
+          version: "1.6.0",
+          plugin: "arduino-cli",
+          description: "Sketches.",
+          skills: [],
+        },
+        {
+          name: "arduino-tool",
+          version: null,
+          plugin: "arduino-cli",
+          description: "Sketches.",
+          skills: ["arduino-build-fix"],
+          missing: true,
+        },
+      ],
+    });
+    expect(result.text).toContain(
+      "- arduino-tool (plugin arduino-cli): enabled but not installed, so run_program cannot run it. If a task needs it, tell the user to open Plugins, choose Check dependencies on the arduino-cli card, then Install dependencies (or follow its guide for a program they install themselves).",
+    );
+    expect(result.text).toContain("- arduino-cli 1.6.0 (plugin arduino-cli): Sketches.");
+  });
   it("adds neither block nor rule without programs", () => {
     for (const programs of [undefined, []]) {
       const result = prompt.buildSystemPrompt({ ...input(), ...(programs ? { programs } : {}) });

@@ -21,6 +21,8 @@ export interface ProgramPromptEntry {
   plugin: string;
   description: string;
   skills: readonly string[];
+  /** The plugin is enabled but this program is not installed: run_program cannot run it. */
+  missing?: boolean | undefined;
 }
 
 export interface SystemPromptInput {
@@ -65,7 +67,9 @@ const helpRule =
   "For questions about VERA itself (its screens, settings, permissions, providers, plugins or how to do something in VERA), read VERA's help with the help tool. If it returns help:permissions#lang=en, cite it as [[help:permissions#lang=en]].";
 const programRule =
   "Run declared plugin programs with run_program. Load the plugin's skill before its first use. Never guess serial ports, chip types or flash offsets: list the ports and read the build output.";
-function programLine({ name, version, plugin, description, skills }: ProgramPromptEntry): string {
+function programLine({ name, version, plugin, description, skills, missing }: ProgramPromptEntry): string {
+  if (missing)
+    return `- ${name} (plugin ${plugin}): enabled but not installed, so run_program cannot run it. If a task needs it, tell the user to open Plugins, choose Check dependencies on the ${plugin} card, then Install dependencies (or follow its guide for a program they install themselves).`;
   const skill =
     skills.length === 0 ? "" : ` ${skills.length === 1 ? "Skill" : "Skills"}: ${skills.join(", ")}.`;
   return `- ${name}${version ? ` ${version}` : ""} (plugin ${plugin}): ${description}${skill}`;

@@ -635,7 +635,7 @@ describe("prompt entries (REQ-FUNC-fa6222a5)", () => {
       ["found", "2.44.0"],
     ]);
   });
-  it("lists resolved programs of enabled plugins in id and name order, with versions and skills", async () => {
+  it("lists the programs of enabled plugins in id and name order, with versions and skills, and marks unresolved ones missing", async () => {
     plugins = [
       loaded("zeta-tools", { zed: program() }),
       loaded(
@@ -660,6 +660,15 @@ describe("prompt entries (REQ-FUNC-fa6222a5)", () => {
         { name: "mine", source: "workbench", description: "d", enabled: true },
       ]),
     ).toEqual([
+      // A program the resolver cannot find stays listed as missing, so the model can say how to install it.
+      {
+        name: "beta",
+        version: null,
+        plugin: "echo-tools",
+        description: "echo-tools tools.",
+        skills: ["echo-guide"],
+        missing: true,
+      },
       {
         name: "echo",
         version: "1.2.3",

@@ -125,7 +125,9 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   line to its run log.
   The tool acknowledges the output snapshot at publication, so a cancelled read leaves it available.
 - The prompt lists programs of enabled, issue-free plugins that resolve, including launcher programs, in
-  plugin id then name order; the run rule joins the rules only with such programs.
+  plugin id then name order; the run rule joins the rules only with such programs. A program that does not
+  resolve is listed with `missing: true` as "enabled but not installed", with the user's fix (Check dependencies,
+  then Install dependencies) for a task that needs it; Install dependencies and Check clear the entry cache.
 - Desktop `SessionsHost` recomputes `<programs>` entries only when the workbench, its plugin skill list or the
   generation (`invalidatePrograms()`) changes. A plugin edited after install still lists until then, but
   run_program loads plugins on every call and refuses it.

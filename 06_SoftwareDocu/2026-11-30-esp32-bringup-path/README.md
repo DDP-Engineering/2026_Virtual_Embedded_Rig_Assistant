@@ -70,6 +70,18 @@ updated from the catalog to arduino-cli 0.3.3, esp32-esptool 0.2.4 and esp32-efu
 | U1 | Updating a plugin from the Plugins page (Update to …) installed the new package but not its programs: arduino-tool, esptool and espefuse were `missing` afterwards, so the agent silently lost them and blamed the workbench settings. The cards said "Not checked yet", and Install dependencies stays disabled until Check dependencies has run | Fixed: an update installs the updated plugin's programs right after it, as Install with dependencies does; the update still shows a review only when programs or rules change |
 | U2 | `decode-unavailable` told the model to "compile it again", and it decoded the old log against the rebuilt program | Fixed: the message says to compile, upload that build and decode the crash it prints |
 
+### Missing-program hint
+
+U1's model reply blamed the workbench's plugin settings because a missing program simply vanished from the
+programs VERA lists. The prompt now names an enabled plugin's program that is not installed and the user's fix.
+Checked in a third session ([`data/hint-session/`](data/hint-session/)) with the MicroPython plugin installed with
+plain Install, so its program was missing:
+
+| # | Actor (developer) | Result |
+|---|---|---|
+| 1 | "Is there a MicroPython board connected? Check it with the MicroPython tools." | "The MicroPython plugin is enabled, but `micropython-tool` isn't installed", with Plugins → MicroPython → Check dependencies → Install dependencies — 18 s |
+| 2 | (after Check and Install dependencies) "Done, I installed the dependencies. Check again." | `micropython-tool ports` runs at once and lists COM14 (CH340) and the Bluetooth ports — 8 s, no approval |
+
 ## What is not covered
 
 - Secure boot, flash encryption and any real eFuse burn (deliberately; the request was denied).

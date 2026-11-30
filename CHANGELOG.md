@@ -192,6 +192,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- When an enabled plugin's program is not installed, the agent says so and tells the user to install its dependencies, instead of saying the plugin is not enabled.
 - Updating a plugin from the Plugins page also installs its programs, as Install with dependencies does, so the agent no longer loses a program after an update.
 - PowerShell commands of the agent show the objects they print (tables from Get-Item, Get-FileHash and the like); before, the wrapper's exit dropped them and only plain strings came through.
 - esp32-esptool 0.2.3: The flash skill reads flash through a CH340 at 230400 baud (higher rates fail with Corrupt data, 115200 takes twice as long) and checks a backup with verify-flash instead of a shell hash.
