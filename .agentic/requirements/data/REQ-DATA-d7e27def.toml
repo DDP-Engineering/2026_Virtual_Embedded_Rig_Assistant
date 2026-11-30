@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-DATA-d7e27def"
 
-title = "Accept only a strictly valid format-1 industrial catalog"
+title = "Read an industrial catalog tolerantly and set aside only what cannot be used"
 
 status = "active"
 
 requirement = """
-When VERA reads an industrial catalog file electrical-automation-catalogs/<id>.json, it shall accept only a document of kind vera-industrial-catalog and format 1 whose id matches the file name and that passes the strict schema, units, unique IDs, references and limits of the industrial catalog spec, and otherwise report it invalid with up to 20 problems, each with its JSON path.
+When VERA reads an industrial catalog file electrical-automation-catalogs/<name>.json, it shall refuse only a document that is not JSON, not an object, or not of kind vera-industrial-catalog and format 1; for any other document it shall read the catalog, ignore unknown keys, read other spellings of table units, default a missing licence, source kind or status, drop a link that carries credentials, set aside each parameter, entity, accessory or coordination entry whose unit, dimension, ID or reference cannot be used, use the file name as the catalog id when they differ, and list each of these as a warning with its JSON path.
 """
 
-verification = "Core unit tests: the Schneider fixture validates; format 2, an unknown key, a unit of the wrong dimension, a duplicated ID, a parameter citing a missing source, an accessory naming a missing item, a source without licence terms and a file name that differs from the id are each refused with a problem naming its path; nothing is defaulted."
+verification = "Core unit tests: the Schneider fixture reads without a warning; format 2 and another kind are refused; an unknown key is ignored with a warning; a missing licence reads as terms not stated; amps and volt read as A and V; a unit of the wrong dimension or outside the table sets that parameter aside; a duplicated ID or order code, a parameter citing a missing source, an item of a missing family, an accessory naming a missing item and a coordination entry naming a missing item are each set aside with a warning naming its path; a file name that differs from the id gives the file name as id; the starter catalog reads without a warning."
 
-affected_paths = ["05_Software/src/libraries/shared/src/industrial-catalog.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/units.ts"]
+affected_paths = ["05_Software/src/libraries/shared/src/industrial-catalog.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/units.ts", "05_Software/src/libraries/core/src/electrical/text.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-rules.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool-flow.test.ts"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

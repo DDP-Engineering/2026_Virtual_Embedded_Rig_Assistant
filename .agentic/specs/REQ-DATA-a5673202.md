@@ -70,7 +70,8 @@ checked as refinements. Only `circuits` is required.
 
 ## Catalog conventions read by the engine
 
-Product kind from the family `category` (case and spaces folded): any category ending in `circuit-breaker`
+Product kind from the family `category` (case, spacing and dash variants folded by the shared text normaliser,
+`core/src/electrical/text.ts`): any category ending in `circuit-breaker`
 (`circuit-breaker`, `miniature-circuit-breaker`, `motor-circuit-breaker`, `moulded-case-circuit-breaker`, ...),
 `mcb`, `mccb`, and an RCBO (`rcbo`, `residual-current-...-overcurrent...`) are breakers; `fuse-link` or `fuse` is a
 fuse; `residual-current-device` is an RCD (only for `rcd`). Miniature circuit breakers and RCBOs follow IEC
@@ -104,7 +105,8 @@ is reported as `cited for no stated conditions`). A breaking capacity or I²t ci
 circuit voltage (`voltage` or `voltageMin`) is taken to hold at the circuit voltage; the note says `cited at <U> V,
 which also holds at <u> V`.
 
-Coordination tables read by `kind` (case-insensitive):
+Coordination tables read by `kind` (compared by the shared text normaliser; attributes `fuseClass`, `curveCode`,
+`magneticTripBasis` likewise):
 
 | kind | entry items | parameter | requested conditions |
 |---|---|---|---|
@@ -133,7 +135,8 @@ Per candidate (criterion id `<name>:<orderCode>`, subject the circuit):
 - `poles` (breakers): protected poles >= 3 for a three-phase circuit, >= 1 for a single-phase one (neutral switching
   is the profile's matter and not evaluated).
 - `breaking-capacity`: breakers by the requested or defaulted basis, fuses by `ratedBreakingCapacity`, covering
-  `voltage` U (or cited at a higher voltage), >= Ik3max at the circuit origin. A capacity of another kind never
+  `voltage` U (or cited at a higher voltage: `voltagesAbove` of the industrial catalog, the rule industrial_catalog
+  also applies), >= Ik3max at the circuit origin. A capacity of another kind never
   substitutes. A passing cascading pair whose downstream item is this candidate turns a fail or unknown into a pass
   with the table's enhanced breaking capacity (`Lifted by cascading: ...`).
 - `rated-current`: Ib <= In <= Iz. In is the reference rated current of a fixed device (smallest and largest cited
@@ -159,7 +162,7 @@ Per candidate (criterion id `<name>:<orderCode>`, subject the circuit):
   61009-1); without an Ik1min (TT, data) pass with the condition the network cannot confirm - RA <= 50 V / IΔn in TT,
   Zs <= U0 / (5 x IΔn) otherwise - stated in the note, an assumption and a message.
 - `let-through-energy`: cited I²t covering `prospectiveCurrent` Ik3max and `voltage` U (or cited at a higher
-  voltage) <= k²S². When no such comparison is possible (no cited I²t, k or S unknown) and both overload criteria
+  voltage, `voltagesAbove`) <= k²S². When no such comparison is possible (no cited I²t, k or S unknown) and both overload criteria
   and the breaking capacity pass: pass by IEC 60364-4-43 §435.1 with the reason in the note; otherwise unknown.
 - `selection`: pass when every criterion of the candidate passes, fail when one fails, unknown otherwise.
 

@@ -1,7 +1,7 @@
 // industrial_catalog on a temporary workbench (spec REQ-DATA-d7e27def "Tool"): catalogs listed from
 // electrical-automation-catalogs, broken files reported without stopping the others, selections from files only.
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validatePluginManifest } from "@vera/shared";
@@ -34,8 +34,12 @@ async function place(name: string, data: string | Buffer) {
 }
 
 describe("industrial_catalog tool (REQ-REL-003c3adc, REQ-SEC-07040413)", () => {
-  it("lists no catalogs when the folder is missing", async () => {
-    expect(await run({ view: "list" })).toEqual({ path: DIR, catalogs: [] });
+  it("lists no catalogs when the folder is missing and says how to get one", async () => {
+    expect(await run({ view: "list" })).toMatchObject({
+      path: DIR,
+      catalogs: [],
+      note: expect.stringContaining("industrial_catalog_import"),
+    });
   });
 
   it("lists a broken file as invalid and still lists and selects from the valid one", async () => {
@@ -93,11 +97,11 @@ describe("industrial_catalog tool (REQ-REL-003c3adc, REQ-SEC-07040413)", () => {
   it("lists a schema-invalid and an oversized file as invalid with their problems", async () => {
     const wrong = { ...JSON.parse(await readFile(FIXTURE, "utf8")), id: "cat-format", format: 2 };
     await place("cat-format.json", JSON.stringify(wrong));
-    await place("cat-huge.json", Buffer.alloc(4 * 1024 * 1024 + 1, 32));
+    await place("cat-huge.json", Buffer.alloc(32 * 1024 * 1024 + 1, 32));
     const listed = await run({ view: "list" });
     expect(listed.catalogs).toEqual([
       { file: "cat-format.json", valid: false, problem: expect.stringMatching(/^format: /) },
-      { file: "cat-huge.json", valid: false, problem: "The catalog file is larger than 4 MiB." },
+      { file: "cat-huge.json", valid: false, problem: "The catalog file is larger than 32 MiB." },
     ]);
   });
 
@@ -154,5 +158,23 @@ it("ships the industrial-catalog plugin in the electrical ecosystem, which enabl
   const { manifest, issues } = validatePluginManifest(parse(text));
   expect(issues).toEqual([]);
   expect(api.electricalModelPlugin({ manifest: manifest! })).toBe(true);
-  expect(api.electricalToolNames).toContain("industrial_catalog");
+  expect(manifest?.version).toBe("0.2.0");
+  expect(api.electricalToolNames).toEqual(
+    expect.arrayContaining(["industrial_catalog", "industrial_catalog_import"]),
+  );
+  // Skills and documentation only (Markdown besides plugin.yaml): an official plugin of that kind installs without a
+  // review, so the starter catalog ships as a Markdown file with a JSON block.
+  const folder = new URL("../../../../../plugins/industrial-catalog/", import.meta.url);
+  const files = (await readdir(folder, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map(
+      (entry) => join(entry.parentPath, entry.name).split(/[\\/]/).join("/").split("industrial-catalog/")[1],
+    );
+  expect(files.filter((file) => file !== "plugin.yaml" && !file?.endsWith(".md"))).toEqual([]);
+  expect(files).toEqual(
+    expect.arrayContaining([
+      "skills/industrial-selection/starter-catalog.md",
+      "skills/industrial-selection/catalog-format.md",
+    ]),
+  );
 });

@@ -81,6 +81,7 @@ const actionIndex = {
   electrical_model: 25,
   electrical_model_change: 25,
   industrial_catalog: 25,
+  industrial_catalog_import: 25,
   electrical_network: 25,
   protection_coordination: 25,
   motor_drives: 25,

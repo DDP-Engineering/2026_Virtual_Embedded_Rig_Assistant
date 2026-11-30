@@ -35,6 +35,7 @@ it("assigns every built-in tool to exactly one configuration location", () => {
 it("associates specialized tools with their providers, including parts and KiCad candidates", () => {
   expect(pluginToolProviders).toEqual({
     industrial_catalog: "industrial-catalog",
+    industrial_catalog_import: "industrial-catalog",
     electrical_network: "electrical-network",
     protection_coordination: "protection-coordination",
     motor_drives: "motor-drives",

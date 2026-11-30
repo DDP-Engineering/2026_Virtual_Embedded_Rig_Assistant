@@ -22,6 +22,7 @@ import {
   selectItems,
 } from "./catalog.js";
 import type { MeasurementSeries, MeasurementStamp } from "./measurements.js";
+import { sameText } from "./text.js";
 import { toBaseUnit, unitDimension } from "./units.js";
 
 export const PFC_ENGINE = { name: "vera-pfc", version: "1.0.0" } as const;
@@ -93,6 +94,8 @@ export interface PowerQualityInput {
   request: PowerQualityRequest;
   runId: string;
   now: string;
+  /** What the caller found about its inputs (catalog read with warnings); they open the result's messages. */
+  notes?: readonly string[];
 }
 
 type Num = number | null;
@@ -106,7 +109,6 @@ const MAX_STATES = 64;
 const sig = (value: number) => Number(value.toPrecision(6));
 const fmt = (value: number, digits = 3) => String(Number(value.toPrecision(digits)));
 const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${object.id})` : object.id);
-const fold = (text: string) => text.trim().toLowerCase();
 
 // ---- the formulas (exported for the reference tests) -------------------------------------------------------------
 /** kvar to raise the displacement factor of P (kW) and Q1 (kvar, inductive positive) to the target; 0 when not needed. */
@@ -224,7 +226,7 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     "A capacitor's rated voltage must cover the steady maximum voltage; the IEC 60831-1 allowance of 1.1 Un for 8 h in 24 h is not used. A fuse's inrush withstand needs its time-current data and is not checked.",
     "Preliminary engineering support: no verified design, no conformity statement and no safety certification.",
   ];
-  const messages: string[] = [];
+  const messages: string[] = [...(input.notes ?? [])];
   const intermediate: ElectricalResult["intermediate"] = [];
   const criteria: ElectricalResult["criteria"] = [];
   const conditions: ElectricalResult["conditions"] = {};
@@ -638,7 +640,9 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       ? `no cited ${name}`
       : criterion.reason === "conditions"
         ? `no cited ${name} covers the conditions`
-        : `only an extracted (unconfirmed) ${name}`;
+        : criterion.reason === "unit"
+          ? `no cited ${name} in a unit of its dimension`
+          : `only an extracted (unconfirmed) ${name}`;
   const citedEntries = (item: CatalogItem, name: string) =>
     (findItems({ ...(catalog as IndustrialCatalog), items: [item] }, {})[0]?.parameters ?? []).filter(
       (parameter) => parameter.name === name && parameter.status === "confirmed" && parameter.value !== null,
@@ -778,7 +782,7 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
               atNetwork(),
             )
           : null;
-      entry = answer?.applicable.find((candidate) => fold(candidate.kind) === "detuned step");
+      entry = answer?.applicable.find((candidate) => sameText(candidate.kind, "detuned step"));
       const output = entry?.parameters.find(
         (parameter) =>
           parameter.name === "reactivePower" && parameter.status === "confirmed" && parameter.value !== null,

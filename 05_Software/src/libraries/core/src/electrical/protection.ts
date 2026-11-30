@@ -19,7 +19,9 @@ import {
   coordinationFor,
   findItems,
   selectItems,
+  voltagesAbove,
 } from "./catalog.js";
+import { foldText, sameText, textKey } from "./text.js";
 import { toBaseUnit, unitDimension } from "./units.js";
 
 export const PROTECTION_ENGINE = { name: "vera-lv-protection", version: "1.0.0" } as const;
@@ -135,14 +137,13 @@ const RCD_CATEGORY = "residual-current-device";
 const EPSILON = 1e-9;
 const BIG = 1e15;
 const sig = (value: number) => Number(value.toPrecision(6));
-const fold = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 const near = (a: number, b: number) => Math.abs(a - b) <= EPSILON * Math.max(1, Math.abs(a), Math.abs(b));
 const atLeast = (value: number, limit: number) => value >= limit - EPSILON * Math.max(1, Math.abs(limit));
 const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${object.id})` : object.id);
 const base = (entry: { value: number; unit: string }) => toBaseUnit(entry.value, entry.unit);
 
 // Family categories are free text: an RCBO and a moulded-case breaker are breakers, an RCCB is not.
-const slug = (category: string) => fold(category).replace(/[\s_]+/g, "-");
+const slug = (category: string) => foldText(category).replace(/[\s_]+/g, "-");
 const isRcbo = (category: string) => /^rcbo$|^residual-current.*overcurrent/.test(slug(category));
 const isMini = (category: string) =>
   isRcbo(category) || ["miniature-circuit-breaker", "mcb"].includes(slug(category));
@@ -406,21 +407,7 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     return { criterion, value: measured ? base(measured) : null, measured };
   };
   /** The circuit voltage, then the higher voltages these parameters are cited at: a value cited there holds below. */
-  const voltagesFor = (item: CatalogItem, names: readonly string[], u: number): number[] => [
-    u,
-    ...[
-      ...new Set(
-        item.parameters
-          .filter((parameter) => names.includes(parameter.name))
-          .flatMap((parameter) => [parameter.conditions?.voltage, parameter.conditions?.voltageMin])
-          .flatMap((bound) =>
-            bound && "unit" in bound && unitDimension(bound.unit) === "voltage" ? [base(bound)] : [],
-          ),
-      ),
-    ]
-      .filter((cited) => cited > u * (1 + 1e-6))
-      .sort((a, b) => a - b),
-  ];
+  const voltagesFor = voltagesAbove;
   const why = (criterion: CatalogCriterion, name: string) =>
     criterion.reason === "absent"
       ? `no cited ${name}`
@@ -437,20 +424,22 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
             )
             .slice(0, 6)
             .join("; ")})`
-        : `only extracted (unconfirmed) ${name}`;
+        : criterion.reason === "unit"
+          ? `no cited ${name} in a unit of its dimension${criterion.note ? ` (${criterion.note})` : ""}`
+          : `only extracted (unconfirmed) ${name}`;
   const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 
   // ---- coordination tables (before the candidates: a passing cascading pair lifts a breaking capacity) ----------
-  const kindOfTable = new Map(catalog.coordination.map((table) => [table.id, fold(table.kind)]));
+  const kindOfTable = new Map(catalog.coordination.map((table) => [table.id, textKey(table.kind)]));
   const lookup = (
     itemIds: string[],
     wanted: Conditions,
     tableKind: string,
   ): { applicable: ReturnType<typeof coordinationFor>["applicable"]; reasons: string[] } => {
     const answer = coordinationFor(catalog, stamp, itemIds, wanted);
-    const applicable = answer.applicable.filter((entry) => fold(entry.kind) === tableKind);
+    const applicable = answer.applicable.filter((entry) => sameText(entry.kind, tableKind));
     const reasons = answer.notApplicable
-      .filter((entry) => kindOfTable.get(entry.table) === tableKind)
+      .filter((entry) => kindOfTable.get(entry.table) === textKey(tableKind))
       .map((entry) => `${entry.table}: ${entry.reason}${entry.condition ? ` ${entry.condition}` : ""}`);
     return { applicable, reasons };
   };
@@ -844,7 +833,8 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
               }${cite(top.criterion)}${derating}`;
       }
       value(`ratedCurrent:${code}`, circuit.id, inTop, "A");
-      const fuseClass = typeof item.attributes?.fuseClass === "string" ? fold(item.attributes.fuseClass) : "";
+      const fuseClass =
+        typeof item.attributes?.fuseClass === "string" ? textKey(item.attributes.fuseClass) : "";
       // An aM fuse link only breaks short circuits: another device (an overload relay) protects against overload.
       const backup = kind === "fuse" && fuseClass === "am";
       let overload = false;
@@ -975,13 +965,14 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
             // A multiple of an adjustable device refers to the setting only when the catalog says so.
             const follows =
               typeof item.attributes?.magneticTripBasis === "string" &&
-              fold(item.attributes.magneticTripBasis) === "setting";
+              textKey(item.attributes.magneticTripBasis) === "setting";
             const reference = adjustable && !follows ? (frame ?? inTop) : inTop;
             if (reference !== null) im = multiple.value * reference;
             if (adjustable && item.attributes?.magneticTripBasis === undefined && reference !== null)
               imNote = `; the catalog does not say whether the magnetic threshold follows the setting (attribute magneticTripBasis), so the higher current ${sig(multiple.value)} x ${sig(reference)} A is used`;
           }
-          const curve = typeof item.attributes?.curveCode === "string" ? fold(item.attributes.curveCode) : "";
+          const curve =
+            typeof item.attributes?.curveCode === "string" ? textKey(item.attributes.curveCode) : "";
           const band = CURVE_BANDS[curve];
           if (im !== null) {
             let tolerance = pick(item, "magneticTripTolerance", "%", "high").value;
@@ -1314,7 +1305,7 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
           typeof fuseClass === "string" &&
           wanted !== undefined &&
           "text" in wanted &&
-          fold(wanted.text) === fold(fuseClass)
+          sameText(wanted.text, fuseClass)
         );
       });
     const rated = pick(protection, "ratedCurrent", "A", "high");

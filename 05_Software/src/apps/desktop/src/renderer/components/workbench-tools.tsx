@@ -71,6 +71,7 @@ export function WorkbenchTools({
     electrical_model: t("workbenchTools.electrical_model"),
     electrical_model_change: t("workbenchTools.electrical_model_change"),
     industrial_catalog: t("workbenchTools.industrial_catalog"),
+    industrial_catalog_import: t("workbenchTools.industrial_catalog_import"),
     electrical_network: t("workbenchTools.electrical_network"),
     protection_coordination: t("workbenchTools.protection_coordination"),
     motor_drives: t("workbenchTools.motor_drives"),

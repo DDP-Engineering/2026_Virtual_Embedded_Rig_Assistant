@@ -91,6 +91,7 @@ it("asks for approval in ask mode and writes the model only when approved (REQ-F
     );
     for (const other of [
       "industrial_catalog",
+      "industrial_catalog_import",
       "protection_coordination",
       "motor_drives",
       "power_quality",
@@ -139,6 +140,7 @@ it("offers only the read tools in read-only mode and writes nothing (REQ-SEC-4df
   for (const catalog of catalogs) {
     expect(catalog).toContain("electrical_model");
     expect(catalog).toContain("industrial_catalog");
+    expect(catalog).not.toContain("industrial_catalog_import");
     expect(catalog).not.toContain("electrical_model_change");
     expect(catalog).not.toContain("electrical_network");
     expect(catalog).not.toContain("protection_coordination");

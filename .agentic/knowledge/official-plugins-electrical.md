@@ -29,12 +29,15 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `industrial-catalog` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
+- `industrial-catalog` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
   catalog and selection, default on; activity `design`), Windows x64/Linux x64, no program. Skill
   `industrial-selection`: firm requirements with conditions, selection through VERA's `industrial_catalog` tool,
   eliminations and unknowns explained, coordination only for the exact products and voltage, and a proposal
-  applied only through `electrical_model_change`. Loading it enables `electrical_model`, `electrical_model_change`
-  and its own `industrial_catalog`; each other electrical plugin tool needs its own plugin. Live supplier offers stay with parts-search; this plugin holds no
+  applied only through `electrical_model_change`; defaults (voltage, AC-3) taken and listed, not asked. The skill
+  folder also holds `catalog-format.md` (format reference, device-class vocabulary) and `starter-catalog.md` (21
+  items cited from se.com and eaton.com product pages only), Markdown so the plugin stays skills-and-docs only.
+  Loading it enables `electrical_model`, `electrical_model_change` and its own `industrial_catalog` and
+  `industrial_catalog_import`; each other electrical plugin tool needs its own plugin. Live supplier offers stay with parts-search; this plugin holds no
   credentials. Format and tool: [electrical model](electrical-model.md), spec REQ-DATA-d7e27def.
 - `electrical-network` 0.3.0, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
   sizing and short circuit, default on; activity `design`), Windows x64/Linux x64, no program. Skill

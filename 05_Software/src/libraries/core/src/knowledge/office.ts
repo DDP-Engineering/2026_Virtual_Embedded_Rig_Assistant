@@ -225,7 +225,7 @@ const column = (ref: string | null) => {
   }
   return index - 1;
 };
-function workbook(archive: Unzipped): Extraction {
+function workbookSheets(archive: Unzipped): { name: string; rows: string[][] }[] {
   const main = mainPart(archive, "xl/workbook.xml");
   const rels = relationships(archive, main);
   const sharedTarget =
@@ -267,7 +267,7 @@ function workbook(archive: Unzipped): Extraction {
     });
     return { name: attribute(sheet, "name") ?? "Sheet", rows };
   });
-  return sheetSections(sheets);
+  return sheets;
 }
 /** ODF repeats empty rows and columns to the sheet edge; only repeats before real content expand. */
 const REPEAT_CAP = 1000;
@@ -276,7 +276,7 @@ const repeats = (value: string | null) => {
   const count = Number(value ?? 1);
   return Number.isInteger(count) && count > 0 ? Math.min(REPEAT_CAP, count) : 1;
 };
-function openDocumentSheets(archive: Unzipped): Extraction {
+function openDocumentSheetRows(archive: Unzipped): { name: string; rows: string[][] }[] {
   const sheets = all(xml(part(archive, "content.xml")), "table").map((table) => {
     const rows: string[][] = [];
     for (const row of all(table, "table-row")) {
@@ -309,7 +309,17 @@ function openDocumentSheets(archive: Unzipped): Extraction {
     return { name: attribute(table, "name") ?? "Sheet", rows };
   });
   if (!sheets.length) throw Error("Spreadsheet has no sheets.");
-  return sheetSections(sheets);
+  return sheets;
+}
+
+/** The sheets of an XLSX or ODS workbook as rows of cell texts (numbers as written in the file). */
+export function spreadsheetRows(
+  format: "xlsx" | "ods",
+  bytes: Uint8Array,
+  limits: OfficeLimits = OFFICE_LIMITS,
+): { name: string; rows: string[][] }[] {
+  const archive = openArchive(bytes, limits);
+  return format === "xlsx" ? workbookSheets(archive) : openDocumentSheetRows(archive);
 }
 
 /** Text structure of a modern office document: headings, slides or sheets. */
@@ -329,8 +339,8 @@ export async function extractOffice(
     case "odp":
       return openDocumentPresentation(archive);
     case "xlsx":
-      return workbook(archive);
+      return sheetSections(workbookSheets(archive));
     case "ods":
-      return openDocumentSheets(archive);
+      return sheetSections(openDocumentSheetRows(archive));
   }
 }

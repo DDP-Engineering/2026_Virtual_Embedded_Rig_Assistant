@@ -34,7 +34,8 @@ Numbers carry fixed units; bounds are refinements.
 - `catalog`: catalog ID (read strictly with `readCatalogFile`).
 - `ambientTemperature` (°C, -50 < x <= 100) and `altitude` (m, 0 <= x <= 6000): panel conditions for the devices;
   absent = not stated (values whose catalog conditions need them stay covered only if the item names no bound).
-- `motors` 1..4, each a model object of type `motor` named by its ID, its `ref` or its `name` (case-insensitive),
+- `motors` 1..4, each a model object of type `motor` named by its ID, its `ref` or its `name` (compared by the shared text
+  normaliser: case, spacing and dashes ignored),
   fed by exactly one circuit (`feeds`); the same motor twice is refused.
   - `reversing`, `speedControl`, `inching` (booleans, default false): the process function.
   - `startingCurrentMax` (A, line, > 0): network or utility limit on the starting current.
@@ -88,7 +89,7 @@ only to find their verdicts in the protection result (by order code).
 | attribute `motorThermalProtection` `integrated` | text | softstarter or drive protecting the motor thermally |
 | softstarter `ratedCurrent` (condition `dutyClass`, ambient/altitude bounds), `currentLimitMax` | A, ratio | IcL and the maximum current limit x In |
 | attribute `bypass` `internal` | text | built-in bypass; otherwise a bypass contactor is needed |
-| `ambientDeratingPerKelvin` (condition `ambientTemperatureMin/Max`), `altitudeDeratingPer100m` (`altitudeMin/Max`) | % | current derating above the bound of the base rating |
+| `ambientDeratingPerKelvin` (condition `ambientTemperatureMin/Max`), `altitudeDeratingPer100m` (`altitudeMin/Max`) | % | current derating above the bound of the base rating, computed by `deratedValue` of the industrial catalog (the rule industrial_catalog also applies) |
 | drive `ratedCurrent` and `overloadCurrent` (conditions `dutyClass`, `overloadTime`) | A, s | continuous and transient output current per duty class |
 | `supplyVoltageMin`, `supplyVoltageMax`, `inputCurrentMax` | V, A | supply range and maximum input current |
 | attributes `brakingChopper`, `emcCategory`, `rcdTypes`; `motorCableLengthMax` | text, m | braking, EMC and protection data |

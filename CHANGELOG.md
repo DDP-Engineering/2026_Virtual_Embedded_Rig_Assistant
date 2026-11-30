@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- industrial-catalog 0.2.0: `industrial_catalog_import` writes a new catalog from a CSV, XLSX or ODS table in the header convention, or from the cited starter catalog, with values extracted until confirmed; it never replaces a catalog.
+- industrial-catalog 0.2.0: `industrial_catalog` views partners, equivalent and check (warnings and coverage per device class), a `covers` operator for setting and coil ranges, reverse accessory lookup, and a device-class vocabulary with a format reference in the skill.
 - parts-search 0.4.0: `parts_search` takes `quantity` (each offer priced at it), `inStock`, `manufacturer` and `alternates` (DigiKey substitutes), and gives every device a `lifecycleStatus` (active, nrnd, eol, obsolete, unknown).
 - parts-search 0.4.0: parts-compare adds range values with the `covers` and `within` operators, tolerances (`3.3 V ± 2 %`), the `limit` basis, purchase plans (buying a larger break, splitting orders over suppliers), per-board quantities, exchange `rates`, lifecycle and stock risks, and alternates in `bom.csv`.
 - parts-search 0.4.0: parts-compare adds `scaffold` (a draft request from saved search results), `bom-import` (KiCad BOM lines) and `bom-merge` (one project BOM), package aliases with KiCad footprint suggestions, and indexed datasheets as sources.
@@ -88,6 +90,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- industrial-catalog 0.2.0: Catalogs are read tolerantly (unknown keys ignored, unit spellings read, broken entries set aside with warnings, credential links dropped); every argument is optional; a missing voltage, AC-3 and table conditions take defaults listed as assumed; answers fit the tool result size with a summary first and pages that reach every item; limits are 32 MiB and 5000 items.
+- protection_coordination, motor_drives, power_quality and lighting_design list the catalog's reading warnings and compare texts with one shared normaliser; protection_coordination matches order codes regardless of case and spacing.
 - parts-search 0.4.0: parts-compare reads missing or misspelled fields with defaults listed as assumptions instead of refusing, accepts `parts_search` devices and offers as they are, and takes the next free run id instead of refusing an existing one.
 - parts-search 0.4.0: One manufacturer and MPN is one device whatever the suppliers call the maker or the package, and nrnd, eol or obsolete parts rank after active ones.
 - parts-search 0.4.0: `bom.csv` is UTF-8 with a byte order mark and uses the Windows list separator (`--csv-separator`), with Reference, Qty, Footprint, Lifecycle, ExtendedPrice, Stock and LeadTime columns.
@@ -170,6 +174,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- industrial-catalog 0.2.0: A missing voltage no longer eliminates devices on their 690 V value; AC3 and "3 P" match; requested ranges, "50/60 Hz" and numbers in attributes are read; a unit conflict no longer fails the whole selection; a capacity cited only at a higher voltage holds below as in protection_coordination; ratings are derated as in motor_drives; conflicting extracted values are shown.
 - parts-search 0.4.0: Operating-range ends, `==` against min/typ/max rows, and text or package spellings no longer leave a part unknown or reject it wrongly.
 - parts-search 0.4.0: Unit spellings such as `4k7`, `10K`, `1,5 V`, `±1 %` and `mV/µs`, and conditions given as ranges, are read.
 - parts-search 0.4.0: Prices below the first break or hidden by an empty break, zero-stock offers proposed in `bom.csv` and silently skipped price ranking are fixed; Farnell offers take the store's currency and `$1,234` reads as 1234.

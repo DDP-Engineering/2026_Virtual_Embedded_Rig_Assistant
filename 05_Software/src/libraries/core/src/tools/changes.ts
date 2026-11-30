@@ -49,6 +49,7 @@ export interface FileChangeRequest {
     | "edit"
     | "apply_candidate"
     | "electrical_model_change"
+    | "industrial_catalog_import"
     | "electrical_network"
     | "protection_coordination"
     | "motor_drives"

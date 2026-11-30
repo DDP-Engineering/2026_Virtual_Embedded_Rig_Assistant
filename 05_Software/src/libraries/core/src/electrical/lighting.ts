@@ -55,6 +55,8 @@ export interface LightingInput {
   signal?: AbortSignal;
   runId: string;
   now: string;
+  /** What the caller found about its inputs (catalog read with warnings); they open the result's messages. */
+  notes?: readonly string[];
 }
 
 type Point = { x: number; y: number; z: number };
@@ -160,7 +162,7 @@ export function analyzeLighting(input: LightingInput): ElectricalResult {
   const verification = request.level === "verification";
   const criteria: Criterion[] = [];
   const intermediate: Intermediate[] = [];
-  const messages: string[] = [];
+  const messages: string[] = [...(input.notes ?? [])];
   const assumptions: string[] = [
     "C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.",
     "Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.",

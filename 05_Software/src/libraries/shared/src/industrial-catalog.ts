@@ -1,6 +1,7 @@
 // Industrial catalog, format 1 (spec REQ-DATA-d7e27def): manufacturer data for LV equipment with conditioned,
-// cited parameters in the electrical model's quantity shape. The schema checks the shape; core/src/electrical/
-// catalog.ts checks units, references, unique IDs and links on top of it.
+// cited parameters in the electrical model's quantity shape. The schema is the shape of a catalog as read;
+// core/src/electrical/catalog.ts reads files tolerantly into it (unknown keys ignored, broken entries set aside,
+// each listed as a warning) and checks units, references, unique IDs and links.
 import { z } from "zod";
 import {
   electricalConditionSchema,
@@ -14,13 +15,13 @@ export const industrialCatalogDir = "electrical-automation-catalogs";
 export const industrialCatalogLimits = {
   sources: 200,
   families: 100,
-  items: 2000,
+  items: 5000,
   parameters: 256,
   accessories: 32,
   distributors: 16,
   tables: 100,
   entries: 200,
-  fileBytes: 4 * 1024 * 1024,
+  fileBytes: 32 * 1024 * 1024,
   files: 50,
 } as const;
 export const catalogParameterStatuses = ["confirmed", "extracted"] as const;
@@ -111,11 +112,14 @@ export type CatalogItem = z.infer<typeof catalogItemSchema>;
 export type CatalogCoordination = z.infer<typeof catalogCoordinationSchema>;
 export type IndustrialCatalog = z.infer<typeof industrialCatalogSchema>;
 
+/** Requirement operators: `covers` holds when the item's `<parameter>Min`..`<parameter>Max` range (or an equal
+ * `<parameter>` value) contains the requested value. */
+export const catalogRequirementOps = [">=", "<=", "==", "covers"] as const;
 /** A firm requirement of a selection: a number with its unit, or a text compared with an attribute. */
 export const catalogRequirementSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "use lower-case letters, digits and '-'"),
   parameter: key,
-  op: z.enum([">=", "<=", "=="]),
+  op: z.enum(catalogRequirementOps),
   value: electricalConditionSchema,
   conditions: record(electricalConditionSchema, 16).optional(),
 });

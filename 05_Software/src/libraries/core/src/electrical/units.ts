@@ -123,7 +123,112 @@ export const knownProperties: Readonly<Record<string, string>> = {
   harmonicOrder: "ratio",
   harmonicVoltageMax: "ratio",
   thdVoltageMax: "ratio",
+  // Industrial catalog device classes (REQ-DATA-d7e27def "Vocabulary"): SPD, RCD, drives, enclosures, terminals, I/O.
+  protectionLevel: "voltage",
+  maxContinuousVoltage: "voltage",
+  nominalDischargeCurrent: "current",
+  maxDischargeCurrent: "current",
+  impulseCurrent: "current",
+  ratedConditionalShortCircuitCurrent: "current",
+  ratedShortTimeWithstandCurrent: "current",
+  outputCurrent: "current",
+  outputPower: "power",
+  coilPower: "power",
+  heatDissipation: "power",
+  conductorCrossSectionMin: "area",
+  conductorCrossSectionMax: "area",
+  channels: "ratio",
+  inputVoltage: "voltage",
+  outputVoltage: "voltage",
+  operatingRateMax: "rate",
 };
+
+/** Spellings a person or a spreadsheet uses for a unit of the table (compared after removing spaces). */
+const unitWords: Readonly<Record<string, string>> = {
+  amp: "A",
+  amps: "A",
+  ampere: "A",
+  amperes: "A",
+  volt: "V",
+  volts: "V",
+  watt: "W",
+  watts: "W",
+  ohm: "Ω",
+  ohms: "Ω",
+  kohm: "kΩ",
+  mohm: "mΩ",
+  degc: "°C",
+  "°c": "°C",
+  ºc: "°C",
+  celsius: "°C",
+  kelvin: "K",
+  percent: "%",
+  pct: "%",
+  hertz: "Hz",
+  sec: "s",
+  secs: "s",
+  second: "s",
+  seconds: "s",
+  minute: "min",
+  minutes: "min",
+  hour: "h",
+  hours: "h",
+  "1/min": "rpm",
+  "min-1": "rpm",
+  "min^-1": "rpm",
+  lux: "lx",
+  mm2: "mm²",
+  "mm^2": "mm²",
+  sqmm: "mm²",
+  m2: "m²",
+  "m^2": "m²",
+  a2s: "A²s",
+  "a^2s": "A²s",
+  ka2s: "kA²s",
+  "ka^2s": "kA²s",
+  kgm2: "kg·m²",
+  "kgm^2": "kg·m²",
+  "kg.m2": "kg·m²",
+  "kg.m²": "kg·m²",
+  kgm: "kg·m²",
+  "n.m": "Nm",
+  n·m: "Nm",
+  "lm/w": "lm/W",
+  "w/m2": "W/m²",
+  "w/m^2": "W/m²",
+  "1/hour": "1/h",
+  "/h": "1/h",
+  pu: "1",
+  "-": "1",
+  "": "1",
+};
+const tableUnits = Object.values(unitDimensions).flat();
+
+/**
+ * The table's spelling of a unit written another way ("a", "KA", "kVAr", "μF" with a Greek mu, "degC", "volts"),
+ * or undefined. A prefix m/M is never re-cased: "mW" is not "MW" and "MA" is not "mA".
+ */
+export function normalizeUnit(unit: string): string | undefined {
+  if (unitScales[unit]) return unit;
+  const spaced = unit
+    .normalize("NFKC")
+    .replace(/μ/g, "µ")
+    .replace(/Ω/g, "Ω")
+    .replace(/[\s_]+/g, "")
+    .trim();
+  // NFKC turns µ into Greek mu and ² into 2: put the table's spellings back.
+  const written = spaced.replace(/μ/g, "µ");
+  if (unitScales[written]) return written;
+  const word = unitWords[written.toLowerCase()];
+  if (word) return word;
+  const squared = written.replace(/2$/, "²").replace(/2s$/, "²s");
+  if (unitScales[squared]) return squared;
+  const folded = tableUnits.filter((entry) => entry.toLowerCase() === written.toLowerCase());
+  const only = folded.length === 1 ? folded[0] : undefined;
+  if (only === undefined) return undefined;
+  const prefix = (text: string) => (/^[mM]./.test(text) ? text.charAt(0) : "");
+  return prefix(only) === prefix(written) ? only : undefined;
+}
 
 /** Factor (and offset, for °C) to the base unit of each unit's dimension: value * factor + offset. */
 const unitScales: Readonly<Record<string, readonly [number, number?]>> = {

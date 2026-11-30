@@ -31,6 +31,7 @@ export const builtinToolNames = [
   "electrical_model",
   "electrical_model_change",
   "industrial_catalog",
+  "industrial_catalog_import",
   "electrical_network",
   "protection_coordination",
   "motor_drives",
@@ -61,6 +62,7 @@ export const electricalModelToolNames = ["electrical_model", "electrical_model_c
 export const electricalModelEcosystems: readonly string[] = ["electrical", "automation"];
 export const electricalPluginTools = {
   industrial_catalog: "industrial-catalog",
+  industrial_catalog_import: "industrial-catalog",
   electrical_network: "electrical-network",
   protection_coordination: "protection-coordination",
   motor_drives: "motor-drives",

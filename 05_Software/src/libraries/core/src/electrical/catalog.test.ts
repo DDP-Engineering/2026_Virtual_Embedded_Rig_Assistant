@@ -73,53 +73,91 @@ describe("Schneider fixture (REQ-TEST-647c2266)", () => {
   });
 });
 
-describe("strict format 1 (REQ-DATA-d7e27def)", () => {
-  it("accepts the fixture under its file name and refuses another file name", async () => {
+describe("tolerant reading (REQ-DATA-d7e27def, REQ-REL-003c3adc)", () => {
+  const read = (raw: unknown, fileId?: string) => {
+    const checked = checkCatalog(raw, fileId);
+    if ("problems" in checked) throw Error(`refused: ${JSON.stringify(checked.problems)}`);
+    return checked;
+  };
+  const warningsOf = (raw: unknown, fileId?: string) =>
+    read(raw, fileId)
+      .warnings.map((warning) => `${warning.path}: ${warning.message}`)
+      .join("\n");
+
+  it("reads the fixture without a warning and uses the file name when the id differs (R14)", async () => {
     const raw = JSON.parse(await fixtureText());
-    expect("catalog" in checkCatalog(raw, "cat-schneider-tesys")).toBe(true);
-    expect(problems(raw, "cat-other")).toContain(
-      "id: the catalog id cat-schneider-tesys differs from the file name cat-other",
+    expect(read(raw, "cat-schneider-tesys").warnings).toEqual([]);
+    const renamed = read(raw, "cat-other");
+    expect(renamed.catalog.id).toBe("cat-other");
+    expect(renamed.catalog.items).toHaveLength(8);
+    expect(warningsOf(raw, "cat-other")).toContain(
+      "id: the catalog id cat-schneider-tesys differs from the file name cat-other; the file name is used",
     );
   });
 
-  it("refuses another format, unknown keys and a source without licence terms", async () => {
+  it("refuses only what is not a catalog; unknown keys are ignored and a missing licence is recorded (R11)", async () => {
     expect(problems({ ...(await copy()), format: 2 })).toMatch(/^format: /);
-    expect(problems({ ...(await copy()), prices: [] })).toContain("prices");
+    expect(problems({ ...(await copy()), kind: "other" })).toMatch(/^kind: /);
+    const extra = { ...(await copy()), prices: [] } as Record<string, unknown>;
+    (extra.items as Record<string, unknown>[])[0]!.price = 12.5;
+    expect(warningsOf(extra)).toContain("prices: unknown key ignored");
+    expect(warningsOf(extra)).toContain("items[0]: unknown key price ignored");
+    expect(read(extra).catalog.items).toHaveLength(8);
     const unlicensed = await copy();
     delete (unlicensed.sources[0] as Record<string, unknown>).license;
-    expect(problems(unlicensed)).toMatch(/^sources\[0\]\.license: /);
+    expect(read(unlicensed).catalog.sources[0]?.license).toBe("terms not stated");
+    expect(warningsOf(unlicensed)).toContain("sources[0].license: missing");
   });
 
-  it("refuses units outside the table, of another dimension, and in conditions", async () => {
+  it("reads unit spellings and sets aside a value of another dimension or an unknown unit (R11)", async () => {
+    const spelled = await copy();
+    spelled.items[0]!.parameters[1]!.unit = "amps";
+    spelled.items[0]!.parameters[1]!.conditions!.voltageMax = { value: 440, unit: "volt" };
+    const reading = read(spelled);
+    expect(reading.catalog.items[0]?.parameters[1]).toMatchObject({
+      unit: "A",
+      conditions: { voltageMax: { value: 440, unit: "V" } },
+    });
+    expect(warningsOf(spelled)).toContain("items[0].parameters[1].unit: unit amps read as A");
     const wrong = await copy();
     wrong.items[0]!.parameters[1]!.unit = "V";
-    expect(problems(wrong)).toContain("items[0].parameters[1].unit: unit V is not a unit of current");
-    const unknown = await copy();
-    unknown.items[0]!.parameters[1]!.conditions!.voltageMax = { value: 440, unit: "volt" };
-    expect(problems(unknown)).toContain(
-      "items[0].parameters[1].conditions.voltageMax.unit: unit volt is not a unit of voltage",
+    wrong.items[0]!.parameters[2]!.conditions!.voltageMax = { value: 440, unit: "parsec" };
+    const kept = read(wrong);
+    // 12 parameters on LC1D09P7, the 9 A and the 25 A ratings set aside: 10 left.
+    expect(kept.catalog.items[0]?.parameters).toHaveLength(10);
+    expect(warningsOf(wrong)).toContain(
+      "items[0].parameters[1].unit: unit V is not a unit of current (A, kA, mA); set aside",
+    );
+    expect(warningsOf(wrong)).toContain(
+      "items[0].parameters[2].conditions.voltageMax.unit: unit parsec is not in the electrical unit table; set aside",
     );
   });
 
-  it("refuses repeated IDs, repeated order codes and references to missing entities", async () => {
+  it("sets aside repeated IDs, repeated order codes and entries naming missing entities", async () => {
     const twice = await copy();
     twice.items[1]!.id = twice.items[0]!.id;
-    expect(problems(twice)).toContain("items[1].id: ID itm-lc1d09p7 is used more than once");
+    expect(warningsOf(twice)).toContain("items[1].id: ID itm-lc1d09p7 is used more than once");
+    expect(read(twice).catalog.items).toHaveLength(7);
     const sameCode = await copy();
     sameCode.items[1]!.orderCode = "LC1D09P7";
-    expect(problems(sameCode)).toContain(
+    expect(warningsOf(sameCode)).toContain(
       "items[1].orderCode: Schneider Electric LC1D09P7 is listed more than once",
     );
     const missing = await copy();
     missing.items[0]!.parameters[0]!.source.id = "src-nowhere";
     missing.items[0]!.accessories![0]!.item = "itm-nowhere";
-    missing.items[0]!.family = "fam-nowhere";
+    missing.items[1]!.family = "fam-nowhere";
     missing.coordination[0]!.entries[0]!.items = ["itm-nowhere"];
-    const text = problems(missing);
-    expect(text).toContain("items[0].family: family fam-nowhere does not exist");
-    expect(text).toContain("items[0].parameters[0].source.id: source src-nowhere does not exist");
-    expect(text).toContain("items[0].accessories[0].item: item itm-nowhere does not exist");
-    expect(text).toContain("coordination[0].entries[0].items[0]: item itm-nowhere does not exist");
+    const text = warningsOf(missing);
+    expect(text).toContain("items[1].family: family fam-nowhere does not exist; set aside");
+    expect(text).toContain("items[0].parameters[0].source.id: source src-nowhere does not exist; set aside");
+    expect(text).toContain("item itm-nowhere does not exist; the accessory is ignored");
+    expect(text).toContain("coordination[0].entries[0].items: item itm-nowhere does not exist");
+    const catalog = read(missing).catalog;
+    expect(catalog.items.map((item) => item.orderCode)).not.toContain("LC1D09B7");
+    expect(catalog.items[0]?.accessories).toBeUndefined();
+    // The type 1 table names LC1D09B7 (set aside) and itm-nowhere: 2 of its 4 entries stay.
+    expect(catalog.coordination[0]?.entries).toHaveLength(2);
   });
 
   it("refuses a non-JSON text with one problem", () => {
@@ -136,13 +174,20 @@ describe("links without credentials (REQ-SEC-07040413)", () => {
     ["https://store.example.com/p?sig=abc", "sig"],
     ["https://store.example.com/p?X-Amz-Credential=abc", "X-Amz-Credential"],
     ["https://store.example.com/p#access_token=abc", "fragment parameter access_token"],
-  ])("refuses %s", async (uri, why) => {
+  ])("never keeps %s and reads the rest", async (uri, why) => {
     const catalog = await copy();
     catalog.sources[0]!.uri = uri;
-    expect(problems(catalog)).toMatch(new RegExp(`^sources\\[0\\]\\.uri: .*${why}`));
-    const distributor = await copy();
-    distributor.items[0]!.distributors![0]!.uri = uri;
-    expect(problems(distributor)).toMatch(/^items\[0\]\.distributors\[0\]\.uri: /);
+    catalog.items[0]!.distributors![0]!.uri = uri;
+    const checked = checkCatalog(catalog);
+    if ("problems" in checked) throw Error("refused");
+    expect(checked.catalog.sources[0]).not.toHaveProperty("uri");
+    expect(checked.catalog.items[0]?.distributors?.[0]).not.toHaveProperty("uri");
+    expect(JSON.stringify(checked.catalog)).not.toContain(uri);
+    const text = checked.warnings.map((warning) => `${warning.path}: ${warning.message}`).join("\n");
+    expect(text).toContain("sources[0].uri: ");
+    expect(text).toContain(why);
+    expect(text).toContain("; the link is not kept");
+    expect(text).toContain("items[0].distributors[0].uri: ");
   });
 });
 
@@ -254,22 +299,18 @@ describe("firm requirements (REQ-FUNC-742db7ea)", () => {
     expect(byCode(selection.items, "GV2ME14").criteria[0]!.measured).toEqual({ value: 15, unit: "kA" });
   });
 
-  it("refuses a requirement whose unit has another dimension than the values", async () => {
-    const catalog = await fixture();
-    const stamp = await stampOf();
-    expect(() =>
-      selectItems(catalog, stamp, {
-        requirements: [
-          {
-            id: "bad",
-            parameter: "ratedCurrent",
-            op: ">=",
-            value: { value: 9, unit: "V" },
-            conditions: at400,
-          },
-        ],
-      }),
-    ).toThrow("requirement bad: unit V is not a unit of current");
+  it("marks a requirement unit of another dimension unknown instead of refusing (R6)", async () => {
+    const selection = selectItems(await fixture(), await stampOf(), {
+      category: "contactor",
+      requirements: [
+        { id: "bad", parameter: "ratedCurrent", op: ">=", value: { value: 9, unit: "V" }, conditions: at400 },
+      ],
+    });
+    expect(byCode(selection.items, "LC1D09P7").criteria[0]).toMatchObject({
+      verdict: "unknown",
+      reason: "unit",
+      note: "unit V is not a unit of current",
+    });
   });
 });
 
@@ -541,10 +582,14 @@ describe("conservative values, bounds and condition kinds (REQ-FUNC-742db7ea, RE
     });
   });
 
-  it("checks the dimension of a condition named like a known property, Min and Max included", async () => {
+  it("sets aside a value whose condition named like a known property has another dimension", async () => {
     const catalog = await copy();
     catalog.items[4]!.parameters[0]!.conditions = { settingCurrentMin: { value: 5, unit: "V" } };
-    expect(problems(catalog)).toContain("conditions.settingCurrentMin.unit: unit V is not a unit of current");
+    const checked = checkCatalog(catalog);
+    if ("problems" in checked) throw Error("refused");
+    expect(checked.warnings.map((warning) => `${warning.path}: ${warning.message}`).join("\n")).toContain(
+      "conditions.settingCurrentMin.unit: unit V is not a unit of current",
+    );
   });
 
   it("names the requested conditions a coordination table does not evaluate", async () => {

@@ -11,7 +11,7 @@ import {
   toolPathGuard,
   toolSignal,
 } from "../tools/context.js";
-import { readCatalogFile } from "./catalog-tool.js";
+import { catalogWarningNote, readCatalogFile } from "./catalog-tool.js";
 import { analyzeMotorDrives, motorDrivesRequestSchema } from "./motor-drives.js";
 import { newRun, prepareResultChange } from "./result-change.js";
 import { resultFreshness } from "./results.js";
@@ -88,12 +88,10 @@ export async function prepareMotorDrives(
       );
     }
   }
-  const { catalog, stamp } = await readCatalogFile(
-    ctx.root,
-    request.catalog,
-    toolExcludedRoots(ctx),
-    inputGuard,
-  );
+  const catalogFile = await readCatalogFile(ctx.root, request.catalog, toolExcludedRoots(ctx), inputGuard);
+  const { catalog, stamp } = catalogFile;
+  const catalogNote = catalogWarningNote(catalogFile);
+  if (catalogNote) notes.push(catalogNote);
   signal.throwIfAborted();
   const { runId, now } = newRun();
   const result = analyzeMotorDrives({

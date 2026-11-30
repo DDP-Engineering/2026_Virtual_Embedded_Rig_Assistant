@@ -17,7 +17,7 @@ import {
 } from "../tools/context.js";
 import type { PathGuard } from "../workbench/path-guard.js";
 import { adiabaticK, readCableTableFile } from "./cable-table.js";
-import { listCatalogs, readCatalogFile } from "./catalog-tool.js";
+import { catalogWarningNote, listCatalogs, readCatalogFile } from "./catalog-tool.js";
 import { analyzeProtection, protectionRequestSchema } from "./protection.js";
 import { newRun, prepareResultChange } from "./result-change.js";
 import { type Freshness, resultFreshness, withCurrentInputs } from "./results.js";
@@ -134,7 +134,10 @@ export async function prepareProtectionCoordination(
       `Catalog ${catalogId}: the only industrial catalog of the workbench (the request names none).`,
     );
   }
-  const { catalog, stamp } = await readCatalogFile(ctx.root, catalogId, excluded, inputGuard);
+  const catalogFile = await readCatalogFile(ctx.root, catalogId, excluded, inputGuard);
+  const { catalog, stamp } = catalogFile;
+  const catalogNote = catalogWarningNote(catalogFile);
+  if (catalogNote) notes.push(catalogNote);
   const condition = network.conditions.cableTable;
   const cable = await cableK(
     ctx.root,

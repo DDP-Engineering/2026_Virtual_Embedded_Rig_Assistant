@@ -12,7 +12,7 @@ When a candidate is evaluated on a circuit whose cable section and k are known (
 
 verification = "Core unit tests: with k 115 and 2.5 mm² (82 656 A²s) a cited 30 000 A²s at <= 25 kA passes and 100 000 A²s fails; a value cited only for <= 5 kA, the fixture without let-through values and an unknown k each give pass by 435.1 for a gG 20 A fuse on Iz 30 A; the same fuse on Iz 21 A (I2 fails) stays unknown; an aM fuse stays unknown. Core tool test: a cable table without k gives the adiabatic 115.0 for copper PVC; a changed cable table leaves k unknown and the note gives both reasons."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/text.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/electrical/protection.test.ts"]
 

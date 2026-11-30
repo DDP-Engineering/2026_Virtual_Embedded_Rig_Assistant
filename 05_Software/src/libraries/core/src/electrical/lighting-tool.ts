@@ -11,7 +11,7 @@ import {
   toolPathGuard,
   toolSignal,
 } from "../tools/context.js";
-import { readCatalogFile } from "./catalog-tool.js";
+import { catalogWarningNote, readCatalogFile } from "./catalog-tool.js";
 import { analyzeLighting, lightingRequestSchema } from "./lighting.js";
 import {
   hashEvidenceFile,
@@ -75,6 +75,7 @@ export async function prepareLightingDesign(
     photometry,
     catalog: catalogFile?.catalog ?? null,
     catalogStamp: catalogFile?.stamp ?? null,
+    notes: catalogFile ? [catalogWarningNote(catalogFile)].filter((note): note is string => !!note) : [],
     report,
     request,
     signal,

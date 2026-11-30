@@ -7,14 +7,14 @@ title = "Eliminate catalog items that fail a firm requirement with the reason"
 status = "active"
 
 requirement = """
-When an item's confirmed value under the requested conditions fails a firm requirement, the industrial catalog selection shall eliminate the item and name the requirement, the value with its unit and the limit.
+When an item's confirmed value under the requested conditions fails a firm requirement, the industrial catalog selection shall eliminate the item and name the requirement, the value with its unit and the limit; texts compare after the shared normaliser, requested ranges are covered by the values' bounds, a number in a text condition (50/60 Hz) or attribute (3P) is read as a number, a covers requirement holds when the item's Min..Max range or an equal value contains it, and an extracted value that would decide otherwise is named as a conflict without deciding.
 """
 
-verification = "Core unit tests: a requirement of a 230 V coil eliminates LC1D09B7 naming the controlVoltage requirement, 24 V and 230 V; a requirement of Ie >= 12 A at AC-3 400 V eliminates LC1D09P7 with 9 A against 12 A and keeps LC1D12P7; values in kA and A, K and °C compare after unit scaling; with two confirmed values the smallest decides >=, the largest <= and a differing one ==; a request at a Min or Max bound is covered and one beyond it is not."
+verification = "Core unit tests: a requirement of a 230 V coil eliminates LC1D09B7 naming the controlVoltage requirement, 24 V and 230 V; a requirement of Ie >= 12 A at AC-3 400 V eliminates LC1D09P7 with 9 A against 12 A and keeps LC1D12P7; AC3, ac 3 and an en dash match AC-3; a requested 380..415 V range is covered by voltageMax 440 V and 380..450 V is not; 50 Hz matches 50/60 Hz and 400 Hz does not; settingCurrent covers 8.5 A passes GV2ME14 (6..10 A) and eliminates GV2ME10 (4..6.3 A); poles == 3 passes on the attribute 3P; values in kA and A, K and °C compare after unit scaling; with two confirmed values the smallest decides >=, the largest <= and a differing one ==; a confirmed 9 A passes with an extracted 7 A listed as a conflict."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/catalog.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/text.ts", "05_Software/src/libraries/shared/src/industrial-catalog.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-rules.test.ts"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

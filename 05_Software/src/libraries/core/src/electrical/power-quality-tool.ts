@@ -11,7 +11,7 @@ import {
   toolPathGuard,
   toolSignal,
 } from "../tools/context.js";
-import { readCatalogFile } from "./catalog-tool.js";
+import { catalogWarningNote, readCatalogFile } from "./catalog-tool.js";
 import { readMeasurementFile } from "./measurements.js";
 import { analyzePowerQuality, powerQualityRequestSchema } from "./power-quality.js";
 import { newRun, prepareResultChange } from "./result-change.js";
@@ -65,6 +65,7 @@ export async function preparePowerQuality(
     measurements,
     catalog: catalogFile?.catalog ?? null,
     catalogStamp: catalogFile?.stamp ?? null,
+    notes: catalogFile ? [catalogWarningNote(catalogFile)].filter((note): note is string => !!note) : [],
     request,
     runId,
     now,

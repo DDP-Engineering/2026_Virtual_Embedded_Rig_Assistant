@@ -55,6 +55,7 @@ it("converts every tool schema and validates samples while filtering disabled na
       catalog: "cat-schneider-tesys",
       requirements: [{ id: "ie", parameter: "ratedCurrent", op: ">=", value: { value: 9, unit: "A" } }],
     },
+    industrial_catalog_import: { path: "tables/contactors.csv", manufacturer: "Schneider Electric" },
     electrical_network: {
       cableTable: "tbl-test-cu-pvc",
       voltageTolerance: 10,

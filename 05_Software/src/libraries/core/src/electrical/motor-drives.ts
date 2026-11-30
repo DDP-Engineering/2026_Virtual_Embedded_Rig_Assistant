@@ -14,7 +14,8 @@ import {
   type IndustrialCatalog,
 } from "@vera/shared";
 import { z } from "zod";
-import { type CatalogCriterion, type CatalogStamp, findItems, selectItems } from "./catalog.js";
+import { type CatalogCriterion, type CatalogStamp, deratedValue, findItems, selectItems } from "./catalog.js";
+import { sameText, textKey } from "./text.js";
 import { toBaseUnit, unitDimension } from "./units.js";
 
 export const MOTOR_DRIVES_ENGINE = { name: "vera-motor-drives", version: "1.0.0" } as const;
@@ -108,7 +109,6 @@ const LIMIT_STEP = 0.5;
 const VOLTAGE_TOLERANCE = 0.1;
 const KELVIN = 273.15;
 const sig = (value: number) => Number(value.toPrecision(6));
-const fold = (text: string) => text.trim().toLowerCase();
 const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${object.id})` : object.id);
 const atLeast = (value: number, limit: number) => value >= limit - EPSILON * Math.max(1, Math.abs(limit));
 const base = (entry: { value: number; unit: string }) => toBaseUnit(entry.value, entry.unit);
@@ -201,10 +201,10 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
   const motorOf = (key: string): ElectricalObject => {
     const exact = objects.get(key);
     if (exact?.type === "motor") return exact;
-    const wanted = fold(key);
+    const wanted = textKey(key);
     const found = wanted
       ? motors.filter((motor) =>
-          [motor.id, motor.ref, motor.name].some((text) => text && fold(text) === wanted),
+          [motor.id, motor.ref, motor.name].some((text) => text && textKey(text) === wanted),
         )
       : [];
     if (found.length === 1) return found[0] as ElectricalObject;
@@ -346,7 +346,9 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       ? `no cited ${name}`
       : criterion.reason === "conditions"
         ? `no cited ${name} covers the requested conditions`
-        : `only extracted (unconfirmed) ${name}`;
+        : criterion.reason === "unit"
+          ? `no cited ${name} in a unit of its dimension`
+          : `only extracted (unconfirmed) ${name}`;
   /** Cited parameters of one item by name (confirmed, with value). */
   const cited = (item: CatalogItem, name: string) =>
     (findItems({ ...catalog, items: [item] }, {})[0]?.parameters ?? []).filter(
@@ -357,55 +359,23 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     return condition && "unit" in condition ? base(condition) : null;
   };
   const ambientK = request.ambientTemperature === undefined ? null : request.ambientTemperature + KELVIN;
-  const altitude = request.altitude ?? null;
-  const panel = (): Conditions => ({
-    ...(request.ambientTemperature !== undefined
-      ? { ambientTemperature: { value: request.ambientTemperature, unit: "°C" } }
-      : {}),
-    ...(request.altitude !== undefined ? { altitude: { value: request.altitude, unit: "m" } } : {}),
-  });
-  /** A current rating at the panel conditions, derated by cited per-kelvin / per-100 m factors above their bounds. */
+  /** A current rating at the panel conditions, derated by cited per-kelvin / per-100 m factors (catalog.ts). */
   const derated = (item: CatalogItem, name: string, wanted: Conditions) => {
-    const direct = pick(item, name, "A", "low", { ...wanted, ...panel() });
-    if (direct.value !== null)
-      return { value: direct.value, note: cite(direct.criterion), criterion: direct.criterion };
-    const parts: string[] = [];
-    const at: Conditions = { ...wanted };
-    let factor = 1;
-    const derate = (factorName: string, key: string, actual: number, unitScale: number, unitText: string) => {
-      const entries = cited(item, factorName).filter((parameter) => {
-        const low = boundOf(parameter, `${key}Min`);
-        const high = boundOf(parameter, `${key}Max`);
-        return low !== null && actual > low && (high === null || actual <= high + EPSILON);
-      });
-      if (!entries.length) return null;
-      const worst = entries.reduce((a, b) => (num(b) > num(a) ? b : a));
-      const from = boundOf(worst, `${key}Min`) as number;
-      const rate = num(worst);
-      factor *= 1 - (rate * (actual - from)) / unitScale;
-      parts.push(
-        `${sig(rate * 100)} % per ${unitText} above ${sig(key === "ambientTemperature" ? from - KELVIN : from)}`,
-      );
-      return from;
-    };
-    if (ambientK !== null) {
-      const from = derate("ambientDeratingPerKelvin", "ambientTemperature", ambientK, 1, "K");
-      at.ambientTemperature =
-        from === null
-          ? { value: request.ambientTemperature as number, unit: "°C" }
-          : { value: sig(from - KELVIN), unit: "°C" };
-    }
-    if (altitude !== null) {
-      const from = derate("altitudeDeratingPer100m", "altitude", altitude, 100, "100 m");
-      at.altitude = { value: from ?? altitude, unit: "m" };
-    }
-    if (!parts.length) return { value: null, note: "", criterion: direct.criterion };
-    const basis = pick(item, name, "A", "low", at);
-    if (basis.value === null) return { value: null, note: "", criterion: basis.criterion };
+    const found = deratedValue(catalog, stamp, item, name, "A", wanted, {
+      ambientTemperature: request.ambientTemperature,
+      altitude: request.altitude,
+    });
+    if (found.value === null) return { value: null, note: "", criterion: found.criterion };
+    if (!found.derated)
+      return { value: found.value, note: cite(found.criterion), criterion: found.criterion };
+    const parts = found.derated.steps.map(
+      (step) =>
+        `${sig(step.rate * 100)} % per ${step.kind === "ambientTemperature" ? "K" : "100 m"} above ${sig(step.kind === "ambientTemperature" ? step.from - KELVIN : step.from)}`,
+    );
     return {
-      value: basis.value * factor,
-      note: ` Derated ${parts.join(" and ")} from ${sig(basis.value)} A.${cite(basis.criterion)}`,
-      criterion: basis.criterion,
+      value: found.value,
+      note: ` Derated ${parts.join(" and ")} from ${sig(found.derated.basis)} A.${cite(found.criterion)}`,
+      criterion: found.criterion,
     };
   };
 
@@ -489,7 +459,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     const exponent =
       characteristic === undefined
         ? null
-        : (({ constant: 0, linear: 1, quadratic: 2 } as Record<string, number>)[fold(characteristic)] ??
+        : (({ constant: 0, linear: 1, quadratic: 2 } as Record<string, number>)[textKey(characteristic)] ??
           null);
     const dutyType = attr(motor, "duty");
     if (dutyType)
@@ -557,7 +527,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     if (uMotor !== null && un !== null) {
       const near = (volts: number) => Math.abs(volts - un) <= VOLTAGE_TOLERANCE * un;
       const wound = connection === undefined ? "" : ` in ${connection}`;
-      const other = fold(connection ?? "");
+      const other = textKey(connection ?? "");
       if (near(uMotor)) {
         voltageVerdict = "pass";
         voltageNote = `Rated ${sig(uMotor)} V${wound} on a ${sig(un)} V network.`;
@@ -620,7 +590,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
         const continuous = derated(driveItem, "ratedCurrent", { dutyClass: { text: duty } });
         const transientEntries = cited(driveItem, "overloadCurrent").filter((parameter) => {
           const d = parameter.conditions?.dutyClass;
-          return d && "text" in d && fold(d.text) === fold(duty);
+          return d && "text" in d && sameText(d.text, duty);
         });
         const smallest = transientEntries.length
           ? transientEntries.reduce((a, b) => (num(b) < num(a) ? b : a))
@@ -643,7 +613,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       }
       // Cited duty classes in the order light, normal, heavy, then any other by name.
       const rank = (duty: string) => {
-        const at = ["light", "normal", "heavy"].indexOf(fold(duty));
+        const at = ["light", "normal", "heavy"].indexOf(textKey(duty));
         return at < 0 ? 3 : at;
       };
       duties.sort((a, b) => rank(a.duty) - rank(b.duty) || a.duty.localeCompare(b.duty));
@@ -718,7 +688,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
           verdict = "unknown";
           note = `Not stated: ${[terminals === null && "terminals", connection === undefined && "connection", uMotor === null && "ratedVoltage", un === null && "network nominal voltage"].filter(Boolean).join(", ")}.`;
         } else {
-          const delta = fold(connection) === "delta";
+          const delta = textKey(connection) === "delta";
           const sameVoltage = Math.abs(uMotor - un) <= VOLTAGE_TOLERANCE * un + EPSILON;
           verdict = terminals >= 6 && delta && sameVoltage ? "pass" : "fail";
           note = `${sig(terminals)} terminals, ${connection} at ${sig(uMotor)} V on a ${sig(un)} V network: ${verdict === "pass" ? "the winding runs in delta at the network voltage" : "star-delta needs 6 terminals and a delta winding rated for the network voltage"}.`;
@@ -1191,7 +1161,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       });
     };
     const interlock = (pair: [string, string], item: CatalogItem | undefined) => {
-      const accessory = item?.accessories?.find((entry) => fold(entry.role) === "mechanical-interlock");
+      const accessory = item?.accessories?.find((entry) => sameText(entry.role, "mechanical-interlock"));
       const part2 = accessory ? items.get(accessory.item) : undefined;
       part({
         id: `mechanical-interlock${item ? `:${item.orderCode}` : ""}`,
@@ -1451,7 +1421,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
                 ? "No cited maximum current limit."
                 : `${entry.currentLimit === undefined ? "Assumed" : "Requested"} limit against the cited maximum.${cite(limitMax.criterion)}`,
           });
-        const internal = fold(String(softItem.attributes?.bypass ?? "")) === "internal";
+        const internal = textKey(String(softItem.attributes?.bypass ?? "")) === "internal";
         if (internal)
           interlocks.push({
             kind: "sequence",
@@ -1469,7 +1439,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
             note: "KM2 bypasses A1 at the end of the ramp and opens before a soft stop.",
           });
         }
-        if (fold(String(softItem.attributes?.motorThermalProtection ?? "")) !== "integrated") {
+        if (textKey(String(softItem.attributes?.motorThermalProtection ?? "")) !== "integrated") {
           relay(inRated, softLimit);
           link("A1", "F1");
           control("F1", "A1");
@@ -1636,14 +1606,14 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
             },
             false,
           );
-          if (!alone && typeof chopper === "string" && fold(chopper) === "integrated") {
+          if (!alone && typeof chopper === "string" && textKey(chopper) === "integrated") {
             device("R1", "braking-resistor", undefined);
             link("A1", "R1");
           }
         }
       }
       // Motor overload protection: the drive's own only when its data say so, else an overload relay.
-      if (driveItem && fold(String(driveItem.attributes?.motorThermalProtection ?? "")) !== "integrated") {
+      if (driveItem && textKey(String(driveItem.attributes?.motorThermalProtection ?? "")) !== "integrated") {
         const transient = duties.find((entry2) => entry2.verdict === "pass")?.transient ?? null;
         relay(inRated, transient === null || inRated === null ? null : transient / inRated);
         link("A1", "F1");

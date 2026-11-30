@@ -12,7 +12,7 @@ When a candidate is evaluated on a circuit, VERA shall compare the breaking capa
 
 verification = "Core unit tests with the cited fixture and network A (Ik3max at the main board 16.15 kA): iC60N 3P C40 fails Icu (10 kA at 380..415 V), GV2ME14 passes (100 kA), a gG fuse passes (120 kA); with basis Icn the iC60N 3P C16 fails at the sub-board (6000 A < 6.40 kA) and the iC60N 2P on a 230 V circuit fails with Icn cited at 400 V; a value cited at exactly 230 V counts on a 400 V network's single-phase circuit; with basis Ics the GV2ME14 uses 100 % x 100 kA; without a basis the iC60N is checked by Icn and the GV2ME14 by Icu, listed as an assumption."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/text.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/electrical/protection.test.ts"]
 

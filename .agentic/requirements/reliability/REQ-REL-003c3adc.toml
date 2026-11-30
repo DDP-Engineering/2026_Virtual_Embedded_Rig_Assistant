@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-REL-003c3adc"
 
-title = "List unreadable or invalid catalogs without stopping the others"
+title = "List unreadable catalogs and read warnings without stopping the others"
 
 status = "active"
 
 requirement = """
-When a file in electrical-automation-catalogs is not valid JSON, invalid, too large, not an ordinary file or unreadable, the industrial catalog tool shall list it as invalid with the problem and still list and use the other catalogs, and shall refuse a selection from that catalog with the same problem.
+When a file in electrical-automation-catalogs is not valid JSON, not a catalog, too large, not an ordinary file or unreadable, the industrial catalog tool shall list it as invalid with the problem and still list and use the other catalogs, and shall refuse a selection from that catalog with the same problem; a catalog read with warnings shall be listed valid with the number of warnings, its warnings shall be shown by view check, and every engine result that uses it shall name them in its messages.
 """
 
-verification = "Core tool tests in a temporary workbench: a broken JSON file, a folder named *.json, a format-2 file and a file over 4 MiB are listed invalid with their problems next to the valid fixture; select on the broken one fails naming the problem; select on the valid one succeeds; a missing folder lists no catalogs."
+verification = "Core tool tests in a temporary workbench: a broken JSON file, a folder named *.json, a format-2 file and a file over 32 MiB are listed invalid with their problems next to the valid fixture; select on the broken one fails naming the problem; select on the valid one succeeds; a missing folder lists no catalogs and says how to get one; a catalog with an unknown key and a value of the wrong dimension is listed with its warnings, view check lists both, and catalogWarningNote gives the line the engine results carry; more than 50 files say how many are not listed."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/catalog-tool.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/catalog-tool.ts", "05_Software/src/libraries/core/src/electrical/protection-tool.ts", "05_Software/src/libraries/core/src/electrical/motor-drives-tool.ts", "05_Software/src/libraries/core/src/electrical/power-quality-tool.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog-tool.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog-tool.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool-flow.test.ts"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-11-29

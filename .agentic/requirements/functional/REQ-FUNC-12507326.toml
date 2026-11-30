@@ -12,7 +12,7 @@ When motor_drives sizes the proposed assembly, VERA shall check each contactor a
 
 verification = "Core engine tests: star-delta with LC1D18P7, LC1D09P7 and LRD21 passes at 0.58 In and 0.33 In with LAD9V2 listed; the power connections run Q1 to KM1 and Q1 to KM2 with only F1 behind KM1; KT1 is listed with a setting below the whole start time; LC1D09P7 as line contactor of the pump fails; inching without an AC-4 rating is unknown; a 50 degC panel derates the ATS22 IcL by 2.2 %/K."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/text.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/electrical/motor-drives.test.ts"]
 

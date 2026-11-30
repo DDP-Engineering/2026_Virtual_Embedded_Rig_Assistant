@@ -12,7 +12,7 @@ When motor_drives sizes a drive, VERA shall choose the first cited duty class wh
 
 verification = "Core engine tests: the conveyor gets ATV930U75N4 normal duty by current and overload; a 7.5 kW motor at 15.5 A fails both duty classes; without a cited cable length the cable criterion is unknown; a 10 s stop time passes braking without a resistor (coast-down 2.45 s); a 1 s stop time gives 7167 W peak and half of it mean braking power, an unknown verdict and the braking resistor."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/text.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/electrical/motor-drives.test.ts"]
 

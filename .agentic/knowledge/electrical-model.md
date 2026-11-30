@@ -54,17 +54,34 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   before/after SHA-256, diff cut to 2000 lines); applying is `commitChange`. Result {path, sha256, bytes, ids}.
 - Industrial catalog (spec REQ-DATA-d7e27def): shared `industrialCatalogSchema` (kind `vera-industrial-catalog`,
   format 1), `industrialCatalogDir` (`electrical-automation-catalogs`), `industrialCatalogLimits`,
-  `catalogRequirementSchema`. Core pure services `checkCatalog`/`parseCatalog` (file id must equal catalog id,
-  units, unique IDs and (manufacturer, orderCode), references, licence per source, `linkProblem`), `findItems`
+  `catalogRequirementSchema` (ops >=, <=, ==, covers over `xMin`/`xMax` pairs). Core pure services
+  `checkCatalog`/`parseCatalog` (tolerant since 0.2.0: unknown keys ignored, unit spellings read, a broken item or
+  parameter set aside with a warning, a credential link dropped with a warning; the file name wins over the
+  catalog id), shared text normaliser `electrical/text.ts` (AC3 = AC-3, "3 P" = 3P; used by catalog, protection,
+  motor and power quality), `voltagesAbove` (a value cited at a higher voltage of the pair holds below, as
+  protection always did) and `deratedValue` (ambient and altitude derating, as motor_drives did), `findItems`
   (match `order-code` or `distributor-sku`), `selectItems` (eligible/unknown/eliminated, reasons absent,
   conditions, unconfirmed; cited evidence; stamp {id, version, sha256, path}), `coordinationFor`
   (applicable with `unevaluated` request conditions; notApplicable with other-products, conditions,
-  missing-condition); `toBaseUnit` in units.ts.
-  Access: `readCatalogFile(root, id)`, `listCatalogs(root)` (<=50 files, 4 MiB each, PathGuard).
-- Tool `industrial_catalog` (read) {view list|items|select|coordination, catalog?, orderCode?|sku?, family?,
-  category?, offset?, requirements? <=32, items? <=4, conditions?}: list gives each file valid or invalid with its
-  problem; items <=50 per page; select and coordination return the catalog stamp. Files only: no network, no
-  credential store.
+  missing-condition); `toBaseUnit` in units.ts; a unit of another dimension is the unknown reason `unit` (every
+  consumer's `why()` knows it). Limits 5000 items, 32 MiB per file.
+  Access: `readCatalogFile(root, id)`, `listCatalogs(root)` (<=50 files listed and the count beyond, PathGuard).
+- Tool `industrial_catalog` (read) {view list|items|select|coordination|check|partners|equivalent, every argument
+  optional}: a registry `repair` hook reads sloppy calls (view inferred, camelCase names, operator aliases, "9 A",
+  unit aliases, order codes for items, the only catalog) and lists each reading under `assumed`. Defaults live in
+  the tool layer, never in `selectItems` (consumers want the most conservative value): voltage from the model
+  source's rated voltage, else 400 V; AC-3 for a contactor current or power; a coordination table's conditions.
+  Answers are paged by size (85 % of the session result limit) with the summary first, each source listed once,
+  eliminated items with their failing criteria only (`detail: "full"` for the old shape), and a `next` that
+  reaches every item. `check` gives warnings and coverage per category; `partners` the coordination entries and
+  accessories (`usedBy`) of an item; `equivalent` the items of the same catalog that meet a reference's confirmed
+  values. Files only: no network, no credential store.
+- Tool `industrial_catalog_import` (write, approval, gated to industrial-catalog, not in read-only sessions;
+  electrical/catalog-import.ts): a CSV, XLSX or ODS table in the header convention `name [unit] {conditions}`
+  (`knowledge/office.ts` `spreadsheetRows`, no new dependency), or the starter catalog that the industrial-selection
+  skill ships as `starter-catalog.md` (a JSON block, read through the skill loader, so the plugin stays
+  skills-and-docs only), into a new catalog file (`cat-x-2` instead of replacing one); imported values are
+  `extracted`; `confirm` marks a catalog's extracted values (or one source's) confirmed. BMEcat/ETIM not built.
 - Result format 1 has an optional strict `assemblies` list (<= 16; per assembly motor, circuit, method, conditional,
   devices <= 16 {tag, role, item|null, orderCode|null, setting?}, connections <= 32 {from, to, kind power|control},
   interlocks <= 8 {kind mechanical|electrical|sequence, devices, note}); `renderResultReport` lists them.
@@ -91,9 +108,10 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - The model is written only inside the write queue with the before-hash recheck: a file changed after preparation
   is a conflict and stays as it is; read-only sessions never get the change tool (REQ-REL-cc710d50,
   REQ-SEC-4dfa2a5b).
-- An industrial catalog is read strictly like the model: an invalid file is listed invalid and never selected
-  from; the others stay usable (REQ-DATA-d7e27def, REQ-REL-003c3adc). Links with user information or a
-  credential-like query or fragment parameter make it invalid (REQ-SEC-07040413).
+- An industrial catalog is read tolerantly: what cannot be used is set aside with a warning, a file that is not a
+  catalog at all is listed invalid, the others stay usable, and every engine that reads a catalog adds one line
+  about its warnings to its result (REQ-DATA-d7e27def, REQ-REL-003c3adc). A link with user information or a
+  credential-like parameter is dropped with a warning, never kept or shown (REQ-SEC-07040413).
 - A selection decides only on confirmed values whose conditions cover the requested conditions (`xMin`/`xMax`
   bounds, unit-scaled); the most conservative value counts; absent, off-condition or extracted values are unknown,
   never pass or zero; order is eligible, unknown, eliminated, then order code - never price or name
@@ -135,14 +153,14 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - REQ-SEC-4dfa2a5b — offer the tools only to hosts that enable them; never the change tool in read-only.
 - REQ-FUNC-784f108f — import an exchange file only through an explicit mapping.
 - REQ-TEST-033d495e — two-pump panel fixture.
-- REQ-DATA-d7e27def — accept only a strictly valid format-1 industrial catalog.
+- REQ-DATA-d7e27def — read an industrial catalog tolerantly and set aside only what cannot be used.
 - REQ-DATA-b3d86b99 — keep order code, variant, accessories and distributor SKUs apart.
 - REQ-FUNC-742db7ea — eliminate catalog items that fail a firm requirement with the reason.
 - REQ-DATA-fd465e9f — mark an absent, unconfirmed or off-condition catalog value unknown.
 - REQ-FUNC-b2ae3ed9 — carry the catalog revision and value sources in each selection.
 - REQ-FUNC-ca8c6870 — apply a coordination table only to its exact products and conditions.
-- REQ-SEC-07040413 — refuse catalog links that carry credentials; files only.
-- REQ-REL-003c3adc — list unreadable or invalid catalogs without stopping the others.
+- REQ-SEC-07040413 — never keep catalog source links that carry credentials; files only.
+- REQ-REL-003c3adc — list unreadable catalogs and read warnings without stopping the others.
 - REQ-REL-6546e9a4 — return the same selection for the same catalog and request.
 - REQ-TEST-647c2266 — two real Schneider Electric families typed from cited public pages.
 - REQ-UX-d32cc9db — electrical tool descriptions in the workbench tools editor (en/ro/de/fr).

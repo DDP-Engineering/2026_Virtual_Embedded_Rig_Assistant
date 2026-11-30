@@ -61,7 +61,7 @@ metadata:
     keywords: [component selection, parts search, Mouser, DigiKey, TME, Farnell, Rutronik, datasheet, MOSFET, regulator, op-amp, BOM, MPN, supplier]
   industrial-catalog:
     activities: [design]
-    keywords: [industrial catalog, contactor, motor circuit breaker, LV switchgear, protection, coordination, order code, distributor SKU, selection, Schneider Electric, TeSys]
+    keywords: [industrial catalog, contactor, motor circuit breaker, overload relay, RCD, surge protection, softstarter, drive, LV switchgear, protection, coordination, order code, distributor SKU, selection, equivalent, CSV import, XLSX import, starter catalog, Schneider Electric, TeSys]
   electrical-network:
     activities: [design]
     keywords: [load balance, cable sizing, voltage drop, short circuit, fault current, IEC 60909, simultaneity, phase loading, LV network, transformer, cable table]

@@ -8,6 +8,7 @@ import {
 } from "@vera/shared";
 import { toolSpecs } from "../agent/tool.js";
 import type { ToolDef } from "../agent/types.js";
+import { industrialCatalogImportTool } from "../electrical/catalog-import.js";
 import { industrialCatalogTool } from "../electrical/catalog-tool.js";
 import { lightingDesignTool } from "../electrical/lighting-tool.js";
 import { motorDrivesTool } from "../electrical/motor-drives-tool.js";
@@ -79,6 +80,7 @@ const builtinDefinitions: Record<BuiltinToolName, ToolDefinition> = {
   electrical_model: electricalModelTool,
   electrical_model_change: electricalModelChangeTool,
   industrial_catalog: industrialCatalogTool,
+  industrial_catalog_import: industrialCatalogImportTool,
   electrical_network: electricalNetworkTool,
   protection_coordination: protectionCoordinationTool,
   motor_drives: motorDrivesTool,
