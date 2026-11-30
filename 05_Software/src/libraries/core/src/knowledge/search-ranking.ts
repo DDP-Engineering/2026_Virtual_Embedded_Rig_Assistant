@@ -80,7 +80,11 @@ export function documentRef(path: string, locator: Chunk["locator"]): string {
     : formatRef({ kind: "heading", path, slug: locator.slug });
 }
 
-export function fuseRanks(lists: readonly (readonly number[])[]): { id: number; score: number }[] {
+/** Reciprocal-rank fusion of ranked id lists; keeps at least 50 ids, more when `limit` asks for them. */
+export function fuseRanks(
+  lists: readonly (readonly number[])[],
+  limit = 50,
+): { id: number; score: number }[] {
   const scores = new Map<number, number>();
   for (const list of lists) {
     const seen = new Set<number>();
@@ -94,7 +98,7 @@ export function fuseRanks(lists: readonly (readonly number[])[]): { id: number; 
   return [...scores]
     .map(([id, score]) => ({ id, score }))
     .sort((a, b) => b.score - a.score || a.id - b.id)
-    .slice(0, 50);
+    .slice(0, Math.max(50, limit));
 }
 
 const SNIPPET_CHARS = 300;
@@ -276,7 +280,7 @@ async function attemptSearch(
       (publishing(initialPhase) || publishing(phase?.()));
     throw new SearchRevisionChanged(preferKeyword ? "revision-conflict" : undefined);
   };
-  const lexical = mode === "semantic" ? [] : new KeywordSearch(db).search(query, documentIds);
+  const lexical = mode === "semantic" ? [] : new KeywordSearch(db).search(query, documentIds, options.k);
   let semantic =
     semanticEpoch === undefined
       ? []
@@ -291,7 +295,7 @@ async function attemptSearch(
   assertCurrent();
   const ranked =
     mode === "hybrid"
-      ? fuseRanks([lexical.map((row) => row.id), semantic.map((row) => row.id)])
+      ? fuseRanks([lexical.map((row) => row.id), semantic.map((row) => row.id)], options.k)
       : mode === "semantic"
         ? semantic
         : lexical.map((row) => ({ id: row.id, score: -row.bm25 }));

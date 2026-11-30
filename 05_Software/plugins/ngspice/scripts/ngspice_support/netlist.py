@@ -263,8 +263,21 @@ def _check(chain: Chain) -> None:
 
 
 def copy_target(rel: str) -> str:
-    """Where a chain file lies in the run folder, relative to it (the engine's working directory)."""
-    return "input/" + rel.replace("\\", "/")
+    """Where a chain file lies in the run folder, relative to it. A file outside the working directory (reachable in
+    Bypass mode) keeps its place below input/: each .. becomes _parent, a drive becomes _drive-<letter> and a
+    filesystem root becomes _root, so no copy lands outside the run folder that cleanup removes."""
+    parts = rel.replace("\\", "/").split("/")
+    safe = []
+    for index, part in enumerate(parts):
+        if part == "..":
+            safe.append("_parent")
+        elif index == 0 and part == "":
+            safe.append("_root")
+        elif index == 0 and re.fullmatch(r"[A-Za-z]:", part):
+            safe.append(f"_drive-{part[0].lower()}")
+        elif part not in ("", "."):
+            safe.append(part)
+    return "input/" + "/".join(safe)
 
 
 def transformed(chain: Chain, index: int) -> str:

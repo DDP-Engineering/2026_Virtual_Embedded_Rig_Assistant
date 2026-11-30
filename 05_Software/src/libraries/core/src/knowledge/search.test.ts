@@ -535,6 +535,9 @@ it("pins one-based fusion ties/dedup, modes, pre-top50 glob filtering and bounde
     { id: 1, score: 1 / 61 + 1 / 62 },
     { id: 2, score: 1 / 61 + 1 / 62 },
   ]);
+  const hundred = Array.from({ length: 100 }, (_, i) => i + 1);
+  expect(fuseRanks([hundred])).toHaveLength(50);
+  expect(fuseRanks([hundred], 80)).toHaveLength(80);
   const h = await harness();
   try {
     expect(await h.knowledge.search({ query: "x" }, h.signal)).toMatchObject({

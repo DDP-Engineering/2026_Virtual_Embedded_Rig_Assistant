@@ -159,6 +159,40 @@ it("keeps the shared path module byte-identical in the electronics and lab plugi
   expect(new Set(copies.map(sha256)).size).toBe(1);
 });
 
+it("copies netlist files from outside the working directory into the run folder (REQ-SEC-ce869437)", () => {
+  // In Bypass mode an include may lie above the working directory or on another drive; its copy keeps a place
+  // below input/ so cleanup of the run folder removes it. ltspice-tool maps paths the same way.
+  const check = [
+    "import sys, pathlib, importlib",
+    "netlist = importlib.import_module(sys.argv[2] + '.netlist')",
+    "run = pathlib.Path(sys.argv[3]).resolve()",
+    "for rel in ['top.cir', 'models/a.lib', '../x.lib', '../../lib/x.lib', 'D:/libs/x.lib', '/usr/lib/x.lib']:",
+    "    target = netlist.copy_target(rel)",
+    "    assert (run / target).resolve().is_relative_to(run / 'input'), (rel, target)",
+    "    print(target)",
+  ].join("\n");
+  const expected = [
+    "input/top.cir",
+    "input/models/a.lib",
+    "input/_parent/x.lib",
+    "input/_parent/_parent/lib/x.lib",
+    "input/_drive-d/libs/x.lib",
+    "input/_root/usr/lib/x.lib",
+  ];
+  for (const [folder, module] of [
+    [scripts, "ngspice_support"],
+    [fileURLToPath(new URL("ltspice/scripts/", plugins)), "ltspice_support"],
+  ] as const) {
+    const program = `import sys; sys.path.insert(0, sys.argv[1])\n${check}`;
+    const result = spawnSync(python, ["-I", "-c", program, folder, module, tmpdir()], {
+      encoding: "utf8",
+      env: env(),
+    });
+    expect(result.stderr).toBe("");
+    expect(result.stdout.trim().split(/\r?\n/)).toEqual(expected);
+  }
+});
+
 it("leaves out and counts series rows that are not finite numbers", async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-ngspice-series-")));
   try {

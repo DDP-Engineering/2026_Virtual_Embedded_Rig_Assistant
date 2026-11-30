@@ -192,6 +192,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- The Docs panel lists up to its configured number of results (up to 100) in keyword and hybrid search; it stopped at 50.
+- ngspice and ltspice: in Bypass mode a netlist include from outside the working directory is copied inside the run folder, so the run's cleanup removes it.
 - hil-testing 0.2.2: A failed or errored step's JUnit message and the reports' new Why section say what the step waited for and what the device answered.
 - hil-testing 0.2.2: The planning skill names the required setup keys and each step's keys, matches an ESP32 boot banner despite its stray first byte and passes no timeout to hil run.
 - When an enabled plugin's program is not installed, the agent says so and tells the user to install its dependencies, instead of saying the plugin is not enabled.

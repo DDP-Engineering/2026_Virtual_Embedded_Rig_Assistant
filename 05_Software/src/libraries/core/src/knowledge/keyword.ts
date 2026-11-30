@@ -78,7 +78,7 @@ export class KeywordSearch {
       }
       ranked = [...fused.values()]
         .sort((a, b) => b.score - a.score || a.row.id - b.row.id)
-        .slice(0, 50)
+        .slice(0, rowsPerTable)
         .map((entry) => entry.row);
     }
     return ranked.map(({ locatorJson, ...row }, index) => ({
