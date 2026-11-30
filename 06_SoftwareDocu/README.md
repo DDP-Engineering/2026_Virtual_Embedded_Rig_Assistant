@@ -25,6 +25,8 @@ as `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`, relative to the repository root
   verifies the flash, reviews the eFuses, refuses a permanent change and finds a crash, on the same board.
 - [ESP32 Bluetooth LE path](2026-11-30-esp32-ble-path/README.md) makes the board a BLE peripheral and scans,
   declares, identifies, reads, records and writes it from the PC.
+- [ESP32 hardware-in-the-loop path](2026-11-30-esp32-hil-path/README.md) turns the board checks into a HIL
+  test plan run with one approval, and catches a planted regression.
 
 The release artifact smoke is
 described beside its code in

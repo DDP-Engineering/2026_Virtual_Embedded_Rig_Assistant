@@ -1,0 +1,120 @@
+{
+  "format": 1,
+  "kind": "arduino-tool-result",
+  "tool": "arduino-tool 0.3.3",
+  "operation": "compile",
+  "startedAt": "2026-11-30T18:01:54.974Z",
+  "status": "pass",
+  "errors": [],
+  "warnings": [],
+  "runId": "20261130T180154Z-compile-ef49",
+  "fqbn": "esp32:esp32:esp32",
+  "source": {
+    "path": "Esp32HilTest",
+    "name": "Esp32HilTest",
+    "sha256": "68bfc6aca270672517026fc7268130b41f3cac8a7101b6e5656affcfd7a4dd2d",
+    "files": [
+      {
+        "path": "Esp32HilTest.ino",
+        "sha256": "a6a815eedfad1aad3b272efe250f8ce6b88987084c0c798ef32106873f33dee6",
+        "bytes": 1600
+      }
+    ],
+    "excluded": [],
+    "ignored": []
+  },
+  "fqbnFrom": "argument",
+  "incremental": true,
+  "board": "ESP32 Dev Module",
+  "options": {},
+  "platform": {
+    "id": "esp32:esp32",
+    "version": "4.0.0",
+    "recipesSha256": "af9f25b4cb5979fe833b4179b6fdc2b4d4b1ffc8e8ad116bcc3a81f85db6bc7f",
+    "hooks": [
+      "recipe.hooks.core.postbuild.1.pattern=cmd /c type nul > \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/file_opts\"",
+      "recipe.hooks.core.prebuild.1.pattern=cmd /c echo \"-DARDUINO_CORE_BUILD\" > \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/file_opts\"",
+      "recipe.hooks.linking.prelink.1.pattern=\"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\configure_link_libs.cmd\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\" \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\"",
+      "recipe.hooks.objcopy.postobjcopy.1.pattern=cmd /c if exist \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\libraries\\Insights\" \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\gen_insights_package.exe\" <arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build Esp32HilTest.ino \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\"",
+      "recipe.hooks.objcopy.postobjcopy.1.pattern_args=<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build Esp32HilTest.ino \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\"",
+      "recipe.hooks.objcopy.postobjcopy.2.pattern=cmd /c if exist \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\libraries\\ESP_SR\" if exist \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\esp_sr\\srmodels.bin\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\esp_sr\\srmodels.bin\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\srmodels.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.3.pattern=\"<arduino-home>\\data\\packages\\esp32\\tools\\esptool_py\\5.3.1/esptool.exe\" --chip esp32 merge-bin -o \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.merged.bin\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.bootloader.bin\" 0x8000 \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.partitions.bin\" 0xe000 \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0/tools/partitions/boot_app0.bin\" 0x10000 \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.3.pattern_args=--chip esp32 merge-bin -o \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.merged.bin\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.bootloader.bin\" 0x8000 \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.partitions.bin\" 0xe000 \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0/tools/partitions/boot_app0.bin\" 0x10000 \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/Esp32HilTest.ino.bin\"",
+      "recipe.hooks.objcopy.postobjcopy.4.pattern=cmd /c echo --flash-mode dio --flash-freq 80m --flash-size 4MB > \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\flash_args\" && echo 0x1000 Esp32HilTest.ino.bootloader.bin >> \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\flash_args\" && echo 0x8000 Esp32HilTest.ino.partitions.bin >> \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\flash_args\" && echo 0xe000 boot_app0.bin >> \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\flash_args\" && echo 0x10000 Esp32HilTest.ino.bin >> \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\flash_args\"",
+      "recipe.hooks.objcopy.postobjcopy.5.pattern=cmd /c copy /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\boot_app0.bin\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\boot_app0.bin\"",
+      "recipe.hooks.prebuild.1.pattern=cmd /c if exist \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\default.csv\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\default.csv\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.2.pattern=cmd /c if exist \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\partitions.csv\" COPY /y \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\partitions.csv\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.3.pattern=cmd /c if exist \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\partitions.csv\" COPY /y \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\partitions.csv\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\partitions.csv\"",
+      "recipe.hooks.prebuild.4.pattern=cmd /c IF EXIST \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\bootloader.bin\" ( COPY /y \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\bootloader.bin\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\Esp32HilTest.ino.bootloader.bin\" ) ELSE ( IF EXIST \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\bootloader.bin\" ( COPY \"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\variants\\esp32\\bootloader.bin\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\Esp32HilTest.ino.bootloader.bin\" ) ELSE ( \"<arduino-home>\\data\\packages\\esp32\\tools\\esptool_py\\5.3.1\\esptool.exe\" --chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\Esp32HilTest.ino.bootloader.bin\" \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\bin\\bootloader_qio_80m.elf\" ) )",
+      "recipe.hooks.prebuild.4.pattern_args=--chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o",
+      "recipe.hooks.prebuild.5.pattern=cmd /c if exist \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build_opt.h\" ( fc /b \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build_opt.h\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build_opt.h\" >nul 2>nul || COPY /y \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build_opt.h\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build_opt.h\" )",
+      "recipe.hooks.prebuild.6.pattern=cmd /c if not exist \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build_opt.h\" ( if not exist \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build_opt.h\" ( type nul > \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build_opt.h\" ) else ( for %I in ( \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build_opt.h\" ) do if not %~zI==0 type nul > \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build_opt.h\" ) )",
+      "recipe.hooks.prebuild.7.pattern=cmd /c type nul > \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build/file_opts\"",
+      "recipe.hooks.prebuild.8.pattern=cmd /c COPY /y \"<arduino-home>\\data\\packages\\esp32\\tools\\esp32-libs\\4.0.0\\sdkconfig\" \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\sdkconfig\"",
+      "recipe.hooks.savehex.fqbn_to_dir=$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null",
+      "recipe.hooks.savehex.postsavehex.0.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue -Path '<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\Esp32HilTest.ino.*' -Destination $dest\"",
+      "recipe.hooks.savehex.postsavehex.1.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\partitions.csv' ($dest + '\\partitions.csv')\"",
+      "recipe.hooks.savehex.postsavehex.2.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\sdkconfig' ($dest + '\\sdkconfig')\"",
+      "recipe.hooks.savehex.postsavehex.3.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\flash_args' ($dest + '\\flash_args')\"",
+      "recipe.hooks.savehex.postsavehex.4.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\partitions\\boot_app0.bin' ($dest + '\\boot_app0.bin')\"",
+      "recipe.hooks.savehex.postsavehex.5.pattern=powershell -Command \"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\\build\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\build.options.json' ($dest + '\\build.options.json')\"",
+      "recipe.hooks.savehex.postsavehex.6.pattern=\"<arduino-home>\\data\\packages\\esp32\\hardware\\esp32\\4.0.0\\tools\\zb_ota_image.exe\" --zigbee-mode= --sketch \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\sketch\\Esp32HilTest\" --bin \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\\Esp32HilTest.ino.bin\" --fqbn \"esp32:esp32:esp32\" --build-path \"<arduino-home>\\builds\\Esp32HilTest-0e9af2cf6424f224\\build\""
+    ]
+  },
+  "arduinoCli": {
+    "version": "1.6.0"
+  },
+  "configSha256": "4ff8327e658dc4f816392194e353339c58416529715827e7960c1c359a0cf95a",
+  "libraries": [],
+  "sizes": [
+    {
+      "section": "text",
+      "bytes": 291945,
+      "maxBytes": 1310720
+    },
+    {
+      "section": "data",
+      "bytes": 23240,
+      "maxBytes": 327680
+    }
+  ],
+  "binaries": [
+    {
+      "path": "binary/Esp32HilTest.ino.bin",
+      "sha256": "3489eefa351d073ec348d67b440b6528ad557fd48d5b100d1bb9f5c7c3b44711",
+      "bytes": 292096
+    },
+    {
+      "path": "binary/Esp32HilTest.ino.bootloader.bin",
+      "sha256": "70b01ba160d3586e500589fb54e259161fe56ff07f0599862c97caa4992fade4",
+      "bytes": 25056
+    },
+    {
+      "path": "binary/Esp32HilTest.ino.elf",
+      "sha256": "8df6b4b488f49abf07e1285bf23e9c1bffb39db179f75e7fe9ef12bc6945b0b4",
+      "bytes": 6110508
+    },
+    {
+      "path": "binary/Esp32HilTest.ino.map",
+      "sha256": "812f7f37581c1003a18112136112bcf830ce67d50dd4b0fc2e349479b48658e1",
+      "bytes": 17434769
+    },
+    {
+      "path": "binary/Esp32HilTest.ino.merged.bin",
+      "sha256": "f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335",
+      "bytes": 4194304
+    },
+    {
+      "path": "binary/Esp32HilTest.ino.partitions.bin",
+      "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1",
+      "bytes": 3072
+    }
+  ],
+  "diagnostics": [],
+  "log": "arduino-iot-results/20261130T180154Z-compile-ef49/compile.log",
+  "toolchain": {
+    "addr2line": "<arduino-home>\\data\\packages\\esp32\\tools\\esp-x32\\2512\\bin\\xtensa-esp32-elf-addr2line.exe"
+  },
+  "profile": "profiles:\n  esp32:\n    fqbn: esp32:esp32:esp32\n    platforms:\n      - platform: esp32:esp32 (4.0.0)\n        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+  "finishedAt": "2026-11-30T18:02:25.208Z"
+}

@@ -1,0 +1,33 @@
+esptool v5.7.0
+Serial port COM14:
+Connecting....
+Connected to ESP32 on COM14:
+Chip type:          ESP32-D0WD-V3 (revision v3.1)
+Features:           Wi-Fi, BT, Dual Core + LP Core, 240MHz, Vref calibration in eFuse, Coding Scheme None
+Crystal frequency:  40MHz
+MAC:                a4:f0:0f:8f:d2:54
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x003fffff...
+Compressed 4194304 bytes to 190650...
+Writing at 0x00008ffe ==>                              8.6% 16.00kB/186.18kB [1s] 
+Writing at 0x0001b98c =====                           17.2% 32.00kB/186.18kB [2s] 
+Writing at 0x00023cda =======>                        25.8% 48.00kB/186.18kB [4s] 
+Writing at 0x0002926d ==========                      34.4% 64.00kB/186.18kB [5s] 
+Writing at 0x0002e4a0 ============>                   43.0% 80.00kB/186.18kB [7s] 
+Writing at 0x00033a98 ===============                 51.6% 96.00kB/186.18kB [8s] 
+Writing at 0x00039a10 ==================              60.2% 112.00kB/186.18kB [10s] 
+Writing at 0x00042768 ====================>           68.8% 128.00kB/186.18kB [11s] 
+Writing at 0x00049be7 =======================         77.3% 144.00kB/186.18kB [13s] 
+Writing at 0x0004f7c6 =========================>      85.9% 160.00kB/186.18kB [14s] 
+Writing at 0x00055173 ============================    94.5% 176.00kB/186.18kB [15s] 
+Writing at 0x00400000 ============================== 100.0% 186.18kB/186.18kB [16s] 
+Wrote 4194304 bytes (190650 compressed) at 0x00000000 in 33.0 seconds (1015.4 kbit/s).
+Verifying written data...
+Hash of data verified.
+
+Hard resetting via RTS pin...

@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "esp32-uart-led",
+  "title": "ESP32 Dev Module UART and LED smoke test",
+  "setup": {
+    "board": "ESP32 Dev Module (generic DevKit)",
+    "revision": "unknown",
+    "description": "USB via CH340 on COM14. Use only on the intended test board with at least 4 MiB of flash; this merged image overwrites the first 4 MiB, including existing settings in that region.",
+    "wiring": ["PC USB to DevKit USB bridge (COM14)", "Board's active-high LED is on GPIO2; no external loads or instruments."],
+    "firmwareEffect": "device-read",
+    "effectNote": "The test application only drives the on-board LED and UART. Flashing overwrites existing flash contents. LED checks are UART acknowledgments, not optical measurements."
+  },
+  "firmware": {
+    "path": "arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin",
+    "sha256": "8b49cf82470dec768344e914a1b34b2182759772506a1be09fff6a89f411a855",
+    "format": "bin",
+    "address": "0x0"
+  },
+  "budget": {"seconds": 600},
+  "steps": [
+    {"id": "identify", "phase": "setup", "use": "esptool.identify", "with": {"port": "COM14"}},
+    {"id": "flash", "phase": "setup", "use": "esptool.flash", "with": {"port": "COM14", "chip": "esp32"}},
+    {"id": "verify", "phase": "setup", "use": "esptool.verify", "with": {"port": "COM14", "chip": "esp32"}},
+    {"id": "reset-ready-count", "use": "serial.capture",
+      "with": {"port": "COM14", "baud": 115200, "reset": true, "duration": 10, "until": "^count=2\\r?$"},
+      "expect": "(?:^|\\n)[�]*READY\\r?\\ncount=1\\r?\\ncount=2(?:\\r?\\n|\\r?$)"},
+    {"id": "led-on", "use": "serial.send",
+      "with": {"port": "COM14", "baud": 115200, "text": "led on", "until": "^LED ON\\r?$", "duration": 3}},
+    {"id": "led-off", "use": "serial.send",
+      "with": {"port": "COM14", "baud": 115200, "text": "led off", "until": "^LED OFF\\r?$", "duration": 3}}
+  ],
+  "cleanup": [
+    {"id": "leave-led-off", "use": "serial.send",
+      "with": {"port": "COM14", "baud": 115200, "text": "led off", "until": "^LED OFF\\r?$", "duration": 3}}
+  ]
+}

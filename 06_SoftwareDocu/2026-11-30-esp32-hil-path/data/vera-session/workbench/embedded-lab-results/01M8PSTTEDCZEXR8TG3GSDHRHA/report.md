@@ -1,0 +1,19 @@
+# HIL run 01M8PSTTEDCZEXR8TG3GSDHRHA: ESP32 Dev Module UART and LED smoke test
+
+- Plan: `esp32-uart-led` (hil/esp32-uart-led.json, sha256 c6240a2e723f8eca2614d47b2dff45325c21049af513f9607723bc7554ecbc1c)
+- Status: **pass**; physical state: **confirmed**; risk device-write
+- Board: ESP32 Dev Module (generic DevKit) revision unknown; firmware effect device-read
+- Firmware: arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin (bin) sha256 8b49cf82470dec768344e914a1b34b2182759772506a1be09fff6a89f411a855
+- Started 2026-11-30T18:00:22.814Z, ended 2026-11-30T18:01:10.498Z
+
+| Group | Step | Phase | Use | Status | Attempts |
+|---|---|---|---|---|---|
+| steps | identify | setup | esptool.identify | pass | 1.1 pass (exit 0) |
+| steps | flash | setup | esptool.flash | pass | 1.1 pass (exit 0) |
+| steps | verify | setup | esptool.verify | pass | 1.1 pass (exit 0) |
+| steps | reset-ready-count | test | serial.capture | pass | 1.1 pass (exit 0) |
+| steps | led-on | test | serial.send | pass | 1.1 pass (exit 0) |
+| steps | led-off | test | serial.send | pass | 1.1 pass (exit 0) |
+| cleanup | leave-led-off | cleanup | serial.send | pass | 1.1 pass (exit 0) |
+
+_Times t are milliseconds on VERA's monotonic clock since compilation; an event inside a step is known only within that attempt's [startT, endT] window. Instrument and target clocks are not synchronized with the host clock; deviceTimes are copied from the step's own result._

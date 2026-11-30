@@ -52,6 +52,14 @@ A JSON file in the workbench, for example `hil/blinky.json` (format 1, every key
  "cleanup": [{"id": "halt", "use": "probe-rs.reset", "with": {"probe": "0483:374b:066DFF", "chip": "STM32F401RETx"}}]}
 ```
 
+- Required keys, so the first `hil check` passes: `setup` needs `board`, `revision` (`"unknown"` when the board
+  shows none), `description`, `wiring` (`[]` without extra wiring), `firmwareEffect` and `effectNote`. A step's
+  `with` takes exactly: `probe-rs.list` nothing; `probe-rs.flash|verify|reset` `probe`, `chip`;
+  `esptool.identify` `port` only; `esptool.flash|verify` `port`, `chip` (a `bin` firmware, `address` default
+  `0x0`, a merged image at `0x0`); `serial.capture` `port`, `baud`, `duration`, optional `until`, `reset`;
+  `serial.send` `port`, `baud`, `duration`, `text`, optional `eol` (default `crlf`), `until`.
+- After a reset an ESP32 (and other boards whose UART restarts) often sends one stray byte before its first line,
+  shown as `�`: match a boot banner without anchoring it to the line start (`READY`, not `^READY`).
 - `phase: setup` steps are preconditions: if one does not pass, the plan is `blocked` and nothing
   after it runs. Test steps are the assertions; `expect` adds an output check.
 - Step kinds (`use`): `probe-rs.list|flash|verify|reset`, `esptool.identify|flash|verify` (a `bin`
@@ -74,7 +82,8 @@ A JSON file in the workbench, for example `hil/blinky.json` (format 1, every key
 1. `hil check hil/blinky.json` - no hardware is touched. Show the user the expansion: every
    command, its risk, the firmware effect, the reserved ports/probes/instruments and the cleanup.
    Fix every problem it names (the path points into the plan).
-2. `hil run hil/blinky.json` (add `background: true` for long plans, then `program_output`).
+2. `hil run hil/blinky.json` (add `background: true` for long plans, then `program_output`; pass no
+   `timeout`: the plan's `budget` limits the run).
    The user approves the whole plan once, at its highest risk; an irreversible plan asks them to
    type the plan id. A changed plan, firmware or registry after the approval is CONFLICT.
 3. Read `embedded-lab-results/<run>/result.json` (or `report.md`): status `pass`, `fail` (an

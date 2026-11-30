@@ -1,0 +1,387 @@
+{
+ "format": 1,
+ "kind": "hil-test-result",
+ "tool": {
+  "name": "vera-hil",
+  "version": "1.0.0"
+ },
+ "runId": "01M8PSQ28JFF8D902CFVCR7Z6Q",
+ "plan": {
+  "id": "esp32-uart-led",
+  "title": "ESP32 Dev Module UART and LED smoke test",
+  "path": "hil/esp32-uart-led.json",
+  "sha256": "25c93aa10c9f89b1624122cfb2a17755a7ad87768930137b7420e54190c1d4db"
+ },
+ "setup": {
+  "board": "ESP32 Dev Module (generic DevKit)",
+  "revision": "unknown",
+  "description": "USB via CH340 on COM14. Use only on the intended test board with at least 4 MiB of flash; this merged image overwrites the first 4 MiB, including existing settings in that region.",
+  "wiring": [
+   "PC USB to DevKit USB bridge (COM14)",
+   "Board's active-high LED is on GPIO2; no external loads or instruments."
+  ],
+  "firmwareEffect": "device-read",
+  "effectNote": "The test application only drives the on-board LED and UART. Flashing overwrites existing flash contents. LED checks are UART acknowledgments, not optical measurements."
+ },
+ "firmware": {
+  "path": "arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin",
+  "sha256": "8b49cf82470dec768344e914a1b34b2182759772506a1be09fff6a89f411a855",
+  "format": "bin",
+  "address": "0x0"
+ },
+ "risk": "device-write",
+ "state": "done",
+ "status": "fail",
+ "states": [
+  {
+   "state": "prepared",
+   "at": "2026-11-30T17:58:17.618Z",
+   "t": 0
+  },
+  {
+   "state": "awaiting-approval",
+   "at": "2026-11-30T17:58:17.910Z",
+   "t": 292.122
+  },
+  {
+   "state": "running",
+   "at": "2026-11-30T17:58:18.488Z",
+   "t": 870.083
+  },
+  {
+   "state": "cleaning-up",
+   "at": "2026-11-30T17:59:05.950Z",
+   "t": 48332.168
+  },
+  {
+   "state": "done",
+   "at": "2026-11-30T17:59:06.163Z",
+   "t": 48545.272
+  }
+ ],
+ "started": "2026-11-30T17:58:18.488Z",
+ "ended": "2026-11-30T17:59:06.163Z",
+ "budget": {
+  "seconds": 600,
+  "usedMs": 47679
+ },
+ "physical": "confirmed",
+ "resources": [
+  {
+   "kind": "serial",
+   "name": "COM14",
+   "keys": [
+    "serial:COM14"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "identify",
+   "phase": "setup",
+   "use": "esptool.identify",
+   "plugin": "esp32-esptool",
+   "program": "esptool",
+   "args": [
+    "--port",
+    "COM14",
+    "chip-id"
+   ],
+   "risk": "device-read",
+   "status": "pass",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "pass",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 872.311,
+     "startedAt": "2026-11-30T17:58:18.490Z",
+     "run": "01M8PSQ33T8SQKYRE43859HJVR",
+     "endT": 2775.73,
+     "endedAt": "2026-11-30T17:58:20.394Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/identify-1-1.log"
+    }
+   ]
+  },
+  {
+   "id": "flash",
+   "phase": "setup",
+   "use": "esptool.flash",
+   "plugin": "esp32-esptool",
+   "program": "esptool",
+   "args": [
+    "--chip",
+    "esp32",
+    "--port",
+    "COM14",
+    "write-flash",
+    "0x0",
+    "arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin"
+   ],
+   "risk": "device-write",
+   "status": "pass",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "pass",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 2779.842,
+     "startedAt": "2026-11-30T17:58:20.398Z",
+     "run": "01M8PSQ4ZEFXY805KZS0YEWS36",
+     "endT": 40561.188,
+     "endedAt": "2026-11-30T17:58:58.179Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/flash-1-1.log"
+    }
+   ]
+  },
+  {
+   "id": "verify",
+   "phase": "setup",
+   "use": "esptool.verify",
+   "plugin": "esp32-esptool",
+   "program": "esptool",
+   "args": [
+    "--chip",
+    "esp32",
+    "--port",
+    "COM14",
+    "verify-flash",
+    "0x0",
+    "arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin"
+   ],
+   "risk": "device-read",
+   "status": "pass",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "pass",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 40564.963,
+     "startedAt": "2026-11-30T17:58:58.183Z",
+     "run": "01M8PSR9W73WR1N4TXDB9RZS8G",
+     "endT": 45296.409,
+     "endedAt": "2026-11-30T17:59:02.914Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/verify-1-1.log"
+    }
+   ]
+  },
+  {
+   "id": "reset-ready-count",
+   "phase": "test",
+   "use": "serial.capture",
+   "plugin": "serial-monitor",
+   "program": "serial",
+   "args": [
+    "capture",
+    "--port",
+    "COM14",
+    "--baud",
+    "115200",
+    "--duration",
+    "10",
+    "--until",
+    "^count=2\\r?$",
+    "--reset"
+   ],
+   "risk": "device-read",
+   "status": "fail",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "fail",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 45300.081,
+     "startedAt": "2026-11-30T17:59:02.918Z",
+     "problem": "expect",
+     "run": "01M8PSREG6EQMKHJSSSGE9J81B",
+     "endT": 47876.454,
+     "endedAt": "2026-11-30T17:59:05.494Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/reset-ready-count-1-1.log"
+    }
+   ]
+  },
+  {
+   "id": "led-on",
+   "phase": "test",
+   "use": "serial.send",
+   "plugin": "serial-monitor",
+   "program": "serial",
+   "args": [
+    "send",
+    "--port",
+    "COM14",
+    "--baud",
+    "115200",
+    "--duration",
+    "3",
+    "--text",
+    "led on",
+    "--eol",
+    "crlf",
+    "--until",
+    "^LED ON\\r?$"
+   ],
+   "risk": "device-write",
+   "status": "pass",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "pass",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 47888.072,
+     "startedAt": "2026-11-30T17:59:05.506Z",
+     "run": "01M8PSRH12AHGJZPSQQWDKMNZ9",
+     "endT": 48111.53,
+     "endedAt": "2026-11-30T17:59:05.729Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/led-on-1-1.log"
+    }
+   ]
+  },
+  {
+   "id": "led-off",
+   "phase": "test",
+   "use": "serial.send",
+   "plugin": "serial-monitor",
+   "program": "serial",
+   "args": [
+    "send",
+    "--port",
+    "COM14",
+    "--baud",
+    "115200",
+    "--duration",
+    "3",
+    "--text",
+    "led off",
+    "--eol",
+    "crlf",
+    "--until",
+    "^LED OFF\\r?$"
+   ],
+   "risk": "device-write",
+   "status": "pass",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "pass",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 48117.53,
+     "startedAt": "2026-11-30T17:59:05.735Z",
+     "run": "01M8PSRH88HE5ZFTN0J1Y3CNWF",
+     "endT": 48327.946,
+     "endedAt": "2026-11-30T17:59:05.946Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/led-off-1-1.log"
+    }
+   ]
+  }
+ ],
+ "cleanup": [
+  {
+   "id": "leave-led-off",
+   "phase": "cleanup",
+   "use": "serial.send",
+   "plugin": "serial-monitor",
+   "program": "serial",
+   "args": [
+    "send",
+    "--port",
+    "COM14",
+    "--baud",
+    "115200",
+    "--duration",
+    "3",
+    "--text",
+    "led off",
+    "--eol",
+    "crlf",
+    "--until",
+    "^LED OFF\\r?$"
+   ],
+   "risk": "device-write",
+   "status": "pass",
+   "attempts": [
+    {
+     "repetition": 1,
+     "attempt": 1,
+     "status": "pass",
+     "exitCode": 0,
+     "timedOut": false,
+     "stopped": false,
+     "startT": 48333.993,
+     "startedAt": "2026-11-30T17:59:05.952Z",
+     "run": "01M8PSRHF0P4NJZQ4DWMT2491E",
+     "endT": 48541.048,
+     "endedAt": "2026-11-30T17:59:06.159Z",
+     "log": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/leave-led-off-1-1.log"
+    }
+   ]
+  }
+ ],
+ "problems": [],
+ "artifacts": [
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/events.jsonl",
+   "sha256": "b31f470ec7386a5ea68710f8f9825b97fcc50e659a2debaaf3322c22ef47f42d",
+   "bytes": 2835
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/plan.json",
+   "sha256": "25c93aa10c9f89b1624122cfb2a17755a7ad87768930137b7420e54190c1d4db",
+   "bytes": 2081
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/flash-1-1.log",
+   "sha256": "d7c00c83835fbaf02544fa2408c53c9eb7ab5106338a83937440404a4b79ee40",
+   "bytes": 1701
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/identify-1-1.log",
+   "sha256": "a287894e97d619c45d9991ef17b659256c16f3f6eef7c8f7daa4a14282d505f1",
+   "bytes": 548
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/leave-led-off-1-1.log",
+   "sha256": "95117297becb8e865e861b167034509af072ff0c908d0b4dbef806bd58a6e12e",
+   "bytes": 60
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/led-off-1-1.log",
+   "sha256": "95117297becb8e865e861b167034509af072ff0c908d0b4dbef806bd58a6e12e",
+   "bytes": 60
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/led-on-1-1.log",
+   "sha256": "5e6eda84513b75279fe388c8ca4288a876c5f0d85d8b7a0fe8f2584f047d9b70",
+   "bytes": 59
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/reset-ready-count-1-1.log",
+   "sha256": "1a0c0debebb4edf7a43ac23c492ebf7efa5dc113d2b8a8ce94d0a6c31b0becfa",
+   "bytes": 385
+  },
+  {
+   "path": "embedded-lab-results/01M8PSQ28JFF8D902CFVCR7Z6Q/steps/verify-1-1.log",
+   "sha256": "17a957ddfbafff7d282436d5dc243d830d7ec85ded40c780a22c87ed11b8aebc",
+   "bytes": 646
+  }
+ ],
+ "correlation": "Times t are milliseconds on VERA's monotonic clock since compilation; an event inside a step is known only within that attempt's [startT, endT] window. Instrument and target clocks are not synchronized with the host clock; deviceTimes are copied from the step's own result."
+}

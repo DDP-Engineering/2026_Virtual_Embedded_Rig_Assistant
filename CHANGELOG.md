@@ -192,6 +192,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- hil-testing 0.2.2: A failed or errored step's JUnit message and the reports' new Why section say what the step waited for and what the device answered.
+- hil-testing 0.2.2: The planning skill names the required setup keys and each step's keys, matches an ESP32 boot banner despite its stray first byte and passes no timeout to hil run.
 - When an enabled plugin's program is not installed, the agent says so and tells the user to install its dependencies, instead of saying the plugin is not enabled.
 - Updating a plugin from the Plugins page also installs its programs, as Install with dependencies does, so the agent no longer loses a program after an update.
 - PowerShell commands of the agent show the objects they print (tables from Get-Item, Get-FileHash and the like); before, the wrapper's exit dropped them and only plain strings came through.

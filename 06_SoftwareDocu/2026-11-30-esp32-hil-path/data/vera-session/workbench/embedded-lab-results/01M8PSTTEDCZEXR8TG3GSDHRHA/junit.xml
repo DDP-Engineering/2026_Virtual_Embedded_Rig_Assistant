@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite name="esp32-uart-led" tests="7" failures="0" errors="0" skipped="0" time="47.687">
+  <properties><property name="status" value="pass"/><property name="physical" value="confirmed"/><property name="runId" value="01M8PSTTEDCZEXR8TG3GSDHRHA"/></properties>
+  <testcase classname="esp32-uart-led.steps.setup" name="identify" time="1.904"></testcase>
+  <testcase classname="esp32-uart-led.steps.setup" name="flash" time="37.933"></testcase>
+  <testcase classname="esp32-uart-led.steps.setup" name="verify" time="4.571"></testcase>
+  <testcase classname="esp32-uart-led.steps.test" name="reset-ready-count" time="2.574"></testcase>
+  <testcase classname="esp32-uart-led.steps.test" name="led-on" time="0.230"></testcase>
+  <testcase classname="esp32-uart-led.steps.test" name="led-off" time="0.212"></testcase>
+  <testcase classname="esp32-uart-led.cleanup.cleanup" name="leave-led-off" time="0.201"></testcase>
+</testsuite>
+</testsuites>

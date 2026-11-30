@@ -1,0 +1,325 @@
+{
+  "n": 5,
+  "prompt": "Simulate a regression: change the firmware so 'led on' replies 'LED: ON' instead of 'LED ON'. Rebuild it, point the test plan at the new build (keep the checks as they are) and run the test again.",
+  "sessionId": "ses_01M8PSE9A4CDBYGF7RD0XND4CP",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-11-30T18:01:37.596Z",
+  "endedAt": "2026-11-30T18:03:49.834Z",
+  "wallSeconds": 132.238,
+  "turn": {
+    "turnId": "01M8PSX5Q8Y77BD4TDYJZTX2E0",
+    "steps": 14,
+    "stopReason": "end"
+  },
+  "finalAnswer": "**The HIL test caught the intentional regression.** The firmware rebuilt successfully, and `hil check` passed after I updated only the plan’s firmware path and SHA-256. The test checks were unchanged. [[arduino-iot-results/20261130T180154Z-compile-ef49/report.md#L1-L24]] [[hil/esp32-uart-led.json#L24-L30]]\n\nOn COM14, `led on` returned `LED: ON` instead of `LED ON`. The expected reply never matched within the three-second window, so `led-on` was the only failing step. Flash verification, the startup and counter checks, `led-off`, and cleanup all passed. [[embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/steps/led-on-1-1.log#L1-L5]] [[embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/report.md#L1-L19]]\n\nThe regression build remains flashed on the board.",
+  "assistantMessages": [
+    "",
+    "I’ll change only the `led on` reply to `LED: ON`, rebuild, and update the HIL plan’s firmware path and hash without changing any checks.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "**The HIL test caught the intentional regression.** The firmware rebuilt successfully, and `hil check` passed after I updated only the plan’s firmware path and SHA-256. The test checks were unchanged. [[arduino-iot-results/20261130T180154Z-compile-ef49/report.md#L1-L24]] [[hil/esp32-uart-led.json#L24-L30]]\n\nOn COM14, `led on` returned `LED: ON` instead of `LED ON`. The expected reply never matched within the three-second window, so `led-on` was the only failing step. Flash verification, the startup and counter checks, `led-off`, and cleanup all passed. [[embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/steps/led-on-1-1.log#L1-L5]] [[embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/report.md#L1-L19]]\n\nThe regression build remains flashed on the board."
+  ],
+  "tools": [
+    {
+      "id": "call_63d21472bf3f4d68b38d2760c5c482a4|fc_0214dcc28f46eb68016b0dba05306887d2a9fb6d75973cc731",
+      "name": "load_skill",
+      "args": {
+        "name": "arduino-build-fix"
+      },
+      "status": "ok",
+      "durationMs": 131,
+      "summary": "{\"name\":\"arduino-build-fix\",\"text\":\"# arduino-build-fix\\n\\n`arduino-tool` (plugin arduino-cli) compiles a sketch with VERA's own pinned arduino-cli, in VERA's own Arduino\\nenvironment. Run it only through `run_program`. A compile never installs anything and never changes the sketch.\\n\\n## Compile\\n\\n`arduino-tool compile --sketch <folder>` builds the sketch; the main file is named after its folder\\n(`Blink/Blink.ino`). It needs no approval and is quick to repeat: VERA keeps a build folder per sketch and board, so\\nonly what changed is rebuilt (`--clean` rebuilds everything).\\n\\nThe board is the first of these that exists:\\n\\n1. `--fqbn <vendor:arch:board>` on the call, with options when the board has them (`arduino:avr:nano:cpu=atmega328old`).\\n2. `default_fqbn` in the sketch's `sketch.yaml`. `arduino-tool attach --sketch <folder> --fqbn <fqbn> [--port <port>]`\\n   writes it there once, so later calls need no board.\\n3. The one connected board that identifies itself.\\n\\nFind a board's FQBN with `arduino-tool boards search <name>` and its options with `arduino-tool boards details\\n--fqbn <fqbn>`. Never take the board model from a USB bridge chip (CH340, FTDI, CP210x): ask the user which board it is.\\n\\n## What a compile may ask for\\n\\n- `core-missing`: the message holds the command, `arduino-tool install core <vendor:arch>` (a download: the latest\\n  version, or `@<version>` for a named one). A core outside Arduino's own index needs its index first:\\n  `arduino-tool install index --index-url <https url>` (ESP32:\\n  `https://espressif.github.io/arduino-esp32/package_esp32_index.json`). In the sentence before the install, tell\\n  the user the size: `arduino:avr` takes about 250 MB on disk, `esp32:esp32` downloads about 2.3 GB and takes\\n  about 11 GB on disk (compilers and libraries for every ESP32 chip). Run a large install in the background and\\n  wait for it.\\n- `header-missing`: a library is not installed. The error names the libraries that provide the header and the\\n  command for the likeliest one; see the arduino-libraries skill.\\n- `fqbn-unknown` (with `candidates`), `fqbn-option` (with the `declared` values), `fqbn-required`: fix the board; do\\n  not guess when the candidates do not settle it.\\n\\n## Variants, and a sketch that does not fit\\n\\n- `--define NAME[=VALUE]` (repeatable) defines a preprocessor symbol for the sketch, its libraries and the core\\n  (`--define DEBUG=1`); `--build-property KEY=VALUE` overrides a build property of the core (`--build-property\\n  build.f_cpu=8000000L`). Each set of defines keeps its own build folder, so switching between a debug and a plain\\n  build stays quick. The result records them (`defines`, `buildProperties`).\\n- A sketch that does not fit fails with \\\"exceeds available space\\\", and its result already holds `symbols`: the\\n  largest symbols in flash and in RAM with their bytes (`kind` text, rodata, data or bss). On a passing build near a\\n  maximum, ask for them with `--symbols 20`. Shrink or move the largest first (on AVR, `PROGMEM` and `F()` keep\\n  tables and strings out of RAM).\\n- `--compile-commands` keeps the build's `compile_commands.json` in the run folder, for clangd or another tool.\\n\\n## Reading the result\\n\\n- Exit 3, status `fail`: `diagnostics[]` give `file` (relative to the sketch), `line`, `column`, `severity` and\\n  `message`. Fix the first error first: later ones often follow from it.\\n- Exit 0, status `pass`: `sizes` (text = flash, data = static RAM, with the board's maxima), `libraries` (every\\n  library used, with version and where it came from), `platform` (the core and its version) and `profile` - the\\n  same versions as an Arduino build profile, also saved as `profile.yaml`. A build near a maximum needs attention\\n  before an upload.\\n- `--core <vendor:arch@version>` and `--library <name[@version]>` are checks for a build that must use exact\\n  versions: the compile refuses when something else is installed.\\n- The run folder `arduino-iot-results/<run-id>/` holds `result.json`, `report.md`, `compile.log`, the sources as\\n  compiled and the binaries. `sketch-profile-unused`: the profiles of a `sketch.yaml` are not used.\\n- To build and upload in one call, add `--upload` (the arduino-test-sketch skill).\\n\"}"
+    },
+    {
+      "id": "call_a4582a59cbae4c10acc20c791385bca2|fc_0214dcc28f46eb68016b0dba071c5087d28bceaca16da4fdec",
+      "name": "load_skill",
+      "args": {
+        "name": "hil-planning"
+      },
+      "status": "ok",
+      "durationMs": 133,
+      "summary": "{\"name\":\"hil-planning\",\"text\":\"\\nUse `run_program` with program `hil`. VERA itself compiles and runs the plan: never run the\\nplan's steps one by one with other programs, never write a script that does, and never claim a\\nresult the report does not show.\\n\\n## 1. Know the bench before writing anything\\n\\n- Ports: `serial list` (serial-monitor). Probes: `probe-rs list`. Instruments: `lab/resources.json`\\n  (skill `bench-instruments`). Never guess a port, probe selector, chip name or alias.\\n- Ask the user what the firmware does to the outside world once it runs (relays, motors, heaters,\\n  outputs). That is `setup.firmwareEffect`: `device-read` (only LEDs/UART), `device-write`\\n  (changes stored state of other devices) or `irreversible` (actuates anything physical). When\\n  unsure, ask; never pick the lower one.\\n- The plan names the firmware by path and SHA-256. Run `hil check` with any 64-hex placeholder:\\n  the refusal names the file's actual SHA-256. Confirm with the user that this file is the build\\n  to test, put its hash in the plan, and rebuild nothing afterwards: a changed image needs a new\\n  hash and a new approval.\\n\\n## 2. Write the plan\\n\\nA JSON file in the workbench, for example `hil/blinky.json` (format 1, every key strict):\\n\\n```json\\n{\\\"format\\\": 1, \\\"id\\\": \\\"blinky-smoke\\\", \\\"title\\\": \\\"Blinky smoke test on NUCLEO-F401RE\\\",\\n \\\"setup\\\": {\\\"board\\\": \\\"NUCLEO-F401RE\\\", \\\"revision\\\": \\\"C-03\\\",\\n           \\\"description\\\": \\\"ST-LINK V2-1 on USB, its VCP on COM5 is USART2; scope CH1 on PA5\\\",\\n           \\\"wiring\\\": [\\\"scope CH1 -> PA5 (LD2)\\\", \\\"scope GND -> CN7 pin 8\\\"],\\n           \\\"firmwareEffect\\\": \\\"device-read\\\", \\\"effectNote\\\": \\\"Toggles LD2, answers ping on USART2.\\\"},\\n \\\"firmware\\\": {\\\"path\\\": \\\"build/blinky.elf\\\", \\\"sha256\\\": \\\"<64 hex>\\\", \\\"format\\\": \\\"elf\\\"},\\n \\\"budget\\\": {\\\"seconds\\\": 300},\\n \\\"steps\\\": [\\n   {\\\"id\\\": \\\"probe\\\", \\\"phase\\\": \\\"setup\\\", \\\"use\\\": \\\"probe-rs.list\\\", \\\"expect\\\": \\\"0483:374b:066DFF\\\"},\\n   {\\\"id\\\": \\\"flash\\\", \\\"phase\\\": \\\"setup\\\", \\\"use\\\": \\\"probe-rs.flash\\\", \\\"with\\\": {\\\"probe\\\": \\\"0483:374b:066DFF\\\", \\\"chip\\\": \\\"STM32F401RETx\\\"}},\\n   {\\\"id\\\": \\\"verify\\\", \\\"phase\\\": \\\"setup\\\", \\\"use\\\": \\\"probe-rs.verify\\\", \\\"with\\\": {\\\"probe\\\": \\\"0483:374b:066DFF\\\", \\\"chip\\\": \\\"STM32F401RETx\\\"}},\\n   {\\\"id\\\": \\\"boot-log\\\", \\\"use\\\": \\\"serial.capture\\\", \\\"background\\\": true,\\n    \\\"with\\\": {\\\"port\\\": \\\"COM5\\\", \\\"baud\\\": 115200, \\\"duration\\\": 10, \\\"until\\\": \\\"^READY\\\"}},\\n   {\\\"id\\\": \\\"reset\\\", \\\"use\\\": \\\"probe-rs.reset\\\", \\\"with\\\": {\\\"probe\\\": \\\"0483:374b:066DFF\\\", \\\"chip\\\": \\\"STM32F401RETx\\\"}},\\n   {\\\"id\\\": \\\"boot\\\", \\\"use\\\": \\\"await\\\", \\\"with\\\": {\\\"step\\\": \\\"boot-log\\\"}},\\n   {\\\"id\\\": \\\"ping\\\", \\\"use\\\": \\\"serial.send\\\", \\\"retries\\\": 2,\\n    \\\"with\\\": {\\\"port\\\": \\\"COM5\\\", \\\"baud\\\": 115200, \\\"text\\\": \\\"ping\\\", \\\"until\\\": \\\"^pong\\\", \\\"duration\\\": 2}},\\n   {\\\"id\\\": \\\"cap\\\", \\\"use\\\": \\\"scpi.capture\\\", \\\"with\\\": {\\\"instrument\\\": \\\"scope\\\", \\\"channel\\\": \\\"CHAN1\\\"}},\\n   {\\\"id\\\": \\\"blink\\\", \\\"use\\\": \\\"lab-validate.compare\\\", \\\"with\\\": {\\\"request\\\": {\\n     \\\"format\\\": 1, \\\"title\\\": \\\"LD2 blink rate\\\", \\\"decisionRule\\\": \\\"simple\\\", \\\"missingData\\\": \\\"incomplete\\\",\\n     \\\"sources\\\": {\\\"scope\\\": {\\\"importer\\\": \\\"scpi-capture\\\", \\\"step\\\": \\\"cap\\\", \\\"bandwidth\\\": \\\"100 MHz\\\"}},\\n     \\\"signals\\\": {\\\"led\\\": {\\\"source\\\": \\\"scope\\\", \\\"channel\\\": \\\"CHAN1\\\"}},\\n     \\\"measurements\\\": [{\\\"id\\\": \\\"f\\\", \\\"signal\\\": \\\"led\\\", \\\"metric\\\": \\\"frequency\\\", \\\"window\\\": {\\\"from\\\": \\\"0 s\\\", \\\"to\\\": \\\"2 s\\\"}}],\\n     \\\"criteria\\\": [{\\\"id\\\": \\\"C1\\\", \\\"value\\\": \\\"f\\\", \\\"op\\\": \\\"==\\\", \\\"limit\\\": \\\"1 Hz\\\", \\\"tolerance\\\": \\\"5 %\\\"}]}}}],\\n \\\"cleanup\\\": [{\\\"id\\\": \\\"halt\\\", \\\"use\\\": \\\"probe-rs.reset\\\", \\\"with\\\": {\\\"probe\\\": \\\"0483:374b:066DFF\\\", \\\"chip\\\": \\\"STM32F401RETx\\\"}}]}\\n```\\n\\n- `phase: setup` steps are preconditions: if one does not pass, the plan is `blocked` and nothing\\n  after it runs. Test steps are the assertions; `expect` adds an output check.\\n- Step kinds (`use`): `probe-rs.list|flash|verify|reset`, `esptool.identify|flash|verify` (a `bin`\\n  firmware with `address`), `serial.capture|send`, `scpi.identify|status|read|capture|configure|\\n  output|close`, `lab-validate.compare` (a validation request whose sources name an earlier\\n  `scpi.capture` step by `step`, or a workbench file by `path`; skill `validation-planning`) and\\n  `await` (waits for a `background` step). Nothing else exists: no shell, no script, no loop.\\n- `retries`/`repeat` only for repeatable kinds (list, verify, capture without reset, send, scpi\\n  reads and captures). Flash, reset, output and configure run once; never try to hide a failure\\n  by retrying them.\\n- A `background` step (a UART capture, a `scpi.output` power hold) owns its port or instrument\\n  until its `await`; using that resource earlier is refused. Unawaited background steps are\\n  stopped when the steps end.\\n- `cleanup` always runs, also after Stop, timeout or the budget. Put everything that makes the\\n  bench safe there (`scpi.close` of a power supply, a reset that halts the firmware).\\n- `skip` (a reason) marks a step you leave out on purpose; the plan then cannot pass.\\n\\n## 3. Check, then run\\n\\n1. `hil check hil/blinky.json` - no hardware is touched. Show the user the expansion: every\\n   command, its risk, the firmware effect, the reserved ports/probes/instruments and the cleanup.\\n   Fix every problem it names (the path points into the plan).\\n2. `hil run hil/blinky.json` (add `background: true` for long plans, then `program_output`).\\n   The user approves the whole plan once, at its highest risk; an irreversible plan asks them to\\n   type the plan id. A changed plan, firmware or registry after the approval is CONFLICT.\\n3. Read `embedded-lab-results/<run>/result.json` (or `report.md`): status `pass`, `fail` (an\\n   assertion), `blocked` (a precondition or an absent instrument), `error` (a tool or transport\\n   failure, or a changed file) or `incomplete` (stopped, budget, skipped or unfinished); the\\n   physical state `confirmed`, `unchanged` or `unknown`. Quote the failing step, its attempt log\\n   (`steps/<id>-<rep>-<attempt>.log`) and the lab-validate criteria. `physical: unknown` means the\\n   bench is not known to be safe: tell the user before anything else.\\n\"}"
+    },
+    {
+      "id": "call_d94b4840fdc5447abcf375dfc603b0aa|fc_0214dcc28f46eb68016b0dba071c5487d2b161ac7d2d046dab",
+      "name": "read",
+      "args": {
+        "path": "Esp32HilTest/Esp32HilTest.ino",
+        "offset": 15,
+        "limit": 12
+      },
+      "status": "ok",
+      "durationMs": 33,
+      "summary": "{\"text\":\"15: \\n16: void handleCommand() {\\n17:   command[commandLength] = '\\\\0';\\n18:   if (strcmp(command, \\\"led on\\\") == 0) {\\n19:     digitalWrite(kLedPin, HIGH);\\n20:     Serial.println(\\\"LED ON\\\");\\n21:   } else if (strcmp(command, \\\"led off\\\") == 0) {\\n22:     digitalWrite(kLedPin, LOW);\\n23:     Serial.println(\\\"LED OFF\\\");\\n24:   } else if (strcmp(command, \\\"count?\\\") == 0) {\\n25:     printCount();\\n26:   }\",\"totalLines\":63,\"truncated\":true,\"nextOffset\":27,\"ref\":\"Esp32HilTest/Esp32HilTest.ino#L15-L26\",\"sha256\":\"0d2d8e47a97933ea52bf494dcadf33dd1c862db049d375436d5712c6b1634402\"}"
+    },
+    {
+      "id": "call_97ac3d064e884218924a32937783968f|fc_0214dcc28f46eb68016b0dba071c5487d2b96d1c2e967f0d38",
+      "name": "read",
+      "args": {
+        "path": "hil/esp32-uart-led.json",
+        "offset": 12,
+        "limit": 25
+      },
+      "status": "ok",
+      "durationMs": 34,
+      "summary": "{\"text\":\"12:   },\\n13:   \\\"firmware\\\": {\\n14:     \\\"path\\\": \\\"arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin\\\",\\n15:     \\\"sha256\\\": \\\"8b49cf82470dec768344e914a1b34b2182759772506a1be09fff6a89f411a855\\\",\\n16:     \\\"format\\\": \\\"bin\\\",\\n17:     \\\"address\\\": \\\"0x0\\\"\\n18:   },\\n19:   \\\"budget\\\": {\\\"seconds\\\": 600},\\n20:   \\\"steps\\\": [\\n21:     {\\\"id\\\": \\\"identify\\\", \\\"phase\\\": \\\"setup\\\", \\\"use\\\": \\\"esptool.identify\\\", \\\"with\\\": {\\\"port\\\": \\\"COM14\\\"}},\\n22:     {\\\"id\\\": \\\"flash\\\", \\\"phase\\\": \\\"setup\\\", \\\"use\\\": \\\"esptool.flash\\\", \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"chip\\\": \\\"esp32\\\"}},\\n23:     {\\\"id\\\": \\\"verify\\\", \\\"phase\\\": \\\"setup\\\", \\\"use\\\": \\\"esptool.verify\\\", \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"chip\\\": \\\"esp32\\\"}},\\n24:     {\\\"id\\\": \\\"reset-ready-count\\\", \\\"use\\\": \\\"serial.capture\\\",\\n25:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"reset\\\": true, \\\"duration\\\": 10, \\\"until\\\": \\\"^count=2\\\\\\\\r?$\\\"},\\n26:       \\\"expect\\\": \\\"(?:^|\\\\\\\\n)[�]*READY\\\\\\\\r?\\\\\\\\ncount=1\\\\\\\\r?\\\\\\\\ncount=2(?:\\\\\\\\r?\\\\\\\\n|\\\\\\\\r?$)\\\"},\\n27:     {\\\"id\\\": \\\"led-on\\\", \\\"use\\\": \\\"serial.send\\\",\\n28:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"text\\\": \\\"led on\\\", \\\"until\\\": \\\"^LED ON\\\\\\\\r?$\\\", \\\"duration\\\": 3}},\\n29:     {\\\"id\\\": \\\"led-off\\\", \\\"use\\\": \\\"serial.send\\\",\\n30:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"text\\\": \\\"led off\\\", \\\"until\\\": \\\"^LED OFF\\\\\\\\r?$\\\", \\\"duration\\\": 3}}\\n31:   ],\\n32:   \\\"cleanup\\\": [\\n33:     {\\\"id\\\": \\\"leave-led-off\\\", \\\"use\\\": \\\"serial.send\\\",\\n34:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"text\\\": \\\"led off\\\", \\\"until\\\": \\\"^LED OFF\\\\\\\\r?$\\\", \\\"duration\\\": 3}}\\n35:   ]\\n36: }\",\"totalLines\":36,\"truncated\":false,\"ref\":\"hil/esp32-uart-led.json#L12-L36\",\"sha256\":\"c6240a2e723f8eca2614d47b2dff45325c21049af513f9607723bc7554ecbc1c\"}"
+    },
+    {
+      "id": "call_d544728d58dd47118d5c9bb55a29e181|fc_0214dcc28f46eb68016b0dba0b627c87d2942ac11c42cf9504",
+      "name": "edit",
+      "args": {
+        "path": "Esp32HilTest/Esp32HilTest.ino",
+        "oldString": "    Serial.println(\"LED ON\");",
+        "newString": "    Serial.println(\"LED: ON\");"
+      },
+      "status": "ok",
+      "durationMs": 1599,
+      "summary": "{\"path\":\"Esp32HilTest/Esp32HilTest.ino\",\"replacements\":1,\"added\":1,\"removed\":1}"
+    },
+    {
+      "id": "call_16fd82ca87a3483f9a19a0e5e8dba849|fc_0214dcc28f46eb68016b0dba1140c887d29e453bb5220bf7ab",
+      "name": "run_program",
+      "args": {
+        "program": "arduino-tool",
+        "args": [
+          "compile",
+          "--sketch",
+          "Esp32HilTest",
+          "--fqbn",
+          "esp32:esp32:esp32",
+          "--core",
+          "esp32:esp32@4.0.0"
+        ],
+        "timeout": 180
+      },
+      "status": "ok",
+      "durationMs": 30554,
+      "summary": "{\"exitCode\":0,\"durationMs\":30456,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"arduino-tool-result\\\",\\n  \\\"tool\\\": \\\"arduino-tool 0.3.3\\\",\\n  \\\"operation\\\": \\\"compile\\\",\\n  \\\"startedAt\\\": \\\"2026-11-30T18:01:54.974Z\\\",\\n  \\\"status\\\": \\\"pass\\\",\\n  \\\"errors\\\": [],\\n  \\\"warnings\\\": [],\\n  \\\"runId\\\": \\\"20261130T180154Z-compile-ef49\\\",\\n  \\\"fqbn\\\": \\\"esp32:esp32:esp32\\\",\\n  \\\"source\\\": {\\n    \\\"path\\\": \\\"Esp32HilTest\\\",\\n    \\\"name\\\": \\\"Esp32HilTest\\\",\\n    \\\"sha256\\\": \\\"68bfc6aca270672517026fc7268130b41f3cac8a7101b6e5656affcfd7a4dd2d\\\",\\n    \\\"files\\\": [],\\n    \\\"excluded\\\": [],\\n    \\\"ignored\\\": []\\n  },\\n  \\\"fqbnFrom\\\": \\\"argument\\\",\\n  \\\"incremental\\\": true,\\n  \\\"board\\\": \\\"ESP32 Dev Module\\\",\\n  \\\"options\\\": {},\\n  \\\"platform\\\": {\\n    \\\"id\\\": \\\"esp32:esp32\\\",\\n    \\\"version\\\": \\\"4.0.0\\\",\\n    \\\"recipesSha256\\\": \\\"af9f25b4cb5979fe833b4179b6fdc2b4d4b1ffc8e8ad116bcc3a81f85db6bc7f\\\",\\n    \\\"hooks\\\": [\\n      \\\"recipe.hooks.core.postbuild.1.pattern=cmd /c type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/file_opts\\\\\\\"\\\",\\n      \\\"recipe.hooks.core.prebuild.1.pattern=cmd /c echo \\\\\\\"-DARDUINO_CORE_BUILD\\\\\\\" > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/file_opts\\\\\\\"\\\",\\n      \\\"recipe.hooks.linking.prelink.1.pattern=\\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\configure_link_libs.cmd\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.1.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\libraries\\\\\\\\Insights\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\gen_insights_package.exe\\\\\\\" <arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build Esp32HilTest.ino \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.1.pattern_args=<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build Esp32HilTest.ino \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.2.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\libraries\\\\\\\\ESP_SR\\\\\\\" if exist \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\esp_sr\\\\\\\\srmodels.bin\\\\\\\" COPY /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\esp_sr\\\\\\\\srmodels.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\srmodels.bin\\\\\\\"\\\",\\n[806 characters omitted here; the log has all of them]\\n -o \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/Esp32HilTest.ino.merged.bin\\\\\\\" --pad-to-size 4MB --flash-mode keep --flash-freq keep --flash-size keep 0x1000 \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/Esp32HilTest.ino.bootloader.bin\\\\\\\" 0x8000 \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/Esp32HilTest.ino.partitions.bin\\\\\\\" 0xe000 \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0/tools/partitions/boot_app0.bin\\\\\\\" 0x10000 \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/Esp32HilTest.ino.bin\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.4.pattern=cmd /c echo --flash-mode dio --flash-freq 80m --flash-size 4MB > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\flash_args\\\\\\\" && echo 0x1000 Esp32HilTest.ino.bootloader.bin >> \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\flash_args\\\\\\\" && echo 0x8000 Esp32HilTest.ino.partitions.bin >> \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\flash_args\\\\\\\" && echo 0xe000 boot_app0.bin >> \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\flash_args\\\\\\\" && echo 0x10000 Esp32HilTest.ino.bin >> \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\flash_args\\\\\\\"\\\",\\n      \\\"recipe.hooks.objcopy.postobjcopy.5.pattern=cmd /c copy /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\partitions\\\\\\\\boot_app0.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\boot_app0.bin\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.1.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\partitions\\\\\\\\default.csv\\\\\\\" COPY /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\partitions\\\\\\\\default.csv\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\partitions.csv\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.2.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\variants\\\\\\\\esp32\\\\\\\\partitions.csv\\\\\\\" COPY /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\variants\\\\\\\\esp32\\\\\\\\partitions.csv\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\partitions.csv\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.3.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\partitions.csv\\\\\\\" COPY /y \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\partitions.csv\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\partitions.csv\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.4.pattern=cmd /c IF EXIST \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\bootloader.bin\\\\\\\" ( COPY /y \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\bootloader.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\Esp32HilTest.ino.bootloader.bin\\\\\\\" ) ELSE ( IF EXIST \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\variants\\\\\\\\esp32\\\\\\\\bootloader.bin\\\\\\\" ( COPY \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\variants\\\\\\\\esp32\\\\\\\\bootloader.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\Esp32HilTest.ino.bootloader.bin\\\\\\\" ) ELSE ( \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esptool_py\\\\\\\\5.3.1\\\\\\\\esptool.exe\\\\\\\" --chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\Esp32HilTest.ino.bootloader.bin\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\bin\\\\\\\\bootloader_qio_80m.elf\\\\\\\" ) )\\\",\\n      \\\"recipe.hooks.prebuild.4.pattern_args=--chip esp32 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o\\\",\\n      \\\"recipe.hooks.prebuild.5.pattern=cmd /c if exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build_opt.h\\\\\\\" ( fc /b \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build_opt.h\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" >nul 2>nul || COPY /y \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build_opt.h\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" )\\\",\\n      \\\"recipe.hooks.prebuild.6.pattern=cmd /c if not exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build_opt.h\\\\\\\" ( if not exist \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ( type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ) else ( for %I in ( \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ) do if not %~zI==0 type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build_opt.h\\\\\\\" ) )\\\",\\n      \\\"recipe.hooks.prebuild.7.pattern=cmd /c type nul > \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build/file_opts\\\\\\\"\\\",\\n      \\\"recipe.hooks.prebuild.8.pattern=cmd /c COPY /y \\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp32-libs\\\\\\\\4.0.0\\\\\\\\sdkconfig\\\\\\\" \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\sdkconfig\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.fqbn_to_dir=$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.0.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue -Path '<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\Esp32HilTest.ino.*' -Destination $dest\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.1.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\partitions.csv' ($dest + '\\\\\\\\partitions.csv')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.2.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\sdkconfig' ($dest + '\\\\\\\\sdkconfig')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.3.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\flash_args' ($dest + '\\\\\\\\flash_args')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.4.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\partitions\\\\\\\\boot_app0.bin' ($dest + '\\\\\\\\boot_app0.bin')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.5.pattern=powershell -Command \\\\\\\"$env:FQBN_DIR=('esp32:esp32:esp32' -split ':')[0..2] -join '.'; $dest='<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\\build\\\\\\\\' + $env:FQBN_DIR; New-Item -ItemType Directory -Force -Path $dest | Out-Null; Copy-Item -Force -ErrorAction SilentlyContinue '<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\build.options.json' ($dest + '\\\\\\\\build.options.json')\\\\\\\"\\\",\\n      \\\"recipe.hooks.savehex.postsavehex.6.pattern=\\\\\\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\hardware\\\\\\\\esp32\\\\\\\\4.0.0\\\\\\\\tools\\\\\\\\zb_ota_image.exe\\\\\\\" --zigbee-mode= --sketch \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\sketch\\\\\\\\Esp32HilTest\\\\\\\" --bin \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\\Esp32HilTest.ino.bin\\\\\\\" --fqbn \\\\\\\"esp32:esp32:esp32\\\\\\\" --build-path \\\\\\\"<arduino-home>\\\\\\\\builds\\\\\\\\Esp32HilTest-0e9af2cf6424f224\\\\\\\\build\\\\\\\"\\\"\\n    ]\\n  },\\n  \\\"arduinoCli\\\": {\\n    \\\"version\\\": \\\"1.6.0\\\"\\n  },\\n  \\\"configSha256\\\": \\\"4ff8327e658dc4f816392194e353339c58416529715827e7960c1c359a0cf95a\\\",\\n  \\\"libraries\\\": [],\\n  \\\"sizes\\\": [\\n    {\\n      \\\"section\\\": \\\"text\\\",\\n      \\\"bytes\\\": 291945,\\n      \\\"maxBytes\\\": 1310720\\n    },\\n    {\\n      \\\"section\\\": \\\"data\\\",\\n      \\\"bytes\\\": 23240,\\n      \\\"maxBytes\\\": 327680\\n    }\\n  ],\\n  \\\"binaries\\\": [],\\n  \\\"diagnostics\\\": [],\\n  \\\"log\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/compile.log\\\",\\n  \\\"toolchain\\\": {\\n    \\\"addr2line\\\": \\\"<arduino-home>\\\\\\\\data\\\\\\\\packages\\\\\\\\esp32\\\\\\\\tools\\\\\\\\esp-x32\\\\\\\\2512\\\\\\\\bin\\\\\\\\xtensa-esp32-elf-addr2line.exe\\\"\\n  },\\n  \\\"profile\\\": \\\"profiles:\\\\n  esp32:\\\\n    fqbn: esp32:esp32:esp32\\\\n    platforms:\\\\n      - platform: esp32:esp32 (4.0.0)\\\\n        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json\\\",\\n  \\\"finishedAt\\\": \\\"2026-11-30T18:02:25.208Z\\\",\\n  \\\"omitted\\\": {\\n    \\\"binaries\\\": 6,\\n    \\\"source.files\\\": 1\\n  }\\n}\\n\",\"truncated\":true,\"log\":\".vera/runs/01M8PSXPAJ3H5RT4NWDJNSA16N.log\"}"
+    },
+    {
+      "id": "call_24f452d1b0554035b352d194d3477bfa|fc_0214dcc28f46eb68016b0dba34493c87d2a0116557469588d7",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261130T180154Z-compile-ef49/report.md",
+        "limit": 24
+      },
+      "status": "ok",
+      "durationMs": 20,
+      "summary": "{\"text\":\"1: # arduino-tool compile: pass\\n2: \\n3: - Run: `20261130T180154Z-compile-ef49`\\n4: - FQBN: `esp32:esp32:esp32`\\n5: - Started: `2026-11-30T18:01:54.974Z`\\n6: - Finished: `2026-11-30T18:02:25.208Z`\\n7: - Core: `esp32:esp32` 4.0.0\\n8: - Sketch: `Esp32HilTest` sha256 `68bfc6aca270672517026fc7268130b41f3cac8a7101b6e5656affcfd7a4dd2d`\\n9: \\n10: | Section | Bytes | Maximum |\\n11: |---|---|---|\\n12: | text | 291945 | 1310720 |\\n13: | data | 23240 | 327680 |\\n14: \\n15: | Binary | Bytes | SHA-256 |\\n16: |---|---|---|\\n17: | `binary/Esp32HilTest.ino.bin` | 292096 | `3489eefa351d073ec348d67b440b6528ad557fd48d5b100d1bb9f5c7c3b44711` |\\n18: | `binary/Esp32HilTest.ino.bootloader.bin` | 25056 | `70b01ba160d3586e500589fb54e259161fe56ff07f0599862c97caa4992fade4` |\\n19: | `binary/Esp32HilTest.ino.elf` | 6110508 | `8df6b4b488f49abf07e1285bf23e9c1bffb39db179f75e7fe9ef12bc6945b0b4` |\\n20: | `binary/Esp32HilTest.ino.map` | 17434769 | `812f7f37581c1003a18112136112bcf830ce67d50dd4b0fc2e349479b48658e1` |\\n21: | `binary/Esp32HilTest.ino.merged.bin` | 4194304 | `f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335` |\\n22: | `binary/Esp32HilTest.ino.partitions.bin` | 3072 | `148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1` |\\n23: \\n24: Full output: `arduino-iot-results/20261130T180154Z-compile-ef49/compile.log`.\",\"totalLines\":24,\"truncated\":false,\"ref\":\"arduino-iot-results/20261130T180154Z-compile-ef49/report.md#L1-L24\",\"sha256\":\"73b0588fe29129d96006f155dd1e8c6cf0ff9fde40702a836a07749ac03cb732\"}"
+    },
+    {
+      "id": "call_072c2efa78864caf9a2267b1211d95de|fc_0214dcc28f46eb68016b0dba37f6e087d2817cb40b68b69e9c",
+      "name": "edit",
+      "args": {
+        "path": "hil/esp32-uart-led.json",
+        "oldString": "    \"path\": \"arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin\",\n    \"sha256\": \"8b49cf82470dec768344e914a1b34b2182759772506a1be09fff6a89f411a855\",",
+        "newString": "    \"path\": \"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\",\n    \"sha256\": \"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\","
+      },
+      "status": "ok",
+      "durationMs": 168,
+      "summary": "{\"path\":\"hil/esp32-uart-led.json\",\"replacements\":1,\"added\":2,\"removed\":2}"
+    },
+    {
+      "id": "call_6ff59e0507ae4ecabd5b884c3584c244|fc_0214dcc28f46eb68016b0dba3f6d0087d2a75a6bd0cbc766f3",
+      "name": "run_program",
+      "args": {
+        "program": "hil",
+        "args": [
+          "check",
+          "hil/esp32-uart-led.json"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 366,
+      "summary": "{\"exitCode\":0,\"durationMs\":289,\"risk\":\"safe\",\"output\":\"{\\n \\\"format\\\": 1,\\n \\\"kind\\\": \\\"hil-plan-check\\\",\\n \\\"valid\\\": true,\\n \\\"plan\\\": {\\n  \\\"id\\\": \\\"esp32-uart-led\\\",\\n  \\\"title\\\": \\\"ESP32 Dev Module UART and LED smoke test\\\",\\n  \\\"path\\\": \\\"hil/esp32-uart-led.json\\\",\\n  \\\"sha256\\\": \\\"487c6cfb28eff13df064da22eb5b508334db7d695ec9f4efbe0a6ef930bc8501\\\"\\n },\\n \\\"setup\\\": {\\n  \\\"board\\\": \\\"ESP32 Dev Module (generic DevKit)\\\",\\n  \\\"revision\\\": \\\"unknown\\\",\\n  \\\"description\\\": \\\"USB via CH340 on COM14. Use only on the intended test board with at least 4 MiB of flash; this merged image overwrites the first 4 MiB, including existing settings in that region.\\\",\\n  \\\"wiring\\\": [\\n   \\\"PC USB to DevKit USB bridge (COM14)\\\",\\n   \\\"Board's active-high LED is on GPIO2; no external loads or instruments.\\\"\\n  ],\\n  \\\"firmwareEffect\\\": \\\"device-read\\\",\\n  \\\"effectNote\\\": \\\"The test application only drives the on-board LED and UART. Flashing overwrites existing flash contents. LED checks are UART acknowledgments, not optical measurements.\\\"\\n },\\n \\\"firmware\\\": {\\n  \\\"path\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\",\\n  \\\"sha256\\\": \\\"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\\",\\n  \\\"format\\\": \\\"bin\\\",\\n  \\\"address\\\": \\\"0x0\\\"\\n },\\n \\\"risk\\\": \\\"device-write\\\",\\n \\\"confirm\\\": null,\\n \\\"trial\\\": false,\\n \\\"startsFirmware\\\": true,\\n \\\"budgetSeconds\\\": 600,\\n \\\"cleanupSeconds\\\": 600,\\n \\\"resources\\\": [\\n  {\\n   \\\"kind\\\": \\\"serial\\\",\\n   \\\"name\\\": \\\"COM14\\\",\\n   \\\"keys\\\": [\\n    \\\"serial:COM14\\\"\\n   ]\\n  }\\n ],\\n \\\"files\\\": [\\n  {\\n   \\\"path\\\": \\\"hil/esp32-uart-led.json\\\",\\n   \\\"sha256\\\": \\\"487c6cfb28eff13df064da22eb5b508334db7d695ec9f4efbe0a6ef930bc8501\\\",\\n   \\\"use\\\": \\\"plan\\\"\\n  },\\n  {\\n   \\\"path\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\",\\n   \\\"sha256\\\": \\\"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\\",\\n   \\\"use\\\": \\\"firmware\\\"\\n  },\\n  {\\n   \\\"path\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\",\\n   \\\"sha256\\\": \\\"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\\",\\n   \\\"use\\\": \\\"step flash\\\"\\n  },\\n  {\\n   \\\"path\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\",\\n   \\\"sha256\\\": \\\"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\\",\\n   \\\"use\\\": \\\"step verify\\\"\\n  }\\n ],\\n \\\"steps\\\": [\\n  {\\n   \\\"id\\\": \\\"identify\\\",\\n   \\\"phase\\\": \\\"setup\\\",\\n   \\\"use\\\": \\\"esptool.identify\\\",\\n   \\\"plugin\\\": \\\"esp32-esptool\\\",\\n   \\\"program\\\": \\\"esptool\\\",\\n   \\\"args\\\": [\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"chip-id\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Resets the chip into its bootloader.\\\"\\n   ],\\n   \\\"files\\\": [],\\n   \\\"risk\\\": \\\"device-read\\\",\\n   \\\"timeout\\\": 120,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false\\n  },\\n  {\\n   \\\"id\\\": \\\"flash\\\",\\n   \\\"phase\\\": \\\"setup\\\",\\n   \\\"use\\\": \\\"esptool.flash\\\",\\n   \\\"plugin\\\": \\\"esp32-esptool\\\",\\n   \\\"program\\\": \\\"esptool\\\",\\n   \\\"args\\\": [\\n    \\\"--chip\\\",\\n    \\\"esp32\\\",\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"write-flash\\\",\\n    \\\"0x0\\\",\\n    \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Overwrites firmware or data stored on the chip.\\\"\\n   ],\\n   \\\"files\\\": [\\n    {\\n     \\\"path\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\",\\n     \\\"sha256\\\": \\\"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\\"\\n    }\\n   ],\\n   \\\"risk\\\": \\\"device-write\\\",\\n   \\\"timeout\\\": 1800,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false\\n  },\\n  {\\n   \\\"id\\\": \\\"verify\\\",\\n   \\\"phase\\\": \\\"setup\\\",\\n   \\\"use\\\": \\\"esptool.verify\\\",\\n   \\\"plugin\\\": \\\"esp32-esptool\\\",\\n   \\\"program\\\": \\\"esptool\\\",\\n   \\\"args\\\": [\\n    \\\"--chip\\\",\\n    \\\"esp32\\\",\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"verify-flash\\\",\\n    \\\"0x0\\\",\\n    \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Resets the chip into its bootloader.\\\"\\n   ],\\n   \\\"files\\\": [\\n    {\\n     \\\"path\\\": \\\"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\\\",\\n     \\\"sha256\\\": \\\"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\\"\\n    }\\n   ],\\n   \\\"risk\\\": \\\"device-read\\\",\\n   \\\"timeout\\\": 1800,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false\\n  },\\n  {\\n   \\\"id\\\": \\\"reset-ready-count\\\",\\n   \\\"phase\\\": \\\"test\\\",\\n   \\\"use\\\": \\\"serial.capture\\\",\\n   \\\"plugin\\\": \\\"serial-monitor\\\",\\n   \\\"program\\\": \\\"serial\\\",\\n   \\\"args\\\": [\\n    \\\"capture\\\",\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"--baud\\\",\\n    \\\"115200\\\",\\n    \\\"--duration\\\",\\n    \\\"10\\\",\\n    \\\"--until\\\",\\n    \\\"^count=2\\\\\\\\r?$\\\",\\n    \\\"--reset\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Opens the port and reads the console; with --reset it restarts the board through DTR/RTS.\\\"\\n   ],\\n   \\\"files\\\": [],\\n   \\\"risk\\\": \\\"device-read\\\",\\n   \\\"timeout\\\": 3600,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false,\\n   \\\"expect\\\": \\\"(?:^|\\\\\\\\n)[�]*READY\\\\\\\\r?\\\\\\\\ncount=1\\\\\\\\r?\\\\\\\\ncount=2(?:\\\\\\\\r?\\\\\\\\n|\\\\\\\\r?$)\\\"\\n  },\\n  {\\n   \\\"id\\\": \\\"led-on\\\",\\n   \\\"phase\\\": \\\"test\\\",\\n   \\\"use\\\": \\\"serial.send\\\",\\n   \\\"plugin\\\": \\\"serial-monitor\\\",\\n   \\\"program\\\": \\\"serial\\\",\\n   \\\"args\\\": [\\n    \\\"send\\\",\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"--baud\\\",\\n    \\\"115200\\\",\\n    \\\"--duration\\\",\\n    \\\"3\\\",\\n    \\\"--text\\\",\\n    \\\"led on\\\",\\n    \\\"--eol\\\",\\n    \\\"crlf\\\",\\n    \\\"--until\\\",\\n    \\\"^LED ON\\\\\\\\r?$\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Writes one line or the given bytes to the device; the device's firmware decides what they do.\\\"\\n   ],\\n   \\\"files\\\": [],\\n   \\\"risk\\\": \\\"device-write\\\",\\n   \\\"timeout\\\": 600,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false\\n  },\\n  {\\n   \\\"id\\\": \\\"led-off\\\",\\n   \\\"phase\\\": \\\"test\\\",\\n   \\\"use\\\": \\\"serial.send\\\",\\n   \\\"plugin\\\": \\\"serial-monitor\\\",\\n   \\\"program\\\": \\\"serial\\\",\\n   \\\"args\\\": [\\n    \\\"send\\\",\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"--baud\\\",\\n    \\\"115200\\\",\\n    \\\"--duration\\\",\\n    \\\"3\\\",\\n    \\\"--text\\\",\\n    \\\"led off\\\",\\n    \\\"--eol\\\",\\n    \\\"crlf\\\",\\n    \\\"--until\\\",\\n    \\\"^LED OFF\\\\\\\\r?$\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Writes one line or the given bytes to the device; the device's firmware decides what they do.\\\"\\n   ],\\n   \\\"files\\\": [],\\n   \\\"risk\\\": \\\"device-write\\\",\\n   \\\"timeout\\\": 600,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false\\n  }\\n ],\\n \\\"cleanup\\\": [\\n  {\\n   \\\"id\\\": \\\"leave-led-off\\\",\\n   \\\"phase\\\": \\\"cleanup\\\",\\n   \\\"use\\\": \\\"serial.send\\\",\\n   \\\"plugin\\\": \\\"serial-monitor\\\",\\n   \\\"program\\\": \\\"serial\\\",\\n   \\\"args\\\": [\\n    \\\"send\\\",\\n    \\\"--port\\\",\\n    \\\"COM14\\\",\\n    \\\"--baud\\\",\\n    \\\"115200\\\",\\n    \\\"--duration\\\",\\n    \\\"3\\\",\\n    \\\"--text\\\",\\n    \\\"led off\\\",\\n    \\\"--eol\\\",\\n    \\\"crlf\\\",\\n    \\\"--until\\\",\\n    \\\"^LED OFF\\\\\\\\r?$\\\"\\n   ],\\n   \\\"notes\\\": [\\n    \\\"Writes one line or the given bytes to the device; the device's firmware decides what they do.\\\"\\n   ],\\n   \\\"files\\\": [],\\n   \\\"risk\\\": \\\"device-write\\\",\\n   \\\"timeout\\\": 600,\\n   \\\"repeat\\\": 1,\\n   \\\"retries\\\": 0,\\n   \\\"background\\\": false\\n  }\\n ]\\n}\",\"truncated\":false}"
+    },
+    {
+      "id": "call_2c3b59acabec4715bc9d18ca2197555c|fc_0214dcc28f46eb68016b0dba43cff087d298aa5b37ebfe7dcf",
+      "name": "run_program",
+      "args": {
+        "program": "hil",
+        "args": [
+          "run",
+          "hil/esp32-uart-led.json"
+        ],
+        "background": true
+      },
+      "status": "ok",
+      "durationMs": 1087,
+      "summary": "{\"handle\":\"01M8PSZ7Y14RER6QC7BGERMDX6\",\"risk\":\"device-write\",\"log\":\".vera/runs/01M8PSZ7Y14RER6QC7BGERMDX6.log\",\"result\":\"embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ\"}"
+    },
+    {
+      "id": "call_e12783a55713442fbe66decd41754d5b|fc_0214dcc28f46eb68016b0dba4a777c87d2ad456cd84e9e034a",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8PSZ7Y14RER6QC7BGERMDX6",
+        "waitMs": 120000
+      },
+      "status": "ok",
+      "durationMs": 45347,
+      "summary": "{\"output\":\"[HIL] identify 1.1: pass, exit 0\\n[HIL] flash 1.1: pass, exit 0\\n[HIL] verify 1.1: pass, exit 0\\n[HIL] reset-ready-count 1.1: pass, exit 0\\n[HIL] led-on 1.1: fail, exit 4\\n[HIL] led-off 1.1: pass, exit 0\\n[HIL] leave-led-off 1.1: pass, exit 0\\n[HIL] Plan esp32-uart-led: fail; physical state confirmed. Result: embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/result.json; report: embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/report.html\\n\",\"truncated\":false,\"running\":false,\"exitCode\":1,\"physical\":\"confirmed\",\"cleanup\":\"none\"}"
+    },
+    {
+      "id": "call_8a551e14943545d3bc78f47fab4173f8|fc_0214dcc28f46eb68016b0dba7b792087d2b6565bb6274a8637",
+      "name": "read",
+      "args": {
+        "path": "embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/report.md",
+        "limit": 19
+      },
+      "status": "ok",
+      "durationMs": 34,
+      "summary": "{\"text\":\"1: # HIL run 01M8PSZ6Y192PH8ZQ121HEETPJ: ESP32 Dev Module UART and LED smoke test\\n2: \\n3: - Plan: `esp32-uart-led` (hil/esp32-uart-led.json, sha256 487c6cfb28eff13df064da22eb5b508334db7d695ec9f4efbe0a6ef930bc8501)\\n4: - Status: **fail**; physical state: **confirmed**; risk device-write\\n5: - Board: ESP32 Dev Module (generic DevKit) revision unknown; firmware effect device-read\\n6: - Firmware: arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin (bin) sha256 f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\\n7: - Started 2026-11-30T18:02:45.581Z, ended 2026-11-30T18:03:36.211Z\\n8: \\n9: | Group | Step | Phase | Use | Status | Attempts |\\n10: |---|---|---|---|---|---|\\n11: | steps | identify | setup | esptool.identify | pass | 1.1 pass (exit 0) |\\n12: | steps | flash | setup | esptool.flash | pass | 1.1 pass (exit 0) |\\n13: | steps | verify | setup | esptool.verify | pass | 1.1 pass (exit 0) |\\n14: | steps | reset-ready-count | test | serial.capture | pass | 1.1 pass (exit 0) |\\n15: | steps | led-on | test | serial.send | fail | 1.1 fail (exit 4) |\\n16: | steps | led-off | test | serial.send | pass | 1.1 pass (exit 0) |\\n17: | cleanup | leave-led-off | cleanup | serial.send | pass | 1.1 pass (exit 0) |\\n18: \\n19: _Times t are milliseconds on VERA's monotonic clock since compilation; an event inside a step is known only within that attempt's [startT, endT] window. Instrument and target clocks are not synchronized with the host clock; deviceTimes are copied from the step's own result._\",\"totalLines\":19,\"truncated\":false,\"ref\":\"embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/report.md#L1-L19\",\"sha256\":\"be234dcd0a3c271bea8670566e8db4bd08337a02d1569cb0bda5ff7a2a03ce19\"}"
+    },
+    {
+      "id": "call_04ff17b9a93346dfa11d0bf9a6edd737|fc_0214dcc28f46eb68016b0dba7dc61487d2b4dbeee7324f91ba",
+      "name": "read",
+      "args": {
+        "path": "embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/steps/led-on-1-1.log",
+        "limit": 15
+      },
+      "status": "ok",
+      "durationMs": 36,
+      "summary": "{\"text\":\"1: LED: ON\\n2: count=3\\n3: count=4\\n4: count=5\\n5: [serial-monitor] COM14: 36 bytes, stopped by duration\",\"totalLines\":5,\"truncated\":false,\"ref\":\"embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ/steps/led-on-1-1.log#L1-L5\",\"sha256\":\"27e04586c5a5c0f85b0e5db7a8cc3d017111c3b9f9367783de1e777817c23ea4\"}"
+    },
+    {
+      "id": "call_05c72c43db074cc895f3018563237f51|fc_0214dcc28f46eb68016b0dba7dc61487d28069a3185b7e5bf9",
+      "name": "read",
+      "args": {
+        "path": "hil/esp32-uart-led.json",
+        "offset": 24,
+        "limit": 7
+      },
+      "status": "ok",
+      "durationMs": 37,
+      "summary": "{\"text\":\"24:     {\\\"id\\\": \\\"reset-ready-count\\\", \\\"use\\\": \\\"serial.capture\\\",\\n25:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"reset\\\": true, \\\"duration\\\": 10, \\\"until\\\": \\\"^count=2\\\\\\\\r?$\\\"},\\n26:       \\\"expect\\\": \\\"(?:^|\\\\\\\\n)[�]*READY\\\\\\\\r?\\\\\\\\ncount=1\\\\\\\\r?\\\\\\\\ncount=2(?:\\\\\\\\r?\\\\\\\\n|\\\\\\\\r?$)\\\"},\\n27:     {\\\"id\\\": \\\"led-on\\\", \\\"use\\\": \\\"serial.send\\\",\\n28:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"text\\\": \\\"led on\\\", \\\"until\\\": \\\"^LED ON\\\\\\\\r?$\\\", \\\"duration\\\": 3}},\\n29:     {\\\"id\\\": \\\"led-off\\\", \\\"use\\\": \\\"serial.send\\\",\\n30:       \\\"with\\\": {\\\"port\\\": \\\"COM14\\\", \\\"baud\\\": 115200, \\\"text\\\": \\\"led off\\\", \\\"until\\\": \\\"^LED OFF\\\\\\\\r?$\\\", \\\"duration\\\": 3}}\",\"totalLines\":36,\"truncated\":true,\"nextOffset\":31,\"ref\":\"hil/esp32-uart-led.json#L24-L30\",\"sha256\":\"487c6cfb28eff13df064da22eb5b508334db7d695ec9f4efbe0a6ef930bc8501\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-11-30T18:01:49.861Z",
+      "tSec": 12,
+      "approvalId": "apv_01M8PSXG2JHHFEZH2N5GR199MS",
+      "tool": "edit",
+      "path": "Esp32HilTest/Esp32HilTest.ino",
+      "bytes": 1600,
+      "diff": "Index: Esp32HilTest/Esp32HilTest.ino\n===================================================================\n--- Esp32HilTest/Esp32HilTest.ino\n+++ Esp32HilTest/Esp32HilTest.ino\n@@ -16,9 +16,9 @@\n void handleCommand() {\n   command[commandLength] = '\\0';\n   if (strcmp(command, \"led on\") == 0) {\n     digitalWrite(kLedPin, HIGH);\n-    Serial.println(\"LED ON\");\n+    Serial.println(\"LED: ON\");\n   } else if (strcmp(command, \"led off\") == 0) {\n     digitalWrite(kLedPin, LOW);\n     Serial.println(\"LED OFF\");\n   } else if (strcmp(command, \"count?\") == 0) {\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T18:01:49.930Z"
+    },
+    {
+      "at": "2026-11-30T18:02:35.933Z",
+      "tSec": 58,
+      "approvalId": "apv_01M8PSYYER1Z827X8SGM31CA9Q",
+      "tool": "edit",
+      "path": "hil/esp32-uart-led.json",
+      "bytes": 2087,
+      "diff": "Index: hil/esp32-uart-led.json\n===================================================================\n--- hil/esp32-uart-led.json\n+++ hil/esp32-uart-led.json\n@@ -10,10 +10,10 @@\n     \"firmwareEffect\": \"device-read\",\n     \"effectNote\": \"The test application only drives the on-board LED and UART. Flashing overwrites existing flash contents. LED checks are UART acknowledgments, not optical measurements.\"\n   },\n   \"firmware\": {\n-    \"path\": \"arduino-iot-results/20261130T175409Z-compile-4968/binary/Esp32HilTest.ino.merged.bin\",\n-    \"sha256\": \"8b49cf82470dec768344e914a1b34b2182759772506a1be09fff6a89f411a855\",\n+    \"path\": \"arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin\",\n+    \"sha256\": \"f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335\",\n     \"format\": \"bin\",\n     \"address\": \"0x0\"\n   },\n   \"budget\": {\"seconds\": 600},\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T18:02:36.000Z"
+    },
+    {
+      "at": "2026-11-30T18:02:45.186Z",
+      "tSec": 68,
+      "approvalId": "apv_01M8PSZ77EDQHZS3FRRJXEXHGP",
+      "tool": "run_program",
+      "path": "hil",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "hil-testing",
+        "program": "hil",
+        "programVersion": "0.2.1",
+        "args": [
+          "run",
+          "hil/esp32-uart-led.json"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "VERA runs the plan's compiled operations through their own plugins; the approval's risk is the highest of those operations and of the firmware's declared effect, and never lower than device-read.",
+          "HIL plan esp32-uart-led (hil/esp32-uart-led.json, sha256 487c6cfb28eff13df064da22eb5b508334db7d695ec9f4efbe0a6ef930bc8501): ESP32 Dev Module UART and LED smoke test",
+          "Setup: ESP32 Dev Module (generic DevKit) revision unknown - USB via CH340 on COM14. Use only on the intended test board with at least 4 MiB of flash; this merged image overwrites the first 4 MiB, including existing settings in that region.",
+          "Wiring: PC USB to DevKit USB bridge (COM14)",
+          "Wiring: Board's active-high LED is on GPIO2; no external loads or instruments.",
+          "Firmware effect: device-read (the plan starts the firmware) - The test application only drives the on-board LED and UART. Flashing overwrites existing flash contents. LED checks are UART acknowledgments, not optical measurements.",
+          "Firmware: arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin (bin at 0x0) sha256 f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335",
+          "Budget: 600 s for the steps; cleanup up to 600 s after Stop, timeout or the end",
+          "Step 1 identify [setup] device-read: esptool --port COM14 chip-id",
+          "  identify: Resets the chip into its bootloader.",
+          "Step 2 flash [setup] device-write: esptool --chip esp32 --port COM14 write-flash 0x0 arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin",
+          "  flash: Overwrites firmware or data stored on the chip.",
+          "Step 3 verify [setup] device-read: esptool --chip esp32 --port COM14 verify-flash 0x0 arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin",
+          "  verify: Resets the chip into its bootloader.",
+          "Step 4 reset-ready-count [test] device-read: serial capture --port COM14 --baud 115200 --duration 10 --until \"^count=2\\\\r?$\" --reset",
+          "  reset-ready-count: Opens the port and reads the console; with --reset it restarts the board through DTR/RTS.",
+          "Step 5 led-on [test] device-write: serial send --port COM14 --baud 115200 --duration 3 --text \"led on\" --eol crlf --until \"^LED ON\\\\r?$\"",
+          "  led-on: Writes one line or the given bytes to the device; the device's firmware decides what they do.",
+          "Step 6 led-off [test] device-write: serial send --port COM14 --baud 115200 --duration 3 --text \"led off\" --eol crlf --until \"^LED OFF\\\\r?$\"",
+          "  led-off: Writes one line or the given bytes to the device; the device's firmware decides what they do.",
+          "Cleanup 1 leave-led-off [cleanup] device-write: serial send --port COM14 --baud 115200 --duration 3 --text \"led off\" --eol crlf --until \"^LED OFF\\\\r?$\"",
+          "  leave-led-off: Writes one line or the given bytes to the device; the device's firmware decides what they do.",
+          "Report: hil report --run embedded-lab-results/01M8PSZ6Y192PH8ZQ121HEETPJ",
+          "File: hil/esp32-uart-led.json 487c6cfb28eff13df064da22eb5b508334db7d695ec9f4efbe0a6ef930bc8501 (plan)",
+          "File: arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335 (firmware)",
+          "File: arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335 (step flash)",
+          "File: arduino-iot-results/20261130T180154Z-compile-ef49/binary/Esp32HilTest.ino.merged.bin f0e923437ad6b9b325c59e91b8cb9c377e403eadcf625a25dcb95c14d5db8335 (step verify)",
+          "Reserved serial port: COM14"
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-11-30T18:02:45.268Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8PSXG2JHHFEZH2N5GR199MS",
+      "tool": "edit",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PSYYER1Z827X8SGM31CA9Q",
+      "tool": "edit",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8PSZ77EDQHZS3FRRJXEXHGP",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 590856,
+    "outputTokens": 968,
+    "promptIds": [
+      "01M8PSX5Q81ERAJXXT3VR0AQ3G"
+    ],
+    "contextTokens": 70614,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 70614,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.20521390587313168
+    }
+  }
+}

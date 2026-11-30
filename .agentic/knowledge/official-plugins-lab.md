@@ -112,7 +112,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   library) with `plan: hil`: `hil check <plan>` (safe, compiled by core, nothing started) and `hil run <plan>` (rule
   device-read, raised to the plan's highest operation risk and the firmware effect; one approval; core executes) never
   start the helper; `hil report --run DIR` (safe) writes report.html, report.md and junit.xml once into a finished run
-  folder (exit 0, or 2 refused). Plan format 1 (setup with required `firmwareEffect`, firmware path + SHA-256, budget
+  folder (exit 0, or 2 refused); a failed or errored step gets a reason (`why`: the attempt's problem, "no line
+  matched <until> within <duration> s" for a serial exit 4, timeout or exit code, and up to 3 lines from its log) in
+  the JUnit message and a Why section of both reports. Plan format 1 (setup with required `firmwareEffect`, firmware path + SHA-256, budget
   <= 3600 s, 1-64 steps, 0-16 cleanup steps) and step kinds probe-rs.list|flash|verify|reset,
   esptool.identify|flash|verify, serial.capture|send, scpi.identify|status|read|capture|configure|output|close,
   lab-validate.compare, await. Results in `embedded-lab-results/<run-id>/` (plan.json, result.json kind

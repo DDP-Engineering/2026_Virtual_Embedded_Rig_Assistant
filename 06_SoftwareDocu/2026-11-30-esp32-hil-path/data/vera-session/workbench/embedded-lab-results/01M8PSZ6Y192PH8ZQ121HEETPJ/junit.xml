@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite name="esp32-uart-led" tests="7" failures="1" errors="0" skipped="0" time="50.632">
+  <properties><property name="status" value="fail"/><property name="physical" value="confirmed"/><property name="runId" value="01M8PSZ6Y192PH8ZQ121HEETPJ"/></properties>
+  <testcase classname="esp32-uart-led.steps.setup" name="identify" time="2.056"></testcase>
+  <testcase classname="esp32-uart-led.steps.setup" name="flash" time="37.647"></testcase>
+  <testcase classname="esp32-uart-led.steps.setup" name="verify" time="4.561"></testcase>
+  <testcase classname="esp32-uart-led.steps.test" name="reset-ready-count" time="2.578"></testcase>
+  <testcase classname="esp32-uart-led.steps.test" name="led-on" time="3.293"><failure message="fail: serial.send"/></testcase>
+  <testcase classname="esp32-uart-led.steps.test" name="led-off" time="0.243"></testcase>
+  <testcase classname="esp32-uart-led.cleanup.cleanup" name="leave-led-off" time="0.204"></testcase>
+</testsuite>
+</testsuites>

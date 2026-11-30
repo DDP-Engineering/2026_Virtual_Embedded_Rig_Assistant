@@ -1,0 +1,5 @@
+LED: ON
+count=3
+count=4
+count=5
+[serial-monitor] COM14: 36 bytes, stopped by duration

@@ -14,6 +14,7 @@ from . import VERSION
 
 RESULT_BYTES = 16 * 1024 * 1024
 EVENTS_SHOWN = 2000
+LOG_LINES = 3
 OUTPUTS = ("report.html", "report.md", "junit.xml")
 USAGE = "usage: hil report --run DIR | hil --version"
 
@@ -111,6 +112,53 @@ def _link(folder: Path, target: Any) -> str:
     return Path(os.path.relpath(path, folder)).as_posix()
 
 
+def _option(args: Any, flag: str) -> str | None:
+    """The value after an option of the step's command, else None."""
+    if isinstance(args, list) and flag in args:
+        index = args.index(flag)
+        if index + 1 < len(args):
+            return str(args[index + 1])
+    return None
+
+
+def _received(log: Any) -> list[str]:
+    """The first lines the device sent in an attempt's log, without serial-monitor's own trailer lines."""
+    if not isinstance(log, str) or not log:
+        return []
+    cwd = Path(os.path.realpath(os.getcwd()))
+    path = Path(os.path.realpath(cwd / log))
+    if not _inside(cwd, path) or not path.is_file():
+        return []
+    try:
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            text = stream.read(8192)
+    except OSError:
+        return []
+    lines = [line.strip() for line in text.splitlines()]
+    return [line[:80] for line in lines if line and not line.startswith("[serial-monitor]")][:LOG_LINES]
+
+
+def why(step: dict[str, Any]) -> str:
+    """For a failed or errored step: what it waited for and what came back, from its command and its last attempt."""
+    if step.get("status") not in ("fail", "error"):
+        return ""
+    attempts = [attempt for attempt in step.get("attempts") or [] if isinstance(attempt, dict)]
+    last = attempts[-1] if attempts else {}
+    parts = [str(last["problem"])] if last.get("problem") else []
+    until = _option(step.get("args"), "--until")
+    duration = _option(step.get("args"), "--duration")
+    if until is not None and last.get("exitCode") == 4:
+        parts.append(f"no line matched {until}" + (f" within {duration} s" if duration else ""))
+    elif last.get("timedOut"):
+        parts.append("timed out")
+    elif isinstance(last.get("exitCode"), int) and last["exitCode"] != 0:
+        parts.append(f"exit {last['exitCode']}")
+    received = _received(last.get("log"))
+    if received:
+        parts.append("received: " + " | ".join(received))
+    return "; ".join(parts)[:400]
+
+
 def junit(result: dict[str, Any]) -> str:
     rows = _steps(result)
     plan = _object(result, "plan")
@@ -121,7 +169,8 @@ def junit(result: dict[str, Any]) -> str:
         name = str(step.get("id", ""))
         classname = f"{plan.get('id', 'plan')}.{group}.{step.get('phase', '')}"
         body = ""
-        message = f"{status}: {step.get('use', '')}"
+        reason = why(step)
+        message = f"{status}: {step.get('use', '')}" + (f" - {reason}" if reason else "")
         if status == "fail":
             counts["failures"] += 1
             body = f"<failure message={quoteattr(message)}/>"
@@ -172,6 +221,10 @@ def markdown(result: dict[str, Any]) -> str:
         )
         cells = [group, step.get("id"), step.get("phase"), step.get("use"), step.get("status"), attempts or "-"]
         lines.append("| " + " | ".join(str(cell).replace("|", "\\|") for cell in cells) + " |")
+    reasons = [(step.get("id"), why(step)) for _, step in _steps(result) if why(step)]
+    if reasons:
+        lines += ["", "## Why", ""]
+        lines += [f"- `{name}`: {reason}" for name, reason in reasons]
     problems = result.get("problems") or []
     if problems:
         lines += ["", "## Problems", ""]
@@ -212,6 +265,9 @@ def report_html(result: dict[str, Any], events: list[dict[str, Any]], skipped: i
         for p in result.get("problems") or []
         if isinstance(p, dict)
     )
+    reasons = "".join(
+        f"<li><code>{e(step.get('id'))}</code>: {e(why(step))}</li>" for _, step in _steps(result) if why(step)
+    )
     left_out = f"<p>{skipped} lines of events.jsonl were not readable events and are left out.</p>" if skipped else ""
     wiring = "".join(f"<li>{e(wire)}</li>" for wire in setup.get("wiring") or [])
     return f"""<!doctype html>
@@ -225,6 +281,7 @@ def report_html(result: dict[str, Any], events: list[dict[str, Any]], skipped: i
 <p>Firmware effect {e(setup.get('firmwareEffect'))}: {e(setup.get('effectNote'))}</p>
 <p>Firmware {e(firmware.get('path'))} ({e(firmware.get('format'))}) sha256 {e(firmware.get('sha256'))}</p>
 <h2>Steps</h2><table><tr><th>Group</th><th>Step</th><th>Phase</th><th>Use</th><th>Status</th><th>Attempt</th><th>Exit</th><th>t (ms)</th><th>Problem</th><th>Links</th></tr>{"".join(rows)}</table>
+{f"<h2>Why</h2><ul>{reasons}</ul>" if reasons else ""}
 <h2>Problems</h2><ul>{problems or "<li>none</li>"}</ul>
 <h2>Timeline</h2><p>{e(result.get('correlation'))}</p>{left_out}
 <table><tr><th>t (ms)</th><th>Host time</th><th>Event</th><th>Step</th><th>Details</th></tr>{timeline}</table>

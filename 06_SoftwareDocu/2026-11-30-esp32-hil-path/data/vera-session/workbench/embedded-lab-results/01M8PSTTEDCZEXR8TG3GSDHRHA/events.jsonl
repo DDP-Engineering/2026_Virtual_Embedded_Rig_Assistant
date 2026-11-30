@@ -1,0 +1,20 @@
+{"seq":1,"t":2128.645,"at":"2026-11-30T18:00:22.814Z","event":"state","state":"running"}
+{"seq":2,"t":2128.667,"at":"2026-11-30T18:00:22.814Z","event":"lease","claims":[{"kind":"serial","name":"COM14"}]}
+{"seq":3,"t":2130.709,"at":"2026-11-30T18:00:22.816Z","event":"step-start","step":"identify","repetition":1,"attempt":1}
+{"seq":4,"t":4037.856,"at":"2026-11-30T18:00:24.723Z","event":"step-end","step":"identify","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSTWH0KPBMM5RP3VPJW8KS"}
+{"seq":5,"t":4040.055,"at":"2026-11-30T18:00:24.726Z","event":"step-start","step":"flash","repetition":1,"attempt":1}
+{"seq":6,"t":41974.936,"at":"2026-11-30T18:01:02.660Z","event":"step-end","step":"flash","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSTYCPXQF3B6HGFVX40QN3"}
+{"seq":7,"t":41992.092,"at":"2026-11-30T18:01:02.678Z","event":"step-start","step":"verify","repetition":1,"attempt":1}
+{"seq":8,"t":46564.032,"at":"2026-11-30T18:01:07.250Z","event":"step-end","step":"verify","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSW3EPJWECMKK3DAFQ9180"}
+{"seq":9,"t":46565.813,"at":"2026-11-30T18:01:07.251Z","event":"handoff","step":"reset-ready-count","moved":["serial:COM14 esptool -> serial"]}
+{"seq":10,"t":46565.829,"at":"2026-11-30T18:01:07.251Z","event":"step-start","step":"reset-ready-count","repetition":1,"attempt":1,"handoff":["serial:COM14 esptool -> serial"]}
+{"seq":11,"t":49149.347,"at":"2026-11-30T18:01:09.835Z","event":"step-end","step":"reset-ready-count","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSW7XKR54RDY4A4HCZMB94"}
+{"seq":12,"t":49151.445,"at":"2026-11-30T18:01:09.837Z","event":"step-start","step":"led-on","repetition":1,"attempt":1}
+{"seq":13,"t":49382.821,"at":"2026-11-30T18:01:10.068Z","event":"step-end","step":"led-on","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSWAEDHH5DHNS1H3WBXAS8"}
+{"seq":14,"t":49384.845,"at":"2026-11-30T18:01:10.070Z","event":"step-start","step":"led-off","repetition":1,"attempt":1}
+{"seq":15,"t":49599.481,"at":"2026-11-30T18:01:10.285Z","event":"step-end","step":"led-off","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSWANQCRFZQBGWXZVKFERW"}
+{"seq":16,"t":49602.317,"at":"2026-11-30T18:01:10.288Z","event":"state","state":"cleaning-up"}
+{"seq":17,"t":49604.074,"at":"2026-11-30T18:01:10.290Z","event":"step-start","step":"leave-led-off","cleanup":true}
+{"seq":18,"t":49809.418,"at":"2026-11-30T18:01:10.495Z","event":"step-end","step":"leave-led-off","repetition":1,"attempt":1,"status":"pass","exitCode":0,"run":"01M8PSWAWJQ150Q2FYANVAQMDC"}
+{"seq":19,"t":49811.595,"at":"2026-11-30T18:01:10.497Z","event":"physical","physical":"confirmed"}
+{"seq":20,"t":49812.039,"at":"2026-11-30T18:01:10.498Z","event":"state","state":"done"}

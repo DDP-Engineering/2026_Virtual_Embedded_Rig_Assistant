@@ -278,6 +278,15 @@ describe("HIL plans with real helper processes", () => {
     result = await resultJson(output);
     expect(result.status).toBe("fail");
     expect(result.steps[6].attempts.map((attempt: Json) => attempt.status)).toEqual(["fail", "fail"]);
+    // The reports say what the step waited for and what the board answered, not only that it failed.
+    const failed = join(root, "embedded-lab-results", result.runId as string);
+    const junit = readFileSync(join(failed, "junit.xml"), "utf8");
+    expect(junit).toMatch(
+      /<failure message="fail: serial\.send - no line matched [^"]+ within \d+ s; received: [^"]*pang/,
+    );
+    expect(readFileSync(join(failed, "report.md"), "utf8")).toMatch(
+      /## Why\n\n- `ping`: no line matched .*pang/,
+    );
     // The scope does not answer: identify in setup blocks the plan; nothing is flashed.
     await writeFile(
       join(root, "bench.json"),
@@ -339,7 +348,7 @@ describe("hil-testing package", () => {
     const manifest = load("hil-testing").manifest;
     expect(manifest).toMatchObject({
       id: "hil-testing",
-      version: "0.2.1",
+      version: "0.2.2",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -378,7 +387,7 @@ describe("hil-testing package", () => {
   it("refuses reports of unfinished, foreign or outside folders and never runs plans itself", async () => {
     const helper = (args: string[]) =>
       spawnSync(python, [SCRIPTS.hil as string, ...args], { cwd: root, encoding: "utf8" });
-    expect(helper(["--version"]).stdout.trim()).toBe("hil-testing 0.2.1");
+    expect(helper(["--version"]).stdout.trim()).toBe("hil-testing 0.2.2");
     expect(helper(["run", "hil/plan.json"]).status).toBe(2);
     await mkdir(join(root, "embedded-lab-results", "r1"), { recursive: true });
     await writeFile(

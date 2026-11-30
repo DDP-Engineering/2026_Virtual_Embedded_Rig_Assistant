@@ -1,0 +1,1076 @@
+[
+  {
+    "id": "arduino-cli",
+    "issues": [],
+    "version": "0.3.3",
+    "name": "Arduino CLI",
+    "description": "Native Arduino sketches with a pinned arduino-cli - install cores and libraries (the latest or a named version, with their dependencies) into VERA's own Arduino environment, compile a sketch incrementally into a traceable run folder (flash and RAM, the libraries and core versions used, hashes), upload that build to the board and read its serial output, all in one call when asked. The board comes from the call, from the sketch's sketch.yaml or from the one board that is connected, and a missing header names the libraries that provide it. Library examples, defines, the largest symbols and network (OTA) upload are offered too, and any other arduino-cli command runs in VERA's environment after approval. The Arduino IDE's own folders are never touched.",
+    "ecosystem": "arduino",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "2d7ea3031fcdafa877344e6371252bceaf241d0fe9a15205e4a03a50ad8e8cfe",
+    "installedAt": "2026-11-30T17:17:11.855Z",
+    "irreversible": [
+      {
+        "match": "arduino-tool {upload,compile} * --programmer *",
+        "note": "An upload through a programmer overwrites the board's bootloader; later uploads over USB need the bootloader burned again with a programmer."
+      },
+      {
+        "match": "arduino-tool cli * {burn-bootloader,--programmer,-P} *",
+        "note": "Burning a bootloader or uploading through a programmer overwrites the board's bootloader and fuses."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "arduino-cli",
+      "version": "0.3.3",
+      "name": "Arduino CLI",
+      "summary": "Build an Arduino sketch, upload it and read what the board prints in one call, with a pinned arduino-cli in VERA's own environment.",
+      "description": "Native Arduino sketches with a pinned arduino-cli - install cores and libraries (the latest or a named version, with their dependencies) into VERA's own Arduino environment, compile a sketch incrementally into a traceable run folder (flash and RAM, the libraries and core versions used, hashes), upload that build to the board and read its serial output, all in one call when asked. The board comes from the call, from the sketch's sketch.yaml or from the one board that is connected, and a missing header names the libraries that provide it. Library examples, defines, the largest symbols and network (OTA) upload are offered too, and any other arduino-cli command runs in VERA's environment after approval. The Arduino IDE's own folders are never touched.",
+      "translations": {
+        "ro": {
+          "summary": "Compilează un sketch Arduino, îl încarcă și citește ce afișează placa, într-un singur apel, cu un arduino-cli fixat în mediul propriu al VERA.",
+          "description": "Sketch-uri Arduino native cu un arduino-cli fixat - instalează core-uri și biblioteci (ultima versiune sau una numită, cu dependențele lor) în mediul Arduino propriu al VERA, compilează incremental un sketch într-un folder de rulare trasabil (flash și RAM, versiunile bibliotecilor și ale core-ului folosite, hash-uri), încarcă acel build pe placă și îi citește ieșirea serială, totul într-un singur apel când i se cere. Placa vine din apel, din sketch.yaml al sketch-ului sau de la singura placă conectată, iar un header lipsă numește bibliotecile care îl oferă. Oferă și exemple de biblioteci, definiții, cele mai mari simboluri și încărcare prin rețea (OTA), iar orice altă comandă arduino-cli rulează în mediul VERA după aprobare. Folderele proprii ale Arduino IDE nu sunt atinse niciodată."
+        },
+        "de": {
+          "summary": "Einen Arduino-Sketch bauen, hochladen und lesen, was das Board ausgibt, in einem Aufruf, mit festgelegtem arduino-cli in VERAs eigener Umgebung.",
+          "description": "Native Arduino-Sketches mit festgelegtem arduino-cli - Cores und Bibliotheken (die neueste oder eine benannte Version, mit ihren Abhängigkeiten) in VERAs eigene Arduino-Umgebung installieren, einen Sketch inkrementell in einen nachvollziehbaren Laufordner kompilieren (Flash und RAM, verwendete Bibliotheks- und Core-Versionen, Hashes), diesen Build auf das Board hochladen und dessen serielle Ausgabe lesen, auf Wunsch alles in einem Aufruf. Das Board kommt aus dem Aufruf, aus der sketch.yaml des Sketches oder vom einzigen angeschlossenen Board, und ein fehlender Header nennt die Bibliotheken, die ihn bereitstellen. Dazu kommen Bibliotheksbeispiele, Defines, die größten Symbole und Upload über das Netzwerk (OTA); jeder andere arduino-cli-Befehl läuft nach Freigabe in VERAs Umgebung. Die Ordner der Arduino IDE werden nie berührt."
+        },
+        "fr": {
+          "summary": "Compilez un sketch Arduino, téléversez-le et lisez ce que la carte affiche, en un seul appel, avec un arduino-cli épinglé dans l’environnement propre à VERA.",
+          "description": "Sketches Arduino natifs avec un arduino-cli épinglé - installer des cores et des bibliothèques (la dernière version ou une version nommée, avec leurs dépendances) dans l’environnement Arduino propre à VERA, compiler un sketch de façon incrémentale dans un dossier d’exécution traçable (flash et RAM, versions des bibliothèques et du core utilisées, hashs), téléverser ce build sur la carte et lire sa sortie série, le tout en un seul appel sur demande. La carte vient de l’appel, du sketch.yaml du sketch ou de la seule carte connectée, et un en-tête manquant nomme les bibliothèques qui le fournissent. S’y ajoutent les exemples de bibliothèques, les définitions, les plus grands symboles et le téléversement par le réseau (OTA) ; toute autre commande arduino-cli s’exécute dans l’environnement de VERA après approbation. Les dossiers propres à l’IDE Arduino ne sont jamais touchés."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "arduino",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [
+        "serial-monitor"
+      ],
+      "programs": {
+        "arduino-cli": {
+          "install": {
+            "find": {
+              "windows": [
+                "%PATH%"
+              ],
+              "linux": [
+                "$PATH",
+                "/usr/local/bin/arduino-cli",
+                "/usr/bin/arduino-cli"
+              ]
+            },
+            "hint": "Choose Install programs for the pinned arduino-cli 1.6.0, or install arduino-cli 1.6 or newer (below 2) yourself from https://arduino.github.io/arduino-cli/latest/installation/.",
+            "download": {
+              "windows-x64": {
+                "url": "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Windows_64bit.zip",
+                "sha256": "2769b9b282ce597db9679d8ec14d726d57004ca4205ef4d7a795bf36b6cdc9d8",
+                "path": "arduino-cli.exe",
+                "bytes": 20404890
+              },
+              "linux-x64": {
+                "url": "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Linux_64bit.tar.gz",
+                "sha256": "321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250",
+                "path": "arduino-cli",
+                "bytes": 20111675
+              }
+            },
+            "preferDownload": true
+          },
+          "version": {
+            "args": [
+              "version"
+            ],
+            "match": "Version: (\\d+\\.\\d+\\.\\d+)",
+            "range": ">=1.6,<2"
+          },
+          "timeout": 60
+        },
+        "arduino-tool": {
+          "install": {
+            "script": "scripts/arduino_tool.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "^arduino-tool (\\d+\\.\\d+\\.\\d+)"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "install",
+              "attach",
+              "upload"
+            ]
+          },
+          "timeout": 1800,
+          "uses": [
+            "arduino-cli"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "match": "arduino-cli *",
+          "risk": "blocked",
+          "note": "arduino-cli by itself would use the Arduino IDE's folders. Use arduino-tool, which runs it in VERA's own Arduino environment; `arduino-tool cli -- <command>` runs any arduino-cli command there."
+        },
+        {
+          "match": "arduino-tool {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "arduino-tool {inspect,report,clean} *",
+          "risk": "safe",
+          "note": "Reads a sketch, VERA's Arduino environment or run folders; report writes a new run folder, clean removes only VERA's build cache, kept build folders and the staging folders of ended runs."
+        },
+        {
+          "match": "arduino-tool boards *",
+          "risk": "safe",
+          "note": "Looks up installed board definitions offline, or lists the serial ports with the installed discovery tools (which also browse the local network by mDNS; network ports are ignored)."
+        },
+        {
+          "match": "arduino-tool {cores,libraries} *",
+          "risk": "safe",
+          "note": "Lists or searches the installed packages and the downloaded indexes offline."
+        },
+        {
+          "match": "arduino-tool compile *",
+          "risk": "safe",
+          "note": "Runs the installed core's compiler, recipes and hooks on this computer on a copy of the sketch and writes a new run folder; it never installs anything.",
+          "timeout": 1800
+        },
+        {
+          "match": "arduino-tool decode *",
+          "risk": "safe",
+          "note": "Reads a compile run's program and a crash log in the workbench and names the crash's functions and lines with the build's own addr2line, offline; nothing is written."
+        },
+        {
+          "match": "arduino-tool install *",
+          "risk": "device-read",
+          "note": "Downloads from Arduino's index or the named https index into VERA's own Arduino environment - the named core or libraries, the latest version unless one is given, with a library's dependencies and without post-install scripts; the Arduino IDE is not changed.",
+          "timeout": 3600
+        },
+        {
+          "match": "arduino-tool attach *",
+          "risk": "device-read",
+          "note": "Writes the sketch's board and port into its sketch.yaml, where later compiles and uploads find them."
+        },
+        {
+          "match": "arduino-tool upload *",
+          "risk": "device-write",
+          "note": "Writes the verified binary of the named compile run to the board's flash; the new firmware starts at once and may drive the board's outputs. With --watch it then reads the board's serial port. With --programmer it also overwrites the bootloader.",
+          "timeout": 900
+        },
+        {
+          "match": "arduino-tool compile * --upload *",
+          "risk": "device-write",
+          "note": "Compiles the sketch and, when the build passes, writes it to the board's flash; the new firmware starts at once and may drive the board's outputs. With --watch it then reads the board's serial port.",
+          "timeout": 2700
+        },
+        {
+          "match": "arduino-tool {upload,compile} * --programmer *",
+          "risk": "irreversible",
+          "note": "An upload through a programmer overwrites the board's bootloader; later uploads over USB need the bootloader burned again with a programmer."
+        },
+        {
+          "match": "arduino-tool examples *",
+          "risk": "safe",
+          "note": "Lists the example sketches of the installed libraries."
+        },
+        {
+          "match": "arduino-tool examples copy *",
+          "risk": "device-read",
+          "note": "Copies one example of an installed library into the workbench as a new sketch folder; nothing is overwritten."
+        },
+        {
+          "match": "arduino-tool clean * --runs *",
+          "risk": "device-read",
+          "note": "Removes arduino-tool's run folders (compile and upload results with their binaries) from the workbench, except the newest ones."
+        },
+        {
+          "match": "arduino-tool cli *",
+          "risk": "device-write",
+          "note": "Runs the arduino-cli command after `--` as it is, in VERA's own Arduino environment and in the workbench; depending on the command it may change the environment, the workbench or the board.",
+          "timeout": 1800
+        },
+        {
+          "match": "arduino-tool cli * {burn-bootloader,--programmer,-P} *",
+          "risk": "irreversible",
+          "note": "Burning a bootloader or uploading through a programmer overwrites the board's bootloader and fuses."
+        }
+      ],
+      "docs": [
+        "README.md",
+        "https://docs.arduino.cc/arduino-cli/"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "arduino-build-fix",
+          "description": "How to compile an Arduino sketch with arduino-tool and fix what the compiler reports - the board, the core, missing libraries and code errors. Use whenever a task builds an .ino sketch, picks a board (FQBN) or core, or reads Arduino compile errors."
+        },
+        {
+          "name": "arduino-libraries",
+          "description": "How to find and install Arduino libraries for a sketch with arduino-tool, and use a library folder of the project. Use whenever a sketch includes a library header, a compile reports a missing header, or the user asks which library to use for a sensor or protocol."
+        },
+        {
+          "name": "arduino-test-sketch",
+          "description": "How to write a small Arduino test sketch, build it, upload it to the board and read what it prints, in one call. Use whenever a task uploads to an Arduino board, needs a quick hardware check or a sensor test, or wants to see a board's serial output after an upload, asks which Arduino board is connected and on which port, or where in the sketch a board crashed."
+        }
+      ],
+      "files": [],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "ble-tools",
+    "issues": [],
+    "version": "0.2.2",
+    "name": "BLE tools (discovery and GATT)",
+    "description": "Bounded Bluetooth Low Energy discovery and controlled GATT operations on known device profiles through Bleak 3.1.0 (WinRT on Windows 11, BlueZ on Linux) - scan for a bounded time, identify a device declared in lab/resources.json by its address against a profile that declares its services, characteristics, payload types, byte order, units, limits, allowed operations and pairing, list its services, read or record notifications of declared characteristics and send a named, classified write once. A name or RSSI never identifies a device. No pairing, PIN entry, raw write, firmware update, advertising, Bluetooth Classic or Bluetooth setting change; pairing is the user's step in the operating system.",
+    "ecosystem": "iot",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "7084bbbfba84dc321f439e1d211444675baddd3b5a6265112eaed0340dd0cb4f",
+    "installedAt": "2026-11-30T16:25:37.855Z",
+    "irreversible": [
+      {
+        "match": "ble-tool write-characteristic * --persistent *",
+        "note": "Sends a persistent write the device stores and keeps after a reset (configuration in its non-volatile memory)."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "ble-tools",
+      "version": "0.2.2",
+      "name": "BLE tools (discovery and GATT)",
+      "summary": "Scan for Bluetooth Low Energy devices and run controlled GATT reads, writes and notifications on known profiles.",
+      "description": "Bounded Bluetooth Low Energy discovery and controlled GATT operations on known device profiles through Bleak 3.1.0 (WinRT on Windows 11, BlueZ on Linux) - scan for a bounded time, identify a device declared in lab/resources.json by its address against a profile that declares its services, characteristics, payload types, byte order, units, limits, allowed operations and pairing, list its services, read or record notifications of declared characteristics and send a named, classified write once. A name or RSSI never identifies a device. No pairing, PIN entry, raw write, firmware update, advertising, Bluetooth Classic or Bluetooth setting change; pairing is the user's step in the operating system.",
+      "translations": {
+        "ro": {
+          "summary": "Caută dispozitive Bluetooth Low Energy și rulează citiri, scrieri și notificări GATT controlate pe profiluri cunoscute.",
+          "description": "Descoperire Bluetooth Low Energy limitată și operații GATT controlate pe profiluri de dispozitiv cunoscute, prin Bleak 3.1.0 (WinRT pe Windows 11, BlueZ pe Linux) - scanează pentru un timp limitat, identifică după adresă un dispozitiv declarat în lab/resources.json față de un profil care îi declară serviciile, caracteristicile, tipurile de payload, ordinea octeților, unitățile, limitele, operațiile permise și asocierea, îi listează serviciile, citește sau înregistrează notificări ale caracteristicilor declarate și trimite o singură dată o scriere cu nume, clasificată. Un nume sau un RSSI nu identifică niciodată un dispozitiv. Fără asociere, introducerea PIN-ului, scriere brută, actualizare de firmware, advertising, Bluetooth Classic sau modificarea setărilor Bluetooth; asocierea este pasul utilizatorului, în sistemul de operare."
+        },
+        "de": {
+          "summary": "Nach Bluetooth-Low-Energy-Geräten suchen und kontrollierte GATT-Lese-, Schreib- und Notification-Vorgänge auf bekannten Profilen ausführen.",
+          "description": "Begrenzte Bluetooth-Low-Energy-Erkennung und kontrollierte GATT-Operationen auf bekannten Geräteprofilen über Bleak 3.1.0 (WinRT unter Windows 11, BlueZ unter Linux) - für eine begrenzte Zeit suchen, ein in lab/resources.json deklariertes Gerät über seine Adresse gegen ein Profil identifizieren, das Services, Characteristics, Nutzdatentypen, Bytereihenfolge, Einheiten, Grenzwerte, erlaubte Operationen und Pairing deklariert, seine Services auflisten, deklarierte Characteristics lesen oder ihre Notifications aufzeichnen und einen benannten, eingestuften Schreibvorgang einmal senden. Name oder RSSI identifizieren nie ein Gerät. Kein Pairing, keine PIN-Eingabe, kein Raw-Write, kein Firmware-Update, kein Advertising, kein Bluetooth Classic und keine Änderung von Bluetooth-Einstellungen; das Pairing ist der Schritt des Benutzers im Betriebssystem."
+        },
+        "fr": {
+          "summary": "Recherchez des appareils Bluetooth Low Energy et exécutez des lectures, écritures et notifications GATT contrôlées sur des profils connus.",
+          "description": "Découverte Bluetooth Low Energy limitée et opérations GATT contrôlées sur des profils d’appareils connus avec Bleak 3.1.0 (WinRT sous Windows 11, BlueZ sous Linux) - rechercher pendant une durée limitée, identifier par son adresse un appareil déclaré dans lab/resources.json d’après un profil qui déclare ses services, caractéristiques, types de charge utile, ordre des octets, unités, limites, opérations autorisées et appairage, lister ses services, lire ou enregistrer les notifications des caractéristiques déclarées et envoyer une seule fois une écriture nommée et classée. Un nom ou un RSSI n’identifie jamais un appareil. Pas d’appairage, de saisie de code PIN, d’écriture brute, de mise à jour de firmware, d’advertising, de Bluetooth Classic ni de modification des paramètres Bluetooth ; l’appairage est une étape de l’utilisateur dans le système d’exploitation."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "iot",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [],
+      "programs": {
+        "ble-tool": {
+          "install": {
+            "script": "scripts/ble_tool.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "^ble-tool (\\d+\\.\\d+\\.\\d+)"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "read-characteristic",
+              "subscribe-notifications",
+              "write-characteristic",
+              "release"
+            ]
+          },
+          "env": {
+            "BLE_REGISTRY": "${workbench}/lab/resources.json"
+          },
+          "timeout": 120,
+          "resources": {
+            "option": "--device",
+            "kinds": [
+              "ble-device"
+            ],
+            "grace": 5,
+            "cleanup": [
+              "release"
+            ],
+            "cleanupTimeout": 30
+          }
+        }
+      },
+      "rules": [
+        {
+          "match": "ble-tool {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "ble-tool {capabilities,report} *",
+          "risk": "safe",
+          "note": "Offline. Describes the backend, platform support and a device profile, or summarizes run folders; report writes a new run folder."
+        },
+        {
+          "match": "ble-tool scan *",
+          "risk": "device-read",
+          "note": "Uses this computer's Bluetooth adapter to listen for advertisements for at most --duration seconds and connects to nothing; --active also sends scan requests to the advertisers. The adapter's settings are not changed."
+        },
+        {
+          "match": "ble-tool {identify,discover-services,read-characteristic,subscribe-notifications} *",
+          "risk": "device-read",
+          "note": "Connects once to the declared device (pairing off), checks its GATT database and identity against the profile and reads declared characteristics without side effects; subscribe enables notifications on one characteristic for a bounded time and turns them off before disconnecting. discover-services reads no value.",
+          "timeout": 3600
+        },
+        {
+          "match": "ble-tool {read-characteristic,subscribe-notifications} * --side-effects *",
+          "risk": "device-write",
+          "note": "Reads or subscribes to a characteristic the profile declares state-changing (a read-to-clear value, a stream that powers a sensor).",
+          "timeout": 3600
+        },
+        {
+          "match": "ble-tool write-characteristic *",
+          "risk": "device-write",
+          "note": "Sends one named write operation of the profile to the confirmed device, once and never retried; a configure or actuate write changes a setting or moves, switches or drives hardware. Stop or a disconnect does not undo it."
+        },
+        {
+          "match": "ble-tool release *",
+          "risk": "device-write",
+          "note": "Ends a connection this computer still holds to the declared device (on Linux by one connect and disconnect). VERA runs it as the cleanup after Stop, timeout or a crash of a write."
+        },
+        {
+          "match": "ble-tool write-characteristic * --persistent *",
+          "risk": "irreversible",
+          "note": "Sends a persistent write the device stores and keeps after a reset (configuration in its non-volatile memory)."
+        }
+      ],
+      "docs": [
+        "README.md",
+        "https://bleak.readthedocs.io/en/latest/",
+        "https://pypi.org/project/bleak/3.1.0/"
+      ],
+      "settings": {
+        "lab-resources": {
+          "kind": "workbench-file",
+          "path": "lab/resources.json",
+          "format": "lab-resources",
+          "description": "The bench registry; declares each Bluetooth LE device (ble-device) by address and profile that calls name by alias."
+        }
+      }
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "ble-devices",
+          "description": "How to find, identify, read, record and write Bluetooth Low Energy devices with ble-tool - a bounded scan, a device declared in lab/resources.json confirmed against its profile, reads and notifications of declared characteristics and one named write. Use whenever a task talks to a BLE sensor, tag or peripheral."
+        },
+        {
+          "name": "ble-profiles",
+          "description": "How to declare a BLE device in lab/resources.json and write a ble-tools device profile - services and characteristics by UUID, properties, allowed operations, side effects, payload types, byte order, units, limits, named classified writes, identity and pairing. Use before the first ble-tool call on a new device or model."
+        }
+      ],
+      "files": [
+        "profiles/bench-thermometer.json",
+        "profiles/ch9143-uart.json"
+      ],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "esp32-efuse",
+    "issues": [],
+    "version": "0.2.2",
+    "name": "ESP32 eFuses and image security",
+    "description": "Review Espressif eFuses and explicitly requested permanent changes with esp32-efuse-review. Read summaries and raw eFuses with espefuse; prepare local keys, signatures and encrypted images with espsecure. Burns are irreversible and can brick a chip. Enable this Security plugin only when needed.",
+    "ecosystem": "esp32",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "838541cb67568a702efe1087d7caacc80f826d9a56419e9aa195f2346da9176c",
+    "installedAt": "2026-11-30T17:17:15.445Z",
+    "irreversible": [
+      {
+        "match": "espefuse * {burn-*,write-protect-efuse,read-protect-efuse,set-flash-voltage} *",
+        "note": "eFuse bits are one-time programmable. The change can never be undone and may brick the chip."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "esp32-efuse",
+      "version": "0.2.2",
+      "name": "ESP32 eFuses and image security",
+      "summary": "Review ESP32 eFuses and prepare secure-boot keys and encrypted images; burns are permanent.",
+      "description": "Review Espressif eFuses and explicitly requested permanent changes with esp32-efuse-review. Read summaries and raw eFuses with espefuse; prepare local keys, signatures and encrypted images with espsecure. Burns are irreversible and can brick a chip. Enable this Security plugin only when needed.",
+      "translations": {
+        "ro": {
+          "summary": "Examinează eFuse-urile ESP32 și pregătește chei de secure boot și imagini criptate; arderile sunt permanente.",
+          "description": "Examinează eFuse-urile Espressif și modificările permanente cerute explicit, cu esp32-efuse-review. Citește rezumate și eFuse-uri brute cu espefuse; pregătește local chei, semnături și imagini criptate cu espsecure. Arderile sunt ireversibile și pot distruge definitiv un cip. Activează acest plugin de securitate doar când este nevoie."
+        },
+        "de": {
+          "summary": "ESP32-eFuses prüfen und Secure-Boot-Schlüssel sowie verschlüsselte Images vorbereiten; Brennvorgänge sind dauerhaft.",
+          "description": "Espressif-eFuses und ausdrücklich angeforderte dauerhafte Änderungen mit esp32-efuse-review prüfen. Zusammenfassungen und rohe eFuses mit espefuse lesen; lokale Schlüssel, Signaturen und verschlüsselte Images mit espsecure vorbereiten. Brennvorgänge sind irreversibel und können einen Chip unbrauchbar machen. Aktivieren Sie dieses Sicherheits-Plugin nur bei Bedarf."
+        },
+        "fr": {
+          "summary": "Examinez les eFuses ESP32 et préparez des clés de secure boot et des images chiffrées ; les programmations sont définitives.",
+          "description": "Examinez les eFuses Espressif et effectuez les modifications permanentes explicitement demandées avec esp32-efuse-review. Lisez les résumés et les eFuses bruts avec espefuse ; préparez localement des clés, des signatures et des images chiffrées avec espsecure. Les programmations sont irréversibles et peuvent rendre une puce inutilisable. N’activez ce plugin de sécurité qu’en cas de besoin."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "esp32",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [],
+      "programs": {
+        "espefuse": {
+          "install": {
+            "pip": "esptool>=5,<6"
+          },
+          "version": {
+            "args": [
+              "--help"
+            ],
+            "match": "espefuse v(\\d+\\.\\d+\\.\\d+)",
+            "range": ">=5,<6"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "burn-efuse",
+              "burn-key",
+              "burn-block-data",
+              "burn-bit",
+              "burn-custom-mac",
+              "write-protect-efuse",
+              "read-protect-efuse",
+              "set-flash-voltage"
+            ]
+          },
+          "timeout": 120
+        },
+        "espsecure": {
+          "install": {
+            "pip": "esptool>=5,<6"
+          },
+          "version": {
+            "args": [
+              "--help"
+            ],
+            "match": "espsecure v(\\d+\\.\\d+\\.\\d+)",
+            "range": ">=5,<6"
+          },
+          "timeout": 120
+        }
+      },
+      "rules": [
+        {
+          "match": "espefuse {--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "espefuse * {summary,dump,check-error,get-custom-mac,adc-info} *",
+          "risk": "device-read",
+          "note": "Resets the chip into its bootloader when connecting to hardware; --virt uses virtual eFuses without a chip connection."
+        },
+        {
+          "match": "espefuse * {burn-*,write-protect-efuse,read-protect-efuse,set-flash-voltage} *",
+          "risk": "irreversible",
+          "note": "eFuse bits are one-time programmable. The change can never be undone and may brick the chip."
+        },
+        {
+          "match": "espsecure *",
+          "risk": "safe",
+          "note": "Works on local key and image files only; safe describes hardware risk, not filesystem confinement."
+        },
+        {
+          "match": "espsecure * {--hsm,--hsm-config} *",
+          "risk": "blocked",
+          "note": "This plugin supports local key and image files only. External HSM operations are outside its scope."
+        }
+      ],
+      "docs": [
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/espefuse/index.html",
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/espsecure/index.html"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "esp32-efuse-review",
+          "description": "Review ESP32 eFuse state and an explicitly requested irreversible change, explain its consequences and write a session artifact plan before asking for one burn. Use when the user asks to inspect eFuses, secure boot, flash encryption, key protection or a permanent chip configuration."
+        }
+      ],
+      "files": [
+        "README.md"
+      ],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "esp32-esptool",
+    "issues": [],
+    "version": "0.2.4",
+    "name": "ESP32 esptool",
+    "description": "Identify, flash, erase and read Espressif chips over a serial port with esptool v5. Use for any ESP32 programming task, such as confirming the chip type, writing the images of an ESP-IDF build, verifying them or erasing the flash.",
+    "ecosystem": "esp32",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "cba4f8a5f04fbeba9b0ed5b021c79a6a87b67680e877f999cfd2901ef6bb7290",
+    "installedAt": "2026-11-30T17:17:21.530Z",
+    "irreversible": [
+      {
+        "match": "esptool * {write-mem,write-flash-status} *",
+        "note": "Writes chip registers or the flash status register directly; eFuse bits set this way can never be cleared, and some flash chips have one-time lock bits."
+      },
+      {
+        "match": "esptool * --force *",
+        "note": "--force skips esptool's security checks; on a chip with secure boot or flash encryption the write or erase can make it unbootable for good."
+      },
+      {
+        "match": "esptool * {--encrypt,--encrypt-files} *",
+        "note": "--encrypt and --encrypt-files write images through the chip's flash encryption; with eFuse settings that do not fit, the chip cannot boot what was written."
+      },
+      {
+        "match": "esptool * --ignore-flash-enc-efuse *",
+        "note": "--ignore-flash-enc-efuse skips esptool's check of the flash-encryption eFuses; an encrypted write to a chip that is not set up for it can leave it unbootable."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "esp32-esptool",
+      "version": "0.2.4",
+      "name": "ESP32 esptool",
+      "summary": "Identify, flash, verify, erase and read Espressif chips over a serial port with esptool.",
+      "description": "Identify, flash, erase and read Espressif chips over a serial port with esptool v5. Use for any ESP32 programming task, such as confirming the chip type, writing the images of an ESP-IDF build, verifying them or erasing the flash.",
+      "translations": {
+        "ro": {
+          "summary": "Identifică, programează, verifică, șterge și citește cipuri Espressif printr-un port serial, cu esptool.",
+          "description": "Identifică, programează, șterge și citește cipuri Espressif printr-un port serial, cu esptool v5. Folosește-l pentru orice sarcină de programare ESP32, de exemplu confirmarea tipului cipului, scrierea imaginilor unui build ESP-IDF, verificarea lor sau ștergerea flash-ului."
+        },
+        "de": {
+          "summary": "Espressif-Chips über einen seriellen Port mit esptool identifizieren, flashen, verifizieren, löschen und auslesen.",
+          "description": "Espressif-Chips über einen seriellen Port mit esptool v5 identifizieren, flashen, löschen und auslesen. Für jede ESP32-Programmieraufgabe, etwa den Chiptyp bestätigen, die Images eines ESP-IDF-Builds schreiben, sie verifizieren oder den Flash löschen."
+        },
+        "fr": {
+          "summary": "Identifiez, flashez, vérifiez, effacez et lisez des puces Espressif sur un port série avec esptool.",
+          "description": "Identifiez, flashez, effacez et lisez des puces Espressif sur un port série avec esptool v5. Pour toute tâche de programmation ESP32, comme confirmer le type de puce, écrire les images d’un build ESP-IDF, les vérifier ou effacer la flash."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "esp32",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [
+        "serial-monitor"
+      ],
+      "programs": {
+        "esptool": {
+          "install": {
+            "pip": "esptool>=5,<6"
+          },
+          "version": {
+            "args": [
+              "version"
+            ],
+            "match": "v(\\d+\\.\\d+\\.\\d+)",
+            "range": ">=5,<6"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "write-flash",
+              "erase-flash",
+              "erase-region",
+              "load-ram",
+              "write-mem",
+              "write-flash-status"
+            ]
+          },
+          "timeout": 120
+        }
+      },
+      "rules": [
+        {
+          "match": "esptool {version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "esptool * {merge-bin,image-info,elf2image} *",
+          "risk": "safe"
+        },
+        {
+          "match": "esptool * {chip-id,read-mac,flash-id,read-mem,read-flash-status,read-flash-sfdp,get-security-info,read-sdc-chip-info,verify-sdc-certificate,run} *",
+          "risk": "device-read",
+          "note": "Resets the chip into its bootloader."
+        },
+        {
+          "match": "esptool * {read-flash,verify-flash,dump-mem} *",
+          "risk": "device-read",
+          "note": "Resets the chip into its bootloader.",
+          "timeout": 1800
+        },
+        {
+          "match": "esptool * {write-flash,erase-flash,erase-region} *",
+          "risk": "device-write",
+          "note": "Overwrites firmware or data stored on the chip.",
+          "timeout": 1800
+        },
+        {
+          "match": "esptool * load-ram *",
+          "risk": "device-write",
+          "note": "Runs code loaded into the chip's RAM instead of its firmware until the next reset; the approval binds that image's hash."
+        },
+        {
+          "match": "esptool * {write-mem,write-flash-status} *",
+          "risk": "irreversible",
+          "note": "Writes chip registers or the flash status register directly; eFuse bits set this way can never be cleared, and some flash chips have one-time lock bits."
+        },
+        {
+          "match": "esptool * --force *",
+          "risk": "irreversible",
+          "note": "--force skips esptool's security checks; on a chip with secure boot or flash encryption the write or erase can make it unbootable for good."
+        },
+        {
+          "match": "esptool * {--encrypt,--encrypt-files} *",
+          "risk": "irreversible",
+          "note": "--encrypt and --encrypt-files write images through the chip's flash encryption; with eFuse settings that do not fit, the chip cannot boot what was written."
+        },
+        {
+          "match": "esptool * --ignore-flash-enc-efuse *",
+          "risk": "irreversible",
+          "note": "--ignore-flash-enc-efuse skips esptool's check of the flash-encryption eFuses; an encrypted write to a chip that is not set up for it can leave it unbootable."
+        }
+      ],
+      "docs": [
+        "https://docs.espressif.com/projects/esptool/en/latest/"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "esp32-flash",
+          "description": "How to identify an ESP32 chip and flash, verify and reset it with esptool, then capture its boot log. Use before any esptool run, and whenever a task flashes an ESP-IDF build or erases or reads an ESP32's flash."
+        }
+      ],
+      "files": [
+        "README.md"
+      ],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "hil-testing",
+    "issues": [],
+    "version": "0.2.1",
+    "name": "HIL testing",
+    "description": "Run finite hardware-in-the-loop test plans on a real board - VERA compiles a declarative JSON plan (setup, firmware and hash, wiring, steps, budget, cleanup) into operations of the enabled probe-rs, esp32-esptool, serial-monitor, scpi-instruments and lab-validation plugins, asks one approval at the plan's highest risk, reserves the probe, serial ports and instruments for the plan, flashes, resets, talks to the UART, waits for events, captures and judges the results, always runs the cleanup on Stop or timeout, and writes a JSON/JUnit/HTML report.",
+    "ecosystem": "lab",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "a84538bbef40764335913217711985ccd90a2be34c3cf9883986317dda5617b7",
+    "installedAt": "2026-11-30T17:52:32.690Z",
+    "irreversible": [],
+    "manifest": {
+      "format": 1,
+      "id": "hil-testing",
+      "version": "0.2.1",
+      "name": "HIL testing",
+      "summary": "Run finite hardware-in-the-loop test plans on a real board through the enabled lab plugins.",
+      "description": "Run finite hardware-in-the-loop test plans on a real board - VERA compiles a declarative JSON plan (setup, firmware and hash, wiring, steps, budget, cleanup) into operations of the enabled probe-rs, esp32-esptool, serial-monitor, scpi-instruments and lab-validation plugins, asks one approval at the plan's highest risk, reserves the probe, serial ports and instruments for the plan, flashes, resets, talks to the UART, waits for events, captures and judges the results, always runs the cleanup on Stop or timeout, and writes a JSON/JUnit/HTML report.",
+      "translations": {
+        "ro": {
+          "summary": "Rulează planuri de test hardware-in-the-loop finite pe o placă reală, prin pluginurile de laborator activate.",
+          "description": "Rulează planuri de test hardware-in-the-loop finite pe o placă reală - VERA compilează un plan JSON declarativ (pregătire, firmware și hash, cablaj, pași, buget, curățare) în operații ale pluginurilor activate probe-rs, esp32-esptool, serial-monitor, scpi-instruments și lab-validation, cere o singură aprobare la cel mai mare risc al planului, rezervă pentru plan probe-ul, porturile seriale și instrumentele, programează, resetează, comunică prin UART, așteaptă evenimente, capturează și evaluează rezultatele, rulează întotdeauna curățarea la Oprește sau la timeout și scrie un raport JSON/JUnit/HTML."
+        },
+        "de": {
+          "summary": "Begrenzte Hardware-in-the-Loop-Testpläne über die aktivierten Labor-Plugins auf einem echten Board ausführen.",
+          "description": "Begrenzte Hardware-in-the-Loop-Testpläne auf einem echten Board ausführen - VERA übersetzt einen deklarativen JSON-Plan (Aufbau, Firmware und Hash, Verdrahtung, Schritte, Budget, Aufräumen) in Operationen der aktivierten Plugins probe-rs, esp32-esptool, serial-monitor, scpi-instruments und lab-validation, fragt eine einzige Freigabe auf der höchsten Risikostufe des Plans an, reserviert Probe, serielle Ports und Messgeräte für den Plan, flasht, setzt zurück, kommuniziert über den UART, wartet auf Ereignisse, zeichnet die Ergebnisse auf und bewertet sie, führt bei Stoppen oder Zeitüberschreitung immer das Aufräumen aus und schreibt einen JSON/JUnit/HTML-Bericht."
+        },
+        "fr": {
+          "summary": "Exécutez des plans de test hardware-in-the-loop finis sur une vraie carte avec les plugins de labo activés.",
+          "description": "Exécutez des plans de test hardware-in-the-loop finis sur une vraie carte - VERA compile un plan JSON déclaratif (préparation, firmware et hash, câblage, étapes, budget, nettoyage) en opérations des plugins activés probe-rs, esp32-esptool, serial-monitor, scpi-instruments et lab-validation, demande une seule approbation au risque le plus élevé du plan, réserve la sonde, les ports série et les instruments pour le plan, flashe, réinitialise, dialogue avec l’UART, attend des événements, capture et évalue les résultats, exécute toujours le nettoyage après Arrêter ou un dépassement de délai, et rédige un rapport JSON/JUnit/HTML."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "lab",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [],
+      "programs": {
+        "hil": {
+          "install": {
+            "script": "scripts/hil_tool.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "^hil-testing (\\d+\\.\\d+\\.\\d+)"
+          },
+          "plan": "hil",
+          "timeout": 120
+        }
+      },
+      "rules": [
+        {
+          "match": "hil {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "hil check *",
+          "risk": "safe",
+          "note": "VERA compiles the plan and lists every operation with its risk, files and reserved resources; nothing is started and no device is opened."
+        },
+        {
+          "match": "hil run *",
+          "risk": "device-read",
+          "note": "VERA runs the plan's compiled operations through their own plugins; the approval's risk is the highest of those operations and of the firmware's declared effect, and never lower than device-read."
+        },
+        {
+          "match": "hil report *",
+          "risk": "safe",
+          "note": "Writes report.html, report.md and junit.xml into a finished HIL run folder; reads nothing else."
+        }
+      ],
+      "docs": [
+        "README.md"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "hil-planning",
+          "description": "Write, check and run a hardware-in-the-loop test plan on a real board - setup and firmware hash, flash/verify, reset, UART commands, waiting for a boot event, instrument captures, lab-validate criteria and cleanup - and read its report. Use when firmware must be tested on the bench with a repeatable, approved scenario."
+        }
+      ],
+      "files": [],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "micropython",
+    "issues": [],
+    "version": "0.2.2",
+    "name": "MicroPython",
+    "description": "Finite operations on a MicroPython board that already runs MicroPython 1.22 or newer - list serial ports by identity, identify the board's firmware, list and copy its files, deploy a workbench file through a verified temporary copy, run a workbench script from RAM with a deadline and a verdict, capture its console and reset it - through a pinned mpremote. No interactive REPL, no code given as an argument, no mount of a host folder, no firmware installation and no implicit change of boot.py or main.py.",
+    "ecosystem": "micropython",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "e0ea4e02be5a9954be20e50cd7db16355b47b2787e4ac0816f5a19314bf1fc3c",
+    "installedAt": "2026-11-30T17:42:50.052Z",
+    "irreversible": [
+      {
+        "match": "micropython-tool deploy-file * --startup *",
+        "note": "Replaces boot.py or main.py, which run at every start of the board; a faulty one can lock out the REPL until the firmware is reinstalled."
+      }
+    ],
+    "manifest": {
+      "format": 1,
+      "id": "micropython",
+      "version": "0.2.2",
+      "name": "MicroPython",
+      "summary": "Copy files, deploy and run scripts on a MicroPython board and capture its console.",
+      "description": "Finite operations on a MicroPython board that already runs MicroPython 1.22 or newer - list serial ports by identity, identify the board's firmware, list and copy its files, deploy a workbench file through a verified temporary copy, run a workbench script from RAM with a deadline and a verdict, capture its console and reset it - through a pinned mpremote. No interactive REPL, no code given as an argument, no mount of a host folder, no firmware installation and no implicit change of boot.py or main.py.",
+      "translations": {
+        "ro": {
+          "summary": "Copiază fișiere, implementează și rulează scripturi pe o placă MicroPython și capturează-i consola.",
+          "description": "Operații finite pe o placă ce rulează deja MicroPython 1.22 sau mai nou - listează porturile seriale după identitate, identifică firmware-ul plăcii, îi listează și îi copiază fișierele, implementează un fișier din workbench printr-o copie temporară verificată, rulează din RAM un script din workbench cu un termen limită și un verdict, îi capturează consola și o resetează - printr-un mpremote fixat. Fără REPL interactiv, fără cod dat ca argument, fără montarea unui folder de pe gazdă, fără instalare de firmware și fără modificarea implicită a boot.py sau main.py."
+        },
+        "de": {
+          "summary": "Dateien kopieren, Skripte auf ein MicroPython-Board übertragen und ausführen und seine Konsole aufzeichnen.",
+          "description": "Begrenzte Operationen auf einem Board, auf dem bereits MicroPython 1.22 oder neuer läuft - serielle Ports nach Identität auflisten, die Firmware des Boards identifizieren, seine Dateien auflisten und kopieren, eine Workbench-Datei über eine geprüfte temporäre Kopie übertragen, ein Workbench-Skript mit Frist und Urteil aus dem RAM ausführen, seine Konsole aufzeichnen und es zurücksetzen - über ein festgelegtes mpremote. Kein interaktiver REPL, kein als Argument übergebener Code, kein Einhängen eines Host-Ordners, keine Firmware-Installation und keine implizite Änderung von boot.py oder main.py."
+        },
+        "fr": {
+          "summary": "Copiez des fichiers, déployez et exécutez des scripts sur une carte MicroPython et capturez sa console.",
+          "description": "Opérations finies sur une carte qui exécute déjà MicroPython 1.22 ou plus récent - lister les ports série par leur identité, identifier le firmware de la carte, lister et copier ses fichiers, déployer un fichier du banc de travail via une copie temporaire vérifiée, exécuter un script du banc de travail depuis la RAM avec une échéance et un verdict, capturer sa console et la réinitialiser - avec un mpremote épinglé. Pas de REPL interactif, pas de code passé en argument, pas de montage d’un dossier de l’hôte, pas d’installation de firmware ni de modification implicite de boot.py ou main.py."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "micropython",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [],
+      "programs": {
+        "micropython-tool": {
+          "install": {
+            "script": "scripts/micropython_tool.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "^micropython-tool (\\d+\\.\\d+\\.\\d+)"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "deploy-file",
+              "run-file"
+            ]
+          },
+          "timeout": 300
+        }
+      },
+      "rules": [
+        {
+          "match": "micropython-tool {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "micropython-tool {ports,report} *",
+          "risk": "safe",
+          "note": "Lists this computer's serial ports without opening them, or summarizes run folders; report writes a new run folder."
+        },
+        {
+          "match": "micropython-tool {identify,files,read-file} *",
+          "risk": "device-read",
+          "note": "Opens the board's port and interrupts the running program (Ctrl-C), leaving the board at its REPL; with --restart a soft reset runs boot.py and main.py again. Reads firmware details, the file list or one file (at most 1 MiB)."
+        },
+        {
+          "match": "micropython-tool read-file *",
+          "risk": "device-read",
+          "timeout": 900
+        },
+        {
+          "match": "micropython-tool capture-output *",
+          "risk": "device-read",
+          "note": "Reads the board's console for --duration seconds without sending anything; with --restart it first interrupts the running program and soft-resets the board so main.py starts again.",
+          "timeout": 660
+        },
+        {
+          "match": "micropython-tool reset *",
+          "risk": "device-read",
+          "note": "Restarts the board - --mode soft reruns boot.py and main.py, --mode hard calls machine.reset() - so the program it stores starts again and may drive the board's outputs."
+        },
+        {
+          "match": "micropython-tool deploy-file *",
+          "risk": "device-write",
+          "note": "Interrupts the running program and replaces a file on the board's file system with the named workbench file (approval binds its hash), through a verified temporary copy. The code runs when the board imports it.",
+          "timeout": 900
+        },
+        {
+          "match": "micropython-tool deploy-file * --startup *",
+          "risk": "irreversible",
+          "note": "Replaces boot.py or main.py, which run at every start of the board; a faulty one can lock out the REPL until the firmware is reinstalled.",
+          "timeout": 900
+        },
+        {
+          "match": "micropython-tool run-file *",
+          "risk": "device-write",
+          "note": "Soft-resets the board and runs the named workbench script from RAM (approval binds its hash); the code may drive the board's pins and anything wired to them. Stop ends the helper, not code already running on the board.",
+          "timeout": 3600
+        }
+      ],
+      "docs": [
+        "README.md",
+        "https://pypi.org/project/mpremote/1.29.0/",
+        "https://docs.micropython.org/en/latest/reference/mpremote.html"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "micropython-deploy",
+          "description": "How to identify a MicroPython board and put files on it safely with micropython-tool. Use whenever a task copies, replaces or inspects files on a MicroPython board, or needs to know which board and firmware are connected."
+        },
+        {
+          "name": "micropython-test-script",
+          "description": "How to write and run a short MicroPython test script from RAM with micropython-tool, read its verdict and capture a board's console. Use whenever a task runs code on a MicroPython board for a check, a sensor reading or a hardware test."
+        }
+      ],
+      "files": [],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  },
+  {
+    "id": "serial-monitor",
+    "issues": [],
+    "version": "0.3.2",
+    "name": "Serial monitor",
+    "description": "List serial ports with their USB IDs and board family, capture a board's console (optionally after a DTR/RTS reset, with timestamps or as a hex dump) and send it one line or bytes. Use to find a board's port and to read its boot log, console output or a binary reply; a simulator's terminal or socket works as a port.",
+    "ecosystem": "general",
+    "platforms": [
+      "windows-x64",
+      "linux-x64"
+    ],
+    "tier": "official",
+    "source": "catalog",
+    "sha256": "f1e1b3326fbc9ee08781b7f07cf39ff3bd80bc79f87b0034b3e23861a2f68250",
+    "installedAt": "2026-11-30T15:07:50.042Z",
+    "irreversible": [],
+    "manifest": {
+      "format": 1,
+      "id": "serial-monitor",
+      "version": "0.3.2",
+      "name": "Serial monitor",
+      "summary": "List serial ports by USB ID, capture a board's console and send it a line or bytes.",
+      "description": "List serial ports with their USB IDs and board family, capture a board's console (optionally after a DTR/RTS reset, with timestamps or as a hex dump) and send it one line or bytes. Use to find a board's port and to read its boot log, console output or a binary reply; a simulator's terminal or socket works as a port.",
+      "translations": {
+        "ro": {
+          "summary": "Listează porturile seriale după ID-ul USB, capturează consola unei plăci și îi trimite o linie.",
+          "description": "Listează porturile seriale cu ID-urile USB și familia plăcii, capturează consola unei plăci (opțional după un reset prin DTR/RTS) și îi trimite o linie. Folosește-l pentru a afla portul unei plăci și pentru a-i citi logul de pornire sau ieșirea din consolă."
+        },
+        "de": {
+          "summary": "Serielle Ports nach USB-ID auflisten, die Konsole eines Boards aufzeichnen und ihm eine Zeile senden.",
+          "description": "Serielle Ports mit ihren USB-IDs und ihrer Board-Familie auflisten, die Konsole eines Boards aufzeichnen (optional nach einem Reset über DTR/RTS) und ihm eine Zeile senden. Verwenden Sie es, um den Port eines Boards zu finden und sein Boot-Log oder seine Konsolenausgabe zu lesen."
+        },
+        "fr": {
+          "summary": "Listez les ports série par ID USB, capturez la console d’une carte et envoyez-lui une ligne.",
+          "description": "Listez les ports série avec leurs ID USB et leur famille de cartes, capturez la console d’une carte (éventuellement après une réinitialisation par DTR/RTS) et envoyez-lui une ligne. Pour trouver le port d’une carte et lire son journal de démarrage ou sa sortie console."
+        }
+      },
+      "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+      "ecosystem": "general",
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "requires": [],
+      "programs": {
+        "serial": {
+          "install": {
+            "script": "scripts/serial_monitor.py"
+          },
+          "version": {
+            "args": [
+              "--version"
+            ],
+            "match": "serial-monitor (\\d+\\.\\d+\\.\\d+)"
+          },
+          "subcommandHelp": {
+            "flag": "--help",
+            "commands": [
+              "capture",
+              "send"
+            ]
+          }
+        }
+      },
+      "rules": [
+        {
+          "match": "serial {--version,--help,-h}",
+          "risk": "safe"
+        },
+        {
+          "match": "serial list *",
+          "risk": "safe"
+        },
+        {
+          "match": "serial capture *",
+          "risk": "device-read",
+          "note": "Opens the port and reads the console; with --reset it restarts the board through DTR/RTS.",
+          "timeout": 3600
+        },
+        {
+          "match": "serial send *",
+          "risk": "device-write",
+          "note": "Writes one line or the given bytes to the device; the device's firmware decides what they do."
+        }
+      ],
+      "docs": [
+        "https://pyserial.readthedocs.io/en/latest/"
+      ]
+    },
+    "composition": {
+      "skills": [
+        {
+          "name": "board-identify",
+          "description": "Find which boards and debug probes are connected, on which serial ports, and which VERA tools fit each. Use when the user asks what is plugged in, or before the first flash, capture or debug session with a board that is not an ESP32."
+        },
+        {
+          "name": "esp32-identify",
+          "description": "Find which serial port each connected ESP32 board uses and what kind of USB bridge it has. Use before flashing, monitoring or debugging an ESP32 board, or when the user asks which ESP32 boards are connected; for any other board use board-identify."
+        },
+        {
+          "name": "serial-console",
+          "description": "How to list serial ports, capture a board's console and send it a line or bytes with the serial program. Use before any serial run, and whenever a task needs a boot log, console output or a binary reply."
+        }
+      ],
+      "files": [
+        "README.md"
+      ],
+      "help": [
+        "de",
+        "en",
+        "fr",
+        "ro"
+      ]
+    },
+    "enabled": false
+  }
+]
