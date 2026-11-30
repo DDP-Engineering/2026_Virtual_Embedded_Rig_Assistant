@@ -1,7 +1,5 @@
 # Bounded document byte protocol
 
-Source: VIEW01 issue286 and epic285; the coordinator authorizes a simple documented byte-masking contract.
-
 ## IPC
 
 `docs.readBytes({workbenchId,path,offset,length})` requires a nonempty Display path identity,
@@ -55,5 +53,5 @@ context/window limits. Stored credential memory itself is outside this reader's 
 Focused shared/preload/router tests prove strict transport; real filesystem tests prove bounded
 200MiB reads, ignored/binary/EOF behavior, links/outside aliases and descriptor race refusal.
 Host masking tests cover all supported encodings, every split, overlap/escaping, overlong fallback,
-live settings/credential races, opaque identities and close/switch invalidation. Existing native
-packaging proof is reusable because there are no packaging/native dependency changes.
+live settings/credential races, opaque identities and close/switch invalidation. Native packaging
+needs no proof of its own: the reader adds no packaging or native dependency.

@@ -20,6 +20,7 @@ before the spawn. UTF-8 JSON, one object, at most 512 KiB (64 arguments of up to
 | `plugin` | plugin id, optional | absent for runs started without a label (runner tests) |
 | `program` | program name, optional | the declared program the agent named |
 | `args` | string[] (≤ 64) | the agent's arguments only: never the resolver's executable, download `prefix` or program `prefix`, so no install path leaks into the list |
+| `command` | `{text, cwd}`, optional | a `run_command` shell run: the command text and working directory (each ≤ 4096 characters, no NUL) |
 | `background` | boolean | |
 | `startedAt` | ISO date-time | the clock's time when the record is first written |
 | `end` | `exited` \| `stopped` \| `timedOut`, optional | absent while the run has not ended |
@@ -31,7 +32,7 @@ before the spawn. UTF-8 JSON, one object, at most 512 KiB (64 arguments of up to
 timeout; `exited` otherwise, including a program that could not start (`exitCode` null, `error` set).
 A record write that fails never fails the run (best effort, like the log).
 
-Pruning keeps the newest `logsKept` (200) run ids, taken from both `<id>.log` and `<id>.json` names, and
+Pruning keeps the newest `logsKept` (Advanced Run logs kept, default 200) run ids, taken from both `<id>.log` and `<id>.json` names, and
 deletes both files of every older id except an unfinished run's.
 
 ## Listing — `runs.list {workbenchId}`

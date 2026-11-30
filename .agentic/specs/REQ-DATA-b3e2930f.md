@@ -22,7 +22,8 @@ REQ-TEST-2d32cd86. Registry, keys, leases and supervision: `.agentic/specs/REQ-D
 | `close` | `--instrument A` | cleanup steps (outputs off), then readback | device-write |
 | `output` | `--instrument A --channel CH --voltage V --current I --hold S` (S 1...3500) | set-points, output on, hold, off, readbacks | irreversible (`output`, rule timeout 3600 s) |
 
-Every instrument operation also takes `--results-dir DIR` (default `embedded-lab-results`) and `--run-id ID`. The
+Every instrument operation and `decode` also take `--results-dir DIR` (default `embedded-lab-results`, inside the working
+directory, anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`) and `--run-id ID`. The
 registry is `$SCPI_REGISTRY` (the manifest sets `${workbench}/lab/resources.json`). Exit codes: 0 pass, 1 fail, 2
 refused or blocked before any instrument effect, 3 incomplete or error during I/O.
 
@@ -72,7 +73,9 @@ its data. The printed document is at most 11 000 UTF-16 units (series and long l
 
 Problem codes: `truncated-transfer`, `visa-timeout`, `instrument-absent`, `driver-missing`, `connection-lost`,
 `reconnected`, `unexpected-reply`, `identity-mismatch`, `profile-unknown`, `registry-changed`, `state-unknown`,
-`readback-mismatch`, `output-on`, `clipped`, `stopped`, `limit`, `request`, `internal`.
+`readback-mismatch`, `output-on`, `clipped`, `stopped`, `limit`, `request`, `internal`, and `profile-unverified`, added
+last after a `configure` or `output` that sent a state-changing command with a profile not `verified` (check the
+readback and the instrument).
 
 Physical state: `close` and the end of `output` confirm a power supply by reading every output back off. A multimeter
 or oscilloscope has no output: their `close` reports `confirmed` meaning no output to energize - their settings are

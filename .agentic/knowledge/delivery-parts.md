@@ -24,7 +24,7 @@ npm scripts from `05_Software`:
 
 | Script | Writes |
 |---|---|
-| `delivery:vera -- --platform windows-x64\|linux-x64` | `vera-<platform>/`: runs `npm run package` in release mode only with the public release feed, then copies the installers and the update feed files named by `package-report.json` |
+| `delivery:vera -- --platform windows-x64\|linux-x64` | `vera-<platform>/`: runs `npm run package` (never `--test`) with the public GitHub release feed, another feed from `VERA_UPDATE_URL` or none when it is empty, then copies the installers and the update feed files named by `package-report.json` |
 | `delivery:plugins [-- --signing-key <pem>]` | `plugins/`: runs `prepare:plugins`, signs the channel indexes when a key is given, adds `vera-plugins-<version>.zip` |
 | `delivery:plugin-deps -- --platform … [--skip <ids>]` | `plugin-deps/vera-plugin-deps-<version>-<platform>.zip` from `vera catalog kit` (default `--skip sigrok`); needs network |
 | `delivery:components` | `components/` ([native packaging](native-packaging.md)) |
@@ -63,7 +63,12 @@ npm scripts from `05_Software`:
   installers, a catalog without `.sig` files, a Linux part without an apt repository, a desktop part without
   an update feed, parts from different commits, and parts built from a tree with local changes.
 - `delivery:release` runs `delivery:verify` first and refuses a `0.0.0-*` delivery, a missing desktop part,
-  mixed commits, a dirty tree and installers built for another feed. A draft is invisible to the feed.
+  mixed commits, a dirty tree, installers built for another feed, desktop parts with different release notes and
+  an asset of 2 GiB or more. Assets: the desktop files, `vera-plugins-<version>.zip`, the dependency kit zips and
+  the components when present, `LICENSE.txt` and one combined `SHA256SUMS`; the release text comes from the
+  release notes. A draft is invisible to the feed. `--publish` needs a complete draft, marks it latest and waits
+  until the feed serves the version; a version with a pre-release part (`1.2.0-beta.1`) is published as a
+  GitHub pre-release, which the feed never serves.
 - Plugin programs are never in the installer or the plugin zips; the dependency kit carries them
   ([plugin provisioning](plugins-provisioning.md) owns the kit layout).
 

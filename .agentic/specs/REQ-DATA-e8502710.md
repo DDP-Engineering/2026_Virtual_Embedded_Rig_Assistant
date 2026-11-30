@@ -64,8 +64,9 @@ package `ble_support/`). The host side of the registry kind `ble-device` is `.ag
   (`8-4-4-4-12` hex), normalized to the 128-bit lower-case form with the Bluetooth base UUID. At most 16 services,
   32 characteristics each; names `^[a-z][a-z0-9-]{0,31}$`, unique across the profile.
 - `pairing`: `none` or `required` (informational for the user and the result; the helper never pairs).
-- `advertisement` (optional): `serviceUuids`, `localName`, `manufacturerId` (0...65535): hints that make a scanned
-  advertiser a `candidate`; never identity.
+- `advertisement` (optional): `serviceUuids` (1-8; left out for a device that advertises none),
+  `localName` (1-64 characters), `manufacturerId` (0...65535): hints that make a scanned advertiser a `candidate`;
+  never identity.
 - `limits`: `connectTimeoutS` 1...60, `operationTimeoutS` 1...60, `maxNotificationsPerSecond` 1...500,
   `maxNotifications` 1...100000, `maxBytes` 1...16777216.
 - `properties`: the GATT properties the characteristic must have (subset of `read`, `write`,
@@ -159,7 +160,7 @@ incomplete), with `dropped` counted. On every ending path with the link up, `sto
 Every call prints one JSON document `{format: 1, kind: "ble-tool-result", tool, operation, startedAt, finishedAt,
 status, errors, warnings, ...}`, at most 11000 UTF-16 units on stdout (lists cut, counted in `omittedFromOutput`).
 Every operation except `capabilities` writes `result.json` and `report.md` into a new run folder
-`<results-dir>/<run-id>` (created exclusively, inside the working directory, never inside `.vera`) once its request
+`<results-dir>/<run-id>` (created exclusively, inside the working directory (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`), never inside `.vera`) once its request
 checks pass; a call refused by them writes no folder. Status `pass`, `fail`, `blocked`, `incomplete`, `error`; exit 0
 pass, 1 fail (profile-mismatch, identity-mismatch, read-back differs), 2 blocked (refused before the radio, or
 `pairing-required`, `not-found`, `adapter-unavailable`, `os-unsupported`, `passive-unsupported`), 3 incomplete or

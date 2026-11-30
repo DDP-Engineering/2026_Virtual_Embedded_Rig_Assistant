@@ -18,7 +18,8 @@ that revision. DocumentKnowledge snapshots candidates before asynchronous verifi
 
 ## Public interface
 
-KeywordSearch(db).search(query, acceptsPath?) filters before candidate limits and returns up to50 KeywordCandidate rows: id, docId,
+KeywordSearch(db).search(query, filter?, limit=50) takes a path predicate or document ID list, resolves it to
+indexed document IDs inside the SQL query before candidate limits, and returns KeywordCandidate rows: id, docId,
 ordinal, path, typed locator, full text, best available raw bm25 and one-based rank.
 Empty/punctuation queries return []. Only the current database schema is supported.
 
@@ -28,10 +29,11 @@ Empty/punctuation queries return []. Only the current database schema is support
   and underscore tokens, plus chunks_tri with trigram. Insert/update/delete triggers own all FTS writes, including FK cascades.
 - Word queries use quoted literal Unicode letter/number/mark/underscore terms
   joined with OR through bound MATCH parameters. FTS operators are literal terms.
-- Trigram terms have3+ Unicode codepoints and an ASCII digit or underscore.
-  Each list sorts ascending bm25 then numeric id, capped at50. Fragment results
+- Trigram terms have3+ Unicode codepoints and an ASCII digit or underscore, or are all
+  capitals (MODER finds GPIOx_MODER). Each list sorts ascending bm25 then numeric id, capped at
+  max(50, limit); search ranking passes its k. Fragment results
   invoke RRF60 of word/trigram lists; union sorts descending score then numeric
-  id, deduplicated and capped at50. Ordinary words retain bm25 order.
+  id, deduplicated and capped at max(50, limit). Ordinary words retain bm25 order.
 - Search joins current chunks/documents and parses stored locators; no filesystem
   reads or dev-script imports. Calls are synchronous on the owned connection.
 

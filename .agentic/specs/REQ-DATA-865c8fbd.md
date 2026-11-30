@@ -192,6 +192,8 @@ request environment and project; the owned folder's `build/build/ENV/firmware.el
 environment's `upload_protocol` (or the board default) is in `{stlink}`; the probe alias is a `probe` entry of
 `lab/resources.json` (whose hash VERA approved). Then `run -e ENV -t nobuild -t upload` with
 `PLATFORMIO_UPLOAD_FLAGS` = `-c "adapter serial <serial>"`; physical state `unknown` from the start of the upload.
+When VERA asks the run to stop, the upload step's process tree ends at once (`taskkill /T /F` on Windows, SIGTERM to
+the helper's process group on Linux) and the run is `stopped` (`stop-requested`).
 Every uploader package the platform declares must be installed (`packages-missing` otherwise): PlatformIO's
 `configure_default_packages` makes all of them required for an upload target.
 release: no I/O, physical `unknown`.

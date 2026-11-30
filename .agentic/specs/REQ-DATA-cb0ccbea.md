@@ -84,7 +84,9 @@ folder) needs `--startup`, else `blocked startup-file`. A target ending in `.ver
 1000, `omitted` the rest, plus `filesystem`. A missing path is `blocked remote-missing`.
 
 `read-file` stats `--remote` (missing `blocked remote-missing`, a folder `blocked not-a-file`, more than 1 MiB
-`blocked too-large`), reads it in 512-byte chunks into `files/<basename>`, and records `file {remote, size, sha256,
+`blocked too-large`), reads it in 512-byte chunks into `files/<basename>` (characters other than `[A-Za-z0-9._-]` become `_`, at most 100;
+a name Windows cannot hold - empty, ending in `.` or a device name such as `COM1` - becomes `file-<12 hex of the
+SHA-256 of the board path>`), and records `file {remote, size, sha256,
 deviceSha256, path}`; `deviceSha256` is the board's `hashlib.sha256` result or null without hashlib. A difference is
 `fail hash-mismatch`.
 

@@ -40,7 +40,7 @@ checked as refinements. Only `circuits` is required.
   `The result <id> does not exist.` / `... is invalid: ...`, `The result <id> was not produced by
   electrical-network.`, `The network result <id> is stale (changed: ...; removed: ...): run electrical_network
   again.`
-- `catalog` (optional): a catalog ID, read strictly (`readCatalogFile`). Without it the only valid catalog of the
+- `catalog` (optional): a catalog ID, read tolerantly (`readCatalogFile`; its read warnings are one message). Without it the only valid catalog of the
   workbench (assumption); with none or several: `The workbench has no valid industrial catalog in ...` / `Name the
   catalog: the workbench has ...`.
 - `breakingCapacity` (optional): `Icu` | `Ics` | `Icn`. Without it each breaker is checked by the kind of its

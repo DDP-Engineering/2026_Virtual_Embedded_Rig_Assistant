@@ -46,10 +46,11 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   `applyOperations` with `electricalOperationSchema`; `checkResult`, `resultFreshness`.
 - Access port: `readModelFile(root)` and `listResults(root, model)`, both confined to the workbench with
   PathGuard (8 MiB model, 4 MiB result, 100 newest run folders).
-- Tool `electrical_model` (read) {view summary|objects|relations|results, type?, ids? <=100, offset?}: summary
+- Tool `electrical_model` (read) {view summary|objects|relations|results|report, type?, ids? <=100, offset?, runId?}: summary
   {exists, path, sha256, project, sources, objects, counts, relations, issues <=100}; objects <=100 per page with
   each object's `sha256`; relations <=200 per page touching `ids`; results with freshness current/stale (changed,
-  removed) or invalid (problem). A missing model gives `{exists: false}`.
+  removed) or invalid (problem); report {runId} renders one stored result (see
+  [network and protection engines](electrical-model-network-protection.md)). A missing model gives `{exists: false}`.
 - Tool `electrical_model_change` (write) {operations 1..200: set-project, add-source, remove-source, add-object,
   update-object, remove-object, add-relation, remove-relation, import {path, mapping}}: the whole new model is
   validated, serialized canonically and prepared as a FileChangeRequest (tool `electrical_model_change`, path,
@@ -57,11 +58,11 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - Industrial catalog (spec REQ-DATA-d7e27def): shared `industrialCatalogSchema` (kind `vera-industrial-catalog`,
   format 1), `industrialCatalogDir` (`electrical-automation-catalogs`), `industrialCatalogLimits`,
   `catalogRequirementSchema` (ops >=, <=, ==, covers over `xMin`/`xMax` pairs). Core pure services
-  `checkCatalog`/`parseCatalog` (tolerant since 0.2.0: unknown keys ignored, unit spellings read, a broken item or
+  `checkCatalog`/`parseCatalog` (tolerant: unknown keys ignored, unit spellings read, a broken item or
   parameter set aside with a warning, a credential link dropped with a warning; the file name wins over the
   catalog id), shared text normaliser `electrical/text.ts` (AC3 = AC-3, "3 P" = 3P; used by catalog, protection,
-  motor and power quality), `voltagesAbove` (a value cited at a higher voltage of the pair holds below, as
-  protection always did) and `deratedValue` (ambient and altitude derating, as motor_drives did), `findItems`
+  motor and power quality), `voltagesAbove` (a value cited at a higher voltage of the pair holds below) and `deratedValue` (ambient and
+  altitude derating; both shared by the catalog tool, protection and motor drives), `findItems`
   (match `order-code` or `distributor-sku`), `selectItems` (eligible/unknown/eliminated, reasons absent,
   conditions, unconfirmed; cited evidence; stamp {id, version, sha256, path}), `coordinationFor`
   (applicable with `unevaluated` request conditions; notApplicable with other-products, conditions,
@@ -74,7 +75,7 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   the tool layer, never in `selectItems` (consumers want the most conservative value): voltage from the model
   source's rated voltage, else 400 V; AC-3 for a contactor current or power; a coordination table's conditions.
   Answers are paged by size (85 % of the session result limit) with the summary first, each source listed once,
-  eliminated items with their failing criteria only (`detail: "full"` for the old shape), and a `next` that
+  eliminated items with their failing criteria only (`detail: "full"` for every criterion), and a `next` that
   reaches every item. `check` gives warnings and coverage per category; `partners` the coordination entries and
   accessories (`usedBy`) of an item; `equivalent` the items of the same catalog that meet a reference's confirmed
   values. Files only: no network, no credential store.
@@ -134,7 +135,9 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 | Operations or import mapping | electrical/edit.ts | electrical/tools.test.ts |
 | Views, freshness listing, write preparation | electrical/tools.ts, results.ts | electrical/tools.test.ts |
 | Catalog format, selection, coordination | shared industrial-catalog.ts, electrical/catalog.ts, spec REQ-DATA-d7e27def | electrical/catalog.test.ts |
-| Catalog files and the industrial_catalog tool | electrical/catalog-tool.ts | electrical/catalog-tool.test.ts |
+| Catalog files and the industrial_catalog tool | electrical/catalog-tool.ts | electrical/catalog-tool.test.ts, catalog-tool-flow.test.ts |
+| Catalog import from tables or the starter catalog | electrical/catalog-import.ts | electrical/catalog-import.test.ts |
+| Text normalising, voltage and derating rules | electrical/text.ts, catalog.ts | electrical/catalog-rules.test.ts |
 | Result assemblies | shared electrical-model.ts, results.ts, report.ts | electrical/motor-drives.test.ts |
 | Offering the tools | electrical/tools.ts (`electricalPluginTools`), sessions/service.ts filter, desktop main/sessions.ts | sessions/electrical-model.test.ts, desktop main/sessions.test.ts |
 
@@ -180,6 +183,8 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - `05_Software/src/libraries/shared/src/industrial-catalog.ts` — catalog format-1 schema, folder, limits, requirement schema.
 - `05_Software/src/libraries/core/src/electrical/catalog.ts` — catalog checks, lookup, selection, coordination.
 - `05_Software/src/libraries/core/src/electrical/catalog-tool.ts` — catalog files and the industrial_catalog tool.
+- `05_Software/src/libraries/core/src/electrical/catalog-import.ts` — the industrial_catalog_import tool.
+- `05_Software/src/libraries/core/src/electrical/text.ts` — the shared text normaliser of the electrical engines.
 - `05_Software/tests/fixtures/industrial-catalog/cat-schneider-tesys.json` — two Schneider families from cited se.com pages.
 - `05_Software/src/libraries/core/src/electrical/catalog.test.ts` — format, links, SKU/variant/accessory, selection, coordination.
 - `05_Software/src/libraries/core/src/electrical/catalog-tool.test.ts` — listing, broken files, tool views, plugin ecosystem.

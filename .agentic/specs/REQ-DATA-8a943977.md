@@ -23,8 +23,8 @@ The support package is `scripts/renode_support/`. `elf.py` is a byte-identical c
 
 Every option is `--name value` (argparse, abbreviations off). The operations that write a run folder share
 `--results-dir <dir>`, `--run-id <1-64 of [A-Za-z0-9._-]>` and `--label <1-120 printable>`:
-- `--results-dir` defaults to `embedded-lab-results`. It must lie inside the working directory and never inside
-  `.vera`.
+- `--results-dir` defaults to `embedded-lab-results`. It must lie inside the working directory (anywhere in
+  Bypass mode, `VERA_PATH_SCOPE=filesystem`) and never inside `.vera`.
 - `--run-id` defaults to a ULID-like id, as gdb-debug.
 
 The operations:
@@ -40,7 +40,7 @@ The operations:
   requirement comparison with a hil-testing run folder.
 
 `<firmware options>` are `--profile`, `--firmware`, `--arch` and `--boot-address`, all required. The firmware is a
-regular file inside the working directory, at most 32 MiB.
+regular file inside the working directory (anywhere in Bypass), at most 32 MiB.
 
 Bounds:
 - `--virtual-budget` is 0.001...3600 virtual seconds. The default is 1 for `run`, 5 for `capture-uart`, and for `test`
@@ -53,7 +53,7 @@ Bounds:
   the test set.
 
 Refusals before a run folder exists (exit 2, `kind: renode-refusal`): malformed options, paths outside the working
-directory or inside `.vera`, an invalid `--run-id`, `--label`, `--until` or `--param` value, and every `validate`
+directory (outside Bypass) or inside `.vera`, an invalid `--run-id`, `--label`, `--until` or `--param` value, and every `validate`
 refusal. For `run`, `capture-uart` and `test`, everything else that does not fit makes a run folder with status
 `blocked` and its code, and the engine is never started:
 - the profile or test-set file is unreadable or refused;
@@ -115,7 +115,8 @@ and cause) when it:
   `-> nvic@38`, `@[19-22]`);
 - contains `://` or a backslash;
 - names a word matching `python`, `script`, `socket`, `pty`, `tap`, `switch`, `hostnetwork`, `usbip`, `gdb`,
-  `terminal`, `backend`, `filename` or `filepath` (case-insensitive);
+  `terminal`, `backend`, `filename` or `filepath` (case-insensitive, optionally plural) standing alone or as one word
+  of a CamelCase name (`ServerSocketTerminal`), not inside an ordinary word such as `empty` or `description`;
 - quotes a string that starts with `/`, `~` or a drive letter, or contains `..`.
 
 **`.resc` validation**: comments (`#`) and blank lines are ignored. Every other line must be one of these:

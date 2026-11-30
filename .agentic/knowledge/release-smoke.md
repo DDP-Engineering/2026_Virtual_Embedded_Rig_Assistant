@@ -16,7 +16,7 @@ provider SSE fixture drives read/write/citation/approval/restart. Process-tree
 strace owns Ubuntu destination evidence; on an elevated Windows host a pktmon capture per launch
 (Kernel-Network and Kernel-Process events, `smoke-windows.mjs`) owns it, and a manual Sandbox
 capture remains an alternative for an offline clean machine. Separately identified instrumented renderer calibration proves detection.
-Original WP31 updater-probe reports (probe-upgrade.mjs) remain supplementary.
+Updater-probe reports (`tests/packaging/probe-upgrade.mjs`) remain supplementary.
 
 ## Public interface
 
@@ -26,9 +26,9 @@ original updater-probe reports; --windows-evidence binds a manual or earlier aut
 On Windows without it, an elevated shell captures automatically and writes `windows-evidence.json`
 and `windows-capture.json`; a non-elevated shell keeps the proof pending with the elevation reason. --resume reuses an
 exact matching failed owned extraction after exits, preserving original logs.
-Exit0 completePASS,1FAIL,2functionalPASS/manual pending. Separate Linux
+Exit 0 complete PASS, 1 FAIL, 2 functional PASS with manual proof pending. Separate Linux
 `smoke-calibration.mjs <built test app dir> <new root>` uses pinned development
-Electron and expects oracleFAIL. See [manual procedure](../../05_Software/tests/packaging/smoke/README.md).
+Electron and expects oracle FAIL. See [manual procedure](../../05_Software/tests/packaging/smoke/README.md).
 
 ## Invariants
 
@@ -40,7 +40,7 @@ Electron and expects oracleFAIL. See [manual procedure](../../05_Software/tests/
   for dictation and takes about 30 s per query, renderers can't load ORT) from opening
   the workbench until ONNX Runtime has been seen: indexing embeds with it, while `docs.search` is
   keyword-only. ORT's logging provider must appear and its Microsoft-telemetry provider never (REQ-SEC-b4170ade).
-- Immutable artifact; release identity/Electron44.11.4/sandbox/vera://app and actual
+- Immutable artifact; release identity/Electron 44.11.4/sandbox/vera://app and actual
   owned userData asserted before app mutations and every restart.
 - Off updates and copied demo provide real SQLite/local CPU embedding/PDF canvas.
 - Existing Windows install identity is protected before NSIS; extraction fallback
@@ -49,7 +49,7 @@ Electron and expects oracleFAIL. See [manual procedure](../../05_Software/tests/
   SQLite snapshot persistence are required through the normal custom provider.
 - Each scripted request checks full serialized input bytes/output reserve and
   the application's observed complete context budget.
-- strace-f sees whole tree; offline no inet/inet6, scripted exact AF_INET127.0.0.1
+- strace -f sees whole tree; offline no inet/inet6, scripted exact AF_INET 127.0.0.1
   port, Unix ignored, failed/incomplete/unknown destinations fail closed.
 - Windows: every destination the launched PID's tree (Kernel-Process starts) sends to is the allowed
   exact loopback address/port; connections accepted from loopback clients (Playwright inspector/

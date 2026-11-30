@@ -10,7 +10,7 @@ requirement = """
 When power_quality is called, VERA shall accept only a strict request (a model board or busbar, optional current network run, measurement file and catalog, a displacement-factor target, optional total power factor minimum, voltage tolerance, resonance margin, harmonic threshold, step limit, harmonic generator power, a stated fault level in VA, kVA or MVA, and 1..4 step candidates with optional contactor and protection items of that catalog), shall otherwise throw before anything is prepared, and shall record every default it applies for an unstated voltage tolerance (10 %), resonance margin (0.1), harmonic threshold (0.5 %) or frequency (50 Hz) as an assumption of the result.
 """
 
-verification = "Core engine tests: the fixture request validates; an unknown key (also the removed reactiveAsFundamental), a fault level in kA, a load object as board, an item missing from the catalog, a target outside 0.8..1 and a fifth step candidate each throw with the reason and nothing is prepared; without margin, tolerance and threshold the verdicts equal the stated fixture values and each default is an assumption; a network-only run assumes 50 Hz and knows its step output."
+verification = "Core engine tests: the fixture request validates; an unknown key (such as reactiveAsFundamental), a fault level in kA, a load object as board, an item missing from the catalog, a target outside 0.8..1 and a fifth step candidate each throw with the reason and nothing is prepared; without margin, tolerance and threshold the verdicts equal the stated fixture values and each default is an assumption; a network-only run assumes 50 Hz and knows its step output."
 
 affected_paths = ["05_Software/src/libraries/core/src/electrical/power-quality.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-11-30

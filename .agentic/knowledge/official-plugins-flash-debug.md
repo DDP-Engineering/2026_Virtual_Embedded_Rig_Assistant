@@ -33,11 +33,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   run with approval hashes (and back up the board's firmware first), stream background RTT and catch a
   HardFault or reset with its stack trace, inspect registers with decode_register, run embedded-test
   suites and profile. `probe-rs verify` exits 0 on a mismatch: only its `Verification successful` line
-  is a pass, which the HIL step `probe-rs.verify` checks. README carries CLI/source evidence.
+  is a pass, which the HIL step `probe-rs.verify` checks. README carries CLI/source evidence and the driver each
+  probe needs on Windows (WinUSB through Zadig for FTDI and a WCH-Link's debug interface). On Windows 11 the real
+  probe-rs 0.32.0 listed and opened three CMSIS-DAP probes and an ST-LINK/V2 with no target attached.
   Hardware acceptance on Nucleo/ST-Link, RP2040/CMSIS-DAP and ESP32-C3/USB-JTAG on both systems and
   real RTT with closed stdin/down channels remains outstanding. Replay is explicitly simulated.
 
-- `stm32-cubeprog` 0.2.0, ecosystem `stm32` (STM32 pack, Programming (STM32CubeProgrammer), default on), Windows
+- `stm32-cubeprog` 0.2.1, ecosystem `stm32` (STM32 pack, Programming (STM32CubeProgrammer), default on), Windows
   x64/Linux x64: find-only program `stm32_programmer_cli` (program names are lower case; Windows matches the file
   case-insensitively): Windows `%PATH%`, `%ProgramFiles%/STMicroelectronics/STM32Cube/STM32CubeProgrammer/bin`,
   `%SystemDrive%/ST/STM32CubeCLT*` and `STM32CubeIDE_*` plugins; Linux `~/STMicroelectronics/...`,
@@ -54,7 +56,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   IP modules, FUS upgrade, antirollback, security/default OB, product-state and OB-RSS changes, PMIC, debug
   authentication, HSM licenses and probe power irreversible (typed command; `rdp=0xcc` for an option-byte
   write that sets readout protection level 2); `-script` blocked. catalog.yaml reviews
-  the `{-ob,-otp,-psrss} displ` rule for the `otp` token. Tests check every command of the recorded 2.23.0 help.
+  the `{-ob,-otp,-psrss} displ` rule for the `otp` token. Tests check every command of the recorded 2.23.0 help; a
+  real `-l st-link-only` listed a connected ST-LINK/V2 on Windows 11, no board connected yet.
 
 - `microchip-pymcuprog` 0.2.0, ecosystem `microchip` (Microchip pack, Programming (pymcuprog), default on), Windows
   x64/Linux x64: pip `pymcuprog>=3.19,<4` (probe `pymcuprog version (\d+(?:\.\d+)+)`, range `>=3.19,<4`), timeout
@@ -85,8 +88,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   STM32 target scripts set 2000 kHz themselves, which replaced a profile's speed given earlier. With a real
   `c251:f001` probe and no target, OpenOCD opened the probe through the `stm32f4-cmsis-dap` arguments at 1000 kHz. Results in `embedded-lab-results/<run-id>/` (result.json kind `gdb-debug-result`, mi.log,
   openocd.log). Exit 0 pass, 2 refused before any process, 3 incomplete/blocked/error. Evidence: Windows 11 offline
-  (fixture ELFs from zig cc 0.13.0, pyelftools 0.32 oracle, GDB/OpenOCD stand-ins, VERA's real runner); no
-  real GDB, OpenOCD, probe, board or native Ubuntu run yet.
+  (fixture ELFs from zig cc 0.13.0, pyelftools 0.32 oracle, GDB/OpenOCD stand-ins, VERA's real runner); by hand, a
+  real GDB (xPack arm-none-eabi-gdb 16.3.90) against a stand-in target serving the fixture firmware, and a real
+  OpenOCD (xPack 0.12.0-7) accepting the commands of all six profiles; no target, ST-LINK or J-Link through OpenOCD,
+  board or native Ubuntu run yet.
 
 ## Invariants
 

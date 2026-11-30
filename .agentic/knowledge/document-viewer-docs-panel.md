@@ -37,10 +37,13 @@ a current snapshot and coalesced workbench updates.
   own loading, empty and retry states) (REQ-UX-2504362b, REQ-UX-d455531b).
 - docs.list({workbenchId}) returns scoped document statuses/reasons.
 - docs.search({workbenchId,query}) returns the scoped document search metadata and up
-  to 20 keyword hits. One bounded revision check covers ranking and deduplicated
+  to the resolved Docs panel results (Advanced `docsResults`, workbench over application, 10-100,
+  default 20) keyword hits (REQ-FUNC-4b36dede). One bounded revision check covers ranking and deduplicated
   per-source SHA/status/kind/locator verification. The results area distinguishes
   complete no-match results, no matches within a limited index, and temporary unavailability.
-- docs.reindex({workbenchId?}) checks identity/ownership before ingest admission.
+- docs.reindex({workbenchId?, failedOnly?}) checks identity/ownership before ingest admission.
+  Files Reindex rebuilds the selection; Overview Retry sends `failedOnly: true`, retrying only
+  failed documents.
 - Files, Workbench overview and the active sidebar badge share the activation-scoped status cache.
   It accepts strictly newer matching responses and events. App drops file query data on a new
   activation, including a copied workbench ID. Files shows a labelled busy icon in the Reindex

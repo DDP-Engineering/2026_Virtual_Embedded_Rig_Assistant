@@ -30,9 +30,10 @@ generation supplies fictional board documents for document and retrieval tests.
   cache. To rebuild vectors, the ingester first verifies the source and passes
   its persisted extraction for chunking and embedding. Without an `office` extractor (tests, tools) office files are parsed
   in-process through a dynamic import of office.ts.
-- `createPdfExtractor(entry, deadlineMs=120000)` and
-  `createOfficeExtractor(entry, deadlineMs=120000)` run one disposable Node thread
-  per call on the same worker entry; abort, deadline, invalid response, crash and
+- `createPdfExtractor(entry, deadlineMs=120000, resourceLimits?)` and
+  `createOfficeExtractor(entry, deadlineMs=120000, resourceLimits?)` run one disposable Node thread
+  per call on the same worker entry; `deadlineMs` is a number or a getter of the application
+  Document extraction time limit read as each extraction starts; abort, deadline, invalid response, crash and
   early exit settle after termination. A `Uint8Array` message is a PDF (pdf.js
   getTextContent per page with installed font/CMap/WASM assets); `{format, bytes}`
   is an office file, answered with an extraction or `{error: "SIZE_LIMIT" |
@@ -74,8 +75,8 @@ generation supplies fictional board documents for document and retrieval tests.
   declare billions); that refusal is status failed/SIZE_LIMIT. Only XML,
   relationship and mimetype parts are inflated. Corrupt, incomplete or encrypted
   files, XLSX or ODS cells beyond column XFD (16384) and workbooks producing more than 32 Mi
-  characters of sheet text throw and become failed/PROCESSING. Office workers run
-  with a 2048 MB old-generation heap ceiling (OFFICE_WORKER_LIMITS). Office sources
+  characters of sheet text throw and become failed/PROCESSING. PDF and office workers run
+  with a 2048 MB old-generation heap ceiling by default (DOCUMENT_WORKER_LIMITS). Office sources
   share the PDF byte cap and are never decoded as text.
 - Sheets never pad empty cells beyond a row's last value; ODS repeat counts are
   positive integers capped at 1000, and a malformed count repeats once.
@@ -88,8 +89,8 @@ generation supplies fictional board documents for document and retrieval tests.
   hardlinks. Reads are bounded; cache JSON is version/kind/hash/schema validated.
   Malformed/incompatible entries regenerate from verified bytes.
 - PDF extraction reads at most 50000 pages and 32 Mi characters; later pages are left out.
-  The PDF and office worker deadline is the base deadline or 30 s per MiB of source, at most
-  15 minutes (worker-host.ts). The processor embeds chunks in calls of 64 (`EMBED_BATCH`), so
+  The PDF worker deadline is the base deadline or 30 s per MiB of source, at most
+  15 minutes (worker-host.ts `pdfDeadline`); the office worker deadline is the base deadline. The processor embeds chunks in calls of 64 (`EMBED_BATCH`), so
   each embedder deadline covers one batch.
 - Cache lives at .vera/cache/extract/<sha256>.json (an extraction whose cache entry would exceed 128 MiB fails processing), keyed by kind. Exclusive
   temporary writes publish atomically under abort/ownership checks (in the desktop

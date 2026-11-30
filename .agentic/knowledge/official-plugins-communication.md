@@ -47,12 +47,12 @@ device commands follow their own program risk and approval rules.
   (`LiveCaptureSessions.start(..., wait)`). Verified retained files and the format-1 manifest are published together in managed
   workbench capture storage. Retained references are readable by the separate TShark package.
 
-- `can-python` 0.2.0, ecosystem `can` (CAN pack, Bus capture and transmit, default on), Windows x64/Linux x64:
+- `can-python` 0.2.2, ecosystem `can` (CAN pack, Bus capture and transmit, default on), Windows x64/Linux x64:
   program `can` = `scripts/can_bus.py` on `python-can[serial,gs-usb,pcan,multicast]==4.6.1` (imports python-can
   lazily, so `--version` needs no dependency), timeout 300 s. `can list` prints `{configs, drivers}`:
   detected configs for pcan/vector/kvaser/slcan/gs_usb/socketcan and per-backend driver availability
   (ctypes library lookup, pyserial, libusb backend, Linux) with install hints; no bus opens. `capture`
-  requires `--duration` or `--max-messages`, writes `.asc`/`.blf`/`.log` through `can.Logger` (text formats
+  requires `--duration` or `--max-messages` (alone it still ends after 240 s, before the 300 s timeout), writes `.asc`/`.blf`/`.log` through `can.Logger` (text formats
   flushed per frame) or prints candump-style lines, and ends with `[can] N frames ... (mode) ..., stopped by
   duration|max-messages` on stderr. `send` (hex ID/data, extended, FD/BRS, count/period) and `replay`
   (`can.MessageSync` timing, `--ignore-timestamps`, `--max-messages`). Exit 0 done, 2 usage or refused capture
@@ -60,9 +60,9 @@ device commands follow their own program risk and approval rules.
   leading `--` would reach a subcommand on CPython 3.12+); every Bus gets `ignore_config=True` and digit-only
   channels are passed as integers (ignore_config skips python-can's casting); pcan, kvaser and gs_usb need --bitrate; the capture output must be new (removed again if the bus never opened); FD payloads use
   canonical lengths and --brs needs --fd; replay stops right after --max-messages. Rules: list/help/version
-  safe, capture device-read, capture `--active` device-write, send/replay irreversible (confirm word =
+  and `--help` of capture/send/replay (`subcommandHelp`) safe, capture device-read, capture `--active` device-write, send/replay irreversible (confirm word =
   subcommand), backstop `can * {send,replay} *` irreversible.
-- `can-dbc` 0.3.0, ecosystem `can` (DBC decoding, default on): pip `cantools>=45,<46` (version probe range
+- `can-dbc` 0.3.1, ecosystem `can` (DBC decoding, default on): pip `cantools>=45,<46` (version probe range
   `>=45,<46`; dump/list/convert/generate_c_source safe; decode/plot blocked because they read stdin, monitor
   blocked as an interactive view) and `can-decode` = `scripts/can_decode.py` on cantools 45.1.2 + python-can
   4.6.1: `--dbc --input [--id]... [--limit] [--no-choices] [--no-strict]`, one `time id message sig=value unit`
@@ -89,8 +89,7 @@ device commands follow their own program risk and approval rules.
   approval on Windows/Npcap. Native Linux live capture remains unverified. `-o extcap.*` credential values are not refused.
 
 - Capinfos, Editcap, Mergecap and Text2pcap are find-only dependencies with independent version probes.
-  `capabilities` reports their per-operation readiness and measured local export support. Raw
-  program calls to these utilities are blocked. `file_metadata` verifies format, packet count
+  `capabilities` reports their per-operation readiness and measured local export support. `file_metadata` verifies format, packet count
   and hash with Capinfos and reports interface clocks, link types and available timestamps.
   `wireshark_derive` is a session tool for packet selection, splits, merge, conversion, reordering,
   deduplication, cleanup and local exports. Published managed references use ordinary analysis
@@ -183,8 +182,9 @@ device commands follow their own program risk and approval rules.
   `testing`, `debug`, `communication`), Windows x64 and Linux x64. Program `bus-tool` = `scripts/bus_tool.py` (PEP 723,
   `flatbuffers==25.12.19`, `pyserial==3.5`), timeout 120 s, env `BUS_REGISTRY=${workbench}/lab/resources.json`,
   `resources {option: --adapter, kinds: [bus-adapter], grace: 5, cleanup: [release], cleanupTimeout: 30}`. Risks:
-  `devices`, `capabilities`, `report` safe; `identify`, `pins` device-read; `scan`, `configure-bus`, `read-register`,
-  `write-register`, `transfer`, `sequence` (300 s), `capture` (360 s), `release` device-write; no irreversible rule
+  `devices`, `capabilities`, `report` and `--help` of the bus commands safe; `identify`, `pins` device-read; `scan`,
+  `configure-bus`, `read-register`, `write-register`, `transfer`, `sequence` (these five 300 s), `capture` (360 s),
+  `release` device-write; no irreversible rule
   (the supply is part of a device-write call). Backend `bus-pirate-bpio2` only: StatusResponse hardware major 5 or 6
   and FlatBuffers major 2 (`adapter-unsupported`; a packet-level error too); a port that answers no valid COBS/BPIO2
   status in 2 s is `not-bpio2`.
@@ -225,7 +225,8 @@ device commands follow their own program risk and approval rules.
 
 ## Invariants
 
-- Dumpcap accepts one discovered local device, uses non-promiscuous capture and reserves headroom for
+- Dumpcap accepts one discovered local device, captures promiscuously unless the call sets
+  `promiscuous: false` and reserves headroom for
   native packet framing before applying the native size threshold. Start reserves managed quota through
   the workbench write queue and compiles the filter in a private working directory. A spare ring slot protects completed
   segments while one is being written. Close receipts and strict PCAPNG indexing precede publication.
@@ -246,13 +247,14 @@ device commands follow their own program risk and approval rules.
   user's Wireshark profile and its extensions.
 
 - The typed host isolates personal configuration and plugin/extension directories, disables name
-  resolution, and restricts output to selected fields and Decode As to TCP/UDP port selectors.
-  Filters use protocol presence or comparisons on offline fields with numeric addresses.
+  resolution (`-n`), and restricts output to the selected fields and Decode As to TCP/UDP port
+  selectors. A display filter is any single line up to 1,024 characters that TShark accepts.
   Packet field values are untrusted. Agent masking preserves structured coverage and pagination.
 - Typed operations snapshot ordinary confined files. Query cursors bind the exact file, tool
   version, profile, filter, fields and query bounds. Coverage describes the scan and the remaining
-  matching range after the cursor. Limits are 64 MiB per capture, 50,000 scan frames, 50 rows per
-  page and a 30-second deadline. Import requires full validation and verified same-directory
+  matching range after the cursor. Limits are 512 MiB for a capture that is only read (64 MiB for
+  import and derived captures), 50,000 scan frames per window, 50 rows per page and a 120-second
+  deadline. Import requires full validation and verified same-directory
   staging, with 32 files and 256 MiB per workbench.
 - Capture-file derivation preserves source bytes. The host checks packet hashes, link types,
   lengths, required timestamps and lineage before group publication. Split and merge outputs

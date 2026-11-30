@@ -14,7 +14,7 @@ title = "Enforce session turn limits"
 status = "active"
 
 requirement = """
-For every model request, the session engine shall apply M1 context policy using fresh model capabilities and preserve complete history while enforcing configured tool-call count,32000 character tool results and a no-model-output timeout excluding approval waits, which is the custom connection's response timeout (300 seconds when unset) for its models and five minutes for other models.
+For every model request, the session engine shall apply M1 context policy using fresh model capabilities and preserve complete history while enforcing the configured tool-call count (default 200), the configured Tool result size (default 32000 characters) and a no-model-output timeout excluding approval waits, which is the custom connection's response timeout (300 seconds when unset) for its models and the configured model no-output timeout (default 300 seconds) for other models.
 """
 
 verification = "Exercise reduced long first turn/irreducible limit/no gateway and switched model budgets; configured call cap; stalled gateway with short injected deadline; a gateway reporting a per-model response timeout replaces the injected deadline for that model only."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-11
-updated = 2026-11-20
+updated = 2026-11-30

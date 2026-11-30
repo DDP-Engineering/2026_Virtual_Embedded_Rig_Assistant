@@ -69,7 +69,7 @@ request; its write tool prepares one new result file on the shared write flow an
 
 - The network engine evaluates only a radial three-phase AC LV network (50..1000 V) from one transformer or
   supply point; a tie between busbars, another phase count, DC or an unknown voltage blocks the run; another
-  source kind and a circuit with no or parallel cables are not evaluated; TT/IT earth faults are `not-evaluated`
+  source kind and a circuit with no cable or with unequal parallel cables are not evaluated; TT/IT earth faults are `not-evaluated`
   as expected (RCD protection) and do not make the run incomplete. Missing data takes a standard default recorded
   as an assumption (spec table "Absent"): pf 0.9 (heating 1), IE3 motor efficiency, phases from the load power,
   the table's only installation method, the method's reference ambient, one circuit, IEC temperature formula and
@@ -79,7 +79,7 @@ request; its write tool prepares one new result file on the shared write flow an
   device); a given section that fails a check fails `cable-section` and names the smallest passing section; a
   proposed feeder keeps its drop within `feederDropShare` of the strictest downstream limit (else the full limit);
   when no section meets everything, the smallest that carries the current is proposed with a fail and the fault
-  currents downstream are still computed. Since 0.3.0 the engine also proposes, per circuit: the breaker rating
+  currents downstream are still computed. The engine also proposes, per circuit: the breaker rating
   (`proposedRatedCurrent`, smallest standard rating >= Ib, 6..6300 A, when no protection gives In; a proposed cable
   must carry it); the PE (`protectiveConductorSection`, IEC 60364-5-54 Table 54.2 when the cable gives none, S/2
   rounded up to a table section, and used for Ik1); `maximumLengthVoltageDrop` and, in TN,

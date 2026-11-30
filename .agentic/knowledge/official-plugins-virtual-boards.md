@@ -47,7 +47,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `renode` 0.3.0, ecosystem `lab` (pack Embedded lab, group Virtual boards (Renode), default on; activities
+- `renode` 0.3.1, ecosystem `lab` (pack Embedded lab, group Virtual boards (Renode), default on; activities
   testing/firmware-analysis), Windows x64/Linux x64.
   - Engine program `renode`: found (`==1.17.0`), or downloaded and SHA-256-checked from the 1.17.0 portable archives
     (`renode_1.17.0-portable/renode[.exe]`). Every direct call is blocked.
@@ -68,12 +68,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     times out, the DAC write is unmodeled, the engine owns no TCP/UDP endpoint, and engine.log shows no download.
     No native Ubuntu run yet.
 
-- `wokwi` 0.2.0, ecosystem `arduino` (Arduino pack, group "Cloud simulation (Wokwi)", default off; activity `testing`),
+- `wokwi` 0.2.1, ecosystem `arduino` (Arduino pack, group "Cloud simulation (Wokwi)", default off; activity `testing`),
   Windows x64 and Linux x64. Program `wokwi-cli` = the official wokwi-cli 0.29.1 (sha 0aa185144b92) downloaded by
   SHA-256 from its GitHub release (`wokwi-cli-win-x64.exe`, `wokwi-cli-linuxstatic-x64`), version probe
   `--short-version` in range >=0.29.1,<0.29.2, every direct command blocked. Program `wokwi-tool` = `scripts/wokwi_tool.py`
   (PEP 723, `pyyaml==6.0.3`), `uses: [wokwi-cli]`, `credentials {option: --credential, scope: wokwi}`, timeout 120 s.
-  Risks: `capabilities`, `inspect-project`, `validate-diagram`, `prepare-job`, `collect-results`, `report` safe;
+  Risks: `capabilities`, `inspect-project`, `validate-diagram`, `prepare-job`, `collect-results`, `report` and
+  `run-scenario --help` safe;
   `run-scenario` irreversible (timeout 1900 s; transmits the job's files to wss://wokwi.com/api/ws/beta). The helper
   refuses another wokwi-cli version or build sha (`cli-version`) or none (`cli-unavailable`); every wokwi-cli child gets the helper's
   environment without any `WOKWI_*` variable plus `NO_COLOR=1`, and only run-scenario adds `WOKWI_CLI_TOKEN`.

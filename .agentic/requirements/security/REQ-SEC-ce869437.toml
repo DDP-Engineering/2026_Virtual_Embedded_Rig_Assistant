@@ -7,12 +7,12 @@ title = "Confine netlist includes and libraries to the working directory"
 status = "active"
 
 requirement = """
-If an include or library path is absolute outside the allowed roots, leaves them by `..` or a link, names a network or device path, exceeds the depth, size or file limits, or does not exist, then the helper shall refuse the netlist before the engine runs.
+If an include or library path is absolute outside the allowed roots, leaves them by `..` or a link, names a network or device path, exceeds the depth, size or file limits, or does not exist, then the helper shall refuse the netlist before the engine runs. In Bypass mode (`VERA_PATH_SCOPE=filesystem`) the allowed roots are the whole local filesystem, and the copy of a file outside the working directory shall still be written inside the run folder (each `..` as `_parent`, a drive as `_drive-<letter>`, a root as `_root` below `input/`).
 """
 
-verification = "Fixtures including `../outside.lib`, `C:/Windows/win.ini`, `\\\\host\\share\\m.lib`, `NUL`, a 17-deep chain and a missing file each exit 2 naming the include; an include in a subfolder of the working directory is accepted."
+verification = "Fixtures including `../outside.lib`, `C:/Windows/win.ini`, `\\\\host\\share\\m.lib`, `NUL`, a 17-deep chain and a missing file each exit 2 naming the include; an include in a subfolder of the working directory is accepted. `copy_target` of ngspice-tool and ltspice-tool maps `../x.lib`, `../../lib/x.lib`, `D:/libs/x.lib` and `/usr/lib/x.lib` below the run folder's `input/`."
 
-affected_paths = ["05_Software/plugins/ngspice/scripts/ngspice_support/netlist.py", "05_Software/plugins/ngspice/scripts/ngspice_support/workspace.py"]
+affected_paths = ["05_Software/plugins/ngspice/scripts/ngspice_support/netlist.py", "05_Software/plugins/ngspice/scripts/ngspice_support/workspace.py", "05_Software/plugins/ltspice/scripts/ltspice_support/netlist.py"]
 
 linked_tests = ["05_Software/tests/plugins/ngspice.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-30

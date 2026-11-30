@@ -33,8 +33,9 @@ inputs pending until a processor is supplied. No extraction/search result is
 invented. Close stops admission, aborts processing, closes the watcher and drains
 the queue before lock/database disposal; synchronous mutations recheck ownership.
 
-docs.reindex has a strict empty request and response; it clears derived rows and
-documents in its queue, then rebuilds the current selection. index.document has
+docs.reindex takes an optional workbenchId and failedOnly flag and has a strict empty
+response; it clears derived rows and documents in its queue, then rebuilds the current
+selection. failedOnly retries failed documents only, keeping unchanged successful rows. index.document has
 path and document (null for removal); index.progress has pending/done/failed safe
 integer batch counters. Observers cannot roll back storage. Deletion and content
 invalidation clear external-content FTS rows before chunks, embeddings associated

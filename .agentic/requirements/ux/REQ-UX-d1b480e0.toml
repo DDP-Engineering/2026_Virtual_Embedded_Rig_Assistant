@@ -13,7 +13,7 @@ title = "Compaction context meter"
 
 status = "active"
 
-requirement = "When usage is reported, the context meter shall present optional localized compaction status and counted or estimated request-view token size alongside M1 budgets and actual provider usage."
+requirement = "When usage is reported, the context meter shall present optional localized compaction status and counted or estimated request-view token size alongside budgets and actual provider usage."
 
 verification = "Project live and replayed usage events into the meter in en/ro/de; old events remain valid and summary actual usage does not replace estimates. Execution deferred by direct user instruction."
 
@@ -28,4 +28,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-13
-updated = 2026-10-13
+updated = 2026-11-30

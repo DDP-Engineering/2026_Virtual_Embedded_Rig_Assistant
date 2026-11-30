@@ -1,13 +1,13 @@
 # Auto-update contract
 
 Applies to REQ-FUNC-a16121c6, REQ-FUNC-d11a1f5c, REQ-REL-61e5471c,
-REQ-PLAT-f905ba1a and REQ-UX-a809496e. Sources: WP31,07 sections3-5 and ADR0008.
+REQ-PLAT-f905ba1a and REQ-UX-a809496e.
 
 ## Behavior inventory
 
 | Trigger/state | Response | Positive oracle | Boundary/failure |
 |---|---|---|---|
-| enabled startup / every Update check interval (default six hours) | generic metadata check | offer or current | Off no scheduled check; offline error |
+| enabled startup / every Update check interval (application Advanced `updateInterval`, 1-168 h, default 6) | generic metadata check | offer or current | Off no scheduled check; offline error |
 | Check now / Off | explicit metadata check | available | no automatic artifact request in Off |
 | beta | greatest newer beta or stable | stable selected when greater | no downgrade; latest excludes prerelease |
 | consent / automatic | verified download | progress then ready | checksum/publisher failure not ready |
@@ -44,7 +44,7 @@ portable or deb offer/version; the main-derived link stays on the fixed feed ori
 Invalid states produce standard VeraError, never raw updater errors/paths/URLs.
 
 Snapshot: distribution, configured, phase(idle/checking/current/available/downloading/
-ready/deferred/error), offer(version,notes,link), progress0..100 or null, errorCode or null.
+ready/deferred/error), offer(version,notes,link), progress0..100 or null, errorCode (NETWORK/INTEGRITY/UNCONFIGURED/INSTALL) or null.
 AppEvents: update.available {version,notes}, update.changed {snapshot}.
 Notes are bounded plain text. Update preferences live in settings schemaVersion 1.
 
@@ -67,7 +67,6 @@ updater's implicit quit hook. Portable/deb never enter this path.
 
 Focused service/adapter/schema/UI and immediate-consumer tests on Windows/native Ubuntu,
 plus exact-artifact installed vN->vN+1 local-feed upgrade and deferred real-turn acceptance,
-and packaged portable metadata-only acceptance. Full M4 belongs to coordinator/WP33.
+and packaged portable metadata-only acceptance (`tests/packaging/probe-upgrade.mjs`).
 Raw logs/exit codes and SHA256/SHA512 bind evidence to source and package bytes.
-Data migration safety (WP32) is deferred until the first public release; final
-clean/offline/CRT/kernel checks remain separate.
+Upgrade data-migration safety is not verified; clean/offline/CRT/kernel checks are separate.

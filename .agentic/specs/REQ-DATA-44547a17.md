@@ -39,7 +39,7 @@ service-start, service-stop, collect-logs, fetch, report) take `--results-dir DI
 and `--run-id ID` and write `result.json` and `report.md` into a new run folder there (created exclusively, never
 inside `.vera`); check-host-key, trust-host-key, identify, compare, task-status and service-status write no folder.
 `--board` names a `linux-board` alias of `lab/resources.json` (`$PI_REGISTRY`); the approved registry hash
-(`$VERA_REGISTRY_SHA256`) is re-checked. FILE options are paths inside the working directory. `--lines` 1...2000
+(`$VERA_REGISTRY_SHA256`) is re-checked. FILE options are paths inside the working directory (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`). `--lines` 1...2000
 (default 200); `--arg` at most 16, only for a task that declares `extraArgs: true`; `--overwrite` names files edited
 on the board; `--budget` 1...3500 (default 120); `--command` 1...8192 characters. stdout holds one JSON document (at
 most 11000 UTF-16 units, long lists cut); a task's or command's own output is passed on to stderr while it runs;

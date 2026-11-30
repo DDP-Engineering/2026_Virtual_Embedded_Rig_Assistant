@@ -27,11 +27,14 @@ One registry lookup at `lab/resources.json` relative to the approved program inp
 ```
 
 - `resources`: 1...64 entries; `alias` `^[a-z][a-z0-9-]{0,31}$`, unique.
-- `kind` is the identity kind, `visa`, `bus-adapter`, `ble-device` or `linux-board`. Kind `visa`: `resource` (VISA resource name, 1...256
+- `kind` is the identity kind, `visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device` or `linux-board`. Kind `visa`: `resource` (VISA resource name, 1...256
   printable ASCII), optional `serial` (1...64 printable ASCII, the instrument's serial number as `*IDN?` reports it),
   `profile` (`^[a-z0-9][a-z0-9-]{0,63}$`), optional `backend` `py` (pyvisa-py, default) or `ivi` (a VISA library the user
   installed), optional `limits` (channel name -> quantity -> positive finite number, at most 16 channels and 8
-  quantities each), optional `note` (at most 256 characters). Kind `bus-adapter` (REQ-DATA-9fe47866, the bus-tools
+  quantities each), optional `note` (at most 256 characters). Kind `probe` (debug probes): `resource`
+  `VID:PID:SERIAL` (four hex digits each, serial `[A-Za-z0-9._-]{1,64}`), `profile` and optional `note`. Kind
+  `power-monitor` (Joulescope): `resource` `u/js220/<serial>` (serial `[A-Za-z0-9_-]{1,32}`, pyjoulescope_driver's
+  device path), `profile` and optional `note`. Kind `bus-adapter` (REQ-DATA-9fe47866, the bus-tools
   plugin): `backend` `bus-pirate-bpio2`, `resource` (the adapter's binary serial port, `COM<n>` or a `/dev/` path),
   `terminal` (its other serial port, never the same port in any letter case), `identity`
   (`usb:<vid 4 hex>:<pid 4 hex>:<serial 1...64 printable ASCII without colon>`), optional `power` `{maxMv 800...5000,
@@ -64,7 +67,9 @@ Parsing is case-insensitive on the keywords; `n` is an optional board number. A 
 Hosts are a name or dotted IPv4 address, or a bracketed IPv6 literal. Any other syntax is an invalid entry. A declared
 `serial` adds `serial-number:<serial lower-case>`. A `bus-adapter` entry (REQ-FUNC-4dadea40) has the keys
 `serial:<resource>`, `serial:<terminal>` (COMn upper-cased, /dev paths as written) and its `identity` lower-cased, so a
-run on the adapter conflicts with any run naming either of its ports and with a VISA USB resource of the same device. A `ble-device` entry has the one key `ble:<address lower-case>`. A `linux-board` entry has the one key `ssh:<host lower-case>:<port>`. Two claims conflict when their key sets intersect. A serial port that
+run on the adapter conflicts with any run naming either of its ports and with a VISA USB resource of the same device. A `probe` entry has the keys `probe:<vid>:<pid>:<serial>` and `probe:<vid>:<pid>` (lower-cased), the keys the runner
+gives probe-rs `--probe` selectors, so a selector naming the probe or only its model conflicts. A `power-monitor` entry
+has the one key `power-monitor:js220:<serial lower-case>`. A `ble-device` entry has the one key `ble:<address lower-case>`. A `linux-board` entry has the one key `ssh:<host lower-case>:<port>`. Two claims conflict when their key sets intersect. A serial port that
 another run names (the runner's serial-port guard, also `conn=<port>` inside a sigrok-cli driver specification) is the
 key `serial:<port>`. Identity kind `serial` (REQ-FUNC-b9a25608): with a lease registry, each such port is also claimed
 across VERA processes as a non-actuating lease `{kind: "serial", alias: <port>, key: "serial:<port>"}`, taken with the
@@ -133,7 +138,7 @@ after the run. The program writes `state.json` there (atomically) as it advances
   `irreversible`) and the program did not report `phase: released` with `physical` `confirmed` or `unchanged`. Then the
   runner starts, once and without approval, the same executable with the program's prefix and `cleanup` arguments plus
   `<option> <alias>` for each claimed alias, its own control folder and `VERA_CLEANUP_OF=<run id>`, under
-  `cleanupTimeout`; its output is appended to the run's log after a `[VERA] cleanup` line.
+  `cleanupTimeout`; its output is appended to the run's log after a `[VERA] Cleanup: <arguments>` line.
 - Physical state of the run: `unchanged` for a read-only run without a report; the program's reported state when no
   cleanup was needed; `confirmed` when the cleanup reported `released` and `confirmed`; else `unknown`. `unknown`
   writes a marker for every claimed key; a reported `confirmed` clears them. The log gets one

@@ -38,11 +38,11 @@ I2C with the defaults. A call's options build the same profile document a file w
 
 Every bus operation takes `--supply MV` (800-5000) with `--supply-ma MA` (1-500, default 100) and `--keep`.
 Every operation except devices, capabilities and pins takes `--run-id ID` (1-64 of `[A-Za-z0-9._-]`, letter or digit
-at both ends) and `--results-dir DIR` (default `arduino-iot-results`, inside the working directory, never `.vera`).
+at both ends) and `--results-dir DIR` (default `arduino-iot-results`, inside the working directory (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`), never `.vera`).
 `HEX` is an even number of hex digits without prefix or separators; `transfer` needs `--write` or `--read` (`--read`
 0 to 512). `--duration` is 1 to 300. `--from` and `--to` default to 0x08 and 0x77. The registry is the file
 `$BUS_REGISTRY` (VERA sets `<workbench>/lab/resources.json`). `--bus` is a regular file inside the working directory
-(64 KiB at most). Abbreviated options are refused.
+(anywhere in Bypass; 64 KiB at most). Abbreviated options are refused.
 
 A `STEP` (at most 32 per sequence) is one of:
 

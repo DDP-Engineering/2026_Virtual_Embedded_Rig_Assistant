@@ -45,8 +45,8 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   time and Document extraction time limit, which the desktop indexer receives with every IndexerHost message
   (`limits`) and the CLI resolves in-process (REQ-FUNC-bfbd70b6, REQ-FUNC-aa35b135).
 - The Docs panel search passes `panelK` (its resolved Docs panel results, 10-100, default 20) to
-  `DocumentKnowledge.search`; the agent's search_docs k stays 1-20 and KeywordSearch reads max(50, k) per index
-  (REQ-FUNC-4b36dede).
+  `DocumentKnowledge.search`; the agent's search_docs k stays 1-20. KeywordSearch and hybrid fusion keep max(50, k) candidates; cosine hits stay
+  capped at 50 by the embedding worker, so semantic-only mode lists at most 50 (REQ-FUNC-4b36dede).
 - DocumentKnowledge(root,db,embeddingsProvider?,defaults?) supplies search(query,k?,mode?,
   pathGlob?) and read(path,page/pageEnd,heading,lineStart/lineEnd). Omitted k/mode
   take the defaults provider (SessionHost.retrieval from workbench.yaml retrieval),
@@ -134,7 +134,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   file change/delete/reindex shares established ownership/abort invalidation.
   Protected read-only snapshots run no ingest; unavailable semantic/extraction data
   has an explicit error.
-- Lexical and cosine lists cap50, ties use numeric ids; hybrid uses one-based
+- Lexical lists and the hybrid union cap at max(50, k), cosine lists at 50; ties use numeric ids; hybrid uses one-based
   RRF60 and deduplication. Validated path glob filters before candidate limits.
   Search guards lazy vector loading, async ranking and hit validation with the
   applicable revision. It discards conflicting attempts, tries the requested
@@ -145,7 +145,9 @@ use their own persistent host because their payloads, lifetimes and caches diffe
 - Retrieval gate (`npm run eval:retrieval`, evaluators/retrieval/product-eval.mjs): with the BGE
   default it passes when hybrid recall@5 is at least 0.85 overall, 0.95 for English and 0.75 for
   Romanian questions over the English demo corpus; keyword and semantic are reported separately.
-  Locator matches use exact path/page/heading with top5 chunks.
+  Locator matches use exact path/page/heading with top5 chunks. Each run writes `run.json` and
+  `report.html` to `evaluation-outputs/retrieval/<date>_<time>_<platform>_demo-board_<model>/`
+  (`eval:retrieval layout`: `..._layout_<model>/`).
 
 ## Embedding models
 
@@ -218,8 +220,8 @@ REQ-FUNC-b5c2fe1e, REQ-FUNC-9b31930e and REQ-FUNC-edc2e00a cover search metadata
 
 ## Files
 
-Under `05_Software`: shared `embedding-models.ts` and `embedding-model-manifest.ts`, core knowledge/{document-services,embedding,embedding-worker,embedding-ingest,
-search,search-ranking,processor,ingest}; storage/{schema,repos/documents};
+Under `05_Software`: shared `embedding-models.ts` and `embedding-model-manifest.ts`, core knowledge/{document-services,embedding,embedding-worker,
+search,search-ranking,processor,ingest} and embedding-ingest.test; storage/{schema,repos/documents};
 tools/documents; CLI {args,documents,document-processor,embedding-worker}; desktop
 {document-processor,document-embedding-worker,index,sessions}; evaluators/retrieval/{run,
 product-eval}; 02_Tools/build/build-cli; 02_Tools/release/package; corresponding focused tests and ingest E2E.

@@ -33,7 +33,7 @@ wokwi-tool collect-results --run DIR
 wokwi-tool report --run DIR [--run DIR ...] [--results-dir DIR] [--run-id ID]
 ```
 
-Paths follow the shared workspace rules (inside the working directory by their text, never `.vera`). Run folders are
+Paths follow the shared workspace rules (inside the working directory by their text (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`), never `.vera`). Run folders are
 `<results-dir>/<run-id>` (default `arduino-iot-results`, run id generated), created exclusively. Exit codes: 0 pass,
 1 fail, 2 blocked (refused before anything was sent), 3 incomplete or error. stdout carries one JSON document of at
 most 11000 characters; the full documents are in the run folder.

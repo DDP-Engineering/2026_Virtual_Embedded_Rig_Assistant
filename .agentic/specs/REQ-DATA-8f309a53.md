@@ -124,7 +124,8 @@ Output: `libraries/lib/<files>` and `library-set.json`:
 ### deploy (REQ-FUNC-5a6f4aec, REQ-SEC-1d4b7f0a, REQ-SEC-a59697a3, REQ-REL-aa8de0c7, REQ-REL-3542e56c, REQ-REL-dff06f35, REQ-REL-b71b5cab, REQ-FUNC-3371a413)
 
 Refusals, all before any write (exit 2): arguments; targets (`target-path`: not absolute, longer than 255, more than
-8 segments, backslash, control characters, empty/`.`/`..` segments, `/boot_out.txt`, a `.vera-part` name, two pairs with one target;
+8 segments, backslash, control characters, empty/`.`/`..` segments, a segment ending in `.` or a space or holding `:`,
+`/boot_out.txt`, a `.vera-part` name, two pairs with one target;
 `startup-file`: `/boot.py` in any case without `--boot`); volume selection; firmware; `--libraries`
 (`library-set-invalid`: not a format 1 library set; `incompatible-libraries`: its `circuitpython` differs from the
 board's major; `library-set-changed`: a file missing or with another size or SHA-256, or a .mpy without `C\x06`);

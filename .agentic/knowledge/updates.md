@@ -81,7 +81,7 @@ hand upgrades in place and keeps app data; an older installer rolls back the sam
 | channels/integrity | main/update-backend.ts | update-backend.test.ts, tests/packaging/probe-upgrade.mjs |
 | admission | core sessions/service.ts, main/sessions.ts/index.ts | approvals.test.ts, sessions.test.ts |
 | UI/IPC | shared updates/ipc/events, renderer updates.tsx | shared/UI tests, tests/e2e/updates.spec.ts |
-| build/feed | update-config.mjs, package.mjs, update-feed.mjs | tooling/updates.test.ts, packaging.test.ts |
+| build/feed | update-config.mjs, package.mjs, update-feed.mjs | tests/packaging/updates.test.ts, packaging.test.ts |
 | release feed/publishing | update-config.mjs releaseFeed, delivery/build-vera-installers.mjs, delivery/publish-github-release.mjs | tooling/github-release.test.ts, delivery.test.ts |
 | deb apt repository | delivery/apt-repository.mjs, build-vera-installers.mjs, verify-delivery.mjs | tooling/apt-repository.test.ts (apt end to end on Linux) |
 
@@ -106,6 +106,6 @@ Paths relative to05_Software:
 - tests/packaging/probe-upgrade.mjs — actual artifact updater probe: a managed (deb) build gets metadata only,
   SHA-512 is required and a corrupt hash is refused, install waits for a pending approval and then
   really installs, and a portable build gets a release link. It does not check data migration;
-  upgrade data safety is deferred until the first public release.
+  it does not check upgrade data safety.
 - shared updates.test.ts, main updates/update-backend.test.ts, core approvals.test.ts,
-  renderer updates.test.ts, tooling updates.test.ts and tests/e2e/updates.spec.ts — proof seams.
+  renderer updates.test.ts, tests/packaging/updates.test.ts and tests/e2e/updates.spec.ts — proof seams.

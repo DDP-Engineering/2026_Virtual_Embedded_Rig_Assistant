@@ -29,7 +29,7 @@ Status: active
   end exclusive, and 0 <= start < end <= text.length. Boundaries cannot split a surrogate pair.
   The quote equals text.slice(start, end). No normalization, trimming, grapheme substitution or
   newline collapsing changes the target text. A backward selection resolves to the same ordered
-  endpoints and quote as a forward selection. Feedback text preserves Unicode and newlines.
+  endpoints and quote as a forward selection. Feedback text preserves Unicode and newlines, is never trimmed, and must contain at least one non-space character (create and edit); a blank draft does not enable Review plan.
 - INFERRED technical contract: renderer offsets never index a different canonical, redacted or
   truncated string. The host validates the supplied occurrence, projection and quote against the
   authoritative revision before recording a target. Client claims are not target authority.
@@ -202,7 +202,7 @@ current synchronous event store and existing host/runtime interfaces, not observ
   complete exact displayed step text (at most the existing 200 UTF16 units), and `range` is
   null for a whole step or `{ start, end, quote }` with the range semantics above. The owning
   workbench/session is carried by the event/request scope, never inferred from text.
-- Factor the current pure todo projection (scrub text then slice to 200; scrub optional ID,
+- Factor the current pure todo projection (scrub text then slice to 200, or 199 when 200 would split a surrogate pair; scrub optional ID,
   preserve status) into shared `plan-review.ts`. Core uses that same helper with
   maskContent('agent', text); desktop session presentation uses sessionContent. Core compares
   the incoming stepText and quote to the current projected step before storing a target.

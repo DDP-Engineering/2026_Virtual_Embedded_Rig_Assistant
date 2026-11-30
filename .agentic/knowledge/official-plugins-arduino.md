@@ -14,8 +14,8 @@ circuitpython-libraries).
 
 For arduino-cli, start at plugins/arduino-cli/plugin.yaml, scripts/arduino_tool.py and scripts/arduino_support/
 (environment.py for VERA's Arduino environment, configurations and staging; sketch.py, boards.py for identity keys,
-indexes.py for offline searches, compile.py, upload.py, extras.py for examples, symbols, the passthrough and run-folder
-removal, report.py, cli.py) with spec .agentic/specs/REQ-DATA-e444904d.md;
+indexes.py for offline searches, compile.py, upload.py, decode.py for crash addresses, extras.py for examples, symbols,
+toolchain tools, the passthrough and run-folder removal, report.py, cli.py) with spec .agentic/specs/REQ-DATA-e444904d.md;
 tests/plugins/arduino-cli.test.ts, tests/support/fake-arduino-cli.py and tests/fixtures/arduino-cli/ own its
 coverage. Its workspace.py is a byte-identical copy of ngspice-tool's.
 
@@ -98,7 +98,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `Backtrace:` addresses (64 at most), runs `addr2line -a -p -f -i -C` and returns `frames` (function, file, line,
   `sketch`, a line `ref` for sketch files mapped from the build's `sketch/<name>/` copy, `inlinedBy`), `reason`,
   `excvaddr` and `elfMatches` against the panic's `ELF file SHA256` (`elf-mismatch` warning); refusals
-  `no-addresses`, `decode-unavailable`, `elf-missing`, `build-failed`; nothing is written;
+  `no-addresses`, `decode-unavailable`, `elf-missing`, `conflict` (ELF changed), `build-failed`; nothing is written;
   `--compile-commands` copies the build path's `compile_commands.json` into the run folder. `examples list [--library]
   [--fqbn]` and `examples copy --library --example [--to]` use `lib examples`; the copy is a new sketch folder with
   its main file renamed after it. `cli [--online] -- COMMAND ...` runs any arduino-cli command with VERA's
@@ -111,17 +111,18 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   exit 0 pass, 2 blocked, 3 fail or error. Evidence: arduino-cli 1.6.0, arduino:avr 1.8.8 and arduino:samd 1.8.14
   on Windows 11 (real installs with dependencies, incremental compiles 3.4 s then 1.1 s for Blink, `header-missing`
   for a BME280 sketch, `attach`, a copied EEPROM example, defines, symbols for a sketch that does not fit, the
-  compilation database and the passthrough); on 2026-11-30 an Arduino Leonardo (native USB) proved upload over
-  serial, port and identity tracking across re-enumeration (COM17 to COM19) and the `--watch` readback, also
-  through a real VERA session (06_SoftwareDocu/2026-11-30-arduino-evaluation-path). The same day an ESP32-D0WD-V3
-  DevKit behind a CH340 proved the Espressif index and `esp32:esp32` install from the chat (2.3 GB download, 11 GB
-  on disk, 181 s), upload and `--watch` readback from the boot banner on, in a real VERA session
-  (06_SoftwareDocu/2026-11-30-esp32-evaluation-path). The arduino-build-fix skill states a core's size before its
-  install. Network upload and native Ubuntu are pending.
+  compilation database and the passthrough); an Arduino Leonardo (native USB) proved upload over serial, port and
+  identity tracking across re-enumeration and the `--watch` readback, also through a real VERA session
+  (06_SoftwareDocu/2026-11-30-arduino-evaluation-path); an ESP32-D0WD-V3 DevKit behind a CH340 proved the Espressif
+  index and `esp32:esp32` install from the chat (2.3 GB download, 11 GB on disk), upload, `--watch` readback from the
+  boot banner on and `decode` of a panic, in real VERA sessions (06_SoftwareDocu/2026-11-30-esp32-evaluation-path,
+  2026-11-30-esp32-bringup-path). The arduino-build-fix skill states a core's size before its install. Network
+  upload and native Ubuntu are pending.
 
-- `micropython` 0.2.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; activities `flash`,
+- `micropython` 0.2.2, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `micropython-tool` = `scripts/micropython_tool.py` (PEP 723,
-  `mpremote==1.29.0`, `pyserial==3.5`, `platformdirs==4.14.0`), timeout 300 s. Risks: `ports`, `report` safe;
+  `mpremote==1.29.0`, `pyserial==3.5`, `platformdirs==4.14.0`), timeout 300 s, subcommand help for `deploy-file`,
+  `run-file`. Risks: `ports`, `report` safe;
   `identify`, `files`, `read-file`, `capture-output`, `reset` device-read (notes: interrupts or restarts the running
   program; read-file 900 s, capture-output 660 s); `deploy-file`, `run-file` device-write (900 s, 3600 s); `deploy-file * --startup *` irreversible. The helper
   uses mpremote's `SerialTransport` and sends only fixed snippets: no REPL, connect, exec, eval, mount or firmware
@@ -142,9 +143,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   error. Evidence: the simulated board with the fake client and the real mpremote 1.29.0 (opt-in); no real
   board yet.
 
-- `circuitpython` 0.2.0, ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
+- `circuitpython` 0.2.2, ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `circuitpython-tool` = `scripts/circuitpython_tool.py` (PEP 723,
-  `circup==3.1.0`, `pyserial==3.5`), timeout 300 s. Risks: `devices`, `report` safe; `identify`, `inspect-code`,
+  `circup==3.1.0`, `pyserial==3.5`), timeout 300 s, subcommand help for `capture-output`, `prepare-libraries`,
+  `deploy`. Risks: `devices`, `report` safe; `identify`, `inspect-code`,
   `inspect-libraries`, `capture-output` device-read (660 s); `capture-output * --reload *`, `prepare-libraries` (900 s,
   network) and `deploy` (900 s; note: code.py reloads, Stop does not stop board code) device-write; `deploy * --boot *`
   irreversible. The board is reached through its CIRCUITPY drive (file I/O) and serial console (read; Ctrl-C/Ctrl-D only
@@ -239,7 +241,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Files
 
-- `05_Software/plugins/arduino-cli/` — manifest, README (pins, environment, risk table), skills arduino-build-fix, arduino-libraries and arduino-test-sketch, `scripts/arduino_tool.py` (entry), `scripts/arduino_support/` (`environment`, `sketch`, `boards`, `indexes`, `compile`, `upload`, `report`, `cli`, `workspace` shared).
+- `05_Software/plugins/arduino-cli/` — manifest, README (pins, environment, risk table), skills arduino-build-fix, arduino-libraries and arduino-test-sketch, `scripts/arduino_tool.py` (entry), `scripts/arduino_support/` (`environment`, `sketch`, `boards`, `indexes`, `compile`, `upload`, `decode`, `extras`, `report`, `cli`, `workspace` shared).
 - `05_Software/tests/plugins/arduino-cli.test.ts`, `tests/support/fake-arduino-cli.py` (scripted arduino-cli recording argv and configuration), `tests/fixtures/arduino-cli/` (VeraBlink with a sketch.yaml naming a board, a port and a profile, VeraLibrary with the local VeraCounter library, VeraBroken, VeraMissingLib, Misnamed).
 - `05_Software/plugins/micropython/` — manifest, README, skills micropython-deploy and micropython-test-script, helper and
   support package.

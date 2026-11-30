@@ -60,7 +60,9 @@ without `hint` as a `dependency` issue) with `requires` (`plugin-dependencies.ts
 plugin with whether it is installed, each program as automatic (into VERA's program folder: pip requirement, script
 path, the host's download with its declared `bytes` and SHA-256) or manual (range and vendor guide), before any package
 download. When confirmation is required, a modal above the library summarizes the package origin, where it is
-installed or trusted, requirements and operation risks. Details disclose the complete package review and hash.
+installed or trusted, requirements, Downloads (each managed program download with its declared `bytes` for this host's
+platform from `app.info`, `data-review-downloads`, and the uv-managed Python runtime for pip/script programs,
+`data-review-python`) and operation risks. Details disclose the complete package review and hash.
 Updates with program or rule changes expose both definitions. An unreadable installed copy is identified separately.
 Eligible official skills packages install directly using the reviewed hash. Install with dependencies
 (`data-action="catalog-install-all"`) requests confirmation and then calls

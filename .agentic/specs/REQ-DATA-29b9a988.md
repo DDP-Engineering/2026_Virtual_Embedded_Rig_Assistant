@@ -1,4 +1,4 @@
-# REQ-DATA-29b9a988 — ngspice plugin: engine, ngspice-tool 1.0.0 and the two platform extensions
+# REQ-DATA-29b9a988 — ngspice plugin: engine, ngspice-tool 0.3.1 and the two platform extensions
 
 The official plugin `ngspice` (`05_Software/plugins/ngspice/`) runs reproducible local circuit simulations. Program
 `ngspice` is the engine (found, or on Windows the pinned official build); program `ngspice-tool` is a
@@ -139,7 +139,8 @@ limits - nothing ran), 3 failed (the engine failed or timed out, an input change
   times, status, request {origin, sha256, path?}, inputs [{path, role, bytes, sha256}], analysis, temperature,
   parameters, title, droppedCards, options (as written), engine {exit, seconds, problems}, series {file, rows, columns},
   measurements, criteria, warnings, limits, artifacts. `report.md` presents the same. The run folder also holds
-  `input/` (the copies), `effective.cir` and `ngspice.log`. All of it is written into a new run folder; a write failure
+  `input/` (the copies, keeping the working-directory path; a file outside it, reachable in Bypass mode, goes below
+  `input/` with each `..` as `_parent`, a drive as `_drive-<letter>` and a root as `_root`), `effective.cir` and `ngspice.log`. All of it is written into a new run folder; a write failure
   or an input that changed during the run removes what the run created.
 - `sweep`: the run request plus `sweep` {parameter | "temperature", values 1..100} or `monteCarlo` {seed, runs 1..200,
   tolerances {param: {nominal, percent, distribution: uniform | gaussian}}}; one engine run per point in

@@ -60,7 +60,8 @@ mqtt-tool request       --profile FILE --topic TOPIC (--payload TEXT | --payload
 ```
 
 Every network operation takes `--run-id ID` and `--results-dir DIR` (default `arduino-iot-results`, inside the
-working directory, never `.vera`). `--profile` and `--payload-file` are regular files inside the working directory
+working directory, never `.vera`; in Bypass mode, `VERA_PATH_SCOPE=filesystem`, this and the file options may lie
+anywhere). `--profile` and `--payload-file` are regular files inside the working directory
 (profile 64 KiB, payload the profile's `maxPayloadBytes`); VERA's approval binds them by hash. `--credential` must
 equal the profile's `credential`; a profile with a credential needs the option and a profile without one refuses it.
 At most 8 `--topic` filters. Defaults: `--duration` 10 s, `--max-messages` and `--max-bytes` the profile's limits;

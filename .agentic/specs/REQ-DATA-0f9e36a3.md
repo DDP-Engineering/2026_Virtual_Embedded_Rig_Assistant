@@ -125,7 +125,9 @@ dropped cards, the `.options` cards as written, and every problem; it never star
   as UTF-16LE and UTF-16BE with or without a BOM (LTspice also reads UTF-16 without a BOM), each `SYMBOL <name> ...`
   line must name a relative symbol (no drive, no leading `\` or `/`, no `..` part), else the schematic is refused
   (`symbol`, exit 2).
-- The bytes that were checked are written below `input/` of a new run folder (keeping the workbench path);
+- The bytes that were checked are written below `input/` of a new run folder (keeping the workbench path; a file
+  outside it, reachable in Bypass mode, keeps its place with each `..` as `_parent`, a drive as `_drive-<letter>` and
+  a root as `_root`, so every copy stays inside the run folder);
   `LTspice -netlist input/<path>.asc` runs there (working directory the run folder, 60 s).
   The written `input/<name>.net` is the netlist: it is checked by §3 as if it lay next to the original schematic
   (relative includes resolve against the schematic's folder in the workbench). LTspice writes `.lib` cards for standard

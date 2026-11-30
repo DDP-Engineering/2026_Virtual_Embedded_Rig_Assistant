@@ -52,19 +52,21 @@ strict public projections. Renderer holds a password draft until save/cancel and
   preserves the credential and callback rejection propagates unchanged; mutations and delete share a global store mutex.
 - CredentialFile load/read/list/modify/delete/checkpoint/close supplies schema1 encrypted base64 records and
   registered logging/scrub. storage returns encrypted/unprotected/memory/null; secureStorage identifies
-  an available non-basic_text backend. Main starts load() at app ready beside the settings load; a failed load
-  stays memoized, so read/list/modify reject with INVALID and the file is never rewritten; close() still resolves so shutdown
-  goes on to settings and logs. Explicit storageConsent controls weak writes. Main-only checkpoint returns an undo operation that restores the exact encoded entry, value and location without crypto or new consent.
+  an available non-basic_text backend. Main starts load() at app ready beside the settings load; a load whose file read fails
+  stays memoized, so read/list/modify reject and the file is never rewritten; close() still resolves so shutdown
+  goes on to settings and logs. A damaged file does not fail the load (see Invariants). Explicit storageConsent controls weak writes. Main-only checkpoint returns an undo operation that restores the exact encoded entry, value and location without crypto or new consent.
 - ProviderSettings list/save/remove/enableModels/recordToolSupport/close serializes provider edits and supplies configured/hint metadata.
 - providers.list({}) returns OpenAI, ChatGPT-subscription ticks and custom configurations and secureStorage. Public schemas
   select known non-secret fields. providers.save returns saved or consent-required; remove returns{}.
 - Settings > Providers shows each connected provider as a card (the ChatGPT subscription when signed in, OpenAI
   when configured, each custom connection) with Edit, Test, Remove and its `providers.models` catalog as
-  checkboxes (filter and pager above ten). The ticks are a page draft: the header Save sends them in one
-  `providers.models.enable {providers:[{id, models|null}]}` write (ids `chatgpt`, `openai`, `custom:<slug>`;
-  `null` removes a list). They are stored as `enabledModels` on `providers.openai`, `providers.chatgpt` and each
+  checkboxes with a Default radio per ticked model (filter and pager above ten). Ticks and default are a page draft: the header Save sends them in one
+  `providers.models.enable {providers:[{id, models|null}], defaultModel?}` write (ids `chatgpt`, `openai`, `custom:<slug>`;
+  `null` removes a list; at least one provider or a defaultModel). A defaultModel must name a known provider and,
+  when it has a list, a ticked model (else INVALID); unticking the current default without naming another clears it. They are stored as `enabledModels` on `providers.openai`, `providers.chatgpt` and each
   custom entry (unique, whitespace-free, at most 10000); a provider without a list offers its whole catalog. Saving a
-  new custom connection or a first OpenAI model stores `[model]`; an edit keeps the list, appends a changed active
+  new custom connection or a first OpenAI model stores `[model]`, and a save that names a model sets it as the app
+  `defaultModel` when none is set; an edit keeps the list, appends a changed active
   model to an existing list and leaves an absent list absent (REQ-DATA-ccf2e8cb, REQ-FUNC-9e37b9f0).
   `providers.models.enable` refuses a list holding a stored key (INVALID) and maps a failed write to INTERNAL. Add provider opens a modal dialog with one Provider dropdown
   (ChatGPT subscription, OpenAI, LM Studio, Ollama, Other, curated presets) and the provider's editor; the page is
@@ -77,7 +79,8 @@ strict public projections. Renderer holds a password draft until save/cancel and
   300, and save it as integer responseTimeoutSeconds 10-3600; the schema refuses other values. A configuration
   without the field (CLI, older files) means 300 s in core (REQ-FUNC-f19cac5e, REQ-UX-2ccfac13).
 - OpenAI model omission retains it, empty string clears it; credential omission retains, empty clears.
-  OpenAI remove clears the key while keeping model configuration; custom remove clears configuration/key.
+  OpenAI remove clears the key while keeping model configuration; custom remove clears configuration/key. Remove
+  also clears an app `defaultModel` that references the removed provider.
 - Exact formats, defaults, limits and recovery: [credentials spec](../specs/REQ-SEC-fe4d5c4c.md).
 
 ## Invariants
@@ -92,8 +95,9 @@ strict public projections. Renderer holds a password draft until save/cancel and
   the store starts empty so keys can be entered again; the next save replaces the file. A single entry
   that is malformed or cannot be decrypted is skipped (`credentials.entries.skipped`) and the other
   entries stay usable. Failed atomic saves retain source bytes. Accepted queues drain before logs.
-- Credential ids: `openai`, `chatgpt`, `custom:<slug>`, `web:<provider>`, `parts:<supplier>`,
+- Credential ids: `openai`, `chatgpt`, `custom:<slug>`, `preset:<slug>:<sha256 of preset/binding/protocol/auth/routes>`, `web:<provider>`, `parts:<supplier>`,
   `mqtt:<ref>` and `wokwi:<ref>`.
+- Credential fields named `username`, `user` or `id` hold public identifiers and are not registered as secrets.
 - A secret shorter than 6 characters (`SECRET_MIN_LENGTH`) is not registered for scrubbing, so it is
   never replaced by `[REDACTED]`; scrub replaces each registered secret and its JSON-escaped form,
   longest first.
@@ -156,7 +160,7 @@ Paths relative to `05_Software`.
 - src/apps/desktop/src/main/{credentials,provider-settings}.ts — crypto persistence and coordinated operations.
 - src/apps/desktop/src/renderer/components/provider-image-switch.tsx — model-specific switch shared by both custom editors.
 - src/apps/desktop/src/main/{index,ipc-router,events}.ts — startup/drain, handlers, known-secret response guards.
-- src/apps/desktop/src/renderer/components/{providers,settings}.tsx, provider-models.tsx, provider-preset-selector.tsx, providers.css and providers.test.ts — cards, model ticks, add/edit dialog, masked forms and consent modal.
+- src/apps/desktop/src/renderer/components/{providers,settings}.tsx, provider-models.tsx, provider-preset-selector.tsx, {openai-provider,custom-provider,lmstudio}-editor.tsx, providers.css and providers.test.ts — cards, model ticks and default, add/edit dialog, masked forms and consent modal.
 - src/apps/desktop/src/renderer/components/model-catalog.ts and model-catalog.test.ts — picker catalogs filtered by ticks.
 - src/apps/desktop/src/renderer/mocks/mockApi.ts — metadata-only provider fixtures.
 - src/apps/desktop/src/renderer/locales/{en,ro,de,fr}.json and styles.css — translations and rem/layout.

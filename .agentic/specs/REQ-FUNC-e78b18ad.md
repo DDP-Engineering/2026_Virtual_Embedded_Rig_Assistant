@@ -1,6 +1,6 @@
 # Extraction and chunks
 
-WP-23 follows architecture05 sections2–3. The workbench's owned ingest queue
+The workbench's owned ingest queue
 publishes processor results and chunks in one SQLite transaction after verifying
 the source identity. The schema1 SQL stays immutable. Desktop and CLI compose
 dedicated Node workers; core remains independent of Electron.
@@ -16,12 +16,14 @@ excluding script/style/template content. Sections carry the ancestor heading
 path, unique slug and original Markdown line range. Preamble sections have an
 empty heading path. Chunks never cross a PDF page or heading section.
 
-PDF/heading sections pack whole paragraphs where possible, splitting oversized
-paragraphs safely at text boundaries. The heading path prefixes each section
-chunk. Text windows span60 physical lines and advance50 (overlap10); oversized
-windows may split into smaller chunks with exact line ranges. CSV uses60 data
-lines/advance50 and repeats the original header in every chunk. Empty text
-produces no chunks. Chunk text targets1400 characters and remains below512 tokens including special
+PDF pages, presentation slides and heading sections pack whole paragraphs where
+possible, splitting oversized paragraphs safely at text boundaries. The heading path
+prefixes each section chunk. Ingest passes the workbench chunk settings (chunkSize
+200–1400, default 1400; overlap 0–600 and below chunkSize, default 200, capped at half
+the actual fragment): a text file is then split as a whole into chunks with exact line
+ranges. Without settings (tests, tools) text windows span60 physical lines and advance50.
+CSV repeats the original header in every chunk. Empty text produces no chunks. Chunk
+text stays within chunkSize characters and remains below512 tokens including special
 tokens, measured with the configured model's verified tokenizer. The model's passage
 prefix is part of the token count. Chunking uses the local tokenizer without model execution. Full heading paths and repeated CSV headers count against both
 budgets; an overflowing prefix fails processing explicitly. Heading paths stay

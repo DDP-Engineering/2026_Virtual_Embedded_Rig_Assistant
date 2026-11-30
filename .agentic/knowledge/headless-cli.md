@@ -2,7 +2,7 @@
 
 ## Routing
 
-Select for `vera run`, `vera index`, `vera search`, arguments, event/usage formatting, Node host ports and lifecycle. Start at05_Software/src/apps/cli/src/{index,args,run,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
+Select for `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
 
 ## Purpose and boundaries
 
@@ -18,7 +18,7 @@ shows the literal command, cwd and shell. Existing approval flags apply. Command
 shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immediate prompt consumers.
 
 
-- decode_register shares the isolated file worker with desktop sessions. Real npm-built vera run and SessionService replay produce identical complete0x81 register evidence, validate definition/manual citations and open them after restart; no device host is required.
+- decode_register shares the isolated file worker with desktop sessions. Real npm-built vera run and SessionService replay produce identical complete 0x81 register evidence, validate definition/manual citations and open them after restart; no device host is required.
 
 - parse_log exposes the same read-tool contract, full scanned counts, source SHA and cited filtered events as desktop agents. tests/integration/cli.test.ts compares replay SessionService results against real npm-built vera run and validates baseline WARN and candidate ERROR citations. The common grep-worker entry dispatches kind parse_log to its isolated scanner.
 
@@ -41,13 +41,16 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 - `vera catalog check --source <dir>` prints one `<where>: <code>: <detail>` line per issue of a plugin catalog source
   and exits 1 with issues, 0 without; `vera catalog build --source <dir> --out <dir>` writes the release (zips and
   `index.json`) only without issues into a missing or empty folder and prints `<n> plugins written to <out>`
-  (`src/apps/cli/src/catalog.ts`; spec `.agentic/specs/REQ-DATA-b40d3f9b.md`). Usage errors exit 2.
+  (`src/apps/cli/src/catalog.ts`; spec `.agentic/specs/REQ-DATA-b40d3f9b.md`). `vera catalog keygen --private <file>
+  --public <file>` and `vera catalog sign --release <dir> --key <file> [--public <file>]` create the index signing key
+  pair and sign a release; `vera catalog kit --source <dir> --platform windows-x64|linux-x64 --out <dir> [--skip
+  <id>,...]` builds the offline dependency kit ([provisioning](plugins-provisioning.md)). Usage errors exit 2.
 - `vera index --workbench <dir>` rebuilds documents through owned local extraction/embedding and reports statuses; `vera search --workbench <dir> --query <text>` supplies hybrid/k8 with mode/k/path-glob options. Indexing and semantic ranking resolve the configured local model. Search uses the current protected snapshot; index requires writable ownership. Both close all owned resources on exits. [Document search](document-search.md) owns retrieval/read contracts and the eval gate.
 
-- `npm run vera -- run --workbench <dir> --prompt <text>` with explicit provider options. OpenAI(default) requires model; custom requires base-url/model; replay requires script. Optional --approve all|none supplies explicit user decisions for ask/protected requests. Without it, stdin+stderr TTY opens an abortable A/D prompt on stderr; non-TTY denies safely. A run_program approval shows risk, command, notes and file hashes; one that needs the typed word approves only after the prompt receives it, and flags or a non-TTY deny it (REQ-FUNC-7cf311ae). Ordinary auto-edit uses mode decisions. Optional session/data/key-file/format follow the [CLI spec](../specs/REQ-FUNC-1ed659ec.md). Unknown/duplicate/missing/incompatible flags return usage and2.
-- artifact_save uses the shared session-class tool, emits artifact.saved without approval and stores verified UTF8 session files; tooling/cli.test.ts covers saved summary and valid/missing citations in the real process. [Artifacts](artifacts.md) owns the storage contract.
-- JSONL(default) writes sessionId/optional seq/shared event in order; pretty writes escaped single-line details. stderr contains scrubbed structured operational errors, console JSON log lines and interactive approval prompts with terminal controls escaped. End/help returns0; operational error/error/aborted/limit returns1.
-- Resume subscribes after the stored sequence and uses explicit invocation model; core preserves the historical transcript. New sessions include creation metadata from sequence0.
+- `npm run vera -- run --workbench <dir> --prompt <text>` with explicit provider options. OpenAI(default) requires model; custom requires base-url/model; replay requires script. Optional --approve all|none supplies explicit user decisions for ask/protected requests. Without it, stdin+stderr TTY opens an abortable A/D prompt on stderr; non-TTY denies safely. A run_program approval shows risk, command, notes and file hashes; one that needs the typed word approves only after the prompt receives it, and flags or a non-TTY deny it (REQ-FUNC-7cf311ae). Ordinary auto-edit uses mode decisions. Optional session/data/key-file/format follow the [CLI spec](../specs/REQ-FUNC-1ed659ec.md). Unknown/duplicate/missing/incompatible flags return usage and 2.
+- artifact_save uses the shared session-class tool, emits artifact.saved without approval and stores verified UTF8 session files; tests/integration/cli.test.ts covers saved summary and valid/missing citations in the real process. [Artifacts](artifacts.md) owns the storage contract.
+- JSONL(default) writes sessionId/optional seq/shared event in order; pretty writes escaped single-line details. stderr contains scrubbed structured operational errors, console JSON log lines and interactive approval prompts with terminal controls escaped. End/help returns 0; operational error/error/aborted/limit returns 1.
+- Resume subscribes after the stored sequence and uses explicit invocation model; core preserves the historical transcript. New sessions include creation metadata from sequence 0.
 - PathProvider points to preserved supplied data or an owned temporary folder. Node Clock and atomic FileAccess supply settings/workbench operations. MemoryCredentials serializes mutations, clones values and honors abort. ConsoleLogger retains all registered raw/escaped secrets through exit.
 - MQTT credentials from the environment stay in memory. The broker username is a private identifier passed through the approved helper's credential port and excluded from global text masking registration. MQTT passwords and Wokwi tokens register for masking of output and diagnostics. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
 
@@ -63,7 +66,7 @@ same catalog. Promotion/export controls remain user actions on the desktop Plugi
 
 - Credentials load from a single-read UTF8 key-file for any provider or from the environment variable that `--key-env <NAME>` names (an unset or empty one is a usage error; both options together are refused) or, without either, from ambient OPENAI_API_KEY for the openai provider only; a custom provider gets no environment key by default and stderr names --key-file and --key-env when the variable is set (REQ-SEC-ac9095ec). OPENAI_API_KEY and a variable named by --key-env are registered for scrubbing before parser diagnostics. Successful key-file reads register before parser diagnostics. Credentials stay in memory; settings store non-secret fields. Known-secret invocation fields are rejected before persistence. Event/tool outputs are scrubbed through the core host, and each serialized output line passes shared scrub again.
 - ContextPolicy and SessionService limits use desktop defaults/settings. CLI supplies WorkbenchService.getWriteQueue and awaits SessionService.waitReady before session operations. Grep, parse_log and decode_register run through the shared host-owned worker adapter with a 10000ms deadline per task that starts when the task gets its worker, termination and fresh-worker capacity; main thread performs no regex matching.
-- `run` composes a plugin ProgramRunner over `createCliProcessHost()`; its `stopAll` is a closing resource, so every program run's process tree ends with the CLI run. The session's ProgramHost uses the workbench's enabled plugins (`loadPlugins`) and `unresolvedPrograms` until provisioning exists, so run_program reports programs as not available while plugin skills load and every event prints like other session events (REQ-FUNC-59308834).
+- `run` composes a plugin ProgramRunner over `createCliProcessHost()`; its `stopAll` is a closing resource, so every program run's process tree ends with the CLI run. The session's ProgramHost uses the workbench's enabled plugins (`loadPlugins`), resolves their programs through `createCliProvisioner` (never installing), adds the command shell host and the memory-only plugin credentials, and every event prints like other session events (REQ-FUNC-59308834).
 - SIGINT/SIGTERM request active-turn abort; reverse cleanup drains session before SQLite/workbench close and disposes workers, credentials/settings and owned temporary locations. Provided data survives. Cleanup attempts all owned resources even after a close error.
 - CLI bundle uses exact installed esbuild and external dependencies/native addon; shared/core source aliases build without previous library output. Independent grep-worker entry resides beside index. Workspace bin points to dist/index.js.
 - Process tests preload the existing Node loopback guard, use fictional keys and copied demo files, and exercise production deadline/context policy. Linux also executes the unflagged CLI in a real PTY, approves/denies and interrupts the waiting prompt, and sends an actual native SIGINT; a harness emits the same registered signal handlers inside real processes on both platforms.
@@ -76,18 +79,18 @@ Replay, OpenAI and custom model output use SessionService live agent projection 
 
 | Change | Start | Verification |
 |---|---|---|
-| Options/exits/event format/resume | index,args,run | tooling/cli.test.ts |
+| Options/exits/event format/resume | index,args,run | tests/integration/cli.test.ts |
 | Node adapters/redaction/cleanup | host-ports,run | host-ports.test.ts;process failures/signals |
 | Bundle/bin/command | build-cli,package manifests | typecheck;real npm vera acceptance |
-| Budgets/grep | shared core context/session and worker adapter | loopback first turn;real10000ms timeout/replacement;worker-host tests |
+| Budgets/grep | shared core context/session and worker adapter | loopback first turn; real 10000 ms timeout/replacement; worker-host tests |
 
 ## Key behaviors
 
-REQ-FUNC-1ed659ec session; FUNCe0645fcd output; REL88dd69b2 exits; SEC25008e88 redaction; PLAT83f14f47 ports/cleanup; NFR3d884630 policy parity.
+REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ-SEC-25008e88 redaction; REQ-PLAT-83f14f47 ports/cleanup; REQ-NFR-3d884630 policy parity.
 
 ## Files
 
-Under05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/host-ports.ts,src/session-output.ts,src/session-output.test.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts};02_Tools/build/build-cli.mjs;package.json/package-lock.json;tests/integration/cli.test.ts;tests/fixtures/workbenches/demo-board/board.txt;README.md.
+Under 05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/host-ports.ts,src/session-output.ts,src/session-output.test.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts,src/plugin.ts,src/provisioning.ts,src/catalog.ts,src/kit-tools.ts}; 02_Tools/build/build-cli.mjs; package.json/package-lock.json; tests/integration/cli.test.ts; tests/fixtures/workbenches/demo-board/board.txt; README.md.
 
 CLI selects Exa/Tavily/Brave through ConfiguredWebProvider and applies the same current global enabled/authentication preference. Anonymous ignores keys. API-key mode reads explicit EXA_API_KEY/TAVILY_API_KEY/BRAVE_SEARCH_API_KEY for the selected provider through MemoryCredentials with redaction; it fails closed when absent and never reads Electron safeStorage credentials. No extra CLI flags or endpoint configuration. See [web access](web-search.md).
 

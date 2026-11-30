@@ -16,7 +16,8 @@ Governs REQ-DATA-53797d16 and the requirements of TASK-cf769025 that name this s
 | `report` | `--run DIR` (1...20 times) `[--title T] [--results-dir D] [--run-id ID]` | a new run folder |
 
 Every path (request, sources, `--path`, `--run`, `--results-dir`) lies inside the working directory by its text and
-after links are followed (`workspace.py`, a byte-identical copy of the ELEC plugins' module); results never go inside
+after links are followed (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`; `workspace.py`, a byte-identical
+copy of the ELEC plugins' module); results never go inside
 `.vera`. `--results-dir` defaults to `embedded-lab-results`; `--run-id` is 1-64 of `[A-Za-z0-9._-]` (default
 `<UTC yyyymmddThhmmssZ>-<8 hex>`). The run folder is created exclusively after everything was imported and computed;
 a failure while writing removes it.

@@ -7,7 +7,9 @@ Implemented in `05_Software/src/libraries/shared/src/program-rules.ts`.
 ## 1. Tokens
 
 The command line is the program name followed by the agent's arguments only: a launcher, a download
-`prefix` and a program `prefix` are never part of it. Before matching:
+`prefix` and a program `prefix` are never part of it. A program that declares `optionSyntax`
+(`sigrok-cli`, `git`, `tshark`, `pymcuprog`, `stm32cubeprog`) first projects its raw arguments into
+rule arguments with that tool's option grammar (`shared/src/*-options.ts`). Before matching:
 
 1. An argument of the form `--name=value` (two leading hyphens, a non-empty name, the first `=`)
    becomes two tokens, `--name` and `value` (`value` may be empty). A single-dash `-d=x` stays one
@@ -54,7 +56,8 @@ tokens × command tokens.
 
 Checked on the raw arguments, in this order, before any rule: more than 64 arguments (`count`);
 then per argument, first failing one wins: longer than 4096 characters (`length`), contains NUL,
-CR or LF (`control`), starts with `@` (`argument-file`). Failure is DENIED with
+CR or LF (`control`), starts with `@` (`argument-file`). For `optionSyntax: git` only NUL is a
+control refusal and `@` is accepted (revisions such as `@{u}`, a commit message with a body). Failure is DENIED with
 `params {reason, index?}`.
 
 ## 5. Policy
@@ -70,6 +73,11 @@ decides) or `confirm` (pending; the user's approval needs the typed word).
 | auto-edit | run | mode | user | confirm | refuse |
 | bypass | run | mode | mode | mode | refuse |
 | any mode, trial plugin | read-only: refuse; else user (irreversible: confirm) | | | | refuse |
+
+In Auto-edit, a `user` result becomes `mode` when one of the workbench's saved command prefixes
+matches the program and its leading arguments word for word (`programPrefixMatches`) and the request
+is not a trial plugin, a test plan or an explicit user approval; `confirm` is never relaxed
+(core `agent/approvals.ts`).
 
 ## 6. Typed comparison
 

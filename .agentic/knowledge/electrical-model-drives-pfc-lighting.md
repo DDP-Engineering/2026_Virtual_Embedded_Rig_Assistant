@@ -29,15 +29,16 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 ## Public interface
 
 - Motor drives engine (spec REQ-DATA-79118f9a): pure `analyzeMotorDrives({model, protection, network, catalog,
-  catalogStamp, request, runId, now})` -> ElectricalResult with `motorDrivesRequestSchema` {protection run ID, catalog,
+  catalogStamp, request, runId, now})` -> ElectricalResult with `motorDrivesRequestSchema` {protection? run ID, catalog,
   ambientTemperature? (°C), altitude? (m), motors 1..4 {motor, reversing?, speedControl?, inching?, startingCurrentMax?
   (A), accelerationTimeMax?, stopTimeMax? (s), switchover? (share of rated speed), currentLimit? (x In), protection?,
   contactor?, starContactor?, overloadRelay?, softstarter?, drive? (catalog items)}}; exported `motorTorque`,
   `breakdownSpeed`, `accelerationTime` (midpoint rule) for the hand-calculation tests. Criteria per motor (subject =
-  motor) `function|star-delta-eligibility|starting-current|starting-torque|acceleration-time|starts-per-hour:<method>`,
-  `method:<method>`, `proposal`, and for the proposed method `protection:<code>`, `contactor-<line|reverse|delta|star|
-  bypass>:<code>`, `mechanical-interlock:<code>`, `overload-relay:<code>`, `overload-start:<code>`,
-  `starter-coordination:<p>/<c>`, `softstarter:<code>`, `drive-current|drive-overload-time|drive-voltage|motor-cable|
+  motor) `motor-voltage`, `function|star-delta-eligibility|starting-current|starting-torque|acceleration-time|
+  starts-per-hour:<method>`, `switchover-current:star-delta`, `method:<method>`, `proposal`, and for the proposed
+  method `protection:<code>`, `contactor-<line|reverse|delta|star|bypass>:<code>`, `mechanical-interlock:<code>`,
+  `overload-relay:<code>`, `overload-start:<code>`, `starter-coordination:<p>/<c>`, `softstarter:<code>`,
+  `softstarter-limit:<code>`, `drive-current|drive-overload-time|drive-voltage|motor-cable|
   emc|braking|rcd-requirement:<code>`; values `ratedTorque`, `synchronousSpeed`, `totalInertia`,
   `startingCurrent|startingTorque|accelerationTime:<method>`, `motorTorque:<method>@<pct>`, `loadTorque@<pct>`,
   `brakingEnergy`, `brakingPower`, `brakingPowerPeak`, `coastTime`, `switchoverCurrent:star-delta`; conditions `protectionRun`, `networkRun`, `proposal<N>`.
@@ -108,7 +109,7 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   `estimated-cylindrical`, `estimated-glare-ugr`, `maintained-illuminance`, `uniformity`, `glare-ugr`, `report`,
   `report-match` (dimming compared), `report-consistency`, and the EN 1838 checks for the emergency profile. Summary
   first: one row per scenario, per candidate luminaire with `select`, per check for emergency.
-- Tool `lighting_design` (write): every argument optional (the only lighting project is taken); reads the model when
+- Tool `lighting_design` (write): every argument optional (the only, else the first, lighting project is taken); reads the model when
   there is one, the project, photometry, catalog, report record or text, requirement table; ranks catalog luminaires
   through `selectItems`/`findItems` by installed power; MF from the CIE 97 factors when given. Prepares one new
   result through `prepareResultChange` (`model: null` without a model) with `files` [{path, sha256}] of what it read
@@ -175,6 +176,10 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 | Measurement file format and reading | shared power-measurements.ts, electrical/measurements.ts, spec REQ-DATA-4dc5e2c7 | electrical/measurements.test.ts |
 | PFC engine, request, criteria | electrical/power-quality.ts, spec REQ-DATA-4dc5e2c7 | electrical/power-quality.test.ts |
 | PFC tool | electrical/power-quality-tool.ts, result-change.ts | electrical/power-quality-tool.test.ts |
+| Photometry reading | electrical/photometry.ts, spec REQ-DATA-affb2e6b | electrical/photometry.test.ts |
+| Lighting files, defaults, report text | shared lighting-project.ts, electrical/lighting-files.ts, lighting-report-text.ts | electrical/lighting-files.test.ts |
+| Lighting engine, physics, criteria | electrical/lighting.ts, lighting-physics.ts | electrical/lighting.test.ts, lighting-physics.test.ts |
+| Lighting tool | electrical/lighting-tool.ts, result-change.ts | electrical/lighting-tool.test.ts |
 
 ## Key behaviors
 
@@ -200,6 +205,18 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 - REQ-REL-0f24c593 — a stale or foreign network result or another board's measurements is refused.
 - REQ-FUNC-7c320847 — PFC results stored through an approved prepared change, switching nothing.
 - REQ-TEST-37973c6e — guide references with preset tolerances, labelled fictional measurement set.
+- REQ-DATA-affb2e6b — lighting project, report record, requirement table, request and result format 1.
+- REQ-FUNC-21405311 — import IES and EULUMDAT photometry tolerantly.
+- REQ-FUNC-ca72aaff — average illuminance with a cited or computed utilisation factor.
+- REQ-FUNC-b78b7b15 — direct illuminance component on the calculation grid.
+- REQ-FUNC-dafae3f1 — diagnose scale, units, orientation and photometry without blocking.
+- REQ-FUNC-e087cb4d — uniformity and glare labelled estimates; engine verdicts kept for verification.
+- REQ-FUNC-addd6a2f — verify a scenario against a mapped engine report.
+- REQ-FUNC-e86a35c5 — EN 1838 emergency checks; exterior lighting not supported.
+- REQ-FUNC-50fa2fc0 — luminaire catalog items checked against the photometry.
+- REQ-REL-840d2785 — refuse a lighting run only when there is nothing to calculate.
+- REQ-FUNC-98dceeb1 — lighting results stored through a prepared change with snapshots and file hashes.
+- REQ-TEST-4eb926f2 — analytic and hand-calculated lighting references.
 
 ## Files
 

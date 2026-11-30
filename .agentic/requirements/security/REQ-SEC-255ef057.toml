@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-SEC-255ef057"
 
-title = "Run only an installed helper whose SHA-256 matches the bundled helper"
+title = "Run only an installed helper whose SHA-256 matches the bundled helper, replacing one that differs"
 
 status = "active"
 
-requirement = "When the installed remote helper is missing or its SHA-256 differs from the bundled helper, the remote stub shall execute nothing and pi-tool shall end blocked with code helper-missing or helper-changed."
+requirement = "When the installed remote helper is missing or its SHA-256 differs from the bundled helper, the remote stub shall execute nothing and answer helper-missing or helper-changed, and pi-tool shall then install the bundled helper once through the install stub and repeat the call with warning helper-installed, ending blocked with the install's code when the install fails."
 
-verification = "identify before install gives helper-missing; appending one byte to the installed helper gives helper-changed; neither runs an operation."
+verification = "The first identify on a board without the helper passes with warning helper-installed; after one byte is appended to the installed helper, identify passes with warning helper-installed and the installed helper's SHA-256 equals the bundled one again; install-helper on a current helper reports already-installed."
 
-affected_paths = ["05_Software/plugins/raspberry-pi-linux/scripts/pi_support/remote.py", "05_Software/plugins/raspberry-pi-linux/scripts/remote/vera_pi_remote.py"]
+affected_paths = ["05_Software/plugins/raspberry-pi-linux/scripts/pi_support/remote.py", "05_Software/plugins/raspberry-pi-linux/scripts/pi_support/ssh.py", "05_Software/plugins/raspberry-pi-linux/scripts/remote/vera_pi_remote.py"]
 
 linked_tests = ["05_Software/tests/plugins/raspberry-pi-linux.test.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-11-30

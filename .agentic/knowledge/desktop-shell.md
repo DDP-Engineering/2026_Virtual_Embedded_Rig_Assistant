@@ -63,8 +63,9 @@ and never below the 1024 by 640 minimum.
 
 ## Invariants
 
-- There is no native application menu bar (`Menu.setApplicationMenu(null)`); File, Edit, View and Help are
-  title-bar popups from window-chrome.ts.
+- There is no native application menu bar (`Menu.setApplicationMenu(null)`); File, Edit and View are
+  title-bar popups from window-chrome.ts. Its `help` template (About role) is reachable through the channel
+  but the title bar shows no Help button.
 - `vera://app` answers only GET and HEAD, serves only allowlisted file types with their MIME type and sends
   the production CSP and `X-Content-Type-Options: nosniff` (security.ts).
 - A `preload-error` destroys the window (security.ts).

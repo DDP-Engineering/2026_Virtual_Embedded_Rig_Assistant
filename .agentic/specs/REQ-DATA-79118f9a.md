@@ -31,7 +31,7 @@ Numbers carry fixed units; bounds are refinements.
   names the network result. A stale result is used as stored and the result's first message says so; a network
   result that is missing, foreign or unreadable is not used (message) and the nominal voltage comes from the model.
   Without `protection` the protective-device and starter-coordination verdicts are not evaluated (message).
-- `catalog`: catalog ID (read strictly with `readCatalogFile`).
+- `catalog`: catalog ID (read tolerantly with `readCatalogFile`; its read warnings are one message of the result).
 - `ambientTemperature` (°C, -50 < x <= 100) and `altitude` (m, 0 <= x <= 6000): panel conditions for the devices;
   absent = not stated (values whose catalog conditions need them stay covered only if the item names no bound).
 - `motors` 1..4, each a model object of type `motor` named by its ID, its `ref` or its `name` (compared by the shared text

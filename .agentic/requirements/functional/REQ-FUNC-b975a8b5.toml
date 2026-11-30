@@ -1,6 +1,6 @@
 schema = 1
 id = "REQ-FUNC-b975a8b5"
-title = "Download an approved public PDF into managed storage"
+title = "Download an approved public file into managed storage"
 status = "active"
 requirement = """
 When an approved web_download call receives a public HTTP or HTTPS file, VERA shall save its exact bytes under .vera/downloads and return its identifier, relative path, source and final URLs, MIME type, timestamp, size and SHA-256 without returning binary data.
@@ -12,4 +12,4 @@ spec = "specs/pdf-downloads.md"
 priority = "normal"
 rationale = "Accepted agent download and internal PDF viewer feature; managed .vera ownership."
 created = 2026-10-30
-updated = 2026-11-15
+updated = 2026-11-30

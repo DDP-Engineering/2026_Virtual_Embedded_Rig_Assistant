@@ -23,8 +23,15 @@ serial-port guard.
 
 ## Public interface
 
-The typed Dumpcap host supplies a private working directory inside the workbench. The runner verifies
-its canonical path before the preflight and again before spawning. Ordinary program calls use PathGuard.
+The typed Dumpcap host supplies a private working directory inside the workbench (`RunRequest.privateCwd`,
+absolute, link-free, never with `cwd`). The runner verifies its canonical path before the preflight and again
+before spawning. Ordinary program calls use PathGuard.
+
+- Host-owned commands: `captureOutput(request)` / `captureBytes(request)` run an executable with the minimal
+  environment (no tool paths) and return `{exit, exceeded, stdout, stderr}`: stdout up to `maxBytes`, stderr up to
+  16 KiB, the tree killed once either is exceeded, on abort, or after the optional `stopAfterMs` (for a command that
+  never ends; what it printed until then is returned). No log, record or Runs entry; the Wireshark tools, live
+  capture inventory and activity, and the Git commit file preview in `program-tools.ts` use them.
 
 - Limits (ADV-03): `limits?()` returns the host's application Background programs per session, Run logs kept and
   Run log size; the runner refreshes them into its shared settings at each start, hold and prune, so a change
@@ -34,8 +41,8 @@ its canonical path before the preflight and again before spawning. Ordinary prog
   {pid, exit}, signal(pid, name)}`; `new NodeProcessHost(spawn)`; `new ProgramRunner({host, clock,
   toolPaths?, tailChars=12000, maxBackground=4, logsKept=200, logBytes=64 MiB, killGraceMs=3000, id?, now?, limits?})` with
   `start(request)` -> `ProgramRun {id, done, read(), stop()}`, `run(request)` -> `RunResult
-  {runId, exitCode, signal, error?, durationMs, output, truncated, log, timedOut, stopped}`,
-  `get(handle)`, `stopSession(id)`, `stopWorkbench(root)`, `stopAll()`, `list(root)` → `ProgramRunInfo[]`
+  {runId, exitCode, signal, error?, durationMs, output, truncated, log, timedOut, stopped, physical?, cleanup?}`,
+  `hold(request)` (plan hold, see bench resources), `get(handle)`, `stopSession(id)`, `stopWorkbench(root)`, `stopAll()`, `list(root)` → `ProgramRunInfo[]`
   (newest 50), `log(root, id, maxBytes=RUN_LOG_BYTES)` → `{id, text, truncated, running}`, `stopRun(root, id)`;
   `RunRequest.label {plugin, program, args}` names a run in its record; helpers
   `programEnvironment`, `serialPorts`, `launcherArgs(launcher, command, "argv" | "string", platform?)`
@@ -53,27 +60,36 @@ its canonical path before the preflight and again before spawning. Ordinary prog
 - Every program starts with `shell: false`, `windowsHide: true`, stdio `[ignore, pipe, pipe]` (stdin
   closed; a run with `input` gets stdin as a pipe that receives exactly the input and is then closed, an early exit's
   EPIPE ignored) and, off Windows, `detached` so it leads its own process group. Provisioner probes and uv calls start
-  the same way: started detached on Windows, a console program such as KiCad's kicad-cli prints nothing.
+  the same way, never detached on Windows (a console program such as KiCad's kicad-cli started detached prints
+  nothing).
 - The environment holds only PATH (tool paths first), SystemRoot, HOME, USERPROFILE, APPDATA,
-  LOCALAPPDATA (Windows tools keep per-user data there), TEMP, TMP, TMPDIR, LANG, LANGUAGE and LC_* from the host, then the program's variables, then PYTHONUTF8=1 and
-  NO_COLOR=1; names compare case-insensitively on Windows, so one PATH key remains.
+  LOCALAPPDATA (Windows tools keep per-user data there), TEMP, TMP, TMPDIR, LANG, LANGUAGE and LC_* from the host,
+  DISPLAY, WAYLAND_DISPLAY, XAUTHORITY and XDG_RUNTIME_DIR only for `display` (manifest `gui: true`), the names in
+  `inherit` (SSH_AUTH_SOCK for `sshAgent`), then the program's variables (a supervised run adds VERA_RUN_CONTROL and
+  VERA_RESOURCE_STATE), then PYTHONUTF8=1 and NO_COLOR=1; names compare case-insensitively on Windows, so one PATH
+  key remains. The built-in command tool passes its own filtered user environment (`commandEnvironment`).
 - `cwd` resolves through `PathGuard` and must be a directory, else DENIED; a symlinked `.vera/runs`
   is DENIED. All refusals (DENIED, BUSY) happen before anything is spawned.
-- Timeout, Stop, abort and the lifecycle stops kill the tree: Windows
-  `%SystemRoot%\System32\taskkill.exe /T /F /PID <pid>`; Linux SIGTERM to `-pid`, SIGKILL 3 s
-  later unless the group is gone. `done` settles on the host's exit: both pipes closed, or at most
+- Timeout, Stop, abort and the lifecycle stops kill the tree: Windows runs a System32 PowerShell helper that
+  calls `%SystemRoot%\System32\taskkill.exe /T /F /PID <pid>` and then kills children created during taskkill's
+  enumeration, waiting at most 20 s for confirmation (a built-in command run whose stop is not confirmed within
+  2.5 s more reports `STOP_UNCONFIRMED`, and `stopRun` answers INTERNAL `runs.stopUnconfirmed`); Linux SIGTERM to
+  `-pid`, SIGKILL 3 s later unless the group is gone. `done` settles on the host's exit: both pipes closed, or at most
   2 s (`closeGraceMs`) after the program exited, when a descendant still holds them (pipes destroyed).
   `NodeProcessHost` turns a synchronous spawn throw (EINVAL, NUL argument) into a start error.
 - Output: one UTF-8 decoder (U+FFFD for invalid bytes) and one ANSI stripper per stream; escapes
   split across chunks are held back up to 4096 characters. The result carries at most 12 000
   characters (`TailBuffer.text()`: the whole output, or its first whole lines within a quarter of the
   limit, a line counting the omitted characters and the end; a buffer under 2 000 characters stays a
-  pure tail; `read()` for background output is unchanged); `.vera/runs/<ULID>.log` keeps all of it, plus a line naming a start error. After a run
-  opens its log, ULID-named logs beyond the newest 200 are deleted, except logs of unfinished runs;
+  pure tail; `read()` returns background output since the previous read, a pure tail); `.vera/runs/<ULID>.log` keeps
+  all of it up to Run log size (`logBytes`, 64 MiB by default), then one `[VERA] log truncated` line while the
+  in-memory tail keeps following, plus a line naming a start error. After a run
+  opens its log, ULID-named logs and records beyond the newest Run logs kept (200 by default) are deleted, except
+  those of unfinished runs;
   a log that cannot be deleted is skipped and never blocks the run.
 - At most 4 unfinished background runs per session (BUSY `{limit}`). A run naming a serial port
-  (`COM<n>` with optional `\\.\`, upper-cased; `/dev/tty*`; `/dev/serial/by-id/*`; whole argument or
-  the value of `--name=value`) that another unfinished run of the runner also names, foreground or
+  (`COM<n>` with optional `\\.\`, upper-cased; `/dev/tty*`; `/dev/serial/by-id/*`; whole argument,
+  the value of `--name=value` or `conn=` of a sigrok-cli driver specification) that another unfinished run of the runner also names, foreground or
   background, is BUSY `{handle, port}`. Off Windows a device path is compared by the device its links
   resolve to (`ProgramRunnerOptions.devicePath`, realpath by default), so a `/dev/serial/by-id` link and its
   `/dev/tty*` device are one port; an unresolvable path stays as written. With a lease registry each such port is
@@ -86,6 +102,9 @@ its canonical path before the preflight and again before spawning. Ordinary prog
   that throws), trailing separators removed. Another unfinished run of the runner naming or claiming that key is BUSY
   `{handle, resource}`; with a lease registry it is also a non-actuating lease of kind `volume`, taken and released with
   the run's other claims (BUSY `{resource, holder}` across processes). `volumeKeys(args, resolve)` is exported.
+- A run naming a debug probe with `--probe <selector>` or `--probe=<selector>` (key `probe:<selector>`, lower-cased)
+  is BUSY `{handle, resource}` when a plan hold claims that key or an unfinished background run names the same probe
+  (`sameProbe`: equal, or one is the `VID:PID` model of the other); `probeKeys` and `sameProbe` are exported.
 - Format 1 requires `launcherMode: argv|string` iff `launcher` is present, with a find installation.
   Find locates launcher[0]; the resolver carries its remaining prefix and `{command, mode, platform}`.
   `programInvocation` builds probe and run argv. String launchers bind the generated invocation in
@@ -109,7 +128,7 @@ its canonical path before the preflight and again before spawning. Ordinary prog
 | Decoding, ANSI, tail | `core/src/plugins/run-output.ts` | `run-output.test.ts` |
 | Launcher quoting | `core/src/plugins/launcher.ts` | `launcher.test.ts` |
 | Runner lifecycle in the apps | desktop `main/index.ts`, `cli/src/run.ts` | inspection; `process-hosts.test.ts` for the hosts |
-| Run records, list, log, stop | `ProgramRunner` in `runner.ts`, `runs.*` in `main/index.ts`, label in `program-tools.ts` | `runner.test.ts`, `program-tools.test.ts` |
+| Run records, list, log, stop | `ProgramRunner` in `runner.ts`, `runs.*` in `main/index.ts` and `main/run-presentation.ts`, label in `program-tools.ts` | `runner.test.ts`, `program-tools.test.ts` |
 
 ## Key behaviors
 

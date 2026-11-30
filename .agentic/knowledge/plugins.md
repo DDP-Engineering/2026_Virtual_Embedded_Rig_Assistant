@@ -31,7 +31,7 @@ program approvals and the bypass warning.
 
 | Source path | Page |
 |---|---|
-| `05_Software/src/libraries/shared/src/plugins.ts` (schema), `05_Software/src/libraries/shared/src/program-rules.ts` (matcher and policy), shared `git-options.ts`, `stm32-options.ts`, `pymcuprog-options.ts`, `tshark-options.ts` | [Plugin manifest and rules](plugins-manifest-rules.md) |
+| `05_Software/src/libraries/shared/src/plugins.ts` (schema), `05_Software/src/libraries/shared/src/program-rules.ts` (matcher and policy), shared `git-options.ts`, `stm32-options.ts`, `pymcuprog-options.ts`, `tshark-options.ts`, `sigrok-options.ts` | [Plugin manifest and rules](plugins-manifest-rules.md) |
 | `05_Software/src/libraries/core/src/plugins/store.ts` (store), shared `workbench.ts` (`plugins.enabled`), core `workbench/service.ts` (`togglePlugin`, `loadPlugins`), desktop `main/index.ts` (`plugins.*` handlers), `plugin-list-worker`, `main/provisioner-hosts.ts`, renderer `mocks/mockApi.ts` | [Plugin store, trust and integrity](plugins-store.md) |
 | `05_Software/src/libraries/core/src/plugins/catalog.ts` (catalog client), `catalog-source.ts` (catalog check and build), shared `plugin-catalog.ts` (formats), CLI `catalog.ts`, desktop `main/catalog-checks.ts`, `02_Tools/release/catalog-signing-key.pub.pem`, `02_Tools/release/catalog-release.md` | [Plugin catalog, channels and signing](plugins-catalog.md) |
 | `05_Software/src/libraries/core/src/plugins/provisioning.ts` (provisioning, with `archive.ts`), core `dependency-kit.ts`, CLI `plugin.ts`, `provisioning.ts`, `kit-tools.ts`, `05_Software/src/uv/uv-manifest.json`, `05_Software/tests/integration/provisioning.test.ts` | [Plugin provisioning and dependency kits](plugins-provisioning.md) |

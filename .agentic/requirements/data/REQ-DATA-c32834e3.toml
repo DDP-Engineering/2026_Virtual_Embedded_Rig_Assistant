@@ -7,12 +7,12 @@ title = "Define the kicad-tool command line and result documents"
 status = "active"
 
 requirement = """
-When the agent runs `kicad-tool` with one of the operations `inspect`, `erc`, `drc`, `bom`, `netlist`, `export` or `review-report` and `--project FILE`, the helper shall print one format-1 JSON document with the operation, the tool and KiCad versions, the run id, start and end, the project files with role, size and SHA-256, the operation's summary, warnings, limits, artifacts and the path of the complete `result.json` in a new run folder.
+When the agent runs `kicad-tool` with one of the operations `inspect`, `erc`, `drc`, `bom`, `netlist`, `export`, `review-report`, `pinmap`, `diff` or `jobset` and `--project FILE|FOLDER`, the helper shall write one format-1 document to `result.json` in a new run folder, with the operation, the tool and KiCad versions, the run id, start and end, the project files with role, size and SHA-256, the operation's summary, warnings, assumptions, limits and artifacts, and print a brief of it that names `result.json`, `report.md` and the sections `query` pages through.
 """
 
-verification = "Each operation on the fixture project prints a document with exactly these fields and status `completed`; `result.json` in the named run folder holds the same header and the complete lists; `--version` prints `kicad-tool 1.0.0`; an unknown operation, an abbreviated option, a repeated option and a repeated `--refill-zones` are `usage` refusals with exit 2."
+verification = "`erc` on the fixture project prints a brief with exactly format, tool, version, operation, status, runId, summary, warnings, assumptions, limits, project, kicad, result, report, sections, artifacts, artifactCount, truncated and query; `result.json` in the named run folder holds the same header with started, finished, the project files and the complete lists; `--version` prints `kicad-tool 0.4.0`; an unknown operation, a missing `--project` and a `diff` without `--against` or `--against-rev` are `usage` refusals with exit 2, while an abbreviated option and a repeated option are read as argparse reads them (the last value wins)."
 
-affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/cli.py", "05_Software/plugins/kicad/scripts/kicad_support/document.py", "05_Software/plugins/kicad/scripts/kicad_support/review.py", "05_Software/plugins/kicad/scripts/kicad_tool.py", "05_Software/plugins/kicad/scripts/kicad_support/__init__.py"]
+affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/cli.py", "05_Software/plugins/kicad/scripts/kicad_support/document.py", "05_Software/plugins/kicad/scripts/kicad_support/review.py", "05_Software/plugins/kicad/scripts/kicad_tool.py", "05_Software/plugins/kicad/scripts/kicad_support/__init__.py", "05_Software/plugins/kicad/scripts/kicad_support/query.py"]
 
 linked_tests = ["05_Software/tests/plugins/kicad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-15
+updated = 2026-11-30

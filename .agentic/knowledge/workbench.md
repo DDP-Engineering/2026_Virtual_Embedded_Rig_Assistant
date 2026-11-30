@@ -47,12 +47,13 @@ a workbench keeps only these entries under `<root>/.vera/`:
 | `attachments/<session-id>/` | Images attached in the composer |
 | `downloads/<id>/` | [PDF downloads](pdf-downloads.md) |
 | `runs/<run-id>.log`, `.json` | Program run logs and records; the newest 200 are kept ([plugin runner](plugins-runner.md)) |
+| `captures/` | Managed Wireshark captures with lineage and provenance files (core `wireshark/storage.ts`, [agent tools](agent-tools.md)); PathGuard excludes it from agent file tools |
 
 Workbench.yaml keys beyond those in Public interface: `skills.disabled` and `tools.disabled` (names
 hidden from this workbench); `interface.right_panel_tabs`, an ordered unique list of `context`, `docs`,
 `changes`, `artifacts`, `plan`, `bookmarks`, `runs`, `terminal` (default all but `bookmarks`);
 `interface.git_status` ([Files Git status](files-git-status.md)); `agent.permission_mode` (default `ask`)
-and `agent.model` (`null` or `"<providerId>/<modelId>"`). Only `format`, `id` and `name` (1-80 characters
+and `agent.model` (`null` or `"<providerId>/<modelId>"`); optional `interactive_browser` ([browser runtime](browser-runtime.md)); optional `advanced`, workbench overrides of the Advanced settings whose scopes include `workbench` (shared advanced-settings.ts, [application data](app-data.md)). Only `format`, `id` and `name` (1-80 characters
 after trimming) are required; every block has its schema default.
 
 ## Public interface

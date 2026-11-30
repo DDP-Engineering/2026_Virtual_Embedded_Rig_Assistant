@@ -20,6 +20,8 @@ directory. Symlinks, extra entries and length or hash mismatches make it unavail
 - The host rechecks the staged bytes and inventory before renaming the staging directory to
   the installed name. Cancellation before publication discards staging. Startup cleans abandoned
   staging. Verified installed models remain available offline.
+- `dictation.installFile` installs a model from a user-picked ZIP through the same queue, busy rules,
+  space check, staging and verification, with no network request; a closed picker starts nothing.
 - Only a verified installed model can be selected. A stored selection is effective while its files
   are available. Removing it clears the preference and removes its files. If saving the preference
   fails, the service moves the directory back to its installed name. Startup completes interrupted

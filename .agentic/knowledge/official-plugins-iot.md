@@ -21,7 +21,7 @@ backend.py the pinned Bleak and error mapping, scan.py, device.py the managed li
 operations.py read/discover/release, report.py) with spec .agentic/specs/REQ-DATA-e8502710.md;
 tests/plugins/ble-tools.test.ts with the fake Bleak in tests/fixtures/ble-tools/fake-bleak owns its coverage -
 offline evidence plus one opt-in real scan, not proof of a device. Its workspace.py is a byte-identical copy of
-circuitpython-tool's and lifecycle.py of bus-tool's; the device lease is platform behaviour, see [Plugin program runner](plugins-runner.md).
+circuitpython-tool's and lifecycle.py of scpi-instruments' (all but the first line); the device lease is platform behaviour, see [Plugin program runner](plugins-runner.md).
 
 For raspberry-pi-linux, start at plugins/raspberry-pi-linux/plugin.yaml, scripts/pi_tool.py and scripts/pi_support/ (cli.py
 dispatch, registry.py the linux-board entries, project.py vera-pi.json and its files, ssh.py host-key trust, login keys
@@ -39,10 +39,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `mqtt-tools` 0.2.0, ecosystem `iot` (Arduino pack, group "MQTT telemetry and commands", default on; activities
+- `mqtt-tools` 0.2.3, ecosystem `iot` (Arduino pack, group "MQTT telemetry and commands", default on; activities
   `testing`, `communication`), Windows x64 and Linux x64. Program `mqtt-tool` = `scripts/mqtt_tool.py` (PEP 723,
   `paho-mqtt==2.1.0`), timeout 120 s, `credentials {option: --credential, scope: mqtt}`, no env. Risks: `capabilities`,
-  `check-profile` safe; `connect-test`, `subscribe` device-read (3600 s); `publish`, `request` device-write; `publish`
+  `check-profile` and `--help` of publish/request safe; `connect-test`, `subscribe` device-read (3600 s); `publish`, `request` device-write; `publish`
   with `--retain` irreversible. Profile (`mqtt-tools-profile` format 1, 64 KiB, unknown fields refused): broker
   host/port, TLS with a workbench CA or the system store (chain and host name always verified), credential reference
   (plaintext only to loopback), client id prefix + 8 random hex, protocol 5 or 3.1.1, clean session only, keepalive,
@@ -64,14 +64,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 - `ble-tools` 0.2.2 (second example profile `profiles/ch9143-uart.json`, a real bridge that advertises a name and no
   service UUID, so its `advertisement` has no `serviceUuids`; scan, discover-services, subscribe-notifications and
-  write-characteristic passed against it on Windows 11 on 2026-11-28, checked against the bridge's USB serial port
+  write-characteristic passed against it on Windows 11, checked against the bridge's USB serial port
   through serial-monitor), ecosystem `iot` (Arduino pack, group "BLE devices (GATT)", default on; activities `testing`,
   `communication`), Windows x64 and Linux x64. Program `ble-tool` = `scripts/ble_tool.py` (PEP 723, `bleak==3.1.0` with
   `winrt-runtime==4.1.0`, eight `winrt-windows-*==4!10.0.28000.2957` projections and `typing-extensions==4.16.0` on win32,
   `dbus-fast==5.2.0` on linux), timeout 120 s, env `BLE_REGISTRY=${workbench}/lab/resources.json`,
   `resources {option: --device, kinds: [ble-device], grace: 5, cleanup: [release], cleanupTimeout: 30}`. Risks:
-  `capabilities`, `report` safe; `scan`, `identify`, `discover-services`, `read-characteristic`,
-  `subscribe-notifications` device-read (3600 s); with `--side-effects` device-write; `write-characteristic` and
+  `capabilities`, `report` and `--help` of the device commands safe; `scan` device-read; `identify`, `discover-services`,
+  `read-characteristic`, `subscribe-notifications` device-read (3600 s); the last two with `--side-effects` device-write; `write-characteristic` and
   `release` device-write; `--persistent` irreversible. The helper refuses any installed Bleak other than 3.1.0
   (`backend-version`), a backend other than WinRT/BlueZ or Windows older than build 22000 (`os-unsupported`); it uses
   only the central role and never pairs, unpairs, enters a PIN, writes descriptors itself, advertises or changes the
@@ -98,8 +98,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   managed link: confirmed once disconnected with every started subscription stopped, else unknown. `release` polls the
   system's connected devices for 10 s: absent -> confirmed; Linux -> one connect/disconnect; Windows -> `held-by-system`
   unknown. Results `arduino-iot-results/<run-id>/` (`ble-tool-result`, `report.md`, notification files); exit 0/1/2/3.
-  Evidence: the fake Bleak and one real passive scan on Windows 11; no real device read, notify, write or
-  pairing yet, native Ubuntu/BlueZ not run.
+  Evidence: the fake Bleak, one real passive scan and the CH9143 bridge runs on Windows 11; no pairing yet,
+  native Ubuntu/BlueZ not run.
 
 - `raspberry-pi-linux` 0.3.0, ecosystem `linux` (Arduino pack, group "Raspberry Pi Linux projects", default off;
   activities `testing`, `debug`), Windows x64 and Linux x64; VERA stays on the host and reaches the board over SSH.
@@ -163,7 +163,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `operations`, `report`, `workspace` shared).
 - `05_Software/tests/plugins/mqtt-tools.test.ts`, `tests/support/mqtt-test-broker.py`, `make-mqtt-certs.py`,
   `mqtt-fixture-device.py`.
-- `05_Software/plugins/ble-tools/` — manifest, README, skills ble-devices and ble-profiles, profiles/bench-thermometer.json,
+- `05_Software/plugins/ble-tools/` — manifest, README, skills ble-devices and ble-profiles, profiles/bench-thermometer.json and ch9143-uart.json,
   `scripts/ble_tool.py` (entry), `scripts/ble_support/` (`cli`, `registry`, `profile`, `payload`, `backend`, `scan`, `device`,
   `notify`, `write`, `operations`, `report`, `lifecycle` and `workspace` shared).
 - `05_Software/tests/plugins/ble-tools.test.ts`, `tests/fixtures/ble-tools/fake-bleak/` (fake Bleak 3.1.0 driven by a bench

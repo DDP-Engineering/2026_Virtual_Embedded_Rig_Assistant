@@ -3,7 +3,7 @@ id = "REQ-REL-39e8cc78"
 title = "Reject invalid PDF payloads before publication"
 status = "active"
 requirement = """
-When downloaded bytes are not a parseable PDF document, VERA shall reject the payload before publishing it as a managed download.
+When downloaded bytes are labelled application/pdf, named .pdf or carry a PDF signature but lack that signature or are not a parseable PDF with at least one page, VERA shall reject the payload before publishing it as a managed download.
 """
 verification = "Supply HTML with application/pdf, a fake PDF signature, empty/corrupt payloads and a real valid PDF; force the existing parser password-required rejection and assert that failures publish no record while the valid document opens."
 affected_paths = ["05_Software/src/libraries/core/src/web/downloads.ts", "05_Software/src/libraries/core/src/knowledge/worker-host.ts", "05_Software/src/libraries/core/src/web/downloads.test.ts", "05_Software/tests/e2e/pdf-download.spec.ts"]
@@ -12,4 +12,4 @@ spec = "specs/pdf-downloads.md"
 priority = "normal"
 rationale = "Accepted agent download and internal PDF viewer feature; managed .vera ownership."
 created = 2026-10-30
-updated = 2026-11-15
+updated = 2026-11-30

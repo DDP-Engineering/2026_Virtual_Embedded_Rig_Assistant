@@ -2,7 +2,7 @@
 
 ## Routing
 
-Select for the VERA Indexer utility process, its message protocol, crash restart and the Docs
+Select for the VERA Indexer utility process, its message protocol, crash restart and the Files
 "Indexing stopped" status: `IndexerHost`, `createIndexerHandler`, `indexer-process.ts`,
 `indexer.status`/`indexer.restart`. Start at
 05_Software/src/apps/desktop/src/main/indexer-host.ts; focused proof is main/indexer-host.test.ts,
@@ -25,15 +25,18 @@ ingest queue, ownership checks and every SQLite write; it reaches the indexer on
 - The Desktop host mirrors stopped and restart transitions to the active workbench's indexing
   status. Files and the sidebar show the same stopped state. Restart schedules active reconciliation.
 
-- `IndexerHost({spawn, modelId, now?, status?})`: `processor` (a `DocumentProcessor` with
+- `IndexerHost({spawn, modelId, now?, status?, limits?})`: `processor` (a `DocumentProcessor` with
   `select`/`inspect`/`release`/`modelId(model)`), `embeddings(model)` (a model-bound `EmbeddingPort`), `state()`, `pid()`,
   `restart()`, `close()`. The process starts on the first call (utilityProcess needs a ready app).
+  `limits()` is read as each message is sent and travels with it (`limits`): the indexer has no
+  settings of its own and applies the latest limits before running the message.
 - `createIndexerHandler(services, send)`: the in-process dispatch of `select`, `inspect`,
   `process`, `embed`, `rank`, `release` and `cancel`; replies `{id, ok, value}` or
   `{id, ok: false, error: {message, code?} | {aborted: true}}`.
 - `indexer-process.ts`: the utility entry; argument `--models=`; main and the utility both resolve the configured descriptor within that root.
 - Shared: app event `indexer.status {state: running|stopped}`; channels `indexer.status` and
-  `indexer.restart`; Docs shows `[data-indexer-stopped]` with Restart.
+  `indexer.restart`. The Files toolbar (files-index-controls.tsx) shows `[data-indexer-stopped]`
+  with Restart when the workbench index status is `stopped`; Restart invokes `indexer.restart`.
 
 ## Invariants
 
@@ -45,7 +48,7 @@ ingest queue, ownership checks and every SQLite write; it reaches the indexer on
   documents pending and reconciles again. After two crashes on the same content (RULING-006),
   ingest reports failed progress. New content stores PROCESSING and a vector rebuild retains the
   existing indexed content. A different embedding configuration starts a separate crash budget. A failed start counts as a crash (RULING-007). Three
-  within 60 s stop restarts until `restart()`; a reindex selects before clearing rows, and Docs
+  within 60 s stop restarts until `restart()`; a reindex selects before clearing rows, and Files
   disables Reindex while stopped. Search falls back to keyword results when ranking reports a
   retry error (RULING-005).
 - `release(root)` is posted without waiting and never starts an indexer; closing a workbench does
@@ -63,7 +66,7 @@ ingest queue, ownership checks and every SQLite write; it reaches the indexer on
 | protocol message or reply shape | `createIndexerHandler`, `IndexerHost.call` | indexer-handler.test.ts, indexer-host.test.ts |
 | crash/restart policy | `IndexerHost.exited`, `restart` | indexer-host.test.ts "stops after three crashes…" |
 | process composition or arguments | main/index.ts `new IndexerHost`, indexer-process.ts | tests/e2e/indexer.spec.ts, tests/e2e/embedding-models.spec.ts |
-| stopped status UI | docs-tab.tsx `indexer.status` query | documents.test.ts "shows stopped indexing…" |
+| stopped status UI | files-index-controls.tsx index status `stopped` | documents.test.ts "shows stopped indexing…" |
 
 ## Key behaviors
 
@@ -91,8 +94,8 @@ ingest queue, ownership checks and every SQLite write; it reaches the indexer on
 - `05_Software/src/apps/desktop/src/main/index.ts` — composition, status event, channels, test pid
   hook.
 - `05_Software/src/apps/desktop/electron.vite.config.ts` — `indexer-process` build entry.
-- `05_Software/src/apps/desktop/src/renderer/components/documents/docs-tab.tsx` — stopped status
-  and Restart.
+- `05_Software/src/apps/desktop/src/renderer/components/documents/files-index-controls.tsx` — stopped
+  status and Restart.
 - `05_Software/src/apps/desktop/src/main/indexer-host.test.ts` — host protocol, crash and restart.
 - `05_Software/src/apps/desktop/src/main/indexer-handler.test.ts` — handler dispatch and cancel.
 - `05_Software/tests/e2e/indexer.spec.ts` — native process, kill and recovery, search.

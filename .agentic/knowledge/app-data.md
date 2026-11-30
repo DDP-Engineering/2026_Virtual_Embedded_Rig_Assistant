@@ -52,8 +52,10 @@ Optional `settings.shell` is a trimmed executable name/absolute path; empty or a
 platform default. Format remains 1. Shared persisted/update schemas reject controls and values over
 4096 characters. Settings → Commands edits a local draft and saves/cancels explicitly, in en/ro/de/fr.
 Desktop and CLI resolve the setting for each command preparation, so a change while an approval waits
-invalidates its resolved-shell binding. Windows supports pwsh/PowerShell with no profile,
-noninteractive UTF-8 execution; Linux uses bash -lc, else sh -c. The shell host inherits user variables
+invalidates its resolved-shell binding. Windows defaults to pwsh, then Windows PowerShell, then cmd, and also
+accepts a native bash/sh; PowerShell runs with no profile, noninteractive, UTF-8 in Full Language (Constrained
+Language keeps the console code page), cmd runs `/d /s /c` on one line; Linux uses bash -lc, else sh -c
+(core plugins/shell.ts). The shell host inherits user variables
 except VERA/Electron state, credential-bearing names and any value changed by the credential scrubber.
 VERA's ONNX Runtime opt-out (ORT_DISABLE_TELEMETRY, and on Windows ORT_RUNNING_UNIT_TESTS) is inherited too
 (REQ-SEC-b4170ade, accepted in TASK-8460f2c9 RULING-003).
@@ -89,17 +91,16 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   - **Saving:** the patch accepts only registered keys in range, or null to clear (REQ-DATA-96ef3dd6).
   - **Registry:** it gives key, kind (`int` with a range, `switch`, or `choice` with fixed options such as
     `pageSize` 10/20/50), default, scopes and apply timing. A choice value outside its options is refused and ignored
-    like an out-of-range one (REQ-DATA-96ef3dd6). The pilot is `toolCallsPerTurn` (10–500, default 200, live).
+    like an out-of-range one (REQ-DATA-96ef3dd6). Example: `toolCallsPerTurn` (10–500, default 200, live, app/workbench/session scopes).
   - **Renderer store:** `renderer/hooks/app-advanced.ts` holds the saved application values, set by usePreferences from
     the settings snapshot; lists, the transcript and the terminal tab read it (defaults before it is set).
-  - **Application editor:** six collapsible groups scroll below the page actions. The modified-values filter shows
+  - **Application editor:** seven collapsible groups (agent, tools, images, documents, providers, dictation, interface) scroll below the page actions. The modified-values filter shows
     stored overrides and pending edits including resets. Filtering changes the view only (REQ-UX-6c38608e,
     REQ-UX-634d3ec2).
   - **Desktop deadlines:** model discovery, browser navigation and dictation transcription read app values for
     each new operation. The browser uses its built-in open and follow deadlines when the setting is inherited.
   - **Concurrent turns:** `concurrentTurns` (app scope only, 1-16, default 4, so a parent and the default three delegated turns fit) bounds agent turns across every open workbench; main reads it at each admission and announces a saved change through `session.capacity` (see [Sessions](sessions.md)).
   - **Resolver:** `resolveAdvanced` picks session > workbench > app > default and skips invalid values, reporting each ignored key by name (REQ-DATA-33a90ef2).
-  - **Removed key:** the former `limits.maxToolCallsPerTurn` no longer exists. A settings file that still has `limits` fails the strict schema, which applies the no-migration rule.
   VeraApi exposes getSettings/updateSettings; mockApi uses the same schemas and event behavior.
 - PathProvider supplies userData/settings/logs; Clock supplies now/sleep; FileAccess supplies
   read/writeAtomic; Logger supplies log/registerSecret/flush.
@@ -120,8 +121,9 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
   the previous host path intact. Installed defaults are resolved without eager creation.
 - installationId/schemaVersion are immutable through strict nested patches. The stored schema is
   strict: unknown keys are invalid. webAccess is required. Providers reject credentials. The optional
-  `plugins {index?, proxy?}` holds http(s) URLs without user name or password (plugin program installs
-  pass them to uv); renderer patches may set it.
+  `plugins {index?, proxy?, catalog?, channel?, kit?}` holds the uv package index and proxy (http(s) URLs
+  without user name or password, passed to uv by plugin program installs), the plugin catalog location and
+  release channel (`stable` when unset) and an absolute offline kit folder; renderer patches may set it.
 - The only valid schemaVersion is 1; it is never incremented during development (root AGENTS.md
   development compatibility policy). There are no migrations, backups or read-only mode.
   [Providers](providers.md) owns strict provider writes, non-secret configurations and credential persistence.
@@ -155,7 +157,7 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - REQ-FUNC-dd574280 — effective area choice with live app defaults.
 
 - REQ-DATA-4a030001 — first-run schemaVersion 1 defaults and stable unique identity.
-- REQ-DATA-dfbfac7c — ten typed recents; [workbench](workbench.md) owns lifecycle and missing state.
+- REQ-DATA-dfbfac7c — typed recents kept until removed; [workbench](workbench.md) owns lifecycle and missing state.
 - REQ-REL-4a030003 — interrupted saves preserve valid settings.
 - REQ-FUNC-4a030005 — strict serial partial updates and post-save events.
 - REQ-FUNC-4a030006 — validated settings bridge/API/mock.

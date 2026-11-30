@@ -63,12 +63,14 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
 - `prepareCall` uses `toolPathGuard(ctx, true)`: a folder added to the workbench is a valid cwd by its absolute path and its files are bound like workbench files (`guard.additionalRoots` in `namedPath`); a missing cwd is DENIED with `params.cwd`. `withPreview` attaches `preview` to a Git commit request (the diffstat from `gitCommitPreviewArguments`, read through `runner.captureOutput`, no run record); the preview is hashed with the request, so a changed staged set voids the approval at `consume`. In Auto-edit a device-write request matching a saved prefix (`programPrefixMatches(program, args, prefix)`, shared `command-prefix.ts`) is decided by mode; `ApprovalGate.commandPrefix` validates the grant; trial plugins, plans and irreversible commands are never granted; a program that reserves a bench resource is granted like any other.
 - Agent tools (core `program-tools.ts`): `run_program {program, args?, cwd?, timeout? 1..3600 s,
   background?}` -> foreground `{exitCode, durationMs, risk, output, truncated, log, timedOut?, stopped?,
-  signal?, error?}` or background `{handle, risk, log}`; `program_output {handle, waitMs? 0..600000,
+  signal?, error?, physical?, cleanup?}` or background `{handle, risk, log}`; `program_output {handle, waitMs? 0..600000,
   until? 1..512}` -> `{output, truncated, running, exitCode?, timedOut?, error?, matched?}`; `program_stop {handle}` ->
-  `{exitCode, stopped, timedOut, durationMs, output, truncated, log}`. `ProgramResolver.resolve(plugin,
-  program)` -> `{executable, prefix?, launcher?, env?, version?}` or undefined; `unresolvedPrograms`; `ProgramHost`;
+  `{exitCode, stopped, timedOut, durationMs, output, truncated, log, physical?, cleanup?}`, plus `{error:
+  "STOP_UNCONFIRMED", running}` when the stop is not confirmed (the handle is then kept while it runs).
+  `ProgramResolver.resolve(plugin, program)` -> `{executable, prefix?, launcher?, env?, version?}` or undefined;
+  `unresolvedPrograms`; `ProgramHost {runner, clock, plugins(), resolver, shell?, credentials?}`;
   `ProgramSession` (per-session handles: it keeps at most 32, dropping the oldest finished runs beyond that); `programTimeout`; `programError`; `programPromptEntries(host,
-  skills)` -> `{name, version, plugin, description, skills}[]`; `DEFAULT_PROGRAM_TIMEOUT` 600 is the default of the Program timeout ceiling (workbench or application, REQ-FUNC-e1d2f670): `programTimeout(..., ceiling)` and `timeoutCap(current, ceiling)` use rule ?? program ?? ceiling; run_program and HIL read `toolLimit(ctx, "programTimeout")`; run_command binds min(requested, Shell command timeout ceiling) into its approval at prepare (REQ-FUNC-ae2806b9).
+  skills)` -> `{name, version, plugin, description, skills, missing?}[]`; `DEFAULT_PROGRAM_TIMEOUT` 600 is the default of the Program timeout ceiling (workbench or application, REQ-FUNC-e1d2f670): `programTimeout(..., ceiling)` and `timeoutCap(current, ceiling)` use rule ?? program ?? ceiling; run_program and HIL read `toolLimit(ctx, "programTimeout")`; run_command binds min(requested, Shell command timeout ceiling) into its approval at prepare (REQ-FUNC-ae2806b9).
 - `verifyProgramFiles(request, signal?)` re-hashes a request's files (CONFLICT on any difference);
   `RunRequest.beforeSpawn` runs it after the log opens, right before spawn.
 - `ResolvedProgram` carries `env` (applied after the manifest env by run_program) and `version` (prompt).
@@ -98,8 +100,9 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   CONFLICT.
 - Switching to bypass approves pending non-trial program approvals by mode; trial ones keep waiting.
   A mode-decided program approval consumes only while the current policy is still `mode`.
-  Host-owned Dumpcap acquisition requires explicit user approval. It stays pending in
-  automatic modes and the CLI requests a per-call TTY decision even with the approve-all flag.
+  Host-owned Dumpcap live capture prepares a `device-read` request: it asks in Ask and is decided by mode in
+  Auto-edit and Bypass. A request with `explicitUserApproval` (no product producer sets it) stays pending in
+  automatic modes, is never prefix-granted, and the CLI asks per call even with the approve-all flag.
 - The resolver's leading arguments are part of the request (`executableArgs`), so a change of them after
   approval is CONFLICT like a change of the executable.
 - run_program prepares only with the session's per-call ids and `consume`; its `execute` always throws,
@@ -124,8 +127,8 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   per attempt (invalid or slow -> error). A refused start writes a `[VERA] The program did not start`
   line to its run log.
   The tool acknowledges the output snapshot at publication, so a cancelled read leaves it available.
-- The prompt lists programs of enabled, issue-free plugins that resolve, including launcher programs, in
-  plugin id then name order; the run rule joins the rules only with such programs. A program that does not
+- The prompt lists every program of enabled, issue-free plugins, including launcher programs, in
+  plugin id then name order; the run rule joins the rules only when the block has entries. A program that does not
   resolve is listed with `missing: true` as "enabled but not installed", with the user's fix (Check dependencies,
   then Install dependencies) for a task that needs it; Install dependencies and Check clear the entry cache.
 - Desktop `SessionsHost` recomputes `<programs>` entries only when the workbench, its plugin skill list or the

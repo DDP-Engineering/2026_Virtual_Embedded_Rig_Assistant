@@ -38,7 +38,10 @@ elec-calc report      (--json TEXT | --input FILE) [--run-id ID] [--results-dir 
   relative form of valid Unicode text without control characters and of at most 1024 UTF-16 units as
   JSON writes it (a quotation mark or backslash, legal in Linux file names, counts twice): documents
   repeat that form. A `--run-id` is never a Windows device name (`NUL`, `CON`, `AUX`, `PRN`,
-  `COM1`..`COM9`, `LPT1`..`LPT9`, with or without an extension), on any platform.
+  `COM1`..`COM9`, `LPT1`..`LPT9`, with or without an extension), on any platform. In VERA's Bypass mode the
+  runner sets `VERA_PATH_SCOPE=filesystem` and a path may lie anywhere outside the working directory, on another
+  drive too; network and device paths, control characters, the length bounds and `.vera` result folders stay
+  refused.
 - Standard output is UTF-8 with LF line ends whatever the console code page, with one top-level field
   per line; a list prints one item per line, and a map whose entries are all lists or objects one
   entry per line. Nothing is read from standard input.
@@ -386,12 +389,12 @@ Request: `{"title": text, "calculations": [1..32 {"id"?: "^[a-z0-9][a-z0-9-]{0,6
 - Every calculation is validated and computed first; one refusal refuses the report (exit 2) with
   error paths `calculations.<index>.input.<field>`, and nothing is written. The calculations of one
   report ask for at most 1 000 000 Monte Carlo samples in total (`limit` at `calculations`).
-- The results directory must resolve inside the working directory, must not contain a `.vera`
+- The results directory must resolve inside the working directory (anywhere in Bypass mode), must not contain a `.vera`
   segment (any letter case, also the spellings Windows opens as that folder) and must not lie on or
   below a file (`path`). It is created when missing. The run folder `<results-dir>/<run-id>/` is
   created exclusively; an existing one is refused (`output`, exit 2). Once created it is resolved
   again: if a link put in place of the results directory meanwhile leads it out of the working
-  directory or into `.vera`, the report is discarded (`output`, exit 3).
+  directory (outside Bypass mode) or into `.vera`, the report is discarded (`output`, exit 3).
 - Files, created exclusively: `report.json` (`format: 1`, `kind: "elec-calc-report"`, tool, runId,
   times, `request`, `title`, `notes`, `calculations[]` each {`id`, `note`?, `result`} where `result` is
   the §4 document of that calculation) and `report.md` (title, run facts and, per calculation, the

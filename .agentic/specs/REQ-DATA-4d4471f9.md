@@ -22,6 +22,8 @@ YAML with unique keys and no aliases; every object is strict (an unknown key is 
 | `name` | 1–80 characters after trimming |
 | `summary` | 1–160 characters after trimming; the one line of the catalog card |
 | `description` | 1–1024 characters after trimming |
+| `translations` | optional map `ro`/`de`/`fr` → `{summary, description}` with the limits above |
+| `license` | optional SPDX identifier or `LicenseRef-…`, `^[A-Za-z0-9.+-]{1,128}$` |
 | `ecosystem` | `^[a-z0-9-]{1,64}$` |
 | `platforms` | non-empty, unique subset of `windows-x64`, `linux-x64`, `linux-arm64` |
 | `requires` | optional, at most 64 unique plugin ids, default `[]` |
@@ -29,7 +31,7 @@ YAML with unique keys and no aliases; every object is strict (an unknown key is 
 | `programs.*.install` | one of `{pip}`, `{script}`, `{download}`, `{find, hint?, download?, preferDownload?}`; `preferDownload: true` requires both find and download |
 | `install.pip` | requirement string, 1–256 characters after trimming, starting with a letter or digit |
 | `install.script` | plugin-relative `.py` path that exists in the package |
-| `install.download` | map of platform → `{url: https URL ≤ 2048 characters, sha256: 64 hex, path?: relative path, prefix?: args, bytes?: integer ≥ 1 (the file's size; a longer transfer is a hash mismatch)}`, at least one platform; a URL whose path ends in `.zip`, `.tar.gz`, `.tgz` or `.tar.xz` (any case) needs `path`; any other URL without `path` needs a last path segment that is a valid relative path |
+| `install.download` | map of platform → `{url: https URL ≤ 2048 characters, sha256: 64 hex, path?: relative path, prefix?: args, bytes?: integer ≥ 1 (the file's size; a longer transfer is a hash mismatch)}`, at least one platform; a URL whose path ends in `.zip`, `.tar.gz`, `.tgz` or `.tar.xz` (any case) needs `path`; a `.7z` URL is accepted for `windows-x64` only (extracted by Windows' bsdtar) and needs `path`; any other URL without `path` needs a last path segment that is a valid relative path |
 | `install.find` | `{windows?: globs, linux?: globs}` with at least one list of 1–64 entries of 1–1024 characters without control characters; each entry is `%PATH%`, `$PATH`, or an absolute local path (`/x`, not `//x`; `X:/` or `X:\`), possibly starting with `~`, `%NAME%`, `$NAME` or `${NAME}`; `*` may appear in at most two `/`- or `\`-separated segments and `**` never; optional `hint` 1–1024 characters |
 | `programs.*.version` | `{args: args, match: regex, range?}`; the JavaScript regex, 1–512 characters, compiles and has exactly one capture group; `range` is 1–128 characters of comma-separated comparators `>=`, `>`, `<=`, `<`, `==`, `!=` each followed by dotted decimal numbers (`>=5,<6`), spaces allowed around commas |
 | `programs.*.launcher` | optional non-empty args; only with find without download fallback, whose search locates launcher[0] |
@@ -42,9 +44,14 @@ YAML with unique keys and no aliases; every object is strict (an unknown key is 
 | `programs.*.uses` | optional, 1–8 unique program names of the same plugin; their resolved paths reach the run as `VERA_PROGRAM_<NAME>` |
 | `programs.*.gui` | optional, only `true`: the program opens windows, and only its runs receive `DISPLAY`, `WAYLAND_DISPLAY`, `XAUTHORITY` and `XDG_RUNTIME_DIR` (REQ-PLAT-e0d8f3cf) |
 | `programs.*.file` | optional, only `true`, with a download-only install: never run; the version is `version.match` applied to the downloaded file's name; run_program refuses it (REQ-PLAT-e093fdbd) |
+| `programs.*.plan` | optional, only `hil`: core compiles and runs the program's `check` and `run` operations (spec REQ-DATA-5f714098) |
+| `programs.*.resources` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, kinds: 1–8 unique lab resource kinds, grace: 1–60, cleanup: 1–8 args without placeholders, cleanupTimeout: 1–300}` (spec REQ-DATA-f2cbfc23 §3) |
+| `programs.*.credentials` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, scope: mqtt or wokwi}` (spec REQ-DATA-96d18686 §1) |
+| `programs.*.sshAgent` | optional, only `true`: an official plugin's runs receive SSH_AUTH_SOCK (REQ-SEC-adb91424) |
 | `rules` | optional, at most 512; `{match: 1–1024 characters without control characters, risk, note?: 1–512 characters, timeout?: 1–3600}` |
 | `rules[].risk` | `safe`, `device-read`, `device-write`, `irreversible`, `blocked` |
 | `docs` | optional, at most 64 entries of at most 2048 characters; an `https://` or `http://` URL, or a plugin-relative path that exists in the package |
+| `settings` | optional declared parameters, at most 32 (shared `plugin-settings.ts`, REQ-DATA-af8807e1) |
 
 "args" is an array of at most 64 strings, each 1–4096 characters without NUL, CR or LF. Relative
 paths are at most 1024 characters, use `/`, have no empty, `.` or `..` segment, no control character or
@@ -64,11 +71,14 @@ segment. Rule pattern syntax is not interpreted here.
 | `record` | `install.json` is missing or fails its schema, or its id differs from the folder name or its version from the manifest |
 | `changed` | the recomputed integrity hash differs from `install.json` ("changed since review"), or the installed folder holds a link or another non-regular entry |
 | `unavailable` | the installed folder cannot be read within the limits |
+| `untrusted` | a workbench-scoped package (`.vera/plugins/<id>`) has no machine-local trust for its current hash (spec REQ-SEC-13ab0002) |
+| `collision` | a workbench-scoped id equals a globally installed id; neither loads |
 
 ### install.json, format 1
 
-`{format: 1, id, version, tier, source: {kind: "folder" | "zip", path}, sha256, installedAt, programs}`.
-`tier` is `official`, `community`, `local` or `trial`; folder and zip installs record `local`.
+`{format: 1, id, version, tier, source: {kind: "folder" | "zip" | "catalog", path}, sha256, installedAt, programs}`.
+`tier` is `official`, `community`, `local` or `trial`; folder and zip installs record `local`, catalog installs the
+entry's tier with the zip URL (or bundled zip path) as source, agent draft installs `trial`.
 `installedAt` is an ISO 8601 UTC timestamp. `programs` maps a program name to the version probed
 when provisioning installed it; it is `{}` after every (re)install of the plugin. Provisioning rewrites
 the file atomically and only while its `sha256` still equals the installed plugin's.
@@ -95,10 +105,17 @@ non-regular entries of a source folder are refused with DENIED; every other defe
 
 ### Store operations
 
-- `install(path)` → summary. Refuses with INVALID and `params {issue, path?}` (first issue) when the
-  manifest has an issue. Stages under `plugins/staging/`, then replaces `installed/<id>` as a whole.
+- `install(path, sha256?, origin?)` → summary. CONFLICT when `sha256` is given and the package hash differs.
+  Refuses with INVALID and `params {issue, path?}` (first issue) when the manifest has an issue. Stages under
+  `plugins/staging/`, then replaces `installed/<id>` as a whole (the previous folder moved aside as
+  `<uuid>.previous` and put back when the swap fails).
+- Before its first operation, once per process and root, the store restores a `.previous` folder whose plugin
+  folder is missing and removes other `.previous` folders and staging entries older than one hour.
+- A package read from a folder leaves out `.git`, `__pycache__`, `.venv`, `.DS_Store` and `Thumbs.db`
+  entries; an installed folder is read whole.
 - `list()` → summaries sorted by id: `{id, issues[], version?, name?, description?, ecosystem?,
-  platforms?, tier?, source?, sha256?, installedAt?}`.
+  platforms?, tier?, source? (folder|zip|catalog|workbench), sha256?, installedAt?, irreversible?, manifest?,
+  composition?}`.
 - `load(id)` → `{manifest, folder, record}` only without issues; INVALID otherwise; NOT_FOUND when
   the id is not installed.
 - `uninstall(id)`; NOT_FOUND when the id is not installed.
@@ -122,4 +139,3 @@ The linked requirements' verification passes in `core/src/plugins/store.test.ts`
 
 `requires` is validated as a
 list of plugin ids but is not checked against the installed plugins at install, list or enable.
-Staging folders left by a crash during install are not removed automatically.

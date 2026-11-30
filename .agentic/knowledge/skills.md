@@ -48,7 +48,7 @@ Core skills/create-plugin.ts owns the body; plugins/authoring.test.ts proves loa
 - Skills settings labels plugin skills "Plugin <id>" with an enable toggle and no editor.
 - Skills settings provides diagnostics, enable/disable, open/edit, source selection,
   template creation, loading/retry/read-only states and isolated drafts. Context lists
-  enabled valid metadata. en/ro/de labels use root-scaled rem/theme styles and modal
+  enabled valid metadata. en/ro/de/fr labels use root-scaled rem/theme styles and modal
   keyboard focus restoration. Workbench access is through Edit → Skills (SkillsPanel inline: create left, paged list right) and the Context tab's Skills settings dialog;
   manager changes save independently, and project Save preserves their live choices.
   Nested Escape closes only the top dialog, returning focus to its launcher.

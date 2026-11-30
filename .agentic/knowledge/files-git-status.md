@@ -50,6 +50,6 @@ Desktop main owns Git discovery, bounded read commands, working-tree scope and p
 
 - Change allowed commands and storage layouts through GitReader and its fixture tests.
 - Change status admission or refresh through GitStatusService, GitWatch and their lease tests.
-- Change tree row behavior through the existing roving tree, Git row projection and accessible component tests. `git-diff-menu.ts` composes children for the single Git submenu. A future history action can add a child and a distinct central target. History needs an explicit tracked-path operation because clean tracked paths are absent from status.
+- Change tree row behavior through the existing roving tree, Git row projection and accessible component tests. `git-diff-menu.ts` composes the single Git submenu: the applicable comparisons and View file history, which uses the tracked-path eligibility request because clean tracked paths are absent from status.
 
 Git status and pathspec semantics are defined by the [porcelain status documentation](https://git-scm.com/docs/git-status) and [Git environment documentation](https://git-scm.com/docs/git).

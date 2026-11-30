@@ -11,7 +11,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
 ## Public interface
 
 - artifact_save(name,content,description?,overwrite?) is session class and sequential, returns {ref:"artifact:<name>",bytes} plus savedAs when the stored name differs from the one asked for; asks no approval, including read-only session permission mode. Disabled names and explicitly injected host policies remain effective; read-only workbench mutation is denied.
-- Names: `portableArtifactName` (shared/refs.ts) turns the name asked for into a valid one (NFKD without marks, a few letters such as ß mapped, other characters and separators to `-`, cut to 100 keeping the extension) and returns nothing for an empty name, a traversal, a drive, a device name or one with no letter or digit left; only that is refused, because a refused save makes the model send the whole content again. `ArtifactsRepository.aliased` finds the artifact whose name differs only in letter case, and the save then uses the existing name. Saving the stored content and description again succeeds without overwrite and rewrites nothing; other content needs overwrite:true and the refusal names the artifact.
+- Names: `portableArtifactName` (shared/refs.ts) turns the name asked for into a valid one (NFKD without marks, a few letters such as ß mapped, other characters and separators to `-`, cut to 100 keeping the extension) and returns nothing for an empty name, a traversal, a drive, a device name or one with no letter or digit left; only that is refused, because a refused save makes the model send the whole content again. `ArtifactsRepository.aliased` finds the artifact whose name differs only in letter case, and the save then uses the existing name. A description over 1,024 characters is shortened to 1,023 plus an ellipsis. Saving the stored content and description again succeeds without overwrite and rewrites nothing; other content needs overwrite:true and the refusal names the artifact.
 - `replaceFile` renames over the stored file and retries EPERM/EBUSY/EACCES twice (100 ms, 200 ms): on Windows a program holding the artifact open refuses the rename. A file that stays open is reported as such. The tool maps VeraError codes and remaining system errors to messages without paths.
 - When `artifact_save` receives `exactLineRefs:true`, it keeps exact line citations and replaces
   covered subranges with the narrowest line window issued by a successful tool in the current turn.
@@ -20,8 +20,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
   session and name, verifies stored bytes, returns the SHA-256 and uses the configured text and line
   limits. Pagination reports a next offset and marks clipped lines. Ordinary workbench file access
   continues to refuse the managed storage path.
-- `artifact_list` gives the agent a bounded page of current-session names, description previews,
-  timestamps and references, newest first. It can filter by part of a filename: `namePrefix` matches anywhere in the
+- `artifact_list {namePrefix?,offset?,limit?}` (read class, offered only with artifact storage) gives the agent a page (default 10, at most 20, within the Tool result size) of current-session names, description previews (256 characters), timestamps and references, newest first, with `nextOffset` when more remain. It can filter by part of a filename: `namePrefix` matches anywhere in the
   name without regard to letter case, and its `repair` runs the filter through `portableArtifactText`
   (shared/refs.ts), the rule saving applies to a name, so `Test Plan` finds `Test-Plan.md`; an empty
   filter lists everything. A filter that matches nothing returns `savedInSession`, the number of

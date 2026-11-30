@@ -20,12 +20,12 @@ The package stages BGE Small EN and Multilingual E5 Small q8. Each manifest, its
 MIT licence notice share `resources/models/<model-id>/`. The descriptor supplies dimensions, token limit,
 pooling, normalization and query/passage prefixes. Staging and builder output are checked against the source
 pins. `delivery:verify` uses full 7-Zip to check the same pins inside each desktop archive.
-`delivery:components` (`02_Tools/delivery/components.mjs`) writes the delivery's `components/` part on any
+`delivery:components` (`02_Tools/delivery/build-components.mjs` over `components.mjs`) writes the delivery's `components/` part on any
 networked host: the unchanged Chrome for Testing ZIP of both platforms and one stored ZIP per Whisper model,
 each checked against `browserRelease()` and `dictationCatalog` from the Desktop source, plus
 `THIRD-PARTY-NOTICES.md` with the Apache License 2.0 text and `SHA256SUMS`. A fetch failure or pin mismatch
 names the file and keeps the earlier part. `delivery:verify` checks the exact file set, each Chrome ZIP and
-every model ZIP member against the same pins (`components.test.ts`; REQ-FUNC-102c1232, REQ-REL-2bd264e3,
+every model ZIP member against the same pins (`tests/tooling/components.test.ts`; REQ-FUNC-102c1232, REQ-REL-2bd264e3,
 REQ-REL-596aeb8a, REQ-DATA-4365c89e).
 
 
@@ -81,12 +81,12 @@ binary written to `src/uv/<platform>/`, archive cached in `src/uv/.cache/`; `-- 
 release `../07_Delivery/plugins/`, each zip checked against its index),
 `npm run package` (compiled release; it prepares the bundled plugins, stages them as `<resources>/plugins/` and checks
 them again in the unpacked output) and `npm run package:test` (compiled instrumented).
-Outputs are `release_tmp/{test,release}/` host-native NSIS/portableZIP or AppImage/deb artifacts and schema2 `package-report.json`. ZIP carries vera.portable; NSIS is per-user without that marker. VERA Test product/appId/executable/staged package name and filenames identify instrumented artifacts.
+Outputs are `release_tmp/{test,release}/` host-native NSIS/portableZIP or AppImage/deb artifacts and schema 2 `package-report.json`. ZIP carries vera.portable; NSIS is per-user without that marker. VERA Test product/appId/executable/staged package name and filenames identify instrumented artifacts.
 Windows executable version resources carry the matching production or test product name even without a signing source (REQ-PLAT-c8943ad9). Packaging selects executable signing separately and retains mandatory signing when a source is configured.
 The instrumented packaged app accepts `--packaging-probe=<absolute JSON path>` and exits 0/1
 after writing schema-1 SQLite/embedding results. `probe-windows-offline.ps1` takes ZIP, expected
 SHA256 and evidence directory; `probe-linux-offline.sh` takes AppImage, evidence directory and
-test user in a dedicated VM. Measurements/status live in `06_SoftwareDocu/wp05-packaging-measurements.md`.
+test user in a dedicated VM.
 
 The prepack and final ASAR checks compare every non-license CMap/font/WASM resource against the exact-pinned pdfjs-dist source bytes. Certificate SHA1 and subject selectors are preserved together when both are configured.
 
@@ -138,8 +138,8 @@ no signing label.
   Corruption fails; downloads occur only in explicit preparation/build commands.
 - Native CPU libraries and models are real files outside ASAR. Foreign native OS/architecture fails inspection.
 - Archive sizes and their largest unpacked contributors are recorded for all desktop targets.
-- Prepack rejects secret files/material, relative paths longer than160, and missing native/model/pdf assets, with sanitized diagnostics.
-- Microsoft VC++14.51.36247.0 source/catalog signatures and committed SHA256/byte pins materialize five unmodified app-local DLLs; caches and each packaged target are verified. Linux excludes Windows resources.
+- Prepack rejects secret files/material, relative paths longer than 160, and missing native/model/pdf assets, with sanitized diagnostics.
+- Microsoft VC++ 14.51.36247.0 source/catalog signatures and committed SHA256/byte pins materialize five unmodified app-local DLLs; caches and each packaged target are verified. Linux excludes Windows resources.
 - Explicit signing credentials/selectors force Windows signing and valid Authenticode verification; missing credentials produce a working unsigned build. app.info exposes immutable test/signing identity.
 - Probes require packaged app and absolute output, use temporary SQLite with cleanup, and keep renderer
   sandbox/CSP/origin/IPC contracts. Worker deadline is five minutes with termination/disposal.
@@ -189,4 +189,3 @@ Native acceptance exercises real SQLite, local CPU indexing/search and PDF throu
 - `05_Software/src/apps/desktop/src/main/packaging/{probe,sqlite-probe,embedding-worker}.ts` — actual packaged checks.
 - `02_Tools/release/{probe-windows-offline,probe-windows-sandbox}.ps1`, `probe-linux-offline.sh` — host evidence.
 - `05_Software/tests/packaging/packaging.test.ts and 05_Software/tests/tooling/build-mode.test.ts`, `src/apps/desktop/src/main/packaging/sqlite-probe.test.ts` — focused regressions.
-- `06_SoftwareDocu/wp05-packaging-measurements.md`, `evidence/wp05/` — observed outcomes and raw evidence.

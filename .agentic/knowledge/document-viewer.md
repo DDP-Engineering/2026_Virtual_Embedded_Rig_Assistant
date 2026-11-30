@@ -34,10 +34,12 @@ progress travels through existing workbench events.
   sessionId/messageId/ref. It returns scoped ViewerContent for PDF bytes/pages,
   presentation slides with the cited page/pageEnd, Markdown/HTML/document/
   spreadsheet sections and extraction slugs, numbered source lines or artifact.
-- DocumentViewer.open(ref,snippet?) and openPath(path) check source/locators;
+- DocumentViewer.open(ref,snippet?) and openPath(path) check source/locators; a PDF opened by
+  path without a current index row renders from its bytes (at most 100 MiB) with the page count
+  taken from the file;
   SessionService.openCitation resolves a completed assistant citation against
   preceding successful tool results and current file/artifact content.
-- SessionService admits UTF8 control-byte logs only for successful parse_log line-ref provenance. The viewer uses guarded direct reads up to 50 MiB, fatal UTF8 and matching source hashes, independent of document indexing. Ordinary file and indexed text refs retain binary and index checks, admit UTF16 with a BOM, and decode legacy bytes using file-tool Latin-1 or indexed Windows-1252. Large verified views bind revision and encoding to the byte source, including newline positions in UTF16 code units. Managed program logs can be opened through confined line citations.
+- SessionService admits log line refs only for successful parse_log provenance and passes the analysed byte count and SHA256. The viewer reads such a log as parse_log did (guarded direct read up to 50 MiB, replacement decoding, UTF16 with a BOM, growth allowed) and checks the analysed prefix against that hash, independent of document indexing; a rewrite of the analysed part invalidates the citation. Ordinary file and indexed text refs retain binary and index checks, admit UTF16 with a BOM, and decode legacy bytes using file-tool Latin-1 or indexed Windows-1252. Large verified views bind revision and encoding to the byte source, including newline positions in UTF16 code units. Managed program logs can be opened through confined line citations.
 - Managed PDF downloads use downloads.list/open scoped IPC and a downloadId ViewerTarget; see [PDF downloads](pdf-downloads.md). Docs includes saved PDF history, and successful download tool cards open the existing viewer without indexing. Downloads open in a document tab of the chat area like every source, and uncited PDFs omit citation-only labels. Host publicWebDownload scrubs metadata strings and drops invalid redacted records.
 - DisplayDocuments uses the live createMaskingResolver(() => settings.get().settings) for Files,
   Find, document list/search, text/viewer content and index document/guard presentation. App Display
@@ -125,7 +127,7 @@ progress travels through existing workbench events.
 - PdfViewer reads every page box at load, so `.pdf-scroll` holds one `.pdf-sheet[data-page-number]`
   per page; only pages within 2 of the page in view draw a canvas and text layer (pinned bundled
   module worker). The page in view is the one at a third of the view height; `.pdf-indicator`
-  shows "page / count" (REQ-UX-e4d5ce0f). Zoom 50-200% in steps comes from Ctrl+wheel (non-passive
+  shows "page / count" (REQ-UX-e4d5ce0f). Zoom 50-400% in steps comes from Ctrl+wheel (non-passive
   listener) and Ctrl+= / Ctrl+- / Ctrl+0, keeping the page in view (REQ-UX-e8dfdec3). Find covers
   the extracted text of every page with cross-run snippet/search marks. A native disclosure
   presents the host-scrubbed text of the page in view.
@@ -165,7 +167,7 @@ progress travels through existing workbench events.
   Office sources are archives: they are never decoded as text, accept only slide
   (presentation) or heading (document, spreadsheet) locators, and currentBounds
   reports no line bounds for them.
-- Line refs from file tools can open unindexed ordinary text within20MB; full
+- Line refs from file tools can open unindexed ordinary text within 64 MiB; full
   original numbered lines and cited range retain their offsets; the renderer scrolls them
   continuously and mounts only the lines near the view, bounding DOM cost for large sources.
 - Citation requests require completed valid assistant projection and successful
@@ -175,7 +177,8 @@ progress travels through existing workbench events.
 - Main omits Docs rows/hits whose locator identities contain known secrets, redacts remaining user text and bounds snippets after redaction, while retaining exact binary PDF bytes. Renderer has no Node/fs.
 - Worker/resources are pinned local build assets; protocol realpath confinement,
   same-origin connect/worker CSP and local font blobs retain offline operation.
-  PDF page canvases are bounded at16million pixels; parse/render errors offer retry.
+  PDF page canvases draw at the display pixel density, lowered so a page never exceeds 16 million
+  canvas pixels (a softer page at high zoom, never a blank one); parse/render errors offer retry.
 - Scoped source selections and disposed requests prevent late content replacing another view while Shell/Welcome drafts stay mounted; there is no modal viewer.
   Controls use rem/theme tokens and en/ro/de/fr; inner page scrolling contains overflow.
 

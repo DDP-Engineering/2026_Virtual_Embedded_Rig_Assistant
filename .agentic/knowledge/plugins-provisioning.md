@@ -43,10 +43,11 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   `UV_FIND_LINKS=<kit>/wheels` and `UV_PYTHON_INSTALL_MIRROR=<file URL of kit/python>`, never `UV_DEFAULT_INDEX`, and each
   pip/script install first runs `uv python install` (offline uv never downloads CPython implicitly). The bench
   never reads `kit.json`.
-- Managed Python uses pinned uv0.13.7; an exact known minor-link failure can retry once after unlinking only an independently validated runtime-owned alias, never its patch interpreter or an escaping nested Python directory.
+- Managed Python uses the pinned uv 0.13.7; an exact known minor-link failure can retry once after unlinking only an independently validated runtime-owned alias, never its patch interpreter or an escaping nested Python directory.
 - Provisioning (core): `new Provisioner({store, root, uv?, host, clock, platform, fetch, settings, timeouts?})`
-  with `install(id, signal?)`, `close()`, awaited `drain()` and `statuses(id, signal?)` -> `PluginProgramStatus[]` (name order),
-  `resolve(plugin, program, signal?)` -> `{executable, prefix?, env?, version}` or undefined, `invalidate()`,
+  with `install(id, signal?)`, `reinstall(id, signal?)`, `check(id, signal?)`, `close()`, awaited `drain()` and
+  `statuses(id, signal?)` -> `PluginProgramStatus[]` (name order),
+  `resolve(plugin, program, signal?)` -> `{executable, prefix?, launcher?, env?, version}` or undefined, `invalidate()`,
   `uvEnvironment(plugin)`; `pluginPlatform(platform, arch)`; `UV_PYTHON` "3.13"; `PluginStore.recordPrograms(id,
   sha256, versions)` (CONFLICT when the hash changed); `extractZip`, `checkTree`, `tarCommand`, `ArchiveError`.
 - Shared: `pluginProgramStatusSchema` `{name, kind, state: ready|missing|unavailable, version?, range?, hint?,
@@ -136,7 +137,7 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
 
 ## Files
 
-- `tests/plugins/binutils.test.ts` — ordered find roots, prompt filtering and optional offline real-archive acceptance of combined provisioning.
+- `05_Software/tests/plugins/binutils.test.ts` — ordered find roots, prompt filtering and optional offline real-archive acceptance of combined provisioning.
 - `05_Software/src/libraries/core/src/plugins/provisioning.ts` — Provisioner, uv environment, probes, find search, downloads.
 - `05_Software/src/libraries/core/src/plugins/archive.ts` — streaming zip extraction, tree check, system tar command.
 - `05_Software/src/libraries/core/src/plugins/provisioning.test.ts`, `archive.test.ts` — scripted-host and file-system tests.

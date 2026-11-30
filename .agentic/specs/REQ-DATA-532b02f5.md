@@ -26,7 +26,7 @@ exits 1 before anything is fetched. A source with any issue builds nothing. The 
 The kit is written into a staging sibling of `--out`, which is renamed to `--out` only after every file is in place.
 On any failure, or with an `--out` folder that exists and is not empty, the command exits 1. Its message names the
 failing plugin program or file, and neither `--out` nor the staging folder remains. On success it prints
-`kit <platform>: <n> downloads, <m> wheels, python <yes|no>, <bytes> bytes (<MiB> MiB) in <out>` and exits 0.
+`kit <platform>: <n> downloads, <m> wheels, python <yes|no>, [skipped <ids>, ]<bytes> bytes (<MiB> MiB) in <out>` and exits 0.
 
 ## Data / interface
 

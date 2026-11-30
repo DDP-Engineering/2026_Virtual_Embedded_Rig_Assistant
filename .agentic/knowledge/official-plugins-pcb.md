@@ -58,7 +58,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   demos (Jetson's 88 MB board included); the Linux clone runs only the cases without KiCad; native Ubuntu and
   Flatpak not run.
 
-- `kicad-layout` 0.3.0, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
+- `kicad-layout` 0.3.1, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
   (KiCad)", default off; activity `design`), Windows x64 and Linux x64. Program `kicad-cli`: found as the kicad
   plugin finds it, range `>=10.0,<11`, every `kicad-cli {sch,pcb,fp,sym,jobset}` command blocked. Program
   `kicad-layout-tool` = `scripts/kicad_layout_tool.py` (PEP 723: kicad-python 0.8.0, protobuf 5.29.6, pynng 0.9.0),
@@ -84,7 +84,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   KiCad 10.0.8 on Windows 11; native Ubuntu has not been run. Requests hold at most 1024
   operations (a routed request from freerouting).
 
-- `freerouting` 0.3.0, ecosystem `electronics` (group "PCB autorouting (Freerouting)", default off; activity
+- `freerouting` 0.3.1, ecosystem `electronics` (group "PCB autorouting (Freerouting)", default off; activity
   `design`), Windows x64 and Linux x64, requires kicad-layout.
   - Programs: `java` (Eclipse Temurin 25.0.5+8 JRE download, `java *` blocked); `freerouting` (the 2.5.0 jar, a
     `file` program: verified, never run, version from its file name, `freerouting *` blocked); `kicad-cli` (find);
@@ -146,7 +146,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 ## Key behaviors
 
 - `REQ-FUNC-1ae67789` / `REQ-DATA-ece2d69c` / `REQ-SEC-17f1e8d5` / `REQ-REL-20ece322` — kicad package, catalog and pack, safe kicad-tool and blocked kicad-cli, no bytecode in the installed copy.
-- `REQ-DATA-c32834e3` / `REQ-SEC-85467169` / `REQ-SEC-40a76c91` / `REQ-REL-1ab91569` — kicad-tool command line and documents, shared path rules, built kicad-cli calls, 11 000-unit bound.
+- `REQ-DATA-c32834e3` / `REQ-SEC-85467169` / `REQ-SEC-40a76c91` / `REQ-REL-1ab91569` — kicad-tool command line and documents, shared path rules, built kicad-cli calls, 8 000-unit brief.
 - `REQ-FUNC-9383047c` / `REQ-REL-24dba971` — KiCad 10 discovery and its refusal.
 - `REQ-REL-09628127` / `REQ-REL-da746e30` / `REQ-REL-05743834` — work copy, discarded run on a changed source, KiCad failure apart from violations.
 - `REQ-REL-c4b14f26` / `REQ-REL-426ec335` / `REQ-REL-3fe4718a` / `REQ-REL-f1bcbb19` / `REQ-REL-421726b7` — project, format and layer refusals, non-ASCII paths, library issues.
@@ -161,7 +161,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Files
 
-- `05_Software/plugins/kicad/` — manifest, README, skills schematic-review and pcb-review, `scripts/kicad_tool.py` (entry), `scripts/kicad_support/` (`workspace` shared, `sexpr`, `discovery`, `project`, `kicad`, `netlist`, `board`, `checks`, `bom`, `exports`, `review`, `document`, `operations`, `cli`).
+- `05_Software/plugins/kicad/` — manifest, README, skills schematic-review and pcb-review, `scripts/kicad_tool.py` (entry), `scripts/kicad_support/` (`workspace` shared, `sexpr`, `discovery`, `project`, `kicad`, `netlist`, `board`, `checks`, `bom`, `exports`, `fab`, `jobset`, `pinmap`, `diff`, `query`, `review`, `document`, `operations`, `cli`).
 - `05_Software/tests/plugins/kicad.test.ts`, `tests/fixtures/kicad/` (`hier`, `erc`, `board` projects, `make_fixtures.py`, README with the design-derived expectations, `internals.py` seams).
 - `05_Software/plugins/kicad-layout/` — manifest, README, skill kicad-layout, `scripts/kicad_layout_tool.py` (entry, PEP 723 pins), `scripts/kicad_layout_support/` (`cli`, `request`, `state`, `candidate`, `kicad`, `operations`, `drc`, `report`, `workspace` shared).
 - `05_Software/tests/plugins/kicad-layout.test.ts`, `tests/fixtures/kicad-layout/` (`make_fixtures.py` reusing the kicad fixture writers, `board/`, `hooks/` with the in-process hook, the second API client `nudge.py` and the editor stub).

@@ -200,11 +200,12 @@ problem.
 
 ### Tools
 
-- `electrical_model` (read): `{view: "summary" | "objects" | "relations" | "results", type?, ids?
-  (<=100), offset?}`. summary: `{exists, path, sha256, project, sources, objects, counts, relations, issues}`
+- `electrical_model` (read): `{view: "summary" | "objects" | "relations" | "results" | "report", type?, ids?
+  (<=100), offset?, runId?}`. summary: `{exists, path, sha256, project, sources, objects, counts, relations, issues}`
   (issues <=100); objects: <=100 objects per page with `sha256`; relations: <=200 per page, filtered
   by `ids` touching `from` or `to`; results: <=100 results, newest run folder first, each with run
-  status, criterion counts and freshness (also without a model). A missing model gives `{exists: false}`
+  status, criterion counts and freshness (also without a model); report: `{runId, freshness, changed?,
+  removed?, report}` for the result `runId` (REQ-DATA-42ce122f). A missing model gives `{exists: false}`
   for the other views.
 - `electrical_model_change` (write): `{operations: [Operation] (1..200)}`, applied in order to the
   current model (or to an empty model when the file does not exist yet, which then needs a

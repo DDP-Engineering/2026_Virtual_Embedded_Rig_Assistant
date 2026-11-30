@@ -64,7 +64,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   average currents as descriptors, input and output capacitor RMS, output ripple; a DCM check flags, never
   refuses); i2c pull-up (standard/fast/fast-plus, Rmin from IOL, Rmax = tr/(0.8473 Cb)); battery life (capacity
   mAh/Ah/Wh, average current or state profile, usable default 1.0 as in power-profiler); `eSeries` E6-E96 on
-  divider solve modes, dc ohm and standard-value. A current is a descriptor: rms, dc, pulse, or dc +
+  divider solve modes, dc ohm, standard-value and i2c (standard values inside the range). A current is a descriptor: rms, dc, pulse, or dc +
   ripplePeakToPeak; a plain quantity is DC. Quantities also accept RKM codes (4k7, 2R2), Ohms/kOhms, R, and C/degC
   as °C in temperature fields. tolerance (target, outputs, parameters by tolerance or min/max, 1..6 outputs; worst
   case includes the nominal and one-at-a-time points; limits checked on the worst case, also on dB and degree
@@ -104,7 +104,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   tool `parts_search` (see [parts search](parts-search.md)). Evidence: Windows 11 with the toolchain Python and
   the opt-in `VERA_PARTS_UV` run (real uv, managed CPython); native Ubuntu has not been run.
 
-- `ngspice` 0.3.0, ecosystem `electronics` (Electronics design pack, group Simulation (ngspice), default on; activity
+- `ngspice` 0.3.1, ecosystem `electronics` (Electronics design pack, group Simulation (ngspice), default on; activity
   `design`), Windows x64/Linux x64. Program `ngspice`: find `C:/Spice64/bin/ngspice_con.exe`,
   `%ProgramFiles%/Spice64/...`, `%LOCALAPPDATA%/Programs/Spice64/...` (Windows), `$PATH`, `/usr/bin/ngspice`,
   `/usr/local/bin/ngspice` (Linux); download (windows-x64) the official ngspice-47 `.7z` (SHA-256 5922...8f5a,
@@ -165,13 +165,16 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - elec-calc quantities need a unit (ratios may be bare numbers), prefixes are case-sensitive, absolute
   temperatures go through kelvin, unknown keys are refused and every problem found in one pass is reported.
   A duty cycle with an RMS or dc current, thetaJA with any case-path resistance and `iq` with
-  `neglectIq: true` are `contradiction`; a missing Iq decision, a diode current without an average, switching
-  data without a frequency and a Monte Carlo run without seed or distributions are `insufficient`. Core loss
-  is never estimated and no datasheet value is scaled.
+  `neglectIq: true` are `contradiction`; a diode current without an average, switching data without a
+  frequency and a linear-overlap switch without `id` on an RMS or symmetric current are `insufficient`. A
+  missing Iq (0 A, warning unless `neglectIq`), Monte Carlo seed (1) or distribution (uniform) is a default
+  listed as an assumption. Core loss is never estimated and no datasheet value is scaled.
 - `tolerance` always evaluates all 2^n corners (n <= 12) and the three-point `monotonic` check; Monte Carlo
-  uses `random.Random(seed)`, draws parameters in sorted key order, Box-Muller normals, untruncated.
+  uses `random.Random(seed)`, draws parameters in sorted key order, Box-Muller normals, untruncated; a draw
+  outside the target's domain is drawn again (counted in `details.monteCarlo.rejected`, refused when over half
+  of all draws are rejected).
 - `report` validates and computes every calculation first, refuses `.vera` and anything outside the working
-  directory, creates the run folder and both files exclusively and removes every file and folder it created
+  directory (outside Bypass), creates the run folder and both files exclusively and removes every file and folder it created
   on a failure; `--input` is a regular file of at most 1 MiB inside the working directory, hashed again
   after a report.
 - elec-calc paths are judged from their text before any file-system call: network and device paths, another
@@ -184,7 +187,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   name), so the output bound holds for Linux names with quotes or backslashes. On
   Windows a drive letter is compared with the resolved working directory's, so a `subst` or mapped drive
   letter counts as another drive. After the run folder is created it is resolved once more, so a results
-  directory swapped for a link discards the report.
+  directory swapped for a link discards the report. In Bypass VERA sets `VERA_PATH_SCOPE=filesystem` and
+  `workspace.py` accepts paths anywhere, another drive included; network and device paths, control characters
+  and `.vera` result folders stay refused.
 - No elec-calc input ends in a traceback or in `Infinity`/`NaN`: arithmetic errors and non-finite results
   are `domain`, values that overflow or vanish with their prefix are `number`, lone surrogates and
   over-long integers are `json`; both `json.dumps` calls forbid non-finite numbers. Detail tables are
@@ -197,7 +202,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 | Change requested | Start with | Focused verification |
 |---|---|---|
-| A calculation model, formula, check or limit | `plugins/electronics-calc/scripts/elec_support/{electrical,losses,thermal}.py`, spec REQ-DATA-3d15fdfc §5 | that model's group in `tests/fixtures/electronics-calc/cases.json`, derived by hand in its README |
+| A calculation model, formula, check or limit | `plugins/electronics-calc/scripts/elec_support/{electrical,losses,thermal,converter,i2c,battery,eseries}.py`, spec REQ-DATA-3d15fdfc §5 | that model's group in `tests/fixtures/electronics-calc/cases.json`, derived by hand in its README |
 | Units, prefixes, the quantity or result contract | `elec_support/quantities.py`, `contract.py` | "quantities" groups and the result-document test of `electronics-calc.test.ts` |
 | Corners or Monte Carlo | `elec_support/tolerance.py` | tolerance groups and the Monte Carlo tests |
 | Report files, path guards, command line | `elec_support/report.py`, `cli.py` | report tests (links, UNC, devices, exit 3) |
@@ -213,10 +218,11 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - `REQ-DATA-3d15fdfc` / `REQ-DATA-f4cc4198` — format 1 result document; quantities with units and prefixes.
 - `REQ-REL-6c99b9c7` / `REQ-REL-61e234ea` / `REQ-REL-7b943f73` — malformed requests, invalid quantities and out-of-domain values refused with exit 2.
 - `REQ-FUNC-a7be6767` / `REQ-FUNC-9897d628` / `REQ-FUNC-fa29ca17` / `REQ-FUNC-49d4ab63` — dc, divider, RC and amplitude models.
-- `REQ-FUNC-af6f7e42` / `REQ-REL-c4a6c310` / `REQ-FUNC-8943ed4c` / `REQ-REL-e2517e0e` — regulator loss with the explicit Iq decision; conduction from RMS or pulse, never duty on RMS.
+- `REQ-FUNC-af6f7e42` / `REQ-REL-c4a6c310` / `REQ-FUNC-8943ed4c` / `REQ-REL-e2517e0e` — regulator loss with its Iq term and contradictions; conduction from RMS or pulse, never duty on RMS.
 - `REQ-FUNC-d476ec79` / `REQ-FUNC-0e71b135` / `REQ-FUNC-8cbe08aa` / `REQ-FUNC-da9b750b` / `REQ-FUNC-634a2c7e` — MOSFET, diode, resistor derating, ESR/DCR and power budget.
 - `REQ-FUNC-29e71501` / `REQ-FUNC-452dd186` / `REQ-REL-003ccb83` / `REQ-FUNC-d1afe1f3` — thetaJA estimate, case path and heatsink sizing, no thetaJA mix, Foster transient.
-- `REQ-FUNC-cd05145a` / `REQ-FUNC-4ac67c0d` / `REQ-REL-62a00f96` — corners, seeded Monte Carlo, explicit seed and distributions.
+- `REQ-FUNC-ee9f61a2` / `REQ-FUNC-e74f0588` / `REQ-FUNC-889bffcd` / `REQ-FUNC-6ee5bccb` / `REQ-FUNC-9e27efa3` / `REQ-FUNC-166a9c27` — buck/boost converter, I2C pull-up range, battery life, E-series rounding, thermal power/ambient solve, report references.
+- `REQ-FUNC-cd05145a` / `REQ-FUNC-4ac67c0d` / `REQ-REL-62a00f96` — corners, seeded Monte Carlo, unusable Monte Carlo sections.
 - `REQ-FUNC-a39b04ed` / `REQ-REL-8c73edc4` / `REQ-SEC-6c075f30` / `REQ-REL-fd2fa08d` — report files, all-or-nothing, confined paths, exit 3 with cleanup.
 - `REQ-REL-c46a7e47` / `REQ-UX-b186323e` — documents within the runner's output limit; operation help with every field.
 - `REQ-UX-e13eef8a` / `REQ-DATA-0f278063` / `REQ-UX-a7a3f2a9` — two skills; official entry in the Electronics design pack; `design` activity.
@@ -224,5 +230,5 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Files
 
-- `05_Software/plugins/electronics-calc/` — manifest, README (interface, limits), `scripts/elec_calc.py` (entry), `scripts/elec_support/` (`quantities`, `contract`, `waveforms`, `electrical`, `losses`, `thermal`, `tolerance`, `report`, `engine`, `cli`), skills electronics-sizing and thermal-analysis.
+- `05_Software/plugins/electronics-calc/` — manifest, README (interface, limits), `scripts/elec_calc.py` (entry), `scripts/elec_support/` (`quantities`, `contract`, `waveforms`, `electrical`, `eseries`, `losses`, `thermal`, `converter`, `i2c`, `battery`, `tolerance`, `report`, `engine`, `cli`, `workspace` shared), skills electronics-sizing and thermal-analysis.
 - `05_Software/tests/plugins/electronics-calc.test.ts`, `tests/fixtures/electronics-calc/` (`cases.json`, README with the hand derivations, `montecarlo_reference.py`, `odd_name.py`, `internals.py`) — package, rules, numeric and refusal cases, output limit, help, Monte Carlo against the independent reference, report, path guards, exit 3, integrity, replay session, opt-in real uv.

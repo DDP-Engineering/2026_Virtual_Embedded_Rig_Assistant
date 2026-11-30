@@ -9,8 +9,10 @@ an identity does not widen the workbench, additional-folder or application-data 
 ## Data / interface
 
 - userData/display-identities.json is a strict format-1 object with schemaVersion: 1 and key:
-  64 lowercase hexadecimal characters (32 random bytes). Invalid data fails INVALID. New keys
-  are written with exclusive creation and mode 0600; existing keys are reused across app restarts.
+  64 lowercase hexadecimal characters (32 random bytes). A missing, unreadable or invalid file is
+  replaced by a new random key (invalid data logs display.identities.key.replaced), written to a
+  flushed temporary file with mode 0600 and renamed into place; if that save fails the key serves
+  this run only (display.identities.key.unsaved). Existing keys are reused across app restarts.
 - Owner is the validated workbench ID, newline and canonical workbench folder. For path segments,
   AES-256-GCM AAD is JSON([owner, originalParent]); the 12-byte nonce is the first bytes of
   HMAC-SHA256(key, JSON([owner, originalParent, originalSegment])). Payload is nonce, 16-byte

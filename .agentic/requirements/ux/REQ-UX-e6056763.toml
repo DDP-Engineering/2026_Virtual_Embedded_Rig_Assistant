@@ -6,9 +6,9 @@ title = "Review a plugin before installing it"
 
 status = "active"
 
-requirement = "When a plugin install or workbench trust action needs review, the Plugins page shall retain the library and show a compact confirmation with package identity, actual source, installation or trust scope, applicable dependencies and risks, changed programs and rules on a catalog update, and full package facts and SHA-256 in an expandable section."
+requirement = "When a plugin install or workbench trust action needs review, the Plugins page shall retain the library and show a compact confirmation with package identity, actual source, installation or trust scope, applicable dependencies, the downloads it makes (each managed program download with its declared size for this platform, and the Python runtime for pip or script programs) and risks, changed programs and rules on a catalog update, and full package facts and SHA-256 in an expandable section."
 
-verification = "Renderer and browser tests: a folder or catalog install shows the confirmation over the library, exposes full facts on expansion and cancels without installing. A catalog update requiring confirmation shows the changed programs and rules."
+verification = "Renderer and browser tests: a folder or catalog install shows the confirmation over the library, exposes full facts on expansion and cancels without installing; a plugin with a pinned download names it with this platform's size beside the Python runtime. A catalog update requiring confirmation shows the changed programs and rules."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/plugins.tsx", "05_Software/src/apps/desktop/src/renderer/components/plugin-contents.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-03
-updated = 2026-11-26
+updated = 2026-11-30

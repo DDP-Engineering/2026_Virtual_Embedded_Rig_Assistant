@@ -57,10 +57,14 @@ installed from a draft ([plugin builder](plugins-builder.md)).
 ## Public interface
 
 - Desktop package listing runs the complete PluginStore integrity path in `plugin-list-worker`, with only identical pending scopes coalesced and shutdown termination. No completed integrity result is reused by this seam. Main rechecks current workbench/database before returning.
-- Core: `new PluginStore({ root, now?, uuid? })` with `review(path)` → `PluginReview`, `install(path, sha256?)`
-  (CONFLICT when the package's hash differs from `sha256`), `list()`, `load(id)` →
-  `{manifest, record, folder}`, `uninstall(id)`, `ids()`; `pluginIntegrity(files)`;
-  `pluginRecordSchema` (install.json format 1).
+- Core: `new PluginStore({ root, now?, uuid? })` with `review(path)` → `PluginReview`, `install(path, sha256?,
+  origin?, trial?, assertCurrent?, signal?)` (CONFLICT when the package's hash differs from `sha256`), `list()`,
+  `load(id)` → `{manifest, record, folder, verify?, runtimeKey?}`, `uninstall(id)`, `ids()`, `recordPrograms(id,
+  sha256, programs)` (provisioning; CONFLICT when the installed hash changed), `forWorkbench(path)`; trial methods
+  `installTrial`, `promote`, `export`, `assertTrialReplaceable` ([builder](plugins-builder.md));
+  `readPluginPackage(path)`, `previewPluginZip(data, source)`, `pluginIntegrity(files)`,
+  `pluginFailureDetail(error)` (the reason kept beside a coded refusal); `pluginRecordSchema` (install.json format 1,
+  source kind `folder|zip|catalog`).
 - WorkbenchService: `togglePlugin(workbenchId, pluginId, enabled)`, `enabledPlugins(workbenchId)`;
   `configWarnings` takes `catalogs.plugins`, filled from `PluginStore.ids()` of
   `<userData>/plugins`.
@@ -84,8 +88,13 @@ installed from a draft ([plugin builder](plugins-builder.md)).
   `install.json`, more than 4096 files or a 256 KiB manifest (INVALID), before anything is written; the
   package size is not limited. Zip entries are counted from the central directory before inflating;
   an entry over 128 MiB or a zip over 512 MiB inflated is refused (`PLUGIN_LIMITS`).
+- A package read from a folder leaves out `.git`, `__pycache__`, `.venv`, `.DS_Store` and `Thumbs.db` entries at any
+  depth (`DRAFT_LEFT_OUT`, listed as `leftOut`); an installed folder is read whole, so they still count against its hash.
 - An invalid manifest refuses install with INVALID and `params {issue, path?}`; the installed
-  plugins stay unchanged. A valid reinstall replaces the whole folder through `staging/`.
+  plugins stay unchanged. A valid reinstall replaces the whole folder through `staging/` (the old folder moved aside as
+  `<uuid>.previous` and put back when the swap fails). Once per process and root, before the first operation, the store
+  restores a `.previous` folder whose plugin is missing and removes other `.previous` folders and staging entries older
+  than 1 h.
 - The integrity hash covers every file except the root install.json, in sorted path order, framed
   as path NUL length NUL bytes. A mismatch lists `changed` and `load` refuses; any issue refuses
   `load` with INVALID; an unknown id is NOT_FOUND.

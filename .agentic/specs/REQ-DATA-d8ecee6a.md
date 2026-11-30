@@ -138,7 +138,9 @@ SDK version too old [`sdk-version`], no toolchain for the board's architecture [
   not list, so the update fetches exactly the listed ones.
 - flash: `<python> -m west flash -d <buildDir> -r stm32cubeprogrammer --no-rebuild --dev-id <probe serial> --cli <CLI>`
   with the CLI's folder first on PATH, cwd workspace; the runner runs `--connect "port=swd reset=HWrst sn=<serial>"
-  --download <buildDir>/zephyr/zephyr.hex --start`. Physical state `unknown` from the start of the flash step.
+  --download <buildDir>/zephyr/zephyr.hex --start`. Physical state `unknown` from the start of the flash step. When
+  VERA asks the run to stop, the step's process tree ends at once (`taskkill /T /F` on Windows, SIGTERM to the
+  helper's process group on Linux) and the run is `stopped` (`stop-requested`).
 
 ## 6 Build folder ownership
 

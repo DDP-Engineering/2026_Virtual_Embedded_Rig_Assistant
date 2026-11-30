@@ -43,7 +43,7 @@ LANGUAGE, LC_*, PYTHONUTF8=1, NO_COLOR=1) plus:
 | `HTTPS_PROXY`, `HTTP_PROXY` | settings `plugins.proxy`, when set |
 
 uv runs with the runtime folder as its working directory. Each program's install (transfer, extraction,
-uv and probe) has one 15-minute deadline and each ordinary probe30 seconds (declared activation launchers120 seconds); a deadline kills the process tree and
+uv and probe) has one 15-minute deadline and each version probe 30 seconds (a found program's 8 seconds, declared activation launchers 120 seconds); a deadline kills the process tree and
 ends a transfer. `close()` (desktop: when the app quits) stops running installs and probes and refuses new
 ones. Each install first removes the folders in `downloads/.staging/` older than the install deadline,
 which only a crash leaves; younger ones may belong to a running install of another VERA process.
@@ -76,16 +76,17 @@ run one at a time, and each version is recorded as soon as it is probed, so a la
 
 ### Download rules
 
-- The URL path decides the form: `.zip`, `.tar.gz`, `.tgz` and `.tar.xz` (any case) are archives and
-  need `path`; any other URL is a single file stored as `path`, or as the URL's last path segment when
+- The URL path decides the form: `.zip`, `.tar.gz`, `.tgz`, `.tar.xz` and `.7z` (any case; `.7z` declared for
+  windows-x64 only) are archives and need `path`; any other URL is a single file stored as `path`, or as the URL's last path segment when
   `path` is absent (it must be a plugin-relative path either way).
 - The body streams to a staging file while hashed; more than 2 GiB is refused (`download`).
 - A different SHA-256 refuses the program (`sha256`); the staged bytes are deleted.
 - Zip: methods stored and deflate, read as a stream; each entry path must be plugin-relative after
   `\` → `/` (no absolute, drive or `..` path); every entry is written as a plain file or folder, so a zip
   never creates a link.
-- Tar archives: the system tar (`%SystemRoot%\System32\tar.exe` on Windows, `/usr/bin/tar` or
-  `/bin/tar` on Linux) extracts into an empty staging folder; afterwards every entry must be a file,
+- Tar and 7z archives: the system tar (`%SystemRoot%\System32\tar.exe`, bsdtar, on Windows; `/usr/bin/tar` or
+  `/bin/tar` on Linux) extracts into an empty staging folder (for a `.7z`, bsdtar's exit 1 is accepted only when its
+  whole output is its notice of entries skipped for unrepresentable names); afterwards every entry must be a file,
   a folder or a link whose target resolves inside the staging folder.
 - A single file and, outside Windows, the resolved `path` of an archive get mode `0755`.
 - The staging folder is renamed to `downloads/<sha256>/`; any failure removes it.
@@ -110,7 +111,7 @@ For the current system's list (`windows` on Windows, `linux` on Linux), entry by
 The probe runs the resolved executable with its leading arguments and `version.args`, reads at most
 64 KiB of stdout and stderr with ANSI codes removed, and applies `version.match` (one capture group;
 evaluation bounded to 100 ms). The exit code does not matter: a probe fails when the program cannot
-start, runs past its bounded30s ordinary/120s activation deadline or prints no match. `version.range` is a comma-separated list of comparators `>=`, `>`,
+start, runs past its deadline (30 s; 8 s for a found program; 120 s for an activation launcher) or prints no match. `version.range` is a comma-separated list of comparators `>=`, `>`,
 `<=`, `<`, `==`, `!=`, each followed by dotted decimal numbers (`>=2.40`, `>=5,<6`); a version
 satisfies it when its leading dotted numbers satisfy every comparator, comparing component by component
 with missing components as 0. A version that does not start with dotted numbers fails any range.
@@ -124,7 +125,8 @@ with literal backslashes and a generated call operator. Metacharacters in input 
 ### Status
 
 `{name, kind: pip | script | download | find, state: ready | missing | unavailable, version?, range?,
-hint?, link?, problem?, detail?, downloadAvailable?: true}`, one per declared program in name order.
+hint?, link?, problem?, detail?, downloadAvailable?: true, external?: true, path?}` (`path`: where a ready
+program was found on this computer), one per declared program in name order.
 
 | State | Problem | When |
 |---|---|---|

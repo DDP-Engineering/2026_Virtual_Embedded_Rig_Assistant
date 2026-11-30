@@ -35,7 +35,7 @@ and degrees everywhere; KiCad's nanometres are converted at the API boundary. Fo
 ## 3. Run folder
 
 `open` creates `<results-dir>/<run-id>/` exclusively (results dir default `electronics-results`, inside the
-workbench; run id as in `kicad-tool`: `[A-Za-z0-9._-]{1,64}`, default UTC time plus 8 hex digits):
+workbench, anywhere outside `.vera` in Bypass mode; run id as in `kicad-tool`: `[A-Za-z0-9._-]{1,64}`, default UTC time plus 8 hex digits):
 
 | Path | Content |
 |---|---|
@@ -56,7 +56,7 @@ it started.
 ## 4. state.json
 
 ```json
-{ "format": 1, "kind": "kicad-layout-state", "runId": "...", "tool": "kicad-layout-tool", "toolVersion": "1.0.0",
+{ "format": 1, "kind": "kicad-layout-state", "runId": "...", "tool": "kicad-layout-tool", "toolVersion": "0.3.1",
   "kicad": "10.0.8",
   "source": { "path": "boards/main.kicad_pcb", "sha256": "...", "bytes": 12345 },
   "candidate": { "path": "candidate/main.kicad_pcb", "sha256": "...", "memorySha256": "..." },
@@ -95,7 +95,7 @@ count). The agent composes edit requests from it.
 ```
 
 - The request comes as `--json TEXT` or, for requests beyond the 4096-character argument limit, `--request FILE`
-  (a UTF-8 file inside the workbench, at most 1 MiB; a file outside it, or unreadable, is refused `request`).
+  (a UTF-8 file inside the workbench, anywhere in Bypass mode, at most 1 MiB; a file outside it, or unreadable, is refused `request`).
 - Keys outside these are refused. `units` must be `"mm"`. 1..1024 operations (a routed request from freerouting-tool is long); numbers are JSON numbers.
 - A footprint is moved by at most one `place` or `align` of a request (KiCad duplicates a footprint that one commit
   updates twice); one `place` sets `at` and `orientation` together.
@@ -119,7 +119,7 @@ Before the API is used (exit 2, nothing changed, the problem names the operation
 |---|---|
 | `usage` | the command line itself (missing or unknown arguments, no operation) |
 | `request` | not JSON, unknown keys or operations, wrong types, units, limits, a reference repeated in `align` or named by two operations |
-| `run` | `--run` is not a kicad-layout run folder inside the workbench, or its state.json is not format 1 |
+| `run` | `--run` is not a kicad-layout run folder inside the workbench (anywhere in Bypass mode), or its state.json is not format 1 |
 | `changed` | the request's `candidate` differs from `candidate.sha256`, or the candidate file's SHA-256 differs from it |
 
 Against the bound live board (exit 2, nothing changed; a commit already begun is dropped):

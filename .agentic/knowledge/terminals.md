@@ -24,7 +24,7 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   terminal tabs remain until close, workbench replacement or app shutdown; a lowered value closes none
   (REQ-FUNC-7509bd1e). Replacement means another workbench (another ID or folder, so a clone counts) takes the foreground or the foreground closes; a failed
   open or create and a reopen of the current workbench keep the terminals (main/index.ts replaceForeground). The renderer disables New at the same count; `terminal.list` and the agent read schema allow 16.
-  Bash uses `-il`, sh `-i`, PowerShell `-NoLogo`; agent command flags and closed stdin are separate.
+  Bash uses `-il`, sh `-i`, PowerShell `-NoLogo`, cmd `/d` (core plugins/shell.ts); agent command flags and closed stdin are separate.
 - Host capture retains at most the Terminal buffer the terminal had when it opened (64-1024 Ki characters,
   default 256 Ki, REQ-FUNC-240f4e02). It drops a cut leading line when a line break remains, and
   retains the tail of a line that fills the window. User snapshots follow the live Program runs choice, default off. With masking on,

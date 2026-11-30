@@ -22,7 +22,7 @@ Manifest: `power-profile` gets `POWER_PROFILE_REGISTRY=${workbench}/lab/resource
 ## 2 Options
 
 Every option is `--name value` (argparse, abbreviations off). Values never start with `-`. Common to every operation
-that writes: `--results-dir <dir>` (default `embedded-lab-results`, inside the working directory, never `.vera`) and
+that writes: `--results-dir <dir>` (default `embedded-lab-results`, inside the working directory (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`), never `.vera`) and
 `--run-id <1-64 of [A-Za-z0-9._-]>` (default a ULID-like id: 48-bit milliseconds and 80 random bits, Crockford
 base 32, as gdb-debug); the run folder is created exclusively
 after the inputs were read and checked.

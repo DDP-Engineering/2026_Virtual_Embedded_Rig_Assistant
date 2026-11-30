@@ -13,7 +13,7 @@ candidate and state.json are only read.
 ## 2. Checks before routing (exit 2)
 
 - `usage`: arguments, pass and time bounds.
-- `run`: DIR is not inside the working directory, or has no kicad-layout state.json whose candidate is a
+- `run`: DIR is not inside the working directory (anywhere in Bypass mode), lies inside `.vera`, or has no kicad-layout state.json whose candidate is a
   `.kicad_pcb` inside DIR.
 - `changed`: the candidate's SHA-256 differs from state.json's (unsaved by kicad-layout-tool).
 - `rules`: `<stem>.kicad_dru` names `(rule ...)` entries; refused with their names unless `--allow-custom-rules`

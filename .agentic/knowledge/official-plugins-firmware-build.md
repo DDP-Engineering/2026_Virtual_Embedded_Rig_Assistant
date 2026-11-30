@@ -57,16 +57,19 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `zephyr` 0.2.0, ecosystem `lab` (pack Embedded lab, group Zephyr builds and tests, default on; activities
+- `zephyr` 0.2.2, ecosystem `lab` (pack Embedded lab, group Zephyr builds and tests, default on; activities
   build/testing/flash), Windows x64/Linux x64. Supported: Zephyr >=4.4,<4.6, Zephyr SDK >=1.0.1 (toolchain variant
   `zephyr`, GNU toolchain in `<sdk>/gnu/`), verified board `stm32f4_disco`.
   - `zephyr` (PEP 723, pinned west 1.5.0, cmake 4.4.4, ninja 1.13.2, pytest 9.2.0 and Zephyr's build/Twister imports):
     `tools [--request]`, `inspect`, `artifacts`, `test-run --test-build --scenario --evidence`, `differences --build
     --evidence` (safe); `build [--pristine]`, `test-build [--pristine]`, `clean` (device-write, host execution or
-    deletion; build/test-build rule timeout 3600); `prepare-workspace` (device-write, network).
+    deletion; build/test-build rule timeout 3600); `prepare-workspace` (device-write, network, 3600 s); program
+    timeout 1800 s; subcommand help for build, test-build, clean and prepare-workspace.
   - `zephyr-flash` (PEP 723, west and the runner's imports): `tools`, `release` (safe), `flash --request --build
     --probe --firmware-effect none|actuates` (device-write, irreversible with actuates), resources `--probe` kind
-    probe, grace 30 s, cleanup release. `stm32_programmer_cli` is find-only and blocked.
+    probe, grace 30 s, cleanup release; program timeout 300 s, subcommand help for flash. A Stop ends the flash
+    step's process tree at once (taskkill /T on Windows, the process group on Linux) and leaves the result `stopped`
+    with the flash state unknown. `stm32_programmer_cli` is find-only and blocked.
   - The request (format 1, kind zephyr-request) names workspace, manifest folder, every project at its full SHA, the
     SDK folder, the app, the exact board, configs/extraConfigs/overlays, the owned buildDir, optional tests and hooks.
   - Results in `embedded-lab-results/<run-id>/`: result.json kind `zephyr-result` (state running/done), step logs,
@@ -78,17 +81,18 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     build-only, ztest pass/skip/fail on the real Renode 1.17.0 profile, west flash through the real STM32CubeProgrammer
     2.23.0 with no probe attached. No board flashed, no native Ubuntu run yet.
 
-- `platformio` 0.2.0, ecosystem `lab` (pack Embedded lab, group PlatformIO projects, default on; activities
+- `platformio` 0.2.2, ecosystem `lab` (pack Embedded lab, group PlatformIO projects, default on; activities
   build/testing/flash), Windows x64/Linux x64. PlatformIO Core 6.2.0 pinned with its dependency closure; verified:
   `platformio/ststm32@20.0.0` + board `disco_f407vg` + framework `cmsis` (upload `stlink`), `platformio/native@1.2.1`,
   Unity 2.6.1.
   - `platformio` (PEP 723): `tools [--request]`, `inspect-project`, `inspect-environments`, `artifacts`, `test-run
     --test-device --suite --evidence` (safe); `build [--pristine]`, `test-host [--pristine]`, `test-device
-    [--pristine]`, `clean` (device-write, host execution or deletion; rule timeout 3600); `prepare-packages`
-    (device-write, network).
+    [--pristine]`, `clean` (device-write, host execution or deletion; build/test rule timeout 3600);
+    `prepare-packages` (device-write, network, 3600 s); program timeout 1800 s; subcommand help for build,
+    test-host, test-device, clean and prepare-packages.
   - `platformio-upload` (PEP 723): `tools`, `release` (safe), `upload --request --build --probe --firmware-effect
     none|actuates` (device-write, irreversible with actuates), resources `--probe` kind probe, grace 30 s, cleanup
-    release.
+    release; program timeout 300 s, subcommand help for upload. A Stop ends the upload step's process tree at once.
   - The request (format 1, kind platformio-request) names the project folder, the environment, the core folder, the
     owned buildDir, optional tests, hostToolchain and hooks.
   - Results in `embedded-lab-results/<run-id>/`: result.json kind `platformio-result` (state running/done), step logs,

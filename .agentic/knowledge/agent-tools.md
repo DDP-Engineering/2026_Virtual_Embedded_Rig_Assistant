@@ -21,7 +21,7 @@ mechanics and result capping.
 
 ## Public interface
 
-Class decides scheduling and approval: `read` calls run in parallel, every other class runs alone in
+Class decides scheduling and approval: `read` calls run in parallel (except `view_image`, which needs images), every other class runs alone in
 source order, and `write` and `program` calls pass the approval gate.
 
 | Tool | Class | Provided by | Owner page |

@@ -51,6 +51,7 @@ A missing `$VERA_PROGRAM_ARDUINO_CLI` executable is refused (`tool-missing`, exi
 | `compile --sketch DIR [--fqbn FQBN] [...]` | `board list` (only without a board), `core list`, `board details`, `lib list` (only with `--library`), `compile`, `version` | run folder, builds/ |
 | `upload --build FILE [--port PORT] [...]` | `board list`, `upload`, `board list`, `monitor` (with `--watch`) | run folder |
 | `compile ... --upload [...]` | those of compile, then those of upload | two run folders |
+| `decode --build FILE [--log FILE] [--address HEX]...` | none (runs the build's recorded `addr2line`) | nothing |
 | `report --run DIR...` | none | run folder |
 | `clean` | none | removes staging/ entries of ended runs, builds/ entries no compile holds, and cache/ when no staging entry is in use |
 | `clean --runs [--keep N] [--results-dir DIR]` | none | removes arduino-tool's run folders from the results folder, except the newest N (default 5) |
@@ -89,6 +90,18 @@ status `fail` with `command-failed`, exit 3. An empty command, `daemon` and a co
 `--config-dir` are refused (`arguments`). `clean --runs` removes the folders of the results folder whose
 `result.json` is a format 1 `arduino-tool-result`, except the newest `--keep` by `startedAt`; other folders and files
 stay. Its document holds `clean.runs` `{folder, kept, removed, bytesFreed, failed[]}`.
+
+`decode --build FILE [--log FILE] [--address HEX]...` names the functions and lines of a crash's addresses offline.
+`--build` is the `result.json` of a passing compile run (`build-invalid`, `build-failed`); its ELF under `binary/`
+must still have the recorded hash (`conflict`; `elf-missing` when none was kept), and its recorded
+`toolchain.addr2line` must exist (`decode-unavailable`). `--log` is a workbench file of at most 8 MiB
+(`log-too-large`) from which an ESP32 panic's `PC :` and `Backtrace:` addresses, `Guru Meditation Error:` reason,
+`EXCVADDR` and `ELF file SHA256` are read; `--address` adds hex addresses (`arguments`). At most 64 distinct addresses
+(`no-addresses` for none) go to `addr2line -a -p -f -i -C -e <elf>` (60 s; `decode-failed`, a non-zero exit is status
+`error`, exit 3). The document holds `build`, `elf` `{path, sha256}`, `reason?`, `excvaddr?`, `addresses[]`, `frames[]`
+`{address, function, file, line, sketch, ref?, inlinedBy?}` (a file of the build's `sketch/<name>/` copy is written as
+the original sketch's workbench path, with a line `ref`; other paths redacted) and, when the log names an ELF hash,
+`elfMatches` with warning `elf-mismatch` when it differs. Nothing is written.
 
 `compile` options: `--sketch DIR` (a folder inside the working directory holding `<folder name>.ino`), `--fqbn
 VENDOR:ARCH:BOARD[:KEY=VALUE,...]`, `--core VENDOR:ARCH@VERSION` (refuses another installed version), `--library
@@ -129,7 +142,7 @@ The staging folder is removed when the operation ends.
 Compile result (`operation: "compile"`): `fqbn`, `fqbnFrom`, `incremental`, `board` (name), `options`, `platform`
 `{id, version, recipesSha256, hooks[]}` (hooks are the `recipe.hooks.*` build properties, recorded, never run
 separately), `arduinoCli` `{version}`, `configSha256` (the offline configuration with the environment root written as
-`<arduino-home>`), `source` `{path, sha256, files[{path, sha256, bytes}]}` (the original sketch, relative to the
+`<arduino-home>`), `source` `{path, name, sha256, files[{path, sha256, bytes}], excluded, ignored}` (the original sketch, relative to the
 working directory), `libraries[]` `{name, version, location, platform? | sha256?}` (`location` `platform` for
 libraries of the core, `index` for `user/libraries`, `local` for `--library-dir`; every library the build used, none
 needs declaring), `profile` (the build profile arduino-cli prints for this build - platform and library versions -
@@ -142,7 +155,8 @@ kind}` largest first, with `--symbols N` or, with 15 entries, when arduino-cli's
 available space". The symbols come from `<tool> --size-sort --print-size --reverse-sort --demangle` on the build
 path's `<name>.ino.elf`, where the tool is the `nm` next to the build property `compiler.size.cmd` in
 `compiler.path`; `kind` is `text` or `rodata` (flash), `data` (flash and RAM) or `bss` (RAM); warning
-`symbols-unavailable` when `--symbols` was given and the tool or the program is missing. A build that does not fit
+`symbols-unavailable` when `--symbols` was given and the tool or the program is missing. `toolchain` `{addr2line}`
+records the `addr2line` found the same way (written with `<arduino-home>`), for a later `decode`. A build that does not fit
 reports its `sizes` from the text arduino-cli prints. "Multiple libraries were found" becomes a warning `library-ambiguous`.
 Compiler errors make the status `fail`, exit 3, and no binary of a failed compile is listed; each `fatal error:
 <header>: No such file or directory` adds an error `header-missing` with `header` and `libraries[]` `{name, latest}`,
@@ -217,7 +231,7 @@ long lists past 11000 UTF-16 units, counting what it omits.
 ## Data / interface
 
 ```text
-arduino-tool --version            -> "arduino-tool 0.3.0"
+arduino-tool --version            -> "arduino-tool 0.3.3"
 arduino-tool inspect --sketch Blink
 arduino-tool install core arduino:avr
 arduino-tool install library "Adafruit BME280 Library"
@@ -228,6 +242,7 @@ arduino-tool upload --build arduino-iot-results/20261113T120000Z-compile-1a2b/re
 arduino-tool upload --build arduino-iot-results/20261113T120000Z-compile-1a2b/result.json --network --port 192.168.1.20
 arduino-tool examples copy --library "Adafruit BME280 Library" --example bme280test --to sketches/Climate
 arduino-tool compile --sketch Blink --define DEBUG=1 --symbols 20
+arduino-tool decode --build arduino-iot-results/20261113T120000Z-compile-1a2b/result.json --log crash.log
 arduino-tool cli -- burn-bootloader -b arduino:avr:uno -p COM5 -P usbasp
 arduino-tool clean --runs --keep 3
 ```
@@ -250,11 +265,11 @@ arduino-cli 1.6.0 and the cores arduino:avr 1.8.8 and arduino:samd 1.8.14 when `
 
 - arduino-cli's JSON field names (`builder_result.used_libraries`, `executable_sections_size`, `build_properties`,
   `profile_out`, `detected_ports[].port.properties.{vid,pid,serialNumber}`, `matching_boards`) are those of 1.6.0; the
-  version range is `>=1.6,<2`. Observed for compile and board list without USB boards; the USB properties come from
-  its serial-discovery documentation and stay unverified until a board is connected.
+  version range is `>=1.6,<2`. Observed for compile, board list (with the USB properties) and serial upload on an
+  Arduino Leonardo (native USB, re-enumerating to another port) and an ESP32 DevKit behind a CH340 on Windows 11.
 - Observed with arduino-cli 1.6.0 and arduino:avr 1.8.8 on Windows 11: a reused `--build-path` rebuilds only what
   changed (Blink 3.4 s, then 1.1 s) and is wiped by arduino-cli itself when the build options differ; `monitor` ends
-  when its stdin closes. An upload and the monitor have not run against a real board. A sketch that does not fit
+  when its stdin closes, so `--watch` keeps it open while it reads. A sketch that does not fit
   fails with "text section exceeds available space in board", lists no section sizes and leaves the linked ELF in the
   build path; `avr-nm` lies next to `avr-size`. A define in single quotes reaches the compiler with its spaces and
   double quotes.

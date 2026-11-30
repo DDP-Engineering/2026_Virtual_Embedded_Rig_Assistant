@@ -51,4 +51,4 @@ starts with ordinary user-selected workbenches and explicit session input.
 
 `tests/fixtures/workbenches/demo-board/`, `demo-board.json`; renderer App/Workbench/Composer;
 shared ipc/index; main index; electron-builder.yml; 02_Tools/release/package.mjs, make-demo-pdfs.mjs,
-evaluators/retrieval/product-eval.mjs, compare-embeddings.mjs and smoke-runtime.mjs.
+evaluators/retrieval/product-eval.mjs and tests/packaging/smoke/smoke-runtime.mjs.

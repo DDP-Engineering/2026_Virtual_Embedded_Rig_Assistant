@@ -23,7 +23,7 @@ one downmixed channel at the AudioWorklet. Up to 480,000 samples are collected.
 Stop ends the tracks before flushing PCM. The IPC submit accepts packed Float32
 with finite samples in [-1, 1]; a bound violation returns INVALID. Empty PCM or
 mean squared amplitude below 0.000001 returns no-speech. Transcription is limited
-to 120 seconds and the worker returns bounded text and a language token.
+to the Advanced `dictationTranscriptionTimeout` (default 120 s, 30–300) and the worker returns bounded text and a language token.
 
 The renderer discards late results when its session changes, and closes tracks on
 cancellation, blur, page departure or an ended track. Acquisition timeout or cancellation frees
