@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, document, engine, fit, report, request, workspace
+from . import TOOL, VERSION, document, engine, fea, fit, report, request, workspace
 from .request import Problem, Refused
 
 INPUT_LIMIT = 1024 * 1024
@@ -34,6 +34,9 @@ fit: --enclosure FCStd --board-run <kicad-tool inspect run> --step-run <kicad-to
   {"origin"?: [x, y, z], "rotation"?: 0|90|180|270, "clearance"?: 0.5, "tolerance"?: 0.2, "holeTolerance"?: 0.1,
   "connectors"?: [{"ref": "J1", "direction": "-y", "depth"?: mm}]}; checks pass, fail or unknown.
 freshness --run DIR: whether the sources an earlier run recorded changed (prints only).
+fea: --model FILE, request {"analysis": "static"|"thermal", "material": {name, source, youngsModulus, poissonRatio |
+  thermalConductivity}, "supports"/"loads" (static) or "temperatures"/"heatFlux"/"convection" (thermal) with "faces":
+  {plane, at} | {box} | {face, center, area}, "mesh": {size, order}, "refinement"?: 3, "probes"?, "limits"?}.
 Each run writes <results-dir>/<run-id>/ with result.json and report.md; generate and modify add candidate/<name>.FCStd,
 its STEP, drawing.svg, views/ and, when the verdict passes, state.json for apply_candidate.
 Exit codes: 0 completed (the verdict may fail), 2 refused, 3 failed (FreeCAD failed or timed out, an input changed).
@@ -77,7 +80,8 @@ def _parser() -> argparse.ArgumentParser:
              "generate": "build an enclosure or bracket candidate from a template", "modify": "change parameters on a copy and write a candidate",
              "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two models",
              "fit": "place a KiCad board in an enclosure and check collisions, clearances, holes and connector access",
-             "freshness": "report whether the sources of an earlier run changed"}
+             "freshness": "report whether the sources of an earlier run changed",
+             "fea": "linear static or steady thermal finite element analysis with CalculiX over a mesh refinement study"}
     for name, text in helps.items():
         command = commands.add_parser(name, help=text, description=text, epilog=HELP, allow_abbrev=False, formatter_class=formatter)
         if name == "freshness":
@@ -92,7 +96,7 @@ def _parser() -> argparse.ArgumentParser:
             source.add_argument("--input", action=_Once, metavar="FILE")
         elif name != "generate":
             command.add_argument("--model", dest="models", action=_Once, required=True, metavar="FILE")
-        if name in ("generate", "modify"):
+        if name in ("generate", "modify", "fea"):
             source = command.add_mutually_exclusive_group(required=True)
             source.add_argument("--json", action=_Once, metavar="TEXT")
             source.add_argument("--input", action=_Once, metavar="FILE")
@@ -205,8 +209,8 @@ def _verdict(operation: str, response: dict[str, Any]) -> str:
         return "fail"
     if any(c.get("status") == "unknown" for c in response.get("checks", [])):
         return "unknown"
-    if operation in ("generate", "modify", "validate", "fit"):
-        return "pass" if operation in ("validate", "fit") or response.get("files") else "fail"
+    if operation in ("generate", "modify", "validate", "fit", "fea"):
+        return "pass" if operation in ("validate", "fit", "fea") or response.get("files") else "fail"
     return "not-evaluated"
 
 
@@ -261,6 +265,9 @@ def main(argv: list[str]) -> int:
                 payload = {"template": template, "params": params, "name": params["name"]}
             else:
                 payload = {"changes": request.changes(body)}
+        if operation == "fea":
+            body, request_info = _request(cwd, spelled, args)
+            payload = fea.request(body)
         if operation == "export":
             for name in args.objects or []:
                 if not OBJECT.fullmatch(name):
@@ -343,6 +350,9 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         req["models"] = copies
     if operation == "inspect":
         req["views"] = bool(args.views)
+    if operation == "fea":
+        tools = fea.versions(freecad.executable)
+        req.update(ccxVersion=tools.get("ccx"), gmshVersion=tools.get("gmsh"), work=str(work / "fea"))
     if os.environ.get("VERA_TEST") == "1" and os.environ.get("VERA_FREECAD_TEST_SLEEP"):
         req["testSleep"] = float(os.environ["VERA_FREECAD_TEST_SLEEP"])
     response = engine.run(freecad, work, req, log, args.time_limit)
@@ -384,7 +394,7 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                               "units": "mm", "request": request_info, "sources": sources,
                               "documents": [s for s in scans if s] or None}
     for key in ("template", "structure", "boardPlacement", "objects", "results", "parameters", "checks", "diagnostics", "changes",
-                "parameterChanges", "geometry", "topology", "comparison", "export", "scale", "fit"):
+                "parameterChanges", "geometry", "topology", "comparison", "export", "scale", "fit", "fea"):
         if response.get(key) is not None:
             result[key] = response[key]
     if operation == "generate":

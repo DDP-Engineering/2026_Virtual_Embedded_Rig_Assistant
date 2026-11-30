@@ -20,6 +20,7 @@ Agentul folosește skill-ul `mechanical-cad`. Cere dimensiunile de care are nevo
 - „Exportă capacul în STL." / „Compară cele două carcase."
 - „Verifică dacă placa mea KiCad încape în carcasă și dacă USB-C-ul e accesibil." (agentul rulează întâi kicad-tool inspect și un export STEP, apoi verifică coliziunile, distanțele, găurile de prindere și accesul la conectori; componentele fără model 3D sunt raportate ca necunoscute)
 - „Mai e actual raportul de potrivire?"
+- „Rezistă suportul la 50 N la capăt? E oțel S235." / „Cât de caldă devine placa radiatorului la 3 W?" (FEM static liniar sau termic staționar cu CalculiX; agentul cere valorile materialului și sursa lor și raportează bilanțurile, convergența și singularitățile de tensiune)
 
 ## Risc și aprobări
 

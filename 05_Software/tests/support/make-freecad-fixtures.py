@@ -23,6 +23,15 @@ doc.recompute()
 doc.saveAs(os.path.join(folder, "draft-wire.FCStd"))
 FreeCAD.closeDocument(doc.Name)
 
+doc = FreeCAD.newDocument("Beam")
+beam = doc.addObject("Part::Box", "Beam")
+beam.Length = 100
+beam.Width = 10
+beam.Height = 10
+doc.recompute()
+doc.saveAs(os.path.join(folder, "beam.FCStd"))
+FreeCAD.closeDocument(doc.Name)
+
 doc = FreeCAD.newDocument("ConflictSketch")
 sketch = doc.addObject("Sketcher::SketchObject", "Profile")
 sketch.addGeometry(Part.LineSegment(FreeCAD.Vector(0, 0, 0), FreeCAD.Vector(10, 0, 0)))

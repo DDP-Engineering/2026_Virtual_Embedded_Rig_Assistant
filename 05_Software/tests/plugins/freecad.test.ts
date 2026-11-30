@@ -141,7 +141,17 @@ it("publishes the official freecad package with a pinned FreeCAD, its rules, ski
   expect(risk("freecadcmd", ["--version"])).toBe("blocked");
   expect(risk("freecadcmd", ["x.py"])).toBe("blocked");
   expect(risk("freecadcmd", ["--safe-mode", "-c", "print(1)"])).toBe("blocked");
-  for (const op of ["inspect", "validate", "generate", "modify", "export", "compare", "fit", "freshness"])
+  for (const op of [
+    "inspect",
+    "validate",
+    "generate",
+    "modify",
+    "export",
+    "compare",
+    "fit",
+    "freshness",
+    "fea",
+  ])
     expect(risk("freecad-tool", [op, "--model", "a.FCStd"])).toBe("safe");
   expect(risk("freecad-tool", ["--version"])).toBe("safe");
   const readme = await readFile(join(source, "README.md"), "utf8");
@@ -842,4 +852,308 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
     },
     300_000,
   );
+});
+
+// MEC-03: a steel bar 100 x 10 x 10 mm (tests/fixtures/freecad/beam.FCStd). Static: fixed at x = 0, 100 N towards -z
+// at x = 100; Euler-Bernoulli tip deflection F L^3 / (3 E I) = 100 * 100^3 / (3 * 210000 * 10^4 / 12) = 0.19048 mm.
+// Thermal: 100 degC at x = 0, 0 degC at x = 100, k = 50 W/m/K: q = k A dT / L = 50 * 1e-4 * 100 / 0.1 = 5 W, 50 degC in
+// the middle.
+describe.runIf(freecad)("fea with FreeCAD", () => {
+  let dir = "";
+  const steel = { name: "Steel", source: "generic structural steel, E 210 GPa, nu 0.3 (test value)" };
+  const statics = {
+    analysis: "static",
+    material: { ...steel, youngsModulus: "210000 MPa", poissonRatio: 0.3 },
+    supports: [{ faces: { plane: "x", at: 0 } }],
+    loads: [{ faces: { plane: "x", at: 100 }, force: "100 N", direction: [0, 0, -1] }],
+    mesh: { size: 4, order: 2 },
+    probes: [{ name: "tip", point: [100, 5, 5] }],
+  };
+  const thermal = {
+    analysis: "thermal",
+    material: { ...steel, thermalConductivity: "50 W/m/K" },
+    temperatures: [
+      { faces: { plane: "x", at: 0 }, temperature: "100 degC" },
+      { faces: { plane: "x", at: 100 }, temperature: "0 degC" },
+    ],
+    mesh: { size: 4, order: 2 },
+    probes: [{ name: "middle", point: [50, 5, 5] }],
+  };
+  interface Level {
+    level: number;
+    size: number;
+    nodes: number;
+    status: string;
+    maxDisplacement?: { value: number; at: number[] };
+    maxVonMises?: { value: number; at: number[] };
+    reaction?: { value: number[] };
+    heatFlow?: { value: number }[];
+    probes?: { name: string; temperature?: number; displacement?: number; node: number[] }[];
+    files?: string[];
+  }
+  const fea = (body: unknown, runId: string) =>
+    run(dir, ["fea", "--model", "beam.FCStd", "--json", JSON.stringify(body), "--run-id", runId]);
+  let solidRun: Result;
+  let heatRun: Result;
+  beforeAll(async () => {
+    dir = await bench();
+    const s = fea(statics, "beam-static");
+    expect(s.code, s.stdout).toBe(0);
+    solidRun = await folder(dir, s.doc);
+    const t = fea(thermal, "bar-thermal");
+    expect(t.code, t.stdout).toBe(0);
+    heatRun = await folder(dir, t.doc);
+  }, 900_000);
+  afterAll(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+  const levels = (result: Result) => (result.fea as { levels: Level[] }).levels;
+
+  it("solves the cantilever within 1 % of the analytic deflection with balanced reactions (REQ-FUNC-425e7067, REQ-FUNC-71bc1f46)", () => {
+    const analytic = (100 * 100 ** 3) / ((3 * 210000 * 10 ** 4) / 12);
+    expect(levels(solidRun)).toHaveLength(3);
+    for (const level of levels(solidRun)) {
+      expect(level.status).toBe("ok");
+      expect(Math.abs((level.maxDisplacement?.value ?? 0) - analytic) / analytic).toBeLessThan(0.01);
+      expect(level.reaction?.value).toEqual([
+        expect.closeTo(0, 3),
+        expect.closeTo(0, 3),
+        expect.closeTo(100, 3),
+      ]);
+      expect(level.nodes).toBeGreaterThan(1000);
+      expect(level.probes?.[0]?.displacement).toBeGreaterThan(0.18);
+    }
+    expect(check(solidRun, "force-balance")?.status).toBe("pass");
+    expect(check(solidRun, "convergence")?.status).toBe("pass");
+  });
+
+  it("reports the clamped-corner stress as a singularity and the run as unknown (REQ-FUNC-e494fe88)", () => {
+    const stress = check(solidRun, "stress-convergence");
+    expect(stress?.status).toBe("unknown");
+    expect(stress?.detail).toContain("singularity");
+    expect(levels(solidRun).at(-1)?.maxVonMises?.at[0]).toBeCloseTo(0, 6);
+    expect(solidRun.verdict).toBe("unknown");
+  });
+
+  it("solves the bar's steady conduction: 5 W through it, 50 degC in the middle, balanced (REQ-FUNC-40861e96, REQ-FUNC-71bc1f46)", () => {
+    for (const level of levels(heatRun)) {
+      expect(Math.abs((level.heatFlow?.[0]?.value ?? 0) - 5)).toBeLessThan(0.05);
+      expect(level.heatFlow?.[1]?.value).toBeCloseTo(-(level.heatFlow?.[0]?.value ?? 0), 6);
+      // The probe reads the node nearest to the middle; the exact field there is 100 - x degC.
+      const probe = level.probes?.[0];
+      expect(Math.abs((probe?.node[0] ?? 0) - 50)).toBeLessThan(2);
+      expect(Math.abs((probe?.temperature ?? 0) - (100 - (probe?.node[0] ?? 0)))).toBeLessThan(0.05);
+    }
+    expect(check(heatRun, "energy-balance")?.status).toBe("pass");
+    expect(heatRun.verdict).toBe("pass");
+  });
+
+  it("binds the result to model, material, mesh and solver versions and keeps the solver files (REQ-FUNC-dddb0e60)", async () => {
+    const result = solidRun.fea as {
+      material: { source: string };
+      versions: { freecad: string; calculix: string; gmsh: string };
+      faces: { for: string; faces: { face: string; center: number[]; area: number }[] }[];
+    };
+    expect(result.material.source).toContain("test value");
+    expect(result.versions.freecad).toMatch(/^1\.1\./);
+    expect(result.versions.calculix).toMatch(/^2\.\d+/);
+    expect(result.versions.gmsh).toMatch(/^4\./);
+    expect(levels(solidRun).map((l) => l.size)).toEqual([4, 2.6667, 1.7778]);
+    const counts = levels(solidRun).map((l) => l.nodes);
+    expect(counts[0] ?? 0).toBeLessThan(counts[1] ?? 0);
+    expect(counts[1] ?? 0).toBeLessThan(counts[2] ?? 0);
+    expect(result.faces).toContainEqual({
+      for: "supports[0]",
+      faces: [{ face: "Face1", center: [0, 5, 5], area: 100 }],
+    });
+    expect(result.faces).toContainEqual({
+      for: "loads[0]",
+      faces: [{ face: "Face2", center: [100, 5, 5], area: 100 }],
+    });
+    expect((solidRun.sources as { role: string; sha256: string }[])[0]).toMatchObject({
+      role: "model",
+      sha256: sha256(await readFile(join(dir, "beam.FCStd"))),
+    });
+    for (const file of levels(solidRun)[0]?.files ?? [])
+      expect(existsSync(join(dir, "mechanical-results/beam-static", file)), file).toBe(true);
+    expect(
+      levels(solidRun)[0]
+        ?.files?.map((f) => f.split(".").at(-1))
+        .sort(),
+    ).toEqual(["dat", "frd", "inp"]);
+  });
+
+  it("refuses missing material values, a free body and a face that moved, before CalculiX (REQ-FUNC-793a40cb, REQ-DATA-623a6410)", () => {
+    const cases: [unknown, string][] = [
+      [{ ...statics, material: { ...steel, poissonRatio: 0.3 } }, "material"],
+      [
+        { ...statics, material: { name: "Steel", youngsModulus: "210000 MPa", poissonRatio: 0.3 } },
+        "material",
+      ],
+      [{ ...statics, supports: [] }, "under-constrained"],
+      [{ ...thermal, temperatures: [] }, "under-constrained"],
+      [
+        {
+          ...statics,
+          loads: [
+            { faces: { face: "Face2", center: [0, 5, 5], area: 100 }, force: "100 N", direction: [0, 0, -1] },
+          ],
+        },
+        "remap",
+      ],
+      [
+        { ...statics, loads: [{ faces: { face: "Face2" }, force: "100 N", direction: [0, 0, -1] }] },
+        "request",
+      ],
+      [{ ...statics, mesh: { size: 0.01 } }, "request"],
+      [{ ...statics, extra: true }, "request"],
+      [{ ...statics, refinement: 5 }, "request"],
+      [{ ...statics, material: { ...statics.material, name: "Steel\n*INCLUDE, INPUT=x" } }, "request"],
+      [{ ...thermal, temperatures: [{ faces: { plane: "x", at: 0 }, temperature: "100 C" }] }, "unit"],
+    ];
+    for (const [body, code] of cases) {
+      const r = fea(body, `refuse-${code}-${Math.random().toString(16).slice(2, 6)}`);
+      expect(r.code, JSON.stringify(body)).toBe(2);
+      expect(r.doc.errors?.[0]?.code, JSON.stringify(body)).toBe(code);
+    }
+    const named = fea(
+      {
+        ...statics,
+        loads: [
+          { faces: { face: "Face2", center: [100, 5, 5], area: 100 }, force: "100 N", direction: [0, 0, -1] },
+        ],
+        refinement: 1,
+      },
+      "named-face",
+    );
+    expect(named.code, named.stdout).toBe(0);
+  }, 300_000);
+
+  it("balances a pressure load with the right sign; a load touching a support or a curved pressure face is unknown (REQ-FUNC-71bc1f46)", async () => {
+    // 0.1 MPa on the free end (x = 100, 100 mm^2) pushes 10 N towards -x: the support takes +10 N in x.
+    const end = await folder(
+      dir,
+      fea(
+        { ...statics, loads: [{ faces: { plane: "x", at: 100 }, pressure: "0.1 MPa" }], refinement: 1 },
+        "pressure-end",
+      ).doc,
+    );
+    expect(check(end, "force-balance")?.status).toBe("pass");
+    expect(levels(end)[0]?.reaction?.value[0]).toBeCloseTo(10, 3);
+    // On the top face the load reaches the clamped edge: part of it never shows in the reaction total.
+    const top = await folder(
+      dir,
+      fea(
+        { ...statics, loads: [{ faces: { plane: "z", at: 10 }, pressure: "0.1 MPa" }], refinement: 1 },
+        "pressure-top",
+      ).doc,
+    );
+    expect(check(top, "force-balance")).toMatchObject({
+      status: "unknown",
+      detail: expect.stringContaining("touches a support"),
+    });
+    expect(run(dir, ["generate", "--input", "bracket.json", "--run-id", "fea-bracket"]).code).toBe(0);
+    const bracket = "mechanical-results/fea-bracket/candidate/sensor-bracket.FCStd";
+    const bend = {
+      ...statics,
+      loads: [{ faces: { box: [2, -1, 2, 6, 21, 6] }, pressure: "0.1 MPa" }],
+      refinement: 1,
+      mesh: { size: 3 },
+    };
+    const bent = run(dir, [
+      "fea",
+      "--model",
+      bracket,
+      "--run-id",
+      "bracket-bend",
+      "--json",
+      JSON.stringify(bend),
+    ]);
+    expect(bent.code, bent.stdout).toBe(0);
+    expect(check(await folder(dir, bent.doc), "force-balance")?.status).toBe("unknown");
+  }, 300_000);
+
+  it("analyses the generated bracket under a tip load: balanced, displacement converged (category scenario)", async () => {
+    // Leg B fixed at its outer face (x = 0), 50 N downwards on the end of leg A (x = 40).
+    const loaded = run(dir, [
+      "fea",
+      "--model",
+      "mechanical-results/fea-bracket/candidate/sensor-bracket.FCStd",
+      "--run-id",
+      "bracket-load",
+      "--json",
+      JSON.stringify({
+        ...statics,
+        supports: [{ faces: { plane: "x", at: 0 } }],
+        loads: [{ faces: { plane: "x", at: 40 }, force: "50 N", direction: [0, 0, -1] }],
+        mesh: { size: 3 },
+      }),
+    ]);
+    expect(loaded.code, loaded.stdout).toBe(0);
+    const result = await folder(dir, loaded.doc);
+    expect(check(result, "force-balance")?.status).toBe("pass");
+    expect(check(result, "convergence")?.status).toBe("pass");
+    expect(levels(result).at(-1)?.reaction?.value[2]).toBeCloseTo(50, 3);
+  }, 600_000);
+
+  it("judges thermal convergence on the temperature range when heat flux and convection drive it (REQ-FUNC-e494fe88)", async () => {
+    const driven = await folder(
+      dir,
+      fea(
+        {
+          ...thermal,
+          temperatures: [{ faces: { plane: "x", at: 0 }, temperature: "20 degC" }],
+          heatFlux: [{ faces: { plane: "x", at: 100 }, flux: "10000 W/m^2" }],
+          convection: [{ faces: { plane: "z", at: 10 }, coefficient: "10 W/m^2/K", ambient: "20 degC" }],
+          refinement: 2,
+        },
+        "flux-convection",
+      ).doc,
+    );
+    const convergence = check(driven, "convergence");
+    expect(convergence?.detail).toContain("temperature range");
+    expect(["pass", "unknown"]).toContain(convergence?.status);
+    expect(Number(convergence?.measured)).toBeGreaterThanOrEqual(0);
+    // 1 W into the end face, conducted to x = 0 (and a little to the air): the far end is above 20 degC.
+    expect((levels(driven).at(-1) as unknown as { maxTemperature?: unknown }).maxTemperature).toBeDefined();
+  }, 300_000);
+
+  it("stops FreeCAD and CalculiX at the time limit without a run folder", () => {
+    const stopped = run(
+      dir,
+      [
+        "fea",
+        "--model",
+        "beam.FCStd",
+        "--json",
+        JSON.stringify(statics),
+        "--run-id",
+        "fea-stopped",
+        "--time-limit",
+        "5",
+      ],
+      {
+        VERA_TEST: "1",
+        VERA_FREECAD_TEST_SLEEP: "60",
+      },
+    );
+    expect(stopped.code).toBe(3);
+    expect(stopped.doc.errors?.[0]?.code).toBe("timeout");
+    expect(existsSync(join(dir, "mechanical-results/fea-stopped"))).toBe(false);
+  }, 120_000);
+
+  it("never passes a limit without convergence and fails one that is exceeded (REQ-FUNC-e494fe88)", async () => {
+    const single = await folder(
+      dir,
+      fea({ ...statics, refinement: 1, limits: { maxDisplacement: 1 } }, "one-mesh").doc,
+    );
+    expect(check(single, "convergence")?.status).toBe("unknown");
+    expect(check(single, "limit-maxDisplacement")?.status).toBe("unknown");
+    const tight = await folder(
+      dir,
+      fea({ ...statics, refinement: 2, limits: { maxDisplacement: 0.1 } }, "too-soft").doc,
+    );
+    expect(check(tight, "limit-maxDisplacement")?.status).toBe("fail");
+    expect(tight.verdict).toBe("fail");
+  }, 300_000);
 });

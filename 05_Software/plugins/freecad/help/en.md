@@ -20,6 +20,7 @@ The agent uses the `mechanical-cad` skill. It asks for the dimensions it needs a
 - "Export the lid to STL." / "Compare the two cases."
 - "Check that my KiCad board fits in the enclosure and that the USB-C is reachable." (the agent first runs kicad-tool inspect and a STEP export, then checks collisions, clearances, mounting holes and connector access; components without a 3D model are reported as unknown)
 - "Is the fit report still current?"
+- "Will the bracket hold 50 N at its tip? It is S235 steel." / "How hot does the heatsink plate get at 3 W?" (linear static or steady thermal FEM with CalculiX; the agent asks for the material values and their source and reports balances, convergence and stress singularities)
 
 ## Risk and approvals
 

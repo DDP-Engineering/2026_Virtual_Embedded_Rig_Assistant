@@ -20,6 +20,7 @@ Der Agent verwendet den Skill `mechanical-cad`. Er fragt nach den Maßen, die er
 - „Exportiere den Deckel als STL." / „Vergleiche die beiden Gehäuse."
 - „Prüfe, ob meine KiCad-Platine ins Gehäuse passt und der USB-C erreichbar ist." (der Agent führt zuerst kicad-tool inspect und einen STEP-Export aus und prüft dann Kollisionen, Abstände, Befestigungslöcher und Steckerzugang; Bauteile ohne 3D-Modell werden als unbekannt gemeldet)
 - „Ist der Passungsbericht noch aktuell?"
+- „Hält der Winkel 50 N an der Spitze? Er ist aus S235." / „Wie heiß wird die Kühlplatte bei 3 W?" (lineare Statik oder stationäre Wärmeleitung mit CalculiX; der Agent fragt nach den Werkstoffwerten und ihrer Quelle und meldet Bilanzen, Konvergenz und Spannungssingularitäten)
 
 ## Risiko und Freigaben
 

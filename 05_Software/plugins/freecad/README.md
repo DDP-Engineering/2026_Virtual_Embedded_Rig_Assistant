@@ -62,6 +62,19 @@ axes; connector access paths; unmodelled footprints as unknown. The run writes `
 drawing without the lid. `freecad-tool freshness --run DIR` rehashes a run's sources (for a fit the KiCad board file
 too) and prints current or stale.
 
+## Finite element analysis
+
+`freecad-tool fea --model M --json REQUEST` runs a linear static or steady thermal analysis of one solid with the
+CalculiX and Gmsh that ship with FreeCAD 1.1 (CalculiX 2.22 in the Windows build, 2.23 in the AppImage; Gmsh 4.15),
+through FreeCAD's FEM objects. Faces are chosen by geometry (`plane`/`at`, `box`) or by name with the centre and area
+they must still have, as an earlier fea run reports them (`remap` refusal otherwise). Material values and their source are required; a static analysis
+without supports or a thermal one without a fixed temperature or convection is refused. Three meshes (size, size/1.5,
+size/2.25) are solved; the result lists each level's maximum displacement and von Mises stress or temperatures and heat
+flows with locations, checks force equilibrium or energy balance against CalculiX's totals, and reports non-converged
+displacement or heat flow and stress singularities as unknown. Observed: FreeCAD's internal force unit is mN (forces are
+always quantities), it has no Celsius unit (`degC` is converted to K), and a force direction needs a geometric
+reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD or ParaView.
+
 ## Evidence
 
 - FreeCAD 1.1.4 (Python 3.11.14) on Windows 11: `tests/plugins/freecad.test.ts` with `VERA_TEST_FREECAD` naming
@@ -71,6 +84,8 @@ too) and prints current or stale.
 - Board fit: `tests/fixtures/freecad/fit-board/` (made by `tests/support/make-freecad-fit-board.py` from KiCad 10.0.8's
   libraries, kicad-tool runs committed) fitted on Windows and Ubuntu; on Windows also exported live by kicad-tool
   from KiCad 10.0.8.
+- FEM: `tests/fixtures/freecad/beam.FCStd` - cantilever within 1 % of F L^3 / (3 E I), reactions 100 N, the clamped corner
+  reported as a singularity; steady bar conduction 5 W and 50 degC mid-length - on Windows and Ubuntu.
 
 Not proven: FreeCAD 26.x, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).

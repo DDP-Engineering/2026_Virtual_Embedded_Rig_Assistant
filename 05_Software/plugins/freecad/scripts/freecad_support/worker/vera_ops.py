@@ -424,6 +424,15 @@ def fit(req):
         raise Refusal(refusal.code, str(refusal)) from refusal
 
 
+def fea(req):
+    import vera_fea
+
+    try:
+        return vera_fea.fea(req)
+    except vera_fea.FeaRefusal as refusal:
+        raise Refusal(refusal.code, str(refusal)) from refusal
+
+
 def dispatch(req):
     return {"generate": generate, "reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify,
-            "export": export, "compare": compare, "fit": fit}[req["operation"]](req)
+            "export": export, "compare": compare, "fit": fit, "fea": fea}[req["operation"]](req)

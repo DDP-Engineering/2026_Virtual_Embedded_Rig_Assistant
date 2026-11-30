@@ -74,7 +74,20 @@ footprint or a clearance inside the tolerance band is unknown, never a pass. Nev
 a conflict; propose an enclosure change (modify) instead. `freecad-tool freshness --run <run>` tells whether the board,
 the enclosure or the exports changed since.
 
-## 7. Export and compare
+## 7. Analyse strength or heat (FEM)
+
+```text
+freecad-tool fea --model mech/bracket.FCStd --json "{\"analysis\": \"static\", \"material\": {\"name\": \"S235\", \"source\": \"EN 10025-2\", \"youngsModulus\": \"210000 MPa\", \"poissonRatio\": 0.3}, \"supports\": [{\"faces\": {\"plane\": \"x\", \"at\": 0}}], \"loads\": [{\"faces\": {\"plane\": \"z\", \"at\": 30}, \"force\": \"50 N\", \"direction\": [0, 0, -1]}], \"mesh\": {\"size\": 3}}"
+```
+
+Ask for the material values and where they come from; never assume them. Select faces by plane or box (or by name with
+the centre and area that an earlier fea run reported under `faces`). Thermal runs take `thermalConductivity`, `temperatures`,
+`heatFlux` and `convection`. Report per level the maximum displacement and stress (or temperatures and heat flows), the
+force or energy balance, and say plainly when convergence or stress-convergence is unknown: a peak stress at a sharp
+corner, support edge or point load is a singularity, not a material stress. Results are a model, never a
+certification of the part.
+
+## 8. Export and compare
 
 ```text
 freecad-tool export --model mech/case.FCStd --format step|stl|brep|svg [--object Lid]

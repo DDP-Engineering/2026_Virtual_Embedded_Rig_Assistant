@@ -20,6 +20,7 @@ L’agent utilise la compétence `mechanical-cad`. Il demande les cotes dont il 
 - « Exporte le couvercle en STL. » / « Compare les deux boîtiers. »
 - « Vérifie que ma carte KiCad tient dans le boîtier et que l’USB-C est accessible. » (l’agent lance d’abord kicad-tool inspect et un export STEP, puis contrôle collisions, distances, trous de fixation et accès aux connecteurs ; les composants sans modèle 3D sont signalés comme inconnus)
 - « Le rapport d’ajustement est-il toujours à jour ? »
+- « L’équerre tient-elle 50 N en bout ? Elle est en acier S235. » / « Quelle température atteint la plaque du dissipateur à 3 W ? » (MEF statique linéaire ou thermique stationnaire avec CalculiX ; l’agent demande les valeurs du matériau et leur source et signale bilans, convergence et singularités de contrainte)
 
 ## Risque et approbations
 

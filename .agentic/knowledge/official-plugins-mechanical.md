@@ -3,7 +3,7 @@
 ## Routing
 
 Select for the official `freecad` plugin: FreeCAD, FCStd, STEP/BREP/STL export, enclosures, brackets, parametric
-templates, board fit (KiCad board in an enclosure), freshness, `freecad-tool`, `mechanical-results/`, `freecad-state`
+templates, board fit (KiCad board in an enclosure), FEM (static and thermal with CalculiX), freshness, `freecad-tool`, `mechanical-results/`, `freecad-state`
 candidates and the FreeCAD branch of `apply_candidate`. Start at `05_Software/plugins/freecad/plugin.yaml` and
 `scripts/freecad_support/cli.py`; FreeCAD-side code is `scripts/freecad_support/worker/`. Focused tests:
 `05_Software/tests/plugins/freecad.test.ts` (real FreeCAD when `VERA_TEST_FREECAD` names `freecadcmd`) and
@@ -15,8 +15,9 @@ candidates and the FreeCAD branch of `apply_candidate`. Start at `05_Software/pl
 `freecad` inspects, validates, generates (templates `enclosure`, `bracket`), modifies, exports and compares mechanical
 models with FreeCAD 1.1's console program, always on a copy, and publishes one run folder per call; `fit` places a
 KiCad board from two kicad-tool runs (inspect and STEP export) in an enclosure and judges collisions, clearances,
-holes, connector access and unmodelled parts; `freshness` rehashes a run's sources. Contract of fit: spec
-REQ-DATA-e160bb28. The standard-library
+holes, connector access and unmodelled parts; `fea` runs linear static or steady thermal FEM of one solid with the
+CalculiX and Gmsh FreeCAD ships, over a refinement study; `freshness` rehashes a run's sources. Contracts: fit spec
+REQ-DATA-e160bb28, fea spec REQ-DATA-623a6410. The standard-library
 helper owns arguments, paths, request and template rules and the document scan; the worker (FreeCAD's Python) owns
 geometry, measurement and drawings. Writing a candidate into the workbench belongs to core `apply_candidate`, offered
 while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
@@ -24,6 +25,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 ## Public interface
 
 - `freecad-tool fit --enclosure --board-run --step-run [--json|--input]` and `freecad-tool freshness --run DIR`.
+- `freecad-tool fea --model FILE (--json|--input)`: static or thermal; faces by plane, box or fingerprinted name.
 - `freecad-tool {inspect,validate,generate,modify,export,compare}` with `--model`, `--json|--input`, `--format`,
   `--object`, `--views`, `--run-id`, `--results-dir` (default `mechanical-results`), `--time-limit` (5..1800 s).
   Exit 0 completed (verdict pass, fail, unknown or not-evaluated), 2 refused, 3 failed.
@@ -45,6 +47,10 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - Template checks compare FreeCAD's measured geometry with values `templates.py` derives from the request alone.
 - fit refuses kicad-tool runs of different board files, never writes KiCad files, and reports unknown (never pass) for
   footprints without a 3D model and for clearances inside the tolerance band; verdict order fail > unknown > pass.
+- fea refuses missing material values or source, free bodies and moved faces before CalculiX; force and energy
+  balances come from CalculiX's own totals; non-converged results and stress singularities are unknown, never pass;
+  forces are quantities (FreeCAD's force unit is mN), temperatures degC/K (FreeCAD has no Celsius), force directions use a
+  helper line (FreeCAD ignores DirectionVector as input).
 - `apply_candidate` checks verdict, candidate and source hashes, `.FCStd` paths and the loaded official plugin;
   `commitChange` rechecks the base hash before writing. FreeCAD writes no lock file.
 
@@ -59,6 +65,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 | Document rules | `freecad_support/document.py` | hostile-document test |
 | Process, staging, time limit | `freecad_support/engine.py`, `cli.py` | time-limit and reopen tests |
 | Board fit checks | `freecad_support/fit.py`, `worker/vera_fit.py` | `freecad.test.ts` "fit with FreeCAD" (fixture `tests/fixtures/freecad/fit-board`) |
+| FEM | `freecad_support/fea.py`, `worker/vera_fea.py` | `freecad.test.ts` "fea with FreeCAD" (fixture `beam.FCStd`) |
 | Applying candidates | `core/src/tools/apply-candidate.ts`, `fcstd.ts` | `apply-candidate.test.ts` |
 
 ## Key behaviors
@@ -76,12 +83,16 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
   thickness, side; `REQ-FUNC-2e4ca772` collisions; `REQ-FUNC-4e26e49d` holes; `REQ-FUNC-223a2de8` connector access;
   `REQ-FUNC-69195bee` unknown zones; `REQ-FUNC-72257a27` freshness; `REQ-FUNC-3772a50c` assembly; `REQ-SEC-969792a9`
   KiCad and enclosure unchanged.
+- `REQ-DATA-623a6410` fea contract; `REQ-FUNC-425e7067` static; `REQ-FUNC-40861e96` thermal; `REQ-FUNC-71bc1f46` balances;
+  `REQ-FUNC-e494fe88` convergence, singularity, limits; `REQ-FUNC-793a40cb` refusals; `REQ-FUNC-dddb0e60` binding.
 
 ## Files
 
 - `05_Software/plugins/freecad/plugin.yaml`, `README.md`, `help/{en,ro,de,fr}.md`, `skills/mechanical-cad/SKILL.md`.
 - `scripts/freecad_tool.py` — entry point; `freecad_support/cli.py` — operations, staging, reopen, state, publication.
 - `freecad_support/engine.py` — locate FreeCAD, run the worker with a time limit and tree kill.
+- `freecad_support/fea.py` — fea request checks, CalculiX/Gmsh versions; `worker/vera_fea.py` — faces, levels, balances,
+  convergence.
 - `freecad_support/fit.py` — kicad-tool runs, fit request, freshness; `worker/vera_fit.py` — placement, fit checks,
   assembly.
 - `freecad_support/document.py` — FCStd zip and Document.xml rules; `request.py` — JSON and modify changes.
