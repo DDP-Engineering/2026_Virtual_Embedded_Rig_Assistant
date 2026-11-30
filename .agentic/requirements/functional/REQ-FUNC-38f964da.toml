@@ -7,10 +7,10 @@ title = "Give a script program the resolved path of a sibling program it uses"
 status = "active"
 
 requirement = """
-When VERA resolves a program that declares `uses`, it shall also resolve each used program of the same plugin and give the run its absolute path as `VERA_PROGRAM_<NAME>`, and the program shall not resolve when a used program does not.
+When VERA resolves a program that declares `uses`, it shall also resolve each used program of the same plugin and give the run its absolute path as `VERA_PROGRAM_<NAME>`, and the program shall not resolve when a used program does not, unless the manifest marks that used program `optional`: then the run gets no `VERA_PROGRAM_<NAME>` for it.
 """
 
-verification = "A fixture plugin with a script program using a found program receives VERA_PROGRAM_<NAME> with that path in its environment; with the used program missing the script program resolves to nothing."
+verification = "A fixture plugin with a script program using a found program receives VERA_PROGRAM_<NAME> with that path in its environment; with the used program missing the script program resolves to nothing; with a missing used program marked optional it resolves without that variable."
 
 affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts", "05_Software/src/libraries/shared/src/plugins.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-11-30

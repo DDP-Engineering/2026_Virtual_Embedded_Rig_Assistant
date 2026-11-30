@@ -1,0 +1,37 @@
+[
+  {
+    "name": "idf-decode",
+    "kind": "script",
+    "state": "ready",
+    "version": "0.2.0"
+  },
+  {
+    "name": "idf.py",
+    "kind": "find",
+    "state": "ready",
+    "version": "6.1.1",
+    "range": ">=5.4,<7",
+    "hint": "Install ESP-IDF with ESP-IDF Installation Manager (EIM), select an installed version with eim select, put eim on PATH, then detect again. https://docs.espressif.com/projects/idf-im-ui/en/latest/",
+    "link": "https://docs.espressif.com/projects/idf-im-ui/en/latest/",
+    "path": "D:\\Temp\\vera-esp\\profile\\.espressif\\tools\\eim\\eim.exe"
+  },
+  {
+    "name": "riscv-addr2line",
+    "kind": "find",
+    "state": "missing",
+    "hint": "Install the ESP-IDF RISC-V toolchain with EIM; ESP32-C2, C3, C5, C6, H2 and P4 need it. For a custom tools root, start VERA with IDF_TOOLS_PATH set to that root. https://docs.espressif.com/projects/idf-im-ui/en/latest/",
+    "link": "https://docs.espressif.com/projects/idf-im-ui/en/latest/",
+    "problem": "notFound",
+    "optional": true
+  },
+  {
+    "name": "xtensa-addr2line",
+    "kind": "find",
+    "state": "ready",
+    "version": "2.45",
+    "hint": "Install the ESP-IDF Xtensa toolchain with EIM; ESP32, ESP32-S2 and ESP32-S3 need it. For a custom tools root, start VERA with IDF_TOOLS_PATH set to that root. https://docs.espressif.com/projects/idf-im-ui/en/latest/",
+    "link": "https://docs.espressif.com/projects/idf-im-ui/en/latest/",
+    "path": "C:\\Espressif\\tools\\xtensa-esp-elf\\esp-15.2.0_20251204\\xtensa-esp-elf\\bin\\xtensa-esp-elf-addr2line.exe",
+    "optional": true
+  }
+]

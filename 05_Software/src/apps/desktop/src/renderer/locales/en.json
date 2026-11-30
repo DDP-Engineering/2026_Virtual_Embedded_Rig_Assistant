@@ -1569,6 +1569,7 @@
     "trust": "Trust this package",
     "scopedTrustIntro": "Trust this exact package for this workbench on this machine. Trust does not enable the plugin or install its programs. Any package change requires another review.",
     "refresh": "Refresh list",
+    "optionalProgram": "Optional",
     "checkDependencies": "Check dependencies",
     "checkAll": "Check all dependencies",
     "checkingAll": "Checking dependencies…",

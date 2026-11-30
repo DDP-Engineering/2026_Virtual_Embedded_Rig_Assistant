@@ -30,7 +30,7 @@ import time
 import serial
 from serial.tools import list_ports
 
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 BY_ID = "/dev/serial/by-id"
 SYS_TTY = "/sys/class/tty"
 # The partial line searched by --until keeps at most this many characters.
@@ -468,6 +468,44 @@ def send_through(args, payload, sink):
     return 4 if args.until and not matched else 0
 
 
+class Tee:
+    """What the console shows, written to stdout and to a file of the working directory as well."""
+
+    def __init__(self, out, path):
+        self.out = out
+        self.path = path
+        self.file = None
+
+    def write(self, data):
+        self.out.write(data)
+        if self.file is None:
+            # Opened on the first byte: a port that fails to open leaves an earlier file as it was.
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            self.file = open(self.path, "wb")  # noqa: SIM115 - closed by close()
+        self.file.write(data)
+
+    def flush(self):
+        self.out.flush()
+        if self.file:
+            self.file.flush()
+
+    def close(self):
+        if self.file:
+            self.file.close()
+
+
+def save_path(raw):
+    """A new or existing file inside the working directory, never under .vera: where --save writes."""
+    cwd = os.path.realpath(os.getcwd())
+    path = os.path.realpath(os.path.join(cwd, raw))
+    inside = os.path.commonpath([cwd, path]) == cwd and path != cwd
+    if not inside or ".vera" in os.path.relpath(path, cwd).replace("\\", "/").split("/"):
+        raise argparse.ArgumentTypeError("--save takes a file inside the working directory, outside .vera")
+    if os.path.isdir(path):
+        raise argparse.ArgumentTypeError("--save names a folder; name a file")
+    return path
+
+
 class Text:
     """Console bytes as they arrive; with stamps every line starts with the seconds since reading began."""
 
@@ -724,6 +762,7 @@ def parser():
     capture.add_argument("--reset", action="store_true", help="restart the board through DTR/RTS first")
     capture.add_argument("--name", type=capture_name, help="a name for `send --capture`, when several captures run")
     capture.add_argument("--hex", action="store_true", help="print the bytes as a hexadecimal dump")
+    capture.add_argument("--save", type=save_path, metavar="FILE", help="also write what is shown to this workbench file")
     send = commands.add_parser("send", help="write one line or bytes, then read the reply", allow_abbrev=False)
     port_options(send, 1.0, False)
     send.add_argument("--capture", type=capture_name, help="without --port: the name of the running capture to send through")
@@ -747,7 +786,9 @@ def main(argv=None):
         root.error("--escape applies to --text")
     if args.command == "send" and args.port is not None and args.capture is not None:
         root.error("--capture names a running capture; it is used without --port")
-    sink = Hex(sys.stdout.buffer) if dump else Text(sys.stdout.buffer, args.timestamps)
+    saved = Tee(sys.stdout.buffer, args.save) if getattr(args, "save", None) else None
+    out = saved or sys.stdout.buffer
+    sink = Hex(out) if dump else Text(out, args.timestamps)
     if args.command == "send":
         if args.hex is not None:
             payload = args.hex + EOL[args.eol or "none"]
@@ -803,7 +844,11 @@ def main(argv=None):
             relay.close()
         with contextlib.suppress(Exception):
             port.close()
+        if saved:
+            saved.close()
     note = f"; {ONLY_ZEROS}" if sink.only_zeros else ""
+    if saved and saved.file:
+        note += f"; saved to {os.path.relpath(saved.path).replace(os.sep, '/')}"
     print(f"[serial-monitor] {args.port}: {total} bytes, stopped by {reason}{note}", file=sys.stderr)
     return 4 if args.until and not matched else 0
 

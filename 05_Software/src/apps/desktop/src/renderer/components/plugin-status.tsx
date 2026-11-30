@@ -1,5 +1,5 @@
 // REQ-UX-492e89fb REQ-UX-157f139c
-import type { PluginParameters, PluginProgramStatus } from "@vera/shared";
+import { type PluginParameters, type PluginProgramStatus, requiredPrograms } from "@vera/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConfigurationView } from "./plugin-configuration.js";
@@ -23,8 +23,11 @@ export function dependencyCheck(
   missingPlugins: readonly string[],
 ): StatusCheck {
   if (failed) return { state: "unavailable", names: [] };
+  // A missing optional program (another chip family's toolchain) is no dependency problem.
   const named = (keep: (status: PluginProgramStatus) => boolean) =>
-    (statuses ?? []).filter(keep).map((status) => status.name);
+    requiredPrograms(statuses ?? [])
+      .filter(keep)
+      .map((status) => status.name);
   const unavailable = named((status) => status.state === "unavailable");
   if (unavailable.length) return { state: "unavailable", names: unavailable };
   const missing = [

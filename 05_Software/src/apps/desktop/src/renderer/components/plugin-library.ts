@@ -10,6 +10,7 @@ import {
   pluginDependencies,
   pluginMaturity,
   pluginRequirements,
+  requiredPrograms,
 } from "@vera/shared";
 
 export type LibraryStatus = "all" | "missing" | "installed" | "new" | "updates" | "needs" | "enabled";
@@ -63,10 +64,11 @@ export function programReadiness(
   needs: readonly string[] = [],
 ): ProgramReadiness {
   if (failed || plugin.issues.length) return "unavailable";
-  if (observations?.some((program) => program.state === "unavailable")) return "unavailable";
+  const required = observations && requiredPrograms(observations);
+  if (required?.some((program) => program.state === "unavailable")) return "unavailable";
   if (needs.length) return "needs";
-  if (!observations) return "unchecked";
-  return observations.every((program) => program.state === "ready") ? "ready" : "needs";
+  if (!required) return "unchecked";
+  return required.every((program) => program.state === "ready") ? "ready" : "needs";
 }
 export interface LibraryItem {
   key: string;

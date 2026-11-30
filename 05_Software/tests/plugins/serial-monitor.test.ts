@@ -91,10 +91,11 @@ async function records(dir: string): Promise<Record<string, unknown>[]> {
     .map((line) => JSON.parse(line));
 }
 /** Runs the installed script directly, as `uv run --script` would, against the fake pyserial. */
-async function serial(args: string[], scenario: Scenario = {}, harness?: string[]) {
+async function serial(args: string[], scenario: Scenario = {}, harness?: string[], cwd?: string) {
   const dir = await scenarioDir(scenario);
   const started = Date.now();
   const result = spawnSync(python, harness ?? [script, ...args], {
+    cwd,
     env: { ...process.env, ...env(dir), PYTHONUTF8: "1" },
     encoding: "utf8",
   });
@@ -437,6 +438,32 @@ describe("capture", () => {
     const chunks = ["I (322) main_ta", "sk: Calling app_main()\r\n", "Hello world!\r\n"];
     const result = await serial(["capture", "--port", "COM7", "--until", until], { chunks });
     expect(result).toMatchObject({ code: 0, stdout: `${chunks[0]}${chunks[1]}` });
+  });
+  it("saves what it shows to a workbench file, which a decoder can then read", async () => {
+    const workbench = await mkdtemp(join(base, "wb-"));
+    const chunks = ["Guru Meditation Error: Core  0 panic'ed\r\n", "Backtrace: 0x400d1a22:0x3ffb2260\r\n"];
+    const capture = (save: string, scenario: Scenario = { chunks }) =>
+      serial(
+        ["capture", "--port", "COM7", "--duration", "0.3", "--save", save],
+        scenario,
+        undefined,
+        workbench,
+      );
+    const saved = await capture("logs/crash.log");
+    expect(saved.code).toBe(0);
+    expect(await readFile(join(workbench, "logs", "crash.log"), "utf8")).toBe(saved.stdout);
+    expect(saved.stdout).toBe(chunks.join(""));
+    expect(saved.stderr).toContain("saved to logs/crash.log");
+    // A port that does not open leaves the earlier log as it was.
+    const failed = await capture("logs/crash.log", { open_error: { message: "could not open port 'COM7'" } });
+    expect(failed.code).toBe(3);
+    expect(await readFile(join(workbench, "logs", "crash.log"), "utf8")).toBe(chunks.join(""));
+    // Outside the working directory, under .vera or a folder: refused before the port opens.
+    for (const path of ["../crash.log", ".vera/runs/crash.log", "logs"]) {
+      const refused = await capture(path);
+      expect(refused.code, path).toBe(2);
+      expect(refused.records, path).toEqual([]);
+    }
   });
   it("finishes the line an expression matched before it was complete", async () => {
     // The value arrives in two USB packets: the match is in the first, the address ends in the second.

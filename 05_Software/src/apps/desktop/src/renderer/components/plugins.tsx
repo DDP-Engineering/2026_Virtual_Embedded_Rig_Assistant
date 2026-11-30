@@ -14,6 +14,7 @@ import {
   pluginPlatform,
   pluginProgramKind,
   pluginText,
+  requiredPrograms,
 } from "@vera/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -369,6 +370,11 @@ export function Programs({
             <div className="plugin-program-heading">
               <code>{status.name}</code>
               <strong>{labels.state[status.state]}</strong>
+              {status.optional && (
+                <span className="muted" data-program-optional>
+                  {t("plugins.optionalProgram")}
+                </span>
+              )}
               {status.version && <span>{status.version}</span>}
               {status.range && <span className="muted">{t("plugins.range", { range: status.range })}</span>}
             </div>
@@ -496,8 +502,10 @@ function PluginCard({
   const settings = healthy ? plugin.manifest?.settings : undefined;
   const name = plugin.name ?? plugin.id,
     working = busy !== undefined || checking;
-  const ready = programs.data?.filter((status) => status.state === "ready").length ?? 0;
-  const allReady = !programs.isError && programs.data !== undefined && ready === programs.data.length;
+  // A missing optional program (another chip family's toolchain) leaves the plugin ready.
+  const requiredStatuses = programs.data ? requiredPrograms(programs.data) : undefined;
+  const ready = requiredStatuses?.filter((status) => status.state === "ready").length ?? 0;
+  const allReady = !programs.isError && requiredStatuses !== undefined && ready === requiredStatuses.length;
   const installable =
     !programs.isError &&
     programs.data?.some(
@@ -525,7 +533,7 @@ function PluginCard({
           ? t("plugins.checking")
           : programs.data
             ? programs.data.length
-              ? t("plugins.dependencySummary", { ready, total: programs.data.length })
+              ? t("plugins.dependencySummary", { ready, total: requiredStatuses?.length ?? 0 })
               : t("plugins.noPrograms")
             : undefined;
   async function perform(kind: NonNullable<typeof busy>, action: () => Promise<void>) {
@@ -1207,9 +1215,10 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
                   </p>
                   {row.error !== undefined && <ErrorMessage error={row.error} />}
                   {row.statuses && <Programs statuses={row.statuses} />}
-                  {row.statuses?.some((status) => status.state !== "ready") && (
-                    <p className="muted">{t("plugins.installResult.manual")}</p>
-                  )}
+                  {row.statuses &&
+                    requiredPrograms(row.statuses).some((status) => status.state !== "ready") && (
+                      <p className="muted">{t("plugins.installResult.manual")}</p>
+                    )}
                   <div className="workbench-actions">
                     <button
                       type="button"

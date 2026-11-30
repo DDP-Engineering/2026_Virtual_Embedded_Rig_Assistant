@@ -19,6 +19,7 @@ L’agent utilise les compétences `serial-console`, `board-identify` et `esp32-
 - « Envoyez help à la carte du COM5 et montrez la réponse. »
 - « Suivez la console de la carte sur /dev/ttyUSB0 en arrière-plan jusqu’à ce que je dise stop. »
 - « Capturez le journal de démarrage de la carte sur COM7 avec horodatage et dites-moi combien de temps dure le démarrage. »
+- « Capturez le plantage sur COM7 et enregistrez-le dans logs/crash.log. »
 - « Envoyez les octets 01 03 00 00 00 0A C5 CD au compteur sur COM9 à 19200 bauds, 8E1, et affichez la réponse. »
 - « Lisez la console de la carte simulée sur socket://localhost:5555. »
 - « Je ne connais pas le débit de la carte sur COM5 : trouvez-le et affichez la console. »

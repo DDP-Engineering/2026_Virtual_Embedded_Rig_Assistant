@@ -1,5 +1,6 @@
 // Deterministic vendor replay is not ESP-IDF toolchain or hardware acceptance.
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -50,8 +51,13 @@ it("ships the vendor find declarations and both skills (REQ-FUNC-10e10007)", asy
     version: { range: ">=5.4,<7" },
     timeout: 1200,
   });
+  // Each toolchain serves one chip family, so either one alone leaves the plugin ready.
   for (const name of ["xtensa-addr2line", "riscv-addr2line"])
-    expect(manifest.programs[name]?.install).toHaveProperty("find");
+    expect(manifest.programs[name]).toMatchObject({ install: { find: expect.anything() }, optional: true });
+  expect(manifest.programs["idf-decode"]).toMatchObject({
+    install: { script: "scripts/idf_decode.py" },
+    uses: ["xtensa-addr2line", "riscv-addr2line"],
+  });
   const store = new core.PluginStore({ root: join(base, "package-store") });
   await store.install(source);
   const plugin = await store.load("esp32-idf");
@@ -82,8 +88,19 @@ it("ships the vendor find declarations and both skills (REQ-FUNC-10e10007)", asy
 
 it("classifies every planned IDF command and mixed action (REQ-SEC-10e10008)", () => {
   const cases = {
-    safe: ["set-target", "build", "size", "size-components", "size-files", "fullclean", "reconfigure"],
-    "device-read": ["coredump-info"],
+    safe: [
+      "set-target",
+      "build",
+      "size",
+      "size-components",
+      "size-files",
+      "fullclean",
+      "reconfigure",
+      "merge-bin",
+      "create-project",
+      "create-component",
+    ],
+    "device-read": ["coredump-info", "add-dependency"],
     "device-write": ["flash", "app-flash", "erase-flash", "erase-otadata", "unknown-command"],
     irreversible: ["efuse-burn", "secure-boot"],
     blocked: ["monitor", "menuconfig", "gdb", "gdbtui"],
@@ -102,6 +119,113 @@ it("classifies every planned IDF command and mixed action (REQ-SEC-10e10008)", (
     expect(classifyCommand(manifest.rules, name, ["-pfiaC", "-e", "build/app.elf", "0x400d1234"]).risk).toBe(
       "safe",
     );
+  expect(
+    classifyCommand(manifest.rules, "idf-decode", ["--elf", "build/app.elf", "--log", "panic.log"]).risk,
+  ).toBe("safe");
+});
+
+it("decodes an Xtensa and a RISC-V panic log with the matching addr2line and checks the ELF", async () => {
+  const dir = await realpath(await mkdtemp(join(base, "decode-")));
+  // An ELF header is enough: idf-decode reads the machine and hashes the file; addr2line is a stand-in.
+  const elf = (machine: number) => {
+    const head = Buffer.alloc(64);
+    head.write("\x7fELF", 0, "latin1");
+    head[4] = 1;
+    head[5] = 1;
+    head.writeUInt16LE(machine, 18);
+    return head;
+  };
+  await mkdir(join(dir, "build"));
+  await writeFile(join(dir, "build", "xtensa.elf"), elf(94));
+  await writeFile(join(dir, "build", "riscv.elf"), elf(243));
+  await writeFile(join(dir, "build", "arm.elf"), elf(40));
+  const app = join(dir, "main", "app.c");
+  const frames = [
+    `0x400d1a25: write_null at ${app}:5`,
+    `0x400d1a81: app_main at ${app}:16`,
+    "0x400f4721: ?? ??:0",
+    "",
+  ];
+  await writeFile(join(dir, "addr.txt"), frames.join("\n"));
+  const tool = join(dir, windows ? "addr2line.cmd" : "addr2line");
+  await writeFile(
+    tool,
+    windows ? '@type "%~dp0addr.txt"\r\n' : '#!/bin/sh\ncat "$(dirname "$0")/addr.txt"\n',
+  );
+  if (!windows) spawnSync("chmod", ["755", tool]);
+  const digest = createHash("sha256")
+    .update(await readFile(join(dir, "build", "xtensa.elf")))
+    .digest("hex");
+  await writeFile(
+    join(dir, "xtensa.log"),
+    [
+      "Guru Meditation Error: Core  0 panic'ed (StoreProhibited). Exception was unhandled.",
+      "PC      : 0x400d1a25  PS      : 0x00060a30",
+      "EXCVADDR: 0x00000000",
+      "Backtrace: 0x400d1a22:0x3ffb2260 0x400d1a81:0x3ffb2280 0x400f4721:0x3ffb22a0",
+      `ELF file SHA256:  ${digest.slice(0, 9)}...`,
+    ].join("\r\n"),
+  );
+  await writeFile(
+    join(dir, "riscv.log"),
+    [
+      "Guru Meditation Error: Core  0 panic'ed (Load access fault). Exception was unhandled.",
+      "MEPC    : 0x42000a10  RA      : 0x42000b20",
+      "MTVAL   : 0x00000000",
+      "ELF file SHA256:  0123456789...",
+    ].join("\n"),
+  );
+  const script = join(software, "plugins/esp32-idf/scripts/idf_decode.py");
+  const decode = (args: string[], env: Record<string, string> = {}) => {
+    const done = spawnSync(python, ["-I", script, ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, ...env },
+    });
+    return { code: done.status, doc: JSON.parse(done.stdout || "{}") };
+  };
+  const xtensa = decode(["--elf", "build/xtensa.elf", "--log", "xtensa.log"], {
+    VERA_PROGRAM_XTENSA_ADDR2LINE: tool,
+  });
+  expect(xtensa.code).toBe(0);
+  expect(xtensa.doc).toMatchObject({
+    status: "pass",
+    arch: "xtensa",
+    reason: "Core  0 panic'ed (StoreProhibited). Exception was unhandled.",
+    faultAddress: "0x00000000",
+    elfMatches: true,
+    addresses: ["0x400d1a25", "0x400d1a22", "0x400d1a81", "0x400f4721"],
+  });
+  expect(xtensa.doc.frames[0]).toMatchObject({
+    function: "write_null",
+    file: "main/app.c",
+    line: 5,
+    project: true,
+    ref: "main/app.c#L5-L5",
+  });
+  expect(xtensa.doc.frames.at(-1)).toMatchObject({ function: null, project: false });
+  // A RISC-V ELF uses the RISC-V toolchain and the MEPC and RA registers; a log of another build warns.
+  const riscv = decode(["--elf", "build/riscv.elf", "--log", "riscv.log"], {
+    VERA_PROGRAM_RISCV_ADDR2LINE: tool,
+  });
+  expect(riscv.doc).toMatchObject({
+    arch: "riscv",
+    faultAddress: "0x00000000",
+    elfMatches: false,
+    addresses: ["0x42000a10", "0x42000b20"],
+  });
+  expect(riscv.doc.warnings.map((warning: { code: string }) => warning.code)).toEqual(["elf-mismatch"]);
+  // The toolchain of the ELF's architecture must be there; other refusals name their cause.
+  expect(
+    decode(["--elf", "build/riscv.elf", "--log", "riscv.log"], { VERA_PROGRAM_XTENSA_ADDR2LINE: tool }).doc
+      .errors[0].code,
+  ).toBe("addr2line-missing");
+  expect(decode(["--elf", "build/arm.elf", "--address", "0x1"]).doc.errors[0].code).toBe("elf-invalid");
+  expect(
+    decode(["--elf", "build/xtensa.elf"], { VERA_PROGRAM_XTENSA_ADDR2LINE: tool }).doc.errors[0].code,
+  ).toBe("no-addresses");
+  const outside = decode(["--elf", "../outside.elf"]);
+  expect([outside.code, outside.doc.errors[0].code]).toEqual([2, "path"]);
 });
 
 async function rig(mode: PermissionMode, steps: object[]) {
@@ -177,6 +301,8 @@ async function rig(mode: PermissionMode, steps: object[]) {
     statuses.map((s) => [s.name, s.state]),
     JSON.stringify({ statuses, probeOutput }),
   ).toEqual([
+    // A script program is installed by Install dependencies, which this rig does not run.
+    ["idf-decode", "missing"],
     ["idf.py", "ready"],
     ["riscv-addr2line", "ready"],
     ["xtensa-addr2line", "ready"],

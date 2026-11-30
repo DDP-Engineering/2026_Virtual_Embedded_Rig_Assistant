@@ -19,6 +19,7 @@ The agent uses the `serial-console`, `board-identify` and `esp32-identify` skill
 - "Send help to the board on COM5 and show the reply."
 - "Follow the console of the board on /dev/ttyUSB0 in the background until I say stop."
 - "Capture the boot log of the board on COM7 with timestamps and tell me how long start-up takes."
+- "Capture the crash on COM7 and save it to logs/crash.log."
 - "Send the bytes 01 03 00 00 00 0A C5 CD to the meter on COM9 at 19200 baud, 8E1, and show the reply."
 - "Read the console of the simulated board on socket://localhost:5555."
 - "I don't know the baud rate of the board on COM5: find it and show the console."

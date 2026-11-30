@@ -11,7 +11,8 @@ overrides the choice. Espressif native USB keeps DTR released, because there it 
 `--until` returns the whole line it matched: a line that had not ended is read to its line break or until
 0.2 seconds pass without bytes. The frame is 8N1 unless `--bytesize`, `--parity` and `--stopbits` say
 otherwise; `--baud auto` listens at the usual rates and keeps the one that reads as text. A foreground
-capture may run one hour.
+capture may run one hour. `--save FILE` also writes what a capture shows to a file of the working
+directory (not under `.vera`), opened on the first byte so a port that fails leaves an earlier file as it was.
 
 `serial list` gives each port's `vid_pid`, `serial_number`, `family` and, for a USB port whose interface is
 known, `usb_interface`: the two ports of one adapter (CH347, FT2232H) share the IDs and the serial number and

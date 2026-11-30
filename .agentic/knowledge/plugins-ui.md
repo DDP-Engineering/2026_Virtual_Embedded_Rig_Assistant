@@ -93,7 +93,8 @@ Fixture-driven `plugin-library.test.ts` and the retained native/browser flows co
 Status block and packs (REQ-UX-492e89fb, REQ-UX-157f139c, REQ-UX-5d984350, REQ-FUNC-0817ec80,
 REQ-UX-21440e02, REQ-REL-baf16878): `renderer/components/plugin-status.tsx` renders one block per healthy installed
 card with Dependencies (`dependencyCheck`: unavailable, missing required plugins or VERA-installed programs, external
-vendor programs, not checked, ready; holds Check, Install and Re-install), Configuration (`configurationCheck`; Configure
+vendor programs, not checked, ready; a missing optional program counts toward none, and its program row reads
+Optional (`data-program-optional`); holds Check, Install and Re-install), Configuration (`configurationCheck`; Configure
 expands the card on its Configuration section) and Use (enabled in the open workbench only, since `plugins.list`
 reports `enabled` for it; Open workbench comes from App: the open workbench's editor, or the folder chooser). The block
 shows Ready only when all three are ready and otherwise names the others ("Not ready: …" for a real problem, "Not

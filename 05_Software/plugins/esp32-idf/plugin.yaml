@@ -1,6 +1,6 @@
 format: 1
 id: esp32-idf
-version: 0.1.0
+version: 0.2.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: ESP32 ESP-IDF
 summary: Build ESP-IDF projects, flash firmware and decode ESP32 panics with a user-installed ESP-IDF.
@@ -34,24 +34,34 @@ programs:
       find:
         windows: ['%PATH%', '%IDF_TOOLS_PATH%/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-addr2line.exe', '%USERPROFILE%/.espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-addr2line.exe', 'C:/Espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-addr2line.exe', 'C:/Espressif/tools/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-addr2line.exe']
         linux: ['$PATH', '$IDF_TOOLS_PATH/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-addr2line', '~/.espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-addr2line']
-      hint: Install the ESP-IDF Xtensa toolchain with EIM. For a custom tools root, start VERA with IDF_TOOLS_PATH set to that root. https://docs.espressif.com/projects/idf-im-ui/en/latest/
+      hint: Install the ESP-IDF Xtensa toolchain with EIM; ESP32, ESP32-S2 and ESP32-S3 need it. For a custom tools root, start VERA with IDF_TOOLS_PATH set to that root. https://docs.espressif.com/projects/idf-im-ui/en/latest/
     version: { args: [--version], match: 'GNU addr2line[^\r\n]* (\d+\.\d+(?:\.\d+)?)' }
+    optional: true
   riscv-addr2line:
     install:
       find:
         windows: ['%PATH%', '%IDF_TOOLS_PATH%/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-addr2line.exe', '%USERPROFILE%/.espressif/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-addr2line.exe', 'C:/Espressif/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-addr2line.exe', 'C:/Espressif/tools/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-addr2line.exe']
         linux: ['$PATH', '$IDF_TOOLS_PATH/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-addr2line', '~/.espressif/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-addr2line']
-      hint: Install the ESP-IDF RISC-V toolchain with EIM. For a custom tools root, start VERA with IDF_TOOLS_PATH set to that root. https://docs.espressif.com/projects/idf-im-ui/en/latest/
+      hint: Install the ESP-IDF RISC-V toolchain with EIM; ESP32-C2, C3, C5, C6, H2 and P4 need it. For a custom tools root, start VERA with IDF_TOOLS_PATH set to that root. https://docs.espressif.com/projects/idf-im-ui/en/latest/
     version: { args: [--version], match: 'GNU addr2line[^\r\n]* (\d+\.\d+(?:\.\d+)?)' }
+    optional: true
+  idf-decode:
+    install: { script: scripts/idf_decode.py }
+    version: { args: [--version], match: '^idf-decode (\d+\.\d+\.\d+)' }
+    uses: [xtensa-addr2line, riscv-addr2line]
+    timeout: 120
 rules:
   - { match: 'idf.py {--version,--help,-h}', risk: safe }
-  - { match: 'idf.py * {set-target,build,size,size-components,size-files,fullclean,reconfigure} *', risk: safe, note: Works on host build files; set-target and fullclean remove generated build output. }
-  - { match: 'idf.py * coredump-info *', risk: device-read, note: Reads the core dump partition from the chip; may reset it. }
+  - { match: 'idf.py * {set-target,build,size,size-components,size-files,fullclean,reconfigure,merge-bin} *', risk: safe, note: Works on host build files; set-target and fullclean remove generated build output. }
+  - { match: 'idf.py * {create-project,create-component} *', risk: safe, note: Writes a new project or component skeleton into an empty folder of the workbench. }
+  - { match: 'idf.py * add-dependency *', risk: device-read, note: Adds a component of the ESP Component Registry to the project's idf_component.yml; the next build downloads it. }
+  - { match: 'idf.py * coredump-info *', risk: device-read, note: Reads the core dump partition from the chip and may reset it; with --core it reads that file only. }
   - { match: 'idf.py * {flash,app-flash,erase-flash,erase-otadata} *', risk: device-write, note: Overwrites firmware or data on the chip; erasing OTA data changes the selected app. }
   - { match: 'idf.py * {efuse-*,secure-*} *', risk: irreversible, note: Security or eFuse operations can permanently change the chip and make it unusable. }
   - { match: 'idf.py * {monitor,menuconfig,gdb,gdbtui} *', risk: blocked, note: Interactive. Use serial-monitor for bounded console capture; edit sdkconfig.defaults and reconfigure for configuration. Interactive GDB and terminal interfaces are unavailable. }
   - { match: 'xtensa-addr2line *', risk: safe, note: Decodes local ELF addresses without connecting to hardware. }
   - { match: 'riscv-addr2line *', risk: safe, note: Decodes local ELF addresses without connecting to hardware. }
+  - { match: 'idf-decode *', risk: safe, note: Reads a panic from a serial log and the build's ELF and names its functions and lines with the matching addr2line; offline. }
 docs:
   - README.md
   - https://docs.espressif.com/projects/idf-im-ui/en/latest/cli_commands.html

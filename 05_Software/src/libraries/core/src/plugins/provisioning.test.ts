@@ -1673,6 +1673,49 @@ it("gives a script program the resolved path of the programs it uses, and resolv
   expect(await s.provisioner.resolve(await s.store.load("tools"), "ngspice-tool")).toBeUndefined();
 });
 
+// An optional program (another chip family's toolchain) that is missing is marked optional and does not stop a
+// program that uses it.
+it("marks a missing optional program and resolves a program that uses it without its path", async () => {
+  const windows = process.platform === "win32";
+  const base = await mkdtemp(join(tmpdir(), "vera-optional-"));
+  roots.push(base);
+  const engine = join(base, "bin", windows ? "ngspice.exe" : "ngspice");
+  await executable(engine);
+  const s = await setup({
+    programs: {
+      ngspice: {
+        install: { find: { windows: ["%PATH%"], linux: ["$PATH"] } },
+        version: { args: ["-v"], match: "ngspice-(\\d+)" },
+      },
+      "riscv-tool": {
+        install: { find: { windows: ["%PATH%"], linux: ["$PATH"] } },
+        version: { args: ["-v"], match: "riscv-(\\d+)" },
+        optional: true,
+      },
+      "ngspice-tool": {
+        install: { script: "scripts/serial.py" },
+        version: { args: ["--version"], match: "tool (\\S+)" },
+        uses: ["ngspice", "riscv-tool"],
+      },
+    },
+    hostPlatform: windows ? "win32" : "linux",
+    env: windows
+      ? { Path: join(base, "bin"), USERPROFILE: "C:\\Users\\u" }
+      : { PATH: join(base, "bin"), HOME: "/home/u" },
+  });
+  uvActs(s.host, s.uv, "unused", "** ngspice-47\ntool 1.0.0\n");
+  await s.provisioner.install("tools");
+  const statuses = await s.provisioner.statuses("tools");
+  expect(statuses.find((status) => status.name === "riscv-tool")).toMatchObject({
+    state: "missing",
+    optional: true,
+  });
+  expect(statuses.find((status) => status.name === "ngspice")?.optional).toBeUndefined();
+  const resolved = await s.provisioner.resolve(await s.store.load("tools"), "ngspice-tool");
+  expect(resolved?.env?.VERA_PROGRAM_NGSPICE).toBe(engine);
+  expect(resolved?.env?.VERA_PROGRAM_RISCV_TOOL).toBeUndefined();
+});
+
 // REQ-FUNC-12ee8b64: the skip tolerance belongs to .7z only; a tar archive that exits 1 is still an archive failure.
 it("refuses a .tar.gz whose bsdtar exits 1 even with only skip notices", async () => {
   const bytes = strToU8("tar bytes");

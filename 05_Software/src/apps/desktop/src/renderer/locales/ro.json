@@ -1569,6 +1569,7 @@
     "trust": "Acordă încredere pachetului",
     "scopedTrustIntro": "Acordă încredere acestui pachet exact pentru acest workbench pe această mașină. Încrederea nu activează pluginul și nu instalează programele. Orice modificare cere o nouă revizuire.",
     "refresh": "Actualizează lista",
+    "optionalProgram": "Opțional",
     "checkDependencies": "Verifică dependențele",
     "checkAll": "Verifică toate dependențele",
     "checkingAll": "Se verifică dependențele…",

@@ -19,6 +19,7 @@ Agentul folosește skill-urile `serial-console`, `board-identify` și `esp32-ide
 - „Trimite help plăcii de pe COM5 și arată răspunsul.”
 - „Urmărește în fundal consola plăcii de pe /dev/ttyUSB0 până îți spun să te oprești.”
 - „Capturează logul de pornire al plăcii de pe COM7 cu marcaje de timp și spune-mi cât durează pornirea.”
+- „Capturează crash-ul de pe COM7 și salvează-l în logs/crash.log.”
 - „Trimite octeții 01 03 00 00 00 0A C5 CD contorului de pe COM9 la 19200 baud, 8E1, și arată răspunsul.”
 - „Citește consola plăcii simulate de la socket://localhost:5555.”
 - „Nu știu rata baud a plăcii de pe COM5: găsește-o și arată consola.”

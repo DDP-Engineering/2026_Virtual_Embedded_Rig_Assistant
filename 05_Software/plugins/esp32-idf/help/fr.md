@@ -5,7 +5,7 @@ ESP32 ESP-IDF permet à l’agent de compiler et de réparer des projets ESP-IDF
 ## Prérequis
 
 - **ESP-IDF 5.4 ou plus récent (inférieur à 7)**, installé avec l’ESP-IDF Installation Manager (EIM). VERA trouve `idf.py` grâce à EIM mais ne l’installe jamais. Installez ESP-IDF avec EIM, sélectionnez la version avec `eim select`, ajoutez `eim` au PATH, démarrez VERA, puis utilisez **Vérifier les dépendances** sur la page du plugin. Guide : https://docs.espressif.com/projects/idf-im-ui/en/latest/
-- Les décodeurs `addr2line` Xtensa et RISC-V des chaînes d’outils ESP-IDF, également installés avec EIM. Pour une racine d’outils personnalisée, démarrez VERA avec `IDF_TOOLS_PATH` défini sur cette racine.
+- Les décodeurs `addr2line` Xtensa et RISC-V des chaînes d’outils ESP-IDF, également installés avec EIM. Chacun est facultatif : la chaîne d’outils de vos puces suffit (Xtensa pour ESP32, S2, S3 ; RISC-V pour C2, C3, C5, C6, H2, P4). Pour une racine d’outils personnalisée, démarrez VERA avec `IDF_TOOLS_PATH` défini sur cette racine.
 - Les pilotes USB de votre carte, installés par vous.
 - Le plugin **serial-monitor**, qui trouve le port de la carte et capture la console. **Installer avec les dépendances** l’ajoute.
 - Aucun paramètre de configuration.
@@ -23,8 +23,8 @@ L’agent ne modifie jamais le `sdkconfig` généré ; il modifie `sdkconfig.de
 
 ## Risques et approbations
 
-- Sûr, exécuté sans demander : compilation, rapports de taille, `set-target`, `fullclean`, `reconfigure` et les décodeurs addr2line. `set-target` et `fullclean` suppriment la sortie de build générée.
-- Lecture appareil : `coredump-info`, qui lit la partition de core dump et peut réinitialiser la carte.
+- Sûr, exécuté sans demander : compilation, rapports de taille, `set-target`, `fullclean`, `reconfigure`, `merge-bin`, un squelette de projet ou de composant (`create-project`, `create-component`), les décodeurs addr2line et `idf-decode`, qui nomme les lignes de code d’un panic dans un log série. `set-target` et `fullclean` suppriment la sortie de build générée.
+- Lecture appareil : `coredump-info`, qui lit la partition de core dump et peut réinitialiser la carte (avec `--core`, il lit seulement ce fichier), et `add-dependency`, qui ajoute un composant de l’ESP Component Registry, téléchargé au build suivant.
 - Écriture appareil : `flash`, `app-flash`, `erase-flash` et `erase-otadata`, qui écrasent le firmware ou des données sur la puce ; effacer les données OTA change l’application sélectionnée.
 - Irréversible : les commandes `efuse-*` et `secure-*`, qui peuvent modifier la puce de façon permanente. VERA vous demande de taper le mot de confirmation, sauf en mode Contournement. Une réparation de build n’en a jamais besoin.
 - Bloqué : `monitor`, `menuconfig`, `gdb` et `gdbtui`, qui sont interactifs, y compris `flash monitor`. Utilisez le moniteur série pour capturer la console.

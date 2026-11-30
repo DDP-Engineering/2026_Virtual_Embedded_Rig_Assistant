@@ -1569,6 +1569,7 @@
     "trust": "Faire confiance à ce paquet",
     "scopedTrustIntro": "Faire confiance à ce paquet précis pour ce banc de travail sur cette machine. La confiance n’active pas le plugin et n’installe pas ses programmes. Toute modification du paquet nécessite un nouvel examen.",
     "refresh": "Actualiser la liste",
+    "optionalProgram": "Facultatif",
     "checkDependencies": "Vérifier les dépendances",
     "checkAll": "Vérifier toutes les dépendances",
     "checkingAll": "Vérification des dépendances…",

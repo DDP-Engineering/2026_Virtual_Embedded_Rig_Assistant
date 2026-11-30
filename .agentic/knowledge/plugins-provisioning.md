@@ -25,7 +25,9 @@ inside the runtime and one managed CPython 3.13; downloads are verified, extract
 find programs are searched on PATH and absolute globs (on Windows `%PATH%` looks for `<program>.exe`). A program may
 declare `uses: [<program>]` - find or download programs of the same plugin; resolving it also resolves each used
 program and adds its absolute path to the run as `VERA_PROGRAM_<NAME>` (upper case, `-`/`.` -> `_`), and it does not
-resolve when a used program does not. A program that opens windows declares `gui: true`: its runs (and only
+resolve when a used program does not - unless that program is `optional: true`, which the run then lacks. An
+optional program is one that only some boards or tasks need (esp32-idf's Xtensa and RISC-V addr2line): `list()`
+marks its status `optional`, and shared `requiredPrograms(statuses)` leaves a missing one out of readiness. A program that opens windows declares `gui: true`: its runs (and only
 its runs) also receive the host's DISPLAY, WAYLAND_DISPLAY, XAUTHORITY and XDG_RUNTIME_DIR (`DISPLAY_VARIABLES`,
 `programEnvironment(..., display)`, RunRequest `display`); kicad-layout-tool uses it for KiCad's PCB editor. A
 download-only program may declare `file: true` (a Java archive): provisioning never runs it, its version is

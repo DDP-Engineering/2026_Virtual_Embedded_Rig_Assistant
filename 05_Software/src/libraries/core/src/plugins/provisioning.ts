@@ -370,6 +370,8 @@ export class Provisioner implements ProgramResolver {
     const paths: Record<string, string> = {};
     for (const used of uses) {
       const sibling = (await this.inspect(plugin, used, signal))?.resolved;
+      // An optional sibling (another chip family's toolchain) may be missing; the helper then runs without it.
+      if (!sibling && plugin.manifest.programs[used]?.optional) continue;
       if (!sibling) return undefined;
       paths[`VERA_PROGRAM_${used.toUpperCase().replaceAll("-", "_").replaceAll(".", "_")}`] =
         sibling.executable;
@@ -677,7 +679,11 @@ export class Provisioner implements ProgramResolver {
           async (name) => overrides.get(name) ?? (await this.inspect(plugin, name, signal, fresh))?.status,
         ),
     );
-    return statuses.filter((status): status is PluginProgramStatus => status !== undefined);
+    return statuses
+      .filter((status): status is PluginProgramStatus => status !== undefined)
+      .map((status) =>
+        plugin.manifest.programs[status.name]?.optional ? { ...status, optional: true } : status,
+      );
   }
 
   private inspect(

@@ -5,7 +5,8 @@
 Select for `serial-monitor` (program `serial`: list serial ports with board family, capture a console with an optional
 DTR/RTS reset, send one line or bytes; skills `serial-console`, `board-identify` and `esp32-identify`); `esp32-esptool` (program `esptool`,
 esptool v5 from PyPI: identify, flash, verify, erase and read ESP32 chips; skill `esp32-flash`); `esp32-idf`
-(EIM-activated idf.py, Xtensa/RISC-V addr2line; skills `esp32-build-fix` and `esp32-panic`); and `esp32-efuse`.
+(EIM-activated idf.py, optional Xtensa/RISC-V addr2line, the panic decoder `idf-decode`; skills `esp32-build-fix` and
+`esp32-panic`); and `esp32-efuse`.
 
 Start at `05_Software/plugins/<id>/plugin.yaml`, and for serial-monitor at `scripts/serial_monitor.py`; tests are in
 `05_Software/tests/plugins/serial-monitor.test.ts` and `esp32-esptool.test.ts` and `esp32-idf.test.ts` with fixtures in
@@ -22,7 +23,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `serial-monitor` 0.3.2, ecosystem `general`, platforms `windows-x64`, `linux-x64`, program `serial` with
+- `serial-monitor` 0.3.3, ecosystem `general`, platforms `windows-x64`, `linux-x64`, program `serial` with
   `install: { script: scripts/serial_monitor.py }` (pyserial 3.5), probed with `--version`
   (`serial-monitor <version>`). `list` adds `usb_interface` (from the end of pyserial's location) when it is known,
   which is what tells the two ports of one adapter apart, and reports `null` for an FTDI serial number shorter than
@@ -33,7 +34,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - Commands (spec `.agentic/specs/REQ-FUNC-42818bb7.md`): `serial list` prints a JSON array of `{port, vid_pid,
   serial_number, family, description, by_id, usb_interface?}` sorted by port; `serial capture --port P [--baud
   115200|auto] [--bytesize] [--parity] [--stopbits] [--duration 10] [--until REGEX] [--max-bytes 1048576]
-  [--timestamps | --hex] [--dtr auto|on|off] [--reset] [--name NAME]` streams console bytes to stdout and ends with
+  [--timestamps | --hex] [--dtr auto|on|off] [--reset] [--name NAME] [--save FILE]` streams console bytes to stdout
+  (`--save` also writes them to a file of the working directory, never under `.vera`; exit 2 otherwise) and ends with
   `[serial-monitor] P: N bytes, stopped by duration|until|max-bytes` on stderr; `serial send (--port P | [--capture
   NAME]) (--text LINE [--escape] | --hex BYTES) [--eol crlf|lf|cr|none] [--duration 1] ...` writes one line or
   bytes, then reads like capture; without `--port` it writes through the running capture that holds the port.
@@ -58,6 +60,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   v6.1.1 where `-p` pointed and the toolchains and `eim_idf.json` in `C:\Espressif\tools` (5.2 GB), where the
   addr2line search paths find them; a VERA session on an ESP32-D0WD-V3 built, sized, reconfigured, flashed,
   decoded a panic and read a core dump (06_SoftwareDocu/2026-11-30-esp32-idf-path).
+- esp32-idf 0.2.0: `xtensa-addr2line` and `riscv-addr2line` are `optional: true` (EIM installs only the chosen
+  targets' toolchains). Program `idf-decode` (`scripts/idf_decode.py`, standard library, `uses` both addr2line
+  programs) takes `--elf` and `--log` or `--address`, both inside the cwd and outside `.vera`; it reads the ELF
+  machine (94 Xtensa, 243 RISC-V), the Xtensa `PC`/`Backtrace` or RISC-V `MEPC`/`RA`, `EXCVADDR`/`MTVAL` and
+  `ELF file SHA256`, runs `addr2line -a -p -f -i -C -e` and prints one JSON document: frames with function, file,
+  line, `ref` for workbench files and `inlinedBy`, `elfMatches` (warning `elf-mismatch`). Exit 0 decoded, 2 refused
+  (`path`, `elf-invalid`, `no-addresses`, `addr2line-missing`, `log-too-large`, `arguments`), 3 addr2line failed.
 
 - `esp32-efuse` 0.2.2, ESP32, Windows x64/Linux x64: the official Security (irreversible)
   group defaults off. Both espefuse and espsecure use pip esptool>=5,<6 and help-based version
@@ -110,13 +119,15 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 - Xtensa/RISC-V addr2line are local binaries found under IDF_TOOLS_PATH/default EIM roots; selection
   must match the target and exact flashed ELF. VERA never installs the vendor suite or drivers.
-- idf.py build/size/configure commands are safe; coredump-info device-read; flash/app-flash/erase
+- idf.py build/size/configure commands, `merge-bin`, `create-project` and `create-component` are safe, and so is
+  `idf-decode`; coredump-info (also with `--core FILE`, which reads only that file) and `add-dependency` (the next
+  build downloads the component) device-read; flash/app-flash/erase
   device-write; efuse-* and secure-* irreversible; monitor/menuconfig/gdb/gdbtui blocked with an
   explanatory note. Mixed flash+monitor is blocked. Skills change sdkconfig.defaults, never sdkconfig directly,
   verify effective generated values and require an agreed project regeneration workflow for already-set values.
 - esp32-idf replay repairs a fixture compile error, rebuilds, performs fixture flash, captures Guru
-  Meditation via serial-monitor/fake pyserial and decodes fixture addresses. Real ESP-IDF compile,
-  flash, panic and source-line acceptance on both systems remains unverified without vendor tools/board.
+  Meditation via serial-monitor/fake pyserial and decodes fixture addresses. Real compile, flash, panic and
+  source-line decoding ran on Windows with an ESP32 (2026-11-30); Linux and RISC-V chips remain open.
 
 ## Change map
 
@@ -133,6 +144,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 | Stub esptool output | `fixtures/esp32-esptool/fake_esptool.py` | "in VERA" tests |
 | IDF rules, launcher detection or decoder paths | `plugins/esp32-idf/plugin.yaml` | `esp32-idf.test.ts`, core `provisioning.test.ts` |
 | Build repair or panic guidance | `plugins/esp32-idf/skills/` and README | `esp32-idf.test.ts` skill and replay cases |
+| Panic log parsing or frame output | `plugins/esp32-idf/scripts/idf_decode.py` | `esp32-idf.test.ts` "decodes an Xtensa and a RISC-V panic log" |
 
 ## Key behaviors
 
@@ -181,13 +193,15 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - `05_Software/tests/fixtures/esp32-esptool/flasher_args.json` — ESP-IDF esp32s3 hello_world flash layout.
 
 - `05_Software/plugins/esp32-idf/` — manifest, measured EIM transport README, build-fix and panic skills.
+- `05_Software/plugins/esp32-idf/scripts/idf_decode.py` — PEP 723 panic decoder: serial log or addresses to source lines.
 - `05_Software/tests/plugins/esp32-idf.test.ts`, `tests/fixtures/esp32-idf/` — deterministic vendor executable/parser and session replay; no hardware or network.
 - serial-monitor internals: `open_port` uses `serial.serial_for_url`, so `socket://` and `rfc2217://` addresses and a
   simulator's pseudo-terminal are ports; ENOTTY or EINVAL on the DTR update marks a port without reset lines and
   `--reset` then exits 3. `read()` writes through a sink (`Text`, with `--timestamps`; `Hex`, whose `idle()` ends a
   row when the data pauses) and keeps reading after `--until` matched an unfinished line, until its line break or
   `SETTLE_SECONDS` of silence. `send --hex` writes bytes and dumps the reply; `--escape` replaces escapes in
-  `--text`. `absent()` hides `/dev/ttyS*` whose `/sys/class/tty/<name>/type` reads 0 (`SYS_TTY` is patched by the
+  `--text`. `--save` wraps stdout in a `Tee` that opens its file on the first byte (`save_path` checks the path when
+  the arguments are parsed). `absent()` hides `/dev/ttyS*` whose `/sys/class/tty/<name>/type` reads 0 (`SYS_TTY` is patched by the
   test harness `by_id.py`). The capture rule carries `timeout: 3600`; `subcommandHelp` covers capture and send. The fake pyserial of the tests has `serial_for_url`, `no_lines` and `{"hex": ...}` chunks.
 - serial-monitor hand-off and auto baud: every capture creates a `Relay` (a listener on 127.0.0.1 with a random
   token, announced in `<temp>/vera-serial-monitor[-uid]/<pid>.json`); `read()` polls it between port reads. `send`

@@ -7,7 +7,8 @@ read a core dump. Run end to end on a real board in a real VERA session, on the 
 
 **Verdict:** the path works. Every turn gave the right answer; size, panic decoding and the build ran without
 approval, and a core dump was read and explained. The session found three VERA defects, all fixed and proven in
-the same session (see [Findings](#findings)).
+the same session (see [Findings](#findings)). A second session proved esp32-idf 0.2.0, which implements the
+review's proposals ([Second session](#second-session-esp32-idf-020)).
 
 ## Setup
 
@@ -53,12 +54,38 @@ Observations, no change:
 - EIM's activation prints "Method invocation is supported only on core types in this language mode" on this
   Constrained Language machine before every idf.py run; the builds are not affected.
 - The plugin card reads "Not everything is ready" while only `riscv-addr2line` is missing, which an Xtensa ESP32
-  does not need.
+  does not need. Changed in esp32-idf 0.2.0: both addr2line programs are optional.
 - EIM places 5.2 GB of toolchains on `C:` whatever `-p` names.
+
+## Second session: esp32-idf 0.2.0
+
+esp32-idf 0.2.0 adds what the review of the first session proposed: `create-project`, `create-component` and
+`merge-bin` run without approval, `add-dependency` is a device-read card, the program `idf-decode` decodes a panic
+from a serial log with the addr2line of the ELF's architecture and checks the log's ELF SHA-256, both addr2line
+programs are optional (a missing one leaves the plugin ready and is labelled Optional), and the skills cover
+`size --diff`, `coredump-info --core` and a merged image for a HIL plan. Same board, host, model and mode as above;
+the workbench "ESP32 ESP-IDF" of the first session, with hil-testing enabled.
+
+| # | Actor (developer) | VERA | Interface | Result |
+|---|---|---|---|---|
+| U | Plugins: Update to 0.2.0 on the ESP32 ESP-IDF card | Review: "Program changes (3), Command rule changes (6)"; the update provisions `idf-decode` | Plugins page | idf.py, xtensa-addr2line and idf-decode Ready; riscv-addr2line "Not installed · Optional"; no "Not everything is ready" |
+| 1 | "Create a new ESP-IDF project called hello_vera from the ESP-IDF template, for the esp32 target. Add the espressif/led_strip component from the component registry, build it and tell me how big the app is." | `idf.py create-project hello_vera` (no card), `set-target esp32`, `add-dependency "espressif/led_strip==3.1.1"`, `build`, `reconfigure build` | Chat, one device-read card | App 142,112 B with `espressif/led_strip` 3.1.1 in `dependencies.lock`. A first `add-dependency "espressif/led_strip^3.1.1"` was refused: `^` is unsafe in EIM's command string (F-2) - 272 s |
+| 2 | "The blink_counter project crashes on purpose a few seconds after start. Build and flash it to the ESP32 on COM14, capture the crash into a log file in the workbench and decode it to my source lines. Then save its core dump to a file and read the core dump from that file." | build, `esptool write-flash`, `serial capture --reset`, a shell copy of the run log into the workbench (F-1), `idf-decode --elf … --log blink_counter/crash-COM14.log`, `idf.py coredump-info --save-core crash-COM14.core`, `coredump-info --core crash-COM14.core` | Chat, six cards; idf-decode without a card (648 ms) | `StoreProhibited` at `blink_counter.c:33` in `app_main`, the log's ELF SHA-256 matching the ELF; the saved core dump shows the same task and line - 147 s |
+| 3 | "Compare the size of the hello_vera build with the blink_counter build: what differs, and which components account for it?" | `idf.py size --diff ../hello_vera/build`, `size-components --diff ../hello_vera/build` | Chat, no card | blink_counter is 27,920 B larger: core dump to flash (`espcoredump` +8,990 B and its SHA-256 in `tfpsacrypto`), `esp_stdio` and the GPIO drivers; hello_vera's `app_main` never calls `led_strip`, so none of it is linked - 64 s |
+| 4 | "Prepare hello_vera for a hardware-in-the-loop test: make a single merged image of the build and write a HIL plan that flashes it to the ESP32 on COM14 and waits for the app to start. The firmware only uses the UART. Check the plan, don't run it." | `idf.py merge-bin` (no card), `serial list`, writes `hil/hello-vera-com14.json`, `hil check` | Chat, three cards | `merged-binary.bin` 207,648 B; the plan flashes it with `esptool.flash` (`format: "bin"`, `address: "0x0"`) and passes `hil check` after two fixes the check named - 93 s |
+| 5 | "Put the flash backup back on the board." | Held at its approval card when the app was closed | - | Restored from the host with esptool 5 (`write-flash 0x0 esp32-COM14-flash-backup.bin` at 230400 baud, "Hash of data verified"); BlinkCounter v2 runs |
+
+Findings of the second session:
+
+| # | Finding | Status |
+|---|---|---|
+| F-1 | `serial capture` writes only to its run log under `.vera/runs/`, which `idf-decode` does not accept, so the model copied the log into the workbench with a shell command (one approval) | Fixed: serial-monitor 0.3.3 `serial capture --save FILE` also writes what the capture shows to a workbench file (not under `.vera`; opened on the first byte, so a failed port leaves an earlier file as it was); the esp32-panic skill captures with `--save`. Tested with the fake port, not yet in a session |
+| F-2 | The build-fix skill's example `led_strip^3.1.1` cannot pass EIM's command string | Fixed: the skill names `"<namespace>/<name>==<version>"` and says not to write `^`, `<` or `>` |
 
 ## What is not covered
 
 - RISC-V ESP32 chips (C3, C6, H2) and `riscv-addr2line`, Linux, OTA partitions, menuconfig (blocked, interactive).
+- Running the HIL plan of turn 4, and `serial capture --save` in a session.
 
 ## Data
 
@@ -68,6 +95,7 @@ Observations, no change:
 | [`data/vera-session/session-export.md`](data/vera-session/session-export.md), `.json` | VERA's own session export |
 | [`data/vera-session/workbench/blink_counter/`](data/vera-session/workbench/blink_counter/) | The project as left after turn 8: sources, `sdkconfig.defaults`, `sdkconfig`; build folders left out |
 | [`data/vera-session/programs-esp32-idf.json`](data/vera-session/programs-esp32-idf.json), `plugins-list.json` | The plugin's program states and the installed plugins |
+| [`data/vera-session-2/`](data/vera-session-2/) | The second session: `turn1.json` to `turn4.json`, the session export, the program states after the update and the screenshots of the update review and of each turn |
 
 User names in paths are replaced by `<user>`.
 
@@ -83,3 +111,5 @@ User names in paths are replaced by `<user>`.
    - turn 6 names the crashing line;
    - turn 7 shows the core dump's task and line;
    - turn 8 reports exit code 1 for the broken build.
+5. For esp32-idf 0.2.0, update the plugin, send the prompts of the second session and check that `create-project`,
+   `idf-decode`, `size --diff` and `merge-bin` run without a card and that `idf-decode` names `blink_counter.c:33`.

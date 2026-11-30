@@ -131,13 +131,13 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `probe-rs` | 0.3.0 | real probe-rs CLI; three CMSIS-DAP probes and an ST-LINK/V2 listed and opened on Windows 11, FT232H and WCH-Link need WinUSB; any target, RTT open |
 | `raspberry-pi-linux` | 0.3.0 | real asyncssh 2.24.1 against an SSH test server in WSL; a Raspberry Pi and a real OpenSSH server open |
 | `scpi-instruments` | 0.2.1 | real PyVISA 1.16.2 + pyvisa-py against simulated servers; real instruments open |
-| `serial-monitor` | 0.3.2 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held |
+| `serial-monitor` | 0.3.3 | real pyserial through the real provisioner and runner; real ports of ten adapters listed, bytes captured and sent through a CH9143; an Arduino Leonardo's console captured with DTR held |
 | `sigrok` | 0.2.0 | real pinned sigrok-cli 0.8.0 installed from the verified archive; ATK-DL16/Hantek captures open |
 | `stm32-cubeprog` | 0.2.1 | real STM32CubeProgrammer 2.23.0 CLI; an ST-LINK/V2 listed with serial and firmware, no target; Nucleo open |
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |
 | `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
-| `esp32-idf` | 0.1.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in a VERA session (2026-11-30): set-target, build, size, sdkconfig.defaults + reconfigure, xtensa-addr2line panic decode, coredump-info; RISC-V targets and Linux open |
+| `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |
 | `lighting-design` | 0.2.0 | offline engine and fixture tests, minimal project and 60 x 40 m hall through the runtime; real projects, DIALux reports and native Ubuntu open; road lighting (EN 13201) not built |

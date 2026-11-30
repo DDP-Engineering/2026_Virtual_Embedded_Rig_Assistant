@@ -1,6 +1,6 @@
 format: 1
 id: serial-monitor
-version: 0.3.2
+version: 0.3.3
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Serial monitor
 summary: List serial ports by USB ID, capture a board's console and send it a line or bytes.

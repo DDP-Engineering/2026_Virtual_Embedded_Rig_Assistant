@@ -15,6 +15,17 @@ it("derives the Dependencies check from the program statuses and the required pl
   expect(dependencyCheck(undefined, false, [])).toEqual({ state: "unchecked", names: [] });
   expect(dependencyCheck([], false, [])).toEqual({ state: "ready", names: [] });
   expect(dependencyCheck([program({})], false, [])).toEqual({ state: "ready", names: [] });
+  // A missing optional program (another chip family's toolchain) leaves the dependencies ready.
+  expect(
+    dependencyCheck(
+      [
+        program({ name: "xtensa", kind: "find" }),
+        program({ name: "riscv", kind: "find", state: "missing", optional: true }),
+      ],
+      false,
+      [],
+    ),
+  ).toEqual({ state: "ready", names: [] });
   expect(dependencyCheck(undefined, true, [])).toEqual({ state: "unavailable", names: [] });
   expect(
     dependencyCheck(

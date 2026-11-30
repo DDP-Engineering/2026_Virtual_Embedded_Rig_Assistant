@@ -19,6 +19,7 @@ Der Agent verwendet die Skills `serial-console`, `board-identify` und `esp32-ide
 - „Senden Sie help an das Board an COM5 und zeigen Sie die Antwort.“
 - „Verfolgen Sie die Konsole des Boards an /dev/ttyUSB0 im Hintergrund, bis ich Stopp sage.“
 - „Zeichnen Sie das Boot-Log des Boards an COM7 mit Zeitstempeln auf und sagen Sie mir, wie lange der Start dauert.“
+- „Zeichnen Sie den Absturz an COM7 auf und speichern Sie ihn in logs/crash.log.“
 - „Senden Sie die Bytes 01 03 00 00 00 0A C5 CD an den Zähler an COM9 mit 19200 Baud, 8E1, und zeigen Sie die Antwort.“
 - „Lesen Sie die Konsole des simulierten Boards unter socket://localhost:5555.“
 - „Ich kenne die Baudrate des Boards an COM5 nicht: Finden Sie sie und zeigen Sie die Konsole.“

@@ -292,6 +292,11 @@ export const programSchema = z
     /** Find or download programs of the same plugin whose paths the run receives as VERA_PROGRAM_<NAME>. */
     uses: z.array(pluginProgramNameSchema).min(1).max(8).refine(unique, "List each program once.").optional(),
     /**
+     * Needed only for some boards or tasks (a toolchain of another chip family): when it is missing the plugin
+     * still counts as ready, and a program that `uses` it runs without its VERA_PROGRAM_<NAME>.
+     */
+    optional: z.literal(true).optional(),
+    /**
      * Calls naming a `lab/resources.json` alias with `option` reserve that resource for the run; a stop request,
      * `grace` seconds and the authorized `cleanup` run supervise it (spec REQ-DATA-f2cbfc23 §3).
      */
@@ -619,8 +624,14 @@ export const pluginProgramStatusSchema = z.strictObject({
   external: z.literal(true).optional(),
   /** Where a ready program was found on this computer; VERA's own copies carry none. */
   path: z.string().min(1).max(4096).optional(),
+  /** The manifest marks the program optional: missing, it does not make the plugin not ready. */
+  optional: z.literal(true).optional(),
 });
 export type PluginProgramStatus = z.infer<typeof pluginProgramStatusSchema>;
+/** The statuses that decide readiness: every program except an optional one that is not ready. */
+export function requiredPrograms<T extends PluginProgramStatus>(statuses: readonly T[]): T[] {
+  return statuses.filter((status) => !(status.optional && status.state !== "ready"));
+}
 export type PluginProgramKind = z.infer<typeof pluginProgramKindSchema>;
 
 /** How a program installs: a find declaration with a managed download counts as a download. */

@@ -1569,6 +1569,7 @@
     "trust": "Diesem Paket vertrauen",
     "scopedTrustIntro": "Diesem genauen Paket für diesen Workbench auf diesem Computer vertrauen. Vertrauen aktiviert das Plugin nicht und installiert keine Programme. Jede Paketänderung erfordert eine neue Prüfung.",
     "refresh": "Liste aktualisieren",
+    "optionalProgram": "Optional",
     "checkDependencies": "Abhängigkeiten prüfen",
     "checkAll": "Alle Abhängigkeiten prüfen",
     "checkingAll": "Abhängigkeiten werden geprüft…",

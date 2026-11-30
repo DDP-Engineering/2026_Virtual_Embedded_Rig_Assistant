@@ -34,6 +34,8 @@ The program `serial` (plugin serial-monitor) has three commands. Run it only thr
    - `--timestamps` starts every line with the seconds since reading began, for boot time, the period
      of a watchdog reset or the gap between two messages.
    - `--hex` prints a dump (offset, bytes, printable text) for a binary protocol or a wrong baud rate.
+   - `--save logs/boot.log` also writes what is shown to that workbench file (folders are created; not
+     under `.vera`), so a decoder or another program can read the capture without copying it.
    - `--baud auto` listens at the usual rates and keeps the one that reads as text; the board must be
      printing meanwhile, so combine it with `--reset` for a boot log. The last lines say which rate won.
    - Other options: `--baud` (default 115200), `--bytesize 5|6|7|8`, `--parity N|E|O|M|S`,

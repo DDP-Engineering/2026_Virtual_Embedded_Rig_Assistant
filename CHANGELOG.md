@@ -8,6 +8,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- esp32-idf 0.2.0: `idf-decode` names the functions and source lines of an ESP32 panic in a serial log, Xtensa or RISC-V, with the addr2line of the ELF's architecture and without approval, and says when the log came from another build.
+- esp32-idf 0.2.0: `create-project`, `create-component` and `merge-bin` run without approval and `add-dependency` asks as a device read; the skills compare two builds with `size --diff`, read a saved core dump with `coredump-info --core` and prepare a merged image for a HIL plan.
+- A plugin program can be optional: a missing one (esp32-idf's Xtensa or RISC-V addr2line) leaves the plugin ready and its row says Optional.
+- serial-monitor 0.3.3: `serial capture --save FILE` also writes the capture to a workbench file, so a decoder can read it without a shell copy.
 - arduino-cli 0.3.3: `arduino-tool decode` names the functions and sketch lines of a crash's addresses (an ESP32 panic's PC and backtrace in a serial log) with the build's own addr2line, offline and without approval, and says when the log came from another build.
 - The agent's read tool returns a file's SHA-256, and for a binary file (firmware image, flash backup) its size and SHA-256 instead of an error, so a file is hashed without a shell command.
 - Printable plugin catalogue `06_SoftwareDocu/plugin-catalogue.html`, generated from the plugin manifests by `npm run docs:plugins` (optional PDF and ro/de/fr); `npm run verify` checks it is current.

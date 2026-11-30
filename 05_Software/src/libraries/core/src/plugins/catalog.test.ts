@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -13,6 +14,11 @@ import { buildCatalogRelease, signCatalogRelease } from "./catalog-source.js";
 import { PluginStore } from "./store.js";
 
 const official = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../plugins");
+/** The versions of the plugins in the repository, which the catalog is built from: a plugin release changes no assertion. */
+const shipped = (id: string) =>
+  (parse(readFileSync(join(official, id, "plugin.yaml"), "utf8")) as { version: string }).version;
+const SERIAL = shipped("serial-monitor");
+const ESPTOOL = shipped("esp32-esptool");
 /** A throwaway signing key pair: releases are signed with it and the client pins its public key. */
 const pair = (key = generateKeyPairSync("ed25519")) => ({
   privatePem: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
@@ -181,7 +187,7 @@ it("reads the configured catalog and falls back to the bundled one when it is un
   });
   expect(remote.plugins.find((p) => p.id === "esp32-esptool")).not.toHaveProperty("addedAt");
   expect(remote.plugins.map((plugin) => [plugin.id, plugin.version, plugin.tier])).toEqual([
-    ["esp32-esptool", "0.2.2", "official"],
+    ["esp32-esptool", ESPTOOL, "official"],
     ["serial-monitor", "1.0.1", "official"],
   ]);
   expect(remote.packs[0]?.groups[0]).toEqual({
@@ -193,7 +199,7 @@ it("reads the configured catalog and falls back to the bundled one when it is un
   state.status = 404;
   const missing = await catalog.view({ refresh: true });
   expect(missing).toMatchObject({ source: "bundled", problem: "unreachable" });
-  expect(missing.plugins.find((plugin) => plugin.id === "serial-monitor")?.version).toBe("0.3.0");
+  expect(missing.plugins.find((plugin) => plugin.id === "serial-monitor")?.version).toBe(SERIAL);
 
   state.status = 200;
   await writeFile(join(served, "index-pre-release.json"), "{ not json");
@@ -266,9 +272,9 @@ it("installs a reviewed catalog plugin with its tier and the catalog source, onc
   timer.mockRestore();
   expect(reviewed).toMatchObject({
     id: "serial-monitor",
-    version: "0.3.0",
+    version: SERIAL,
     tier: "official",
-    source: `${url}/serial-monitor-0.3.0.zip`,
+    source: `${url}/serial-monitor-${SERIAL}.zip`,
     required: true,
   });
   expect(reviewed.review.manifest?.id).toBe("serial-monitor");
@@ -286,7 +292,7 @@ it("installs a reviewed catalog plugin with its tier and the catalog source, onc
   const record = JSON.parse(
     await readFile(join(data, "plugins", "installed", "serial-monitor", "install.json"), "utf8"),
   );
-  expect(record.source).toEqual({ kind: "catalog", path: `${url}/serial-monitor-0.3.0.zip` });
+  expect(record.source).toEqual({ kind: "catalog", path: `${url}/serial-monitor-${SERIAL}.zip` });
   await expect(catalog.install("serial-monitor", reviewed.review.sha256)).rejects.toMatchObject({
     code: "CONFLICT",
   });
@@ -491,7 +497,7 @@ it("requires confirmation without claiming differences when the installed packag
   });
   const reviewed = await catalog.review("serial-monitor");
   expect(reviewed.required).toBe(true);
-  expect(reviewed.review.installed?.version).toBe("0.3.0");
+  expect(reviewed.review.installed?.version).toBe(SERIAL);
   expect(reviewed.changes).toBeUndefined();
 });
 
@@ -523,7 +529,7 @@ it("marks installed plugins with a higher catalog version as updates without fet
   await store.install(join(official, "serial-monitor"));
   const same = await catalog.view({ refresh: true });
   expect(same.plugins.find((plugin) => plugin.id === "serial-monitor")).toMatchObject({
-    installed: { version: "0.3.0", tier: "local" },
+    installed: { version: SERIAL, tier: "local" },
     update: false,
   });
   expect(same.plugins.find((plugin) => plugin.id === "esp32-esptool")).toMatchObject({ update: false });
@@ -535,7 +541,7 @@ it("marks installed plugins with a higher catalog version as updates without fet
   const newer = await catalog.view({ refresh: true });
   expect(newer.plugins.find((plugin) => plugin.id === "serial-monitor")?.update).toBe(true);
   expect(state.requests.filter((name) => name.endsWith(".zip"))).toEqual([]);
-  expect((await store.list())[0]?.version).toBe("0.3.0");
+  expect((await store.list())[0]?.version).toBe(SERIAL);
 });
 
 // REQ-PLAT-720aa4f2
@@ -579,7 +585,7 @@ it("reads the selected channel's index from a remote catalog and every plugin fr
   expect(state.requests).toEqual(["index-stable.json", "index-stable.json.sig"]);
   setChannel("pre-release");
   expect(await ids(false)).toEqual([
-    ["esp32-esptool", "0.2.2"],
+    ["esp32-esptool", ESPTOOL],
     ["serial-monitor", "1.0.1"],
   ]);
   expect(state.requests.slice(2)).toEqual(["index-pre-release.json", "index-pre-release.json.sig"]);
@@ -587,8 +593,8 @@ it("reads the selected channel's index from a remote catalog and every plugin fr
   setChannel("stable");
   setLocation(undefined);
   expect(await ids(false)).toEqual([
-    ["esp32-esptool", "0.2.2"],
-    ["serial-monitor", "0.3.0"],
+    ["esp32-esptool", ESPTOOL],
+    ["serial-monitor", SERIAL],
   ]);
 });
 
@@ -609,8 +615,8 @@ it("refuses a remote index without a signature and shows the bundled catalog", a
   await rm(join(state.folder, "index-pre-release.json.sig"));
   const unsigned = await catalog.view({ refresh: true });
   expect(unsigned).toMatchObject({ source: "bundled", problem: "unsigned" });
-  expect(unsigned.plugins.find((plugin) => plugin.id === "serial-monitor")?.version).toBe("0.3.0");
-  await expect(catalog.review("serial-monitor")).resolves.toMatchObject({ version: "0.3.0" });
+  expect(unsigned.plugins.find((plugin) => plugin.id === "serial-monitor")?.version).toBe(SERIAL);
+  await expect(catalog.review("serial-monitor")).resolves.toMatchObject({ version: SERIAL });
 
   // Offline, without a remote catalog, the bundled release needs no signature.
   setLocation(undefined);
