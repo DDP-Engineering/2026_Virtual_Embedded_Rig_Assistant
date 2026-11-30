@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-f86a5a3f"
+
+title = "Rebuild compile database arguments from an allow-list and never run the recorded command"
+
+status = "active"
+
+requirement = """
+When the `static-analysis` helper reads a compile database entry, it shall pass to clang-tidy only arguments of the allowed forms of the linked specification, report every other argument as dropped or refused, never run the recorded command or a shell, and run the entry's compiler only as the fixed driver query of an `analyze --query-driver <glob>` whose glob matches that compiler's resolved path.
+"""
+
+verification = "Plugin test: a fixture database whose entries carry `-fplugin=`, `-Xclang -load`, `-fpass-plugin=`, `--config=`, `-B`, a response file outside the build and project folders and a command containing `; touch pwned` and `$(...)` analyses or skips each unit with the arguments listed under refused or dropped, the clang-tidy argument file of each unit holds none of them, no `pwned` file appears, and a fake compiler that writes a marker file when run leaves no marker without `--query-driver` and with a glob that does not match it."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/compdb.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/driver.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/engine.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = "specs/REQ-DATA-4dccfd8a.md"
+
+priority = "normal"   # low | normal | high
+rationale = "A compile database is data written by the build; its compiler path and flags can name plugins or programs that would run inside or beside the analyzer."
+
+created = 2026-11-30
+updated = 2026-12-01

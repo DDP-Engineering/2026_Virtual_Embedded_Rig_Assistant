@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-9b988a2f"
+
+title = "Keep sources unchanged and give fix candidates with base hashes"
+
+status = "active"
+
+requirement = """
+The `static-analysis` helper shall never write a project source file; it shall give engine fixes as candidates with the file's SHA-256 at analysis time, and `fixes` shall mark a candidate `conflict` when the file's current SHA-256 differs.
+"""
+
+verification = "Plugin test: hashes of every fixture source before and after `analyze` and `fixes` are equal; `fixes --run <id>` lists a candidate with base hash, line range, old and new text; after the test changes that source file, `fixes` reports the candidate `conflict` and exit 3, and the file is still the test's version."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/findings.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

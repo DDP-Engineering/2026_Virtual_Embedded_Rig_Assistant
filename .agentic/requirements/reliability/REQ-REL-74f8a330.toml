@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-74f8a330"
+
+title = "Mark an analysis incomplete when any unit in scope is not analysed"
+
+status = "active"
+
+requirement = """
+When any translation unit in scope ends `failed`, `timeout` or `unsupported`, the `static-analysis` helper shall set the run state `incomplete` and never set the verdict `pass`, while the findings of the analysed units stay in the result.
+"""
+
+verification = "Plugin test: the fixture database with one unit whose include folder is missing gives run state `incomplete`, that unit `failed` with the clang error text, the other unit's findings listed, verdict `fail` when findings exist and `unknown` when the analysed unit has none, exit 3 or 1 as the spec says; the same project with the include fixed gives `completed`."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/engine.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/findings.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

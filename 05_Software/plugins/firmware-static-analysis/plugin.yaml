@@ -1,0 +1,40 @@
+format: 1
+id: firmware-static-analysis
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Firmware static analysis (clang-tidy)
+summary: Analyse C/C++ firmware in its real build configuration with clang-tidy and the Clang Static Analyzer - findings, SARIF, baselines.
+description: Reads the project's compile_commands.json, rebuilds each translation unit's arguments from an allow-list (the recorded build command never runs) and runs the pinned clang-tidy 23.1.6 with the Clang Static Analyzer per unit. Each run lists every unit as analysed, failed, timed out, unsupported or skipped, and writes findings with analyzer paths and source hashes, SARIF 2.1.0, a report, baselines, visible suppressions and engine fix candidates that VERA's edit tool applies only after your approval. No findings is never a claim that the firmware is free of defects.
+translations:
+  ro:
+    summary: "Analizează firmware C/C++ în configurația reală de build cu clang-tidy și Clang Static Analyzer - finding-uri, SARIF, baseline."
+    description: "Citește compile_commands.json al proiectului, reconstruiește argumentele fiecărei unități de compilare dintr-o listă permisă (comanda de build înregistrată nu rulează niciodată) și rulează clang-tidy 23.1.6 fixat, cu Clang Static Analyzer, pe fiecare unitate. Fiecare rulare listează fiecare unitate ca analizată, eșuată, expirată, nesuportată sau omisă și scrie finding-uri cu traseul analizorului și hash-ul sursei, SARIF 2.1.0, un raport, baseline, suprimări vizibile și candidați de fix propuși de motor, pe care unealta de editare VERA îi aplică doar după aprobarea ta. Lipsa finding-urilor nu înseamnă niciodată că firmware-ul nu are defecte."
+  de:
+    summary: "C/C++-Firmware in der echten Build-Konfiguration mit clang-tidy und dem Clang Static Analyzer prüfen - Befunde, SARIF, Baselines."
+    description: "Liest die compile_commands.json des Projekts, baut die Argumente jeder Übersetzungseinheit aus einer Positivliste neu auf (der aufgezeichnete Build-Befehl läuft nie) und führt das fixierte clang-tidy 23.1.6 mit dem Clang Static Analyzer je Einheit aus. Jeder Lauf führt jede Einheit als analysiert, fehlgeschlagen, abgelaufen, nicht unterstützt oder übersprungen auf und schreibt Befunde mit Analysepfaden und Quell-Hashes, SARIF 2.1.0, einen Bericht, Baselines, sichtbare Unterdrückungen und Korrekturvorschläge der Engine, die das Bearbeitungswerkzeug von VERA erst nach Ihrer Zustimmung anwendet. Keine Befunde bedeuten nie, dass die Firmware fehlerfrei ist."
+  fr:
+    summary: "Analysez un firmware C/C++ dans sa vraie configuration de build avec clang-tidy et le Clang Static Analyzer - constats, SARIF, références."
+    description: "Lit le compile_commands.json du projet, reconstruit les arguments de chaque unité de compilation à partir d’une liste autorisée (la commande de build enregistrée ne s’exécute jamais) et exécute clang-tidy 23.1.6 épinglé avec le Clang Static Analyzer pour chaque unité. Chaque exécution liste chaque unité comme analysée, en échec, expirée, non prise en charge ou ignorée, et écrit les constats avec le chemin de l’analyseur et l’empreinte des sources, du SARIF 2.1.0, un rapport, des références, des suppressions visibles et des correctifs proposés par le moteur que l’outil d’édition de VERA n’applique qu’après votre accord. L’absence de constats ne signifie jamais que le firmware est exempt de défauts."
+ecosystem: general
+platforms: [windows-x64, linux-x64]
+programs:
+  static-analysis:
+    install: { script: scripts/static_analysis.py }
+    version: { args: [--version], match: '^static-analysis (\d+\.\d+\.\d+)' }
+    timeout: 3600
+rules:
+  - { match: "static-analysis {--version,--help,-h}", risk: safe }
+  - match: "static-analysis {inspect,checks,fixes,report} *"
+    risk: safe
+    note: Reads the compile database, a run folder or the engine's check list; runs no compiler and writes nothing (report rewrites the run's report.md).
+  - match: "static-analysis {analyze,compare} *"
+    risk: safe
+    note: Host analysis. Runs the pinned clang-tidy on the project's sources with arguments rebuilt from an allow-list (the recorded build command never runs) and writes a new run folder under the results directory (default firmware-quality-results); it never changes a source file.
+    timeout: 3600
+  - match: "static-analysis analyze * --query-driver *"
+    risk: device-write
+    note: Host execution. Runs each matching compiler from the compile database once as `-E -v` on empty input to read its target and header folders; a GCC specs file the build wrote can direct that compiler.
+docs:
+  - README.md
+  - https://clang.llvm.org/extra/clang-tidy/
+  - https://clang.llvm.org/docs/ClangStaticAnalyzer.html

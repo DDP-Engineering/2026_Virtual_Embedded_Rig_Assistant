@@ -1,0 +1,66 @@
+# Official plugins: firmware quality and security
+
+## Routing
+
+Select for `firmware-static-analysis` (clang-tidy and the Clang Static Analyzer over a project's
+`compile_commands.json`: `static-analysis inspect|checks|analyze|fixes|compare|report`, run folders in
+`firmware-quality-results/`, SARIF, baselines, suppressions, `--query-driver`). Start at
+`05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py`; focused tests in
+`05_Software/tests/plugins/firmware-static-analysis.test.ts`. ELF size, symbols and crash addresses belong to
+`binutils` ([Firmware analysis](official-plugins-analysis.md)); building a project belongs to the build plugins
+([Firmware build](official-plugins-firmware-build.md)). Shared plugin conventions: [Official plugins](official-plugins.md).
+
+## Purpose and boundaries
+
+`firmware-static-analysis` 0.1.0 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
+in the configuration a compile database records. Its script program `static-analysis` (PEP 723, `clang-tidy==23.1.6`,
+otherwise standard library) treats the database as data: it never runs the recorded command, never builds, and never
+writes a source file. Fix candidates are applied by the agent through VERA's edit tool.
+
+## Public interface
+
+- Operations and documents: spec `.agentic/specs/REQ-DATA-4dccfd8a.md`. `inspect` (prints
+  `vera-static-analysis-inspection`), `checks`, `analyze` (run folder: `manifest.json` kind
+  `vera-static-analysis-run`, `results.sarif` SARIF 2.1.0, `report.md`, `clang-tidy.yaml`, `units/<id>.args.json`,
+  `units/<id>.export.yaml`, `fixes.json`), `fixes` (candidates `ready|conflict|overlap`), `compare` (`comparison.json`,
+  `comparison.md`), `report`.
+- Options of `analyze`: `--compile-db`, `--project`, `--include`/`--exclude`, `--profile default|security|strict`,
+  `--checks`, `--define`, `--undefine`, `--include-dir`, `--label`, `--query-driver`, `--project-config`,
+  `--baseline`, `--suppressions`, `--jobs` 1-16, `--unit-timeout` 10-3600 s, `--max-units` 1-5000, `--results-dir`
+  (default `firmware-quality-results`), `--run-id`.
+- Exit codes: 0 pass, 1 findings in a completed run, 2 refused before anything was written, 3 incomplete,
+  interrupted, error, a fix conflict or a comparison with a run that is not completed.
+- Rules: every operation `safe`; `analyze * --query-driver *` `device-write` (runs the database's compiler).
+- `STATIC_ANALYSIS_CLANG_TIDY` names another engine (a path or a JSON argv); tests use it.
+
+## Invariants
+
+- Each unit's clang arguments are rebuilt from an allow-list (defines, include folders, forced includes, `-std`,
+  `-x`, target/sysroot, `-O`, a few language flags, the family's target flags); `-fplugin*`, `-fpass-plugin*`, the
+  `-X*` pass-throughs, `-Wl, -Wp, -Wa,`, `-load`, `--config`, `-B`, `-specs`, `-wrapper` and response files outside
+  the entry folder, build folder and project are refused and listed; everything else is dropped and listed.
+- The only programs started are clang-tidy (once per unit, argument list, no shell) and, with a matching
+  `--query-driver` glob, a gcc-like `.exe`/executable compiler as `-E -v -x c|c++ -` on empty input.
+- Units outside the project, excluded or not C/C++ are `skipped`; an in-scope unit that is `failed`, `timeout`,
+  `unsupported` (MSVC, unknown compiler) or `limit` makes the run `incomplete`, whose verdict is never `pass`.
+- `manifest.json` is written with state `interrupted` before the first unit and after every unit, then replaced.
+- Findings are deduplicated across units and fingerprinted on check, file, trimmed line and message; diagnostics
+  outside the project are counted only; suppressed findings stay listed; a baseline finding is `fixed` only when every
+  unit that saw it was analysed again.
+
+## Key behaviors
+
+- `REQ-FUNC-d96e60f8` — official package, pinned engine, rules, skill, help, catalog and pack.
+- `REQ-DATA-4dccfd8a` — operations, documents, states, verdicts and exit codes (spec).
+- `REQ-SEC-f86a5a3f` — allow-listed arguments; the recorded command never runs.
+- `REQ-SEC-9b988a2f` — sources never written; fix candidates with base hashes and conflicts.
+- `REQ-REL-74f8a330` — an unanalysed in-scope unit makes the run incomplete.
+- `REQ-REL-448053cb` — Stop or timeout leaves an interrupted manifest.
+- `REQ-TEST-f6d2b58d` — planted-defect fixture and the real engine on Windows and Linux.
+
+## Files
+
+- `05_Software/plugins/firmware-static-analysis/` — manifest, README (engine source, licence, rules), help in four
+  languages, skill `static-analysis-triage`, helper and support package.
+- `05_Software/tests/plugins/firmware-static-analysis.test.ts`, `tests/fixtures/static-analysis/` (README lists the
+  expected checks), `tests/support/fake-clang-tidy.py`.
