@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-7a810333"
+
+title = "Refuse a calibration for images it does not apply to"
+
+status = "active"
+
+requirement = """
+If an image given to camera validate or camera undistort differs in width or height from the calibration, or its capture names another camera or another manual focus than the calibration, then the vision-camera helper shall refuse with resolution-mismatch, camera-mismatch or focus-mismatch.
+"""
+
+verification = "Tests apply a 960x540 calibration to 640x480 images (resolution-mismatch), to a capture run of another USB id (camera-mismatch) and of another --focus value (focus-mismatch); each exits 2 with no run folder."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/calibration.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

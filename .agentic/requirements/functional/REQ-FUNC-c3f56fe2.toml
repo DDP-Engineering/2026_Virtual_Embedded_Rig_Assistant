@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c3f56fe2"
+
+title = "Select a declared camera only by its identity"
+
+status = "active"
+
+requirement = """
+When a vision-camera operation names a camera alias, the helper shall open exactly the one enumerated video device whose USB vendor and product id (or device name) and optional path text match the alias's camera entry, by its index for Media Foundation and DirectShow and by its device path for Video4Linux2.
+"""
+
+verification = "Tests with a scripted device enumeration list two devices of different identities at indices 0 and 1 and capture through the alias of the second; the result names the second device's index and path and its frames come from that device's source."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/devices.py", "05_Software/plugins/vision-camera/scripts/vision_camera/registry.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

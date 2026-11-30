@@ -1,7 +1,7 @@
 # Maintainers' file of the catalog (spec REQ-DATA-b40d3f9b §1.2). Only maintainers change it.
 format: 1
 # Plugins maintained by the VERA maintainers; every other catalog plugin is community.
-official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design]
+official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, vision-camera]
 # Discovery facts are maintained separately from package manifests. Publication dates are genuinely
 # unknown until a catalog release record establishes them; do not infer them from commits/builds.
 metadata:
@@ -104,6 +104,9 @@ metadata:
   power-profiler:
     activities: [measurement]
     keywords: [power, energy, current, charge, Joulescope, JS220, sleep current, battery life, low power, A/B comparison]
+  vision-camera:
+    activities: [measurement, testing]
+    keywords: [camera, webcam, UVC, OpenCV, capture, calibration, chessboard, distortion, intrinsics, machine vision, inspection]
   renode:
     activities: [testing, firmware-analysis]
     keywords: [Renode, simulation, emulation, virtual board, STM32F4, Cortex-M, UART, firmware test, JUnit]

@@ -53,12 +53,14 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
   /dev paths, different), identity `usb:<vid>:<pid>:<serial>`, power? {maxMv 800-5000, maxMa 1-500}, note?; kind
   `ble-device`: alias, address (six hex octets), addressType public|random (random only static), profile, serial?,
   adapter? hci0-hci99, note?; kind `linux-board`: alias, host, user (not root), port? (22), hostKeys? 0-4 `SHA256:` fingerprints,
-  agentKey?, identity? {serial?, machineId?, model?}, root? (absolute, 2-16 safe segments; the plugin's default is ~/vera-projects), note?),
-  `labResourceKindSchema` (`visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board`),
+  agentKey?, identity? {serial?, machineId?, model?}, root? (absolute, 2-16 safe segments; the plugin's default is ~/vera-projects), note?; kind
+  `camera`: alias, resource `usb:VVVV:PPPP` or `name:<device name>`, match? (a path text), note?),
+  `labResourceKindSchema` (`visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board`, `camera`),
   `visaResourceKeys(resource, serial?)`, `probeResourceKeys(resource)`, `powerMonitorResourceKeys(resource)`,
   `labResourceKeys(entry)` (bus-adapter: `serial:<resource>`, `serial:<terminal>`,
   identity lower-cased; ble-device: `ble:<address lower-case>`; claimedResources reports its address as the resource;
-  linux-board: `ssh:<host lower-case>:<port>`, resource `<user>@<host>:<port>`),
+  linux-board: `ssh:<host lower-case>:<port>`, resource `<user>@<host>:<port>`; camera: `camera:usb:<vvvv>:<pppp>` or
+  `camera:name:<lower-case name>` via `cameraResourceKeys`, so two cameras of one model are one reservation),
   `serialPortKey(port)`; manifest program field `resources`; approval payload `resources [{alias, kind, resource}]` with
   `registry {path, sha256}` (both or neither).
 - Leases (core `leases.ts`): `leaseRoot({platform, env, tmpdir, uid?})`, `leaseFileName(key)`, `new ResourceLeases({root,

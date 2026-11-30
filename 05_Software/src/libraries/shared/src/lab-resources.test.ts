@@ -368,6 +368,52 @@ describe("power monitors in lab/resources.json (REQ-DATA-f13cc264)", () => {
   });
 });
 
+describe("cameras in lab/resources.json (REQ-DATA-68b6d598)", () => {
+  const camera = (fields: Record<string, unknown> = {}) => ({
+    alias: "cam1",
+    kind: "camera",
+    resource: "usb:1D6C:0103",
+    ...fields,
+  });
+  const keys = (fields: Record<string, unknown>) =>
+    labResourceKeys(
+      labRegistrySchema.parse({ format: 1, resources: [camera(fields)] }).resources[0] as LabResource,
+    );
+  it("accepts a camera by USB id or device name, with a path match and a note, beside instruments", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [
+        camera({ match: "6&22186fc", note: "fixture camera" }),
+        camera({ alias: "obs", resource: "name:OBS Virtual Camera" }),
+        entry(),
+      ],
+    });
+    expect(parsed.resources.map((resource) => resource.kind)).toEqual(["camera", "camera", "visa"]);
+  });
+  it("keys a camera by its model or its lower-case name, so two cameras of one model are one reservation", () => {
+    expect(keys({})).toEqual(["camera:usb:1d6c:0103"]);
+    expect(keys({ match: "6&22186fc" })).toEqual(["camera:usb:1d6c:0103"]);
+    expect(keys({ resource: "name:OBS Virtual Camera" })).toEqual(["camera:name:obs virtual camera"]);
+  });
+  it("refuses a short or malformed USB id, an empty name, a profile or any unknown field", () => {
+    for (const bad of [
+      camera({ resource: "usb:5986" }),
+      camera({ resource: "usb:5986:11a" }),
+      camera({ resource: "usb:59G6:11ad" }),
+      camera({ resource: "5986:11ad" }),
+      camera({ resource: "name:" }),
+      camera({ resource: "name:Bad\u0007Name" }),
+      camera({ resource: 0 }),
+      camera({ match: "" }),
+      camera({ profile: "webcam" }),
+      camera({ index: 0 }),
+    ])
+      expect(labRegistrySchema.safeParse({ format: 1, resources: [bad] }).success, JSON.stringify(bad)).toBe(
+        false,
+      );
+  });
+});
+
 describe("manifest resources and approvals", () => {
   const manifest = (resources: unknown) => ({
     format: 1,

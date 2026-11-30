@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-dffb124b"
+
+title = "Capture a bounded number of identified lossless frames"
+
+status = "active"
+
+requirement = """
+When camera capture runs with --frames N, the helper shall save at most N frames after the warm-up as lossless PNG files with their SHA-256, capture time, mean level, sharpness and clipped fraction, and record the camera identity, backend, negotiated format and OpenCV version in result.json.
+"""
+
+verification = "A test captures 5 frames from a scripted source: 5 PNG files whose decoded pixels equal the source images, hashes in result.json equal the files, and the camera, format and tool versions are present; --frames 201 is refused."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py", "05_Software/plugins/vision-camera/scripts/vision_camera/quality.py", "05_Software/plugins/vision-camera/scripts/vision_camera/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

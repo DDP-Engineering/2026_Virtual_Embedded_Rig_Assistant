@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-f9a543a3"
+
+title = "Flag frames unfit for measurement"
+
+status = "active"
+
+requirement = """
+If a captured frame is dark, bright, clipped or blurred by the thresholds of the specification, or a frame read fails, then the vision-camera helper shall flag that frame or count the dropped read and set the capture status to incomplete.
+"""
+
+verification = "Tests capture a scripted sequence holding a dark, a saturated and a blurred frame and one fewer image than requested: each frame carries its own flag (a dark or saturated frame is not also called blurred), the failed reads are counted in dropped and the status is incomplete with exit code 3; a sequence of good frames completes with exit code 0."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/quality.py", "05_Software/plugins/vision-camera/scripts/vision_camera/capture.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

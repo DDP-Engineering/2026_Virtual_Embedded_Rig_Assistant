@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-04c36b88"
+
+title = "List video devices without opening them"
+
+status = "active"
+
+requirement = """
+When camera list runs, the vision-camera helper shall print every enumerated video device with its backend, index, name, USB id and path and, for each camera alias of the registry, the devices it matches, without opening any device or writing any file.
+"""
+
+verification = "Tests run list with a scripted enumeration and a registry of a matching, a missing and an ambiguous alias: the printed document lists the devices and 1, 0 and 2 matches; no results folder exists; without a registry the listing still succeeds with a note."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/devices.py", "05_Software/plugins/vision-camera/scripts/vision_camera/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

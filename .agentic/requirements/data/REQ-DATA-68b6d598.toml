@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-68b6d598"
+
+title = "Declare cameras in the bench registry by USB or device-name identity"
+
+status = "active"
+
+requirement = """
+The bench registry shall accept an entry of kind camera with a resource usb:VVVV:PPPP or name:<device name>, an optional match text and an optional note, refuse any other field or resource form, and key its lease as camera:usb:<vvvv>:<pppp> or camera:name:<lower-case name>.
+"""
+
+verification = "Shared tests validate camera entries of both resource forms (accepted, keys lower-cased), a resource usb:5986 and an unknown field (refused); program-resources tests claim a camera alias for a program declaring kind camera and refuse it for a program declaring only visa."
+
+affected_paths = ["05_Software/src/libraries/shared/src/lab-resources.ts", "05_Software/src/libraries/core/src/plugins/resource-registry.ts", "05_Software/plugins/vision-camera/scripts/vision_camera/registry.py"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/lab-resources.test.ts", "05_Software/src/libraries/core/src/plugins/program-resources.test.ts", "05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = "specs/REQ-DATA-f2cbfc23.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

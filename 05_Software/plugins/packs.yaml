@@ -73,3 +73,7 @@
     - { name: "Motor starting and drives", plugins: [motor-drives], default: true }
     - { name: "Power quality and reactive compensation", plugins: [power-quality-pfc], default: true }
     - { name: "Lighting design", plugins: [lighting-design], default: true }
+- id: vision
+  name: Industrial vision
+  groups:
+    - { name: Camera capture and calibration, plugins: [vision-camera], default: true }

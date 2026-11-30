@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-40b316bd"
+
+title = "Mark a calibration unusable when it falls short"
+
+status = "active"
+
+requirement = """
+If a calibration has fewer views than --min-views, an RMS error above --max-rms or a coverage below --min-coverage, then the vision-camera helper shall end the run incomplete with too-few-views, rms-high or coverage-low, write the calibration with usable false (below three detected views no calibration is computed), and refuse to apply it in validate and undistort with calibration-unusable.
+"""
+
+verification = "Tests calibrate 5 rendered views with --min-views 10 (incomplete, too-few-views, usable false) and views clustered in one image corner (coverage-low); validate with that calibration is refused calibration-unusable."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/calibration.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01
