@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-b0a5fc73"
+
+title = "Run FreeCAD only in safe mode on a copy and never change the source model"
+
+status = "active"
+
+requirement = """
+The freecad plugin shall run freecadcmd only through freecad-tool, in safe mode, with the adaptor's own worker on a copy of the model in a temporary folder, and shall block every direct freecadcmd command.
+"""
+
+verification = "classifyCommand returns blocked for `freecadcmd x.py`, `freecadcmd --version` and `freecadcmd --safe-mode -c ...`; after inspect (SHA-256 and modification time), validate, modify and export (SHA-256) the source model is unchanged; freecad.log records the --safe-mode command line."
+
+affected_paths = ["05_Software/plugins/freecad/plugin.yaml", "05_Software/plugins/freecad/scripts/freecad_support/engine.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/worker_main.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

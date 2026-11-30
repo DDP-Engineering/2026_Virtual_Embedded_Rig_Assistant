@@ -10,9 +10,9 @@ import {
   type HelpLibrary,
   type LiveSessionActivity,
   type ModelCalibrationStore,
+  officialCandidatePlugins,
   officialCapturePlugin,
   officialDumpcapPlugin,
-  officialLayoutPlugin,
   officialPartsPlugin,
   type PermissionEngine,
   type PluginStore,
@@ -113,7 +113,7 @@ export class SessionsHost {
   private wiresharkPackage: string | undefined;
   private dumpcapPackage: string | undefined;
   /** Whether the open workbench has the official kicad-layout plugin loaded (apply_candidate); refreshed by run(). */
-  private layoutPlugin = false;
+  private candidatePlugins: readonly string[] = [];
   /** Whether a loaded plugin builds on the electrical model (electrical, automation); refreshed by run(). */
   private electricalPlugins: readonly string[] = [];
   private readonly subscriptions = new Map<string, () => void>();
@@ -262,7 +262,7 @@ export class SessionsHost {
         this.partsPlugin = loaded.some(officialPartsPlugin);
         this.wiresharkPackage = loaded.find(officialCapturePlugin)?.record.sha256;
         this.dumpcapPackage = loaded.find(officialDumpcapPlugin)?.record.sha256;
-        this.layoutPlugin = loaded.some(officialLayoutPlugin);
+        this.candidatePlugins = officialCandidatePlugins(loaded);
         this.electricalPlugins = loaded.filter(electricalModelPlugin).map((plugin) => plugin.manifest.id);
         const key = JSON.stringify([
           snapshot.folder,
@@ -394,7 +394,10 @@ export class SessionsHost {
               }
             : {}),
           get applyCandidate() {
-            return self.layoutPlugin;
+            return self.candidatePlugins.length > 0;
+          },
+          get candidatePlugins() {
+            return self.candidatePlugins;
           },
           get wiresharkPackage() {
             return self.wiresharkPackage;

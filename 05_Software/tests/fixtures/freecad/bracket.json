@@ -1,0 +1,16 @@
+{
+  "template": "bracket",
+  "units": "mm",
+  "name": "sensor-bracket",
+  "legA": 40,
+  "legB": 30,
+  "width": 20,
+  "thickness": 3,
+  "bendRadius": 2,
+  "holes": [
+    { "id": "a1", "leg": "A", "position": 25, "offset": 0, "diameter": 4.3 },
+    { "id": "a2", "leg": "A", "position": 35, "offset": 0, "diameter": 4.3 },
+    { "id": "b1", "leg": "B", "position": 20, "offset": -5, "diameter": 3.2 },
+    { "id": "b2", "leg": "B", "position": 20, "offset": 5, "diameter": 3.2 }
+  ]
+}

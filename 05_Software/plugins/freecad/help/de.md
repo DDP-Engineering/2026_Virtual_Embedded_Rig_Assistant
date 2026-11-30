@@ -1,0 +1,31 @@
+# FreeCAD-Mechanikkonstruktion
+
+Mit diesem Plugin entwirft und prüft der Agent mechanische Teile mit FreeCAD. Es erzeugt ein parametrisches Gehäuse für eine Platine (Boden, Wände, Abstandshalter an den Befestigungslöchern, Steckerausschnitte, Deckel) oder einen L-Winkel, prüft jedes Maß gegen Werte, die aus Ihren Zahlen berechnet werden, untersucht und prüft FreeCAD- und STEP-Modelle, ändert Parameter an einer Kopie, exportiert STEP, STL, BREP oder eine A3-SVG-Zeichnung und vergleicht zwei Modelle. Jeder Lauf schreibt einen neuen Ordner unter `mechanical-results/` mit einer Ergebnisdatei, einem Bericht und, für neue oder geänderte Modelle, einem FCStd-Kandidaten, seinem STEP und einer Zeichnung.
+
+## Was es braucht
+
+- **FreeCAD 1.1.** Unter Windows lädt **Install dependencies** das festgelegte offizielle FreeCAD 1.1.4 (etwa 420 MB) in VERAs Programmordner; VERA findet auch Ihre eigene FreeCAD-1.1-Installation. Unter Ubuntu installieren Sie FreeCAD 1.1 selbst (FreeCAD-PPA oder das offizielle AppImage, mit `--appimage-extract` entpackt und mit `usr/bin` im `PATH`). Der Abschnitt **Dependencies** der Plugin-Seite zeigt, was gefunden wurde.
+- **freecad-tool**, ein Python-Skript des Plugins, das VERA selbst installiert. Der Agent arbeitet immer darüber.
+- Keine Hardware und keine Konfiguration.
+
+## So verwenden Sie es
+
+Der Agent verwendet den Skill `mechanical-cad`. Er fragt nach den Maßen, die er braucht, und erfindet nie eines.
+
+- „Erstelle ein Gehäuse für meine 60 x 40 mm große Platine: vier M3-Löcher 3,5 mm von den Ecken, vorn ein USB-C, Bauteile bis 12 mm."
+- „Erzeuge einen L-Winkel 40 x 30 x 20 mm aus 3-mm-Blech mit zwei 4,3-mm-Löchern je Schenkel."
+- „Untersuche mech/case.FCStd und liste seine Parameter."
+- „Prüfe mech/case.FCStd."
+- „Mach das Gehäuse 2 mm höher und übernimm es dann."
+- „Exportiere den Deckel als STL." / „Vergleiche die beiden Gehäuse."
+
+## Risiko und Freigaben
+
+Alle freecad-tool-Vorgänge sind als **Safe** eingestuft: FreeCAD arbeitet auf Ihrem Rechner mit einer Kopie des Modells und ändert es nie. Das direkte Ausführen von FreeCADs Konsolenprogramm ist **Blocked**, weil es jedes übergebene Skript ausführt. Ein Kandidat ersetzt Ihr Modell nur über **apply_candidate**, das wie jede Dateiänderung um Ihre Freigabe bittet; schließen Sie das Dokument vorher in FreeCAD, denn FreeCAD sperrt die Datei nicht.
+
+## Grenzen
+
+- Windows x64 und Linux x64; FreeCAD 1.1 (nachgewiesen mit 1.1.4).
+- FreeCAD läuft im abgesicherten Modus: Ihre FreeCAD-Addons, Makros und Einstellungen wirken nicht mit. Dokumente mit Python-Objekten von außerhalb FreeCAD, mit pickle serialisierten Python-Werten oder Verweisen auf andere Dateien werden abgelehnt.
+- Zwei Vorlagen (Gehäuse und L-Winkel); Zeichnungen sind SVG, nicht PDF. Kein CAM, kein G-Code, keine Druckersteuerung.
+- Die Ergebnisse beschreiben FreeCADs Modell, kein vermessenes Teil, und sind keine mechanische Zertifizierung.

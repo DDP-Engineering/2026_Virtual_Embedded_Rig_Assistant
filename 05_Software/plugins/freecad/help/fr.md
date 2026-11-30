@@ -1,0 +1,31 @@
+# Conception mécanique FreeCAD
+
+Ce plugin permet à l’agent de concevoir et de contrôler des pièces mécaniques avec FreeCAD. Il génère un boîtier paramétrique pour une carte (fond, parois, entretoises aux trous de fixation, découpes de connecteurs, couvercle) ou une équerre en L, contrôle chaque cote par rapport à des valeurs calculées à partir de vos chiffres, inspecte et valide des modèles FreeCAD et STEP, change des paramètres sur une copie, exporte en STEP, STL, BREP ou en dessin SVG A3 et compare deux modèles. Chaque exécution écrit un nouveau dossier sous `mechanical-results/` avec un fichier de résultat, un rapport et, pour un modèle nouveau ou modifié, un candidat FCStd, son STEP et un dessin.
+
+## Ce dont il a besoin
+
+- **FreeCAD 1.1.** Sous Windows, **Install dependencies** télécharge FreeCAD 1.1.4 officiel épinglé (environ 420 Mo) dans le dossier de programmes de VERA ; VERA trouve aussi votre propre installation de FreeCAD 1.1. Sous Ubuntu, installez FreeCAD 1.1 vous-même (PPA FreeCAD, ou l’AppImage officielle extraite avec `--appimage-extract`, son `usr/bin` dans le `PATH`). La section **Dependencies** de la page du plugin indique ce qui a été trouvé.
+- **freecad-tool**, un script Python du plugin, que VERA installe lui-même. L’agent passe toujours par lui.
+- Aucun matériel et aucune configuration.
+
+## Comment l’utiliser
+
+L’agent utilise la compétence `mechanical-cad`. Il demande les cotes dont il a besoin et n’en invente jamais.
+
+- « Fais un boîtier pour ma carte de 60 x 40 mm : quatre trous M3 à 3,5 mm des coins, un USB-C à l’avant, composants jusqu’à 12 mm. »
+- « Génère une équerre en L de 40 x 30 x 20 mm en tôle de 3 mm avec deux trous de 4,3 mm sur chaque aile. »
+- « Inspecte mech/case.FCStd et liste ses paramètres. »
+- « Valide mech/case.FCStd. »
+- « Rends le boîtier 2 mm plus haut, puis applique-le. »
+- « Exporte le couvercle en STL. » / « Compare les deux boîtiers. »
+
+## Risque et approbations
+
+Toutes les opérations de freecad-tool sont classées **Safe** : FreeCAD travaille sur une copie du modèle, sur votre ordinateur, et ne le modifie jamais. Lancer directement le programme console de FreeCAD est **Blocked**, car il exécute n’importe quel script qu’on lui donne. Un candidat ne remplace votre modèle que par **apply_candidate**, qui demande votre approbation comme toute modification de fichier ; fermez d’abord le document dans FreeCAD, car FreeCAD ne verrouille pas le fichier.
+
+## Limites
+
+- Windows x64 et Linux x64 ; FreeCAD 1.1 (vérifié avec 1.1.4).
+- FreeCAD s’exécute en mode sans échec : vos extensions, macros et préférences FreeCAD n’interviennent pas. Les documents contenant des objets Python extérieurs à FreeCAD, des valeurs Python sérialisées par pickle ou des liens vers d’autres fichiers sont refusés.
+- Deux gabarits (boîtier et équerre en L) ; les dessins sont en SVG, pas en PDF. Pas de FAO, de G-code ni de pilotage d’imprimante.
+- Les résultats décrivent le modèle FreeCAD, pas une pièce mesurée, et ne constituent pas une certification mécanique.

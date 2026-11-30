@@ -1,0 +1,53 @@
+format: 1
+id: freecad
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: FreeCAD mechanical design
+summary: Parametric enclosures and brackets, model checks, parameter changes, STEP/STL export and drawings with FreeCAD 1.1, never changing the source.
+description: Mechanical models with FreeCAD 1.1 - inspect an FCStd, STEP or BREP model (objects, solids, spreadsheet aliases, named sketch constraints, expressions); validate it (recompute errors, invalid shapes, conflicting or redundant sketch constraints); generate a parametric enclosure for a board (standoffs, connector cutouts, lid) or an L bracket from the adaptor's templates with independent dimension checks; change parameters on a copy with a parameter, geometry and identity diff; export STEP, STL, BREP or an A3 SVG drawing; compare two models. FreeCAD runs in safe mode on a copy with the adaptor's own scripts - documents carrying Python code from outside FreeCAD are refused - and a candidate replaces the source only through apply_candidate after your approval. Uses your FreeCAD or, on Windows, installs the pinned official FreeCAD 1.1.4.
+translations:
+  ro:
+    summary: "Carcase și suporturi parametrice, verificări de model, modificări de parametri, export STEP/STL și desene cu FreeCAD 1.1, fără a schimba sursa."
+    description: "Modele mecanice cu FreeCAD 1.1 - inspectează un model FCStd, STEP sau BREP (obiecte, solide, aliasuri din spreadsheet, constrângeri de schiță cu nume, expresii); îl validează (erori de recalcul, forme invalide, constrângeri de schiță conflictuale sau redundante); generează din șabloanele adaptorului o carcasă parametrică pentru o placă (distanțiere, decupaje pentru conectori, capac) sau un suport în L, cu verificări independente ale dimensiunilor; schimbă parametri pe o copie, cu diferențe de parametri, geometrie și identitate; exportă STEP, STL, BREP sau un desen SVG A3; compară două modele. FreeCAD rulează în safe mode pe o copie, cu scripturile proprii ale adaptorului - documentele care conțin cod Python din afara FreeCAD sunt refuzate - iar un candidat înlocuiește sursa doar prin apply_candidate, după aprobarea ta. Folosește FreeCAD-ul tău sau, pe Windows, instalează FreeCAD 1.1.4 oficial, fixat."
+  de:
+    summary: "Parametrische Gehäuse und Halter, Modellprüfungen, Parameteränderungen, STEP/STL-Export und Zeichnungen mit FreeCAD 1.1, ohne die Quelle zu ändern."
+    description: "Mechanische Modelle mit FreeCAD 1.1 - ein FCStd-, STEP- oder BREP-Modell untersuchen (Objekte, Volumenkörper, Tabellen-Aliase, benannte Skizzenbedingungen, Ausdrücke); es prüfen (Neuberechnungsfehler, ungültige Formen, widersprüchliche oder redundante Skizzenbedingungen); aus den Vorlagen des Adapters ein parametrisches Gehäuse für eine Platine (Abstandshalter, Steckerausschnitte, Deckel) oder einen L-Winkel erzeugen, mit unabhängigen Maßprüfungen; Parameter an einer Kopie ändern, mit Parameter-, Geometrie- und Identitätsvergleich; STEP, STL, BREP oder eine A3-SVG-Zeichnung exportieren; zwei Modelle vergleichen. FreeCAD läuft im abgesicherten Modus auf einer Kopie mit den eigenen Skripten des Adapters - Dokumente mit Python-Code von außerhalb FreeCAD werden abgelehnt -, und ein Kandidat ersetzt die Quelle nur über apply_candidate nach Ihrer Freigabe. Verwendet Ihr FreeCAD oder installiert unter Windows das festgelegte offizielle FreeCAD 1.1.4."
+  fr:
+    summary: "Boîtiers et équerres paramétriques, contrôles de modèle, changements de paramètres, export STEP/STL et dessins avec FreeCAD 1.1, sans modifier la source."
+    description: "Modèles mécaniques avec FreeCAD 1.1 - inspecter un modèle FCStd, STEP ou BREP (objets, solides, alias de tableur, contraintes d’esquisse nommées, expressions) ; le valider (erreurs de recalcul, formes invalides, contraintes d’esquisse contradictoires ou redondantes) ; générer à partir des gabarits de l’adaptateur un boîtier paramétrique pour une carte (entretoises, découpes de connecteurs, couvercle) ou une équerre en L, avec des contrôles dimensionnels indépendants ; changer des paramètres sur une copie, avec les différences de paramètres, de géométrie et d’identité ; exporter en STEP, STL, BREP ou en dessin SVG A3 ; comparer deux modèles. FreeCAD s’exécute en mode sans échec sur une copie avec les scripts propres à l’adaptateur - les documents contenant du code Python extérieur à FreeCAD sont refusés - et un candidat ne remplace la source que par apply_candidate, après votre approbation. Utilise votre FreeCAD ou, sous Windows, installe FreeCAD 1.1.4 officiel épinglé."
+ecosystem: mechanical
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://wiki.freecad.org/FreeCAD_Scripting_Basics"]
+programs:
+  freecadcmd:
+    install:
+      find:
+        windows: ["%PATH%", "%ProgramFiles%/FreeCAD */bin/freecadcmd.exe", "%LOCALAPPDATA%/Programs/FreeCAD */bin/freecadcmd.exe"]
+        linux: ["$PATH", "/usr/bin/freecadcmd", "/usr/local/bin/freecadcmd"]
+      hint: "On Windows choose Install programs for the pinned official FreeCAD 1.1.4, or install FreeCAD 1.1 from https://www.freecad.org/downloads.php. On Ubuntu install FreeCAD 1.1 (the FreeCAD PPA, or the official AppImage extracted with --appimage-extract and its usr/bin on PATH), then check again."
+      download:
+        windows-x64:
+          url: https://github.com/FreeCAD/FreeCAD/releases/download/1.1.4/FreeCAD_1.1.4-Windows-x86_64-py311.7z
+          sha256: 4828741fc91ee37fafcdb97a1abacb18b04ba451ac4372d9ff7a7349b36f4d6d
+          bytes: 418088341
+          path: FreeCAD_1.1.4-Windows-x86_64-py311/bin/freecadcmd.exe
+    version: { args: [--version], match: '^FreeCAD (\d+\.\d+\.\d+)', range: '>=1.1,<27' }
+    timeout: 60
+  freecad-tool:
+    install: { script: scripts/freecad_tool.py }
+    version: { args: [--version], match: '^freecad-tool (\d+\.\d+\.\d+)' }
+    timeout: 1800
+    uses: [freecadcmd]
+# FreeCAD's console program runs any Python script it is given, and a document can name Python modules FreeCAD imports
+# while loading it, so the agent reaches FreeCAD only through freecad-tool.
+rules:
+  # Every direct FreeCAD command is blocked (the highest risk of overlapping rules wins, so no exception is possible);
+  # freecad-tool reports FreeCAD's version and VERA's provisioner probes it without these rules.
+  - match: "freecadcmd *"
+    risk: blocked
+    note: "freecadcmd runs any Python script or macro it is given. Use freecad-tool, which runs FreeCAD in safe mode with its own scripts on a copy and writes a new run folder."
+  - { match: "freecad-tool {--version,--help,-h}", risk: safe }
+  - match: "freecad-tool {inspect,validate,generate,modify,export,compare} *"
+    risk: safe
+    note: Host analysis. FreeCAD runs in safe mode with the adaptor's scripts on a copy of the model in a staging folder; the run creates a new run folder under the results directory in the workbench and never changes the model. A candidate replaces the source only through apply_candidate.
+    timeout: 1800

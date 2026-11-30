@@ -74,6 +74,6 @@ anything. Only enabled, issue-free plugins reach the agent: resolved programs in
 `<programs>` block and skills in the skill catalog. Folder and zip installs and enabling do not
 enforce `requires`; a missing required plugin shows in the plugin's status. A few built-in tools are
 offered only while their official provider plugin is enabled in the workbench: shared `tools.ts`
-`pluginToolProviders` maps them (`apply_candidate` to `kicad-layout`, `parts_search` to
+`pluginToolProviders` maps them (`apply_candidate` to `kicad-layout` and `freecad`, `providesPluginTool` checks either, `parts_search` to
 `parts-search`, the `wireshark_*` tools to `wireshark-tshark` or `wireshark-dumpcap`, and the
 electrical tools to their electrical plugins).

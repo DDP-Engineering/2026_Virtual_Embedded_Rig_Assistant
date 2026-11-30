@@ -1,0 +1,356 @@
+"""Command line of freecad-tool (spec REQ-DATA-10208140 §2): inspect, validate, generate, modify, export, compare."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+import secrets
+import shutil
+import sys
+import time
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from . import TOOL, VERSION, document, engine, report, request, workspace
+from .request import Problem, Refused
+
+INPUT_LIMIT = 1024 * 1024
+MODEL_LIMIT = 256 * 1024 * 1024
+DEFAULT_RESULTS = "mechanical-results"
+MODEL_TYPES = (".fcstd", ".step", ".stp", ".brep", ".brp")
+OBJECT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
+STALE_STAGING = 6 * 3600
+HELP = """
+models: .FCStd, .step/.stp or .brep/.brp, at most 256 MiB; modify takes .FCStd only. FreeCAD runs in safe mode on a
+copy; an FCStd holding Python objects from modules outside FreeCAD, pickled values or links to other files is refused.
+generate request: {"template": "enclosure" | "bracket", "units": "mm" | "in", "name", ...template fields}
+modify request: {"changes": [{"target": "Parameters.<alias>" | "<Object>.<Property>" | "<Sketch>.Constraints.<name>",
+  "value": "14 mm" | number}]}   (lengths and angles need a unit)
+Each run writes <results-dir>/<run-id>/ with result.json and report.md; generate and modify add candidate/<name>.FCStd,
+its STEP, drawing.svg, views/ and, when the verdict passes, state.json for apply_candidate.
+Exit codes: 0 completed (the verdict may fail), 2 refused, 3 failed (FreeCAD failed or timed out, an input changed).
+"""
+
+
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):  # type: ignore[no-untyped-def]
+        if self.dest in ("models", "objects"):
+            setattr(namespace, self.dest, [*(getattr(namespace, self.dest, None) or []), values])
+            return
+        if getattr(namespace, f"_seen_{self.dest}", False):
+            parser.error(f"{option_string} was given more than once")
+        setattr(namespace, f"_seen_{self.dest}", True)
+        setattr(namespace, self.dest, values)
+
+
+def _run_id(value: str) -> str:
+    if not workspace.valid_run_id(value):
+        raise argparse.ArgumentTypeError("use 1..64 letters, digits, '.', '_' or '-', starting and ending with a letter or digit")
+    return value
+
+
+def _seconds(value: str) -> float:
+    try:
+        seconds = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("give seconds as a number") from error
+    if not 5 <= seconds <= 1800:
+        raise argparse.ArgumentTypeError("the time limit is 5..1800 s")
+    return seconds
+
+
+def _parser() -> argparse.ArgumentParser:
+    formatter = argparse.RawDescriptionHelpFormatter
+    parser = argparse.ArgumentParser(prog=TOOL, description="Mechanical models with FreeCAD: inspect, validate, generate, modify, export, compare.",
+                                     allow_abbrev=False, formatter_class=formatter, epilog=HELP)
+    parser.add_argument("--version", action="version", version=f"{TOOL} {VERSION}")
+    commands = parser.add_subparsers(dest="operation", metavar="operation", required=True)
+    helps = {"inspect": "list a model's objects, shapes and parameters", "validate": "recompute a copy and report errors, invalid shapes and sketch conflicts",
+             "generate": "build an enclosure or bracket candidate from a template", "modify": "change parameters on a copy and write a candidate",
+             "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two models"}
+    for name, text in helps.items():
+        command = commands.add_parser(name, help=text, description=text, epilog=HELP, allow_abbrev=False, formatter_class=formatter)
+        if name != "generate":
+            command.add_argument("--model", dest="models", action=_Once, required=True, metavar="FILE")
+        if name in ("generate", "modify"):
+            source = command.add_mutually_exclusive_group(required=True)
+            source.add_argument("--json", action=_Once, metavar="TEXT")
+            source.add_argument("--input", action=_Once, metavar="FILE")
+        if name == "inspect":
+            command.add_argument("--views", action="store_true", help="also write drawing.svg and views/")
+        if name == "export":
+            command.add_argument("--format", action=_Once, required=True, choices=("step", "stl", "brep", "svg"))
+            command.add_argument("--object", dest="objects", action=_Once, metavar="NAME")
+        command.add_argument("--run-id", action=_Once, type=_run_id, metavar="ID")
+        command.add_argument("--results-dir", action=_Once, default=DEFAULT_RESULTS, metavar="DIR")
+        command.add_argument("--time-limit", action=_Once, type=_seconds, default=300.0, metavar="SECONDS")
+    return parser
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
+
+
+def _sha(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _models(cwd: Path, spelled: Path, raws: list[str], operation: str) -> list[tuple[Path, str]]:
+    expected = 2 if operation == "compare" else 1
+    if len(raws) != expected:
+        raise Refused([Problem("usage", "--model", f"{operation} takes {'two --model files' if expected == 2 else 'one --model file'}.")])
+    out = []
+    for raw in raws:
+        try:
+            path = workspace.regular_file(cwd, raw, "--model", spelled)
+        except workspace.PathRefused as error:
+            raise Refused([Problem("path", "--model", str(error))]) from error
+        suffix = path.suffix.lower()
+        if suffix not in MODEL_TYPES:
+            raise Refused([Problem("model", "--model", f"'{raw[:120]}' is not an .FCStd, .step, .stp, .brep or .brp model.")])
+        if operation == "modify" and suffix != ".fcstd":
+            raise Refused([Problem("not-parametric", "--model", "modify changes the parameters of an FCStd document; a STEP or BREP file has none.")])
+        if path.stat().st_size > MODEL_LIMIT:
+            raise Refused([Problem("model", "--model", f"'{raw[:120]}' is larger than 256 MiB.")])
+        out.append((path, workspace.relative(cwd, path)))
+    return out
+
+
+def _request(cwd: Path, spelled: Path, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+    if args.input is not None:
+        try:
+            path = workspace.regular_file(cwd, args.input, "--input", spelled)
+        except workspace.PathRefused as error:
+            raise Refused([Problem("path", "--input", str(error))]) from error
+        if path.stat().st_size > INPUT_LIMIT:
+            raise Refused([Problem("path", "--input", "The request file is larger than 1 MiB.")])
+        data = path.read_bytes()
+        info = {"origin": "file", "path": workspace.relative(cwd, path), "sha256": hashlib.sha256(data).hexdigest()}
+    else:
+        data = os.fsencode(args.json)
+        info = {"origin": "inline", "sha256": hashlib.sha256(data).hexdigest()}
+    try:
+        return request.load_json(data.decode("utf-8").removeprefix("﻿")), info
+    except UnicodeDecodeError as error:
+        raise Refused([Problem("json", "", "The request is not UTF-8 text.")]) from error
+
+
+def _sweep(results: Path) -> None:
+    """Removes staging folders that a stopped run left behind hours ago."""
+    try:
+        for entry in results.iterdir():
+            if entry.name.startswith(".staging-") and entry.is_dir() and time.time() - entry.stat().st_mtime > STALE_STAGING:
+                shutil.rmtree(entry, ignore_errors=True)
+    except OSError:
+        pass
+
+
+def _preserve_gui(source: Path, candidate: Path) -> bool:
+    """FreeCAD's console writes no GuiDocument.xml; the candidate keeps the source's (colours, visibility) and the files
+    it names, so the document opens in FreeCAD as it did. Returns whether anything was carried over."""
+    with zipfile.ZipFile(source) as old:
+        names = set(old.namelist())
+        if "GuiDocument.xml" not in names:
+            return False
+        gui = old.read("GuiDocument.xml")
+        referenced = set(re.findall(rb'file="([^"]+)"', gui))
+        with zipfile.ZipFile(candidate) as new:
+            present = set(new.namelist())
+            entries = [(info, new.read(info)) for info in new.infolist()]
+        if "GuiDocument.xml" in present:
+            return False
+        extra = [(name, old.read(name)) for name in sorted(names - present)
+                 if name.encode("utf-8") in referenced or name.startswith("thumbnails/")]
+    temporary = candidate.with_suffix(".tmp")
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as out:
+        for info, data in entries:
+            out.writestr(info, data)
+        out.writestr("GuiDocument.xml", gui)
+        for name, data in extra:
+            out.writestr(name, data)
+    os.replace(temporary, candidate)
+    return True
+
+
+def _verdict(operation: str, response: dict[str, Any]) -> str:
+    errors = any(d.get("severity") == "error" for d in response.get("diagnostics", []))
+    failed = any(c.get("status") == "fail" for c in response.get("checks", []))
+    if errors or failed:
+        return "fail"
+    if operation in ("generate", "modify", "validate"):
+        return "pass" if operation == "validate" or response.get("files") else "fail"
+    return "not-evaluated"
+
+
+def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")  # type: ignore[union-attr]
+    args = _parser().parse_args(argv)
+    started = datetime.now(timezone.utc)
+    operation: str = args.operation
+    run_id: str = args.run_id or f"{operation}-{started.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(2)}"
+    spelled = workspace.entered_directory()
+    cwd = Path(os.path.realpath(spelled))
+    request_info: dict[str, Any] | None = None
+    try:
+        models = _models(cwd, spelled, getattr(args, "models", None) or [], operation) if operation != "generate" else []
+        payload: dict[str, Any] = {}
+        if operation in ("generate", "modify"):
+            body, request_info = _request(cwd, spelled, args)
+            if operation == "generate":
+                template, params = request.generate(body)
+                payload = {"template": template, "params": params, "name": params["name"]}
+            else:
+                payload = {"changes": request.changes(body)}
+        if operation == "export":
+            for name in args.objects or []:
+                if not OBJECT.fullmatch(name):
+                    raise Refused([Problem("object", "--object", f"'{name[:80]}' is not a FreeCAD object name.")])
+            payload = {"format": args.format, "objects": args.objects or []}
+        given = os.environ.get("VERA_PROGRAM_FREECADCMD")
+        freecad = None if given else engine.locate()
+        modules = document.freecad_modules(given or freecad.executable)  # type: ignore[union-attr]
+        scans = [document.check(path, shown, modules) if document.is_fcstd(str(path)) else None for path, shown in models]
+        if freecad is None:
+            freecad = engine.locate()
+        try:
+            results = workspace.results_directory(cwd, args.results_dir, spelled)
+        except workspace.PathRefused as error:
+            raise Refused([Problem("path", "--results-dir", str(error))]) from error
+        final = results / run_id
+        if final.exists():
+            raise Refused([Problem("output", "--run-id", f"The run folder '{workspace.relative(cwd, final)}' already exists; runs are never overwritten.")])
+    except Refused as error:
+        report.emit({**report.header(operation, run_id, _stamp(started), "refused"), "errors": [p.json() for p in error.problems[:40]]})
+        return 2
+    results.mkdir(parents=True, exist_ok=True)
+    _sweep(results)
+    staging = results / f".staging-{run_id}-{secrets.token_hex(3)}"
+    try:
+        return _run(operation, args, cwd, run_id, started, request_info, payload, models, scans, freecad, staging, final)
+    except Refused as error:
+        shutil.rmtree(staging, ignore_errors=True)
+        report.emit({**report.header(operation, run_id, _stamp(started), "refused"), "errors": [p.json() for p in error.problems[:40]]})
+        return 2
+    except engine.Failed as error:
+        shutil.rmtree(staging, ignore_errors=True)
+        report.emit({**report.header(operation, run_id, _stamp(started), "failed"), "errors": [Problem(error.code, "", str(error)).json()]})
+        return 3
+    except Exception as error:  # noqa: BLE001 - a run never leaves a partial folder behind
+        shutil.rmtree(staging, ignore_errors=True)
+        message = str(error) if isinstance(error, OSError) else f"The run failed: {type(error).__name__}: {error}"
+        report.emit({**report.header(operation, run_id, _stamp(started), "failed"), "errors": [Problem("output", "", message[:600]).json()]})
+        return 3
+
+
+def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, started: datetime, request_info: dict[str, Any] | None,
+         payload: dict[str, Any], models: list[tuple[Path, str]], scans: list[Any], freecad: engine.Engine, staging: Path, final: Path) -> int:
+    work, out = staging / "work", staging / "run"
+    work.mkdir(parents=True)
+    out.mkdir()
+    engine.prepare(work)
+    log = out / "freecad.log"
+    sources = []
+    copies = []
+    for index, (path, shown) in enumerate(models, 1):
+        digest = _sha(path)
+        copy = work / (f"model-{index}{path.suffix}" if len(models) > 1 else f"model{path.suffix}")
+        shutil.copyfile(path, copy)
+        if _sha(copy) != digest:
+            raise engine.Failed("output", f"{shown} changed while it was copied.")
+        if document.is_fcstd(str(copy)):
+            # The rules hold for the bytes FreeCAD opens: the staged copy, whatever happened to the source meanwhile.
+            document.check(copy, shown, document.freecad_modules(freecad.executable))
+        sources.append({"path": shown, "role": "model", "sha256": digest, "bytes": path.stat().st_size})
+        copies.append(str(copy))
+    stem = payload.get("name") or (models[0][0].stem if models else "model")
+    stem = re.sub(r"[^A-Za-z0-9._-]", "_", stem)[:64] or "model"
+    req: dict[str, Any] = {"operation": operation, "out": str(out), "runId": run_id, "tool": f"{TOOL} {VERSION}", "name": stem, **payload}
+    if copies:
+        req["model"] = copies[0]
+        req["models"] = copies
+    if operation == "inspect":
+        req["views"] = bool(args.views)
+    if os.environ.get("VERA_TEST") == "1" and os.environ.get("VERA_FREECAD_TEST_SLEEP"):
+        req["testSleep"] = float(os.environ["VERA_FREECAD_TEST_SLEEP"])
+    response = engine.run(freecad, work, req, log, args.time_limit)
+    if not response.get("ok"):
+        if response.get("refused"):
+            raise Refused([Problem(response.get("code", "request"), "", response.get("message", "refused"))])
+        raise engine.Failed("engine", f"FreeCAD failed: {response.get('message', 'no message')}")
+    checks = list(response.get("checks", []))
+    notes = []
+    candidate = next((f for f, role in response.get("files", []) if role == "candidate-fcstd"), None)
+    step = next((f for f, role in response.get("files", []) if role == "candidate-step"), None)
+    if candidate and step:
+        if operation == "modify" and _preserve_gui(models[0][0], out / candidate):
+            notes.append({"code": "gui-preserved", "severity": "info", "message": "GuiDocument.xml (colours, visibility) and the files it names were carried over from the source."})
+        if os.environ.get("VERA_TEST") == "1" and os.environ.get("VERA_FREECAD_TEST_TRUNCATE"):
+            data = (out / candidate).read_bytes()
+            (out / candidate).write_bytes(data[: len(data) // 3])
+        second = engine.run(freecad, work, {"operation": "reopen", "fcstd": str(out / candidate), "step": str(out / step),
+                                            "expected": response["reopen"], "out": str(out), "runId": run_id, "tool": req["tool"], "name": stem},
+                            log, args.time_limit)
+        if not second.get("ok"):
+            raise engine.Failed("engine", f"The reopen check could not run: {second.get('message', 'no message')}")
+        reopened = second.get("checks", [])
+        if any(c["status"] != "pass" for c in reopened):
+            raise engine.Failed("output", "The candidate did not reopen with the same geometry: " + "; ".join(c.get("detail", "") for c in reopened if c["status"] != "pass")[:500])
+        checks += reopened
+    for (path, shown), source in zip(models, sources):
+        if _sha(path) != source["sha256"]:
+            raise engine.Failed("output", f"{shown} changed while FreeCAD ran; the run was discarded.")
+    response["checks"] = checks
+    response["diagnostics"] = list(response.get("diagnostics", [])) + notes
+    verdict = _verdict(operation, response)
+    result: dict[str, Any] = {**report.header(operation, run_id, _stamp(started), "completed"), "verdict": verdict,
+                              "engine": {"program": "freecadcmd", "version": freecad.version, "mode": "--safe-mode"},
+                              "units": "mm", "request": request_info, "sources": sources,
+                              "documents": [s for s in scans if s] or None}
+    for key in ("template", "structure", "boardPlacement", "objects", "results", "parameters", "checks", "diagnostics", "changes",
+                "parameterChanges", "geometry", "topology", "comparison", "export", "scale"):
+        if response.get(key) is not None:
+            result[key] = response[key]
+    if operation == "generate":
+        result["inputs"] = payload["params"]
+    if verdict == "pass" and candidate and operation in ("generate", "modify"):
+        state = {"format": 1, "kind": "freecad-state", "runId": run_id, "operation": operation,
+                 "source": {"path": sources[0]["path"], "sha256": sources[0]["sha256"]} if operation == "modify" else None,
+                 "candidate": {"path": candidate, "sha256": _sha(out / candidate)}, "verdict": "pass",
+                 "changes": [f"{c['target']}: {c['before']} -> {c['after']}" for c in response.get("changes", [])]
+                 or [f"new {payload.get('template', 'model')} {stem}"]}
+        (out / "state.json").write_bytes(report.json_bytes(state))
+    elif candidate:
+        # Only a passing candidate may be applied; a failing one is not kept as an applicable file.
+        shutil.rmtree(out / "candidate", ignore_errors=True)
+    result["finishedAt"] = _stamp(datetime.now(timezone.utc))
+    (out / "report.md").write_text("", encoding="utf-8")
+    result["files"] = [f for f in report.file_list(out) if f["path"] not in ("report.md",)]
+    (out / "report.md").write_bytes(report.markdown(result).encode("utf-8"))
+    (out / "result.json").write_bytes(report.json_bytes(result))
+    os.replace(out, final)
+    shutil.rmtree(staging, ignore_errors=True)
+    shown = workspace.relative(cwd, final)
+    failed = [c["id"] for c in checks if c.get("status") == "fail"]
+    summary = {k: result[k] for k in ("format", "kind", "tool", "version", "operation", "runId", "status", "verdict")}
+    summary.update({"folder": shown, "engine": result["engine"],
+                    "checks": {"pass": sum(1 for c in checks if c.get("status") == "pass"), "fail": len(failed)}, "failed": failed,
+                    "diagnostics": [d for d in result.get("diagnostics", []) if d.get("severity") != "info"][:20],
+                    "files": [f["path"] for f in result["files"]]})
+    for key in ("boardPlacement", "scale", "export"):
+        if key in result:
+            summary[key] = result[key]
+    if "comparison" in result:
+        summary["identical"] = result["comparison"]["identical"]
+    if (final / "state.json").exists():
+        summary["state"] = f"{shown}/state.json"
+    report.emit(summary)
+    return 0

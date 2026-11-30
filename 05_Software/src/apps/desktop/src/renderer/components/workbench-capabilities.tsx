@@ -6,7 +6,7 @@ import {
   officialPluginToolNames,
   type PluginSummary,
   pluginToolNames,
-  pluginToolProviders,
+  providesPluginTool,
 } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 import { WorkbenchTools } from "./workbench-tools.js";
@@ -24,7 +24,7 @@ export function WorkbenchPluginCapabilities({
   ...controls
 }: CapabilityControls & { plugin: PluginSummary; selected: boolean }) {
   const { t } = useTranslation();
-  const names = pluginToolNames.filter((name) => pluginToolProviders[name] === plugin.id);
+  const names = pluginToolNames.filter((name) => providesPluginTool(name, plugin.id));
   const official = names.some((name) => officialPluginToolNames.includes(name));
   const state = plugin.issues.length
     ? t("pluginCapabilities.unloadable")

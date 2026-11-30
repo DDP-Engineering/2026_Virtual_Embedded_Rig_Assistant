@@ -1,0 +1,80 @@
+# Official plugins: mechanical design (FreeCAD)
+
+## Routing
+
+Select for the official `freecad` plugin: FreeCAD, FCStd, STEP/BREP/STL export, enclosures, brackets, parametric
+templates, `freecad-tool`, `mechanical-results/`, `freecad-state` candidates and the FreeCAD branch of
+`apply_candidate`. Start at `05_Software/plugins/freecad/plugin.yaml` and
+`scripts/freecad_support/cli.py`; FreeCAD-side code is `scripts/freecad_support/worker/`. Focused tests:
+`05_Software/tests/plugins/freecad.test.ts` (real FreeCAD when `VERA_TEST_FREECAD` names `freecadcmd`) and
+`src/libraries/core/src/tools/apply-candidate.test.ts`. KiCad boards and their STEP export belong to
+[KiCad review, PCB layout and autorouting](official-plugins-pcb.md); the shared write flow to [File tools](file-tools.md).
+
+## Purpose and boundaries
+
+`freecad` inspects, validates, generates (templates `enclosure`, `bracket`), modifies, exports and compares mechanical
+models with FreeCAD 1.1's console program, always on a copy, and publishes one run folder per call. The standard-library
+helper owns arguments, paths, request and template rules and the document scan; the worker (FreeCAD's Python) owns
+geometry, measurement and drawings. Writing a candidate into the workbench belongs to core `apply_candidate`, offered
+while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
+
+## Public interface
+
+- `freecad-tool {inspect,validate,generate,modify,export,compare}` with `--model`, `--json|--input`, `--format`,
+  `--object`, `--views`, `--run-id`, `--results-dir` (default `mechanical-results`), `--time-limit` (5..1800 s).
+  Exit 0 completed (verdict pass, fail or not-evaluated), 2 refused, 3 failed.
+- Run folder: `result.json` (kind `freecad-result`), `report.md`, `freecad.log`, `candidate/<name>.FCStd|.step`,
+  `drawing.svg`, `views/*.svg`, `export/*`, `state.json` (kind `freecad-state`, passing generate/modify only).
+- `apply_candidate {run, target?}`: modify replaces the source FCStd; generate creates `target` (a new `.FCStd`).
+- Programs: `freecadcmd` (find; Windows pinned FreeCAD 1.1.4 7z download), `freecad-tool` (`uses: [freecadcmd]`).
+
+## Invariants
+
+- Every direct `freecadcmd` command is blocked; freecad-tool operations are safe because FreeCAD runs with
+  `--safe-mode` (temporary user folders) on a staged copy with the adaptor's worker, never on the source.
+- An FCStd with a DOCTYPE/entity, a pickled Python value, a Python object whose module is not in the FreeCAD
+  installation's `Mod`/`Ext` folders, or an XLink to another file is refused before FreeCAD starts.
+- A run publishes its folder by one rename at the end; a failure, time limit or Stop publishes nothing and the source
+  hashes are rechecked before publication.
+- A candidate is published only after a second FreeCAD process reopens its FCStd and STEP with the same solids,
+  volume and bounding box; only a passing run keeps a candidate and writes `state.json`.
+- Template checks compare FreeCAD's measured geometry with values `templates.py` derives from the request alone.
+- `apply_candidate` checks verdict, candidate and source hashes, `.FCStd` paths and the loaded official plugin;
+  `commitChange` rechecks the base hash before writing. FreeCAD writes no lock file.
+
+## Change map
+
+| Change requested | Start with | Focused verification |
+|---|---|---|
+| Request field, template rule or expected value | `freecad_support/templates.py` | `freecad.test.ts` refusals and generate tests |
+| Template geometry | `worker/vera_build.py`, `worker/vera_measure.py` | `freecad.test.ts` generate tests (hand values in `tests/fixtures/freecad/README.md`) |
+| Modify, inspect, validate, export, compare | `worker/vera_ops.py`, `worker/vera_facts.py` | the matching `freecad.test.ts` case |
+| Drawing sheet | `worker/vera_drawing.py` | drawing test |
+| Document rules | `freecad_support/document.py` | hostile-document test |
+| Process, staging, time limit | `freecad_support/engine.py`, `cli.py` | time-limit and reopen tests |
+| Applying candidates | `core/src/tools/apply-candidate.ts`, `fcstd.ts` | `apply-candidate.test.ts` |
+
+## Key behaviors
+
+- `REQ-DATA-10208140` — programs, rules, command line, document rules, templates, run folder and formats.
+- `REQ-FUNC-fd678c98` inspect; `REQ-FUNC-810a736e` validate; `REQ-FUNC-681d8093` export; `REQ-FUNC-b2efac82` compare.
+- `REQ-FUNC-6bcfe1ea` enclosure and `REQ-FUNC-1a5dd00f` bracket with independent checks; `REQ-FUNC-801c0cc9` reopen;
+  `REQ-FUNC-6b5ff17a` drawing.
+- `REQ-FUNC-d89c5ca7` modify with diffs; `REQ-FUNC-b76fb22a` template rules; `REQ-FUNC-dc95c47e` unmapped and
+  expression-bound targets.
+- `REQ-SEC-4d378493` document rules; `REQ-SEC-b0a5fc73` safe mode on a copy, direct commands blocked;
+  `REQ-REL-15dd76f9` time limit and Stop; `REQ-PLAT-3bdd7944` install and find.
+- `REQ-FUNC-a18d892b`, `REQ-SEC-73d13b5d` — apply_candidate for FreeCAD candidates.
+
+## Files
+
+- `05_Software/plugins/freecad/plugin.yaml`, `README.md`, `help/{en,ro,de,fr}.md`, `skills/mechanical-cad/SKILL.md`.
+- `scripts/freecad_tool.py` — entry point; `freecad_support/cli.py` — operations, staging, reopen, state, publication.
+- `freecad_support/engine.py` — locate FreeCAD, run the worker with a time limit and tree kill.
+- `freecad_support/document.py` — FCStd zip and Document.xml rules; `request.py` — JSON and modify changes.
+- `freecad_support/templates.py` — template requests, rules, aliases, expected values (copied into the worker).
+- `freecad_support/report.py` — result.json, report.md, printed summary; `workspace.py` — shared path rules (copy).
+- `freecad_support/worker/worker_main.py`, `vera_ops.py`, `vera_facts.py`, `vera_build.py`, `vera_measure.py`,
+  `vera_drawing.py` — FreeCAD-side operations.
+- `05_Software/src/libraries/core/src/tools/apply-candidate.ts`, `fcstd.ts` — FreeCAD candidate apply, Document.xml read.
+- `05_Software/tests/plugins/freecad.test.ts`, `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.

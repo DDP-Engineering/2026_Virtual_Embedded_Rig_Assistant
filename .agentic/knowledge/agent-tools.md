@@ -46,7 +46,7 @@ source order, and `write` and `program` calls pass the approval gate.
 | `terminal_read` | read | core; hosts with user terminals | [terminals](terminals.md) |
 | `plugin_validate` | read | core; hosts with the plugin builder | [plugin builder](plugins-builder.md) |
 | `plugin_install` | program | core; hosts with the plugin builder | [plugin builder](plugins-builder.md) |
-| `apply_candidate` | write | `kicad-layout` plugin | [official PCB plugins](official-plugins-pcb.md) |
+| `apply_candidate` | write | `kicad-layout` or `freecad` plugin | [official PCB plugins](official-plugins-pcb.md), [mechanical](official-plugins-mechanical.md) |
 | `electrical_model` | read | `electrical` or `automation` ecosystem plugins | [electrical model](electrical-model.md) |
 | `electrical_model_change` | write | `electrical` or `automation` ecosystem plugins | [electrical model](electrical-model.md) |
 | `industrial_catalog` | read | `industrial-catalog` plugin | [electrical model](electrical-model.md) |
