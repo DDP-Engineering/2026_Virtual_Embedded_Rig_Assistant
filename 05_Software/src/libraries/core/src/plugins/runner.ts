@@ -202,6 +202,9 @@ const INHERITED = [
   "TMPDIR",
   "LANG",
   "LANGUAGE",
+  // Where rustup keeps its toolchains and cargo its home: a moved Rust install is found on PATH but runs only with them.
+  "RUSTUP_HOME",
+  "CARGO_HOME",
 ];
 /** The desktop session variables a program that opens windows needs (manifest `gui: true`), and only such a program. */
 export const DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] as const;

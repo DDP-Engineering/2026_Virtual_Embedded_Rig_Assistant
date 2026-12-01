@@ -117,6 +117,15 @@ const globs = z
   )
   .min(1)
   .max(64);
+/** VERA expands `%NAME%` only on Windows and `$NAME` only on Linux: the other style would never match. */
+const windowsGlobs = globs.refine(
+  (list) => list.every((value) => !value.startsWith("$")),
+  "On Windows use %PATH% and %NAME%; $PATH and $NAME are never expanded there.",
+);
+const linuxGlobs = globs.refine(
+  (list) => list.every((value) => !value.startsWith("%")),
+  "On Linux use $PATH and $NAME; %PATH% and %NAME% are never expanded there.",
+);
 const comparator = String.raw`\s*(?:>=|<=|>|<|==|!=)\s*\d+(?:\.\d+)*\s*`;
 /** A supported version range: comma-separated comparators with dotted decimal numbers (`>=5,<6`). */
 const versionRange = new RegExp(`^${comparator}(?:,${comparator})*$`);
@@ -233,7 +242,7 @@ const installSchema = z.union([
   z
     .strictObject({
       find: z
-        .strictObject({ windows: globs.optional(), linux: globs.optional() })
+        .strictObject({ windows: windowsGlobs.optional(), linux: linuxGlobs.optional() })
         .refine((value) => value.windows || value.linux, "Name at least one system."),
       hint: z.string().trim().min(1).max(1024).optional(),
       download: downloadSchema.optional(),
@@ -654,6 +663,15 @@ export function pluginProgramKind(program: PluginProgram): PluginProgramKind {
 /** The first http(s) link of a hint, without trailing sentence punctuation (the vendor guide). */
 export function pluginHintLink(hint: string): string | undefined {
   return /https?:\/\/[^\s<>"'()[\]]+/.exec(hint)?.[0].replace(/[.,;:!?]+$/, "");
+}
+/** A hint without the link it names, shown with the link beside it ("rustup (URL), then" reads "rustup, then"). */
+export function pluginHintWithoutLink(hint: string, link: string): string {
+  return hint
+    .replace(link, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 /**
  * One program dependency as the catalog index and the plugin page list it, derived from the manifest alone:

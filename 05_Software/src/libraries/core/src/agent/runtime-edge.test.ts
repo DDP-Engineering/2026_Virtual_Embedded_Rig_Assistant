@@ -318,6 +318,28 @@ it("reports a provider it cannot reach as offline, not as an internal error", as
     retryable: true,
   });
 });
+it("keeps the provider's scrubbed reason of a provider failure for the user", async () => {
+  const failed: LlmGateway["stream"] = async function* () {
+    yield {
+      type: "error",
+      error: {
+        code: "PROVIDER",
+        messageKey: "provider.failure",
+        params: { reason: "provider", message: " overloaded " },
+      },
+      aborted: false,
+    };
+  };
+  const run = fixture(failed);
+  expect((await run.runtime.send("go")).stopReason).toBe("error");
+  expect(run.events).toContainEqual({
+    type: "error",
+    code: "PROVIDER",
+    messageKey: "provider.failure",
+    retryable: true,
+    params: { message: "overloaded" },
+  });
+});
 it("hands swallowed turn-loop exceptions to the host log and survives a failing logger", async () => {
   const failing: LlmGateway["stream"] = async function* () {
     yield { type: "text", delta: "partial" };

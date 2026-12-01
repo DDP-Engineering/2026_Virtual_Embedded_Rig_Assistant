@@ -247,19 +247,32 @@ def _inspect(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
 
 def _fetch(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
     project = cargo.load(cwd, spelled, args.manifest)
-    manifests = [(project.manifest, cargo.require_lock(project, cwd))]
     cargo.refuse_alias(project, ("fetch",))
+    # fetch is the one network operation: a missing Cargo.lock is created here (cargo generate-lockfile), once.
+    manifests = [(project.manifest, project.root / "Cargo.lock")]
     if args.fuzz:
         fuzz = cargo.fuzz_folder(project)
         if fuzz is None:
             raise refuse("fuzz-target", "The project has no cargo-fuzz folder (fuzz/Cargo.toml with cargo-fuzz = true).")
-        if fuzz["lock"] is None:
-            raise refuse("lock-missing", f"{workspace.relative(cwd, fuzz['folder'] / 'Cargo.lock')} is missing; create it with `cargo generate-lockfile` in the fuzz folder.")
-        manifests.append((fuzz["folder"] / "Cargo.toml", fuzz["lock"]))
+        manifests.append((fuzz["folder"] / "Cargo.toml", fuzz["folder"] / "Cargo.lock"))
     argv = cargo.locate()
     results = []
     scratch = Path(os.environ.get("TEMP") or os.environ.get("TMPDIR") or "/tmp")
     for manifest, lock in manifests:
+        created = False
+        if not lock.is_file():
+            log = scratch / f"vera-rust-lock-{secrets.token_hex(4)}.log"
+            try:
+                code, timed_out = cargo.run([*argv, "generate-lockfile", "--manifest-path", str(manifest)], manifest.parent,
+                                            cargo.environment(offline=False), FETCH_TIMEOUT, log)
+                text = _tail(log, 3000)
+            finally:
+                log.unlink(missing_ok=True)
+            if code != 0 or timed_out or not lock.is_file():
+                results.append({"manifest": workspace.relative(cwd, manifest), "exitCode": code, "timedOut": timed_out,
+                                "lockCreated": False, "log": text.strip()[-1500:]})
+                continue
+            created = True
         before = _sha256(lock)
         log = scratch / f"vera-rust-fetch-{secrets.token_hex(4)}.log"
         try:
@@ -269,6 +282,7 @@ def _fetch(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
         finally:
             log.unlink(missing_ok=True)
         results.append({"manifest": workspace.relative(cwd, manifest), "exitCode": code, "timedOut": timed_out, "lockUnchanged": _sha256(lock) == before,
+                        "lockCreated": created,
                         **({"log": text.strip()[-1500:]} if code != 0 else {})})
     ok = all(r["exitCode"] == 0 for r in results)
     _emit({"format": FORMAT, "kind": "vera-rust-fetch", "state": "completed" if ok else "error", "results": results})

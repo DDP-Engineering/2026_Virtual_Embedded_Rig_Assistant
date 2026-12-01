@@ -28,7 +28,7 @@ the run folder.
 | `generate --source ... [--name] [--version] [--exclude glob]` | safe | run folder | `sbom.cdx.json` (CycloneDX 1.7), `sbom.spdx.json` (SPDX 2.3), `syft.json`, `manifest.json`, `report.md` |
 | `validate --sbom <file|run>` | safe | nothing | structure, counts (version, purl, CPE, licence, hashes), duplicates, dangling references |
 | `db-status [--db-dir]` | safe | nothing | database schema, build time, checksum, age |
-| `db-update [--db-dir]` | device-write | database | downloads the current database (network, about 3.5 GB unpacked) |
+| `db-update [--db-dir]` | device-write | database | downloads the current database (network, about 210 MB, 3.5 GB unpacked) |
 | `db-import --archive <file> [--db-dir]` | device-write | database | imports a database archive (offline computers) |
 | `scan --sbom <file|run> [--db-dir] [--max-db-age days] [--fail-on severity]` | safe | run folder | `scan.json`, `grype.json`, `report.md` |
 | `compare --base <file|run> --head <file|run>` | safe | run folder | added, removed, version and licence changes, both hashes |

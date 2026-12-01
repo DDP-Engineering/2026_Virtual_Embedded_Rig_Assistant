@@ -5,6 +5,7 @@ import {
   type PluginProgramKind,
   type PluginProgramStatus,
   pluginHintLink,
+  pluginHintWithoutLink,
 } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 import { ExternalSourceLink } from "./session/external-source-link.js";
@@ -60,7 +61,7 @@ export function VendorGuide({ guide, link }: { guide: string; link?: string | un
   const { t } = useTranslation();
   return (
     <>
-      <p>{link ? guide.replace(link, "").trim() : guide}</p>
+      <p>{link ? pluginHintWithoutLink(guide, link) : guide}</p>
       {link && <ExternalSourceLink href={link}>{t("plugins.vendorGuide")}</ExternalSourceLink>}
     </>
   );

@@ -52,6 +52,11 @@ it("validates supported ranges, pip requirements, find patterns and archive path
     expect(paths(manifest({ pip })), pip).toEqual(["programs.tool.install.pip"]);
   expect(paths(manifest({ find: { windows: ["C:/Program Files/Git/cmd/git.exe", "%PATH%"] } }))).toEqual([]);
   expect(paths(manifest({ find: { linux: ["~/x-*/bin", "$PATH"] } }))).toEqual([]);
+  // Each system expands only its own variable style: the other one would never match.
+  expect(paths(manifest({ find: { windows: ["$PATH", "%USERPROFILE%/.cargo/bin/cargo.exe"] } }))).toEqual([
+    "programs.tool.install.find.windows",
+  ]);
+  expect(paths(manifest({ find: { linux: ["%PATH%"] } }))).toEqual(["programs.tool.install.find.linux"]);
   expect(paths(manifest({ find: { windows: ["C:/**/git.exe"] } }))).toEqual([
     "programs.tool.install.find.windows.0",
   ]);
@@ -70,11 +75,11 @@ it("validates supported ranges, pip requirements, find patterns and archive path
     "%LOCALAPPDATA%/Programs/Git/cmd",
     "C:\\Program Files\\Git\\cmd\\git.exe",
     "~",
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: a find entry naming a variable.
-    "${HOME}/x",
     "/usr/bin/git",
   ])
     expect(paths(manifest({ find: { windows: [entry] } })), entry).toEqual([]);
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: a find entry naming a variable.
+  expect(paths(manifest({ find: { linux: ["${HOME}/x"] } }))).toEqual([]);
   const entry = (url: string, path?: string) =>
     manifest({ download: { "linux-x64": { url, sha256, ...(path ? { path } : {}) } } });
   expect(paths(entry("https://h.test/tool.tar.xz", "tool/bin/tool"))).toEqual([]);

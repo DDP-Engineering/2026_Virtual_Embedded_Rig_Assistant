@@ -48,6 +48,12 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["rustc"] or argv[:2] == ["--", "rustc"]:
         print("rustc 1.100.1")
         return 0
+    if argv[:1] == ["generate-lockfile"]:
+        root = Path(argv[argv.index("--manifest-path") + 1]).parent
+        (root / "Cargo.lock").write_text('version = 4\n\n[[package]]\nname = "frame-parser"\nversion = "0.1.0"\n', encoding="utf-8")
+        return 0
+    if argv[:1] == ["fetch"]:
+        return 0
     if argv[:1] != ["clippy"]:
         print(f"fake cargo: unsupported {argv[:2]}", file=sys.stderr)
         return 2

@@ -63,7 +63,8 @@ before spawning. Ordinary program calls use PathGuard.
   the same way, never detached on Windows (a console program such as KiCad's kicad-cli started detached prints
   nothing).
 - The environment holds only PATH (tool paths first), SystemRoot, HOME, USERPROFILE, APPDATA,
-  LOCALAPPDATA (Windows tools keep per-user data there), TEMP, TMP, TMPDIR, LANG, LANGUAGE and LC_* from the host,
+  LOCALAPPDATA (Windows tools keep per-user data there), TEMP, TMP, TMPDIR, LANG, LANGUAGE, RUSTUP_HOME, CARGO_HOME (a moved Rust install) and LC_* from
+  the host,
   DISPLAY, WAYLAND_DISPLAY, XAUTHORITY and XDG_RUNTIME_DIR only for `display` (manifest `gui: true`), the names in
   `inherit` (SSH_AUTH_SOCK for `sshAgent`), then the program's variables (a supervised run adds VERA_RUN_CONTROL and
   VERA_RESOURCE_STATE), then PYTHONUTF8=1 and NO_COLOR=1; names compare case-insensitively on Windows, so one PATH

@@ -114,7 +114,7 @@ describe("package", () => {
     expect(m.programs["rust-quality"]?.uses).toEqual(["cargo"]);
     const install = m.programs.cargo?.install as { find: Record<string, string[]>; hint: string };
     expect(install.find.linux).toContain("$PATH");
-    expect(install.find.windows).toContain("$PATH");
+    expect(install.find.windows).toContain("%PATH%");
     expect(install.hint).toContain("rustup");
     const risk = (program: string, args: string[]) => classifyCommand(m.rules ?? [], program, args).risk;
     expect(risk("cargo", ["build"])).toBe("blocked");
@@ -194,10 +194,11 @@ describe("before cargo runs (REQ-SEC-e53aaec1)", () => {
     const dir = await bench();
     await rm(join(dir, "frame-parser", "Cargo.lock"));
     const before = await tree(join(dir, "frame-parser"));
-    for (const op of ["clippy", "fetch"]) {
-      const result = run(dir, [op, "--manifest", "frame-parser"]);
-      expect([result.code, errorCode(result.doc)]).toEqual([2, "lock-missing"]);
-    }
+    const result = run(dir, ["clippy", "--manifest", "frame-parser"]);
+    expect([result.code, errorCode(result.doc)]).toEqual([2, "lock-missing"]);
+    expect((result.doc as { errors: { message: string }[] }).errors[0]?.message).toContain(
+      "rust-quality fetch",
+    );
     const inspected = run(dir, ["inspect", "--manifest", "frame-parser"]);
     expect([
       inspected.code,
@@ -205,6 +206,15 @@ describe("before cargo runs (REQ-SEC-e53aaec1)", () => {
       errorCode({ errors: (inspected.doc as { problems: unknown[] }).problems }),
     ]).toEqual([0, null, "lock-missing"]);
     expect(await tree(join(dir, "frame-parser"))).toEqual(before);
+    // fetch, the network step, creates the missing lock once and writes nothing else in the project.
+    const fetched = run(dir, ["fetch", "--manifest", "frame-parser"]);
+    expect(fetched.code).toBe(0);
+    expect((fetched.doc as { results: { lockCreated: boolean }[] }).results[0]?.lockCreated).toBe(true);
+    const after = await tree(join(dir, "frame-parser"));
+    expect(Object.keys(after).filter((path) => !(path in before))).toEqual([
+      expect.stringMatching(/Cargo\.lock$/),
+    ]);
+    await rm(join(dir, "frame-parser", "Cargo.lock"));
     const outside = run(join(dir, "seeds"), ["clippy", "--manifest", "../frame-parser"]);
     expect([outside.code, errorCode(outside.doc)]).toEqual([2, "path"]);
     await cp(join(fixtures, "frame-parser", "Cargo.lock"), join(dir, "frame-parser", "Cargo.lock"));

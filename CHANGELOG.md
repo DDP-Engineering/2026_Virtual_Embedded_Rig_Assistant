@@ -204,6 +204,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- A model provider error now shows the provider's reason (for example a content refusal) instead of an empty "Provider error:".
+- Plugin programs get RUSTUP_HOME and CARGO_HOME, so a Rust install outside the user folder runs; firmware-rust-quality 0.1.1 also finds cargo on the Windows PATH, and a Windows find list using $PATH (or a Linux one using %PATH%) is refused when the plugin is validated.
+- firmware-rust-quality 0.1.1: `fetch` creates a missing Cargo.lock, so a new crate is checked without a trip to the terminal.
+- firmware-static-analysis 0.2.1 reports its own version (it said 0.1.0); firmware-supply-chain 0.1.1 and firmware-fuzzing 0.1.1 no longer stop to ask before the database download, the harness build or the budget the user already gave.
+- A plugin's install guide reads "Install Rust with rustup, then ..." instead of leaving empty brackets where its link was.
 - circuitpython 0.2.3: deploying to a CIRCUITPY drive (G:\, /media/...) is no longer refused as a path outside the workbench.
 - circuitpython 0.2.4: the agent no longer asks which Adafruit bundle tag to use; it reuses the workbench's tag or takes the latest release and names it.
 - platformio: an ESP32 project builds after prepare-packages (one toolchain of a multi-chip platform is enough), a board without a declared upload protocol uses the platform's default, and a build that needs a package it lacks says which instead of a bare HTTP error.

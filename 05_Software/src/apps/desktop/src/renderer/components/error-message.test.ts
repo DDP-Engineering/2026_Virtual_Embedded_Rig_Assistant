@@ -27,6 +27,19 @@ it("shows an unknown key by its code, and anything that is not an error as an in
   expect((await shown(new Error("boom"))).key).toBe("errors.INTERNAL");
 });
 
+it("says a provider failure had no details instead of an empty message", async () => {
+  expect(
+    (await shown({ code: "PROVIDER", messageKey: "provider.failure", params: { message: "overloaded" } }))
+      .text,
+  ).toBe("Provider error: overloaded");
+  expect(
+    (await shown({ code: "PROVIDER", messageKey: "provider.failure", params: { message: " " } })).text,
+  ).toBe("The model provider returned an error without details. Retry the turn.");
+  expect((await shown({ code: "PROVIDER", messageKey: "provider.failure" })).text).toContain(
+    "without details",
+  );
+});
+
 it("distinguishes a provider size refusal from the local file limit", async () => {
   expect(await shown({ code: "PROVIDER", messageKey: "provider.requestTooLarge" })).toMatchObject({
     key: "provider.requestTooLarge",

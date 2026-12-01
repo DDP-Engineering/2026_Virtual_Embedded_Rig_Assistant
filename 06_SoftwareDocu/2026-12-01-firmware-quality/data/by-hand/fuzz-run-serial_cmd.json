@@ -1,0 +1,1 @@
+{"format": 1, "kind": "vera-fuzz-summary", "runId": "20261201T131055Z-run-f6a6", "folder": "firmware-quality-results/20261201T131055Z-run-f6a6", "state": "completed", "outcome": "no-crash", "verdict": "unknown", "stats": {"executions": 27300778, "peakRssMb": 635, "coverage": 43, "features": 129, "corpusFiles": 73, "seconds": 61.1}, "findings": []}

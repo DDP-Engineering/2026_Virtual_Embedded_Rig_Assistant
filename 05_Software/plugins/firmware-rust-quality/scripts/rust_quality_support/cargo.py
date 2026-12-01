@@ -149,8 +149,8 @@ def load(cwd: Path, spelled: Path, raw: str) -> Project:
 def require_lock(project: Project, cwd: Path) -> Path:
     if project.lock is None:
         raise refuse("lock-missing", f"{workspace.relative(cwd, project.root / 'Cargo.lock')} is missing. The helper runs cargo with --locked so "
-                                     "that it never resolves or rewrites dependencies: create the lock file with `cargo generate-lockfile` "
-                                     "(or a build) and commit it.")
+                                     "that it never resolves or rewrites dependencies: run `rust-quality fetch`, which creates it "
+                                     "(network) and downloads the dependencies, then commit it.")
     return project.lock
 
 
