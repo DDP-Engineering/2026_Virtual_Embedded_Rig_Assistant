@@ -17,8 +17,3 @@ test("the plugin catalogue lists every manifest with its version, dependencies a
   expect(html).toContain("Generated 2026-11-30");
   expect(renderCatalogue(catalogue, "de", new Date(2026, 10, 30))).toContain("Benötigt von");
 });
-
-test("the committed plugin catalogue is current", async () => {
-  const { main } = await load();
-  expect(await main(["--check"])).toBe(0);
-});

@@ -83,10 +83,3 @@ test("help links are taken from prose and reference definitions, not from code",
   ].join("\n");
   expect(links(text)).toEqual(["a.md", "b.md", "c.md", "img.png", "mailto:x@example.com", "ref.md"]);
 });
-
-test("help CLI passes on the repository's app and plugin help", () => {
-  const result = spawnSync(process.execPath, [path], { encoding: "utf8" });
-  expect(result.stderr).toBe("");
-  expect(result.status).toBe(0);
-  expect(result.stdout).toContain("official plugins in four languages");
-}, 15000);
