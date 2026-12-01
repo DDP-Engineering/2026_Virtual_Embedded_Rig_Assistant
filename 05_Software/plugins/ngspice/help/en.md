@@ -1,6 +1,6 @@
 # ngspice circuit simulation
 
-This plugin lets the agent simulate circuits locally with ngspice. It runs operating point, DC, AC, transient and noise analyses of your SPICE netlist (written by hand or exported from KiCad) with local models, takes measurements over declared windows (ripple, overshoot, settling, RMS, average power), checks pass/fail criteria, sweeps parameters and temperature, runs seeded Monte Carlo, and compares runs and writes reports. Netlists are checked before the engine runs, and every run writes a new folder under `electronics-results/` with the log, the effective netlist, input hashes, a series file, a plot, a result file and a report.
+This plugin lets the agent simulate circuits locally with ngspice. It runs operating point, DC, AC, transient and noise analyses of your SPICE netlist (written by hand or exported from KiCad) with local models, takes measurements over declared windows (ripple, overshoot, settling, RMS, average power, the frequency or time where a signal crosses a level), checks pass/fail criteria, sweeps parameters and temperature, runs seeded Monte Carlo, and compares runs and writes reports. Netlists are checked before the engine runs, and every run writes a new folder under `electronics-results/` with the log, the effective netlist, input hashes, a series file, a plot, a result file and a report.
 
 ## What it needs
 

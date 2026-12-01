@@ -1,6 +1,6 @@
 # Simulare de circuite ngspice
 
-Acest plugin îi permite agentului să simuleze circuite local cu ngspice. Rulează analize de punct de funcționare, DC, AC, tranzitorii și de zgomot pentru netlistul tău SPICE (scris de mână sau exportat din KiCad) cu modele locale, face măsurători pe ferestre declarate (riplu, supracreștere, stabilizare, RMS, putere medie), verifică criterii de trecere/picare, variază parametri și temperatura, rulează Monte Carlo cu seed, compară rulări și scrie rapoarte. Netlisturile sunt verificate înainte să ruleze motorul, iar fiecare rulare scrie un folder nou în `electronics-results/` cu logul, netlistul efectiv, hash-urile intrărilor, un fișier de serii, un grafic, un fișier de rezultat și un raport.
+Acest plugin îi permite agentului să simuleze circuite local cu ngspice. Rulează analize de punct de funcționare, DC, AC, tranzitorii și de zgomot pentru netlistul tău SPICE (scris de mână sau exportat din KiCad) cu modele locale, face măsurători pe ferestre declarate (riplu, supracreștere, stabilizare, RMS, putere medie, frecvența sau momentul în care un semnal trece printr-un nivel), verifică criterii de trecere/picare, variază parametri și temperatura, rulează Monte Carlo cu seed, compară rulări și scrie rapoarte. Netlisturile sunt verificate înainte să ruleze motorul, iar fiecare rulare scrie un folder nou în `electronics-results/` cu logul, netlistul efectiv, hash-urile intrărilor, un fișier de serii, un grafic, un fișier de rezultat și un raport.
 
 ## Ce necesită
 

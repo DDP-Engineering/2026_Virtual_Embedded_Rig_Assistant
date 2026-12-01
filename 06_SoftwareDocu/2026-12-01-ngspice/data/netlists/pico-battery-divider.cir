@@ -1,0 +1,6 @@
+Pico battery monitor, unloaded DC divider at full charge
+.param RTOP=100k RBOT=47k
+VBAT bat 0 DC 4.2
+RT bat adc {RTOP}
+RB adc 0 {RBOT}
+.end

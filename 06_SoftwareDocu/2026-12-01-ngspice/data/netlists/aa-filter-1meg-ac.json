@@ -1,0 +1,6 @@
+{
+  "netlist": "sim/aa-filter-1meg.cir",
+  "analysis": {"kind": "ac", "sweep": "dec", "points": 1000, "start": "1 Hz", "stop": "100 kHz"},
+  "vectors": ["vdb(out)"],
+  "measurements": [{"id": "gain-1khz", "kind": "value-at", "vector": "vdb(out)", "at": "1 kHz"}]
+}

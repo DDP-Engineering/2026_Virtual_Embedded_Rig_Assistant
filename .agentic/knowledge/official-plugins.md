@@ -125,7 +125,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `git` | 0.3.0 | real Git for Windows (and WSL2) fixture receipts; no hardware |
 | `kicad` | 0.4.0 | real KiCad 10.0.8 on Windows 11 and 11 copied KiCad demos; Linux clone without KiCad; native Ubuntu, Flatpak and no hardware |
 | `kicad-layout` | 0.3.1 | real KiCad 10.0.8 PCB editor on Windows 11; no hardware |
-| `ngspice` | 0.3.1 | real ngspice-47 on Windows 11; no hardware |
+| `ngspice` | 0.4.0 | real ngspice-47 on Windows 11; on 2026-12-01 VERA sessions: RC and two-stage RC corners, an LED on a GPIO, a buck output filter's ripple and DCR loss, a 200-run Monte Carlo divider and a netlist's `1M` found (06_SoftwareDocu/2026-12-01-ngspice); no hardware |
 | `parts-search` | 0.4.0 | real uv run on Windows 11 (0.3.1); supplier mappings on mocked HTTP only; no hardware |
 | `renode` | 0.3.1 | real Renode 1.17.0 on Windows 11; virtual boards, no hardware |
 | `wireshark-tshark` | 0.12.0 | native Windows offline inspection, traffic statistics, follow, Automotive Ethernet and general networking profiles; earlier live loopback on Windows/Npcap |
