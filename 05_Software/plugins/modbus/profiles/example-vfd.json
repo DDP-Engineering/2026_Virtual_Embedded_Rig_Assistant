@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "name": "Example variable frequency drive (fictional register map)",
+  "addressBase": 0,
+  "byteOrder": "big",
+  "wordOrder": "high-first",
+  "points": [
+    {
+      "name": "run",
+      "table": "coil",
+      "address": 0,
+      "type": "bool",
+      "writable": true,
+      "effect": "starts or stops the motor"
+    },
+    { "name": "running", "table": "discrete-input", "address": 0, "type": "bool" },
+    { "name": "fault", "table": "discrete-input", "address": 1, "type": "bool" },
+    {
+      "name": "speed_ref",
+      "table": "holding-register",
+      "address": 1,
+      "type": "uint16",
+      "scale": 0.01,
+      "unit": "Hz",
+      "writable": true,
+      "min": 0,
+      "max": 50,
+      "effect": "changes the motor speed reference",
+      "tolerance": 0.05
+    },
+    {
+      "name": "accel_time",
+      "table": "holding-register",
+      "address": 2,
+      "type": "uint16",
+      "scale": 0.1,
+      "unit": "s",
+      "writable": true,
+      "min": 0.1,
+      "max": 60
+    },
+    {
+      "name": "output_freq",
+      "table": "input-register",
+      "address": 0,
+      "type": "uint16",
+      "scale": 0.01,
+      "unit": "Hz",
+      "tolerance": 0.1
+    },
+    {
+      "name": "output_current",
+      "table": "input-register",
+      "address": 1,
+      "type": "uint16",
+      "scale": 0.1,
+      "unit": "A",
+      "tolerance": 0.2
+    },
+    {
+      "name": "dc_bus_voltage",
+      "table": "input-register",
+      "address": 2,
+      "type": "uint16",
+      "unit": "V",
+      "tolerance": 5
+    },
+    {
+      "name": "energy",
+      "table": "input-register",
+      "address": 4,
+      "type": "uint32",
+      "scale": 0.1,
+      "unit": "kWh"
+    },
+    {
+      "name": "heatsink_temp",
+      "table": "input-register",
+      "address": 6,
+      "type": "int16",
+      "scale": 0.1,
+      "unit": "degC",
+      "tolerance": 1
+    },
+    {
+      "name": "last_fault",
+      "table": "input-register",
+      "address": 10,
+      "type": "uint16",
+      "readClears": true,
+      "note": "reading acknowledges the latched fault code"
+    }
+  ]
+}

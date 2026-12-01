@@ -27,7 +27,7 @@ One registry lookup at `lab/resources.json` relative to the approved program inp
 ```
 
 - `resources`: 1...64 entries; `alias` `^[a-z][a-z0-9-]{0,31}$`, unique.
-- `kind` is the identity kind, `visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device` or `linux-board`. Kind `visa`: `resource` (VISA resource name, 1...256
+- `kind` is the identity kind, `visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board` or `modbus-device`. Kind `visa`: `resource` (VISA resource name, 1...256
   printable ASCII), optional `serial` (1...64 printable ASCII, the instrument's serial number as `*IDN?` reports it),
   `profile` (`^[a-z0-9][a-z0-9-]{0,63}$`), optional `backend` `py` (pyvisa-py, default) or `ivi` (a VISA library the user
   installed), optional `limits` (channel name -> quantity -> positive finite number, at most 16 channels and 8
@@ -46,7 +46,11 @@ One registry lookup at `lab/resources.json` relative to the approved program inp
   `root`), and optionally `port` 1...65535 (22 when absent), `hostKeys` (0...4 `SHA256:<43 base64>` fingerprints),
   `agentKey` (one such fingerprint), `identity` `{serial? 8...32 hex, machineId? 32 lower-case hex, model? 1...128
   printable ASCII}`, `root` (an absolute POSIX path of 2...16 segments `[A-Za-z0-9._-]`, never `.` or `..`, at most
-  256 characters) and `note`. Unknown keys are refused. Later identity kinds (NIC,
+  256 characters) and `note`. Kind `modbus-device` (REQ-DATA-1b28277d, the modbus plugin, fields in
+  `.agentic/specs/REQ-DATA-50e0a9b5.md` section 3): `transport` `tcp` with `host` and optional `port` (502), or `rtu` with
+  `resource` (`COM<n>` or a `/dev/` path), `baud` and optional `parity` and `stopBits`; `unit` (tcp 1...255, rtu
+  1...247), optional `identity` `{vendor?, product?, revision?}` and `note`; fields of the other transport are refused.
+  Unknown keys are refused. Later identity kinds (NIC,
   endpoint, lab host) add a schema branch and a key function; they never add a second registry or lease folder.
 - The host reads only alias, kind and identity fields for leases; the whole entry is validated so a plugin never reads
   an entry the host refused.
@@ -69,7 +73,7 @@ Hosts are a name or dotted IPv4 address, or a bracketed IPv6 literal. Any other 
 `serial:<resource>`, `serial:<terminal>` (COMn upper-cased, /dev paths as written) and its `identity` lower-cased, so a
 run on the adapter conflicts with any run naming either of its ports and with a VISA USB resource of the same device. A `probe` entry has the keys `probe:<vid>:<pid>:<serial>` and `probe:<vid>:<pid>` (lower-cased), the keys the runner
 gives probe-rs `--probe` selectors, so a selector naming the probe or only its model conflicts. A `power-monitor` entry
-has the one key `power-monitor:js220:<serial lower-case>`. A `ble-device` entry has the one key `ble:<address lower-case>`. A `linux-board` entry has the one key `ssh:<host lower-case>:<port>`. Two claims conflict when their key sets intersect. A serial port that
+has the one key `power-monitor:js220:<serial lower-case>`. A `ble-device` entry has the one key `ble:<address lower-case>`. A `linux-board` entry has the one key `ssh:<host lower-case>:<port>`. A `modbus-device` entry has the one key `modbus-tcp:<host lower-case>:<port>` (tcp) or `serial:<resource>` (rtu), so devices on one endpoint or one serial line, and any run naming that port, exclude each other. Two claims conflict when their key sets intersect. A serial port that
 another run names (the runner's serial-port guard, also `conn=<port>` inside a sigrok-cli driver specification) is the
 key `serial:<port>`. Identity kind `serial` (REQ-FUNC-b9a25608): with a lease registry, each such port is also claimed
 across VERA processes as a non-actuating lease `{kind: "serial", alias: <port>, key: "serial:<port>"}`, taken with the

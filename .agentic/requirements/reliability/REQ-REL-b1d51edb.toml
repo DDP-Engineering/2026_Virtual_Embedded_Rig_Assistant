@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-b1d51edb"
+
+title = "Report a Modbus exception response as a failure without retrying it"
+
+status = "active"
+
+requirement = "If a Modbus device answers with an exception response, then modbus-tool shall end the operation with status fail, the code exception and the function, exception code and its name, without sending that request again."
+
+verification = "Helper tests read an address the simulator rejects (illegal-data-address, exit 1) and make it answer server-device-busy to a write; the log holds one request each."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py", "05_Software/plugins/modbus/scripts/modbus_support/link.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

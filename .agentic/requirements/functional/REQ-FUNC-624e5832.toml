@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-624e5832"
+
+title = "Confirm a Modbus write by reading the point back"
+
+status = "active"
+
+requirement = "When modbus-tool writes a point whose readback is enabled, it shall read the point once after the write and report readback confirmed with physical state confirmed when the raw words match, and readback-mismatch with status fail and physical state unknown when they differ."
+
+verification = "Helper tests write a holding register and a coil and see readback confirmed; a simulator that clamps the written value gives readback-mismatch with exit 1; a point with readback false gives not-evaluated and physical unknown; a readback without answer is not repeated, also with --retries 2."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

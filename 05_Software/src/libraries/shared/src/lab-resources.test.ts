@@ -227,6 +227,68 @@ describe("linux-board entries (REQ-DATA-6c8b61c9)", () => {
   });
 });
 
+describe("modbus-device entries (REQ-DATA-1b28277d)", () => {
+  const tcp = (fields: Record<string, unknown> = {}) => ({
+    alias: "vfd",
+    kind: "modbus-device",
+    transport: "tcp",
+    host: "PLC.Local",
+    unit: 1,
+    ...fields,
+  });
+  const rtu = (fields: Record<string, unknown> = {}) => ({
+    alias: "meter",
+    kind: "modbus-device",
+    transport: "rtu",
+    resource: "com7",
+    baud: 19200,
+    unit: 3,
+    ...fields,
+  });
+  it("accepts TCP and RTU devices beside an instrument and keys them by endpoint and serial port", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [
+        entry(),
+        tcp({ identity: { vendor: "ACME", product: "VFD-7" }, note: "pump 1 drive" }),
+        rtu({ parity: "none", stopBits: 2 }),
+        tcp({ alias: "gw", host: "10.0.0.5", port: 5020, unit: 255 }),
+      ],
+    });
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["modbus-tcp:plc.local:502"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual([serialPortKey("COM7")]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["serial:COM7"]);
+    expect(labResourceKeys(parsed.resources[3] as never)).toEqual(["modbus-tcp:10.0.0.5:5020"]);
+  });
+  it("refuses broadcast, fields of the other transport, unlisted baud rates and unknown keys", () => {
+    const bad = [
+      tcp({ unit: 0 }),
+      tcp({ unit: 256 }),
+      rtu({ unit: 248 }),
+      tcp({ host: undefined }),
+      tcp({ resource: "COM7" }),
+      tcp({ baud: 9600 }),
+      rtu({ host: "plc.local" }),
+      rtu({ port: 502 }),
+      rtu({ resource: undefined }),
+      rtu({ baud: 12345 }),
+      rtu({ parity: "mark" }),
+      rtu({ stopBits: 3 }),
+      tcp({ port: 0 }),
+      tcp({ host: "plc;rm" }),
+      tcp({ transport: "udp" }),
+      tcp({ identity: {} }),
+      tcp({ identity: { serial: "x" } }),
+      tcp({ password: "secret" }),
+    ];
+    for (const value of bad)
+      expect(
+        labRegistrySchema.safeParse({ format: 1, resources: [value] }).success,
+        JSON.stringify(value),
+      ).toBe(false);
+  });
+});
+
 describe("VISA identity keys", () => {
   const same = (left: string, right: string) =>
     expect(visaResourceKeys(left)).toEqual(visaResourceKeys(right));

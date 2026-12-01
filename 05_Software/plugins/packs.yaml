@@ -85,3 +85,7 @@
   name: Mechanical design
   groups:
     - { name: Parametric CAD (FreeCAD), plugins: [freecad], default: true }
+- id: industrial
+  name: Industrial communications
+  groups:
+    - { name: Modbus RTU and TCP, plugins: [modbus], default: true }

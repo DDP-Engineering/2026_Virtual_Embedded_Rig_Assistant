@@ -53,12 +53,16 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
   /dev paths, different), identity `usb:<vid>:<pid>:<serial>`, power? {maxMv 800-5000, maxMa 1-500}, note?; kind
   `ble-device`: alias, address (six hex octets), addressType public|random (random only static), profile, serial?,
   adapter? hci0-hci99, note?; kind `linux-board`: alias, host, user (not root), port? (22), hostKeys? 0-4 `SHA256:` fingerprints,
-  agentKey?, identity? {serial?, machineId?, model?}, root? (absolute, 2-16 safe segments; the plugin's default is ~/vera-projects), note?),
-  `labResourceKindSchema` (`visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board`),
+  agentKey?, identity? {serial?, machineId?, model?}, root? (absolute, 2-16 safe segments; the plugin's default is ~/vera-projects), note?;
+  kind `modbus-device`: alias, transport tcp (host, port? 502) or rtu (resource COM<n> or /dev path, baud from 1200..115200,
+  parity? none|even|odd (even), stopBits? 1|2 (1)), unit (tcp 1-255, rtu 1-247), identity? {vendor?, product?, revision?}, note?;
+  fields of the other transport refused),
+  `labResourceKindSchema` (`visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board`, `modbus-device`),
   `visaResourceKeys(resource, serial?)`, `probeResourceKeys(resource)`, `powerMonitorResourceKeys(resource)`,
   `labResourceKeys(entry)` (bus-adapter: `serial:<resource>`, `serial:<terminal>`,
   identity lower-cased; ble-device: `ble:<address lower-case>`; claimedResources reports its address as the resource;
-  linux-board: `ssh:<host lower-case>:<port>`, resource `<user>@<host>:<port>`),
+  linux-board: `ssh:<host lower-case>:<port>`, resource `<user>@<host>:<port>`; modbus-device: `modbus-tcp:<host lower-case>:<port>`
+  or the serial port key, resource `<host>:<port> unit <n>` or `<port> unit <n>`),
   `serialPortKey(port)`; manifest program field `resources`; approval payload `resources [{alias, kind, resource}]` with
   `registry {path, sha256}` (both or neither).
 - Leases (core `leases.ts`): `leaseRoot({platform, env, tmpdir, uid?})`, `leaseFileName(key)`, `new ResourceLeases({root,

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-50e0a9b5"
+
+title = "Run modbus-tool operations, profiles and results as its spec defines"
+
+status = "active"
+
+requirement = "modbus-tool shall accept exactly the command line, device profile and registry entry of its spec and shall print, and write to a new run folder where the spec says so, one result document of format 1 with the spec's fields, statuses and exit codes 0 pass, 1 fail, 2 blocked and 3 incomplete or error."
+
+verification = "Helper tests run every operation against the simulator and check the printed document's format, kind, status, errors, device, profile, points and lifecycle fields and the run folder's result.json and report.md; an existing run folder is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_tool.py", "05_Software/plugins/modbus/scripts/modbus_support/cli.py", "05_Software/plugins/modbus/scripts/modbus_support/profile.py", "05_Software/plugins/modbus/scripts/modbus_support/report.py", "05_Software/plugins/modbus/scripts/modbus_support/workspace.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

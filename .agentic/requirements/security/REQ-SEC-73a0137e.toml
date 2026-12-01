@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-73a0137e"
+
+title = "Refuse a run whose registry changed after approval"
+
+status = "active"
+
+requirement = "If the bytes of the registry differ from the hash VERA approved in VERA_REGISTRY_SHA256, then modbus-tool shall refuse the run with status blocked and the code registry-changed before any connection."
+
+verification = "Helper test sets VERA_REGISTRY_SHA256 to another hash: exit 2, registry-changed, no request in the simulator log."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/registry.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

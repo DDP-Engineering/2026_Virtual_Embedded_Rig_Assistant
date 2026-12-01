@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-790aedb4"
+
+title = "Read declared Modbus points as typed engineering values with raw words and frames"
+
+status = "active"
+
+requirement = "When modbus-tool reads profile points, it shall send one request per point to the point's table and PDU address and report each point's raw words and engineering value from its type, byte order, word order, scale and offset, with its unit, tag and the transmitted and received frames."
+
+verification = "Helper tests read coil, discrete-input, int16, uint16, int32 and float32 in both word orders, little byte order, uint64 and a scaled and offset register from the simulator over TCP and RTU and compare each value and words with values computed independently in the test; base-1 addressing reads the same PDU address as base 0 one lower."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py", "05_Software/plugins/modbus/scripts/modbus_support/codec.py", "05_Software/plugins/modbus/scripts/modbus_support/profile.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

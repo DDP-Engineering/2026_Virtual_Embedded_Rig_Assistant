@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-a42fc641"
+
+title = "Classify modbus-tool calls at their highest risk"
+
+status = "active"
+
+requirement = "The modbus plugin's rules shall classify version and help as safe, capabilities, compare and release as safe, identify, read and capture as device-read, a read or capture naming --clears as device-write, and every write as device-write."
+
+verification = "Package test classifies one call of each operation, a read and a capture with --clears in first and last position, and a write, against the manifest's rules."
+
+affected_paths = ["05_Software/plugins/modbus/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = ""
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

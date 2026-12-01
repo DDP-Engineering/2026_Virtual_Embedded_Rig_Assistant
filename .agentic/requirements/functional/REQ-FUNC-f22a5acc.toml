@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-f22a5acc"
+
+title = "Stop a modbus-tool run at its next safe point"
+
+status = "active"
+
+requirement = "When VERA requests a stop through the run control folder, modbus-tool shall stop at its next safe point between requests or within 100 ms of a capture wait and end with status incomplete and the code stopped."
+
+verification = "Helper test creates the stop file during a 30 s capture: the run ends within 2 s with stopped, status incomplete and a capture.csv of the cycles done."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/lifecycle.py", "05_Software/plugins/modbus/scripts/modbus_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -63,6 +63,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["ltspice", "official"],
     ["microchip-pymcuprog", "official"],
     ["micropython", "official"],
+    ["modbus", "official"],
     ["motor-drives", "official"],
     ["mqtt-tools", "official"],
     ["ngspice", "official"],

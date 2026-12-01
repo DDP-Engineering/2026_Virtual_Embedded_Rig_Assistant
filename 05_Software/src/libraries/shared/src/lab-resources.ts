@@ -5,7 +5,7 @@ import { z } from "zod";
  * workbench: the host reads its identity fields to reserve resources, plugin helpers read the whole entry. Identity
  * kinds are data: `visa` (instruments, LAB-01), `probe` (debug probes, LAB-04, spec REQ-DATA-d7da2a71 §4),
  * `power-monitor` (Joulescope energy analyzers, LAB-05, spec REQ-DATA-dd3e4fe1 §4), `bus-adapter`, `ble-device` and
- * `linux-board` (IoT plugins); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
+ * `linux-board` (IoT plugins), `modbus-device` (the modbus plugin); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
  */
 export const LAB_REGISTRY_PATH = "lab/resources.json";
 export const LAB_REGISTRY_BYTES = 256 * 1024;
@@ -174,6 +174,63 @@ const linuxBoardEntrySchema = z.strictObject({
     .optional(),
   note: z.string().max(256).optional(),
 });
+/** A host as a linux-board or modbus-device entry names it: a name, an IPv4 address or an IPv6 address without brackets. */
+const hostName = z
+  .string()
+  .regex(
+    /^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})|[0-9A-Fa-f:.]{2,45})$/,
+    "Use a host name, an IPv4 address or an IPv6 address without brackets.",
+  );
+/** Serial line speeds a modbus-device entry may declare. */
+const MODBUS_BAUD = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200] as const;
+/**
+ * Kind `modbus-device` (spec REQ-DATA-f2cbfc23 §1, fields in REQ-DATA-50e0a9b5 §3): a Modbus server the modbus plugin
+ * reaches over TCP (`host`, `port` 502) or as an RTU unit on a serial line (`resource`, `baud`, `parity` even,
+ * `stopBits` 1). `unit` never 0 (broadcast). `identity` names the basic device identification the unit must report.
+ */
+const modbusDeviceEntrySchema = z
+  .strictObject({
+    alias: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+    kind: z.literal("modbus-device"),
+    transport: z.enum(["tcp", "rtu"]),
+    host: hostName.optional(),
+    port: z.number().int().min(1).max(65_535).optional(),
+    resource: serialPort.optional(),
+    baud: z
+      .number()
+      .int()
+      .refine(
+        (baud) => (MODBUS_BAUD as readonly number[]).includes(baud),
+        `Use one of ${MODBUS_BAUD.join(", ")}.`,
+      )
+      .optional(),
+    parity: z.enum(["none", "even", "odd"]).optional(),
+    stopBits: z.union([z.literal(1), z.literal(2)]).optional(),
+    unit: z.number().int().min(1).max(255),
+    identity: z
+      .strictObject({
+        vendor: printable(64).optional(),
+        product: printable(64).optional(),
+        revision: printable(64).optional(),
+      })
+      .refine((identity) => Object.keys(identity).length > 0, "Declare at least one identity field.")
+      .optional(),
+    note: z.string().max(256).optional(),
+  })
+  .superRefine((entry, ctx) => {
+    const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    if (entry.transport === "tcp") {
+      if (entry.host === undefined) issue("host", "A tcp device needs a host.");
+      for (const key of ["resource", "baud", "parity", "stopBits"] as const)
+        if (entry[key] !== undefined) issue(key, "Only an rtu device has serial line settings.");
+    } else {
+      if (entry.resource === undefined) issue("resource", "An rtu device needs its serial port.");
+      if (entry.baud === undefined) issue("baud", "An rtu device needs its baud rate.");
+      for (const key of ["host", "port"] as const)
+        if (entry[key] !== undefined) issue(key, "Only a tcp device has a host and port.");
+      if (entry.unit > 247) issue("unit", "An rtu unit is 1 to 247.");
+    }
+  });
 export const labResourceSchema = z.union([
   visaEntrySchema,
   probeEntrySchema,
@@ -181,6 +238,7 @@ export const labResourceSchema = z.union([
   busAdapterEntrySchema,
   bleDeviceEntrySchema,
   linuxBoardEntrySchema,
+  modbusDeviceEntrySchema,
 ]);
 export type LabResource = z.infer<typeof labResourceSchema>;
 export const labResourceKindSchema = z.enum([
@@ -190,6 +248,7 @@ export const labResourceKindSchema = z.enum([
   "bus-adapter",
   "ble-device",
   "linux-board",
+  "modbus-device",
 ]);
 export type LabResourceKind = z.infer<typeof labResourceKindSchema>;
 
@@ -304,5 +363,9 @@ export function labResourceKeys(entry: LabResource): string[] {
     return [serialPortKey(entry.resource), serialPortKey(entry.terminal), entry.identity.toLowerCase()];
   if (entry.kind === "ble-device") return [`ble:${entry.address.toLowerCase()}`];
   if (entry.kind === "linux-board") return [`ssh:${entry.host.toLowerCase()}:${entry.port ?? 22}`];
+  if (entry.kind === "modbus-device")
+    return entry.transport === "tcp"
+      ? [`modbus-tcp:${(entry.host as string).toLowerCase()}:${entry.port ?? 502}`]
+      : [serialPortKey(entry.resource as string)];
   return visaResourceKeys(entry.resource, entry.serial);
 }

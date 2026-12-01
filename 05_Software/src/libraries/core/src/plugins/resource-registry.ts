@@ -123,7 +123,9 @@ export async function claimedResources(
           ? entry.address
           : entry.kind === "linux-board"
             ? `${entry.user}@${entry.host}:${entry.port ?? 22}`
-            : entry.resource,
+            : entry.kind === "modbus-device"
+              ? `${entry.transport === "tcp" ? `${entry.host}:${entry.port ?? 502}` : entry.resource} unit ${entry.unit}`
+              : entry.resource,
       keys: Object.freeze(labResourceKeys(entry)),
     });
   });
