@@ -1,0 +1,281 @@
+{
+  "n": 6,
+  "prompt": "Create a small no_std Rust library crate rust_ringbuf with a fixed-capacity ring buffer for UART bytes (push, pop, len, is_full). Check it with clippy using the embedded lint profile and fix what clippy reports.",
+  "sessionId": "ses_01M8RVQNM3ZA260W5FXTR95E8P",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-01T13:12:09.080Z",
+  "endedAt": "2026-12-01T13:13:44.616Z",
+  "wallSeconds": 95.536,
+  "turn": {
+    "turnId": "01M8RVQVDXRAFPBPE9J60VX8ST",
+    "steps": 11,
+    "stopReason": "end"
+  },
+  "finalAnswer": "Created `rust_ringbuf`, a dependency-free `no_std` library. `RingBuf<N>` stores up to `N` UART bytes in FIFO order without heap allocation. It provides `push`, `pop`, `len`, `is_full`, and `is_empty`. A full buffer returns `Err(byte)` without overwriting unread data; `pop` returns `None` when empty. [[rust_ringbuf/src/lib.rs#L1-L80]]\n\n**Clippy passed with the `embedded` lint profile:** one package analyzed, zero findings, and no fixes needed. The check ran on the installed Windows host target, not an ESP32 target. [[firmware-quality-results/20261201T131329Z-clippy-9ded/report.md#L1-L18]]\n\nI added unit tests for FIFO wraparound, full and empty behavior, and capacities of one and zero. The tests were not run. [[rust_ringbuf/src/lib.rs#L81-L125]]",
+  "assistantMessages": [
+    "",
+    "",
+    "I’ll add a dependency-free `no_std` crate with a fixed-capacity byte FIFO and tests for wraparound, full and empty behavior, and zero capacity.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Created `rust_ringbuf`, a dependency-free `no_std` library. `RingBuf<N>` stores up to `N` UART bytes in FIFO order without heap allocation. It provides `push`, `pop`, `len`, `is_full`, and `is_empty`. A full buffer returns `Err(byte)` without overwriting unread data; `pop` returns `None` when empty. [[rust_ringbuf/src/lib.rs#L1-L80]]\n\n**Clippy passed with the `embedded` lint profile:** one package analyzed, zero findings, and no fixes needed. The check ran on the installed Windows host target, not an ESP32 target. [[firmware-quality-results/20261201T131329Z-clippy-9ded/report.md#L1-L18]]\n\nI added unit tests for FIFO wraparound, full and empty behavior, and capacities of one and zero. The tests were not run. [[rust_ringbuf/src/lib.rs#L81-L125]]"
+  ],
+  "tools": [
+    {
+      "id": "call_f9ad5662c61848e7a0dd96e23206bcbc|fc_0c77250106a945c0016b0ec7ac5dcc87d2a7b739670f2efb63",
+      "name": "load_skill",
+      "args": {
+        "name": "rust-embedded-quality"
+      },
+      "status": "ok",
+      "durationMs": 205,
+      "summary": "{\"name\":\"rust-embedded-quality\",\"text\":\"\\nUse `run_program` with program `rust-quality`; `cargo` is blocked. Runs go to `firmware-quality-results/`.\\n\\n## 1. Inspect first\\n\\n```text\\nrust-quality inspect --manifest .\\n```\\n\\nReport the packages (`noStd`, `buildScript`), the configured target and the installed targets. Act on `problems`:\\n`lock-missing` (ask the user to run `cargo generate-lockfile` and commit the lock; never create it yourself),\\n`clippy-missing`, `target-missing` (give the `rustup` command). If dependencies are not in cargo's cache, a clippy run\\nfails offline: propose `rust-quality fetch --manifest .` (network, needs approval).\\n\\n## 2. Run clippy\\n\\nUse the project's target (`configuredTarget` or the board's, such as `thumbv7em-none-eabihf`) and the `embedded`\\nprofile for firmware:\\n\\n```text\\nrust-quality clippy --manifest . --target thumbv7em-none-eabihf --profile embedded\\n```\\n\\nRead `units` first: a package `failed` with `compile-error` was not linted (show `compileErrors`). Then group the\\nfindings by lint and explain the risky ones on a microcontroller: `indexing_slicing` and `unwrap_used` are panics, which\\non `no_std` reach the panic handler and usually reset or halt the device; `arithmetic_side_effects` is an overflow that\\npanics in debug builds and wraps in release. Treat the `embedded` lints as review prompts, not all as defects.\\n\\n## 3. Fixes, baselines and comparisons\\n\\n- `rust-quality fixes --run <run>` lists clippy's machine-applicable suggestions as `oldText` -> `newText` edits. Apply a\\n  `ready` one with the edit tool after the user approves; `conflict` means the file changed since the run.\\n- After changes, run clippy again with `--baseline <earlier run>`, or `rust-quality compare --base <a> --head <b>`, and\\n  report new, fixed and unknown findings.\\n- Suppress only with a reason, in a suppressions file (`{format: 1, kind: vera-rust-clippy-suppressions, entries:\\n  [{check, path, reason}]}`) passed with `--suppressions`; in code the user owns prefer `#[allow(...)]` with a comment.\\n\\n## 4. Fuzz on Linux\\n\\nThe project needs a `fuzz/` folder from `cargo fuzz init` with a target and its own `Cargo.lock`. Fetch its\\ndependencies once, then run within a budget:\\n\\n```text\\nrust-quality fetch --manifest . --fuzz\\nrust-quality fuzz --manifest . --target checksum --corpus fuzz/seeds --seconds 120\\nrust-quality reproduce --manifest . --target checksum --input firmware-quality-results/<run>/artifacts/crash-...\\n```\\n\\nA `crash` of class `application` names the panic's file and line in the project; `harness` is a panic in the fuzz\\ntarget itself. Read that line, explain the panic from the message and the input (show it as hex) and propose a fix.\\nNever call the crate correct after `no-crash`: say that nothing was found within that budget. On Windows fuzzing is\\nrefused (`unsupported-platform`): suggest WSL2.\\n\"}"
+    },
+    {
+      "id": "call_95958a8aa33f4192ae27817235b0b664|fc_0c77250106a945c0016b0ec7af998c87d29c47a47f6c98a0a5",
+      "name": "list",
+      "args": {
+        "depth": 1
+      },
+      "status": "ok",
+      "durationMs": 20,
+      "summary": "{\"entries\":[{\"name\":\"app\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"blink_counter\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"build\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"esp32-COM14-flash-backup.bin\",\"type\":\"file\",\"bytes\":4194304},{\"name\":\"firmware-quality-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hil\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"logs\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pico-button\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pio_blink\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"serial_cmd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"tests\",\"type\":\"directory\",\"bytes\":0}]}"
+    },
+    {
+      "id": "call_94d3dc9e07b2401a9c56418210c7406c|fc_0c77250106a945c0016b0ec7b6d3a487d284e36c02beee32d2",
+      "name": "write",
+      "args": {
+        "path": "rust_ringbuf/Cargo.toml",
+        "content": "[package]\nname = \"rust_ringbuf\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[lib]\npath = \"src/lib.rs\"\n"
+      },
+      "status": "ok",
+      "durationMs": 323,
+      "summary": "{\"path\":\"rust_ringbuf/Cargo.toml\",\"bytes\":94,\"created\":true}"
+    },
+    {
+      "id": "call_9cb669bfa7a3428ca49f66e77a8eafa0|fc_0c77250106a945c0016b0ec7babcec87d295813cea52b30949",
+      "name": "write",
+      "args": {
+        "path": "rust_ringbuf/src/lib.rs",
+        "content": "#![no_std]\n\n//! Fixed-capacity FIFO storage for UART bytes, with no allocation.\n\n/// A byte FIFO backed by an inline array of `N` bytes.\n///\n/// A zero-capacity buffer is both empty and full. If a UART interrupt and\n/// foreground code share a buffer, the caller must synchronize access.\n#[derive(Debug)]\npub struct RingBuf<const N: usize> {\n    bytes: [u8; N],\n    read: usize,\n    write: usize,\n    len: usize,\n}\n\nimpl<const N: usize> RingBuf<N> {\n    /// Creates an empty buffer.\n    pub const fn new() -> Self {\n        Self {\n            bytes: [0; N],\n            read: 0,\n            write: 0,\n            len: 0,\n        }\n    }\n\n    /// Appends a byte, or returns it in `Err` if the buffer is full.\n    pub fn push(&mut self, byte: u8) -> Result<(), u8> {\n        if self.is_full() {\n            return Err(byte);\n        }\n        let Some(slot) = self.bytes.get_mut(self.write) else {\n            return Err(byte);\n        };\n        *slot = byte;\n        self.write = Self::advance(self.write);\n        // The full check guarantees len < N before incrementing.\n        self.len = self.len.saturating_add(1);\n        Ok(())\n    }\n\n    /// Removes the oldest byte, or returns `None` if the buffer is empty.\n    pub fn pop(&mut self) -> Option<u8> {\n        if self.is_empty() {\n            return None;\n        }\n        let byte = *self.bytes.get(self.read)?;\n        self.read = Self::advance(self.read);\n        // The empty check guarantees len > 0 before decrementing.\n        self.len = self.len.saturating_sub(1);\n        Some(byte)\n    }\n\n    /// Returns the number of queued bytes.\n    pub const fn len(&self) -> usize {\n        self.len\n    }\n\n    /// Returns whether there are no queued bytes.\n    pub const fn is_empty(&self) -> bool {\n        self.len == 0\n    }\n\n    /// Returns whether there is no space for another byte.\n    pub const fn is_full(&self) -> bool {\n        self.len == N\n    }\n\n    fn advance(index: usize) -> usize {\n        let next = index.saturating_add(1);\n        if next == N { 0 } else { next }\n    }\n}\n\nimpl<const N: usize> Default for RingBuf<N> {\n    fn default() -> Self {\n        Self::new()\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::RingBuf;\n\n    #[test]\n    fn fifo_wraps_without_overwriting_unread_bytes() {\n        let mut buf = RingBuf::<3>::new();\n        assert_eq!(buf.pop(), None);\n        assert_eq!(buf.push(1), Ok(()));\n        assert_eq!(buf.push(2), Ok(()));\n        assert_eq!(buf.push(3), Ok(()));\n        assert!(buf.is_full());\n        assert_eq!(buf.push(4), Err(4));\n        assert_eq!(buf.len(), 3);\n        assert_eq!(buf.pop(), Some(1));\n        assert_eq!(buf.push(4), Ok(()));\n        assert_eq!(buf.pop(), Some(2));\n        assert_eq!(buf.pop(), Some(3));\n        assert_eq!(buf.pop(), Some(4));\n        assert!(buf.is_empty());\n        assert_eq!(buf.pop(), None);\n    }\n\n    #[test]\n    fn one_slot_can_be_reused() {\n        let mut buf = RingBuf::<1>::default();\n        for byte in [0, u8::MAX] {\n            assert_eq!(buf.push(byte), Ok(()));\n            assert!(buf.is_full());\n            assert_eq!(buf.pop(), Some(byte));\n            assert!(buf.is_empty());\n        }\n    }\n\n    #[test]\n    fn zero_capacity_never_accepts_a_byte() {\n        let mut buf = RingBuf::<0>::new();\n        assert!(buf.is_empty());\n        assert!(buf.is_full());\n        assert_eq!(buf.len(), 0);\n        assert_eq!(buf.push(42), Err(42));\n        assert_eq!(buf.pop(), None);\n    }\n}\n"
+      },
+      "status": "ok",
+      "durationMs": 726,
+      "summary": "{\"path\":\"rust_ringbuf/src/lib.rs\",\"bytes\":3460,\"created\":true}"
+    },
+    {
+      "id": "call_ae7313f1b6dc488aa9f846ca6547e9bb|fc_0c77250106a945c0016b0ec7d3b2c087d281195d55f2ede36e",
+      "name": "run_program",
+      "args": {
+        "program": "rust-quality",
+        "args": [
+          "inspect",
+          "--manifest",
+          "rust_ringbuf"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 817,
+      "summary": "{\"exitCode\":0,\"durationMs\":600,\"risk\":\"safe\",\"output\":\"{\\\"format\\\": 1, \\\"kind\\\": \\\"vera-rust-inspection\\\", \\\"manifest\\\": \\\"rust_ringbuf/Cargo.toml\\\", \\\"root\\\": \\\"rust_ringbuf\\\", \\\"virtual\\\": false, \\\"lock\\\": null, \\\"packages\\\": [{\\\"name\\\": \\\"rust_ringbuf\\\", \\\"version\\\": \\\"0.1.0\\\", \\\"edition\\\": \\\"2021\\\", \\\"noStd\\\": true, \\\"buildScript\\\": false, \\\"folder\\\": \\\"rust_ringbuf\\\"}], \\\"configuredTarget\\\": null, \\\"toolchainFile\\\": null, \\\"aliases\\\": {}, \\\"fuzz\\\": null, \\\"toolchain\\\": {\\\"cargo\\\": \\\"1.100.1\\\", \\\"clippy\\\": \\\"0.1.100\\\", \\\"rustc\\\": \\\"1.100.1\\\"}, \\\"rustup\\\": true, \\\"targets\\\": [\\\"x86_64-pc-windows-gnu\\\"], \\\"toolchains\\\": [\\\"stable-x86_64-pc-windows-gnu\\\"], \\\"problems\\\": [{\\\"code\\\": \\\"lock-missing\\\", \\\"message\\\": \\\"rust_ringbuf/Cargo.lock is missing. The helper runs cargo with --locked so that it never resolves or rewrites dependencies: create the lock file with `cargo generate-lockfile` (or a build) and commit it.\\\"}]}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8RVS5B76GG93A2RGBN2XCX3.log\"}"
+    },
+    {
+      "id": "call_011faf46faa44fe698bdc9aae5603b9b|fc_0c77250106a945c0016b0ec7d8f80c87d2acf117bbd2450afd",
+      "name": "ask_user",
+      "args": {
+        "question": "The crate is in place. The embedded Clippy runner uses --locked, so it needs Cargo.lock before it can start. Please run `cargo generate-lockfile --manifest-path rust_ringbuf/Cargo.toml` from the workbench root, then select “Lockfile ready.” No embedded target is configured, so I’ll use the installed Windows target with the embedded lint profile unless you specify another target.",
+        "choices": [
+          "Lockfile ready",
+          "Stop here; I’ll generate it later"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 20966,
+      "summary": "{\"kind\":\"choice\",\"choice\":1,\"answer\":\"Lockfile ready\",\"source\":\"user\"}"
+    },
+    {
+      "id": "call_f655890d427f44bda1731408db689b34|fc_0c77250106a945c0016b0ec7f4c15487d2b553d2f0d4588b12",
+      "name": "read",
+      "args": {
+        "path": "rust_ringbuf/Cargo.lock",
+        "limit": 20
+      },
+      "status": "ok",
+      "durationMs": 11,
+      "summary": "{\"text\":\"1: # This file is automatically @generated by Cargo.\\n2: # It is not intended for manual editing.\\n3: version = 4\\n4: \\n5: [[package]]\\n6: name = \\\"rust_ringbuf\\\"\\n7: version = \\\"0.1.0\\\"\",\"totalLines\":7,\"truncated\":false,\"ref\":\"rust_ringbuf/Cargo.lock#L1-L7\",\"sha256\":\"693f102e934f5df976227245280a3c17babcdf0935666248d1717a040db43f68\"}"
+    },
+    {
+      "id": "call_939a79e767644ffab22b9993196db6e8|fc_0c77250106a945c0016b0ec7f8176487d2ab44a0e9b9a34f63",
+      "name": "run_program",
+      "args": {
+        "program": "rust-quality",
+        "args": [
+          "clippy",
+          "--manifest",
+          "rust_ringbuf",
+          "--target",
+          "x86_64-pc-windows-gnu",
+          "--profile",
+          "embedded"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 1505,
+      "summary": "{\"exitCode\":0,\"durationMs\":1026,\"risk\":\"device-write\",\"output\":\"{\\\"format\\\": 1, \\\"kind\\\": \\\"vera-rust-clippy-summary\\\", \\\"runId\\\": \\\"20261201T131329Z-clippy-9ded\\\", \\\"folder\\\": \\\"firmware-quality-results/20261201T131329Z-clippy-9ded\\\", \\\"state\\\": \\\"completed\\\", \\\"verdict\\\": \\\"pass\\\", \\\"profile\\\": \\\"embedded\\\", \\\"summary\\\": {\\\"packages\\\": 1, \\\"analyzed\\\": 1, \\\"failed\\\": 0, \\\"compileErrors\\\": 0, \\\"findings\\\": 0, \\\"active\\\": 0, \\\"suppressed\\\": 0, \\\"outsideProject\\\": 0, \\\"bySeverity\\\": {}, \\\"byCheck\\\": {}}, \\\"units\\\": [{\\\"name\\\": \\\"rust_ringbuf\\\", \\\"status\\\": \\\"analyzed\\\"}], \\\"compileErrors\\\": [], \\\"fixed\\\": [], \\\"findings\\\": [], \\\"files\\\": {\\\"sarif\\\": \\\"firmware-quality-results/20261201T131329Z-clippy-9ded/results.sarif\\\", \\\"report\\\": \\\"firmware-quality-results/20261201T131329Z-clippy-9ded/report.md\\\", \\\"messages\\\": \\\"firmware-quality-results/20261201T131329Z-clippy-9ded/clippy.jsonl\\\", \\\"log\\\": \\\"firmware-quality-results/20261201T131329Z-clippy-9ded/clippy.log\\\"}}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8RVT9PXRFFQS15K847TWR05.log\"}"
+    },
+    {
+      "id": "call_f00e4e781df34376bae6ad367cd55202|fc_0c77250106a945c0016b0ec7fe849887d2bd9814af662ce0ad",
+      "name": "read",
+      "args": {
+        "path": "firmware-quality-results/20261201T131329Z-clippy-9ded/report.md"
+      },
+      "status": "ok",
+      "durationMs": 30,
+      "summary": "{\"text\":\"1: # Rust clippy 20261201T131329Z-clippy-9ded\\n2: \\n3: - State: **completed** (completed - every package in scope was analysed)\\n4: - Verdict: **pass** (0 active findings, 0 suppressed)\\n5: - Tools: cargo 1.100.1, clippy 0.1.100, rustc 1.100.1 (helper 0.1.1)\\n6: - Profile: embedded; lint arguments -W clippy::all -W clippy::indexing_slicing -W clippy::unwrap_used -W clippy::expect_used -W clippy::panic -W clippy::arithmetic_side_effects -W clippy::missing_safety_doc -W clippy::undocumented_unsafe_blocks -W clippy::cast_possible_truncation\\n7: - Target: x86_64-pc-windows-gnu; package all in scope; features default\\n8: - Packages: 1 analysed, 0 failed\\n9: \\n10: ## Findings\\n11: \\n12: No findings in the analysed packages.\\n13: \\n14: Diagnostics located outside the project: 0 (not listed).\\n15: \\n16: ## Scope of this result\\n17: \\n18: A run without findings does not prove the absence of defects: it covers only the analysed packages, the enabled lints and what clippy can see. It makes no conformance claim.\",\"totalLines\":18,\"truncated\":false,\"ref\":\"firmware-quality-results/20261201T131329Z-clippy-9ded/report.md#L1-L18\",\"sha256\":\"77de75ae99bbabb33b14bf5c39c1ffb930ef2e0042acc732f8443f6346103847\"}"
+    },
+    {
+      "id": "call_cc624be4bde54d3aa4233aa71b097d44|fc_0c77250106a945c0016b0ec7ffd30487d2bb7bf947ae66786b",
+      "name": "read",
+      "args": {
+        "path": "rust_ringbuf/src/lib.rs",
+        "limit": 80
+      },
+      "status": "ok",
+      "durationMs": 31,
+      "summary": "{\"text\":\"1: #![no_std]\\n2: \\n3: //! Fixed-capacity FIFO storage for UART bytes, with no allocation.\\n4: \\n5: /// A byte FIFO backed by an inline array of `N` bytes.\\n6: ///\\n7: /// A zero-capacity buffer is both empty and full. If a UART interrupt and\\n8: /// foreground code share a buffer, the caller must synchronize access.\\n9: #[derive(Debug)]\\n10: pub struct RingBuf<const N: usize> {\\n11:     bytes: [u8; N],\\n12:     read: usize,\\n13:     write: usize,\\n14:     len: usize,\\n15: }\\n16: \\n17: impl<const N: usize> RingBuf<N> {\\n18:     /// Creates an empty buffer.\\n19:     pub const fn new() -> Self {\\n20:         Self {\\n21:             bytes: [0; N],\\n22:             read: 0,\\n23:             write: 0,\\n24:             len: 0,\\n25:         }\\n26:     }\\n27: \\n28:     /// Appends a byte, or returns it in `Err` if the buffer is full.\\n29:     pub fn push(&mut self, byte: u8) -> Result<(), u8> {\\n30:         if self.is_full() {\\n31:             return Err(byte);\\n32:         }\\n33:         let Some(slot) = self.bytes.get_mut(self.write) else {\\n34:             return Err(byte);\\n35:         };\\n36:         *slot = byte;\\n37:         self.write = Self::advance(self.write);\\n38:         // The full check guarantees len < N before incrementing.\\n39:         self.len = self.len.saturating_add(1);\\n40:         Ok(())\\n41:     }\\n42: \\n43:     /// Removes the oldest byte, or returns `None` if the buffer is empty.\\n44:     pub fn pop(&mut self) -> Option<u8> {\\n45:         if self.is_empty() {\\n46:             return None;\\n47:         }\\n48:         let byte = *self.bytes.get(self.read)?;\\n49:         self.read = Self::advance(self.read);\\n50:         // The empty check guarantees len > 0 before decrementing.\\n51:         self.len = self.len.saturating_sub(1);\\n52:         Some(byte)\\n53:     }\\n54: \\n55:     /// Returns the number of queued bytes.\\n56:     pub const fn len(&self) -> usize {\\n57:         self.len\\n58:     }\\n59: \\n60:     /// Returns whether there are no queued bytes.\\n61:     pub const fn is_empty(&self) -> bool {\\n62:         self.len == 0\\n63:     }\\n64: \\n65:     /// Returns whether there is no space for another byte.\\n66:     pub const fn is_full(&self) -> bool {\\n67:         self.len == N\\n68:     }\\n69: \\n70:     fn advance(index: usize) -> usize {\\n71:         let next = index.saturating_add(1);\\n72:         if next == N { 0 } else { next }\\n73:     }\\n74: }\\n75: \\n76: impl<const N: usize> Default for RingBuf<N> {\\n77:     fn default() -> Self {\\n78:         Self::new()\\n79:     }\\n80: }\",\"totalLines\":125,\"truncated\":true,\"nextOffset\":81,\"ref\":\"rust_ringbuf/src/lib.rs#L1-L80\",\"sha256\":\"394eabfe053d7ef3e66d478a47b657222113707f9b384821b8e0d145820ce0ce\"}"
+    },
+    {
+      "id": "call_944450a845cd48a58e08b85c830e90fd|fc_0c77250106a945c0016b0ec7ffd30887d2b89a56fa8de930f6",
+      "name": "read",
+      "args": {
+        "path": "rust_ringbuf/src/lib.rs",
+        "offset": 81,
+        "limit": 60
+      },
+      "status": "ok",
+      "durationMs": 32,
+      "summary": "{\"text\":\"81: \\n82: #[cfg(test)]\\n83: mod tests {\\n84:     use super::RingBuf;\\n85: \\n86:     #[test]\\n87:     fn fifo_wraps_without_overwriting_unread_bytes() {\\n88:         let mut buf = RingBuf::<3>::new();\\n89:         assert_eq!(buf.pop(), None);\\n90:         assert_eq!(buf.push(1), Ok(()));\\n91:         assert_eq!(buf.push(2), Ok(()));\\n92:         assert_eq!(buf.push(3), Ok(()));\\n93:         assert!(buf.is_full());\\n94:         assert_eq!(buf.push(4), Err(4));\\n95:         assert_eq!(buf.len(), 3);\\n96:         assert_eq!(buf.pop(), Some(1));\\n97:         assert_eq!(buf.push(4), Ok(()));\\n98:         assert_eq!(buf.pop(), Some(2));\\n99:         assert_eq!(buf.pop(), Some(3));\\n100:         assert_eq!(buf.pop(), Some(4));\\n101:         assert!(buf.is_empty());\\n102:         assert_eq!(buf.pop(), None);\\n103:     }\\n104: \\n105:     #[test]\\n106:     fn one_slot_can_be_reused() {\\n107:         let mut buf = RingBuf::<1>::default();\\n108:         for byte in [0, u8::MAX] {\\n109:             assert_eq!(buf.push(byte), Ok(()));\\n110:             assert!(buf.is_full());\\n111:             assert_eq!(buf.pop(), Some(byte));\\n112:             assert!(buf.is_empty());\\n113:         }\\n114:     }\\n115: \\n116:     #[test]\\n117:     fn zero_capacity_never_accepts_a_byte() {\\n118:         let mut buf = RingBuf::<0>::new();\\n119:         assert!(buf.is_empty());\\n120:         assert!(buf.is_full());\\n121:         assert_eq!(buf.len(), 0);\\n122:         assert_eq!(buf.push(42), Err(42));\\n123:         assert_eq!(buf.pop(), None);\\n124:     }\\n125: }\",\"totalLines\":125,\"truncated\":false,\"ref\":\"rust_ringbuf/src/lib.rs#L81-L125\",\"sha256\":\"394eabfe053d7ef3e66d478a47b657222113707f9b384821b8e0d145820ce0ce\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-12-01T13:12:24.201Z",
+      "tSec": 15,
+      "approvalId": "apv_01M8RVR9NDJEEKPY03QWYKTZQ5",
+      "tool": "write",
+      "path": "rust_ringbuf/Cargo.toml",
+      "bytes": 94,
+      "diff": "Index: rust_ringbuf/Cargo.toml\n===================================================================\n--- rust_ringbuf/Cargo.toml\n+++ rust_ringbuf/Cargo.toml\n@@ -0,0 +1,7 @@\n+[package]\n+name = \"rust_ringbuf\"\n+version = \"0.1.0\"\n+edition = \"2021\"\n+\n+[lib]\n+path = \"src/lib.rs\"\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T13:12:24.270Z"
+    },
+    {
+      "at": "2026-12-01T13:12:48.472Z",
+      "tSec": 39,
+      "approvalId": "apv_01M8RVS0Z8CX6BPK98F7DEZSA0",
+      "tool": "write",
+      "path": "rust_ringbuf/src/lib.rs",
+      "bytes": 3460,
+      "diff": "Index: rust_ringbuf/src/lib.rs\n===================================================================\n--- rust_ringbuf/src/lib.rs\n+++ rust_ringbuf/src/lib.rs\n@@ -0,0 +1,125 @@\n+#![no_std]\n+\n+//! Fixed-capacity FIFO storage for UART bytes, with no allocation.\n+\n+/// A byte FIFO backed by an inline array of `N` bytes.\n+///\n+/// A zero-capacity buffer is both empty and full. If a UART interrupt and\n+/// foreground code share a buffer, the caller must synchronize access.\n+#[derive(Debug)]\n+pub struct RingBuf<const N: usize> {\n+    bytes: [u8; N],\n+    read: usize,\n+    write: usize,\n+    len: usize,\n+}\n+\n+impl<const N: usize> RingBuf<N> {\n+    /// Creates an empty buffer.\n+    pub const fn new() -> Self {\n+        Self {\n+            bytes: [0; N],\n+            read: 0,\n+            write: 0,\n+            len: 0,\n+        }\n+    }\n+\n+    /// Appends a byte, or returns it in `Err` if the buffer is full.\n+    pub fn push(&mut self, byte: u8) -> Result<(), u8> {\n+        if self.is_full() {\n+            return Err(byte);\n+        }\n+        let Some(slot) = self.bytes.get_mut(self.write) else {\n+            return Err(byte);\n+        };\n+        *slot = byte;\n+        self.write = Self::advance(self.write);\n+        // The full check guarantees len < N before incrementing.\n+        self.len = self.len.saturating_add(1);\n+        Ok(())\n+    }\n+\n+    /// Removes the oldest byte, or returns `None` if the buffer is empty.\n+    pub fn pop(&mut self) -> Option<u8> {\n+        if self.is_empty() {\n+            return None;\n+        }\n+        let byte = *self.bytes.get(self.read)?;\n+        self.read = Self::advance(self.read);\n+        // The empty check guarantees len > 0 before decrementing.\n+        self.len = self.len.saturating_sub(1);\n+        Some(byte)\n+    }\n+\n+    /// Returns the number of queued bytes.\n+    pub const fn len(&self) -> usize {\n+        self.len\n+    }\n+\n+    /// Returns whether there are no queued bytes.\n+    pub const fn is_empty(&self) -> bool {\n+        self.len == 0\n+    }\n+\n+    /// Returns whether there is no space for another byte.\n+    pub const fn is_full(&self) -> bool {\n+        self.len == N\n+    }\n+\n+    fn advance(index: usize) -> usize {\n+        let next = index.saturating_add(1);\n+        if next == N { 0 } else { next }\n+    }\n+}\n+\n+impl<const N: usize> Default for RingBuf<N> {\n+    fn default() -> Self {\n+        Self::new()\n+    }\n+}\n+\n+#[cfg(test)]\n+mod tests {\n+    use super::RingBuf;\n+\n+    #[test]\n+    fn fifo_wraps_without_overwriting_unread_bytes() {\n+        let mut buf = RingBuf::<3>::new();\n+        assert_eq!(buf.pop(), None);\n+        assert_eq!(buf.push(1), Ok(()));\n+        assert_eq!(buf.push(2), Ok(()));\n+        assert_eq!(buf.push(3), Ok(()));\n+        assert!(buf.is_full());\n+        assert_eq!(buf.push(4), Err(4));\n+        assert_eq!(buf.len(), 3);\n+        assert_eq!(buf.pop(), Some(1));\n+        assert_eq!(buf.push(4), Ok(()));\n+        assert_eq!(buf.pop(), Some(2));\n+        assert_eq!(buf.pop(), Some(3));\n+        assert_eq!(buf.pop(), Some(4));\n+        assert!(buf.is_empty());\n+        assert_eq!(buf.pop(), None);\n+    }\n+\n+    #[test]\n+    fn one_slot_can_be_reused() {\n+        let mut buf = RingBuf::<1>::default();\n+        for byte in [0, u8::MAX] {\n+            assert_eq!(buf.push(byte), Ok(()));\n+            assert!(buf.is_full());\n+            assert_eq!(buf.pop(), Some(byte));\n+            assert!(buf.is_empty());\n+        }\n+    }\n+\n+    #[test]\n+    fn zero_capacity_never_accepts_a_byte() {\n+        let mut buf = RingBuf::<0>::new();\n+        assert!(buf.is_empty());\n+        assert!(buf.is_full());\n+        assert_eq!(buf.len(), 0);\n+        assert_eq!(buf.push(42), Err(42));\n+        assert_eq!(buf.pop(), None);\n+    }\n+}\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T13:12:48.533Z"
+    },
+    {
+      "at": "2026-12-01T13:13:29.402Z",
+      "tSec": 80,
+      "approvalId": "apv_01M8RVT9BT6DMB487JVYGDWN6M",
+      "tool": "run_program",
+      "path": "rust-quality",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "firmware-rust-quality",
+        "program": "rust-quality",
+        "programVersion": "0.1.1",
+        "args": [
+          "clippy",
+          "--manifest",
+          "rust_ringbuf",
+          "--target",
+          "x86_64-pc-windows-gnu",
+          "--profile",
+          "embedded"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Host execution. Builds the project with clippy, which runs its build scripts and procedural macros on this computer; locked and offline, the target folder in the results directory, never a change to a project file."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T13:13:29.466Z"
+    }
+  ],
+  "questions": [
+    {
+      "at": "2026-12-01T13:13:00.636Z",
+      "q": {
+        "question": "The crate is in place. The embedded Clippy runner uses --locked, so it needs Cargo.lock before it can start. Please run `cargo generate-lockfile --manifest-path rust_ringbuf/Cargo.toml` from the workbench root, then select “Lockfile ready.” No embedded target is configured, so I’ll use the installed Windows target with the embedded lint profile unless you specify another target.",
+        "choices": [
+          "Lockfile ready",
+          "Stop here; I’ll generate it later"
+        ],
+        "recommended": null,
+        "questionId": "q_01M8RVSCZG5JZW0PFEP0S7M1EX",
+        "callId": "call_011faf46faa44fe698bdc9aae5603b9b|fc_0c77250106a945c0016b0ec7d8f80c87d2acf117bbd2450afd",
+        "turnId": "01M8RVQVDXRAFPBPE9J60VX8ST",
+        "deadline": null,
+        "outcome": null
+      }
+    }
+  ],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8RVR9NDJEEKPY03QWYKTZQ5",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8RVS0Z8CX6BPK98F7DEZSA0",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8RVT9BT6DMB487JVYGDWN6M",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 118010,
+    "outputTokens": 1833,
+    "promptIds": [
+      "01M8RVQVDXAEXKRHEZEKC6PS51"
+    ],
+    "contextTokens": 16690,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 16690,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.18059354651303527
+    }
+  }
+}

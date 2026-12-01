@@ -16,11 +16,12 @@ Der Agent verwendet die Skills `sigrok-capture`, `sigrok-decode`, `sigrok-instru
 - „Triggern Sie auf eine steigende Flanke von D8 und zeichnen Sie einen Puffer auf.“
 - „Nehmen Sie einen einzelnen Frame vom Hantek DSO-3062L auf.“
 - „Dekodieren Sie den UART auf D0 mit 115200 Baud in captures/logic.sr.“
+- „Messen Sie Frequenz und Tastgrad der PWM auf D2.“
 - „Lesen Sie die Spannung des Korad-Netzgeräts an COM3.“
 
 ## Risiko und Freigaben
 
-- **Sicher** (läuft ohne Rückfrage): Hilfe, Version, die Listen der unterstützten Elemente und das Dekodieren einer gespeicherten Aufzeichnung.
+- **Sicher** (läuft ohne Rückfrage): Hilfe, Version, die Listen der unterstützten Elemente, die Beschreibung einer gespeicherten Aufzeichnung oder eines Decoders sowie das Dekodieren oder Vermessen einer gespeicherten Aufzeichnung.
 - **Gerät lesen** (fragt im Modus **Nachfragen** nach, läuft in **Auto-Edit** selbstständig): Scannen, Auflisten serieller Ports, Anzeigen eines Treibers, Lesen von Werten und begrenzte Aufzeichnungen mit explizitem Treiber.
 - **Gerät schreiben** (fragt in **Nachfragen** und **Auto-Edit** nach): Ändern von Geräteeinstellungen, einschließlich eines Lesevorgangs, der zuerst Einstellungen anwendet.
 - **Irreversibel** (fragt nach, und Sie geben das auf der Karte angezeigte Bestätigungswort ein): Ändern von Einstellungen an Netzgeräten, elektronischen Lasten, Signalgeneratoren, Relais und ähnlichen Geräten mit Ausgängen, jede Einstellung ohne expliziten Treiber und der PWM-Generatorausgang des ATK-DL16. In **Bypass — voller Zugriff** laufen diese ohne Rückfrage.
@@ -28,6 +29,6 @@ Der Agent verwendet die Skills `sigrok-capture`, `sigrok-decode`, `sigrok-instru
 ## Grenzen
 
 - Windows x64, Linux x64 und Linux ARM64.
-- Die festgelegten Pakete verweisen auf ein privates Release, das noch nicht veröffentlicht ist; bis dahin verwenden Sie ein sigrok-cli im PATH.
+- Die festgelegten Pakete stammen aus dem öffentlichen Release v0.5.0 von DDP PulseView auf GitHub.
 - Eine lokale Versionsangabe belegt nicht, dass die Treiber des Forks vorhanden sind; der Agent prüft selbst auf `atk-dl16` und `hantek-dso3062l`.
 - Ein Trigger, der nie auslöst, kann null Abtastwerte und keine Datei ergeben.

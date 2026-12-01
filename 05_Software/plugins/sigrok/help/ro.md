@@ -16,11 +16,12 @@ Agentul folosește skill-urile `sigrok-capture`, `sigrok-decode`, `sigrok-instru
 - „Declanșează pe un front crescător al D8 și capturează un buffer.”
 - „Ia un singur cadru de pe Hantek DSO-3062L.”
 - „Decodează UART-ul de pe D0 la 115200 baud din captures/logic.sr.”
+- „Măsoară frecvența și factorul de umplere al PWM-ului de pe D2.”
 - „Citește tensiunea sursei Korad de pe COM3.”
 
 ## Risc și aprobări
 
-- **Sigur** (rulează fără să întrebe): ajutorul, versiunea, listele de elemente suportate și decodarea unei capturi salvate.
+- **Sigur** (rulează fără să întrebe): ajutorul, versiunea, listele de elemente suportate, descrierea unei capturi salvate sau a unui decodor și decodarea sau măsurarea unei capturi salvate.
 - **Citire dispozitiv** (întreabă în modul **Întreabă**, rulează singur în **Editare automată**): scanarea, listarea porturilor seriale, afișarea unui driver, citirea valorilor și capturile limitate cu un driver explicit.
 - **Scriere dispozitiv** (întreabă în **Întreabă** și **Editare automată**): modificarea setărilor instrumentelor, inclusiv o citire care aplică mai întâi setări.
 - **Ireversibil** (întreabă, iar tu tastezi cuvântul de confirmare afișat pe card): modificarea setărilor surselor de alimentare, sarcinilor electronice, generatoarelor de semnal, releelor și instrumentelor similare care acționează ieșiri, orice setare fără un driver explicit și ieșirea generatorului PWM al ATK-DL16. În **Bypass — acces complet** acestea rulează fără să întrebe.
@@ -28,6 +29,6 @@ Agentul folosește skill-urile `sigrok-capture`, `sigrok-decode`, `sigrok-instru
 ## Limitări
 
 - Windows x64, Linux x64 și Linux ARM64.
-- Pachetele fixate indică o versiune privată care nu este încă publicată; până atunci, folosește un sigrok-cli din PATH.
+- Pachetele fixate provin din versiunea publică v0.5.0 a DDP PulseView de pe GitHub.
 - Un șir de versiune local nu dovedește că driverele fork-ului sunt prezente; agentul verifică singur existența `atk-dl16` și `hantek-dso3062l`.
 - Un trigger care nu se declanșează niciodată poate da zero eșantioane și niciun fișier.

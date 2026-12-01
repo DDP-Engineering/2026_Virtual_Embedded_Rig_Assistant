@@ -2,5 +2,5 @@
 
 FORMAT = 1
 TOOL = "static-analysis"
-VERSION = "0.1.0"
+VERSION = "0.2.1"
 ENGINE_PIN = "23.1.6"

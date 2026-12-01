@@ -1,6 +1,6 @@
 format: 1
 id: firmware-static-analysis
-version: 0.2.0
+version: 0.2.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Firmware static analysis (clang-tidy, cppcheck)
 summary: Analyse C/C++ firmware in its real build configuration with clang-tidy, the Clang Static Analyzer and cppcheck - findings, SARIF, baselines.

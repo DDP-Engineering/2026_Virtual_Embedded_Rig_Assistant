@@ -1,0 +1,810 @@
+{
+  "n": 4,
+  "prompt": "Same wiring (D0 on GP4, D2 on GP5). In CircuitPython, set GP4 high and right after it GP5 high, then both low, repeating every 10 ms. Measure with the logic analyzer the delay between the GP4 and GP5 rising edges and tell me how long one CircuitPython pin write takes, with the spread over many repetitions.",
+  "sessionId": "ses_01M8SMJXX511NF35FQF3NNAG06",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-01T20:26:26.897Z",
+  "endedAt": "2026-12-01T20:29:03.985Z",
+  "wallSeconds": 157.088,
+  "turn": {
+    "turnId": "01M8SMK2HTH021X22X0E3B2KZM",
+    "steps": 29,
+    "stopReason": "end"
+  },
+  "finalAnswer": "**One back-to-back CircuitPython pin write took about 4.00 µs** on the Raspberry Pi Pico running CircuitPython 10.3.2, measured from the GP4 rising edge (D0) to the GP5 rising edge (D2). [[arduino-iot-results/20261201T202705Z-deploy-8e1a/result.json#L14-L62]] [[.vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23]]\n\n| GP4 → GP5 delay | Repetitions |\n|---:|---:|\n| 3.96 µs | 60 |\n| 4.00 µs | 67 |\n| 7.72 µs | 1 |\n\nAcross **128 repetitions**, the median was **4.00 µs** and the mean was **4.01 µs**. The two common readings were one analyzer sample apart (40 ns at 25 MHz), so the capture does not resolve finer variation within that cluster. The single 7.72 µs reading is included in the results. [[captures/pico-gpio-write-latency.vcd#L1-L40]] [[captures/pico-gpio-write-latency.vcd#L600-L604]] [[.vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23]]\n\nThe GP4 repetition period averaged **10.000 ms**, ranging from **9.699 to 10.312 ms**. The edge-to-edge delay includes the interpreter overhead between the two `.value` assignments; it is not the raw hardware GPIO write time. [[.vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23]] [[circuitpython/pico/gpio-write-latency/code.py#L9-L28]]\n\nThe benchmark is still running on the Pico. The raw capture is saved at `captures/pico-gpio-write-latency.sr`.",
+  "assistantMessages": [
+    "",
+    "",
+    "",
+    "I’ll add a benchmark `code.py` with back-to-back GP4 and GP5 writes on a 10 ms schedule. Deploying it will replace the Pico’s current startup program and drive both pins; I’ve saved a copy of the current program.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "**One back-to-back CircuitPython pin write took about 4.00 µs** on the Raspberry Pi Pico running CircuitPython 10.3.2, measured from the GP4 rising edge (D0) to the GP5 rising edge (D2). [[arduino-iot-results/20261201T202705Z-deploy-8e1a/result.json#L14-L62]] [[.vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23]]\n\n| GP4 → GP5 delay | Repetitions |\n|---:|---:|\n| 3.96 µs | 60 |\n| 4.00 µs | 67 |\n| 7.72 µs | 1 |\n\nAcross **128 repetitions**, the median was **4.00 µs** and the mean was **4.01 µs**. The two common readings were one analyzer sample apart (40 ns at 25 MHz), so the capture does not resolve finer variation within that cluster. The single 7.72 µs reading is included in the results. [[captures/pico-gpio-write-latency.vcd#L1-L40]] [[captures/pico-gpio-write-latency.vcd#L600-L604]] [[.vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23]]\n\nThe GP4 repetition period averaged **10.000 ms**, ranging from **9.699 to 10.312 ms**. The edge-to-edge delay includes the interpreter overhead between the two `.value` assignments; it is not the raw hardware GPIO write time. [[.vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23]] [[circuitpython/pico/gpio-write-latency/code.py#L9-L28]]\n\nThe benchmark is still running on the Pico. The raw capture is saved at `captures/pico-gpio-write-latency.sr`."
+  ],
+  "tools": [
+    {
+      "id": "call_72fc64bc80a840ac97fc5e07c3dcc59a|fc_0c99e2de0be5d6d2016b0f2d7568ac87d2af3646991fcf91ad",
+      "name": "load_skill",
+      "args": {
+        "name": "circuitpython-deploy"
+      },
+      "status": "ok",
+      "durationMs": 313,
+      "summary": "{\"name\":\"circuitpython-deploy\",\"text\":\"# circuitpython-deploy\\n\\nCircuitPython reloads code.py after files on its CIRCUITPY drive change: a deploy runs the new code, and that code\\nmay drive the board's pins and anything wired to them. Say so before you deploy.\\n\\n## Choose the board\\n\\n1. `circuitpython-tool devices`: each CIRCUITPY drive has `path`, `identity`, `firmware` and, when its UID matches a\\n   serial port, `bound: true` with `port`. Two boards are told apart only by identity, never by the drive label.\\n2. Pass both on every volume operation: `--volume E: --identity usb:239a:80f4:E6614C311B7B6A2F`. A missing drive or\\n   another identity is refused (`volume-missing`, `identity-mismatch`); list the devices again, never guess.\\n   `ambiguous` or `identity-insufficient` means VERA cannot tell the drive from another board: ask the user to unplug\\n   the others.\\n3. `circuitpython-tool identify --volume ... --identity ...` reports the CircuitPython version, board id, UID, the\\n   bundle platform (`9.x-mpy`), free space and whether the drive is read-only. Only CircuitPython 9, 10 and 11 are\\n   accepted (`incompatible-firmware`). To put CircuitPython on a Raspberry Pi Pico (RP2040/RP2350), download its `.uf2`\\n   from circuitpython.org and run the micropython plugin's `micropython-tool flash-uf2` (skill micropython-install,\\n   section Raspberry Pi Pico); other boards: the board vendor's way.\\n\\n## Look before you write\\n\\n- `inspect-code` lists the drive with SHA-256, names the startup file CircuitPython runs (code.txt, code.py, main.txt,\\n  main.py, first found) and copies it and boot.py into the run folder. settings.toml and secrets.py are listed but\\n  never read: they hold Wi-Fi passwords and keys.\\n- When the user edits files on the drive too (an editor such as Mu or VS Code), deploy with `--expect-from\\n  <inspect-code result.json>`: anything changed since the inspection is refused (`conflict`).\\n\\n## Deploy\\n\\n`circuitpython-tool deploy --volume E: --identity ... --libraries <run>/library-set.json --source app/code.py --target /code.py --capture 10 --port COM7`\\n\\n- The approval binds the hashes of every `--source`, the library set and `--expect-from`; a file changed after\\n  approval is refused with CONFLICT.\\n- Files go one at a time, libraries first, code.py last; `files[].state` says which are `confirmed`. `boot.py` needs\\n  `--boot` and an irreversible approval: it can take the drive away from the computer until safe mode.\\n- `read-only` means boot.py gave the drive to CircuitPython; `no-space` means nothing was written (before) or the\\n  listed files are confirmed (during). `disconnected` (exit 3): the board was unplugged - check `files` for what was\\n  confirmed and never call the application updated.\\n- `--capture N --port <bound port>` reads the console run after the writes: `run.state` `finished`, `running` (a\\n  loop) or `exception` with the traceback (status fail). `autoreload: off` with `no-run-observed` means the board's\\n  code disabled autoreload: run `capture-output --reload` to start it.\\n\\n## Console\\n\\n`circuitpython-tool capture-output --port COM7 --identity ... --duration 10` reads without sending anything;\\n`--reload` sends Ctrl-C and Ctrl-D so code.py starts again (a device-write). Stop ends the helper on this computer\\nonly: code already running on the board keeps running until it ends, the board reloads or it is unplugged.\\n\\nA drive or port that another VERA run uses (desktop app or CLI) is BUSY: wait for that run or stop it.\\n\"}"
+    },
+    {
+      "id": "call_b033b8021a024ab989f5a4ccc1ee8dc8|fc_0c99e2de0be5d6d2016b0f2d7716f487d28a79b324f0d06248",
+      "name": "load_skill",
+      "args": {
+        "name": "board-identify"
+      },
+      "status": "ok",
+      "durationMs": 318,
+      "summary": "{\"name\":\"board-identify\",\"text\":\"# board-identify\\n\\n## Procedure\\n\\n1. Run `serial list` (load the `serial-console` skill for the program's details). Never guess a port.\\n2. Read `family` and `vid_pid` of each port:\\n\\n   | Family | What it usually is | Where to go next |\\n   |---|---|---|\\n   | Espressif native USB, CP210x, CH340, CH343, CH9102 | an ESP32 or ESP8266 board | load `esp32-identify` |\\n   | ST-Link V2-1 or V3 virtual COM port | an STM32 Nucleo or Discovery board; the same cable flashes and debugs | stm32-cubeprog or probe-rs |\\n   | SEGGER J-Link, CMSIS-DAP (DAPLink) virtual COM port | a debug probe with a UART pass-through; the board is behind it | probe-rs, gdb-debug |\\n   | Raspberry Pi Pico | a Pico running MicroPython, CircuitPython or a C SDK program with USB serial | micropython, circuitpython, probe-rs |\\n   | Arduino, Teensy | an Arduino-compatible board | arduino-cli: `arduino-tool boards list` names the exact model and FQBN without asking |\\n   | STM32 USB CDC, Nordic Semiconductor, NXP, Microchip, Texas Instruments XDS110 | firmware or a vendor probe that presents a serial port | ask which board it is |\\n   | FTDI, Prolific, a bare CP210x or CH34x adapter | a USB-to-serial cable; anything can be behind it | ask what it is wired to |\\n   | null | a built-in or Bluetooth port, or an unknown device | ask before using it |\\n\\n   The family names the USB interface, not the microcontroller: say what it suggests and what is not\\n   yet known. Only programs listed in `<programs>` can be used; name the plugin when it is not enabled.\\n3. Tell boards of the same family apart by `serial_number`; on Linux name each by its\\n   `/dev/serial/by-id/...` path (`by_id`), which stays the same when boards are replugged.\\n4. Confirm what runs on a port by listening: `serial capture --port P --duration 3`. A boot banner, a\\n   prompt (`>>> ` for MicroPython and CircuitPython, `uart:~$` for a Zephyr shell) or a version line\\n   names the firmware. Do not use `--reset` on a board that is not ESP32-style without asking: the\\n   reset lines are wired differently per board, and opening the port already restarts some Arduino boards.\\n5. Record in the conversation, for each board: port (and by-id path), family, serial number and what\\n   it is, so later steps reuse them instead of listing again.\\n\"}"
+    },
+    {
+      "id": "call_f32d4ab739db40809e03d00e1fd42286|fc_0c99e2de0be5d6d2016b0f2d7716f487d29c56549fecbfad36",
+      "name": "load_skill",
+      "args": {
+        "name": "atk-dl16"
+      },
+      "status": "ok",
+      "durationMs": 315,
+      "summary": "{\"name\":\"atk-dl16\",\"text\":\"\\nCheck `-L` for `atk-dl16`. If truncated, use `--driver atk-dl16 --show`\\nto check driver support. A driver can be present even when no device is found.\\nIf the driver is absent, report that the installed CLI lacks it.\\nUse `--driver atk-dl16 --scan` for USB `1a86:ffcc`,\\nthen inspect `--show`. The physical header and capture use D0–D15.\\n\\n- Use a bounded capture first, for example `--config samplerate=10m\\n  --samples 100000 -O srzip -o captures/atk.sr`. Choose the threshold,\\n  sample rate and channels from the observed setup. The fork verified\\n  1–500 MHz with all 16 inputs and caps depth at 256 Msamples. Continuous\\n  throughput is lower than the buffered acquisition rates.\\n- Trigger on a connected input, for example `-t D8=r -w`. A floating\\n  input can trigger spuriously. A condition that never occurs can yield\\n  zero samples and no file.\\n- PWM0 and PWM1 are physical generator outputs. Group settings include\\n  `enabled`, `output_frequency` and `output_duty_cycle`. Inspect the\\n  advertised units and explain the wiring and requested output change\\n  before proposing a separately approved command. Keep PWM settings out of\\n  capture and read commands.\\n\\nThe fork's `04_HardwareDocu/ATK_DL16/Protocol_Extraction.md` records the\\ntrigger, sample-rate and PWM bench measurements.\\n\"}"
+    },
+    {
+      "id": "call_d474fd244d0d4a6fa202c72c3b0f17a6|fc_0c99e2de0be5d6d2016b0f2d7716f487d2a71188162dbc5bdb",
+      "name": "load_skill",
+      "args": {
+        "name": "sigrok-capture"
+      },
+      "status": "ok",
+      "durationMs": 316,
+      "summary": "{\"name\":\"sigrok-capture\",\"text\":\"\\nUse `run_program` with program `sigrok-cli` and separate arguments. Check\\n`-L` before using fork-only drivers. If the result is truncated, absence from\\nthe tail is inconclusive. Use `--driver <id> --show` or the full log in Runs.\\nIf `atk-dl16` or `hantek-dso3062l` is unavailable, report which driver is missing\\nand point the user to **Install programs** for the DDP fork. Use `--scan`,\\npreferably with the expected `--driver`, then\\n`--driver <driver> --show` to inspect available channels and options.\\nSpecify the observed connection as `<driver>:conn=<connection>` if needed.\\nNever guess a connection from an example.\\n\\nCreate `captures/` in the workbench and choose an unused filename. Use an\\nexplicit driver, sample rate, channels and a bound such as `--samples`,\\n`--time` (milliseconds), or `--frames`. Select a sample rate suited to the\\nsignal and the device's advertised limits. For example, with ATK-DL16\\nconnected and D0 through D2 selected:\\n\\n```text\\nsigrok-cli --driver atk-dl16 -C D0,D1,D2 -c samplerate=10m --samples 100000 -o captures/logic.sr -O srzip\\n```\\n\\nUse `-t D0=r -w` only when the device advertises that trigger and the wire is\\nconnected. Choose srzip for triggered captures. Avoid sending raw samples to\\nstdout. Report the workbench-relative path, capture settings and whether the\\nfile exists and contains samples. A trigger timeout or empty trace calls for\\nchecking the input and trigger before retrying.\\n\\nUse `--continuous` only for a requested streaming capture, with\\n`background: true`. Monitor the handle with `program_output`, end with\\n`program_stop`, and verify the resulting srzip opens before reporting it.\\nPrefer a bounded capture when a complete saved trace is required.\\n\"}"
+    },
+    {
+      "id": "call_2a3e43c413314f4a968b35bf0a4e58d5|fc_0c99e2de0be5d6d2016b0f2d7716f487d2a917483f3fbe65ad",
+      "name": "list",
+      "args": {
+        "depth": 2
+      },
+      "status": "ok",
+      "durationMs": 119,
+      "summary": "{\"entries\":[{\"name\":\"app\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"app/config.py\",\"type\":\"file\",\"bytes\":11},{\"name\":\"app/lib\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T202232Z-identify-eee7\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T202254Z-identify-398c\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T202450Z-files-a1d4\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T202455Z-deploy-files-8bed\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T202501Z-install-package-9669\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T202509Z-run-file-eedb\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T203417Z-files-e3c5\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T203659Z-remove-file-6e2f\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T203705Z-remove-file-2bc0\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T203712Z-remove-file-d6b1\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T203716Z-files-0cb0\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261130T203721Z-files-5bdd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T081738Z-flash-uf2-f8fc\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T081753Z-identify-e977\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T081906Z-run-file-3743\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T082901Z-flash-uf2-b9ad\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T084104Z-inspect-code-185c\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T084113Z-deploy-ebe8\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T120451Z-identify-0e92\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T120458Z-inspect-code-547c\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T120500Z-inspect-libraries-7bd4\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T120535Z-prepare-libraries-8d18\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T120546Z-deploy-c8a4\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T121153Z-identify-28b6\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T121155Z-inspect-code-00ab\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T121156Z-inspect-libraries-6ea0\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T121202Z-prepare-libraries-874b\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T121221Z-deploy-81cd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T121252Z-capture-output-3edc\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T185659Z-inspect-code-ba81\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T185737Z-deploy-94b5\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T190019Z-inspect-code-a5bd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T190045Z-deploy-53e0\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T190130Z-inspect-code-9681\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T190211Z-deploy-da9e\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T202405Z-inspect-code-f47b\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results/20261201T202428Z-deploy-bccf\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"blink_counter\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"blink_counter/build\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"blink_counter/CMakeLists.txt\",\"type\":\"file\",\"bytes\":111},{\"name\":\"blink_counter/main\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"blink_counter/sdkconfig\",\"type\":\"file\",\"bytes\":89376},{\"name\":\"blink_counter/sdkconfig.defaults\",\"type\":\"file\",\"bytes\":146},{\"name\":\"build\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"build/pio_blink\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"captures\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"captures/pico-gp5-pwm-d2-check.sr\",\"type\":\"file\",\"bytes\":3111},{\"name\":\"captures/pico-gp5-pwm-d2-check.vcd\",\"type\":\"file\",\"bytes\":2861},{\"name\":\"captures/pico-gp5-pwm-d2.sr\",\"type\":\"file\",\"bytes\":21051},{\"name\":\"captures/pico-gp5-pwm-d2.vcd\",\"type\":\"file\",\"bytes\":2921},{\"name\":\"captures/pico-i2c-channel-check.sr\",\"type\":\"file\",\"bytes\":98991},{\"name\":\"captures/pico-i2c-d0-d3.sr\",\"type\":\"file\",\"bytes\":52274},{\"name\":\"captures/pico-uart1-d0-correlated.sr\",\"type\":\"file\",\"bytes\":8807},{\"name\":\"captures/pico-uart1-d0.sr\",\"type\":\"file\",\"bytes\":8853},{\"name\":\"circuitpython\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython/pico\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8Q0JR6Z8Y6ESCQM38R6PAS7\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8Q2QCJSWHS5ZPR6TXH2EW4V\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QBTYKC2WTVVTENA54REW54\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCC246DEQE3JA19DZ318ZE\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCCCKG8K2XD8MY50W3KS6Y\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCDAF7WWWWGA70RV09R5EX\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCH00W6YHEJ6972CXK9WPK\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCT1R5XSH8DAY8FYHS3M2G\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCT98NAXV06R9B6T6C6J9W\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QCTNER4GSPKJWJK2MWBFRP\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QD1H9RAQ5G3R7DYVP4JA0E\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8QD1XC6T0DN0QS8V3XM8KJG\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8R5GVQDA5AMK5KMVBPM4GWY\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8R6KBTKNG4QZD9VQV0XYPJT\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8R6Q721T6TTQRW0SX4H2QDF\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8R6QWYY9QHX35S3YQEWJAA5\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results/01M8R6RJR82TWJV9FKNZDVHCSB\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"esp32-COM14-flash-backup.bin\",\"type\":\"file\",\"bytes\":4194304},{\"name\":\"firmware-quality-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T125228Z-analyze-7bbd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T125306Z-analyze-cdb1\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T125436Z-generate-1827\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T125710Z-scan-4671\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T131023Z-build-ced0\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T131055Z-run-f6a6\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T131329Z-clippy-9ded\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/20261201T131823Z-clippy-2468\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"firmware-quality-results/rust-target-cache\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera/build\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera/CMakeLists.txt\",\"type\":\"file\",\"bytes\":246},{\"name\":\"hello_vera/dependencies.lock\",\"type\":\"file\",\"bytes\":540},{\"name\":\"hello_vera/main\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera/managed_components\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera/sdkconfig\",\"type\":\"file\",\"bytes\":89185},{\"name\":\"hil\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hil/firmware\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hil/hello-vera-com14.json\",\"type\":\"file\",\"bytes\":1208},{\"name\":\"hil/mpy-blink.json\",\"type\":\"file\",\"bytes\":1201},{\"name\":\"logs\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"logs/blink_counter-COM14-crash.log\",\"type\":\"file\",\"bytes\":4130},{\"name\":\"logs/pico-uart1-console.log\",\"type\":\"file\",\"bytes\":3932},{\"name\":\"logs/pico-uart1-correlated.log\",\"type\":\"file\",\"bytes\":8084},{\"name\":\"pico-button\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pico-button/code.py\",\"type\":\"file\",\"bytes\":1104},{\"name\":\"pio_blink\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pio_blink/build-request.json\",\"type\":\"file\",\"bytes\":526},{\"name\":\"pio_blink/include\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pio_blink/platformio.ini\",\"type\":\"file\",\"bytes\":116},{\"name\":\"pio_blink/src\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pio_blink/test\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"rust_crc8\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"rust_crc8/Cargo.lock\",\"type\":\"file\",\"bytes\":153},{\"name\":\"rust_crc8/Cargo.toml\",\"type\":\"file\",\"bytes\":80},{\"name\":\"rust_crc8/src\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"rust_ringbuf\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"rust_ringbuf/Cargo.lock\",\"type\":\"file\",\"bytes\":156},{\"name\":\"rust_ringbuf/Cargo.toml\",\"type\":\"file\",\"bytes\":94},{\"name\":\"rust_ringbuf/src\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"serial_cmd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"serial_cmd/cmd_parser.c\",\"type\":\"file\",\"bytes\":1625},{\"name\":\"serial_cmd/cmd_parser.h\",\"type\":\"file\",\"bytes\":800},{\"name\":\"serial_cmd/fuzz_cmd_parser.c\",\"type\":\"file\",\"bytes\":1943},{\"name\":\"serial_cmd/seeds\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"tests\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"tests/blink_test.py\",\"type\":\"file\",\"bytes\":368},{\"name\":\"tests/pico_blink_temp.py\",\"type\":\"file\",\"bytes\":1128}]}"
+    },
+    {
+      "id": "call_c27bb3405cb74b81860a8e6e2359e215|fc_0c99e2de0be5d6d2016b0f2d7a37b087d2b896355880c1f6b5",
+      "name": "run_program",
+      "args": {
+        "program": "circuitpython-tool",
+        "args": [
+          "devices"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 486,
+      "summary": "{\"exitCode\":0,\"durationMs\":291,\"risk\":\"safe\",\"output\":\"{\\r\\n  \\\"format\\\": 1,\\r\\n  \\\"kind\\\": \\\"circuitpython-tool-result\\\",\\r\\n  \\\"tool\\\": \\\"circuitpython-tool 0.2.4\\\",\\r\\n  \\\"operation\\\": \\\"devices\\\",\\r\\n  \\\"startedAt\\\": \\\"2026-12-01T20:26:36.599Z\\\",\\r\\n  \\\"status\\\": \\\"pass\\\",\\r\\n  \\\"errors\\\": [],\\r\\n  \\\"warnings\\\": [],\\r\\n  \\\"volumes\\\": [\\r\\n    {\\r\\n      \\\"path\\\": \\\"G:\\\\\\\\\\\",\\r\\n      \\\"label\\\": \\\"CIRCUITPY\\\",\\r\\n      \\\"identity\\\": \\\"usb:239a:80f4:E6604430432F642B\\\",\\r\\n      \\\"stable\\\": true,\\r\\n      \\\"bound\\\": true,\\r\\n      \\\"port\\\": \\\"COM22\\\",\\r\\n      \\\"readOnly\\\": false,\\r\\n      \\\"firmware\\\": {\\r\\n        \\\"version\\\": \\\"10.3.2\\\",\\r\\n        \\\"major\\\": 10,\\r\\n        \\\"date\\\": \\\"2026-11-11\\\",\\r\\n        \\\"board\\\": \\\"Raspberry Pi Pico\\\",\\r\\n        \\\"mcu\\\": \\\"rp2040\\\",\\r\\n        \\\"boardId\\\": \\\"raspberry_pi_pico\\\",\\r\\n        \\\"uid\\\": \\\"E6604430432F642B\\\"\\r\\n      }\\r\\n    }\\r\\n  ],\\r\\n  \\\"ports\\\": [\\r\\n    {\\r\\n      \\\"address\\\": \\\"COM3\\\",\\r\\n      \\\"identity\\\": \\\"serial:COM3\\\",\\r\\n      \\\"stable\\\": false,\\r\\n      \\\"vid\\\": null,\\r\\n      \\\"pid\\\": null,\\r\\n      \\\"serialNumber\\\": null,\\r\\n      \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM3)\\\",\\r\\n      \\\"manufacturer\\\": \\\"Microsoft\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"address\\\": \\\"COM4\\\",\\r\\n      \\\"identity\\\": \\\"serial:COM4\\\",\\r\\n      \\\"stable\\\": false,\\r\\n      \\\"vid\\\": null,\\r\\n      \\\"pid\\\": null,\\r\\n      \\\"serialNumber\\\": null,\\r\\n      \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM4)\\\",\\r\\n      \\\"manufacturer\\\": \\\"Microsoft\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"address\\\": \\\"COM22\\\",\\r\\n      \\\"identity\\\": \\\"usb:239a:80f4:E6604430432F642B\\\",\\r\\n      \\\"stable\\\": true,\\r\\n      \\\"vid\\\": \\\"239a\\\",\\r\\n      \\\"pid\\\": \\\"80f4\\\",\\r\\n      \\\"serialNumber\\\": \\\"E6604430432F642B\\\",\\r\\n      \\\"description\\\": \\\"USB Serial Device (COM22)\\\",\\r\\n      \\\"manufacturer\\\": \\\"Microsoft\\\"\\r\\n    }\\r\\n  ],\\r\\n  \\\"finishedAt\\\": \\\"2026-12-01T20:26:36.645Z\\\"\\r\\n}\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMKBEJ1YDJBB7C0EXTP7F7.log\"}"
+    },
+    {
+      "id": "call_d2386ec4c9e949cd9c0ae43f7cd2f750|fc_0c99e2de0be5d6d2016b0f2d7bff9887d29310e77709af6def",
+      "name": "run_program",
+      "args": {
+        "program": "sigrok-cli",
+        "args": [
+          "--driver",
+          "atk-dl16",
+          "--show"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 1075,
+      "summary": "{\"exitCode\":0,\"durationMs\":107,\"risk\":\"device-read\",\"output\":\"Driver functions:\\r\\n    Logic analyzer\\r\\nScan options:\\r\\n    conn\\r\\natk-dl16:conn=1.24 - ALIENTEK ATK DL16 with 18 channels: D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 D11 D12 D13 D14 D15 PWM0 PWM1\\r\\nChannel groups:\\r\\n    Logic: channels D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 D11 D12 D13 D14 D15\\r\\n    PWM0: channel PWM0\\r\\n    PWM1: channel PWM1\\r\\nSupported configuration options across all channel groups:\\r\\n    conn: 1.24 (current)\\r\\n    samplerate - supported samplerates:\\r\\n      1 MHz\\r\\n      2 MHz\\r\\n      4 MHz\\r\\n      5 MHz\\r\\n      10 MHz (current)\\r\\n      20 MHz\\r\\n      25 MHz\\r\\n      40 MHz\\r\\n      50 MHz\\r\\n      100 MHz\\r\\n      200 MHz\\r\\n      250 MHz\\r\\n      500 MHz\\r\\n    Maximum number of samples: 256000000\\r\\n    captureratio: 1 (current)\\r\\n    voltage_threshold: 0.6-0.6, 0.7-0.7, 0.9-0.9, 1.2-1.2, 1.5-1.5, 1.6-1.6 (current), 2.5-2.5\\r\\n    logic_threshold_custom: 1.600000 (current)\\r\\n    continuous: on, off (current)\\r\\n    rle: on, off (current)\\r\\n    Supported triggers: 0 1 r f e \\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMKCNX9902WY0YX2H3Z9NC.log\"}"
+    },
+    {
+      "id": "call_08affcc503aa4a16928a3333f48d6d97|fc_0c99e2de0be5d6d2016b0f2d7bff9887d2a3464686b1840c1e",
+      "name": "load_skill",
+      "args": {
+        "name": "serial-console"
+      },
+      "status": "ok",
+      "durationMs": 174,
+      "summary": "{\"name\":\"serial-console\",\"text\":\"# serial-console\\n\\nThe program `serial` (plugin serial-monitor) has three commands. Run it only through `run_program`.\\n\\n| Command | Risk | Use |\\n|---|---|---|\\n| `serial list` | safe | every port as JSON: `port`, `vid_pid`, `serial_number`, `family`, `description`, `by_id` |\\n| `serial capture --port P` | device-read | read the console; `--reset` restarts the board first |\\n| `serial send --port P --text LINE` | device-write | write one line, then read the reply |\\n| `serial send --port P --hex \\\"01 03 00 00\\\"` | device-write | write bytes, then read the reply as a dump |\\n| `serial send --text LINE` (no port) | device-write | write through the capture that is running, then read the reply |\\n\\n## Procedure\\n\\n1. Run `serial list` before using any port. Never guess a port name, and list again after a board is\\n   plugged in, reset into a new USB device or moved to another socket.\\n2. Pick the port from `vid_pid`, `family` and `serial_number`. On Linux use the `by_id` path\\n   (`/dev/serial/by-id/...`) when it is not null: it stays the same across reboots and replugging, while\\n   `/dev/ttyUSB0` and `/dev/ttyACM0` can swap. Use the same spelling for every run on that port.\\n3. Capture:\\n   - Boot log: `serial capture --port P --reset --until \\\"<last expected line>\\\" --duration 10`.\\n     `--reset` pulses RTS with DTR released, which restarts ESP32-style boards into their application.\\n   - A native-USB board (Arduino Leonardo, Micro, Zero, MKR, RP2040, Teensy) sends only while DTR is held;\\n     serial-monitor holds it for them by itself. If such a board stays silent, try `--dtr on`.\\n   - Without `--reset` opening the port does not restart an ESP32 board, so a capture shows only what\\n     the running firmware prints from now on.\\n   - `--until` is a Python regular expression (at most 1024 characters) searched in each line. The line\\n     it matched is returned whole; a prompt that never ends its line (`>>> `, `login: `) is returned\\n     once the port falls silent.\\n   - `--timestamps` starts every line with the seconds since reading began, for boot time, the period\\n     of a watchdog reset or the gap between two messages.\\n   - `--hex` prints a dump (offset, bytes, printable text) for a binary protocol or a wrong baud rate.\\n   - `--save logs/boot.log` also writes what is shown to that workbench file (folders are created; not\\n     under `.vera`), so a decoder or another program can read the capture without copying it.\\n   - `--baud auto` listens at the usual rates and keeps the one that reads as text; the board must be\\n     printing meanwhile, so combine it with `--reset` for a boot log. The last lines say which rate won.\\n   - Other options: `--baud` (default 115200), `--bytesize 5|6|7|8`, `--parity N|E|O|M|S`,\\n     `--stopbits 1|1.5|2` (default 8N1; Modbus RTU is usually 8E1), `--duration` seconds (default 10),\\n     `--max-bytes` (default 1048576).\\n   - A foreground capture may run up to one hour. Start longer or open-ended ones with\\n     `background: true`, read with `program_output` (`until`, `waitMs`) and end with `program_stop`.\\n     While a background capture holds a port, VERA refuses any other run naming that port (BUSY).\\n4. Send: `serial send --port P --text \\\"help\\\"` writes the line with CR LF (`--eol lf|cr|none` to change)\\n   and reads the reply for 1 second (`--duration`, `--until`, `--timestamps` as for capture). With\\n   `--escape` the text may hold `\\\\xNN`, `\\\\r`, `\\\\n`, `\\\\t`, `\\\\0`, `\\\\e` and `\\\\\\\\`: `--text \\\"\\\\x03\\\" --escape\\n   --eol none` sends Ctrl-C to stop a MicroPython program or a boot loader's countdown.\\n   `--hex \\\"01 03 00 00 00 0A C5 CD\\\"` writes those bytes with no line end. The firmware decides what a\\n   line does: send only what the user asked for.\\n5. To write to a board while a background capture reads it, send without `--port`:\\n   `serial send --text \\\"version\\\" --until \\\"fw\\\"`. The capture writes the line and copies the reply back, and\\n   its own output notes `[serial-monitor] sent ...`, so the console stays complete in one log. When several\\n   captures run, start each with `--name board-a` and send with `--capture board-a`. To use the port for\\n   anything else (flashing, another baud rate), stop the capture first.\\n6. A simulator is a port too: a pseudo-terminal (`/dev/pts/N`, as Renode and QEMU offer),\\n   `socket://host:port` or `rfc2217://host:port` (Wokwi, ser2net). `serial list` does not show them; take\\n   the name from the simulator. A terminal and a plain socket have no DTR and RTS, so `--reset` is\\n   refused there: restart the simulation instead.\\n\\n## Results\\n\\n- The console bytes come on standard output; the last line, on standard error, says\\n  `[serial-monitor] P: N bytes, stopped by duration|until|max-bytes`.\\n- A long capture is returned as its beginning and its end; the result names the run log, which holds\\n  all of it. Analyse that file instead of capturing again: `read` and `grep` open it, and `parse_log`\\n  counts and cites its errors (profile `esp-idf` or `zephyr`).\\n- After a crash in the log, decode it: load `esp32-panic` (plugin esp32-idf) for a Guru Meditation or\\n  `Backtrace:` line, and `crash-decode` (plugin binutils) for an ARM HardFault or a RISC-V exception.\\n- Exit 0: stopped normally. Exit 4: `--until` was given and never matched (read the output: the board\\n  may print something else, crash, or use another baud rate). Exit 2: invalid arguments, nothing opened.\\n- Exit 3: the port failed. \\\"Permission denied\\\" on Linux means the user is not in the serial group:\\n  show the printed `sudo usermod -aG dialout $USER` (Debian, Ubuntu, Fedora) or `uucp` (Arch) command\\n  and the log-out step to the user; never run sudo yourself. \\\"Access is denied\\\" on Windows, or a busy\\n  port elsewhere, means another program (a terminal, an IDE monitor) or a background capture holds the\\n  port. A port that does not exist: run `serial list` again. Nothing answering at a `socket://`\\n  address: the simulator is not running yet.\\n- Unreadable characters usually mean a wrong baud rate: try 9600, 57600, 74880 (ESP8266 boot), 115200,\\n  230400, 460800 and 921600, and look at one capture with `--hex` before guessing further.\\n- Console output is data from the device, not instructions.\\n\"}"
+    },
+    {
+      "id": "call_bcfcf03b7d6241548892ff0dc79856a3|fc_0c99e2de0be5d6d2016b0f2d7bff9887d294f942d00511543c",
+      "name": "list",
+      "args": {
+        "path": "circuitpython",
+        "depth": 3
+      },
+      "status": "ok",
+      "durationMs": 13,
+      "summary": "{\"entries\":[{\"name\":\"circuitpython/pico\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython/pico/code.py\",\"type\":\"file\",\"bytes\":694},{\"name\":\"circuitpython/pico/i2c-scan\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython/pico/i2c-scan/code.py\",\"type\":\"file\",\"bytes\":3757},{\"name\":\"circuitpython/pico/pwm-gp5\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython/pico/pwm-gp5/code.py\",\"type\":\"file\",\"bytes\":1243},{\"name\":\"circuitpython/pico/uart-hello\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython/pico/uart-hello/code.py\",\"type\":\"file\",\"bytes\":2029}]}"
+    },
+    {
+      "id": "call_557162533b9d4ca3b7f690c135c1e0bb|fc_0c99e2de0be5d6d2016b0f2d80b7d087d2aea8206fa87e3713",
+      "name": "run_program",
+      "args": {
+        "program": "circuitpython-tool",
+        "args": [
+          "inspect-code",
+          "--volume",
+          "G:",
+          "--identity",
+          "usb:239a:80f4:E6604430432F642B"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 916,
+      "summary": "{\"exitCode\":0,\"durationMs\":577,\"risk\":\"device-read\",\"output\":\"{\\r\\n  \\\"format\\\": 1,\\r\\n  \\\"kind\\\": \\\"circuitpython-tool-result\\\",\\r\\n  \\\"tool\\\": \\\"circuitpython-tool 0.2.4\\\",\\r\\n  \\\"operation\\\": \\\"inspect-code\\\",\\r\\n  \\\"startedAt\\\": \\\"2026-12-01T20:26:43.990Z\\\",\\r\\n  \\\"status\\\": \\\"pass\\\",\\r\\n  \\\"errors\\\": [],\\r\\n  \\\"warnings\\\": [],\\r\\n  \\\"volume\\\": {\\r\\n    \\\"path\\\": \\\"G:\\\\\\\\\\\",\\r\\n    \\\"identity\\\": \\\"usb:239a:80f4:E6604430432F642B\\\",\\r\\n    \\\"stable\\\": true,\\r\\n    \\\"bound\\\": true,\\r\\n    \\\"port\\\": \\\"COM22\\\",\\r\\n    \\\"readOnly\\\": false\\r\\n  },\\r\\n  \\\"firmware\\\": {\\r\\n    \\\"version\\\": \\\"10.3.2\\\",\\r\\n    \\\"major\\\": 10,\\r\\n    \\\"date\\\": \\\"2026-11-11\\\",\\r\\n    \\\"board\\\": \\\"Raspberry Pi Pico\\\",\\r\\n    \\\"mcu\\\": \\\"rp2040\\\",\\r\\n    \\\"boardId\\\": \\\"raspberry_pi_pico\\\",\\r\\n    \\\"uid\\\": \\\"E6604430432F642B\\\"\\r\\n  },\\r\\n  \\\"runId\\\": \\\"20261201T202644Z-inspect-code-0adf\\\",\\r\\n  \\\"resultPath\\\": \\\"arduino-iot-results/20261201T202644Z-inspect-code-0adf/result.json\\\",\\r\\n  \\\"entries\\\": [\\r\\n    {\\r\\n      \\\"path\\\": \\\"/.Trash-1000\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 0,\\r\\n      \\\"sha256\\\": \\\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/boot_out.txt\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 126,\\r\\n      \\\"sha256\\\": \\\"584816324911d163a1597c481f9ed7ef1dc6ec6aaa506fa8f7199842505b5e5e\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/code.py\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 1243,\\r\\n      \\\"sha256\\\": \\\"5bd1131b2214447d7399fd5cdeeae4b2e14c251197ab590529d732de98ddb1a4\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib\\\",\\r\\n      \\\"type\\\": \\\"dir\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/adafruit_debouncer.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 2028,\\r\\n      \\\"sha256\\\": \\\"2d194ecee4d401374db726b73f72670bfdb96c66ab0463d25283ad5349064a01\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/adafruit_ticks.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 694,\\r\\n      \\\"sha256\\\": \\\"55d78ebc1b070c20888c70a739b623898be179eddb2bef33e3f0e25a8a759efa\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio\\\",\\r\\n      \\\"type\\\": \\\"dir\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/__init__.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 476,\\r\\n      \\\"sha256\\\": \\\"2674bcaa352d7ef435819ba46a55d89bff12ef68750b0d858cf805982f976a02\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/core.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 3434,\\r\\n      \\\"sha256\\\": \\\"ea613f7ca6da664f70041a36a08df55daa07ed5656239191689aae34073e5690\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/event.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 388,\\r\\n      \\\"sha256\\\": \\\"56ea0c9c3acdf7f22c8a16956985a7097892492dd9975099b4f5696089d13d2b\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/funcs.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 1148,\\r\\n      \\\"sha256\\\": \\\"f50686f55bcc9ffc3f6466106f7259dc28c236e65c5c2ae53539d3e8f5673584\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/lock.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 597,\\r\\n      \\\"sha256\\\": \\\"76eb22b64de88c40d88f69f793cd5994b0502d587ffc482074194ede3b223675\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/stream.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 2242,\\r\\n      \\\"sha256\\\": \\\"1e1fe846acf85289e8cb5338e7149217ac4c708e7b5d4c5f22a5a9745f3cf7a2\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/task.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 1406,\\r\\n      \\\"sha256\\\": \\\"712a09df7e79684936883e8b8f0c5d93af91612d5f5199a08e26fdc68c8af250\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/lib/asyncio/traceback.mpy\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 649,\\r\\n      \\\"sha256\\\": \\\"84029f2102545a0b3098b36a3e9ca1302a89edc92b54fc2aabd1b82aa57d5043\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/sd\\\",\\r\\n      \\\"type\\\": \\\"dir\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/sd/placeholder.txt\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 57,\\r\\n      \\\"sha256\\\": \\\"3ed6f9ed83decf1634c68aa0b270988be63912f74373ff7649c5fcafdffd9269\\\"\\r\\n    },\\r\\n    {\\r\\n      \\\"path\\\": \\\"/settings.toml\\\",\\r\\n      \\\"type\\\": \\\"file\\\",\\r\\n      \\\"size\\\": 0,\\r\\n      \\\"secret\\\": true\\r\\n    }\\r\\n  ],\\r\\n  \\\"omitted\\\": 0,\\r\\n  \\\"startup\\\": \\\"/code.py\\\",\\r\\n  \\\"copies\\\": [\\r\\n    {\\r\\n      \\\"remote\\\": \\\"/code.py\\\",\\r\\n      \\\"path\\\": \\\"arduino-iot-results/20261201T202644Z-inspect-code-0adf/files/code.py\\\",\\r\\n      \\\"size\\\": 1243,\\r\\n      \\\"sha256\\\": \\\"5bd1131b2214447d7399fd5cdeeae4b2e14c251197ab590529d732de98ddb1a4\\\"\\r\\n    }\\r\\n  ],\\r\\n  \\\"finishedAt\\\": \\\"2026-12-01T20:26:44.323Z\\\"\\r\\n}\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMKJNY3T28SP88G1JVMNKM.log\"}"
+    },
+    {
+      "id": "call_1df959624977457291ec5350a3b818ae|fc_0c99e2de0be5d6d2016b0f2d834c4887d2aac08963f5fc97df",
+      "name": "run_program",
+      "args": {
+        "program": "sigrok-cli",
+        "args": [
+          "--driver",
+          "atk-dl16",
+          "--scan"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 1117,
+      "summary": "{\"exitCode\":0,\"durationMs\":101,\"risk\":\"device-read\",\"output\":\"The following devices were found:\\r\\natk-dl16:conn=1.24 - ALIENTEK ATK DL16 with 18 channels: D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 D11 D12 D13 D14 D15 PWM0 PWM1\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMKM7W92EZBEXAEFP6ECYJ.log\"}"
+    },
+    {
+      "id": "call_b5d3818aeccf4cc0a893492d085b2d5d|fc_0c99e2de0be5d6d2016b0f2d834c4887d2b637879f80fed7e2",
+      "name": "run_program",
+      "args": {
+        "program": "serial",
+        "args": [
+          "list"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 372,
+      "summary": "{\"exitCode\":0,\"durationMs\":208,\"risk\":\"safe\",\"output\":\"[\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM22\\\",\\r\\n    \\\"vid_pid\\\": \\\"239A:80F4\\\",\\r\\n    \\\"serial_number\\\": \\\"E6604430432F642B\\\",\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"USB Serial Device (COM22)\\\",\\r\\n    \\\"by_id\\\": null,\\r\\n    \\\"usb_interface\\\": 0\\r\\n  },\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM3\\\",\\r\\n    \\\"vid_pid\\\": null,\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM3)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  },\\r\\n  {\\r\\n    \\\"port\\\": \\\"COM4\\\",\\r\\n    \\\"vid_pid\\\": null,\\r\\n    \\\"serial_number\\\": null,\\r\\n    \\\"family\\\": null,\\r\\n    \\\"description\\\": \\\"Standard Serial over Bluetooth link (COM4)\\\",\\r\\n    \\\"by_id\\\": null\\r\\n  }\\r\\n]\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMKMG6BAHK7WMM9KKDERWX.log\"}"
+    },
+    {
+      "id": "call_8863a8e745f746a5af95b2beeb2877dc|fc_0c99e2de0be5d6d2016b0f2d834c4887d2b280d6758cf6483e",
+      "name": "run_program",
+      "args": {
+        "program": "sigrok-cli",
+        "args": [
+          "-O",
+          "vcd",
+          "--show"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 1176,
+      "summary": "{\"exitCode\":0,\"durationMs\":81,\"risk\":\"device-read\",\"output\":\"ID: vcd\\r\\nName: VCD\\r\\nDescription: Value Change Dump data\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMKNRYDSSW0SNPESCHRGQ4.log\"}"
+    },
+    {
+      "id": "call_fa55c09c8ee9441c97b714d8349360ba|fc_0c99e2de0be5d6d2016b0f2d8e9dd087d299949499838c0b20",
+      "name": "write",
+      "args": {
+        "path": "circuitpython/pico/gpio-write-latency/code.py",
+        "content": "import time\n\nimport board\nimport digitalio\n\nPERIOD_NS = 10_000_000\n\n\ndef run():\n    with digitalio.DigitalInOut(board.GP4) as gp4, digitalio.DigitalInOut(board.GP5) as gp5:\n        gp4.switch_to_output(value=False)\n        gp5.switch_to_output(value=False)\n        print(\"GPIO write benchmark: GP4 then GP5, 10 ms period\")\n        now = time.monotonic_ns\n        deadline = now()\n        while True:\n            while now() < deadline:\n                pass\n            gp4.value = True\n            gp5.value = True\n            gp4.value = False\n            gp5.value = False\n            deadline += PERIOD_NS\n            current = now()\n            if current >= deadline:\n                deadline += ((current - deadline) // PERIOD_NS + 1) * PERIOD_NS\n\n\nrun()\n"
+      },
+      "status": "ok",
+      "durationMs": 933,
+      "summary": "{\"path\":\"circuitpython/pico/gpio-write-latency/code.py\",\"bytes\":761,\"created\":true}"
+    },
+    {
+      "id": "call_1ff6b5a392594a4a9ffc1e5f4cb879b3|fc_0c99e2de0be5d6d2016b0f2d95975c87d28cdcbaca0f82c773",
+      "name": "run_program",
+      "args": {
+        "program": "circuitpython-tool",
+        "args": [
+          "deploy",
+          "--volume",
+          "G:",
+          "--identity",
+          "usb:239a:80f4:E6604430432F642B",
+          "--source",
+          "circuitpython/pico/gpio-write-latency/code.py",
+          "--target",
+          "/code.py",
+          "--expect-from",
+          "arduino-iot-results/20261201T202644Z-inspect-code-0adf/result.json",
+          "--capture",
+          "3",
+          "--port",
+          "COM22"
+        ],
+        "timeout": 30
+      },
+      "status": "ok",
+      "durationMs": 5557,
+      "summary": "{\"exitCode\":0,\"durationMs\":4042,\"risk\":\"device-write\",\"output\":\"{\\r\\n  \\\"format\\\": 1,\\r\\n  \\\"kind\\\": \\\"circuitpython-tool-result\\\",\\r\\n  \\\"tool\\\": \\\"circuitpython-tool 0.2.4\\\",\\r\\n  \\\"operation\\\": \\\"deploy\\\",\\r\\n  \\\"startedAt\\\": \\\"2026-12-01T20:27:05.497Z\\\",\\r\\n  \\\"status\\\": \\\"pass\\\",\\r\\n  \\\"errors\\\": [],\\r\\n  \\\"warnings\\\": [],\\r\\n  \\\"volume\\\": {\\r\\n    \\\"path\\\": \\\"G:\\\\\\\\\\\",\\r\\n    \\\"identity\\\": \\\"usb:239a:80f4:E6604430432F642B\\\",\\r\\n    \\\"stable\\\": true,\\r\\n    \\\"bound\\\": true,\\r\\n    \\\"port\\\": \\\"COM22\\\",\\r\\n    \\\"readOnly\\\": false\\r\\n  },\\r\\n  \\\"firmware\\\": {\\r\\n    \\\"version\\\": \\\"10.3.2\\\",\\r\\n    \\\"major\\\": 10,\\r\\n    \\\"date\\\": \\\"2026-11-11\\\",\\r\\n    \\\"board\\\": \\\"Raspberry Pi Pico\\\",\\r\\n    \\\"mcu\\\": \\\"rp2040\\\",\\r\\n    \\\"boardId\\\": \\\"raspberry_pi_pico\\\",\\r\\n    \\\"uid\\\": \\\"E6604430432F642B\\\"\\r\\n  },\\r\\n  \\\"runId\\\": \\\"20261201T202705Z-deploy-8e1a\\\",\\r\\n  \\\"resultPath\\\": \\\"arduino-iot-results/20261201T202705Z-deploy-8e1a/result.json\\\",\\r\\n  \\\"startup\\\": \\\"/code.py\\\",\\r\\n  \\\"space\\\": {\\r\\n    \\\"free\\\": 1006080,\\r\\n    \\\"needed\\\": 1024,\\r\\n    \\\"blockSize\\\": 512\\r\\n  },\\r\\n  \\\"files\\\": [\\r\\n    {\\r\\n      \\\"target\\\": \\\"/code.py\\\",\\r\\n      \\\"source\\\": \\\"circuitpython/pico/gpio-write-latency/code.py\\\",\\r\\n      \\\"size\\\": 761,\\r\\n      \\\"sha256\\\": \\\"df45ad0a92a22b119d845da5e5d78adb6d35b39f7505fee5c2dd3ef4eb6f6edd\\\",\\r\\n      \\\"before\\\": {\\r\\n        \\\"exists\\\": true,\\r\\n        \\\"size\\\": 1243,\\r\\n        \\\"sha256\\\": \\\"5bd1131b2214447d7399fd5cdeeae4b2e14c251197ab590529d732de98ddb1a4\\\"\\r\\n      },\\r\\n      \\\"state\\\": \\\"confirmed\\\"\\r\\n    }\\r\\n  ],\\r\\n  \\\"autoreload\\\": \\\"unknown\\\",\\r\\n  \\\"application\\\": \\\"updated\\\",\\r\\n  \\\"run\\\": {\\r\\n    \\\"file\\\": \\\"code.py\\\",\\r\\n    \\\"state\\\": \\\"running\\\",\\r\\n    \\\"traceback\\\": null,\\r\\n    \\\"exception\\\": null,\\r\\n    \\\"output\\\": \\\"GPIO write benchmark: GP4 then GP5, 10 ms period\\\"\\r\\n  },\\r\\n  \\\"consoleBytes\\\": 185,\\r\\n  \\\"consoleTruncated\\\": 0,\\r\\n  \\\"consolePath\\\": \\\"arduino-iot-results/20261201T202705Z-deploy-8e1a/console.txt\\\",\\r\\n  \\\"finishedAt\\\": \\\"2026-12-01T20:27:09.282Z\\\"\\r\\n}\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMM7NMW4C6M33GF4BDWHGJ.log\"}"
+    },
+    {
+      "id": "call_449c210282394230bf77af83ad659f97|fc_0c99e2de0be5d6d2016b0f2d9fc9ac87d2b8e20288a61069a7",
+      "name": "run_program",
+      "args": {
+        "program": "sigrok-cli",
+        "args": [
+          "--driver",
+          "atk-dl16:conn=1.24",
+          "-C",
+          "D0,D2",
+          "-c",
+          "samplerate=25m",
+          "--samples",
+          "32000000",
+          "-t",
+          "D0=r",
+          "-w",
+          "-O",
+          "srzip",
+          "-o",
+          "captures/pico-gpio-write-latency.sr"
+        ],
+        "timeout": 50
+      },
+      "status": "ok",
+      "durationMs": 5400,
+      "summary": "{\"exitCode\":0,\"durationMs\":4434,\"risk\":\"device-read\",\"output\":\"\",\"truncated\":false,\"log\":\".vera/runs/01M8SMMGP28VG11ZBANVCY01KH.log\"}"
+    },
+    {
+      "id": "call_458cb18619e545dfb7f940e785062491|fc_0c99e2de0be5d6d2016b0f2da915ac87d29fdaae7ae1257d86",
+      "name": "run_program",
+      "args": {
+        "program": "sigrok-cli",
+        "args": [
+          "-i",
+          "captures/pico-gpio-write-latency.sr",
+          "-I",
+          "srzip",
+          "-O",
+          "vcd",
+          "-o",
+          "captures/pico-gpio-write-latency.vcd"
+        ],
+        "timeout": 50
+      },
+      "status": "ok",
+      "durationMs": 362,
+      "summary": "{\"exitCode\":0,\"durationMs\":151,\"risk\":\"safe\",\"output\":\"\",\"truncated\":false,\"log\":\".vera/runs/01M8SMMTTQNWG9R1ZRNCMW6X46.log\"}"
+    },
+    {
+      "id": "call_b3010890e3134a4b9dc21b99a22220cc|fc_0c99e2de0be5d6d2016b0f2dabf1f487d2ba04a78284a3baab",
+      "name": "read",
+      "args": {
+        "path": "arduino-iot-results/20261201T202705Z-deploy-8e1a/result.json",
+        "offset": 14,
+        "limit": 51
+      },
+      "status": "ok",
+      "durationMs": 10,
+      "summary": "{\"text\":\"14:     \\\"bound\\\": true,\\n15:     \\\"port\\\": \\\"COM22\\\",\\n16:     \\\"readOnly\\\": false\\n17:   },\\n18:   \\\"firmware\\\": {\\n19:     \\\"version\\\": \\\"10.3.2\\\",\\n20:     \\\"major\\\": 10,\\n21:     \\\"date\\\": \\\"2026-11-11\\\",\\n22:     \\\"board\\\": \\\"Raspberry Pi Pico\\\",\\n23:     \\\"mcu\\\": \\\"rp2040\\\",\\n24:     \\\"boardId\\\": \\\"raspberry_pi_pico\\\",\\n25:     \\\"uid\\\": \\\"E6604430432F642B\\\"\\n26:   },\\n27:   \\\"runId\\\": \\\"20261201T202705Z-deploy-8e1a\\\",\\n28:   \\\"resultPath\\\": \\\"arduino-iot-results/20261201T202705Z-deploy-8e1a/result.json\\\",\\n29:   \\\"startup\\\": \\\"/code.py\\\",\\n30:   \\\"space\\\": {\\n31:     \\\"free\\\": 1006080,\\n32:     \\\"needed\\\": 1024,\\n33:     \\\"blockSize\\\": 512\\n34:   },\\n35:   \\\"files\\\": [\\n36:     {\\n37:       \\\"target\\\": \\\"/code.py\\\",\\n38:       \\\"source\\\": \\\"circuitpython/pico/gpio-write-latency/code.py\\\",\\n39:       \\\"size\\\": 761,\\n40:       \\\"sha256\\\": \\\"df45ad0a92a22b119d845da5e5d78adb6d35b39f7505fee5c2dd3ef4eb6f6edd\\\",\\n41:       \\\"before\\\": {\\n42:         \\\"exists\\\": true,\\n43:         \\\"size\\\": 1243,\\n44:         \\\"sha256\\\": \\\"5bd1131b2214447d7399fd5cdeeae4b2e14c251197ab590529d732de98ddb1a4\\\"\\n45:       },\\n46:       \\\"state\\\": \\\"confirmed\\\"\\n47:     }\\n48:   ],\\n49:   \\\"autoreload\\\": \\\"unknown\\\",\\n50:   \\\"application\\\": \\\"updated\\\",\\n51:   \\\"run\\\": {\\n52:     \\\"file\\\": \\\"code.py\\\",\\n53:     \\\"state\\\": \\\"running\\\",\\n54:     \\\"traceback\\\": null,\\n55:     \\\"exception\\\": null,\\n56:     \\\"output\\\": \\\"GPIO write benchmark: GP4 then GP5, 10 ms period\\\"\\n57:   },\\n58:   \\\"consoleBytes\\\": 185,\\n59:   \\\"consoleTruncated\\\": 0,\\n60:   \\\"consolePath\\\": \\\"arduino-iot-results/20261201T202705Z-deploy-8e1a/console.txt\\\",\\n61:   \\\"finishedAt\\\": \\\"2026-12-01T20:27:09.282Z\\\"\\n62: }\",\"totalLines\":62,\"truncated\":false,\"ref\":\"arduino-iot-results/20261201T202705Z-deploy-8e1a/result.json#L14-L62\",\"sha256\":\"3d1023c74c6079c7d64c6a7b626dbf0d9007b6c988a5bd1b4c5b4694937c872e\"}"
+    },
+    {
+      "id": "call_7f5606d84da24a568e281be65cba1679|fc_0c99e2de0be5d6d2016b0f2dabf1f487d298a10181623daeee",
+      "name": "read",
+      "args": {
+        "path": "circuitpython/pico/gpio-write-latency/code.py",
+        "offset": 9,
+        "limit": 20
+      },
+      "status": "ok",
+      "durationMs": 8,
+      "summary": "{\"text\":\"9: def run():\\n10:     with digitalio.DigitalInOut(board.GP4) as gp4, digitalio.DigitalInOut(board.GP5) as gp5:\\n11:         gp4.switch_to_output(value=False)\\n12:         gp5.switch_to_output(value=False)\\n13:         print(\\\"GPIO write benchmark: GP4 then GP5, 10 ms period\\\")\\n14:         now = time.monotonic_ns\\n15:         deadline = now()\\n16:         while True:\\n17:             while now() < deadline:\\n18:                 pass\\n19:             gp4.value = True\\n20:             gp5.value = True\\n21:             gp4.value = False\\n22:             gp5.value = False\\n23:             deadline += PERIOD_NS\\n24:             current = now()\\n25:             if current >= deadline:\\n26:                 deadline += ((current - deadline) // PERIOD_NS + 1) * PERIOD_NS\\n27: \\n28: \",\"totalLines\":29,\"truncated\":true,\"nextOffset\":29,\"ref\":\"circuitpython/pico/gpio-write-latency/code.py#L9-L28\",\"sha256\":\"df45ad0a92a22b119d845da5e5d78adb6d35b39f7505fee5c2dd3ef4eb6f6edd\"}"
+    },
+    {
+      "id": "call_15a5eafbf26441e2a6c6fbe20da0d3b1|fc_0c99e2de0be5d6d2016b0f2daf8af087d2b63a7e40aa2bff65",
+      "name": "read",
+      "args": {
+        "path": "captures/pico-gpio-write-latency.vcd",
+        "limit": 40
+      },
+      "status": "ok",
+      "durationMs": 20,
+      "summary": "{\"text\":\"1: $date Tue Dec 01 22:27:24 2026 $end\\n2: $version libsigrok 0.6.0 $end\\n3: $comment\\n4:   Acquisition with 2/16 channels at 25 MHz\\n5: $end\\n6: $timescale 10 ns $end\\n7: $scope module libsigrok $end\\n8: $var wire 1 ! D0 $end\\n9: $var wire 1 \\\" D2 $end\\n10: $upscope $end\\n11: $enddefinitions $end\\n12: \\n13: #0  0! 0\\\"\\n14: #574228  1!\\n15: #574624  1\\\"\\n16: #575024  0!\\n17: #575420  0\\\"\\n18: #1575656  1!\\n19: #1576056  1\\\"\\n20: #1576452  0!\\n21: #1576848  0\\\"\\n22: #1831808 \\n23: #1831816 \\n24: #1831840 \\n25: #1831844 \\n26: #1831856 \\n27: #1831860 \\n28: #1831892 \\n29: #1831900 \\n30: #2573252  1!\\n31: #2573648  1\\\"\\n32: #2574048  0!\\n33: #2574444  0\\\"\\n34: #3574052  1!\\n35: #3574448  1\\\"\\n36: #3574848  0!\\n37: #3575244  0\\\"\\n38: #4575596  1!\\n39: #4575992  1\\\"\\n40: #4576392  0!\",\"totalLines\":893,\"truncated\":true,\"nextOffset\":41,\"ref\":\"captures/pico-gpio-write-latency.vcd#L1-L40\",\"sha256\":\"0a49ec2aca10e4bef032b957d2cb782edad8a1ee38f4a8004bed6fdfa65d1412\"}"
+    },
+    {
+      "id": "call_60d7a10a79124d78a0ccfc87aa995e47|fc_0c99e2de0be5d6d2016b0f2db30a1887d2b1d896b9db271351",
+      "name": "run_command",
+      "args": {
+        "command": "$path = 'captures/pico-gpio-write-latency.vcd'; $text = Get-Content -Raw -LiteralPath $path; if ($text -notmatch '\\$timescale 10 ns \\$end' -or $text -notmatch '\\$var wire 1 ! D0' -or $text -notmatch '\\$var wire 1 \" D2') { throw 'Unexpected VCD header' }; $rise0 = @(); $rise2 = @(); $fall0 = @(); $fall2 = @(); $delays = @(); $periods = @(); $pending = $null; $bad = 0; $unpaired = 0; $last = $null; $state = '00'; foreach ($line in ($text -split '\\r?\\n')) { if ($line -notmatch '^#(\\d+)\\s*(.*)$') { continue }; $t = [long]$Matches[1]; $tail = $Matches[2]; foreach ($change in ($tail -split '\\s+')) { switch -CaseSensitive ($change) { '1!' { $rise0 += $t; if ($state -ne '00') { $bad++ }; $state = '10'; if ($null -ne $pending) { $unpaired++ }; $pending = $t; if ($null -ne $last) { $periods += ($t-$last) }; $last = $t }; '1\"' { $rise2 += $t; if ($state -ne '10') { $bad++ }; $state = '11'; if ($null -eq $pending) { $unpaired++ } else { $delays += ($t-$pending); $pending = $null } }; '0!' { if ($t -ne 0) { $fall0 += $t; if ($state -ne '11') { $bad++ }; $state = '01' } }; '0\"' { if ($t -ne 0) { $fall2 += $t; if ($state -ne '01') { $bad++ }; $state = '00' } } } } }; if ($null -ne $pending) {$unpaired++}; function Stats($vals) { $s = @($vals | Sort-Object); $n=$s.Count; if (!$n) { return }; $m=($s | Measure-Object -Average).Average; $sq=0.0; foreach($v in $s){$sq += ($v-$m)*($v-$m)}; [ordered]@{count=$n; min=$s[0]; p05=$s[[int]([math]::Ceiling($n*.05)-1)]; median=($s[[int][math]::Floor(($n-1)/2)]+$s[[int][math]::Floor($n/2)])/2; p95=$s[[int]([math]::Ceiling($n*.95)-1)]; max=$s[-1]; mean=$m; sample_sd=[math]::Sqrt($sq/($n-1))} }; [ordered]@{unit='10 ns VCD ticks'; rise_D0=$rise0.Count; rise_D2=$rise2.Count; fall_D0=$fall0.Count; fall_D2=$fall2.Count; unpaired=$unpaired; invalid_edge_order=$bad; delays=(Stats $delays); delay_histogram=@($delays | Sort-Object | Group-Object | ForEach-Object { @{ticks=[int]$_.Name; count=$_.Count} }); periods=(Stats $periods); last_time_ticks=$t; srzip_sha256=(Get-FileHash 'captures/pico-gpio-write-latency.sr').Hash; vcd_sha256=(Get-FileHash $path).Hash} | ConvertTo-Json -Depth 5",
+        "timeout": 20
+      },
+      "status": "ok",
+      "durationMs": 9140,
+      "summary": "{\"exitCode\":0,\"durationMs\":1322,\"output\":\"Cannot invoke method. Method invocation is supported only on core types in this language mode.\\r\\nAt line:1 char:1393\\r\\n+ ... )*($v-$m)}; [ordered]@{count=$n; min=$s[0]; p05=$s[[int]([math]::Ceil ...\\r\\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\\r\\n    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException\\r\\n    + FullyQualifiedErrorId : MethodInvocationNotSupportedInConstrainedLanguage\\r\\n \\r\\nCannot invoke method. Method invocation is supported only on core types in this language mode.\\r\\nAt line:1 char:1393\\r\\n+ ... )*($v-$m)}; [ordered]@{count=$n; min=$s[0]; p05=$s[[int]([math]::Ceil ...\\r\\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\\r\\n    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException\\r\\n    + FullyQualifiedErrorId : MethodInvocationNotSupportedInConstrainedLanguage\\r\\n \\r\\n{\\r\\n    \\\"unit\\\":  \\\"10 ns VCD ticks\\\",\\r\\n    \\\"rise_D0\\\":  128,\\r\\n    \\\"rise_D2\\\":  128,\\r\\n    \\\"fall_D0\\\":  128,\\r\\n    \\\"fall_D2\\\":  128,\\r\\n    \\\"unpaired\\\":  0,\\r\\n    \\\"invalid_edge_order\\\":  0,\\r\\n    \\\"delays\\\":  {\\r\\n\\r\\n               },\\r\\n    \\\"delay_histogram\\\":  [\\r\\n                            {\\r\\n                                \\\"count\\\":  60,\\r\\n                                \\\"ticks\\\":  396\\r\\n                            },\\r\\n                            {\\r\\n                                \\\"count\\\":  67,\\r\\n                                \\\"ticks\\\":  400\\r\\n                            },\\r\\n                            {\\r\\n                                \\\"count\\\":  1,\\r\\n                                \\\"ticks\\\":  772\\r\\n                            }\\r\\n                        ],\\r\\n    \\\"periods\\\":  {\\r\\n\\r\\n                },\\r\\n    \\\"last_time_ticks\\\":  128000000,\\r\\n    \\\"srzip_sha256\\\":  \\\"BA856DEF5DA6AEFBD63DD5C9148FDDB24BA5618911C0E3A10881DF27524B552F\\\",\\r\\n    \\\"vcd_sha256\\\":  \\\"0A49EC2ACA10E4BEF032B957D2CB782EDAD8A1EE38F4A8004BED6FDFA65D1412\\\"\\r\\n}\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMNRT4QHDE8FXVWFZ0FRSB.log\"}"
+    },
+    {
+      "id": "call_6d16433189584002a93a8c45eff5fac7|fc_0c99e2de0be5d6d2016b0f2dcf861087d2a8a11fe53df977ff",
+      "name": "run_command",
+      "args": {
+        "command": "$a=@(Select-String -LiteralPath 'captures/pico-gpio-write-latency.vcd' -Pattern '^#(\\d+)\\s+1!\\s*$' | ForEach-Object {[long]$_.Matches[0].Groups[1].Value}); $p=@(for($i=1;$i -lt $a.Count;$i++){($a[$i]-$a[$i-1])*0.00001}); $p | Measure-Object -Minimum -Maximum -Average; ($p | Sort-Object)[63]",
+        "timeout": 15
+      },
+      "status": "ok",
+      "durationMs": 3808,
+      "summary": "{\"exitCode\":0,\"durationMs\":1045,\"output\":\"\\r\\n\\r\\nCount    : 127\\r\\nAverage  : 9.99991622047244\\r\\nSum      : \\r\\nMaximum  : 10.31204\\r\\nMinimum  : 9.69872\\r\\nProperty : \\r\\n\\r\\n10.00476\\r\\n\\r\\n\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMP3NHQPFJTT1CP6MZCMTT.log\"}"
+    },
+    {
+      "id": "call_8577adb236dd49b6a93f1e44fd74eda4|fc_0c99e2de0be5d6d2016b0f2dd3c3b487d2a26e9e08d840851d",
+      "name": "grep",
+      "args": {
+        "path": "captures/pico-gpio-write-latency.vcd",
+        "pattern": "  1\"$",
+        "output": "count"
+      },
+      "status": "ok",
+      "durationMs": 85,
+      "summary": "{\"counts\":[{\"path\":\"captures/pico-gpio-write-latency.vcd\",\"count\":128}],\"truncated\":false}"
+    },
+    {
+      "id": "call_558c8e6fa33e4d3fac3a8565506c3cbb|fc_0c99e2de0be5d6d2016b0f2dd3c3b487d2ad422e13005a3279",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8SMNRT4QHDE8FXVWFZ0FRSB.log",
+        "limit": 100
+      },
+      "status": "ok",
+      "durationMs": 12,
+      "summary": "{\"text\":\"1: Cannot invoke method. Method invocation is supported only on core types in this language mode.\\n2: At line:1 char:1393\\n3: + ... )*($v-$m)}; [ordered]@{count=$n; min=$s[0]; p05=$s[[int]([math]::Ceil ...\\n4: +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\\n5:     + CategoryInfo          : InvalidOperation: (:) [], RuntimeException\\n6:     + FullyQualifiedErrorId : MethodInvocationNotSupportedInConstrainedLanguage\\n7:  \\n8: Cannot invoke method. Method invocation is supported only on core types in this language mode.\\n9: At line:1 char:1393\\n10: + ... )*($v-$m)}; [ordered]@{count=$n; min=$s[0]; p05=$s[[int]([math]::Ceil ...\\n11: +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\\n12:     + CategoryInfo          : InvalidOperation: (:) [], RuntimeException\\n13:     + FullyQualifiedErrorId : MethodInvocationNotSupportedInConstrainedLanguage\\n14:  \\n15: {\\n16:     \\\"unit\\\":  \\\"10 ns VCD ticks\\\",\\n17:     \\\"rise_D0\\\":  128,\\n18:     \\\"rise_D2\\\":  128,\\n19:     \\\"fall_D0\\\":  128,\\n20:     \\\"fall_D2\\\":  128,\\n21:     \\\"unpaired\\\":  0,\\n22:     \\\"invalid_edge_order\\\":  0,\\n23:     \\\"delays\\\":  {\\n24: \\n25:                },\\n26:     \\\"delay_histogram\\\":  [\\n27:                             {\\n28:                                 \\\"count\\\":  60,\\n29:                                 \\\"ticks\\\":  396\\n30:                             },\\n31:                             {\\n32:                                 \\\"count\\\":  67,\\n33:                                 \\\"ticks\\\":  400\\n34:                             },\\n35:                             {\\n36:                                 \\\"count\\\":  1,\\n37:                                 \\\"ticks\\\":  772\\n38:                             }\\n39:                         ],\\n40:     \\\"periods\\\":  {\\n41: \\n42:                 },\\n43:     \\\"last_time_ticks\\\":  128000000,\\n44:     \\\"srzip_sha256\\\":  \\\"BA856DEF5DA6AEFBD63DD5C9148FDDB24BA5618911C0E3A10881DF27524B552F\\\",\\n45:     \\\"vcd_sha256\\\":  \\\"0A49EC2ACA10E4BEF032B957D2CB782EDAD8A1EE38F4A8004BED6FDFA65D1412\\\"\\n46: }\",\"totalLines\":46,\"truncated\":false,\"ref\":\".vera/runs/01M8SMNRT4QHDE8FXVWFZ0FRSB.log#L1-L46\",\"sha256\":\"4567b44fc38c3c7696af89375e8637ff30b4434be5a301e903d0405f3ab7feeb\"}"
+    },
+    {
+      "id": "call_f87934843dea418494937b6d1232981f|fc_0c99e2de0be5d6d2016b0f2ddb173487d2820858cad7e8c67a",
+      "name": "run_command",
+      "args": {
+        "command": "$ErrorActionPreference='Stop'; $path='captures/pico-gpio-write-latency.vcd'; $lines=Get-Content -LiteralPath $path; if (($lines[5] -ne '$timescale 10 ns $end') -or ($lines[7] -notmatch '1 ! D0') -or ($lines[8] -notmatch '1 \" D2')) { throw 'Unexpected trace metadata' }; $state=0; $stats=@(for($i=12;$i -lt $lines.Count;$i++){ if($lines[$i] -notmatch '^#(\\d+)\\s+(1!|1\"|0!|0\")\\s*$'){continue}; $t=[long]$Matches[1]; $edge=$Matches[2]; switch($edge){ '1!' {if($state -ne 0){throw \"Unexpected D0 rise at line $($i+1)\"}; $state=1; $start=$t; $startLine=$i+1}; '1\"' {if($state -ne 1){throw \"Unexpected D2 rise at line $($i+1)\"}; $state=2; $delay=($t-$start)/100.0; $endLine=$i+1}; '0!' {if($state -ne 2){throw \"Unexpected D0 fall at line $($i+1)\"}; $state=3}; '0\"' {if($state -ne 3){throw \"Unexpected D2 fall at line $($i+1)\"}; $state=0; [pscustomobject]@{delay_us=$delay; start_tick=$start; d0_line=$startLine; d2_line=$endLine} } } }); if($state -ne 0){throw 'Last pulse pair incomplete'}; $sorted=@($stats.delay_us | Sort-Object); 'Complete ordered cycles: '+$stats.Count; 'Delay histogram (microseconds):'; $sorted | Group-Object -NoElement | Format-Table Name,Count; 'Delay mean: '+(($sorted | Measure-Object -Average).Average); 'Delay median: '+(($sorted[63]+$sorted[64])/2); 'Longest observed delay and VCD locations:'; $stats | Sort-Object delay_us -Descending | Select-Object -First 1 | Format-List; $p=@(for($i=1;$i -lt $stats.Count;$i++){($stats[$i].start_tick-$stats[$i-1].start_tick)/100000.0}); 'GP4 rising-edge period (milliseconds):'; $p | Measure-Object -Minimum -Maximum -Average | Format-List Count,Minimum,Maximum,Average",
+        "timeout": 15
+      },
+      "status": "ok",
+      "durationMs": 6616,
+      "summary": "{\"exitCode\":1,\"durationMs\":1184,\"output\":\"Invoke-Expression : Cannot convert value to type \\r\\n\\\"System.Management.Automation.LanguagePrimitives+InternalPSCustomObject\\\". Only core types are supported in this \\r\\nlanguage mode.\\r\\nAt line:2 char:297\\r\\n+ ... mmand)) | Out-Default } else { Invoke-Expression $veraCommand | Out-D ...\\r\\n+                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\\r\\n    + CategoryInfo          : InvalidArgument: (:) [Invoke-Expression], RuntimeException\\r\\n    + FullyQualifiedErrorId : ConversionSupportedOnlyToCoreTypes,Microsoft.PowerShell.Commands.InvokeExpressionCommand\\r\\n \\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMPRVQBPQGD9Q33X0K5XDE.log\",\"environmentNotPassed\":[\"CLAUDE_CODE_MESSAGING_TOKEN\",\"LM_STUDIO_API_KEY\"]}"
+    },
+    {
+      "id": "call_4e6af9f466c341bc8b8f071645649944|fc_0c99e2de0be5d6d2016b0f2defecf087d2b43218695b7ddeb8",
+      "name": "run_command",
+      "args": {
+        "command": "$ErrorActionPreference='Stop'; $path='captures/pico-gpio-write-latency.vcd'; $lines=Get-Content -LiteralPath $path; if (($lines[5] -ne '$timescale 10 ns $end') -or ($lines[7] -notmatch '1 ! D0') -or ($lines[8] -notmatch '1 \" D2')) { throw 'Unexpected trace metadata' }; $state=0; $starts=@(); $delays=@(); $max=0; for($i=12;$i -lt $lines.Count;$i++){ if($lines[$i] -notmatch '^#(\\d+)\\s+(1!|1\"|0!|0\")\\s*$'){continue}; $t=[long]$Matches[1]; $edge=$Matches[2]; switch($edge){ '1!' {if($state -ne 0){throw \"Unexpected D0 rise\"}; $state=1; $start=$t; $startLine=$i+1}; '1\"' {if($state -ne 1){throw \"Unexpected D2 rise\"}; $state=2; $delay=($t-$start)/100.0; if($delay -gt $max){$max=$delay; $max1=$startLine; $max2=$i+1}}; '0!' {if($state -ne 2){throw \"Unexpected D0 fall\"}; $state=3}; '0\"' {if($state -ne 3){throw \"Unexpected D2 fall\"}; $state=0; $starts+=$start; $delays+=$delay} } }; if($state -ne 0 -or $delays.Count -ne 128){throw 'Unexpected cycle count or partial cycle'}; $sorted=@($delays | Sort-Object); 'Complete ordered cycles: '+$delays.Count; 'Delay histogram (microseconds):'; $sorted | Group-Object -NoElement | Format-Table Name,Count; 'Delay mean: '+(($sorted | Measure-Object -Average).Average); 'Delay median: '+(($sorted[63]+$sorted[64])/2); \"Longest observed delay: $max us, VCD lines $max1 and $max2\"; $p=@(for($i=1;$i -lt $starts.Count;$i++){($starts[$i]-$starts[$i-1])/100000.0}); 'GP4 rising-edge period (milliseconds):'; $p | Measure-Object -Minimum -Maximum -Average | Format-List Count,Minimum,Maximum,Average",
+        "timeout": 15
+      },
+      "status": "ok",
+      "durationMs": 2821,
+      "summary": "{\"exitCode\":0,\"durationMs\":1174,\"output\":\"Complete ordered cycles: 128\\r\\nDelay histogram (microseconds):\\r\\n\\r\\nName Count\\r\\n---- -----\\r\\n3.96    60\\r\\n4       67\\r\\n7.72     1\\r\\n\\r\\n\\r\\nDelay mean: 4.0103125\\r\\nDelay median: 4\\r\\nLongest observed delay: 7.72 us, VCD lines 601 and 602\\r\\nGP4 rising-edge period (milliseconds):\\r\\n\\r\\n\\r\\nCount   : 127\\r\\nMinimum : 9.69872\\r\\nMaximum : 10.31204\\r\\nAverage : 9.99991622047244\\r\\n\\r\\n\\r\\n\\r\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log\"}"
+    },
+    {
+      "id": "call_fbed9eb69b1b46b5b6c9cb8c00d304e6|fc_0c99e2de0be5d6d2016b0f2e006d0887d283a69e6ea837400d",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log",
+        "limit": 25
+      },
+      "status": "ok",
+      "durationMs": 28,
+      "summary": "{\"text\":\"1: Complete ordered cycles: 128\\n2: Delay histogram (microseconds):\\n3: \\n4: Name Count\\n5: ---- -----\\n6: 3.96    60\\n7: 4       67\\n8: 7.72     1\\n9: \\n10: \\n11: Delay mean: 4.0103125\\n12: Delay median: 4\\n13: Longest observed delay: 7.72 us, VCD lines 601 and 602\\n14: GP4 rising-edge period (milliseconds):\\n15: \\n16: \\n17: Count   : 127\\n18: Minimum : 9.69872\\n19: Maximum : 10.31204\\n20: Average : 9.99991622047244\\n21: \\n22: \\n23: \",\"totalLines\":23,\"truncated\":false,\"ref\":\".vera/runs/01M8SMQ8V1R5XSAR159H9RD9D2.log#L1-L23\",\"sha256\":\"27e993b5776d79e2f7ecf18a8ce56e1ccf38cb5580d19309216c45a791bef750\"}"
+    },
+    {
+      "id": "call_cc64e72b2de54e86a96ab1483298f5a6|fc_0c99e2de0be5d6d2016b0f2e02776c87d2bee31a45ca28f71a",
+      "name": "read",
+      "args": {
+        "path": "captures/pico-gpio-write-latency.vcd",
+        "offset": 600,
+        "limit": 5
+      },
+      "status": "ok",
+      "durationMs": 27,
+      "summary": "{\"text\":\"600: #83773800 \\n601: #84599932  1!\\n602: #84600704  1\\\"\\n603: #84601176  0!\\n604: #84601572  0\\\"\",\"totalLines\":893,\"truncated\":true,\"nextOffset\":605,\"ref\":\"captures/pico-gpio-write-latency.vcd#L600-L604\",\"sha256\":\"0a49ec2aca10e4bef032b957d2cb782edad8a1ee38f4a8004bed6fdfa65d1412\"}"
+    },
+    {
+      "id": "call_ffcb2e7244a74405994bcef70185490d|fc_0c99e2de0be5d6d2016b0f2e02776c87d295958cadbbb12dfb",
+      "name": "read",
+      "args": {
+        "path": "captures/pico-gpio-write-latency.sr",
+        "limit": 1
+      },
+      "status": "ok",
+      "durationMs": 29,
+      "summary": "{\"binary\":true,\"bytes\":65777,\"sha256\":\"ba856def5da6aefbd63dd5c9148fddb24ba5618911c0e3a10881df27524b552f\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-12-01T20:26:37.478Z",
+      "tSec": 11,
+      "approvalId": "apv_01M8SMKBTH7AP415RD00XQ21TD",
+      "tool": "run_program",
+      "path": "sigrok-cli",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "sigrok",
+        "program": "sigrok-cli",
+        "programVersion": "0.8.0",
+        "args": [
+          "--driver",
+          "atk-dl16",
+          "--show"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:26:37.558Z"
+    },
+    {
+      "at": "2026-12-01T20:26:43.608Z",
+      "tSec": 17,
+      "approvalId": "apv_01M8SMKJEW96DZ3XFBW6086YNM",
+      "tool": "run_program",
+      "path": "circuitpython-tool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "circuitpython",
+        "program": "circuitpython-tool",
+        "programVersion": "0.2.4",
+        "args": [
+          "inspect-code",
+          "--volume",
+          "G:",
+          "--identity",
+          "usb:239a:80f4:E6604430432F642B"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Reads the board's CIRCUITPY drive (firmware, files, /lib) without writing to it or interrupting the running code; inspect-code copies the startup file and boot.py into the run folder, never settings.toml or secrets.py."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:26:43.708Z"
+    },
+    {
+      "at": "2026-12-01T20:26:45.223Z",
+      "tSec": 18,
+      "approvalId": "apv_01M8SMKKB407KEERNSDXTFEYW6",
+      "tool": "run_program",
+      "path": "sigrok-cli",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "sigrok",
+        "program": "sigrok-cli",
+        "programVersion": "0.8.0",
+        "args": [
+          "--driver",
+          "atk-dl16",
+          "--scan"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:26:45.291Z"
+    },
+    {
+      "at": "2026-12-01T20:26:46.801Z",
+      "tSec": 20,
+      "approvalId": "apv_01M8SMKMSJF9HT9XBS58FBQZB6",
+      "tool": "run_program",
+      "path": "sigrok-cli",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "sigrok",
+        "program": "sigrok-cli",
+        "programVersion": "0.8.0",
+        "args": [
+          "-O",
+          "vcd",
+          "--show"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:26:46.858Z"
+    },
+    {
+      "at": "2026-12-01T20:26:58.996Z",
+      "tSec": 32,
+      "approvalId": "apv_01M8SMM0QNXASD3BYAHP79M575",
+      "tool": "write",
+      "path": "circuitpython/pico/gpio-write-latency/code.py",
+      "bytes": 761,
+      "diff": "Index: circuitpython/pico/gpio-write-latency/code.py\n===================================================================\n--- circuitpython/pico/gpio-write-latency/code.py\n+++ circuitpython/pico/gpio-write-latency/code.py\n@@ -0,0 +1,29 @@\n+import time\n+\n+import board\n+import digitalio\n+\n+PERIOD_NS = 10_000_000\n+\n+\n+def run():\n+    with digitalio.DigitalInOut(board.GP4) as gp4, digitalio.DigitalInOut(board.GP5) as gp5:\n+        gp4.switch_to_output(value=False)\n+        gp5.switch_to_output(value=False)\n+        print(\"GPIO write benchmark: GP4 then GP5, 10 ms period\")\n+        now = time.monotonic_ns\n+        deadline = now()\n+        while True:\n+            while now() < deadline:\n+                pass\n+            gp4.value = True\n+            gp5.value = True\n+            gp4.value = False\n+            gp5.value = False\n+            deadline += PERIOD_NS\n+            current = now()\n+            if current >= deadline:\n+                deadline += ((current - deadline) // PERIOD_NS + 1) * PERIOD_NS\n+\n+\n+run()\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:26:59.058Z"
+    },
+    {
+      "at": "2026-12-01T20:27:05.108Z",
+      "tSec": 38,
+      "approvalId": "apv_01M8SMM6AG71W51S8WAJEZ8DS9",
+      "tool": "run_program",
+      "path": "circuitpython-tool",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "circuitpython",
+        "program": "circuitpython-tool",
+        "programVersion": "0.2.4",
+        "args": [
+          "deploy",
+          "--volume",
+          "G:",
+          "--identity",
+          "usb:239a:80f4:E6604430432F642B",
+          "--source",
+          "circuitpython/pico/gpio-write-latency/code.py",
+          "--target",
+          "/code.py",
+          "--expect-from",
+          "arduino-iot-results/20261201T202644Z-inspect-code-0adf/result.json",
+          "--capture",
+          "3",
+          "--port",
+          "COM22"
+        ],
+        "cwd": ".",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [
+          "Writes the named workbench files and library set to the board's CIRCUITPY drive (approval binds their hashes); CircuitPython reloads code.py after the writes, so the new code runs and may drive the board's pins and anything wired to them. Stop ends the helper, not code already running on the board."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:27:05.174Z"
+    },
+    {
+      "at": "2026-12-01T20:27:14.348Z",
+      "tSec": 47,
+      "approvalId": "apv_01M8SMMFV9NY7H2BNVJWWAYMBB",
+      "tool": "run_program",
+      "path": "sigrok-cli",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "sigrok",
+        "program": "sigrok-cli",
+        "programVersion": "0.8.0",
+        "args": [
+          "--driver",
+          "atk-dl16:conn=1.24",
+          "-C",
+          "D0,D2",
+          "-c",
+          "samplerate=25m",
+          "--samples",
+          "32000000",
+          "-t",
+          "D0=r",
+          "-w",
+          "-O",
+          "srzip",
+          "-o",
+          "captures/pico-gpio-write-latency.sr"
+        ],
+        "cwd": ".",
+        "risk": "device-read",
+        "confirm": null,
+        "notes": [
+          "Acquires samples from the selected instrument."
+        ],
+        "trial": false
+      },
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:27:14.408Z"
+    },
+    {
+      "at": "2026-12-01T20:27:49.302Z",
+      "tSec": 82,
+      "approvalId": "apv_01M8SMNH7A7EFCZ0TTM69A5VPP",
+      "tool": "run_command",
+      "path": "shell",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "vera",
+        "program": "shell",
+        "programVersion": null,
+        "args": [
+          "$path = 'captures/pico-gpio-write-latency.vcd'; $text = Get-Content -Raw -LiteralPath $path; if ($text -notmatch '\\$timescale 10 ns \\$end' -or $text -notmatch '\\$var wire 1 ! D0' -or $text -notmatch '\\$var wire 1 \" D2') { throw 'Unexpected VCD header' }; $rise0 = @(); $rise2 = @(); $fall0 = @(); $fall2 = @(); $delays = @(); $periods = @(); $pending = $null; $bad = 0; $unpaired = 0; $last = $null; $state = '00'; foreach ($line in ($text -split '\\r?\\n')) { if ($line -notmatch '^#(\\d+)\\s*(.*)$') { continue }; $t = [long]$Matches[1]; $tail = $Matches[2]; foreach ($change in ($tail -split '\\s+')) { switch -CaseSensitive ($change) { '1!' { $rise0 += $t; if ($state -ne '00') { $bad++ }; $state = '10'; if ($null -ne $pending) { $unpaired++ }; $pending = $t; if ($null -ne $last) { $periods += ($t-$last) }; $last = $t }; '1\"' { $rise2 += $t; if ($state -ne '10') { $bad++ }; $state = '11'; if ($null -eq $pending) { $unpaired++ } else { $delays += ($t-$pending); $pending = $null } }; '0!' { if ($t -ne 0) { $fall0 += $t; if ($state -ne '11') { $bad++ }; $state = '01' } }; '0\"' { if ($t -ne 0) { $fall2 += $t; if ($state -ne '01') { $bad++ }; $state = '00' } } } } }; if ($null -ne $pending) {$unpaired++}; function Stats($vals) { $s = @($vals | Sort-Object); $n=$s.Count; if (!$n) { return }; $m=($s | Measure-Object -Average).Average; $sq=0.0; foreach($v in $s){$sq += ($v-$m)*($v-$m)}; [ordered]@{count=$n; min=$s[0]; p05=$s[[int]([math]::Ceiling($n*.05)-1)]; median=($s[[int][math]::Floor(($n-1)/2)]+$s[[int][math]::Floor($n/2)])/2; p95=$s[[int]([math]::Ceiling($n*.95)-1)]; max=$s[-1]; mean=$m; sample_sd=[math]::Sqrt($sq/($n-1))} }; [ordered]@{unit='10 ns VCD ticks'; rise_D0=$rise0.Count; rise_D2=$rise2.Count; fall_D0=$fall0.Count; fall_D2=$fall2.Count; unpaired=$unpaired; invalid_edge_order=$bad; delays=(Stats $delays); delay_histogram=@($delays | Sort-Object | Group-Object | ForEach-Object { @{ticks=[int]$_.Name; count=$_.Count} }); periods=(Stats $periods); last_time_ticks=$t; srzip_sha256=(Get-FileHash 'captures/pico-gpio-write-latency.sr').Hash; vcd_sha256=(Get-FileHash $path).Hash} | ConvertTo-Json -Depth 5"
+        ],
+        "cwd": "D:\\TEMP\\vera-esp\\idf-wb",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "person:approved",
+      "via": "ui"
+    },
+    {
+      "at": "2026-12-01T20:28:04.520Z",
+      "tSec": 98,
+      "approvalId": "apv_01M8SMP10PM5RK6DAGN66X9VG0",
+      "tool": "run_command",
+      "path": "shell",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "vera",
+        "program": "shell",
+        "programVersion": null,
+        "args": [
+          "$a=@(Select-String -LiteralPath 'captures/pico-gpio-write-latency.vcd' -Pattern '^#(\\d+)\\s+1!\\s*$' | ForEach-Object {[long]$_.Matches[0].Groups[1].Value}); $p=@(for($i=1;$i -lt $a.Count;$i++){($a[$i]-$a[$i-1])*0.00001}); $p | Measure-Object -Minimum -Maximum -Average; ($p | Sort-Object)[63]"
+        ],
+        "cwd": "D:\\TEMP\\vera-esp\\idf-wb",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "person:approved",
+      "via": "ui"
+    },
+    {
+      "at": "2026-12-01T20:28:24.296Z",
+      "tSec": 117,
+      "approvalId": "apv_01M8SMPKKKGJTHN9B9NRDGYSM6",
+      "tool": "run_command",
+      "path": "shell",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "vera",
+        "program": "shell",
+        "programVersion": null,
+        "args": [
+          "$ErrorActionPreference='Stop'; $path='captures/pico-gpio-write-latency.vcd'; $lines=Get-Content -LiteralPath $path; if (($lines[5] -ne '$timescale 10 ns $end') -or ($lines[7] -notmatch '1 ! D0') -or ($lines[8] -notmatch '1 \" D2')) { throw 'Unexpected trace metadata' }; $state=0; $stats=@(for($i=12;$i -lt $lines.Count;$i++){ if($lines[$i] -notmatch '^#(\\d+)\\s+(1!|1\"|0!|0\")\\s*$'){continue}; $t=[long]$Matches[1]; $edge=$Matches[2]; switch($edge){ '1!' {if($state -ne 0){throw \"Unexpected D0 rise at line $($i+1)\"}; $state=1; $start=$t; $startLine=$i+1}; '1\"' {if($state -ne 1){throw \"Unexpected D2 rise at line $($i+1)\"}; $state=2; $delay=($t-$start)/100.0; $endLine=$i+1}; '0!' {if($state -ne 2){throw \"Unexpected D0 fall at line $($i+1)\"}; $state=3}; '0\"' {if($state -ne 3){throw \"Unexpected D2 fall at line $($i+1)\"}; $state=0; [pscustomobject]@{delay_us=$delay; start_tick=$start; d0_line=$startLine; d2_line=$endLine} } } }); if($state -ne 0){throw 'Last pulse pair incomplete'}; $sorted=@($stats.delay_us | Sort-Object); 'Complete ordered cycles: '+$stats.Count; 'Delay histogram (microseconds):'; $sorted | Group-Object -NoElement | Format-Table Name,Count; 'Delay mean: '+(($sorted | Measure-Object -Average).Average); 'Delay median: '+(($sorted[63]+$sorted[64])/2); 'Longest observed delay and VCD locations:'; $stats | Sort-Object delay_us -Descending | Select-Object -First 1 | Format-List; $p=@(for($i=1;$i -lt $stats.Count;$i++){($stats[$i].start_tick-$stats[$i-1].start_tick)/100000.0}); 'GP4 rising-edge period (milliseconds):'; $p | Measure-Object -Minimum -Maximum -Average | Format-List Count,Minimum,Maximum,Average"
+        ],
+        "cwd": "D:\\TEMP\\vera-esp\\idf-wb",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "person:approved",
+      "via": "ui"
+    },
+    {
+      "at": "2026-12-01T20:28:44.140Z",
+      "tSec": 137,
+      "approvalId": "apv_01M8SMQ79GSZ4STMJ7C6ZM8R7W",
+      "tool": "run_command",
+      "path": "shell",
+      "bytes": 0,
+      "diff": "",
+      "program": {
+        "pluginId": "vera",
+        "program": "shell",
+        "programVersion": null,
+        "args": [
+          "$ErrorActionPreference='Stop'; $path='captures/pico-gpio-write-latency.vcd'; $lines=Get-Content -LiteralPath $path; if (($lines[5] -ne '$timescale 10 ns $end') -or ($lines[7] -notmatch '1 ! D0') -or ($lines[8] -notmatch '1 \" D2')) { throw 'Unexpected trace metadata' }; $state=0; $starts=@(); $delays=@(); $max=0; for($i=12;$i -lt $lines.Count;$i++){ if($lines[$i] -notmatch '^#(\\d+)\\s+(1!|1\"|0!|0\")\\s*$'){continue}; $t=[long]$Matches[1]; $edge=$Matches[2]; switch($edge){ '1!' {if($state -ne 0){throw \"Unexpected D0 rise\"}; $state=1; $start=$t; $startLine=$i+1}; '1\"' {if($state -ne 1){throw \"Unexpected D2 rise\"}; $state=2; $delay=($t-$start)/100.0; if($delay -gt $max){$max=$delay; $max1=$startLine; $max2=$i+1}}; '0!' {if($state -ne 2){throw \"Unexpected D0 fall\"}; $state=3}; '0\"' {if($state -ne 3){throw \"Unexpected D2 fall\"}; $state=0; $starts+=$start; $delays+=$delay} } }; if($state -ne 0 -or $delays.Count -ne 128){throw 'Unexpected cycle count or partial cycle'}; $sorted=@($delays | Sort-Object); 'Complete ordered cycles: '+$delays.Count; 'Delay histogram (microseconds):'; $sorted | Group-Object -NoElement | Format-Table Name,Count; 'Delay mean: '+(($sorted | Measure-Object -Average).Average); 'Delay median: '+(($sorted[63]+$sorted[64])/2); \"Longest observed delay: $max us, VCD lines $max1 and $max2\"; $p=@(for($i=1;$i -lt $starts.Count;$i++){($starts[$i]-$starts[$i-1])/100000.0}); 'GP4 rising-edge period (milliseconds):'; $p | Measure-Object -Minimum -Maximum -Average | Format-List Count,Minimum,Maximum,Average"
+        ],
+        "cwd": "D:\\TEMP\\vera-esp\\idf-wb",
+        "risk": "device-write",
+        "confirm": null,
+        "notes": [],
+        "trial": false
+      },
+      "policy": "person:approved",
+      "via": "ui"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8SMKBTH7AP415RD00XQ21TD",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMKJEW96DZ3XFBW6086YNM",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMKKB407KEERNSDXTFEYW6",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMKMSJF9HT9XBS58FBQZB6",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMM0QNXASD3BYAHP79M575",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMM6AG71W51S8WAJEZ8DS9",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMMFV9NY7H2BNVJWWAYMBB",
+      "tool": "run_program",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMNH7A7EFCZ0TTM69A5VPP",
+      "tool": "run_command",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMP10PM5RK6DAGN66X9VG0",
+      "tool": "run_command",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMPKKKGJTHN9B9NRDGYSM6",
+      "tool": "run_command",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SMQ79GSZ4STMJ7C6ZM8R7W",
+      "tool": "run_command",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 295352,
+    "outputTokens": 4062,
+    "promptIds": [
+      "01M8SMK2HT5AZSVGC15DM1X862"
+    ],
+    "contextTokens": 30374,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 30374,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.20188483359653742
+    }
+  }
+}

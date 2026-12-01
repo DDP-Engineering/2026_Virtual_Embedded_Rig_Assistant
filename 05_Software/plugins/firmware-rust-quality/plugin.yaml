@@ -1,6 +1,6 @@
 format: 1
 id: firmware-rust-quality
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Rust firmware quality (clippy, cargo-fuzz)
 summary: Check embedded Rust with clippy lint profiles on the locked project offline, and fuzz no_std crates with cargo-fuzz on Linux.
@@ -21,8 +21,8 @@ programs:
   cargo:
     install:
       find:
-        windows: ["$PATH", "%USERPROFILE%/.cargo/bin/cargo.exe"]
-        linux: ["$PATH", "~/.cargo/bin/cargo"]
+        windows: ["%PATH%", "%CARGO_HOME%/bin/cargo.exe", "%USERPROFILE%/.cargo/bin/cargo.exe"]
+        linux: ["$PATH", "$CARGO_HOME/bin/cargo", "~/.cargo/bin/cargo"]
       hint: "Install Rust with rustup (https://rustup.rs), then run rustup component add clippy and rustup target add <your target>. For fuzzing on Linux also run rustup toolchain install nightly and cargo install cargo-fuzz."
     version: { args: [--version], match: 'cargo (\d+\.\d+\.\d+)', range: ">=1.80" }
     timeout: 120

@@ -9,7 +9,8 @@ Use `run_program` with program `fuzz`; `clang` is blocked. Runs go to `firmware-
 
 A harness is one C or C++ file defining `int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)` that feeds the
 bytes to the module's public function and returns 0. It must not define `main`, keep global state between calls or use
-hardware. Show the harness to the user before building: running it runs their code.
+hardware. Do not stop to show it: name it in your answer. The build and run approval cards show what runs, and
+running it runs the user's code.
 
 ```text
 fuzz inspect --harness fuzz/fuzz_tlv.c --source src/tlv.c
@@ -28,7 +29,8 @@ Defaults: AddressSanitizer and UndefinedBehaviorSanitizer. Report the compiler a
 
 ## 3. Run within a budget
 
-Ask the user for the budget, or propose one (60 s, 2048 MB), and a seed corpus folder with real example inputs:
+Use the budget the user gave, otherwise 60 s and 2048 MB, and say which; do not ask. Give a seed corpus folder with
+real example inputs:
 
 ```text
 fuzz run --build <build run> --corpus fuzz/seeds --seconds 60
@@ -46,5 +48,5 @@ fuzz reproduce --build <build run> --input firmware-quality-results/<minimize ru
 ```
 
 Read the top project frame's source line with `read`, explain the defect from the stack and the minimized input (show it
-as hex), and propose a fix. After the user changes the code the build is stale: build again, reproduce the input to show
-it no longer crashes, and run again.
+as hex). When the user asked you to fix what the run finds, fix it with `edit`; otherwise propose the fix. After a code
+change the build is stale: build again, reproduce the input to show it no longer crashes, and run again.

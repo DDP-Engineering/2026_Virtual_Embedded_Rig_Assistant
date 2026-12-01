@@ -89,7 +89,10 @@ export function ErrorMessage({ error }: { error: unknown }) {
       : t("provider.rateLimit"),
     "provider.context": t("provider.context", options),
     "provider.requestTooLarge": t("provider.requestTooLarge"),
-    "provider.failure": t("provider.failure", options),
+    // A provider can fail without a message; "Provider error:" alone would say nothing.
+    "provider.failure": options.message.trim()
+      ? t("provider.failure", options)
+      : t("provider.failureNoDetail"),
     "provider.timeout": t("provider.timeout", options),
     "provider.discoveryTimeout": t("provider.discoveryTimeout", options),
     "context.budget_exceeded": t("context.budget_exceeded", options),

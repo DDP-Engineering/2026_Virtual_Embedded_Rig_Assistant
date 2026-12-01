@@ -2,4 +2,4 @@
 
 FORMAT = 1
 TOOL = "rust-quality"
-VERSION = "0.1.0"
+VERSION = "0.1.1"

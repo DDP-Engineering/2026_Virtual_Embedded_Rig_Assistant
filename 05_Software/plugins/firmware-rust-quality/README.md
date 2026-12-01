@@ -11,8 +11,8 @@ Python 3.11+) builds every cargo command itself; `cargo` is a found program and 
 - The project's target, for example `rustup target add thumbv7em-none-eabihf`.
 - For fuzzing (Linux only): `rustup toolchain install nightly` and `cargo install cargo-fuzz`, and a fuzz folder made by
   `cargo fuzz init` with its own `Cargo.lock`.
-- A committed `Cargo.lock`. cargo runs with `--locked`, so a project without one is refused (`lock-missing`): create it
-  with `cargo generate-lockfile`. cargo-fuzz has no `--locked`; the helper first checks `fuzz/Cargo.lock` with `cargo
+- A committed `Cargo.lock`. cargo runs with `--locked`, so a project without one is refused (`lock-missing`): `fetch`
+  creates it (`cargo generate-lockfile`, network) and downloads the dependencies. cargo-fuzz has no `--locked`; the helper first checks `fuzz/Cargo.lock` with `cargo
   metadata --locked --offline` and refuses a stale lock (`lock-stale`).
 - No `[alias]` in `.cargo/config.toml` for `clippy`, `fetch`, `fuzz` or `metadata` (refused `alias`).
 

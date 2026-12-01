@@ -36,6 +36,11 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
       ? providerRetryAfterSchema.safeParse(error.params?.retryAfter).data
       : undefined;
   const seconds = error.params?.reason === "timeout" ? error.params.seconds : undefined;
+  // The provider's own (already scrubbed) reason, so "Provider error:" says what failed.
+  const message =
+    error.messageKey === "provider.failure" && typeof error.params?.message === "string"
+      ? error.params.message.trim().slice(0, 600)
+      : "";
   return {
     type: "error",
     code: limit ? "CONTEXT_LIMIT" : error.code,
@@ -45,7 +50,7 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
       !limit &&
       !["provider.auth", "provider.noModel", "provider.modelUnavailable"].includes(error.messageKey),
     ...(retryAfter ? { retryAfter } : {}),
-    ...(typeof seconds === "number" ? { params: { seconds } } : {}),
+    ...(typeof seconds === "number" ? { params: { seconds } } : message ? { params: { message } } : {}),
   };
 }
 

@@ -167,7 +167,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `firmwareKind`, `physical: unknown`. Real: a Pico (RP2040) from a Pico SDK program (1200-baud touch, by hand) and
   from BOOTSEL to MicroPython 1.29.0 in 6.8 s in a VERA session (2026-12-01).
 
-- `circuitpython` 0.2.3 (`deviceOptions` `--volume`, `--target`: the CIRCUITPY drive and its paths are never refused as outside paths), ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
+- `circuitpython` 0.2.4 (`deviceOptions` `--volume`, `--target`: the CIRCUITPY drive and its paths are never refused as outside paths), ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `circuitpython-tool` = `scripts/circuitpython_tool.py` (PEP 723,
   `circup==3.1.0`, `pyserial==3.5`), timeout 300 s, subcommand help for `capture-output`, `prepare-libraries`,
   `deploy`. Risks: `devices`, `report` safe; `identify`, `inspect-code`,
@@ -181,7 +181,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `volume-missing`, `identity-mismatch`, `identity-insufficient`, deploy `ambiguous`; firmware other than 9-11 or no
   boot_out.txt `incompatible-firmware`. inspect-code lists (2000 entries, depth 8) with hashes, names the startup file
   (code.txt, code.py, main.txt, main.py) and copies it and boot.py; settings.toml/secrets.py never read. inspect-libraries
-  marks .mpy without header `C\x06` incompatible (`mpy-incompatible` warning). prepare-libraries: tag = 8 digits, assets
+  marks .mpy without header `C\x06` incompatible (`mpy-incompatible` warning). prepare-libraries: tag = 8 digits (the
+  libraries skill pins it without asking: the workbench's library-set.json tag, otherwise the latest release; real
+  tag 20261126 on 2026-12-01: py zip 19.7 MB, 10.x-mpy zip 18.8 MB), assets
   `adafruit-circuitpython-bundle-{py,<major>.x-mpy}-<tag>.zip` from the Adafruit bundle releases, cached in
   `~/.vera-circuitpython/bundles/<tag>/` with `hashes.json` (`cache-changed`, `download-failed`), dependencies from the py
   zip's requirements and pyproject `circup_dependencies` (`unknown-library`, warning `dependency-not-in-bundle`), every .mpy

@@ -24,7 +24,7 @@ Python, runs no vendor installer and never elevates.
 
 Every uv call (install, sync, probe, and the run of a script program) uses the minimal program
 environment of the runner (PATH, Windows-only PATHEXT, SystemRoot, HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, TMPDIR, LANG,
-LANGUAGE, LC_*, PYTHONUTF8=1, NO_COLOR=1) plus:
+LANGUAGE, RUSTUP_HOME, CARGO_HOME, LC_*, PYTHONUTF8=1, NO_COLOR=1) plus:
 
 | Variable | Value |
 |---|---|

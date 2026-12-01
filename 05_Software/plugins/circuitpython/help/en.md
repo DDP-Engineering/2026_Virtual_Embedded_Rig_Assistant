@@ -5,8 +5,8 @@ CircuitPython puts code and compatible libraries on a board that already runs Ci
 ## What it needs
 
 - **circuitpython-tool**: a script installed automatically by **Install dependencies** on the plugin page.
-- A board running CircuitPython 9, 10 or 11, connected by USB with its CIRCUITPY drive mounted. Installing the firmware (UF2) is your step; this plugin never does it.
-- The Adafruit bundle tag to pin, a release date of the Adafruit CircuitPython Bundle (see https://circuitpython.org/libraries). The agent asks you when the workbench does not already use one.
+- A board running CircuitPython 9, 10 or 11, connected by USB with its CIRCUITPY drive mounted. This plugin never installs the firmware (UF2); on a Raspberry Pi Pico the agent can do it with the MicroPython plugin.
+- The Adafruit bundle tag to pin, a release date of the Adafruit CircuitPython Bundle (see https://circuitpython.org/libraries). The agent reuses the one the workbench already uses, otherwise takes the latest release, and tells you which.
 - No required plugins and no configuration parameters.
 
 ## How to use it

@@ -1,6 +1,6 @@
 format: 1
 id: firmware-fuzzing
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Firmware fuzzing (libFuzzer)
 summary: Fuzz host-portable firmware modules such as parsers with libFuzzer and sanitizers, within declared time, memory and corpus budgets.

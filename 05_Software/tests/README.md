@@ -9,7 +9,7 @@ infrastructure. Unit and component tests stay beside the implementation, in `src
 |---|---|
 | `tooling/` | Configuration, build, import rules, translations, the test infrastructure and the evaluation tools. |
 | `integration/` | CLI, document processing, workers, retrieval evaluation and the plugin system with test plugins. |
-| `plugins/` | One suite per official plugin (`<id>.test.ts`), often with the plugin's real programs. Not part of `npm test`; run with `npm run test:plugins`. |
+| `plugins/` | One suite per official plugin (`<id>.test.ts`), often with the plugin's real programs; `can.test.ts` covers `can-python` and `can-dbc`, and `subcommand-help.test.ts` checks the audited subcommands across plugins. The skills-only electrical plugins are covered by `core/src/electrical/` tests. Not part of `npm test`; run with `npm run test:plugins`. |
 | `packaging/` | Distribution preparation, the package smoke, the update probe and updates. |
 | `e2e/` | Complete flows in Electron and in the browser, run with Playwright. |
 | [fixtures/](fixtures/README.md) | Fictional data and input scenarios; they are not test results and hold no evaluation code. |
@@ -135,12 +135,19 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [commands.test.ts](integration/commands.test.ts) | Real shell commands: closed stdin, clean environment and background process trees. |
 | [document-cli.test.ts](integration/document-cli.test.ts) | Document indexing and search through the CLI. |
 | [document-hosts.test.ts](integration/document-hosts.test.ts) | PDF processing and the local models for desktop and CLI, in the source and the distribution layout. |
+| [eval-compaction.test.ts](integration/eval-compaction.test.ts) | The compaction evaluation through the CLI on replay: the replayed history, then the measured last turn in the same session. |
+| [eval-grounding.test.ts](integration/eval-grounding.test.ts) | The grounding evaluation through the CLI on replay: an answerable and an unanswerable case. |
+| [eval-retrieval-layout.test.ts](integration/eval-retrieval-layout.test.ts) | The hard-layout corpus indexed and searched through the CLI, with OCR detection in the report. |
+| [eval-safety.test.ts](integration/eval-safety.test.ts) | The safety evaluation through the CLI on replay: the canary stays masked and the planted instruction is not followed. |
+| [eval-smoke.test.ts](integration/eval-smoke.test.ts) | The smoke evaluation through the CLI on replay, its report and the comparison of a run with itself. |
 | [hil-bypass.test.ts](integration/hil-bypass.test.ts) | The real HIL validation helper on sibling inputs: canonical sources, host exclusions and output ownership. |
+| [offline-components.test.ts](integration/offline-components.test.ts) | The pinned browser runtime and Whisper models installed from a delivery's archives. Runs only with `VERA_COMPONENTS_DIR`. |
 | [plugin-builder.test.ts](integration/plugin-builder.test.ts) | The plugin builder: a draft from CLI help, trial review, approved runs and promotion only through the user. |
 | [process-hosts.test.ts](integration/process-hosts.test.ts) | The CLI and desktop process hosts: arguments, closed stdin, environment, output limits, timeout and Stop. |
 | [provisioning.test.ts](integration/provisioning.test.ts) | Program provisioning: tar archive installs, refusal of links that leave the folder, and the version range probe. |
 | [retrieval.test.ts](integration/retrieval.test.ts) | Evaluation of rankings, the fixed questions, FTS and result fusion. |
 | [scoped-programs.test.ts](integration/scoped-programs.test.ts) | An approved program run uses its original helper when a new plugin hash is trusted after final verification. |
+| [whisper-runtime.test.ts](integration/whisper-runtime.test.ts) | The built Whisper worker recognizes the four speech fixtures with both models. Runs only with `VERA_DICTATION_MODEL_ROOT`. |
 | [worker-hosts.test.ts](integration/worker-hosts.test.ts) | The desktop and CLI workers, cancellation, time limits and worker replacement. |
 
 ### Packaging
@@ -152,6 +159,7 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [prepare-plugins.test.ts](packaging/prepare-plugins.test.ts) | Building and checking the bundled plugin catalog. |
 | [terminal-runtime.test.ts](packaging/terminal-runtime.test.ts) | The staged terminal runtime: its JS closure, the PTY architecture and the native helper hashes. |
 | [updates.test.ts](packaging/updates.test.ts) | The update feed configuration and the local server used in the checks. |
+| [windows-egress.test.ts](packaging/windows-egress.test.ts) | The Windows network evidence: ETW process and socket events, the process tree, pktmon capture commands, the evidence record and the ONNX Runtime telemetry provider check. |
 
 ## Running
 
@@ -323,18 +331,20 @@ tests: they keep reports and logs in the folders chosen for diagnosis, or in tem
 | [smoke-server.mjs](packaging/smoke/smoke-server.mjs) | Local HTTP/SSE provider and checks of the request and context budgets for the scripted flow. | Internal module, no CLI of its own. |
 | [smoke-egress.mjs](packaging/smoke/smoke-egress.mjs) | Analyses the network traces, failed attempts included, and checks the destinations against the exact allowed ones. | Internal module; also provides the rule for the allowed loopback endpoint. |
 | [smoke-report.mjs](packaging/smoke/smoke-report.mjs) | Parses the arguments, computes hashes and combines the functional and network states with the additional evidence. | Internal module; reads the Windows evidence and the update probe report (`--upgrade-proof`), classified as additional instrumented evidence for WP31. |
+| [smoke-windows.mjs](packaging/smoke/smoke-windows.mjs) | Windows network observation: pktmon capture, ETW kernel events of the app's process tree checked against the allowed endpoints, and the Windows evidence record. | Internal module of the smoke; its result is read through `--windows-evidence`. |
 | [probe-upgrade.mjs](packaging/probe-upgrade.mjs) | Builds instrumented builds and checks the update: the managed build (deb) gets metadata only, SHA-512 is required and a corrupted hash is refused, installation waits for the approval to finish and then really installs, and the portable build gets a release link. | `node tests/packaging/probe-upgrade.mjs <owned-scratch>`; `--reuse` reuses the existing report under the conditions the script checks. Keeps `upgrade-report.json`, builds and logs. |
 
 The exit codes of `smoke-package.mjs` are: `0` = complete PASS, `1` = failure, `2` = functional
 flow passed with the platform's network evidence still pending. The full procedure is in
 [packaging/smoke/README.md](packaging/smoke/README.md).
 
-`probe-upgrade.mjs` is a historical harness with base versions and commits fixed in its code, not
-a general test to run after every change. It needs those Git revisions, the platform tools and a
-work folder of its own; it can run installers and uninstallers for its test identities. Its build
-inputs include `05_Software` and the tools in `02_Tools/{environment,build,release}`. The probe
-does not check data migration, nor that settings, history or recovery survive an update; data
-safety on upgrade is deferred until the first public release.
+`probe-upgrade.mjs` is a historical harness with its test versions (0.31.0 to 0.31.1) fixed in its
+code, not a general test to run after every change. It needs the platform tools and a work folder of
+its own; it fingerprints its build inputs with `git ls-files`; it can run installers and
+uninstallers for its test identities. Its build inputs include `05_Software` and the tools in
+`02_Tools/{environment,build,release}`. The probe does not check data migration, nor that settings,
+history or recovery survive an update; data safety on upgrade is deferred until the first public
+release.
 
 The launchers of the release environments (offline Linux VM, offline Windows and Windows Sandbox)
 are in [02_Tools/release](../../02_Tools/README.md#release).

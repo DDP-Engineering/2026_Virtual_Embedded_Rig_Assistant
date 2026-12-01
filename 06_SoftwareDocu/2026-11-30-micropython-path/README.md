@@ -8,7 +8,7 @@ proposals this path proves (micropython 0.3.0, hil-testing 0.2.3).
 **Verdict:** the path works. Every turn gave the right answer; MicroPython was installed from micropython.org without
 leaving VERA, a two-file project and a micropython-lib package went to the board with one approval each, and the test
 passed from a chat turn and from a HIL plan. The session found one VERA defect, fixed and covered by a test, and one
-friction point that stays open (see [Findings](#findings)).
+friction point, fixed after the session (see [Findings](#findings)).
 
 ## Setup
 
@@ -42,7 +42,7 @@ review's R-5 needs no change). The same calls showed the board's output streamin
 | # | Finding | Status |
 |---|---|---|
 | I-1 | `micropython-tool files --path /` was refused with "Argument 6 names a file or directory outside the workbench": VERA reads every argument naming an existing host file or folder as a host path, and `/` (and on Linux `/lib`) exists on the computer as well | Fixed: a manifest program lists `deviceOptions`, whose values are paths on the connected device that VERA neither reads nor binds; micropython declares `--remote`, `--path` and `--target` (program-request test). Proven by the test; the session's later listings passed `/lib` |
-| F-1 | A HIL plan needs `firmware` even when no step flashes or reads it; for a MicroPython test the model named the MicroPython `.bin`, which `web_download` keeps under `.vera/downloads/` where a plan may not point, so it copied it with a shell command | Open: proposal to make `firmware` optional for plans whose steps never use it |
+| F-1 | A HIL plan needs `firmware` even when no step flashes or reads it; for a MicroPython test the model named the MicroPython `.bin`, which `web_download` keeps under `.vera/downloads/` where a plan may not point, so it copied it with a shell command | Fixed after the session: hil-testing 0.2.4 leaves `firmware` out of a plan whose steps never flash or read an image |
 
 Observations, no change:
 

@@ -448,6 +448,7 @@
     "context": "Der Anbieter hat die Kontextgröße abgelehnt. Eingabe reduzieren oder das konfigurierte Fenster prüfen.",
     "requestTooLarge": "Der Anbieter hat die Anfrage abgelehnt, weil sie zu groß war. Versuchen Sie es mit weniger Text oder weniger und kleineren Bildern.",
     "failure": "Anbieterfehler: {{message}}",
+    "failureNoDetail": "Der Modellanbieter hat einen Fehler ohne Details gemeldet. Wiederholen Sie den Durchlauf.",
     "timeout": "Das Modell hat nicht innerhalb von {{seconds}} s geantwortet.",
     "discoveryTimeout": "Die Modellsuche wurde nicht innerhalb von {{seconds}} s abgeschlossen."
   },

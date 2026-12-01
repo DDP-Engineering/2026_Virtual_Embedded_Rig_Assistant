@@ -16,11 +16,12 @@ L’agent utilise les compétences `sigrok-capture`, `sigrok-decode`, `sigrok-in
 - « Déclenchez sur un front montant de D8 et capturez un tampon. »
 - « Prenez une trame unique depuis le Hantek DSO-3062L. »
 - « Décodez l’UART sur D0 à 115200 bauds dans captures/logic.sr. »
+- « Mesurez la fréquence et le rapport cyclique de la PWM sur D2. »
 - « Lisez la tension de l’alimentation Korad sur COM3. »
 
 ## Risques et approbations
 
-- **Sûr** (exécuté sans demander) : aide, version, listes des éléments pris en charge et décodage d’une capture enregistrée.
+- **Sûr** (exécuté sans demander) : aide, version, listes des éléments pris en charge, description d’une capture enregistrée ou d’un décodeur, et décodage ou mesure d’une capture enregistrée.
 - **Lecture appareil** (demande en mode **Demander**, exécuté directement en mode **Modification auto**) : recherche d’appareils, liste des ports série, affichage d’un pilote, lecture de valeurs et captures limitées avec un pilote explicite.
 - **Écriture appareil** (demande en modes **Demander** et **Modification auto**) : modification des réglages d’un instrument, y compris une lecture qui applique d’abord des réglages.
 - **Irréversible** (demande, et vous tapez le mot de confirmation affiché sur la carte) : modification des réglages d’alimentations, de charges électroniques, de générateurs de signaux, de relais et d’instruments similaires qui pilotent des sorties, tout réglage sans pilote explicite, et la sortie du générateur PWM de l’ATK-DL16. En mode **Contournement — accès complet**, ces commandes s’exécutent sans demander.
@@ -28,6 +29,6 @@ L’agent utilise les compétences `sigrok-capture`, `sigrok-decode`, `sigrok-in
 ## Limites
 
 - Windows x64, Linux x64 et Linux ARM64.
-- Les paquets épinglés pointent vers une version privée qui n’est pas encore publiée ; en attendant, utilisez un sigrok-cli présent dans le PATH.
+- Les paquets épinglés proviennent de la version publique v0.5.0 de DDP PulseView sur GitHub.
 - Une chaîne de version locale ne prouve pas que les pilotes du fork sont présents ; l’agent vérifie lui-même la présence de `atk-dl16` et `hantek-dso3062l`.
 - Un déclencheur qui ne se déclenche jamais peut ne donner aucun échantillon et aucun fichier.

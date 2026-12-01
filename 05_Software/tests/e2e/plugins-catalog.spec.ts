@@ -153,9 +153,11 @@ test("installs a plugin from a tagged catalog release and reviews an update that
     await page.locator('[data-action="catalog-check"]').click();
     await expect(card.locator("[data-plugin-update]")).toHaveText("Update available: 1.0.1");
     await card.locator('[data-action="plugin-update"]').click();
-    await expect(review.locator("[data-catalog-review]")).toContainText(
-      "This update changes programs, install sources or rules",
-    );
+    // The review lists the changed rule before and after: `serial list *` moves from safe to device-read.
+    const changes = review.locator("[data-plugin-update-changes]");
+    await expect(changes).toContainText("serial list *");
+    await expect(changes.locator('[data-risk="safe"]')).toHaveCount(1);
+    await expect(changes.locator('[data-risk="device-read"]')).toHaveCount(1);
     await expect(review).toContainText("Installing replaces the installed version 1.0.0.");
     await review.locator('[data-action="plugin-install"]').click();
     await expect(card).toContainText("1.0.1");

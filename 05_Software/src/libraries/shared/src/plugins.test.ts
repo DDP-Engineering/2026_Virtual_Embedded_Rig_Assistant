@@ -3,6 +3,8 @@ import {
   pluginConfigurable,
   pluginDependencies,
   pluginHighestRisk,
+  pluginHintLink,
+  pluginHintWithoutLink,
   pluginMaturity,
   pluginOperations,
   pluginRequirements,
@@ -253,6 +255,18 @@ it("derives pre-release maturity from a 0.x version or a pre-release tag, never 
 });
 
 // REQ-DATA-c4afc07b
+it("shows a vendor hint without its link, the brackets and the space it leaves", () => {
+  const hint = "Install Rust with rustup (https://rustup.rs), then run rustup component add clippy.";
+  const link = pluginHintLink(hint) as string;
+  expect(link).toBe("https://rustup.rs");
+  expect(pluginHintWithoutLink(hint, link)).toBe(
+    "Install Rust with rustup, then run rustup component add clippy.",
+  );
+  expect(pluginHintWithoutLink("See https://h.test for the installer", "https://h.test")).toBe(
+    "See for the installer",
+  );
+});
+
 it("requires a summary of 1 to 160 characters", () => {
   expect(paths({ ...canonical, summary: "s".repeat(160) })).toEqual([]);
   const { summary: _summary, ...withoutSummary } = canonical;

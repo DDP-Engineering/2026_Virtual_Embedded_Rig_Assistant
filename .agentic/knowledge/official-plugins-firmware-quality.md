@@ -22,20 +22,20 @@ ELF size, symbols and crash addresses belong to
 
 ## Purpose and boundaries
 
-`firmware-static-analysis` 0.2.0 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
+`firmware-static-analysis` 0.2.1 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
 in the configuration a compile database records. Its script program `static-analysis` (PEP 723, `clang-tidy==23.1.6`,
 `cppcheck==1.5.3` for cppcheck 2.22.0, otherwise standard library; `analyze --engine clang-tidy|cppcheck|both`) treats the database as data: it never runs the recorded command, never builds, and never
 writes a source file. Fix candidates are applied by the agent through VERA's edit tool.
 
-`firmware-supply-chain` 0.1.0 (same pack, windows-x64 and linux-x64) inventories dependencies and matches them against
+`firmware-supply-chain` 0.1.1 (same pack, windows-x64 and linux-x64) inventories dependencies and matches them against
 a vulnerability database. Its script program `supply-chain` (standard library) `uses` the pinned downloads `syft`
 1.57.2 and `grype` 0.122.1, which are blocked for direct runs; it never uploads sources and never upgrades anything.
 
-`firmware-fuzzing` 0.1.0 (same pack, off by default, windows-x64 and linux-x64) fuzzes host-portable modules. Its
+`firmware-fuzzing` 0.1.1 (same pack, off by default, windows-x64 and linux-x64) fuzzes host-portable modules. Its
 script program `fuzz` (standard library) `uses` `clang`: the user's clang on Linux (find), the pinned llvm-mingw
 20261117 download on Windows; `clang` is blocked for direct runs.
 
-`firmware-rust-quality` 0.1.0 (same pack, off by default, windows-x64 and linux-x64) checks Rust projects. Its script
+`firmware-rust-quality` 0.1.1 (same pack, off by default, windows-x64 and linux-x64) checks Rust projects. Its script
 program `rust-quality` (standard library, `tomllib`) `uses` `cargo`, a find program (the user's rustup install; `PATH`,
 `~/.cargo/bin`) blocked for direct runs. clippy runs on both platforms; cargo-fuzz (nightly) only on Linux.
 
@@ -116,8 +116,8 @@ program `rust-quality` (standard library, `tomllib`) `uses` `cargo`, a find prog
 
 - cargo runs only with argument lists `rust-quality` builds: `--locked`, `--offline` and `CARGO_NET_OFFLINE=true` (all
   but `fetch`), `--manifest-path`, `--target-dir <results>/rust-target-cache` (shared by runs), the project folder as
-  working directory; a missing `Cargo.lock` (or `fuzz/Cargo.lock`) is refused `lock-missing`; the helper never writes a
-  project file. Build scripts, proc macros and `.cargo/config.toml` are project code: hence device-write. An alias for
+  working directory; a missing `Cargo.lock` (or `fuzz/Cargo.lock`) is refused `lock-missing`, except by `fetch`, which
+  creates it with `cargo generate-lockfile` (`lockCreated`); the helper writes no other project file. Build scripts, proc macros and `.cargo/config.toml` are project code: hence device-write. An alias for
   the subcommand run is refused `alias`; `inspect` probes the toolchain from the temporary folder; offline runs set
   `RUSTUP_AUTO_INSTALL=0`. cargo-fuzz has no `--locked`: `cargo +nightly metadata --locked --offline` checks
   `fuzz/Cargo.lock` first (`lock-stale`), a lock changed by the run is state `error`, and the empty folders cargo-fuzz
@@ -156,7 +156,7 @@ program `rust-quality` (standard library, `tomllib`) `uses` `cargo`, a find prog
 
 - `REQ-FUNC-ffec65c3` — official Rust package, blocked cargo, device-write building operations, skill, help, catalog and pack.
 - `REQ-DATA-47799708` — rust-quality operations and documents (spec).
-- `REQ-SEC-e53aaec1` — locked, offline cargo; lock-missing refusal; the project is never written.
+- `REQ-SEC-e53aaec1` — locked, offline cargo; lock-missing refusal; only fetch writes the project (a missing lock).
 - `REQ-FUNC-8900483a` — cargo-fuzz on Linux, refused on Windows.
 - `REQ-TEST-8e31a6bf` — planted-lint fixture with a fuzz target; real cargo on Windows and Linux.
 
