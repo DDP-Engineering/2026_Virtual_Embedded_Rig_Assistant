@@ -1,0 +1,39 @@
+format: 1
+id: plc-engineering
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: PLC engineering and I/O
+summary: Turn PLC requirements into a reconciled I/O list, a catalog-based CPU and module selection, tags, IEC 61131-3 Structured Text and PLCopen XML candidates.
+description: A design request names the requirements, the signals with their sensor and actuator parameters, the functions (motor, duty/standby, analog alarm) and the interlocks. plc-tool reconciles every signal with the electrical project model (io, terminal, field device, tag), selects CPU, I/O modules and supply from an industrial catalog on signal type, voltage, isolation, response time, memory, network, supply and spare with the cited evidence, allocates channels and IEC addresses, and writes the tag table, Structured Text with 4-20 mA / 0-10 V scaling and invalid-value handling, a PLCopen TC6 XML file, the commissioning io list and an electrical result. A static check covers types, addressing, usage, states and reset, interlocks and timers within its parser; xml lists everything of a PLCopen file outside the mapped subset; approve records the user's approval of the checked files. Nothing is compiled, downloaded to a PLC or declared safety-validated.
+translations:
+  ro:
+    summary: "Transformă cerințele PLC într-o listă I/O reconciliată, o selecție de CPU și module din catalog, taguri, candidați Structured Text IEC 61131-3 și PLCopen XML."
+    description: "O cerere de proiectare numește cerințele, semnalele cu parametrii senzorilor și actuatoarelor, funcțiile (motor, funcționare/rezervă, alarmă analogică) și interblocările. plc-tool reconciliază fiecare semnal cu modelul electric (io, bornă, aparat de câmp, tag), alege CPU, module I/O și sursa din catalogul industrial după tip de semnal, tensiune, izolare, timp de răspuns, memorie, rețea, alimentare și rezervă, cu dovezi citate, alocă canale și adrese IEC și scrie tabelul de taguri, Structured Text cu scalare 4-20 mA / 0-10 V și tratarea valorilor invalide, PLCopen TC6 XML, lista I/O de punere în funcțiune și un rezultat electric. Verificarea statică acoperă tipuri, adresare, utilizare, stări și resetare, interblocări și temporizatoare în limitele parserului; xml listează ce iese din subsetul mapat; approve înregistrează aprobarea utilizatorului. Nimic nu este compilat, descărcat într-un PLC sau declarat validat pentru siguranță."
+  de:
+    summary: "Macht aus SPS-Anforderungen eine abgeglichene E/A-Liste, eine katalogbasierte CPU- und Modulauswahl, Tags, IEC 61131-3 Structured Text und PLCopen XML."
+    description: "Eine Entwurfsanfrage nennt Anforderungen, Signale mit Sensor- und Aktorparametern, Funktionen (Motor, Betrieb/Reserve, Analogalarm) und Verriegelungen. plc-tool gleicht jedes Signal mit dem elektrischen Modell ab (E/A, Klemme, Feldgerät, Tag), wählt CPU, E/A-Module und Versorgung aus dem Industriekatalog nach Signaltyp, Spannung, Isolation, Reaktionszeit, Speicher, Netzwerk, Versorgung und Reserve mit zitierten Nachweisen, vergibt Kanäle und IEC-Adressen und schreibt Tag-Tabelle, Structured Text mit 4-20-mA- / 0-10-V-Skalierung und Behandlung ungültiger Werte, PLCopen TC6 XML, die E/A-Liste der Inbetriebnahme und ein elektrisches Ergebnis. Die statische Prüfung deckt Typen, Adressierung, Verwendung, Zustände und Rücksetzen, Verriegelungen und Timer im Rahmen ihres Parsers ab; xml listet, was außerhalb der Teilmenge liegt; approve erfasst die Freigabe des Benutzers. Nichts wird kompiliert, in eine SPS geladen oder als sicherheitsvalidiert erklärt."
+  fr:
+    summary: "Transforme les exigences automate en liste d’E/S rapprochée, choix de CPU et modules sur catalogue, tags, Structured Text IEC 61131-3 et PLCopen XML."
+    description: "Une demande de conception nomme les exigences, les signaux avec leurs paramètres de capteurs et d’actionneurs, les fonctions (moteur, service/secours, alarme analogique) et les verrouillages. plc-tool rapproche chaque signal du modèle électrique (E/S, borne, appareil de terrain, tag), choisit CPU, modules d’E/S et alimentation dans le catalogue industriel selon type de signal, tension, isolement, temps de réponse, mémoire, réseau, alimentation et réserve, preuves citées, attribue voies et adresses IEC et écrit la table des tags, du Structured Text avec mise à l’échelle 4-20 mA / 0-10 V et valeurs invalides, PLCopen TC6 XML, la liste d’E/S de mise en service et un résultat électrique. Le contrôle statique couvre types, adressage, utilisation, états, réinitialisation, verrouillages et temporisations dans son analyseur ; xml liste ce qui sort du sous-ensemble ; approve enregistre l’approbation. Rien n’est compilé, chargé dans un automate ni déclaré validé pour la sécurité."
+ecosystem: automation
+platforms: [windows-x64, linux-x64]
+docs: [README.md]
+programs:
+  plc-tool:
+    subcommandHelp: { flag: --help, commands: [capabilities, design, check, xml, approve] }
+    install: { script: scripts/plc_tool.py }
+    version: { args: [--version], match: '^plc-tool (\d+\.\d+\.\d+)' }
+    timeout: 120
+# plc-tool never contacts a PLC, opens no socket and starts no process: every form is safe. It writes only one new run
+# folder in the workbench (design), check.json (check) or approval.json (approve) in an existing one.
+rules:
+  - { match: "plc-tool {--version,--help,-h}", risk: safe }
+  - match: "plc-tool {capabilities,xml} *"
+    risk: safe
+    note: Reports limits, or maps a PLCopen file and lists what it cannot map; writes nothing.
+  - match: "plc-tool {design,check} *"
+    risk: safe
+    note: Reads the design request, the electrical model and a catalog; writes only a new run folder (design) or check.json in it (check). Nothing is sent to a PLC.
+  - match: "plc-tool approve *"
+    risk: safe
+    note: Records the role and statement the user gave for the checked candidate files; never a signature, never on the agent's own judgement, never a safety validation.

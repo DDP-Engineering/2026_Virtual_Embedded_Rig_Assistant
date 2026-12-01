@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-8b17aca8"
+
+title = "Treat absent, extracted or off-unit catalog values as unknown, never as pass"
+
+status = "active"
+
+requirement = "If a catalog value that a hardware criterion needs is absent, extracted rather than confirmed, null or in a unit of another dimension, then plc-tool shall mark that item's criterion unknown with the reason, never select it on that value, and set the run status incomplete with the unmet group named when no item is eligible."
+
+verification = "Package test marks the only 4-20 mA module's channels value as extracted: the AI group has no selection, the item is listed unknown with criterion channels and reason extracted, the hardware-AI criterion is unknown, the level signal has no address and the result status is incomplete."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/catalog.py", "05_Software/plugins/plc-engineering/scripts/plc_support/hardware.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

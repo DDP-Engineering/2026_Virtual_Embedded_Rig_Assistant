@@ -29,6 +29,7 @@ export const unitDimensions: Readonly<Record<string, readonly string[]>> = {
   "let-through-energy": ["A²s", "kA²s"],
   inertia: ["kg·m²"],
   rate: ["1/h"],
+  memory: ["B", "kB", "MB"],
 };
 
 /** Property names whose unit must belong to one dimension; any other name takes any unit of the table. */
@@ -289,6 +290,9 @@ const unitScales: Readonly<Record<string, readonly [number, number?]>> = {
   "kA²s": [1e6],
   "kg·m²": [1],
   "1/h": [1],
+  B: [1],
+  kB: [1e3],
+  MB: [1e6],
 };
 
 /** A value of a unit of the table expressed in its dimension's base unit (A, V, W, K, ...). */

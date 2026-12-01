@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-2b08bf5f"
+
+title = "Never contact a device or start a process and write only one new run folder"
+
+status = "active"
+
+requirement = "plc-tool shall open no socket, start no process and download nothing to a PLC; design shall create exactly one new run folder inside the workbench results directory (anywhere a file tool may write in Bypass, never inside .vera) and refuse a run folder that already exists, check shall replace only check.json and approve shall create only approval.json in an existing run folder."
+
+verification = "Package test runs every operation under a guard that makes sockets and processes fail; design with an existing --run-id and with a --results-dir inside .vera are refused with exit 2 and nothing changes; after check and approve the run folder holds no other new file."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/cli.py", "05_Software/plugins/plc-engineering/scripts/plc_support/workspace.py", "05_Software/plugins/plc-engineering/scripts/plc_support/design.py", "05_Software/plugins/plc-engineering/scripts/plc_support/approve.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

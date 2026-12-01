@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-1329fe4f"
+
+title = "Export the candidate as PLCopen TC6 XML in the mapped subset"
+
+status = "active"
+
+requirement = "When plc-tool design writes a candidate, it shall also write plcopen.xml in the PLCopen TC6 XML 2.01 namespace holding the data types, POUs with their interfaces and ST bodies, global variables with addresses and one configuration, resource and cyclic task, so that reading it back with plc-tool xml maps every element with no unmapped entry."
+
+verification = "Package test reads the written plcopen.xml with plc-tool xml: no unmapped element, the same POU, type and variable names and addresses as the ST files, and ST bodies equal to the files."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/plcopen.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

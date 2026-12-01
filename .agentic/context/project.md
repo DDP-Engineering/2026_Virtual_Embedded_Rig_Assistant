@@ -10,7 +10,7 @@ Concepts:
 - **Documents**: the files selected by `docs.include` (default `docs/**`, `.gitignore` honoured by default, per-workbench file count and size limits): PDF, Office and OpenDocument, HTML, Markdown and text.
 - **Session**: one conversation with its tool calls, approvals, changes and artifacts; sessions are archived, exported, searched and reordered.
 - **Skills**: Agent Skills procedures (`SKILL.md`) from the workbench, the user's folder or a plugin.
-- **Plugins**: a manifest declaring external programs with a risk rule per command form, plus skills and help; installed from the signed catalog or from a folder. 52 official plugins ship in `05_Software/plugins/`.
+- **Plugins**: a manifest declaring external programs with a risk rule per command form, plus skills and help; installed from the signed catalog or from a folder. 53 official plugins ship in `05_Software/plugins/`.
 - **Artifacts**: files the agent produces in a session.
 - **Permission mode**: Read-only, Ask (default), Auto-edit or Bypass.
 

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-24a47b35"
+
+title = "Accept only a strictly valid format-1 PLC design request and write the documented output contracts"
+
+status = "active"
+
+requirement = "When plc-tool design reads a design request, it shall accept only a UTF-8 JSON object of kind vera-plc-design and format 1 whose fields follow the plc-engineering specification, and write the I/O list, hardware, tag, program, PLCopen, commissioning, check, report and electrical result files in the formats that specification defines into one new run folder."
+
+verification = "Package test runs design on the example request and checks each written file's kind, format and fields against the specification; an unknown request field, another kind or format 2 is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/request.py", "05_Software/plugins/plc-engineering/scripts/plc_support/design.py", "05_Software/plugins/plc-engineering/scripts/plc_support/contracts.py", "05_Software/plugins/plc-engineering/skills/plc-design/request-format.md"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -47,6 +47,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `opcua` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `parts-search` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `platformio` | [Zephyr and PlatformIO builds](official-plugins-firmware-build.md) |
+| `plc-engineering` | [PLC engineering](official-plugins-plc.md) |
 | `power-profiler` | [Lab instruments, validation and HIL](official-plugins-lab.md) |
 | `power-quality-pfc` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `probe-rs` | [Flashing and debug](official-plugins-flash-debug.md) |
@@ -69,7 +70,7 @@ serial-port guard, run_program) is [Plugins](plugins.md); plugin skill discovery
 
 Each folder is an ordinary plugin package in format 1 that the user installs from the folder (`vera plugin
 install --path`, IPC `plugins.install`) or from the catalog, and enables per workbench. The folder is also a catalog
-source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab and Mechanical design groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
+source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab, Mechanical design, Industrial communications and PLC and HMI groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
 `official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
 catalog check --source 05_Software/plugins` finds no issue. `npm run prepare:plugins` builds it into the bundled
 catalog release `07_Delivery/plugins/` (git-ignored), which packaging ships as `<resources>/plugins/` for
@@ -153,6 +154,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `modbus` | 0.1.0 | real pymodbus 3.16.2 TCP and RTU clients against an independent simulator (RTU through a serial stand-in); a real device, a real RTU adapter and native Ubuntu open |
 | `opcua` | 0.1.0 | real asyncua 2.1.0 client against a local asyncua server behind an independent fault proxy (None and Basic256Sha256 SignAndEncrypt, throwaway certificates); a real server, a softPLC, user-name identity and native Ubuntu open |
 | `commissioning` | 0.1.0 | standard-library helper under a socket/process guard with real modbus-tool results from the local Modbus simulator (planted defect, dropped write response, read timeout, Stop); opcua evidence only through the same binding code; CAD-03/PLC-05/PLC-06 inputs are fixture contracts; the cross-category demonstration, a real plant and native Ubuntu open |
+| `plc-engineering` | 0.1.0 | standard-library helper under a socket/process guard on the fictional two-pump example (placeholder catalog): reconciliation, selection, planted ST errors, scaling table, PLCopen export/import and approval; acceptance by TIA Portal, CODESYS or TwinCAT, a soft-PLC run, a real catalog and native Ubuntu open |
 | `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |

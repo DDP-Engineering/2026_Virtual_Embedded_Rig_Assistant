@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-c7f4c93c"
+
+title = "Record approval only for unchanged, checked candidate files as the user states it"
+
+status = "active"
+
+requirement = "When plc-tool approve runs on a run folder, it shall record the user-stated role and statement with the SHA-256 of every candidate file and their requirement trace, stating that the candidate was not downloaded to a PLC, not compiled by a vendor tool and not safety-validated, and if a candidate file differs from the last check or that check has errors, then it shall refuse with candidate-changed or check-failed and record nothing."
+
+verification = "Package test approves the example run and reads approval.json (hashes, trace, statement); editing an ST file without a new check is refused with candidate-changed, a planted error after check is refused with check-failed, and a second approval of the same files is refused."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/approve.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-fb9d0aa2"
+
+title = "Allocate channels and IEC addresses into the signal-terminal-address-tag mapping"
+
+status = "active"
+
+requirement = "When plc-tool design has selected the modules, it shall allocate every requested signal to a module slot and channel in request order and give it an IEC 61131-3 directly represented address from the request's explicit addressing parameters, so that each I/O list row names signal, terminal, slot, channel, address, tag and data type, with no address used twice."
+
+verification = "Package test checks the example I/O list rows: DI at %IX0.0.., DO at %QX.., AI words from the declared analog base and stride, software tags at %MX/%MW, terminals from the model, and no duplicate address; changing the analog base moves only the analog addresses."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/allocate.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
