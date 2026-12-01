@@ -7,7 +7,7 @@ imitates the outputs the helper reads:
 
 - `run -d P -e E -t buildprog`: `$PLATFORMIO_WORKSPACE_DIR/build/E/firmware.elf` (copied from settings.elf[E]),
   firmware.bin, PlatformIO's RAM/Flash summary; settings: fail (compiler error, exit 1), sleep (a child process that
-  sleeps, PID recorded), touch (a project file it rewrites), noElf, download (a package the platform's code wants,
+  sleeps, PID recorded), touch (a project file it rewrites), noElf, map[E] (a GNU ld map to copy), download (a package the platform's code wants,
   which the closed proxy refuses: exit 1).
 - `run ... -t nobuild -t upload`: prints the upload; settings uploadExit.
 - `test -d P -e E ... --json-output-path F`: a JSON report from settings.tests[suite] = [[case, STATUS, message]];
@@ -94,6 +94,9 @@ if args[:1] == ["run"]:
     if elf and not settings.get("noElf"):
         shutil.copyfile(elf, output / "firmware.elf")
         (output / "firmware.bin").write_bytes(Path(elf).read_bytes()[:512])
+    linker_map = (settings.get("map") or {}).get(environment)
+    if linker_map:
+        shutil.copyfile(linker_map, output / "firmware.map")
     print("RAM:   [          ]   0.1% (used 108 bytes from 131072 bytes)")
     print("Flash: [          ]   0.1% (used 1144 bytes from 1048576 bytes)")
     print("========================= [SUCCESS] Took 0.10 seconds =========================")

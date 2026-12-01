@@ -45,13 +45,16 @@ programs:
 rules:
   - { match: "platformio {--version,--help,-h}", risk: safe }
   - { match: "platformio tools", risk: safe, note: "Reports the helper's PlatformIO Core and Python." }
-  - match: "platformio {tools,inspect-project,inspect-environments,artifacts,test-run} *"
+  - match: "platformio {tools,inspect-project,inspect-environments,boards,artifacts,size,test-run} *"
     risk: safe
-    note: Reads the request, platformio.ini with PlatformIO's own parser, the core folder, an owned build folder or run folders; starts no build, no project code and no network access. artifacts and test-run write a new run folder.
+    note: Reads the request, platformio.ini with PlatformIO's own parser, the core folder (boards lists the installed platforms' boards), an owned build folder or run folders (size compares builds); starts no build, no project code and no network access. artifacts and test-run write a new run folder.
   - match: "platformio {build,test-host,test-device} *"
     risk: device-write
     timeout: 3600
     note: Host execution. PlatformIO's build engine, the platform's builder and the project's approved scripts run on this computer, and test-host runs the project's test program here (approval is not a sandbox); writes the owned build folder and a run folder. Never contacts the network.
+  - match: "platformio test-device * --port *"
+    risk: device-write
+    note: Uploads each test suite's firmware to the board over the port with PlatformIO's esptool (bootloader, partition table and firmware) and reads its Unity output there; the board keeps the last suite's firmware.
   - match: "platformio clean *"
     risk: device-write
     note: Deletes the build, test-host and test-device folders inside the request's buildDir, only when it carries VERA's marker; the project, its .pio folder, the core folder and libdeps are untouched.

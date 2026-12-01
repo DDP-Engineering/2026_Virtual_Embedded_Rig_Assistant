@@ -895,6 +895,49 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(calls().filter((c) => c.tool === "pkg").length).toBe(5);
   });
 
+  it("recognizes Unity 2.6.1's build script by its hash and still asks for any other script", () => {
+    const code = [
+      "import sys, types",
+      "sys.dont_write_bytecode = True",
+      `sys.path.insert(0, ${JSON.stringify(join(pluginFolder, "scripts"))})`,
+      "from pio_support import preflight",
+      "known = '64758324d5cbdac27ab01fc3b0b639de165977fc1f608467274641ae0216a3d4'",
+      "findings = [preflight.Finding('library-script', 'x', file=__file__ if '__file__' in dir() else 'a', sha256=known),",
+      "            preflight.Finding('library-script', 'x', file='b', sha256='0' * 64)]",
+      "preflight.approve(types.SimpleNamespace(findings=findings), types.SimpleNamespace(hooks=[]))",
+      "print([f.as_json().get('known') for f in findings], [f.refusing for f in findings])",
+    ].join("\n");
+    const run = spawnSync(helperPython as string, ["-c", code], { encoding: "utf8" });
+    expect(run.stdout.trim(), run.stderr).toBe("['throwtheswitch/Unity 2.6.1 platformio-build.py', None] [False, True]");
+  });
+
+  it("runs device tests on an esptool board over its port and refuses that for a probe board", () => {
+    ini("[env:disco_esp]\nextends = env:disco\nupload_protocol = esptool\n");
+    const req = ready("devport", { environment: "disco_esp", tests: ["test_lines"] });
+    fake({
+      tests: {
+        test_lines: [
+          ["test_assembles_a_line", "PASSED", null],
+          ["test_formats_numbers", "PASSED", null],
+        ],
+      },
+    });
+    const passed = pio(["test-device", "--request", req, "--port", "COM14"]);
+    expect([passed.code, passed.json.status], passed.stdout).toEqual([0, "pass"]);
+    expect(passed.json).toMatchObject({ port: "COM14", physical: "unknown" });
+    const call = calls().filter((c) => c.tool === "test").at(-1) as Json;
+    // PlatformIO's runner uploads and reads the same port; never the build-only flags.
+    expect(call.argv).toEqual(
+      expect.arrayContaining(["--upload-port", "COM14", "--test-port", "COM14", "--filter", "test_lines"]),
+    );
+    expect(call.argv).not.toContain("--without-uploading");
+    fake({ tests: { test_lines: [["test_assembles_a_line", "FAILED", "Expected 1 Was 2"]] } });
+    expect(pio(["test-device", "--request", req, "--port", "COM14"]).json.status).toBe("fail");
+    const probeBoard = request("devprobe", { environment: "disco", tests: ["test_lines"] });
+    expect(pio(["test-device", "--request", probeBoard, "--port", "COM14"]).json.code).toBe("protocol");
+    expect(pio(["test-device", "--request", req, "--port", "COM14 & calc"]).json.code).toBe("usage");
+  });
+
   it("runs native host tests per case: fail, skip and error are never a pass (L08-C, REQ-FUNC-427ebd28)", async () => {
     const gcc = join(root, "gcc");
     await mkdir(gcc);
@@ -1125,6 +1168,32 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(envs.json.environments.find((e: Json) => e.name === "esp"), envs.stdout).toMatchObject({
       uploadProtocol: "esptool",
     });
+  });
+
+  it("lists the installed platforms' boards and compares two builds by library from their maps", () => {
+    const req = ready("sz");
+    const boards = pio(["boards", "--request", req, "--filter", "disco"]);
+    expect(boards.json, boards.stdout).toMatchObject({ kind: "platformio-boards", status: "pass", total: 1 });
+    expect(boards.json.boards[0]).toMatchObject({ id: "disco_f407vg", platform: "ststm32" });
+    expect(pio(["boards", "--request", req, "--platform", "nothing"]).json.code).toBe("core-empty");
+    const demo = join(renodeFirmware, "demo.elf");
+    fake({ elf: { disco: demo }, map: { disco: join(standIns, "firmware.map") } });
+    const first = `embedded-lab-results/${pio(["build", "--request", req]).json.runId}`;
+    fake({ elf: { disco: demo }, map: { disco: join(standIns, "firmware-larger.map") } });
+    const second = `embedded-lab-results/${pio(["build", "--request", req]).json.runId}`;
+    // Only output sections the ELF loads count: the map's .debug_info has an address too, discarded sections none.
+    const one = pio(["size", "--build", first]);
+    expect([one.code, one.json.map], one.stdout).toEqual([0, true]);
+    expect(one.json.owners).toEqual([
+      { owner: "libc.a", bytes: 0x200 },
+      { owner: "src/main.o", bytes: 0x100 },
+      { owner: "src/startup.o", bytes: 0xb4 },
+      { owner: "libFrameworkCMSIS.a", bytes: 4 },
+    ]);
+    const diff = pio(["size", "--build", second, "--against", first]);
+    expect(diff.json.owners).toEqual([{ owner: "src/main.o", bytes: 0x180, against: 0x100, delta: 0x80 }]);
+    expect(diff.json.delta).toMatchObject({ text: 0, data: 0, bss: 0 });
+    expect(pio(["size", "--build", req]).json.status).not.toBe("pass");
   });
 
   it("names the package a build wanted to download instead of a bare HTTP error", () => {

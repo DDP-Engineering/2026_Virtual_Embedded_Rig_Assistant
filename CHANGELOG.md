@@ -9,6 +9,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Added
 
 - platformio 0.3.0: uploads to an ESP32 over its serial port with esptool (`platformio-upload upload --port COM5`); espressif32 6.13.0 with the Arduino framework is verified on a real board.
+- platformio 0.3.0: `test-device --port` runs a Unity suite on an ESP32 and gives the verdict per case; `size` shows a build's flash and RAM per library and what changed against another build; `boards` lists the installed platforms' boards; Unity's own build script no longer needs an approval.
 - micropython 0.3.0: the agent puts MicroPython on an ESP32 with esptool (skill `micropython-install`, with recovery of a board that no longer answers).
 - micropython 0.3.0: `deploy-files` puts a whole project on the board with one approval and leaves identical files alone; `install-package` installs a micropython-lib package and its dependencies, checked against the package index before the board is touched; `remove-file` removes a file or an empty folder.
 - micropython 0.3.0: `run-file` and `capture-output` show the board's output while they run, and `identify` reports CPU frequency, flash size and heap; the ESP32 pack offers MicroPython.

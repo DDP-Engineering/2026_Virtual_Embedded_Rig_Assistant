@@ -29,6 +29,11 @@ FOLDER_OPTIONS = ("core_dir", "home_dir", "globallib_dir", "platforms_dir", "pac
 SOURCE_FOLDERS = ("src_dir", "include_dir", "lib_dir", "test_dir", "data_dir", "boards_dir", "monitor_dir", "shared_dir")
 APPROVABLE = {"extra-script", "library-script", "custom-test-runner", "local-board"}
 NOT_REFUSING = {"config-warning", "default-envs"}
+# Library build scripts that are the same file for every project, recognized by SHA-256 without asking the user: the
+# test framework PlatformIO adds to every project with tests. A changed file is a different hash and asks again.
+KNOWN_LIBRARY_SCRIPTS = {
+    "64758324d5cbdac27ab01fc3b0b639de165977fc1f608467274641ae0216a3d4": "throwtheswitch/Unity 2.6.1 platformio-build.py",
+}
 MANIFEST_LIMIT = 1024 * 1024
 LIBRARY_LIMIT = 256
 # What SCons may substitute in a value without evaluating Python: `$$`, `$(`, `$)`, `$NAME` or `${NAME}` with a plain
@@ -58,6 +63,7 @@ class Finding:
     environment: str | None = None
     sha256: str | None = None
     approved: bool = False
+    known: str | None = None
 
     @property
     def refusing(self) -> bool:
@@ -66,7 +72,8 @@ class Finding:
     def as_json(self) -> dict[str, Any]:
         return {"code": self.code, "detail": self.detail, "file": self.file, "section": self.section,
                 "option": self.option, "value": self.value, "environment": self.environment, "sha256": self.sha256,
-                "approvable": self.code in APPROVABLE, "approved": self.approved, "refusing": self.refusing}
+                "approvable": self.code in APPROVABLE, "approved": self.approved, "refusing": self.refusing,
+                **({"known": self.known} if self.known else {})}
 
 
 @dataclass
@@ -338,6 +345,9 @@ def approve(report: Report, request: Request) -> None:
         target = os.path.normcase(os.path.realpath(finding.file))
         finding.approved = any(os.path.normcase(str(hook.file)) == target and hook.sha256 == finding.sha256
                                for hook in request.hooks)
+        if not finding.approved and finding.code == "library-script" and finding.sha256 in KNOWN_LIBRARY_SCRIPTS:
+            finding.approved = True
+            finding.known = KNOWN_LIBRARY_SCRIPTS[finding.sha256]
 
 
 def selected(report: Report, environment: str | None) -> list[Finding]:
