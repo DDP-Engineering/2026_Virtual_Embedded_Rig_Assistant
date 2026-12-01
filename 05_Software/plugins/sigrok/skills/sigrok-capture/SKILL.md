@@ -13,7 +13,10 @@ preferably with the expected `--driver`, then
 Specify the observed connection as `<driver>:conn=<connection>` if needed.
 Never guess a connection from an example.
 
-Create `captures/` in the workbench and choose an unused filename. Use an
+Save captures in `captures/` with an unused filename. sigrok-cli does not
+create folders: when `captures/` is missing, create it by writing
+`captures/README.md` (one line on what the folder holds), not with a shell
+command. Use an
 explicit driver, sample rate, channels and a bound such as `--samples`,
 `--time` (milliseconds), or `--frames`. Select a sample rate suited to the
 signal and the device's advertised limits. For example, with ATK-DL16

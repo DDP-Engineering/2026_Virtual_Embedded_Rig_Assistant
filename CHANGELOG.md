@@ -205,6 +205,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - A model provider error now shows the provider's reason (for example a content refusal) instead of an empty "Provider error:".
+- sigrok 0.2.2: describing a saved capture, a decoder or a file format (`--show` without a driver) runs without an approval; the skills measure frequency, duty cycle, pulse widths and edge delays with sigrok's `pwm`, `timing`, `jitter` and `counter` decoders instead of shell scripts, and create a missing `captures/` folder without a shell command.
 - sigrok 0.2.1: sigrok-cli is downloaded from the public GitHub release of DDP PulseView (v0.5.0, the same files and SHA-256) instead of a LAN server, so it installs on any network.
 - Plugin programs get RUSTUP_HOME and CARGO_HOME, so a Rust install outside the user folder runs; firmware-rust-quality 0.1.1 also finds cargo on the Windows PATH, and a Windows find list using $PATH (or a Linux one using %PATH%) is refused when the plugin is validated.
 - firmware-rust-quality 0.1.1: `fetch` creates a missing Cargo.lock, so a new crate is checked without a trip to the terminal.

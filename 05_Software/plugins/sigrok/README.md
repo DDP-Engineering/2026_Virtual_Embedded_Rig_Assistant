@@ -12,10 +12,9 @@ An upstream CLI can decode protocols and use devices it lists.
 **Install programs** offers a SHA-256-pinned package for the current platform,
 even while a local executable is available. Windows uses the zip's portable CLI and its bundled
 Python. The Linux AppImages launch in CLI mode with
-`--appimage-extract-and-run --cli`, which avoids a FUSE dependency. The download
-URLs describe the proposed private LAN release. They require publication and a
-trusted HTTPS endpoint that serves the assets without a Gitea login. VERA
-currently ships Windows x64 and Linux x64 builds.
+`--appimage-extract-and-run --cli`, which avoids a FUSE dependency. The
+packages come from the public GitHub release
+[DDP-Engineering/PulseView v0.5.0](https://github.com/DDP-Engineering/PulseView/releases/tag/v0.5.0).
 
 ## Device access
 

@@ -1,6 +1,6 @@
 format: 1
 id: sigrok
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: sigrok (DDP fork)
 summary: Capture and decode digital and analog signals and control bench instruments with sigrok-cli.
@@ -45,6 +45,7 @@ programs:
 rules:
   - { match: "sigrok-cli * {--version,--list-supported,--help,--help-all,--list-supported-wiki} *", risk: safe }
   - { match: "sigrok-cli * --input-file *", risk: safe, note: Loads a saved capture without requiring hardware. }
+  - { match: "sigrok-cli * --show-offline *", risk: safe, note: "Describes a saved capture, decoder or file format without a device." }
   - { match: "sigrok-cli * {--scan,--list-serial,--show,--get} *", risk: device-read }
   - { match: "sigrok-cli --driver * {--samples,--time,--frames,--continuous} *", risk: device-read, note: Acquires samples from the selected instrument. }
   - { match: "sigrok-cli * --set *", risk: device-write, note: Changes instrument settings. }
