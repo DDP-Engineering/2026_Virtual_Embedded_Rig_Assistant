@@ -5,8 +5,8 @@ CircuitPython place du code et des bibliothèques compatibles sur une carte qui 
 ## Prérequis
 
 - **circuitpython-tool** : un script installé automatiquement par **Installer les dépendances** sur la page du plugin.
-- Une carte qui exécute CircuitPython 9, 10 ou 11, connectée en USB avec son lecteur CIRCUITPY monté. L’installation du firmware (UF2) vous revient ; ce plugin ne la fait jamais.
-- L’étiquette du bundle Adafruit à épingler, une date de version de l’Adafruit CircuitPython Bundle (voir https://circuitpython.org/libraries). L’agent vous la demande quand le banc de travail n’en utilise pas déjà une.
+- Une carte qui exécute CircuitPython 9, 10 ou 11, connectée en USB avec son lecteur CIRCUITPY monté. Ce plugin n’installe jamais le firmware (UF2) ; sur un Raspberry Pi Pico, l’agent peut l’installer avec le plugin MicroPython.
+- L’étiquette du bundle Adafruit à épingler, une date de version de l’Adafruit CircuitPython Bundle (voir https://circuitpython.org/libraries). L’agent reprend celle que le banc de travail utilise déjà, sinon la plus récente, et vous dit laquelle.
 - Aucun plugin requis et aucun paramètre de configuration.
 
 ## Utilisation

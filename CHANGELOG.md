@@ -205,6 +205,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - circuitpython 0.2.3: deploying to a CIRCUITPY drive (G:\, /media/...) is no longer refused as a path outside the workbench.
+- circuitpython 0.2.4: the agent no longer asks which Adafruit bundle tag to use; it reuses the workbench's tag or takes the latest release and names it.
 - platformio: an ESP32 project builds after prepare-packages (one toolchain of a multi-chip platform is enough), a board without a declared upload protocol uses the platform's default, and a build that needs a package it lacks says which instead of a bare HTTP error.
 - A MicroPython board path such as `/` or `/lib` is no longer refused as a path outside the workbench: a plugin names the options that take device paths (`deviceOptions`).
 - A model provider that cannot be reached (for example an OAuth token refresh while offline) says so, "The model provider cannot be reached. Check your internet connection, then retry.", instead of "An internal application error occurred".

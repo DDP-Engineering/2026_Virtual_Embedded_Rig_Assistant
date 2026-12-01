@@ -18,8 +18,10 @@ all libraries and never picks "the latest" bundle: you name the tag.
 
 `circuitpython-tool prepare-libraries --library adafruit_bme280 --library neopixel --circuitpython 9 --bundle-tag 20261110`
 
-- Take `--circuitpython` from `identify` (`firmware.major`). Ask the user which bundle tag to pin when the workbench
-  does not already use one; tags are the dates of the bundle releases on github.com/adafruit/Adafruit_CircuitPython_Bundle.
+- Take `--circuitpython` from `identify` (`firmware.major`). Pin the tag yourself, do not ask: the tag of a
+  `library-set.json` the workbench already has (its `bundle.tag`), otherwise the latest release
+  (`web_read` https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases/latest shows it). Name the tag in
+  your answer. Ask only when the user wants a particular bundle date and did not name it.
 - This is the only operation that downloads: the zips of that tag are fetched once, cached with their SHA-256 in
   `~/.vera-circuitpython` and verified later (`cache-changed` if a cached file was altered).
 - Dependencies from the bundle's requirements are added (`requiredBy` names who needs them); host-only packages
