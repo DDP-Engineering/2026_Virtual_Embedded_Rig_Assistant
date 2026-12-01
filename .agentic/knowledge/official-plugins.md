@@ -51,6 +51,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `stm32-cubeprog` | [Flashing and debug](official-plugins-flash-debug.md) |
 | `vision-camera` | [Industrial vision](official-plugins-vision.md) |
 | `vision-inspection` | [Industrial vision](official-plugins-vision.md) |
+| `edge-inference` | [Industrial vision](official-plugins-vision.md) |
 | `wireshark-dumpcap` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `wireshark-tshark` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `wokwi` | [Virtual boards (Renode and Wokwi)](official-plugins-virtual-boards.md) |
@@ -129,6 +130,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `micropython` | 0.3.0 | real mpremote 1.29.0 against a simulated board; on 2026-11-30 a real VERA session on an ESP32 DevKit (CH340): MicroPython 1.29.0 installed with esptool, deploy-files, install-package, run-file, a `micropython.run` HIL step and remove-file (06_SoftwareDocu/2026-11-30-micropython-path); other chips and Linux open |
 | `mqtt-tools` | 0.2.3 | real paho-mqtt 2.1.0 against the local TLS test broker; product broker and device open |
 | `platformio` | 0.2.2 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; board upload open |
+| `edge-inference` | 0.1.0 | real ONNX Runtime 1.32 on the CPU with a classifier trained on rendered plates: outputs equal a numpy forward pass, identical on WSL2 Ubuntu 24.04; a real VERA session (GPT-6.2-Sol) checked, validated, inferred, benchmarked and quantized; customer models and target-device latency open |
 | `vision-inspection` | 0.1.0 | real OpenCV 5.1 on rendered plates of known geometry (diameters within 0.05 mm, pitch within 0.02 mm), reproduced in WSL2 Ubuntu 24.04, and in a real VERA session (GPT-6.2-Sol) evaluating tune/test splits and the test-reuse flag; real parts on a real fixture open |
 | `vision-camera` | 0.1.0 | real OpenCV 5.1 with DirectShow on Windows 11: list, inspect and capture on a USB UVC webcam (1d6c:0103) and in a real VERA session (GPT-6.2-Sol); calibration and validation on rendered views of a known camera model, reproduced exactly in WSL2 Ubuntu 24.04; native Ubuntu live capture and a printed-target calibration open |
 | `power-profiler` | 0.3.0 | real pyjoulescope_driver 2.5.5 without a meter; synthetic exports of other instruments; JS220, board and real exports open |

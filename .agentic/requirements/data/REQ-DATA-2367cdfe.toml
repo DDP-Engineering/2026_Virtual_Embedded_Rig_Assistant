@@ -12,7 +12,7 @@ If a dataset is not format 1, lists no image or more than 2000, names a file twi
 
 verification = "Tests evaluate datasets with a missing file, a repeated path, a copy of an image under another name, an unknown label and an unknown split: each refused dataset-invalid naming the entry, exit 2, no run folder."
 
-affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py"]
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/labelled.py"]
 
 linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
 

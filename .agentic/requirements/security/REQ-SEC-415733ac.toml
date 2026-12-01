@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-415733ac"
+
+title = "Keep model evaluation offline and safe"
+
+status = "active"
+
+requirement = """
+The edge-inference plugin shall rate every edge-infer operation safe, run ONNX Runtime on the CPU execution provider only without custom operator libraries, and open no device, network connection or other program.
+"""
+
+verification = "A test classifies each operation (safe) and checks that the support package imports no network, subprocess or camera module, registers no custom operator library and creates its one InferenceSession with providers=[PROVIDER], PROVIDER being CPUExecutionProvider."
+
+affected_paths = ["05_Software/plugins/edge-inference/plugin.yaml", "05_Software/plugins/edge-inference/scripts/edge_inference/model.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

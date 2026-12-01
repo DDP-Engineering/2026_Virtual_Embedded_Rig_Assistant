@@ -1,0 +1,34 @@
+format: 1
+id: edge-inference
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Edge model evaluation (ONNX)
+summary: Check and evaluate ONNX image classifiers on the CPU - preprocessing proof, error rates on labelled sets, benchmark, int8 candidate.
+description: Evaluate ONNX image classifiers offline with ONNX Runtime on the CPU - inspect a model's opsets, operators and inputs (models with external data or operators of unknown domains are refused); prove the preprocessing on independent examples with known outputs; run the model on the labelled image sets of vision-inspection with the same confusion matrix, false accept and false reject rates and 95 % intervals, unknown below a minimum confidence; benchmark engine and end-to-end latency with warm-up, threads, batch, provider and host recorded; quantize an int8 candidate calibrated on half the tune split and compare it with the baseline on the other half, never on the test split; compare model runs with recipe runs. It trains nothing, downloads nothing and drives no device.
+translations:
+  ro:
+    summary: "Verifică și evaluează clasificatoare de imagini ONNX pe CPU - dovada preprocesării, rate de eroare pe seturi etichetate, benchmark, candidat int8."
+    description: "Evaluează offline clasificatoare de imagini ONNX cu ONNX Runtime pe CPU - inspectează opset-urile, operatorii și intrările unui model (modelele cu date externe sau operatori din domenii necunoscute sunt refuzate); dovedește preprocesarea pe exemple independente cu ieșiri cunoscute; rulează modelul pe seturile de imagini etichetate ale vision-inspection, cu aceeași matrice de confuzie, rate de acceptare și respingere falsă și intervale de 95 %, necunoscut sub o încredere minimă; măsoară latența motorului și cap-coadă cu warm-up, fire de execuție, batch, provider și gazdă înregistrate; cuantizează un candidat int8 calibrat pe jumătate din setul tune și îl compară cu modelul de bază pe cealaltă jumătate, niciodată pe setul test; compară rulări de model cu rulări de rețetă. Nu antrenează nimic, nu descarcă nimic și nu comandă niciun dispozitiv."
+  de:
+    summary: "ONNX-Bildklassifikatoren auf der CPU prüfen und bewerten - Vorverarbeitungsnachweis, Fehlerraten auf gelabelten Sätzen, Benchmark, int8-Kandidat."
+    description: "ONNX-Bildklassifikatoren offline mit ONNX Runtime auf der CPU bewerten - Opsets, Operatoren und Eingänge eines Modells prüfen (Modelle mit externen Daten oder Operatoren unbekannter Domänen werden abgelehnt); die Vorverarbeitung an unabhängigen Beispielen mit bekannten Ausgaben nachweisen; das Modell auf den gelabelten Bildsätzen von vision-inspection ausführen, mit derselben Konfusionsmatrix, Falschannahme- und Falschrückweisungsraten und 95-%-Intervallen, unbekannt unterhalb einer Mindestkonfidenz; Latenz der Engine und Ende-zu-Ende messen, mit Warm-up, Threads, Batch, Provider und Host protokolliert; einen int8-Kandidaten auf der Hälfte des tune-Satzes kalibrieren und auf der anderen Hälfte mit dem Ausgangsmodell vergleichen, nie auf dem test-Satz; Modellläufe mit Rezeptläufen vergleichen. Es trainiert nichts, lädt nichts herunter und steuert kein Gerät."
+  fr:
+    summary: "Vérifiez et évaluez des classifieurs d’images ONNX sur le CPU - preuve du prétraitement, taux d’erreur sur des jeux étiquetés, benchmark, candidat int8."
+    description: "Évaluez hors ligne des classifieurs d’images ONNX avec ONNX Runtime sur le CPU - inspecter les opsets, opérateurs et entrées d’un modèle (les modèles avec données externes ou opérateurs de domaines inconnus sont refusés) ; prouver le prétraitement sur des exemples indépendants aux sorties connues ; exécuter le modèle sur les jeux d’images étiquetés de vision-inspection avec la même matrice de confusion, les mêmes taux de fausse acceptation et de faux rejet et intervalles à 95 %, inconnu sous une confiance minimale ; mesurer la latence du moteur et de bout en bout avec warm-up, threads, batch, fournisseur et hôte enregistrés ; quantifier un candidat int8 calibré sur la moitié du jeu tune et le comparer au modèle de base sur l’autre moitié, jamais sur le jeu test ; comparer des exécutions de modèle à des exécutions de recette. Il n’entraîne rien, ne télécharge rien et ne commande aucun appareil."
+ecosystem: vision
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html"]
+programs:
+  edge-infer:
+    subcommandHelp: { flag: --help, commands: [inspect-model, validate-io, infer-dataset, benchmark, quantize, compare] }
+    install: { script: scripts/edge_infer.py }
+    version: { args: [--version], match: '^edge-inference (\d+\.\d+\.\d+)' }
+    timeout: 1800
+rules:
+  - { match: "edge-infer {--version,--help,-h}", risk: safe }
+  - match: "edge-infer inspect-model *"
+    risk: safe
+    note: Offline. Reads the model file and opens it with ONNX Runtime on the CPU; writes nothing.
+  - match: "edge-infer {validate-io,infer-dataset,benchmark,quantize,compare} *"
+    risk: safe
+    note: Offline. Runs the model with ONNX Runtime on the CPU (no custom operators) on images of the workbench, never changes them, and creates a new run folder under the results directory (default vision-results) - quantize writes its candidate model there; no camera, network or other program.

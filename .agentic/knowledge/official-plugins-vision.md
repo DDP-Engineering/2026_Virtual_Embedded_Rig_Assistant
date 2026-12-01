@@ -23,6 +23,16 @@ with spec `.agentic/specs/REQ-DATA-945323e2.md`; tests `05_Software/tests/plugin
 `tests/support/render-inspection-parts.py`. `calib.py`, `images.py`, `workspace.py` and `errors.py` are byte-identical
 in both vision plugins (vision-inspection.test.ts compares them).
 
+Select also for `edge-inference` (program `edge-infer`, a PEP 723 script on onnxruntime 1.32.0, onnx 1.23.2, numpy
+and OpenCV): ONNX image classifiers checked (opsets, operators, external data, custom domains), their preprocessing
+proven on independent examples (model spec), inference on the labelled sets with the same rates, benchmarks and int8
+candidates; skill model-evaluation. Start at `05_Software/plugins/edge-inference/plugin.yaml`, `scripts/edge_infer.py`
+and `scripts/edge_inference/` (cli.py, model.py checks and the CPU session, spec.py spec/IO match and pre/post-
+processing, infer.py, validate.py, benchmark.py, host.py, quantize.py, report.py) with spec
+`.agentic/specs/REQ-DATA-b423f4c6.md`; tests `05_Software/tests/plugins/edge-inference.test.ts` with
+`tests/support/make-plate-classifier.py`. `labelled.py` (datasets, rates, test reuse, comparison) and `compare.py` are
+byte-identical in vision-inspection and edge-inference, with `images.py`, `workspace.py` and `errors.py`.
+
 The registry kind `camera`, its lease key and the reservation belong to
 [Plugin bench resources](plugins-bench-resources.md) (spec `.agentic/specs/REQ-DATA-f2cbfc23.md` §1). What all
 official plugins share is on [Official plugins](official-plugins.md).
@@ -33,7 +43,8 @@ official plugins share is on [Official plugins](official-plugins.md).
 list comes from cv2_enumerate_cameras, frames and calibration from OpenCV; the helper adds identity, bounds, quality
 flags, traceable results and the applicability rules of a calibration. It captures still frames only: no preview,
 streaming, video, stereo or depth, and it changes no driver. `vision-inspection` inspects images offline with a recipe
-that is data, not code, and drives nothing; trained models are VIS-03 (#170).
+that is data, not code, and drives nothing. `edge-inference` evaluates trained ONNX classifiers on the CPU; it does
+not train, download models, load custom operators or deploy to a target device.
 
 ## Public interface
 
@@ -54,6 +65,11 @@ that is data, not code, and drives nothing; trained models are VIS-03 (#170).
   `input.png`/`overlay.png` or `overlays/`. Refusals print `inspection-refusal` with every problem (`recipe-invalid` with
   JSON paths, `dataset-invalid`, `size-mismatch`, calibration codes). Exit codes as vision-camera, 1 = evaluate-image
   fail.
+
+- `edge-infer` (all operations safe): `inspect-model` prints `model-check`; `validate-io`, `infer-dataset`,
+  `benchmark`, `quantize` and `compare` write run folders with `result.json` (kind `inference-result`). Refusals print
+  `inference-refusal` (`model-invalid`, `custom-op`, `model-unsupported`, `spec-invalid`, `io-mismatch`,
+  `input-too-large`, `batch-fixed`, `examples-invalid`, `dataset-invalid`). Exit 1 = validate-io fail.
 
 ## Invariants
 
@@ -92,9 +108,17 @@ that is data, not code, and drives nothing; trained models are VIS-03 (#170).
   Otsu below `minContrast` finds no object. Unknown (`image-quality`, `no-object`, `object-cut`, `outside-reference`)
   is never a pass; image verdict fail > unknown > pass (REQ-FUNC-fd2e25b7, REQ-FUNC-27acb8ac, REQ-REL-94b2e490,
   REQ-REL-677cb811, REQ-REL-2341f2dd).
+- Models: read without external data, nodes only of `ai.onnx`, `ai.onnx.ml`, `com.microsoft`, at most 512 MiB; one
+  InferenceSession on `CPUExecutionProvider`, no custom operator library. The spec's preprocessing is crop, colour,
+  area resize, scale, mean/std, layout; verdict unknown below `minConfidence` (REQ-SEC-1fce3c52, REQ-FUNC-329965f9,
+  REQ-FUNC-8c467cb5, REQ-SEC-415733ac).
+- `quantize` never reads the test split: it calibrates on the even tune images and compares baseline and candidate on
+  the odd ones; the candidate stays in the run folder. Benchmarks separate engine time from decode+preprocess+run and
+  note that they describe the host (REQ-FUNC-fce55c9f, REQ-FUNC-58a50f3c).
 - Dataset rates: positive = defect, false accept = defect judged pass, false reject = good judged fail, unknown its own
   column; Wilson 95 % intervals; `test-reused` when the results folder holds a run of the same test images (`testSet`
-  hash) with another recipe hash (REQ-FUNC-d10ef721, REQ-DATA-b8652e13).
+  hash) with the same method kind (recipe or model) and another method hash (REQ-FUNC-d10ef721, REQ-DATA-b8652e13);
+  `compare` accepts recipe and model runs in any pairing (REQ-FUNC-be5169e2).
 - Capture run folders are re-hashed before use (`image-changed`); images are decoded from bytes (non-ASCII paths);
   path options follow the shared `workspace.py` (byte-identical copy) (REQ-DATA-13460720).
 
@@ -109,7 +133,9 @@ that is data, not code, and drives nothing; trained models are VIS-03 (#170).
 | Risk rules | `plugin.yaml` | rule classification test |
 | Recipe fields, measures, rules | `vision_inspection/recipe.py`, `measure.py` | vision-inspection.test.ts recipe and evaluation tests |
 | Plane mapping, reference region | `vision_inspection/plane.py` | millimetre and outside-reference tests |
-| Dataset metrics, reuse, comparison | `vision_inspection/dataset.py`, `stats.py`, `compare.py` | dataset tests |
+| Dataset metrics, reuse, comparison (shared) | `labelled.py`, `compare.py` in both plugins, `vision_inspection/dataset.py` | inspection dataset tests, edge compare test |
+| Model checks, spec, preprocessing | `edge_inference/model.py`, `spec.py` | edge-inference.test.ts model and spec tests |
+| Inference, benchmark, quantization | `edge_inference/infer.py`, `benchmark.py`, `quantize.py` | edge-inference.test.ts |
 
 ## Key behaviors
 
@@ -127,6 +153,10 @@ that is data, not code, and drives nothing; trained models are VIS-03 (#170).
   `REQ-FUNC-27acb8ac` / `REQ-REL-94b2e490` / `REQ-REL-677cb811` / `REQ-REL-2341f2dd` / `REQ-FUNC-e98e7316` image
   evaluation; `REQ-FUNC-d10ef721` / `REQ-DATA-b8652e13` / `REQ-DATA-2367cdfe` / `REQ-FUNC-767660f2` datasets;
   `REQ-SEC-60572f0a` / `REQ-PLAT-eba77635` safety and platforms.
+- edge-inference: `REQ-DATA-b423f4c6` formats; `REQ-FUNC-01af5f7c` / `REQ-SEC-1fce3c52` model checks;
+  `REQ-FUNC-329965f9` / `REQ-FUNC-ac309cca` spec and preprocessing; `REQ-FUNC-8c467cb5` / `REQ-REL-021cc051`
+  inference; `REQ-FUNC-58a50f3c` benchmark; `REQ-FUNC-fce55c9f` quantization; `REQ-FUNC-be5169e2` comparison;
+  `REQ-SEC-415733ac` / `REQ-PLAT-bf6685d6` safety and platforms.
 
 ## Files
 
@@ -139,5 +169,9 @@ that is data, not code, and drives nothing; trained models are VIS-03 (#170).
 - `05_Software/tests/plugins/vision-inspection.test.ts`, `05_Software/tests/support/render-inspection-parts.py` - a plate
   with 8 mm holes, a chessboard reference, the true calibration, a recipe and a labelled tune/test set rendered through a
   known camera and pose (holes drawn with exact coverage).
+- `05_Software/plugins/edge-inference/` - manifest, helper, skill model-evaluation, help, README.
+- `05_Software/tests/plugins/edge-inference.test.ts`, `05_Software/tests/support/make-plate-classifier.py` - a softmax
+  classifier trained in numpy on rendered plates, exported to ONNX with its spec, examples (tune split) and numpy
+  predictions, plus custom-domain, external-data and fixed-batch variants.
 - `05_Software/tests/support/vision-camera-stub.py` - the helper with a scripted camera (hung read, absent automatic
   modes, an unexpected failure) in place of cv2.VideoCapture.

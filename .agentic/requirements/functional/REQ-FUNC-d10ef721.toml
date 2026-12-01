@@ -12,7 +12,7 @@ When vision-inspect evaluate-dataset runs, the helper shall report per split the
 
 verification = "A test evaluates the rendered set plus a blurred good image in tune: test confusion good 5/0/0 and defect 0/4/0, false accept 0 of 4 with Wilson interval [0, 0.489891] and false reject 0 of 5 with [0, 0.434482] (z^2/(n+z^2)), the blurred image counted unknown (1 of 6 goods) and not as an accept, with its numbered overlay; two misjudged images of one name in two folders get two overlays."
 
-affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/stats.py"]
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/labelled.py"]
 
 linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
 

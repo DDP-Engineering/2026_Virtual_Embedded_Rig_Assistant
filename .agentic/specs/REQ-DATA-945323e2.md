@@ -2,7 +2,9 @@
 
 Owner requirement: REQ-DATA-945323e2. Plugin `05_Software/plugins/vision-inspection/` (VIS-02, #169). Image sets,
 calibration documents and their applicability come from vision-camera (spec `.agentic/specs/REQ-DATA-2be517ef.md`):
-`images.py`, `calib.py`, `workspace.py` and `errors.py` are byte-identical copies in both plugins.
+`images.py`, `calib.py`, `workspace.py` and `errors.py` are byte-identical copies in both plugins; `labelled.py`
+(datasets, rates, test reuse, comparison) and `compare.py` are byte-identical in vision-inspection and edge-inference
+(spec `.agentic/specs/REQ-DATA-b423f4c6.md`).
 
 ## 1 Program
 
@@ -110,9 +112,12 @@ with each file's path and SHA-256 - recipe, calibration, reference, images, data
   judged pass; false reject = good judged fail; unknown is its own column and never an accept; ci95 is the Wilson
   score interval); `criteriaCounts` (fail and unknown per criterion id); `overlays/NNNN-<name>.png` (numbered in
   dataset order) for every image that is not a correct pass or fail.
-  `testSet` is the SHA-256 of the sorted test-image hashes. When the run includes the test split and an earlier run
-  in the same results directory completed on the same `testSet` with another recipe hash, the run notes `test-reused`
+  `testSet` is the SHA-256 of the sorted test-image hashes; `inputs.methodKind` is `recipe` and `inputs.methodSha256`
+  the recipe's hash (edge-inference writes `model` and the hash of its model and spec). When the run includes the test
+  split and an earlier run in the same results directory completed on the same `testSet` with the same method kind and
+  another method hash, the run notes `test-reused`
   with those run ids: its test metrics no longer come from images unseen while tuning.
-- `compare`: both runs' recipe hashes, `images` - every image both evaluated (by SHA-256) with label, split and both
+- `compare`: accepts vision-inspection `evaluate-dataset` and edge-inference `infer-dataset` runs in any pairing;
+  both runs' kind, method kind and method hash, `images` - every image both evaluated (by SHA-256) with label, split and both
   verdicts - `disagreements` (those whose verdicts differ), and per split the differences of false-accept, false-reject
   and unknown rates.

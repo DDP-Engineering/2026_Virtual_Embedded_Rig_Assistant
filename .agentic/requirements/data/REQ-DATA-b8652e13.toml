@@ -12,7 +12,7 @@ When vision-inspect evaluate-dataset evaluates the test split and an earlier run
 
 verification = "A test evaluates the test split with a recipe twice (no note), then with a changed tolerance: that run notes test-reused naming the first run, in result.json and report.md."
 
-affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py"]
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/labelled.py"]
 
 linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
 

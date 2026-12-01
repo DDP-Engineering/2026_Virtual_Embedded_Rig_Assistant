@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-1fce3c52"
+
+title = "Refuse models outside the supported operator set"
+
+status = "active"
+
+requirement = """
+If a model holds external tensor data, a node of a domain other than ai.onnx, ai.onnx.ml and com.microsoft, or is larger than 512 MiB or not ONNX, then the edge-inference helper shall refuse it with model-invalid or custom-op naming the cause, without running it.
+"""
+
+verification = "Tests load a model with a node of a custom domain (custom-op naming the operator), a model with external data (model-invalid) and a text file (model-invalid); each exits 2 without a run folder."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/model.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-fce55c9f"
+
+title = "Quantize a candidate without touching the test split"
+
+status = "active"
+
+requirement = """
+When edge-infer quantize runs, the helper shall write an int8 candidate model into the run folder - calibrated for static quantization on alternate tune images - and report for the baseline and the candidate the metrics on the other tune images, their verdict agreement, the model sizes and the mean engine latency, without inferring any test image.
+"""
+
+verification = "A test quantizes the classifier statically: calibration lists the even tune images and the comparison the odd ones, none of them a test image; the candidate in the run folder has its recorded SHA-256, QuantizeLinear nodes and fewer bytes; both models' metrics cover the comparison images with an agreement in (0, 1]; a dataset with only a test split is refused."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/quantize.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

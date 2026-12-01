@@ -79,3 +79,4 @@
   groups:
     - { name: Camera capture and calibration, plugins: [vision-camera], default: true }
     - { name: Visual inspection, plugins: [vision-inspection], default: true }
+    - { name: Model evaluation (ONNX), plugins: [edge-inference], default: false }
