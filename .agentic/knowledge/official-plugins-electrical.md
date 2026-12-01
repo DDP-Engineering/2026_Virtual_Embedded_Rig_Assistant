@@ -3,7 +3,7 @@
 ## Routing
 
 Select for `industrial-catalog`; `electrical-network`; `protection-coordination`; `motor-drives`; `power-quality-pfc`;
-and `lighting-design`.
+`lighting-design`; and `photovoltaic-design`.
 
 For industrial-catalog, start at plugins/industrial-catalog/plugin.yaml (no program, ecosystem `electrical`) and
 skills/industrial-selection; the catalog format, the `industrial_catalog` tool and their tests belong to
@@ -21,6 +21,11 @@ skills/power-factor-correction; the engine, the measurement format, the `power_q
 to [electrical model](electrical-model.md). For lighting-design, start at plugins/lighting-design/plugin.yaml (no
 program, ecosystem `electrical`) and skills/lighting-design; the photometry readers, the lighting formats, the engine,
 the `lighting_design` tool and their tests belong to [electrical model](electrical-model.md).
+
+For photovoltaic-design, start at plugins/photovoltaic-design/plugin.yaml (program `pv-design`, a PEP 723 script on
+pvlib 0.16.1, pandas 3.1.2, numpy 2.5.5; ecosystem `electrical`), `scripts/photovoltaic_design/` and skills/pv-yield;
+spec `.agentic/specs/REQ-DATA-0bd14a9e.md`; tests `05_Software/tests/plugins/photovoltaic-design.test.ts` with
+`VERA_PV_PYTHON` and `tests/support/make-pv-weather.py` (numpy-only weather years and the overcast closed form).
 
 The conventions shared by all official plugins (package format, catalog source, packs, versions and evidence
 levels) and the page of every other plugin are in [Official plugins](official-plugins.md). The platform that
@@ -75,3 +80,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   read_doc) (same room and photometry built in DIALux by the engineer, report exported, record mapped and verified); no
   DIALux automation, no proprietary file written. Engine and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-affb2e6b.
+- `photovoltaic-design` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Photovoltaic
+  yield, default off; activity `design`), Windows x64/Linux x64, program `pv-design`, every operation safe and
+  offline. `validate-site-data` (time step, gaps, value ranges, irradiance timing against the sun; writes nothing),
+  `simulate-yield` (pvlib solar position, Perez/Hay-Davies/isotropic transposition, ASHRAE IAM, SAPM cell temperature,
+  PVWatts DC and inverter with clipping; string-voc-max, string-vmp-min, string-vmp-max, input-isc-max from datasheet
+  values, not-evaluated when a value is null), `compare-configurations` (same site and weather file), `match-load-profile`
+  (loads read from the electrical model with daily profiles; model entities copied as inputs) and `report`. Weather
+  comes only from workbench files (EPW, PVGIS TMY JSON, CSV with UTC offsets); gaps stay unknown and make the run
+  incomplete. Runs write `electrical-automation-results/<run-id>/` (format 1 electrical result, series.csv,
+  report.md) that VERA lists and marks stale through `electrical_model`. Skill `pv-yield`. Proven: WSL Ubuntu suite,
+  PVGIS PVcalc comparison (AC +2.8 %, POA -0.4 %), a live VERA session. Pending: native Ubuntu run.

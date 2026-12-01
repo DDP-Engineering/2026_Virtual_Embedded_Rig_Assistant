@@ -43,6 +43,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `mqtt-tools` | [MQTT, BLE and Raspberry Pi Linux](official-plugins-iot.md) |
 | `ngspice` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `parts-search` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
+| `photovoltaic-design` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `platformio` | [Zephyr and PlatformIO builds](official-plugins-firmware-build.md) |
 | `power-profiler` | [Lab instruments, validation and HIL](official-plugins-lab.md) |
 | `power-quality-pfc` | [Electrical power and distribution](official-plugins-electrical.md) |
@@ -158,5 +159,6 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |
 | `lighting-design` | 0.2.0 | offline engine and fixture tests, minimal project and 60 x 40 m hall through the runtime; real projects, DIALux reports and native Ubuntu open; road lighting (EN 13201) not built |
 | `motor-drives` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
+| `photovoltaic-design` | 0.1.0 | offline engine and closed-form tests; WSL2 Ubuntu 24.04 suite; PVGIS PVcalc comparison for Bucharest (AC +2.8 %, POA -0.4 %); a real VERA session sized the strings, simulated and matched the electrical model loads; real projects and native Ubuntu open |
 | `power-quality-pfc` | 0.2.0 | offline engine and fixture tests only; real exports, real projects and native Ubuntu open |
 | `protection-coordination` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |

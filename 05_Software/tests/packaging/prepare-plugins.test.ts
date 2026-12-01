@@ -68,6 +68,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["mqtt-tools", "official"],
     ["ngspice", "official"],
     ["parts-search", "official"],
+    ["photovoltaic-design", "official"],
     ["platformio", "official"],
     ["power-profiler", "official"],
     ["power-quality-pfc", "official"],
