@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-0bd14a9e"
+
+title = "Read the PV project file format 1 strictly and refuse an invalid one with its problems"
+
+status = "active"
+
+requirement = """
+When pv-design reads a PV project file, the helper shall accept only a format 1 `vera-pv-project` document as specified (site, weather file, arrays with module and inverter datasheet values and their sources, losses, loads by electrical model ID) and, if the document breaks the format, refuse the run with exit code 2 listing at most 20 problems with their JSON paths and write nothing.
+"""
+
+verification = "A test writes the reference project and variants: the valid one passes; an unknown key, a module without a source, a tilt of 95 degrees and an array naming a missing inverter are each refused with exit 2, the problem path is printed and no results folder exists."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/project.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = "specs/REQ-DATA-0bd14a9e.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

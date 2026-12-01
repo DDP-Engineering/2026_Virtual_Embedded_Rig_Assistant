@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0dec1c4d"
+
+title = "Render the report of a stored PV run"
+
+status = "active"
+
+requirement = """
+When pv-design report runs on a run folder, the helper shall print the run's Markdown report (status, assumptions, energies, criteria with verdicts, gaps and limits of the method) from its result.json, and if the folder holds no format 1 photovoltaic-design result with its required fields, then it shall refuse with exit code 2.
+"""
+
+verification = "A test renders the reference run (title, criteria table and the preliminary statement present) and refuses a folder without result.json."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/report.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

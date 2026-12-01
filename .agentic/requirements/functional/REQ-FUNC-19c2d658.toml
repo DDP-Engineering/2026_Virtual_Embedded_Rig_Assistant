@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-19c2d658"
+
+title = "Compare PV configurations on the same weather data"
+
+status = "active"
+
+requirement = """
+When pv-design compare-configurations runs on 2 to 10 project files, the helper shall simulate each with the same engine and write one result whose summary lists per configuration the annual AC energy, specific yield, performance ratio, clipped energy and limit verdicts, and if the projects name different weather files or sites, then it shall refuse the run.
+"""
+
+verification = "A test compares two string layouts of the reference project: the summary has two rows and a project's AC energy equals its separate simulate-yield run; a project with another weather file, or with another site, makes the comparison refused with exit 2; the result passes the core result check."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-6ced7b63"
+
+title = "estimate-autonomy computes autonomy and energy balance from discharge tables"
+
+status = "active"
+
+requirement = """
+When ups-sizing estimate-autonomy runs on systems whose batteries have discharge tables, the helper shall compute per system the autonomy with the sectional method on the chosen table, the separate load energy, battery energy, conversion losses, peak load power, peak battery power and peak battery capability, and the autonomy criterion, and create a new run folder with the result and report.
+"""
+
+verification = "A test estimates a constant 1 kW profile, a falling two-step and a rising two-step profile on a synthetic table and compares the autonomy with an independent log-log and sectional calculation in the test within 0.5 %; the 1.60 V/cell table is chosen for a 1.60 V/cell cut-off, a per-cell table, an ambient in kelvin and a current table give the same independent values, and of tables at 25 and 10 °C the 10 °C one is used at 15 °C with its temperature factor; a system with more strings has a later autonomy; the autonomy verdict is pass below the autonomy and fail above it."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/engine.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/tables.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/result.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/profile.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

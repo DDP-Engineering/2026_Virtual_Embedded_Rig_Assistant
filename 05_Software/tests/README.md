@@ -323,6 +323,9 @@ Right-panel visibility coverage:
 | [make-circuitpython-bundle.py](support/make-circuitpython-bundle.py) | Writes small Adafruit-style CircuitPython bundle zips, without a download. | `plugins/circuitpython.test.ts`. |
 | [render-inspection-parts.py](support/render-inspection-parts.py), [render-chessboard-views.py](support/render-chessboard-views.py), [make-plate-classifier.py](support/make-plate-classifier.py) | Render the inspection parts and chessboard views and train the small plate classifier. | The `vision-inspection`, `vision-camera` and `edge-inference` suites. |
 | [pandapower_network_check.py](support/pandapower_network_check.py) | Independent fault-current references computed with pandapower. | `core/src/electrical/network.test.ts`. |
+| [make-pv-weather.py](support/make-pv-weather.py) | Writes synthetic weather years (CSV, EPW, PVGIS JSON) and the overcast closed-form reference with numpy only. | `plugins/photovoltaic-design.test.ts` (with `VERA_PV_PYTHON`). |
+| [fuzz-ups.py](support/fuzz-ups.py) | Replaces every value of a sizing project or catalog with a wrong type or range and reports any `ups-sizing` run that ends with exit 4. | `plugins/battery-ups-sizing.test.ts` (with `VERA_UPS_PYTHON`). |
+| [pybamm-reference.py](support/pybamm-reference.py) | Drives PyBaMM directly, without the plugin, as the reference for the cell simulations. | `plugins/battery-simulation.test.ts` (with `VERA_SIM_PYTHON`). |
 
 The fictional PDFs and Office documents are versioned test data. Generating them can change files
 tracked by Git.

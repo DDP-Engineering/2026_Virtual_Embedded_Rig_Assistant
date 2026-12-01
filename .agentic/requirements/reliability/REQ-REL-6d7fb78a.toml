@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-6d7fb78a"
+
+title = "A stopped sizing run leaves no run folder"
+
+status = "active"
+
+requirement = """
+If the helper is stopped before a writing operation finishes, then no run folder shall remain, because the folder is created only after the calculation finished and the result is serialised.
+"""
+
+verification = "A test starts size-candidates on a catalog with 4000 battery items, kills the process after 300 ms while it is still running, and finds no run folder; the same run left to finish creates it."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/result.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

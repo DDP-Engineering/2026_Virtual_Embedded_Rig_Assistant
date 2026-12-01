@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "models": ["SPM", "SPMe", "DFN"],
+  "thermal": ["isothermal", "lumped"],
+  "sets": [
+    {
+      "id": "ORegan2022",
+      "cell": {
+        "manufacturer": "LG Chem",
+        "model": "INR21700-M50",
+        "chemistry": "NMC811 / graphite-SiOx",
+        "format": "21700 cylindrical",
+        "capacityAh": 5.0
+      },
+      "citation": {
+        "authors": "K. O'Regan, F. Brosa Planella, W. D. Widanage, E. Kendrick",
+        "title": "Thermal-electrochemical parameters of a high energy lithium-ion cylindrical battery",
+        "journal": "Electrochimica Acta 425, 140700",
+        "year": 2022,
+        "doi": "10.1016/j.electacta.2022.140700"
+      },
+      "voltage": {
+        "min": 2.5,
+        "max": 4.2
+      },
+      "domain": {
+        "temperatureMin": 25,
+        "temperatureMax": 27.5,
+        "cRateMax": 0.5,
+        "basis": "Measured LG M50 constant-current discharges of Chen et al. 2020 (Zenodo 10.5281/zenodo.4032561, CC BY 4.0), cells 02-04, chamber 26.6-27.3 °C, from full (CC-CV to 4.2 V, 2 h rest), DFN lumped with SOC 0-100 % on 2.5-4.2 V. Per model at C/2 (worst of cells 02-04): DFN lumped 54.0 mV, 3.05 %; SPMe lumped 54.4 mV, 3.06 %; SPM lumped 64.4 mV, 3.05 %; DFN, SPMe, SPM isothermal 61.1, 60.8, 66.7 mV, 3.33-3.43 %; at C/10 every combination within 38.7 mV and 2.0 %. Charging was not measured.",
+        "cRateByModel": {
+          "DFN/lumped": 0.5,
+          "SPMe/lumped": 0.5,
+          "SPM/lumped": 0.1,
+          "DFN/isothermal": 0.1,
+          "SPMe/isothermal": 0.1,
+          "SPM/isothermal": 0.1
+        }
+      },
+      "validation": [
+        {
+          "rate": "C/10",
+          "rmseMv": [35.97, 37.82],
+          "capacityPct": [-1.97, -1.81],
+          "verdict": "pass"
+        },
+        {
+          "rate": "C/2",
+          "rmseMv": [52.09, 54.05],
+          "capacityPct": [-3.05, -2.97],
+          "verdict": "pass on cells 02 and 03; cell 04 is -3.05 % against 3 % (accepted deviation)"
+        },
+        {
+          "rate": "1C",
+          "rmseMv": [90.07, 92.25],
+          "capacityPct": [-5.23, -5.14],
+          "verdict": "fail: outside the domain"
+        }
+      ]
+    }
+  ]
+}

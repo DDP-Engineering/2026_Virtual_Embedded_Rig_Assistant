@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-6cca84d2"
+
+title = "compare evaluates two to ten systems side by side"
+
+status = "active"
+
+requirement = """
+When ups-sizing compare runs with two to ten distinct systems, the helper shall evaluate each as estimate-autonomy does and write one run whose summary has one row per system, and if fewer than two or a repeated or unknown system is named, then it shall refuse with exit code 2.
+"""
+
+verification = "A test compares two systems (two summary rows whose autonomies equal their separate estimate runs) and refuses no system, one system, a repeated system and an unknown system with exit 2."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

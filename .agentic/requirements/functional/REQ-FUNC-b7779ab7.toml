@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-b7779ab7"
+
+title = "check-constraints evaluates series, voltage window, peak, current, charger and temperature limits"
+
+status = "active"
+
+requirement = """
+When ups-sizing check-constraints runs, the helper shall evaluate per system the series-voltage, end-voltage-min, float-voltage-max, peak-power, peak-apparent-power, peak-discharge-current, charger-current, battery-temperature, ups-temperature and strings-max criteria with measured value and limit, mark a criterion not-evaluated when a datum it needs is missing, and write a run folder.
+"""
+
+verification = "A test checks a system that passes all criteria, then one each failing: 31 blocks on a 384 V UPS, a 1.65 V/cell minimum with a 1.60 V/cell cut-off, a 12 kW peak on a 10 kW UPS, a charger above the battery's charge current, an ambient above the discharge range; removing maxChargeCurrent makes charger-current not-evaluated."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/constraints.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

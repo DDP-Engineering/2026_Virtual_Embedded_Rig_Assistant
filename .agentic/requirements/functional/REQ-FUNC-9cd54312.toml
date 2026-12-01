@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-9cd54312"
+
+title = "Match the PV production with load profiles of electrical model loads"
+
+status = "active"
+
+requirement = """
+When pv-design match-load-profile runs, the helper shall read each load the project names from the electrical model (active or rated power, demand factor), apply its daily profile per interval, and report load energy, PV energy used on site, exported and imported energy, self-consumption and self-sufficiency, copying each read model entity into the result inputs; if a load's power is unknown, then that load is not evaluated and the run is incomplete.
+"""
+
+verification = "A test with a two-load model and a flat profile checks the balance load = self-used + imported and PV = self-used + exported per interval and in total; a load with ratedPower null makes the run incomplete naming it; the model file bytes are unchanged; a profile set only at local hour 12 loads 10:00 UTC in January and 09:00 UTC in July."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/loads.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

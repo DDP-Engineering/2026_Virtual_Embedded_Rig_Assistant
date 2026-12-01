@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-97c5b22b"
+
+title = "Run the PV helper offline and never change the model or an existing run"
+
+status = "active"
+
+requirement = """
+The pv-design helper shall rate every operation safe, import no network, socket or process API, write only a new run folder below the results directory inside the working directory (outside .vera), never write the electrical model, and refuse a run ID whose folder already exists.
+"""
+
+verification = "A test classifies every operation as safe from the manifest rules, scans the support package for forbidden imports, and repeats a run ID to see the refusal with the first run unchanged."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/workspace.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

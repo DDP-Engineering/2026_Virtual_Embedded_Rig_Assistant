@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-57c879b7"
+
+title = "Make PV results stale when model loads, the PV project or the weather file change"
+
+status = "active"
+
+requirement = """
+The helper shall record in every result the model file hash, a snapshot of each model entity read and the SHA-256 of the project and weather files, so that VERA lists the result as stale after any of them changes.
+"""
+
+verification = "A test runs match-load-profile, checks the result is current with the core's resultFreshness and file hashes, then edits one load's power (stale, naming that load) and the weather file (stale by path); the result file itself is never rewritten."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/result.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/loads.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

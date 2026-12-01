@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c62c09af"
+
+title = "Report a solver failure with its diagnostic and no valid series"
+
+status = "active"
+
+requirement = """
+If PyBaMM fails to solve or to initialise the simulation, then the helper shall write a run folder whose result has status error, the solver criterion failed with PyBaMM's diagnostic and no series.csv, and exit with code 4.
+"""
+
+verification = "A test overrides the negative electrode thickness to 1 nm so that IDAS fails to converge and checks status error, the solver criterion fail with the PyBaMM SolverError message, no series.csv, exit 4, and that the result passes the core result check."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

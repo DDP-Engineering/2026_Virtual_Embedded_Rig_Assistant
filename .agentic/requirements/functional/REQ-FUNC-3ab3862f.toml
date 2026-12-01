@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-3ab3862f"
+
+title = "simulate-profile solves the profile and reports voltage, current, SOC, temperature, events and solver diagnostics"
+
+status = "active"
+
+requirement = """
+When cell-sim simulate-profile runs on a valid project, the helper shall solve the profile with PyBaMM and create a new run folder with the result (end time, discharged capacity, energy, minimum voltage, end SOC, maximum temperature when lumped, solve time, criteria, events and solver diagnostics) and series.csv with time, current, voltage, power, SOC, discharged capacity and, when lumped, temperature.
+"""
+
+verification = "A test simulates a C/2 discharge of the ORegan2022 cell with DFN lumped and with SPMe lumped and checks the discharged capacity, end time and minimum voltage against PyBaMM run directly in the test (0.5 %, 10 mV), the series columns (temperature only when lumped, absent for DFN isothermal at C/10), SOC falling by capacity / nominal capacity, and a power step whose series power equals the requested power within 1 %."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/result.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py", "05_Software/tests/support/pybamm-reference.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

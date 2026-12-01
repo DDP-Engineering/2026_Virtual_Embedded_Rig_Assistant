@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-97d3c0b2"
+
+title = "report renders a stored sizing run"
+
+status = "active"
+
+requirement = """
+When ups-sizing report runs on a run folder holding a format 1 battery-ups-sizing result, the helper shall print its Markdown report without writing, and if the folder holds no such result, then it shall refuse with exit code 2.
+"""
+
+verification = "A test renders a stored estimate run (title, summary and criteria tables, preliminary statement) and refuses a folder without result.json and one holding another producer's result with exit 2."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/report.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

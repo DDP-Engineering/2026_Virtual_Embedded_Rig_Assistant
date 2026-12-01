@@ -11,6 +11,8 @@ invariants, change map, requirements and files are on the page the table names. 
 |---|---|
 | `analysis-skills` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
 | `arduino-cli` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
+| `battery-simulation` | [Electrical power and distribution](official-plugins-electrical.md) |
+| `battery-ups-sizing` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `binutils` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
 | `ble-tools` | [MQTT, BLE and Raspberry Pi Linux](official-plugins-iot.md) |
 | `bus-tools` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
@@ -43,6 +45,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `mqtt-tools` | [MQTT, BLE and Raspberry Pi Linux](official-plugins-iot.md) |
 | `ngspice` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `parts-search` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
+| `photovoltaic-design` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `platformio` | [Zephyr and PlatformIO builds](official-plugins-firmware-build.md) |
 | `power-profiler` | [Lab instruments, validation and HIL](official-plugins-lab.md) |
 | `power-quality-pfc` | [Electrical power and distribution](official-plugins-electrical.md) |
@@ -154,9 +157,12 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
 | `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
+| `battery-simulation` | 0.1.0 | real PyBaMM 26.11.0.1 on Windows and WSL2 Ubuntu 24.04; ORegan2022 against the measured LG M50 discharges of Chen et al. 2020: C/10 36-38 mV, C/2 52-54 mV and -3.0 % (one cell -3.05 % accepted), domain up to C/2; real projects and native Ubuntu open |
+| `battery-ups-sizing` | 0.1.0 | offline engine tests against independent log-log and sectional references, mutation probe, catalog sizing and Stop on Windows and WSL2 Ubuntu 24.04; Liebert GXT4-1500 runtime table vs CSB HR1234W table -16.5..+3.7 % (cut-off and efficiency assumed); a real VERA session sized, estimated and listed the runs stale after a load change; real projects and native Ubuntu open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |
 | `lighting-design` | 0.2.0 | offline engine and fixture tests, minimal project and 60 x 40 m hall through the runtime; real projects, DIALux reports and native Ubuntu open; road lighting (EN 13201) not built |
 | `motor-drives` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |
+| `photovoltaic-design` | 0.1.0 | offline engine and closed-form tests; WSL2 Ubuntu 24.04 suite; PVGIS PVcalc comparison for Bucharest (AC +2.8 %, POA -0.4 %); a real VERA session sized the strings, simulated and matched the electrical model loads; real projects and native Ubuntu open |
 | `power-quality-pfc` | 0.2.0 | offline engine and fixture tests only; real exports, real projects and native Ubuntu open |
 | `protection-coordination` | 0.2.0 | offline engine and fixture tests only; real projects and native Ubuntu open |

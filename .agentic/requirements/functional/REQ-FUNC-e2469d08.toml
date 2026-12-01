@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e2469d08"
+
+title = "Reconcile profile loads with the UPS supply in the electrical model"
+
+status = "active"
+
+requirement = """
+When the profile names a supply object of the electrical model, the helper shall follow its feeds relations and list each load or motor fed from it that no step lists and shed does not name, and each step load not fed from it, and mark the run incomplete with exit code 3 when any is listed.
+"""
+
+verification = "A test with a model of a UPS source feeding a board with three loads: listing two and shedding the third completes; dropping the shed entry gives exit 3 naming the load; listing a load fed from another source gives exit 3 naming it."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/loads.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

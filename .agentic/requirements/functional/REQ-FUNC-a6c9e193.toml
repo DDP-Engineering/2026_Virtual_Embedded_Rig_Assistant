@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a6c9e193"
+
+title = "compare-measured reproduces an independent measured discharge within declared tolerances"
+
+status = "active"
+
+requirement = """
+When cell-sim compare-measured runs, the helper shall simulate the measured current from the initial SOC, compute the voltage RMSE and the discharged-capacity difference against the measured data, and pass or fail each against the declared tolerance in a run folder.
+"""
+
+verification = "A test compares a measured file generated in the test from PyBaMM with another model (SPMe versus DFN, both lumped: RMSE within the declared 30 mV, pass), with a 0.2 V offset (fail), and with a 2-point measurement (a valid result whose capacity difference is evaluated and profile-completed not-evaluated); validation compares an independent published discharge (REN-03-A)."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

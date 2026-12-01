@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0adcf77d"
+
+title = "Refuse a malformed project, an unknown parameter, an invalid initial state or an unsupported combination"
+
+status = "active"
+
+requirement = """
+If the simulation project is not a valid vera-cell-simulation format 1 document, names a parameter the set does not have, gives an initial SOC outside 0..100 %, a voltage limit outside the set's cut-offs, a temperature limit on an isothermal model, or a model, option or set outside the matrix, then the helper shall refuse with exit code 2, list at most 20 problems with their JSON paths and write nothing.
+"""
+
+verification = "A test refuses an unknown key, a SOC of 120 %, an override name the set lacks, an override of the wrong sign, overrides of Nominal cell capacity and Ambient temperature, a voltageMin below the cut-off, temperatureMax with isothermal, model type P2D, set Marquis2019, a power step in A and an initial SOC at socMin, each with exit 2, its JSON path and no results folder."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/project.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/matrix.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

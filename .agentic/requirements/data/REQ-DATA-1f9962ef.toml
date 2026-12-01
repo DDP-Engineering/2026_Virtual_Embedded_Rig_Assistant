@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-1f9962ef"
+
+title = "UPS sizing project format 1, discharge data and the battery-ups-sizing result"
+
+status = "active"
+
+requirement = """
+The battery-ups-sizing helper shall read a sizing project of kind vera-ups-project format 1 (sources, profile steps, required autonomy, conditions, batteries with sourced discharge tables, UPS with sourced ratings, systems and candidates) and write a format 1 electrical result with report.md as specified in .agentic/specs/REQ-DATA-1f9962ef.md.
+"""
+
+verification = "Tests run each operation on the reference project and check the written results (completed and incomplete) with the core result check (producer battery-ups-sizing, method sectional-1) and that report.md exists; the spec's examples are reproduced: 16.6 min on the two-point table, ns = 32 blocks on the 384 V bus with the 1.60 V/cell table chosen for a 307.2 V cut-off, and an energy-basis estimate that is preliminary. A size-candidates run of 4001 candidates keeps 500 summary rows with a message and passes the core result check; validate-profile keeps its totals for 100 steps with long labels."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/project.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/result.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/report.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/units.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/engine.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/constraints.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/loads.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/profile.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/tables.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/catalog.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/candidates.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

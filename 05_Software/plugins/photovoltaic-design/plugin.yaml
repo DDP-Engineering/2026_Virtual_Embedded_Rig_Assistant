@@ -1,0 +1,34 @@
+format: 1
+id: photovoltaic-design
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Photovoltaic yield (pvlib)
+summary: PV yield with pvlib - weather checks, DC/AC power and clipping, string and inverter limits, load matching with the electrical model.
+description: Estimate photovoltaic production offline with pvlib from a PV project file and a weather file (EPW, PVGIS TMY JSON or CSV with UTC offsets) - check the time step, gaps, value ranges and the timing of the irradiance against the sun; simulate plane-of-array irradiance, cell temperature, DC and AC power and inverter clipping per interval with PVWatts models; check string voltages and input currents against the inverter's datasheet limits, unknown limits staying not evaluated; compare configurations on the same weather; match the production with the daily profiles of loads of the electrical model. Results are electrical results that turn stale when the loads, the project or the weather file change. It downloads nothing, never writes the model and commands no inverter.
+translations:
+  ro:
+    summary: "Producție PV cu pvlib - date meteo, putere DC/AC și limitare, limitele stringurilor și invertorului, sarcinile modelului electric."
+    description: "Estimează offline producția fotovoltaică cu pvlib dintr-un fișier de proiect PV și un fișier meteo (EPW, PVGIS TMY JSON sau CSV cu decalaj UTC) - verifică pasul de timp, golurile, domeniile valorilor și sincronizarea iradianței cu soarele; simulează iradianța în planul modulelor, temperatura celulei, puterea DC și AC și limitarea invertorului pe interval cu modelele PVWatts; verifică tensiunile stringurilor și curenții de intrare față de limitele din fișa invertorului, limitele necunoscute rămânând neevaluate; compară configurații pe aceleași date meteo; potrivește producția cu profilurile zilnice ale sarcinilor din modelul electric. Rezultatele sunt rezultate electrice care devin învechite când se schimbă sarcinile, proiectul sau fișierul meteo. Nu descarcă nimic, nu scrie niciodată modelul și nu comandă niciun invertor."
+  de:
+    summary: "PV-Ertrag mit pvlib - Wetterdaten, DC/AC-Leistung und Begrenzung, String- und Wechselrichtergrenzen, Lasten des elektrischen Modells."
+    description: "Photovoltaik-Ertrag offline mit pvlib aus einer PV-Projektdatei und einer Wetterdatei (EPW, PVGIS-TMY-JSON oder CSV mit UTC-Versatz) abschätzen - Zeitschritt, Lücken, Wertebereiche und den zeitlichen Verlauf der Einstrahlung gegenüber der Sonne prüfen; Einstrahlung in Modulebene, Zelltemperatur, DC- und AC-Leistung und die Begrenzung des Wechselrichters je Intervall mit PVWatts-Modellen simulieren; Stringspannungen und Eingangsströme gegen die Datenblattgrenzen des Wechselrichters prüfen, unbekannte Grenzen bleiben unbewertet; Konfigurationen auf denselben Wetterdaten vergleichen; die Erzeugung mit den Tagesprofilen von Lasten des elektrischen Modells abgleichen. Die Ergebnisse sind elektrische Ergebnisse, die veralten, wenn sich Lasten, Projekt oder Wetterdatei ändern. Es lädt nichts herunter, schreibt nie das Modell und steuert keinen Wechselrichter."
+  fr:
+    summary: "Production PV avec pvlib - données météo, puissance DC/AC et écrêtage, limites des chaînes et de l’onduleur, charges du modèle électrique."
+    description: "Estimez hors ligne la production photovoltaïque avec pvlib à partir d’un fichier de projet PV et d’un fichier météo (EPW, PVGIS TMY JSON ou CSV avec décalage UTC) - contrôler le pas de temps, les lacunes, les plages de valeurs et la synchronisation de l’irradiance avec le soleil ; simuler l’irradiance dans le plan des modules, la température de cellule, la puissance DC et AC et l’écrêtage de l’onduleur par intervalle avec les modèles PVWatts ; vérifier les tensions des chaînes et les courants d’entrée par rapport aux limites de la fiche technique de l’onduleur, les limites inconnues restant non évaluées ; comparer des configurations sur les mêmes données météo ; rapprocher la production des profils journaliers des charges du modèle électrique. Les résultats sont des résultats électriques qui deviennent obsolètes lorsque les charges, le projet ou le fichier météo changent. Il ne télécharge rien, n’écrit jamais le modèle et ne commande aucun onduleur."
+ecosystem: electrical
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://pvlib-python.readthedocs.io/en/v0.16.1/"]
+programs:
+  pv-design:
+    subcommandHelp: { flag: --help, commands: [validate-site-data, simulate-yield, compare-configurations, match-load-profile, report] }
+    install: { script: scripts/pv_design.py }
+    version: { args: [--version], match: '^photovoltaic-design (\d+\.\d+\.\d+)' }
+    timeout: 600
+rules:
+  - { match: "pv-design {--version,--help,-h}", risk: safe }
+  - match: "pv-design {validate-site-data,report} *"
+    risk: safe
+    note: Offline. Reads the PV project and its weather file, or a stored run folder, and prints the checks or the report; writes nothing.
+  - match: "pv-design {simulate-yield,compare-configurations,match-load-profile} *"
+    risk: safe
+    note: Offline. Reads the PV project, its weather file and (for load matching) the electrical model, never changes them, and creates a new run folder under the results directory (default electrical-automation-results); no inverter, network or other program.

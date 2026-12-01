@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-7bca20bc"
+
+title = "battery-ups-sizing exports the per-cell power profile of a system"
+
+status = "active"
+
+requirement = """
+When ups-sizing export-cell-profile runs for a system, the battery-ups-sizing helper shall write a run folder with profile.csv holding per step up to the required autonomy the battery power after UPS efficiency per cell, and a result naming the battery, its chemistry and configuration and the sizing conditions.
+"""
+
+verification = "A test exports the reference system (per-cell power = load / efficiency / (32 blocks x 6 cells x strings), durations summing to the required autonomy, conditions with battery ID and chemistry) and refuses an unknown system and a profile with an unknown load power."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/result.py", "05_Software/plugins/battery-ups-sizing/plugin.yaml", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/report.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

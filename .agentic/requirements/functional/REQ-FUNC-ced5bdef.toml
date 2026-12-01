@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ced5bdef"
+
+title = "Simulate a battery-ups-sizing export with its identity and conditions"
+
+status = "active"
+
+requirement = """
+When a simulation project names a battery-ups-sizing export as its profile, the helper shall simulate its per-cell power steps divided by the cells in parallel at each series position (parallelCells, default 1), take the ambient from it when the project gives none, record the export's files and identity in the result, and refuse an export whose battery chemistry is not lithium-ion.
+"""
+
+verification = "A test exports a lithium-ion system with two steps (one label holding a quote and a comma) from battery-ups-sizing, simulates it (2 of 2 steps, the per-cell power, the ambient from the export, the export's profile.csv in files, the identity assumption; parallelCells 2 halves the power) and refuses an export of a lead-acid battery with exit 2."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/project.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/profile.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts", "05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
