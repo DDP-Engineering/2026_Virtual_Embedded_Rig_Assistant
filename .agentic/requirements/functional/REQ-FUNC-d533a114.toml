@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d533a114"
+
+title = "validate-profile resolves the load profile and writes nothing"
+
+status = "active"
+
+requirement = """
+When ups-sizing validate-profile runs on a valid project, the helper shall print the resolved steps (start, duration, active and apparent power, energy), the peak and average power and the load energy over the required autonomy, write nothing, and exit 0 when every step power is known or 3 naming the loads whose power is unknown.
+"""
+
+verification = "A test validates the reference project (exit 0, step powers equal the sum of the model loads, peak and energy as computed in the test, no results folder); removing a load's activePower and ratedPower gives exit 3 naming that load."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/loads.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/profile.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

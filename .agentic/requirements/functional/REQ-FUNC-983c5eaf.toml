@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-983c5eaf"
+
+title = "Refuse a malformed project or a quantity in a wrong unit"
+
+status = "active"
+
+requirement = """
+If the sizing project is not a valid vera-ups-project format 1 document, including a quantity in a unit of the wrong dimension, a dangling or repeated ID or an out-of-range number, then the helper shall refuse with exit code 2, list at most 20 problems with their JSON paths and write nothing.
+"""
+
+verification = "A test refuses a step power in VA, a ratedCapacity in Wh, an unknown unit, a system naming a missing battery, a repeated battery ID, a stateOfHealth of 120 %, a table with increasing values and an unknown key, each with exit 2, the JSON path in the problem and no results folder; a mutation probe that replaces every project value with null, an array, an object, a text, -1, 0 or true ends with no exit 4."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/project.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/units.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts", "05_Software/tests/support/fuzz-ups.py"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

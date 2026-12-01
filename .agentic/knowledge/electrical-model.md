@@ -149,6 +149,8 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - REQ-DATA-b75d05b0 — refuse relations that break endpoint types, cardinalities or a radial feed.
 - REQ-DATA-006f36b5 — keep an unknown quantity unknown and never zero.
 - REQ-DATA-9d50631c — refuse unknown units and units of another dimension.
+- REQ-DATA-a0153105 — charge in Ah or mAh (battery capacities) and the `battery` catalog vocabulary that
+  battery-ups-sizing reads (catalog-rules.test.ts).
 - REQ-FUNC-11cf80d0 — write the model in one canonical form that round-trips.
 - REQ-DATA-8b66f751 — accept only strictly valid format-1 results.
 - REQ-FUNC-7f4b0a41 — mark exactly the results whose input entities or files changed as stale.

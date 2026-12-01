@@ -1515,6 +1515,10 @@ export const categoryParameters: Readonly<Record<string, { parameters: readonly 
     enclosure: { parameters: ["heatDissipation"], readBy: "industrial_catalog" },
     "plc-io-module": { parameters: ["channels", "inputVoltage"], readBy: "industrial_catalog" },
     luminaire: { parameters: ["luminousFlux"], readBy: "lighting_design" },
+    battery: {
+      parameters: ["nominalVoltage", "ratedCapacity", "dischargePower", "maxDischargeCurrent"],
+      readBy: "battery-ups-sizing",
+    },
   };
 /** The vocabulary entry of a category written loosely. */
 export function vocabularyOf(

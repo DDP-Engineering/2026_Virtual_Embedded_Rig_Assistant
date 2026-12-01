@@ -82,6 +82,7 @@
     - { name: "Power quality and reactive compensation", plugins: [power-quality-pfc], default: true }
     - { name: "Lighting design", plugins: [lighting-design], default: true }
     - { name: "Photovoltaic yield", plugins: [photovoltaic-design], default: false }
+    - { name: "UPS and battery sizing", plugins: [battery-ups-sizing], default: false }
 - id: vision
   name: Industrial vision
   groups:

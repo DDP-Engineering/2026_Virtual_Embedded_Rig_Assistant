@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-5aa9e798"
+
+title = "Conditional estimate when discharge, efficiency or temperature data is missing"
+
+status = "active"
+
+requirement = """
+When a system lacks a discharge table, an efficiency curve that covers its load, temperature factors below the table temperature or the UPS cut-off voltage, the helper shall use the optimistic bound named in the spec, mark the result preliminary with one assumption line per cause, report a would-be pass of the autonomy criterion as unknown and keep a fail.
+"""
+
+verification = "A test removes the tables (energy basis: a long requirement gives unknown, an impossible one fail, preliminary true), removes the efficiency, removes the UPS cut-off, sets a cut-off above every tabulated end voltage, an efficiency curve that does not cover the load and an ambient below the temperature factors (each an assumption line, preliminary and unknown), sets the ambient below the table temperature without factors (unknown) and asks for a requirement beyond the longest tabulated duration (unknown with the lower bound); a Peukert battery gives unknown and its autonomy equals the Peukert closed form."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/engine.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/tables.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

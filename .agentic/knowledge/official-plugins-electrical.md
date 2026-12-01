@@ -3,7 +3,7 @@
 ## Routing
 
 Select for `industrial-catalog`; `electrical-network`; `protection-coordination`; `motor-drives`; `power-quality-pfc`;
-`lighting-design`; and `photovoltaic-design`.
+`lighting-design`; `photovoltaic-design`; and `battery-ups-sizing`.
 
 For industrial-catalog, start at plugins/industrial-catalog/plugin.yaml (no program, ecosystem `electrical`) and
 skills/industrial-selection; the catalog format, the `industrial_catalog` tool and their tests belong to
@@ -26,6 +26,13 @@ For photovoltaic-design, start at plugins/photovoltaic-design/plugin.yaml (progr
 pvlib 0.16.1, pandas 3.1.2, numpy 2.5.5; ecosystem `electrical`), `scripts/photovoltaic_design/` and skills/pv-yield;
 spec `.agentic/specs/REQ-DATA-0bd14a9e.md`; tests `05_Software/tests/plugins/photovoltaic-design.test.ts` with
 `VERA_PV_PYTHON` and `tests/support/make-pv-weather.py` (numpy-only weather years and the overcast closed form).
+
+For battery-ups-sizing, start at plugins/battery-ups-sizing/plugin.yaml (program `ups-sizing`, a dependency-free
+PEP 723 script; ecosystem `electrical`), `scripts/ups_sizing_support/` (engine.py holds the sectional method and the
+verdict rules, tables.py the table choice and interpolation, catalog.py the catalog battery mapping) and
+skills/ups-sizing; spec `.agentic/specs/REQ-DATA-1f9962ef.md`; tests
+`05_Software/tests/plugins/battery-ups-sizing.test.ts` with `VERA_UPS_PYTHON` (any Python >= 3.12). The charge unit
+(Ah, mAh) and the `battery` catalog vocabulary it reads belong to [electrical model](electrical-model.md).
 
 The conventions shared by all official plugins (package format, catalog source, packs, versions and evidence
 levels) and the page of every other plugin are in [Official plugins](official-plugins.md). The platform that
@@ -91,3 +98,21 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   incomplete. Runs write `electrical-automation-results/<run-id>/` (format 1 electrical result, series.csv,
   report.md) that VERA lists and marks stale through `electrical_model`. Skill `pv-yield`. Proven: WSL Ubuntu suite,
   PVGIS PVcalc comparison (AC +2.8 %, POA -0.4 %), a live VERA session. Pending: native Ubuntu run.
+- `battery-ups-sizing` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group UPS and battery
+  sizing, default off; activity `design`), Windows x64/Linux x64, program `ups-sizing` (standard library only), every
+  operation safe and offline. Project file `vera-ups-project` format 1: sourced battery discharge tables (W or A per
+  block or cell to an end voltage at a temperature), UPS ratings and battery-mode efficiency, load steps from
+  electrical model loads or explicit powers, conditions (ambient, state of health, design margin, depth of
+  discharge), systems and candidates. `validate-profile` (writes nothing; exit 3 on unknown load power),
+  `estimate-autonomy` (sectional method on the table chosen by the UPS cut-off per cell and the ambient, log-log
+  reading never beyond the longest duration; load and battery energy, losses, peak power and capability),
+  `check-constraints` (series-voltage, end-voltage-min, float-voltage-max, peak-power, peak-apparent-power,
+  peak-discharge-current, charger-current, battery-temperature, ups-temperature, strings-max), `size-candidates`
+  (project batteries and catalog items of category `battery`; required strings, eligible/conditional/eliminated,
+  ranked by blocks), `compare` (2..10 systems) and `report`. Missing tables, efficiency or temperature data use the
+  optimistic bound and make the result preliminary: a pass becomes unknown, a fail stays; Peukert only for
+  lead-acid/NiCd with a stated exponent. With `profile.supply` the run follows `feeds` from the UPS source and makes
+  the run incomplete for unlisted or foreign loads; a load added later under the supply does not make an old result
+  stale. Runs write `electrical-automation-results/<run-id>/` (result.json, report.md). Skill `ups-sizing`.
+  Proven: WSL Ubuntu suite, a mutation probe (no exit 4), the Liebert GXT4-1500 runtime table against the CSB
+  HR1234W table (-16.5 to +3.7 %, cut-off and efficiency assumed), a live VERA session. Pending: native Ubuntu.

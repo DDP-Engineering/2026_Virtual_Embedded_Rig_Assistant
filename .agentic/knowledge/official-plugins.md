@@ -11,6 +11,7 @@ invariants, change map, requirements and files are on the page the table names. 
 |---|---|
 | `analysis-skills` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
 | `arduino-cli` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
+| `battery-ups-sizing` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `binutils` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
 | `ble-tools` | [MQTT, BLE and Raspberry Pi Linux](official-plugins-iot.md) |
 | `bus-tools` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
@@ -155,6 +156,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
 | `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
+| `battery-ups-sizing` | 0.1.0 | offline engine tests against independent log-log and sectional references, mutation probe, catalog sizing and Stop on Windows and WSL2 Ubuntu 24.04; Liebert GXT4-1500 runtime table vs CSB HR1234W table -16.5..+3.7 % (cut-off and efficiency assumed); a real VERA session sized, estimated and listed the runs stale after a load change; real projects and native Ubuntu open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |
 | `lighting-design` | 0.2.0 | offline engine and fixture tests, minimal project and 60 x 40 m hall through the runtime; real projects, DIALux reports and native Ubuntu open; road lighting (EN 13201) not built |

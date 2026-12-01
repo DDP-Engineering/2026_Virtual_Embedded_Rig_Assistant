@@ -1,0 +1,34 @@
+format: 1
+id: battery-ups-sizing
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: UPS and battery sizing
+summary: UPS and battery autonomy from manufacturer discharge tables - limit checks, candidate sizing and comparison with the electrical model loads.
+description: Size a UPS battery offline from a sizing project - build the load profile in steps from electrical model loads or explicit powers; estimate autonomy from the manufacturer's constant-power or constant-current discharge tables with the sectional method, with UPS efficiency, temperature, state of health, depth of discharge and design margin; check series count, cut-off and float voltages, peak power and current, charger current and temperatures; size and rank candidate batteries from the project or an industrial catalog; compare systems. Missing curves or data give a preliminary estimate that never passes by assumption. Results turn stale when the loads, the project or the catalog change. It charges or discharges nothing, never writes the model and does not design the BMS, protection or charging.
+translations:
+  ro:
+    summary: "Autonomia UPS și a acumulatorilor din tabelele de descărcare ale producătorului - limite, dimensionarea candidaților, comparație, sarcini din model."
+    description: "Dimensionează offline bateria unui UPS dintr-un proiect - profilul de sarcină pe pași din sarcinile modelului electric sau puteri explicite; autonomia din tabelele de descărcare la putere sau curent constant ale producătorului cu metoda pe secțiuni, cu randamentul UPS, temperatura, starea de sănătate, adâncimea de descărcare și rezerva; verifică numărul de blocuri în serie, tensiunile de oprire și de întreținere, puterea și curentul de vârf, curentul încărcătorului și temperaturile; dimensionează și ordonează baterii candidate din proiect sau dintr-un catalog industrial; compară sisteme. Lipsa curbelor sau a datelor dă o estimare preliminară care nu trece prin presupunere. Rezultatele devin învechite când se schimbă sarcinile, proiectul sau catalogul. Nu încarcă și nu descarcă nimic, nu scrie modelul și nu proiectează BMS-ul, protecția sau încărcarea."
+  de:
+    summary: "USV- und Batterieautonomie aus Entladetabellen des Herstellers - Grenzprüfungen, Kandidatenauslegung und Vergleich mit Lasten des Modells."
+    description: "Eine USV-Batterie offline aus einem Auslegungsprojekt bemessen - Lastprofil in Schritten aus Lasten des elektrischen Modells oder expliziten Leistungen; Autonomie aus den Entladetabellen des Herstellers bei konstanter Leistung oder konstantem Strom mit dem Abschnittsverfahren, mit USV-Wirkungsgrad, Temperatur, Alterungszustand, Entladetiefe und Reserve; Blockanzahl in Reihe, Abschalt- und Erhaltungsladespannung, Spitzenleistung und -strom, Ladestrom und Temperaturen prüfen; Kandidatenbatterien aus dem Projekt oder einem Industriekatalog bemessen und reihen; Systeme vergleichen. Fehlende Kurven oder Daten ergeben eine vorläufige Abschätzung, die nie durch Annahme besteht. Ergebnisse veralten, wenn sich Lasten, Projekt oder Katalog ändern. Es lädt und entlädt nichts, schreibt nie das Modell und legt weder BMS, Schutz noch Ladung aus."
+  fr:
+    summary: "Autonomie d’onduleur et de batterie à partir des tables de décharge du fabricant - limites, dimensionnement de candidats, comparaison."
+    description: "Dimensionnez hors ligne la batterie d’un onduleur à partir d’un projet - profil de charge par étapes à partir des charges du modèle électrique ou de puissances explicites ; autonomie à partir des tables de décharge du fabricant à puissance ou courant constant par la méthode des sections, avec rendement de l’onduleur, température, état de santé, profondeur de décharge et marge ; vérifier le nombre de blocs en série, les tensions d’arrêt et de floating, la puissance et le courant de pointe, le courant du chargeur et les températures ; dimensionner et classer des batteries candidates du projet ou d’un catalogue industriel ; comparer des systèmes. L’absence de courbes ou de données donne une estimation préliminaire qui ne passe jamais par hypothèse. Les résultats deviennent obsolètes si les charges, le projet ou le catalogue changent. Il ne charge ni ne décharge rien, n’écrit jamais le modèle et ne conçoit ni BMS, ni protection, ni charge."
+ecosystem: electrical
+platforms: [windows-x64, linux-x64]
+docs: [README.md]
+programs:
+  ups-sizing:
+    subcommandHelp: { flag: --help, commands: [validate-profile, estimate-autonomy, check-constraints, size-candidates, compare, report] }
+    install: { script: scripts/ups_sizing.py }
+    version: { args: [--version], match: '^battery-ups-sizing (\d+\.\d+\.\d+)' }
+    timeout: 600
+rules:
+  - { match: "ups-sizing {--version,--help,-h}", risk: safe }
+  - match: "ups-sizing {validate-profile,report} *"
+    risk: safe
+    note: Offline. Reads the sizing project and the electrical model, or a stored run folder, and prints the profile or the report; writes nothing.
+  - match: "ups-sizing {estimate-autonomy,check-constraints,size-candidates,compare} *"
+    risk: safe
+    note: Offline. Reads the sizing project, the electrical model and an industrial catalog, never changes them, and creates a new run folder under the results directory (default electrical-automation-results); no battery, UPS, network or other program.

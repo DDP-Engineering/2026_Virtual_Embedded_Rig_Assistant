@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-1b06cea4"
+
+title = "battery-ups-sizing ships for Windows and Linux x64 in the electrical pack"
+
+status = "active"
+
+requirement = """
+The battery-ups-sizing plugin shall ship for windows-x64 and linux-x64 as an official plugin in the Electrical power and distribution pack, with its program as a dependency-free PEP 723 script, help in en, ro, de and fr and the skill ups-sizing.
+"""
+
+verification = "Tests check the manifest platforms and install script, that the script declares no dependencies, the catalog and pack entries, the four help pages and the skill; the helper suite passes on Windows and on WSL Ubuntu."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/plugin.yaml", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/tests/packaging/prepare-plugins.test.ts", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
