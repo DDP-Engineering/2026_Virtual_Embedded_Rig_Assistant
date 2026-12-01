@@ -1,11 +1,11 @@
 # MicroPython
 
-Ce plugin permet à l’agent de travailler avec une carte qui exécute MicroPython 1.22 ou plus récent. Il liste les ports série, identifie le firmware de la carte, liste, lit et supprime ses fichiers, déploie des fichiers du banc de travail via des copies temporaires vérifiées (un projet entier en une exécution), installe des paquets micropython-lib, exécute un script du banc de travail depuis la RAM avec une échéance et un verdict réussi/échoué, capture la console et réinitialise la carte. Sur un ESP32, l’agent peut aussi d’abord installer MicroPython sur la carte. Il n’y a pas de REPL interactif. Les résultats vont dans `arduino-iot-results/`.
+Ce plugin permet à l’agent de travailler avec une carte qui exécute MicroPython 1.22 ou plus récent. Il liste les ports série, identifie le firmware de la carte, liste, lit et supprime ses fichiers, déploie des fichiers du banc de travail via des copies temporaires vérifiées (un projet entier en une exécution), installe des paquets micropython-lib, exécute un script du banc de travail depuis la RAM avec une échéance et un verdict réussi/échoué, capture la console et réinitialise la carte. Sur un ESP32 ou un Raspberry Pi Pico, l’agent peut aussi d’abord installer MicroPython sur la carte. Il n’y a pas de REPL interactif. Les résultats vont dans `arduino-iot-results/`.
 
 ## Prérequis
 
 - **micropython-tool**, un script Python du plugin avec un mpremote épinglé, que VERA installe lui-même avec **Installer les dépendances**.
-- Une carte connectée en série USB qui exécute déjà MicroPython 1.22 ou plus récent. Les autres firmwares, CircuitPython compris, sont refusés. Sur un ESP32, l’agent installe MicroPython avec le plugin **ESP32 esptool** (compétence `micropython-install`), ce qui efface la mémoire flash de la carte ; sur les autres cartes, utilisez l’outil du fabricant.
+- Une carte connectée en série USB qui exécute déjà MicroPython 1.22 ou plus récent. Les autres firmwares, CircuitPython compris, sont refusés. Sur un ESP32, l’agent installe MicroPython avec le plugin **ESP32 esptool** (compétence `micropython-install`), ce qui efface la mémoire flash de la carte ; sur un Raspberry Pi Pico, il copie lui-même le firmware, sans le bouton BOOTSEL ; sur les autres cartes, utilisez l’outil du fabricant.
 - Aucune configuration. L’installation de paquets nécessite un accès à Internet sur cet ordinateur.
 
 ## Utilisation
@@ -17,6 +17,7 @@ L’agent utilise les compétences `micropython-install`, `micropython-deploy` e
 - « Déployez app/sensor.py vers /lib/sensor.py sur la carte, puis redémarrez-la. »
 - « Déployez tous les fichiers du dossier app sur la carte et installez le paquet aioble. »
 - « Installez MicroPython sur l’ESP32 de COM14. »
+- « Installez le dernier MicroPython sur le Raspberry Pi Pico de COM20. »
 - « Écrivez un script qui balaie le bus I2C, exécutez-le sur la carte avec un délai de 30 secondes et donnez-moi le verdict. »
 - « Capturez la console de la carte pendant 10 secondes après un redémarrage. »
 

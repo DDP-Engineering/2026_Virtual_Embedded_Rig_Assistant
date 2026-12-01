@@ -17,7 +17,9 @@ may drive the board's pins and anything wired to them. Say so before you deploy.
    the others.
 3. `circuitpython-tool identify --volume ... --identity ...` reports the CircuitPython version, board id, UID, the
    bundle platform (`9.x-mpy`), free space and whether the drive is read-only. Only CircuitPython 9, 10 and 11 are
-   accepted (`incompatible-firmware`); installing firmware (UF2) is a separate task for the user.
+   accepted (`incompatible-firmware`). To put CircuitPython on a Raspberry Pi Pico (RP2040/RP2350), download its `.uf2`
+   from circuitpython.org and run the micropython plugin's `micropython-tool flash-uf2` (skill micropython-install,
+   section Raspberry Pi Pico); other boards: the board vendor's way.
 
 ## Look before you write
 

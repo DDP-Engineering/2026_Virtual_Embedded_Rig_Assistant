@@ -119,10 +119,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   2026-11-30-esp32-bringup-path). The arduino-build-fix skill states a core's size before its install. Network
   upload and native Ubuntu are pending.
 
-- `micropython` 0.3.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; ESP32 pack, group
+- `micropython` 0.4.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; ESP32 pack, group
   "MicroPython", default off; activities `flash`, `testing`), Windows x64 and Linux x64. Program `micropython-tool` =
   `scripts/micropython_tool.py` (PEP 723, `mpremote==1.29.0`, `pyserial==3.5`, `platformdirs==4.14.0`), timeout 300 s,
-  subcommand help for `deploy-file`, `deploy-files`, `remove-file`, `install-package`, `run-file`; `deviceOptions`
+  subcommand help for `deploy-file`, `deploy-files`, `remove-file`, `install-package`, `run-file`, `flash-uf2`; `deviceOptions`
   `--remote`, `--path`, `--target` (board paths VERA never reads as host paths). Risks: `ports`, `report` safe;
   `identify`, `files`, `read-file`, `capture-output`, `reset` device-read (notes: interrupts or restarts the running
   program; read-file 900 s, capture-output 660 s); `deploy-file`, `run-file` device-write (900 s, 3600 s), `deploy-files` (1800 s), `remove-file`, `install-package` (1800 s) device-write;
@@ -158,9 +158,16 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   1.29.0 (06_SoftwareDocu/2026-11-30-micropython-path). Opening the port through the CH340 does not reset the board.
   Skill micropython-install: chip-id/flash-id, the micropython.org firmware page per chip, `web_download`, `erase-flash`,
   `write-flash` at `0x1000` (ESP32, S2) or `0x0` (S3, C3, C6), wait for the first boot, identify; recovery of a board
-  whose boot.py or main.py blocks the REPL.
+  whose boot.py or main.py blocks the REPL; on a Pico: the RPI_PICO firmware page, `web_download`, flash-uf2.
+  flash-uf2 (device-write, `uf2.py`): UF2 blocks checked (512 bytes, magics, size <= 476, families RP2040 0xe48bff56,
+  RP2350 0xe48bff57/59/5a/5b; `uf2-invalid`, `uf2-family`) against the bootloader drive's INFO_UF2.TXT chip; BOOTSEL by
+  `machine.bootloader()` (2e8a:0005) or the 1200-baud touch (else), or an already mounted drive; drives found among
+  removable volumes (Windows) or vfat mounts (Linux; tests: MICROPYTHON_TOOL_UF2_ROOTS); copy to VERA.UF2 (a closing
+  error after every byte is no failure); the new port preferred over RP2 ports present before; `after`,
+  `firmwareKind`, `physical: unknown`. Real: a Pico (RP2040) from a Pico SDK program (1200-baud touch, by hand) and
+  from BOOTSEL to MicroPython 1.29.0 in 6.8 s in a VERA session (2026-12-01).
 
-- `circuitpython` 0.2.2, ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
+- `circuitpython` 0.2.3 (`deviceOptions` `--volume`, `--target`: the CIRCUITPY drive and its paths are never refused as outside paths), ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `circuitpython-tool` = `scripts/circuitpython_tool.py` (PEP 723,
   `circup==3.1.0`, `pyserial==3.5`), timeout 300 s, subcommand help for `capture-output`, `prepare-libraries`,
   `deploy`. Risks: `devices`, `report` safe; `identify`, `inspect-code`,

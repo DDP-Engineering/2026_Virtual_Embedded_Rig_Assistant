@@ -39,6 +39,10 @@ class Serial:
 
     def open(self) -> None:
         entry = next((item for item in fake.ports() if fake.same(item["device"], self.port)), None)
+        if entry is not None and self.baudrate == 1200 and fake.bench().get("uf2"):
+            # The 1200-baud touch: the board restarts into BOOTSEL while the port opens.
+            fake.enter_bootsel(self.port)
+            raise SerialException(22, f"could not open port '{self.port}': the device left")
         if entry is None or not entry.get("board"):
             raise SerialException(2, f"could not open port '{self.port}': FileNotFoundError")
         if entry.get("busy"):
