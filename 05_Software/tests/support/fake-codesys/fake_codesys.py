@@ -225,6 +225,13 @@ class FakeProject:
         root = ET.parse(path).getroot()
         names = [(element.get("name"), POU) for element in root.iter("{%s}pou" % TC6)]
         names += [(element.get("name"), DUT) for element in root.iter("{%s}dataType" % TC6)]
+        # As CODESYS 3.5.22.50: an application's global variable lists come from CODESYS's own addData entry, and a
+        # PLCopen configuration is not accepted under an application.
+        for data in root.iter("{%s}data" % TC6):
+            if data.get("name") == "http://www.3s-software.com/plcopenxml/globalvars":
+                names += [(element.get("name"), GVL) for element in data.findall("{%s}globalVars" % TC6)]
+        for element in root.iter("{%s}configuration" % TC6):
+            reporter.error("Object '%s' is not accepted by parent object, or invalid (e. g. missing plugin or device description)." % element.get("name"))
         under = application.guid
         for name, kind in names:
             existing = [raw for raw in self._data["objects"] if raw["name"] == name and raw["type"] in (POU, DUT, GVL)]

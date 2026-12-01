@@ -37,9 +37,10 @@ Exit codes: 0 pass, 1 fail, 2 blocked, 3 incomplete or error. One JSON document 
 
 - Engineering on a real CODESYS 3.5.22.50 (profile `CODESYS V3.5 SP22 Patch 5`, ScriptEngine 4.2.0.0, 2026-12-01),
   on a scratch project with a CODESYS Control Win V3 x64 device: discover, inspect, build with boot application
-  (`.app` and `.crc`), export (CODESYS writes PLCopen TC6 2.00), import of plc-engineering's `plcopen.xml` (its POUs and
-  data types are imported, every earlier object kept; CODESYS rejects the PLCopen configuration with its global
-  variables and task, reported as `import-errors`), name conflicts and `--replace`.
+  (`.app` and `.crc`), export (CODESYS writes PLCopen TC6 2.00), import of plc-engineering's `plcopen.xml` (its POUs,
+  data types and the configuration's global variables as `GVL_Resource` are imported, every earlier object kept, the
+  task reported as `task-not-imported`) and a build of the imported copy without diagnostics, name conflicts and
+  `--replace`.
 - Runtime operations (login, download, start, stop) are proven only against the stand-in
   (`05_Software/tests/support/fake-codesys/`). On CODESYS 3.5.22.50 they refuse `api-incompatible` before connecting:
   its scripting has no device name and no application identity for the binding, `online.gateways` is empty without a

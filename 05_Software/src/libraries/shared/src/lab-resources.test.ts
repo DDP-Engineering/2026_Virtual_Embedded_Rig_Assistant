@@ -344,7 +344,11 @@ describe("codesys-runtime entries (REQ-DATA-8443e166)", () => {
   it("accepts lab soft PLCs beside an instrument and keys them by gateway and device address", () => {
     const parsed = labRegistrySchema.parse({
       format: 1,
-      resources: [entry(), runtime({ note: "Control Win on the bench PC" }), runtime({ alias: "pi", runtime: "control-linux", address: "0000.0001" })],
+      resources: [
+        entry(),
+        runtime({ note: "Control Win on the bench PC" }),
+        runtime({ alias: "pi", runtime: "control-linux", address: "0000.0001" }),
+      ],
     });
     expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["codesys:gateway-1:0301.5000.2a6f"]);
     expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["codesys:gateway-1:0000.0001"]);

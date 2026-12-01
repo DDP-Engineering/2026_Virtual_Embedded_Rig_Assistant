@@ -96,7 +96,12 @@ saves the copy; `build` saves the copy and its boot application under `<run>/bui
   `--replace`, which replaces exactly those objects. The script imports and lists the objects again. Every object of
   the first list (by path and name) must exist afterwards, else `fail` `object-lost`; `imported[]`, `replaced[]`,
   `skipped[]` and `preserved` (the number of earlier objects still present, replaced ones included) are reported, CODESYS's import errors end `fail` `import-errors`, plus the XML's unmapped `addData` elements as `unmapped[]` - never
-  removed by VERA.
+  removed by VERA. CODESYS does not accept a PLCopen `configuration` under an application, so a file with one is sent
+  in CODESYS's own form (`<run>/import.xml`, its hash in `xml.adapted.sha256`): every `globalVars` of a configuration
+  or resource becomes a global variable list in CODESYS's `addData` (`http://www.3s-software.com/plcopenxml/globalvars`),
+  named by its `name` or `GVL_<resource or configuration>` and checked for conflicts like the other names; each task
+  is reported as a `task-not-imported` warning naming its interval, priority and programs for the Task
+  Configuration, anything else in the configuration as `configuration-not-imported`. The user's XML is not changed.
 - `export`: `<run>/export.xml` of the application's objects (TC6 2.00 or 2.01 is read back); POUs, DUTs and GVLs of
   the inspected list missing from it are `notExported[]` with a warning.
 - `build`: refused `device-description-missing` when a device's description is absent; otherwise build and generate

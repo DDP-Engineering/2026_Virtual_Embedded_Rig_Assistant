@@ -25,9 +25,10 @@ run folder (`electrical-automation-results/<run-id>/project/`), so the user's `.
 - `inspect --project <file>.project`: objects with kind and path, devices with their device description
   (`type`, `id`, `version`, `available`), libraries, applications. A `device-description-missing` warning means build
   will refuse; the user installs that description in CODESYS.
-- `import --project P --xml <run>/plcopen.xml`: adds the file's POUs and data types to the active application of
-  a copy. `import-conflict` names objects that exist already; repeat with `--replace` only when the user agrees to
-  replace exactly those. `object-lost` means CODESYS removed an earlier object: report it, never work around it.
+- `import --project P --xml <run>/plcopen.xml`: adds the file's POUs, data types and global variable lists (a PLCopen
+  configuration's global variables; its tasks come back as `task-not-imported` to set up in the Task Configuration) to
+  the active application of a copy. `import-conflict` names objects that exist already; repeat with `--replace` only
+  when the user agrees to replace exactly those. `object-lost` means CODESYS removed an earlier object: report it, never work around it.
   `unmapped` lists vendor data VERA leaves to CODESYS. The imported copy is `project.copy`; adopting it is the
   user's decision.
 - `export --project P`: writes `export.xml`; `notExported` lists objects that are not in it.

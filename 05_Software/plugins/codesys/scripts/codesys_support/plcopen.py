@@ -2,7 +2,8 @@
 writes it, and 2.00, which CODESYS 3.5.22.50 writes on export.
 
 Before an import: the names of the `pou` and `dataType` elements the file adds, and the `addData` entries VERA does not
-map (left to CODESYS, never removed). After an export: the object names the exported file holds. A DOCTYPE or entity
+map (left to CODESYS, never removed). A file with a PLCopen configuration is imported in CODESYS's own form
+(`for_codesys`): its global variables as global variable lists, its tasks reported as not imported. After an export: the object names the exported file holds. A DOCTYPE or entity
 declaration is refused before parsing, so no entity is ever expanded. The file is data; nothing in it is executed.
 """
 
@@ -73,6 +74,79 @@ def import_names(root: ET.Element, shown: str) -> tuple[list[str], list[str]]:
     namespace = root.tag[: -len("project")]
     unmapped = sorted({str(data.get("name"))[:200] for add in _all(root, "addData") for data in add.findall(f"{namespace}data")})
     return names, unmapped
+
+
+GLOBALVARS = "http://www.3s-software.com/plcopenxml/globalvars"
+
+
+def for_codesys(root: ET.Element) -> tuple[bytes | None, dict[str, Any]]:
+    """The file in the form CODESYS imports into an application, and what that form changed.
+
+    CODESYS refuses a PLCopen `configuration` under an application ("not accepted by parent object") and keeps an
+    application's global variables in `addData` (`GLOBALVARS`), as its own export writes them. Every `globalVars` of a
+    configuration or resource becomes such a global variable list, named by its `name` or GVL_<resource or
+    configuration>. Tasks and anything else in a configuration are not imported: they are listed so the user sets them
+    up in CODESYS's Task Configuration. Without a configuration the file is imported unchanged (None).
+    """
+    namespace = root.tag[: -len("project")]
+    adapted: dict[str, Any] = {"globalVars": [], "tasks": [], "notImported": []}
+    holders = [element for element in root.iter(f"{namespace}configurations")]
+    configurations = [conf for holder in holders for conf in holder.findall(f"{namespace}configuration")]
+    if not configurations:
+        return None, adapted
+    lists: dict[str, ET.Element] = {}
+
+    def take(owner: ET.Element, fallback: str) -> None:
+        for variables in owner.findall(f"{namespace}globalVars"):
+            name = (variables.get("name") or fallback)[:128]
+            target = lists.get(name)
+            if target is None:
+                target = lists[name] = ET.Element(f"{namespace}globalVars", {"name": name})
+                for key in ("constant", "retain", "persistent"):
+                    if variables.get(key) is not None:
+                        target.set(key, str(variables.get(key)))
+            target.extend(list(variables))
+
+    for conf in configurations:
+        conf_name = conf.get("name") or "Config"
+        for resource in conf.findall(f"{namespace}resource"):
+            res_name = resource.get("name") or "Resource"
+            take(resource, f"GVL_{res_name}")
+            for task in resource.findall(f"{namespace}task"):
+                adapted["tasks"].append(
+                    {
+                        "name": task.get("name"),
+                        "interval": task.get("interval"),
+                        "priority": task.get("priority"),
+                        "programs": [
+                            {"name": item.get("name"), "typeName": item.get("typeName")} for item in task.findall(f"{namespace}pouInstance")
+                        ],
+                        "resource": f"{conf_name}/{res_name}",
+                    }
+                )
+            for child in resource:
+                if _local(child) not in ("task", "globalVars", "addData", "documentation"):
+                    adapted["notImported"].append(f"{conf_name}/{res_name}/{_local(child)} {child.get('name') or ''}".strip())
+        take(conf, f"GVL_{conf_name}")
+        for child in conf:
+            if _local(child) not in ("resource", "globalVars", "addData", "documentation"):
+                adapted["notImported"].append(f"{conf_name}/{_local(child)} {child.get('name') or ''}".strip())
+    for holder in holders:
+        for conf in holder.findall(f"{namespace}configuration"):
+            holder.remove(conf)
+    if lists:
+        project_add = root.find(f"{namespace}addData")
+        if project_add is None:
+            project_add = ET.Element(f"{namespace}addData")
+            # TC6 orders a project's children fileHeader, contentHeader, types, instances, addData, documentation.
+            documentation = root.find(f"{namespace}documentation")
+            index = list(root).index(documentation) if documentation is not None else len(root)
+            root.insert(index, project_add)
+        data = ET.SubElement(project_add, f"{namespace}data", {"name": GLOBALVARS, "handleUnknown": "implementation"})
+        data.extend(lists.values())
+        adapted["globalVars"] = list(lists)
+    ET.register_namespace("", namespace.strip("{}"))
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True), adapted
 
 
 def exported_names(root: ET.Element) -> set[str]:

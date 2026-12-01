@@ -40,8 +40,15 @@ def read_xml(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
     if path.stat().st_size > plcopen.XML_LIMIT:
         raise refused("xml-format", f"{shown} is larger than {plcopen.XML_LIMIT} bytes.")
     raw_bytes = path.read_bytes()
-    names, unmapped = plcopen.import_names(plcopen.parse(raw_bytes, shown), shown)
-    return {"path": path, "shown": shown, "names": names, "unmapped": unmapped, "sha256": sha256_file(path)}
+    root = plcopen.parse(raw_bytes, shown)
+    names, unmapped = plcopen.import_names(root, shown)
+    adapted_bytes, adapted = plcopen.for_codesys(root)
+    taken = set(names)
+    for name in adapted["globalVars"]:
+        if name in taken:
+            raise refused("xml-format", f"{shown} names {name} as a global variable list and as a POU or data type.")
+        names.append(name)
+    return {"path": path, "shown": shown, "names": names, "unmapped": unmapped, "sha256": sha256_file(path), "bytes": adapted_bytes, "adapted": adapted}
 
 
 def copy_project(cwd: Path, source: Path, folder: Path, document: dict[str, Any]) -> Path:
@@ -76,7 +83,24 @@ def do_import(environment: Environment, cwd: Path, folder: Path, copy: Path, xml
     document["xml"] = {"path": xml["shown"], "sha256": xml["sha256"], "names": xml["names"]}
     document["unmapped"] = xml["unmapped"]
     source = folder / "import.xml"
-    shutil.copyfile(xml["path"], source)
+    if xml["bytes"] is None:
+        shutil.copyfile(xml["path"], source)
+    else:
+        # CODESYS's form of the file's configuration (plcopen.for_codesys); the run folder keeps what was sent.
+        source.write_bytes(xml["bytes"])
+        adapted = xml["adapted"]
+        document["xml"]["adapted"] = {"sha256": sha256_file(source), **adapted}
+        for task in adapted["tasks"]:
+            programs = ", ".join(f"{item['name']} ({item['typeName']})" for item in task["programs"]) or "no program"
+            document["warnings"].append(
+                {
+                    "code": "task-not-imported",
+                    "message": f"CODESYS keeps tasks in the application's Task Configuration; set up task {task['name']} "
+                    f"(interval {task['interval'] or 'none'}, priority {task['priority'] or 'none'}) calling {programs} there.",
+                }
+            )
+        for item in adapted["notImported"]:
+            document["warnings"].append({"code": "configuration-not-imported", "message": f"{item} of the PLCopen configuration has no CODESYS form and was not imported."})
     request = {"operation": "import", "project": str(copy), "xml": str(source), "names": xml["names"], "replace": bool(args.replace)}
     response = engine.run(environment, folder, request, args.timeout, lifecycle)
     if response.get("code") == "import-conflict":

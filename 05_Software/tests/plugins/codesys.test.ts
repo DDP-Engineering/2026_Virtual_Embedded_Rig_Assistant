@@ -38,9 +38,13 @@ type Json = Record<string, any>;
 
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
-  const found = spawnSync(name, ["-c", "import sys; assert sys.version_info >= (3, 11); print(sys.executable)"], {
-    encoding: "utf8",
-  });
+  const found = spawnSync(
+    name,
+    ["-c", "import sys; assert sys.version_info >= (3, 11); print(sys.executable)"],
+    {
+      encoding: "utf8",
+    },
+  );
   if (found.status !== 0) throw new Error(`These tests need Python 3.11+ as ${name}: ${found.stderr}`);
   return found.stdout.trim();
 })();
@@ -48,7 +52,10 @@ const python = (() => {
 const launcher = (() => {
   const found = spawnSync(
     python,
-    ["-c", "import os, pip; print(os.path.join(os.path.dirname(pip.__file__), '_vendor', 'distlib', 't64.exe'))"],
+    [
+      "-c",
+      "import os, pip; print(os.path.join(os.path.dirname(pip.__file__), '_vendor', 'distlib', 't64.exe'))",
+    ],
     { encoding: "utf8" },
   );
   const path = found.stdout.trim();
@@ -76,7 +83,9 @@ beforeAll(async () => {
   base = await realpath(await mkdtemp(join(tmpdir(), "vera-codesys-base-")));
   if (STAND_IN) {
     exe = join(base, "CODESYS.exe");
-    const made = spawnSync(python, [join(standIn, "make_exe.py"), launcher as string, exe], { encoding: "utf8" });
+    const made = spawnSync(python, [join(standIn, "make_exe.py"), launcher as string, exe], {
+      encoding: "utf8",
+    });
     expect(made.status, made.stderr).toBe(0);
   }
   // A real plc-engineering output to import: plc-tool design on the plugin's own two-pump example.
@@ -85,7 +94,10 @@ beforeAll(async () => {
   await mkdir(join(plc, "electrical-automation-catalogs"));
   await copyFile(join(plcExamples, "two-pump-request.json"), join(plc, "plc", "two-pump-request.json"));
   await copyFile(join(plcExamples, "two-pump-model.json"), join(plc, "electrical-automation-model.json"));
-  await copyFile(join(plcExamples, "plc-catalog.json"), join(plc, "electrical-automation-catalogs", "cat-plc-example.json"));
+  await copyFile(
+    join(plcExamples, "plc-catalog.json"),
+    join(plc, "electrical-automation-catalogs", "cat-plc-example.json"),
+  );
   const designed = spawnSync(python, ["-I", plcTool, "design", "--request", "plc/two-pump-request.json"], {
     cwd: plc,
     encoding: "utf8",
@@ -105,14 +117,21 @@ interface Bench {
   programFiles: string;
   scenario: string;
   state: string;
-  run: (args: string[], extra?: Record<string, string>) => { code: number | null; json: Json; stdout: string };
+  run: (
+    args: string[],
+    extra?: Record<string, string>,
+  ) => { code: number | null; json: Json; stdout: string };
   calls: () => Json[];
   launches: () => Json[];
   setScenario: (fields: Json) => Promise<void>;
   runtime: () => Json;
 }
 
-async function install(programFiles: string, version = VERSION, parts: { exe?: boolean; profiles?: string[]; scripting?: boolean } = {}) {
+async function install(
+  programFiles: string,
+  version = VERSION,
+  parts: { exe?: boolean; profiles?: string[]; scripting?: boolean } = {},
+) {
   const product = join(programFiles, `CODESYS ${version}`, "CODESYS");
   await mkdir(join(product, "Common"), { recursive: true });
   await mkdir(join(product, "Profiles"));
@@ -160,7 +179,11 @@ async function bench(options: { installs?: boolean } = {}): Promise<Bench> {
     };
   };
   const run = (args: string[], extra: Record<string, string> = {}) => {
-    const result = spawnSync(python, ["-I", script, ...args], { cwd: work, encoding: "utf8", env: env(extra) });
+    const result = spawnSync(python, ["-I", script, ...args], {
+      cwd: work,
+      encoding: "utf8",
+      env: env(extra),
+    });
     let json: Json = {};
     try {
       json = JSON.parse(result.stdout);
@@ -239,13 +262,28 @@ describe("package", () => {
       disabled: () => [],
       plugins: async () => [{ id: installed.manifest.id, folder: installed.folder }],
     });
-    const names = (await skills.list()).filter((skill) => skill.plugin === "codesys").map((skill) => skill.name);
+    const names = (await skills.list())
+      .filter((skill) => skill.plugin === "codesys")
+      .map((skill) => skill.name);
     expect(names.sort()).toEqual(["codesys-engineering", "codesys-runtime"]);
     const engineering = (await skills.read("plugin", "codesys-engineering")).content;
-    for (const text of ["discover", "import-conflict", "--replace", "object-lost", "installation-incomplete", "build.json"])
+    for (const text of [
+      "discover",
+      "import-conflict",
+      "--replace",
+      "object-lost",
+      "installation-incomplete",
+      "build.json",
+    ])
       expect(engineering).toContain(text);
     const runtime = (await skills.read("plugin", "codesys-runtime")).content;
-    for (const text of ["login", "download", "application-mismatch", "runtime-running", "target-identity-mismatch"])
+    for (const text of [
+      "login",
+      "download",
+      "application-mismatch",
+      "runtime-running",
+      "target-identity-mismatch",
+    ])
       expect(runtime).toContain(text);
   });
 
@@ -278,7 +316,11 @@ describe("package", () => {
     expect(caps.code).toBe(0);
     expect(caps.json.adapter.scriptSha256).toBe(sha(adapter));
     expect(caps.json.adapter.scriptValid).toBe(true);
-    expect(caps.json.adapter.risk).toMatchObject({ build: "safe", login: "device-read", download: "device-write" });
+    expect(caps.json.adapter.risk).toMatchObject({
+      build: "safe",
+      login: "device-read",
+      download: "device-write",
+    });
     for (const args of [
       ["build", "--project", "pump-station.project", "--script", "x.py"],
       ["build", "--project", "pump-station.project", "--scriptargs", "x"],
@@ -290,7 +332,9 @@ describe("package", () => {
     }
     expect(b.run(["--version"]).stdout.trim()).toMatch(/^codesys-tool \d+\.\d+\.\d+$/);
     const ours = await readFile(join(scripts, "codesys_support", "workspace.py"));
-    const shared = await readFile(join(software, "plugins", "modbus", "scripts", "modbus_support", "workspace.py"));
+    const shared = await readFile(
+      join(software, "plugins", "modbus", "scripts", "modbus_support", "workspace.py"),
+    );
     expect(ours.equals(shared)).toBe(true);
     // The stand-in is independent of the adapter: it imports nothing from the plugin.
     const fake = readFileSync(join(standIn, "fake_codesys.py"), "utf8");
@@ -301,18 +345,27 @@ describe("package", () => {
 describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, () => {
   it("lists installs with version, profiles and scripting, and selects the pinned or the only one", async () => {
     const b = await bench();
-    await install(b.programFiles, "3.5.21.0", { profiles: ["CODESYS V3.5 SP21", "CODESYS V3.5 SP21 Patch 1"] });
+    await install(b.programFiles, "3.5.21.0", {
+      profiles: ["CODESYS V3.5 SP21", "CODESYS V3.5 SP21 Patch 1"],
+    });
     let run = b.run(["discover"]);
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["environment-ambiguous"]);
-    expect(run.json.installs.map((item: Json) => [item.version, item.profiles, item.scripting, item.supported])).toEqual([
+    expect(
+      run.json.installs.map((item: Json) => [item.version, item.profiles, item.scripting, item.supported]),
+    ).toEqual([
       ["3.5.21.0", ["CODESYS V3.5 SP21", "CODESYS V3.5 SP21 Patch 1"], true, true],
       [VERSION, [PROFILE], true, true],
     ]);
     await mkdir(join(b.work, "codesys"));
     await writeFile(
       join(b.work, "codesys", "environment.json"),
-      JSON.stringify({ format: 1, kind: "vera-codesys-environment", version: "3.5.21.0", profile: "CODESYS V3.5 SP21 Patch 1" }),
+      JSON.stringify({
+        format: 1,
+        kind: "vera-codesys-environment",
+        version: "3.5.21.0",
+        profile: "CODESYS V3.5 SP21 Patch 1",
+      }),
     );
     run = b.run(["discover"]);
     expect(run.code).toBe(0);
@@ -320,7 +373,11 @@ describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, ()
     const single = await bench();
     run = single.run(["discover"]);
     expect(run.code).toBe(0);
-    expect(run.json.selected).toMatchObject({ version: VERSION, profile: PROFILE, scriptSha256: sha(adapter) });
+    expect(run.json.selected).toMatchObject({
+      version: VERSION,
+      profile: PROFILE,
+      scriptSha256: sha(adapter),
+    });
     expect(b.launches()).toEqual([]);
     expect(single.launches()).toEqual([]);
   });
@@ -330,7 +387,11 @@ describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, ()
       ["no install", async () => {}, "codesys-absent"],
       ["no CODESYS.exe", (b) => install(b.programFiles, VERSION, { exe: false }), "executable-missing"],
       ["no profile", (b) => install(b.programFiles, VERSION, { profiles: [] }), "profile-missing"],
-      ["no ScriptLib", (b) => install(b.programFiles, VERSION, { scripting: false }), "scripting-unavailable"],
+      [
+        "no ScriptLib",
+        (b) => install(b.programFiles, VERSION, { scripting: false }),
+        "scripting-unavailable",
+      ],
       ["3.5.16", (b) => install(b.programFiles, "3.5.16.0"), "version-unsupported"],
       [
         "pinned version absent",
@@ -339,7 +400,12 @@ describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, ()
           await mkdir(join(b.work, "codesys"));
           await writeFile(
             join(b.work, "codesys", "environment.json"),
-            JSON.stringify({ format: 1, kind: "vera-codesys-environment", version: "3.5.19.0", profile: PROFILE }),
+            JSON.stringify({
+              format: 1,
+              kind: "vera-codesys-environment",
+              version: "3.5.19.0",
+              profile: PROFILE,
+            }),
           );
         },
         "environment-not-found",
@@ -351,7 +417,13 @@ describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, ()
           await mkdir(join(b.work, "codesys"));
           await writeFile(
             join(b.work, "codesys", "environment.json"),
-            JSON.stringify({ format: 1, kind: "vera-codesys-environment", version: VERSION, profile: PROFILE, exe: "C:/x.exe" }),
+            JSON.stringify({
+              format: 1,
+              kind: "vera-codesys-environment",
+              version: VERSION,
+              profile: PROFILE,
+              exe: "C:/x.exe",
+            }),
           );
         },
         "environment-format",
@@ -374,11 +446,20 @@ describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, ()
     await cp(pluginFolder, copy, { recursive: true });
     const changed = join(copy, "scripts", "codesys_scripts", "vera_codesys.py");
     await writeFile(changed, `${readFileSync(changed, "utf8")}\n# changed\n`);
-    const result = spawnSync(python, ["-I", join(copy, "scripts", "codesys_tool.py"), "inspect", "--project", "pump-station.project"], {
-      cwd: b.work,
-      encoding: "utf8",
-      env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", VERA_CODESYS_PROGRAM_FILES: b.programFiles, VERA_FAKE_CODESYS: b.scenario },
-    });
+    const result = spawnSync(
+      python,
+      ["-I", join(copy, "scripts", "codesys_tool.py"), "inspect", "--project", "pump-station.project"],
+      {
+        cwd: b.work,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PYTHONDONTWRITEBYTECODE: "1",
+          VERA_CODESYS_PROGRAM_FILES: b.programFiles,
+          VERA_FAKE_CODESYS: b.scenario,
+        },
+      },
+    );
     expect(result.status).toBe(2);
     expect(codes(JSON.parse(result.stdout))).toEqual(["script-modified"]);
     expect(b.launches()).toEqual([]);
@@ -403,10 +484,21 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
     expect(argv[1]).toBe("--noUI");
     expect(argv[2]).toMatch(/^--runscript=.*[\\/]i1[\\/]\.work[\\/]vera_codesys\.py$/);
     expect(launches[0]?.launch.scriptSha256).toBe(sha(adapter));
-    expect(run.json.environment).toMatchObject({ version: VERSION, profile: PROFILE, scriptSha256: sha(adapter) });
+    expect(run.json.environment).toMatchObject({
+      version: VERSION,
+      profile: PROFILE,
+      scriptSha256: sha(adapter),
+    });
     const kinds = Object.fromEntries(run.json.objects.map((item: Json) => [item.name, item.kind]));
-    expect(kinds).toMatchObject({ Device: "device", Application: "application", PLC_PRG: "pou", GVL_Station: "gvl" });
-    expect(run.json.objects.find((item: Json) => item.name === "PLC_PRG").path).toBe("Device/Plc Logic/Application");
+    expect(kinds).toMatchObject({
+      Device: "device",
+      Application: "application",
+      PLC_PRG: "pou",
+      GVL_Station: "gvl",
+    });
+    expect(run.json.objects.find((item: Json) => item.name === "PLC_PRG").path).toBe(
+      "Device/Plc Logic/Application",
+    );
     expect(run.json.devices).toEqual([{ path: "Device", ...DEVICE, available: true }]);
     expect(run.json.libraries.map((item: Json) => item.name)).toContain("Standard, * (System)");
     expect(run.json.applications).toEqual(["Application"]);
@@ -433,7 +525,13 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
     expect(run.json.diagnostics).toEqual([
       { severity: "warning", text: "C0373: unused variable 'spare'", object: "PLC_PRG", position: "12" },
     ]);
-    expect(effects(b)).toEqual(["projects.open", "build", "generate_code", "save", "create_boot_application"]);
+    expect(effects(b)).toEqual([
+      "projects.open",
+      "build",
+      "generate_code",
+      "save",
+      "create_boot_application",
+    ]);
     await b.setScenario({ faults: ["build-error"] });
     const failed = b.run(["build", "--project", "pump-station.project", "--run-id", "b2"]);
     expect(failed.code).toBe(1);
@@ -454,10 +552,39 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
   it("imports plc-engineering's PLCopen XML into a copy and keeps every earlier object", async () => {
     await copyFile(plcopen, join(b.work, "plcopen.xml"));
     const before = b.run(["inspect", "--project", "pump-station.project"]).json.objects as Json[];
-    const run = b.run(["import", "--project", "pump-station.project", "--xml", "plcopen.xml", "--run-id", "m1"]);
+    const run = b.run([
+      "import",
+      "--project",
+      "pump-station.project",
+      "--xml",
+      "plcopen.xml",
+      "--run-id",
+      "m1",
+    ]);
     expect(run.code, run.stdout).toBe(0);
     expect(run.json.imported.length).toBeGreaterThan(3);
     expect(run.json.imported).toEqual(run.json.xml.names);
+    // plc-engineering's PLCopen configuration goes to CODESYS in CODESYS's form: its global variables as a global
+    // variable list in CODESYS's addData, its task reported for the Task Configuration (the stand-in, like CODESYS
+    // 3.5.22.50, rejects a configuration under an application).
+    expect(run.json.xml.adapted.globalVars).toEqual(["GVL_Resource"]);
+    expect(run.json.imported).toContain("GVL_Resource");
+    expect(run.json.xml.adapted.tasks).toEqual([
+      {
+        name: "MainTask",
+        interval: "PT0.01S",
+        priority: "1",
+        programs: [{ name: "Main", typeName: "PRG_Main" }],
+        resource: "Config/Resource",
+      },
+    ]);
+    expect(codes({ errors: run.json.warnings })).toEqual(["task-not-imported"]);
+    const sent = readFileSync(join(results(b), "m1", "import.xml"), "utf8");
+    expect(sent).not.toContain("<configuration ");
+    expect(sent).toContain('name="http://www.3s-software.com/plcopenxml/globalvars"');
+    expect(sent).toContain('address="%IX0.0"');
+    expect(sha(join(results(b), "m1", "import.xml"))).toBe(run.json.xml.adapted.sha256);
+    expect(sha(join(b.work, "plcopen.xml"))).toBe(run.json.xml.sha256);
     expect(run.json.preserved).toBe(before.length);
     expect(run.json.lost).toEqual([]);
     const after = new Set(run.json.objects.map((item: Json) => `${item.path}/${item.name}`));
@@ -473,7 +600,10 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
 
   it("refuses an XML with a DOCTYPE before CODESYS starts, and lists vendor data it leaves to CODESYS", async () => {
     const xml = readFileSync(plcopen, "utf8");
-    await writeFile(join(b.work, "doctype.xml"), xml.replace("<project", '<!DOCTYPE project [<!ENTITY x "y">]>\n<project'));
+    await writeFile(
+      join(b.work, "doctype.xml"),
+      xml.replace("<project", '<!DOCTYPE project [<!ENTITY x "y">]>\n<project'),
+    );
     const run = b.run(["import", "--project", "pump-station.project", "--xml", "doctype.xml"]);
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["xml-format"]);
@@ -481,7 +611,10 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
     expect(runs(b)).toEqual([]);
     await writeFile(
       join(b.work, "vendor.xml"),
-      xml.replace("</project>", '<addData><data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard"/></addData></project>'),
+      xml.replace(
+        "</project>",
+        '<addData><data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard"/></addData></project>',
+      ),
     );
     const vendor = b.run(["import", "--project", "pump-station.project", "--xml", "vendor.xml"]);
     expect(vendor.code, vendor.stdout).toBe(0);
@@ -493,13 +626,30 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
       '<?xml version="1.0" encoding="utf-8"?>\n<project xmlns="http://www.plcopen.org/xml/tc6_0201"><types><dataTypes/><pous>' +
       '<pou name="PLC_PRG" pouType="program"/><pou name="FB_New" pouType="functionBlock"/></pous></types></project>\n';
     await writeFile(join(b.work, "clash.xml"), xml);
-    const run = b.run(["import", "--project", "pump-station.project", "--xml", "clash.xml", "--run-id", "c1"]);
+    const run = b.run([
+      "import",
+      "--project",
+      "pump-station.project",
+      "--xml",
+      "clash.xml",
+      "--run-id",
+      "c1",
+    ]);
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["import-conflict"]);
     expect(run.json.conflicts).toEqual(["PLC_PRG"]);
     expect(effects(b)).not.toContain("import_xml");
-    expect(sha(join(results(b), "c1", "project", "pump-station.project"))).toBe(sha(join(b.work, "pump-station.project")));
-    const replaced = b.run(["import", "--project", "pump-station.project", "--xml", "clash.xml", "--replace"]);
+    expect(sha(join(results(b), "c1", "project", "pump-station.project"))).toBe(
+      sha(join(b.work, "pump-station.project")),
+    );
+    const replaced = b.run([
+      "import",
+      "--project",
+      "pump-station.project",
+      "--xml",
+      "clash.xml",
+      "--replace",
+    ]);
     expect(replaced.code, replaced.stdout).toBe(0);
     expect(replaced.json.replaced).toEqual(["PLC_PRG"]);
     expect(replaced.json.imported).toEqual(["FB_New"]);
@@ -512,7 +662,9 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
   it("exports a copy to PLCopen XML and lists objects the export left out", async () => {
     const run = b.run(["export", "--project", "pump-station.project", "--run-id", "e1"]);
     expect(run.code, run.stdout).toBe(0);
-    expect(readFileSync(join(results(b), "e1", "export.xml"), "utf8")).toContain("http://www.plcopen.org/xml/tc6_0200");
+    expect(readFileSync(join(results(b), "e1", "export.xml"), "utf8")).toContain(
+      "http://www.plcopen.org/xml/tc6_0200",
+    );
     expect(run.json.exported).toEqual(["GVL_Station", "PLC_PRG"]);
     expect(run.json.notExported).toEqual([]);
     await b.setScenario({ faults: ["export-skip:GVL_Station"] });
@@ -570,7 +722,11 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(launchesSince(count)).toBe(1);
     run = online("download");
     expect(run.code, run.stdout).toBe(0);
-    expect(run.json.runtime).toMatchObject({ applicationState: "stop", applicationIdentity: identity, matchesBuild: true });
+    expect(run.json.runtime).toMatchObject({
+      applicationState: "stop",
+      applicationIdentity: identity,
+      matchesBuild: true,
+    });
     expect(run.json.lifecycle.physical).toBe("confirmed");
     expect(b.runtime()).toMatchObject({ state: "stop", application: { identity } });
     expect(effects(b).filter((call) => call === "start")).toEqual([]);
@@ -608,12 +764,18 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(launchesSince(count)).toBe(1);
     await writeFile(
       join(b.work, "lab", "resources.json"),
-      JSON.stringify({ format: 1, resources: [{ alias: "softplc", kind: "opcua-server", endpoint: "opc.tcp://plc.local" }] }),
+      JSON.stringify({
+        format: 1,
+        resources: [{ alias: "softplc", kind: "opcua-server", endpoint: "opc.tcp://plc.local" }],
+      }),
     );
     run = online("login");
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["target-unknown"]);
-    await writeFile(join(b.work, "lab", "resources.json"), JSON.stringify({ format: 1, resources: [{ ...TARGET, gateway: "Gateway-9" }] }));
+    await writeFile(
+      join(b.work, "lab", "resources.json"),
+      JSON.stringify({ format: 1, resources: [{ ...TARGET, gateway: "Gateway-9" }] }),
+    );
     run = online("login");
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["gateway-unknown"]);
@@ -691,7 +853,17 @@ describe.skipIf(!STAND_IN)("stop and timeout", { timeout: 120_000 }, () => {
     };
     const child = spawn(
       python,
-      ["-I", script, "download", "--target", "softplc", "--build", "electrical-automation-results/b1", "--run-id", "d1"],
+      [
+        "-I",
+        script,
+        "download",
+        "--target",
+        "softplc",
+        "--build",
+        "electrical-automation-results/b1",
+        "--run-id",
+        "d1",
+      ],
       { cwd: b.work, env },
     );
     let stdout = "";
@@ -708,7 +880,10 @@ describe.skipIf(!STAND_IN)("stop and timeout", { timeout: 120_000 }, () => {
     const json = JSON.parse(stdout);
     expect(codes(json)).toEqual(["stopped"]);
     expect(json.lifecycle).toMatchObject({ physical: "unknown", stopRequested: true });
-    expect(JSON.parse(readFileSync(join(control, "state.json"), "utf8"))).toMatchObject({ phase: "released", physical: "unknown" });
+    expect(JSON.parse(readFileSync(join(control, "state.json"), "utf8"))).toMatchObject({
+      phase: "released",
+      physical: "unknown",
+    });
     expect(alive(pid)).toBe(false);
     await sleep(500);
     expect(b.launches()).toHaveLength(2);
@@ -744,12 +919,26 @@ describe.skipIf(!windows || realProject === undefined)("a real CODESYS install",
     await copyFile(realProject as string, join(work, "real.project"));
     await copyFile(plcopen, join(work, "plcopen.xml"));
     // The environment VERA's runner gives a program: its allow-list only, no ProgramFiles or ProgramData.
-    const allowed = ["SystemRoot", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "PATH", "PATHEXT"];
+    const allowed = [
+      "SystemRoot",
+      "USERPROFILE",
+      "APPDATA",
+      "LOCALAPPDATA",
+      "TEMP",
+      "TMP",
+      "PATH",
+      "PATHEXT",
+    ];
     const reduced: Record<string, string> = { PYTHONDONTWRITEBYTECODE: "1", PYTHONIOENCODING: "utf-8" };
     for (const [name, value] of Object.entries(process.env))
-      if (value !== undefined && allowed.some((item) => item.toUpperCase() === name.toUpperCase())) reduced[name] = value;
+      if (value !== undefined && allowed.some((item) => item.toUpperCase() === name.toUpperCase()))
+        reduced[name] = value;
     const run = (args: string[]) => {
-      const result = spawnSync(python, ["-I", script, ...args], { cwd: work, encoding: "utf8", env: reduced });
+      const result = spawnSync(python, ["-I", script, ...args], {
+        cwd: work,
+        encoding: "utf8",
+        env: reduced,
+      });
       return { code: result.status, json: JSON.parse(result.stdout) as Json };
     };
     const original = sha(join(work, "real.project"));
@@ -759,17 +948,36 @@ describe.skipIf(!windows || realProject === undefined)("a real CODESYS install",
     expect(inspected.json.devices[0].available).toBe(true);
     const built = run(["build", "--project", "real.project", "--run-id", "real-build"]);
     expect(built.code).toBe(0);
-    const record = JSON.parse(readFileSync(join(work, "electrical-automation-results", "real-build", "build.json"), "utf8"));
+    const record = JSON.parse(
+      readFileSync(join(work, "electrical-automation-results", "real-build", "build.json"), "utf8"),
+    );
     expect(record.bootApplication.sha256).toBe(built.json.bootApplication.sha256);
     const exported = run(["export", "--project", "real.project"]);
     expect(exported.code).toBe(0);
     expect(exported.json.notExported).toEqual([]);
-    const imported = run(["import", "--project", "real.project", "--xml", "plcopen.xml"]);
-    // CODESYS 3.5.22.50 imports the POUs and data types and rejects plc-engineering's PLCopen configuration.
-    expect([0, 1]).toContain(imported.code);
-    if (imported.code === 1) expect(codes(imported.json)).toContain("import-errors");
+    const imported = run([
+      "import",
+      "--project",
+      "real.project",
+      "--xml",
+      "plcopen.xml",
+      "--run-id",
+      "real-import",
+    ]);
+    // The configuration goes in CODESYS's form: POUs, data types and GVL_Resource import, the task is reported.
+    expect(imported.code, JSON.stringify(imported.json.errors)).toBe(0);
     expect(imported.json.lost).toEqual([]);
-    expect(imported.json.imported.length).toBeGreaterThan(0);
+    // CODESYS adds data types before POUs; every name of the file is imported once.
+    expect([...imported.json.imported].sort()).toEqual([...imported.json.xml.names].sort());
+    expect(imported.json.imported).toContain("GVL_Resource");
+    expect(codes({ errors: imported.json.warnings })).toEqual(["task-not-imported"]);
+    // The imported program compiles: build the imported copy.
+    await copyFile(
+      join(work, "electrical-automation-results", "real-import", "project", "real.project"),
+      join(work, "imported.project"),
+    );
+    const rebuilt = run(["build", "--project", "imported.project"]);
+    expect(rebuilt.code, JSON.stringify(rebuilt.json.errors)).toBe(0);
     expect(sha(join(work, "real.project"))).toBe(original);
   });
 });

@@ -270,10 +270,16 @@ const codesysRuntimeEntrySchema = z.strictObject({
   kind: z.literal("codesys-runtime"),
   gateway: z
     .string()
-    .regex(/^[A-Za-z0-9._-](?:[A-Za-z0-9 ._-]{0,62}[A-Za-z0-9._-])?$/, "Use the CODESYS gateway name (1-64 characters)."),
+    .regex(
+      /^[A-Za-z0-9._-](?:[A-Za-z0-9 ._-]{0,62}[A-Za-z0-9._-])?$/,
+      "Use the CODESYS gateway name (1-64 characters).",
+    ),
   address: z
     .string()
-    .regex(/^[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}$/, "Use a device address of hex groups joined by '.'."),
+    .regex(
+      /^[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}$/,
+      "Use a device address of hex groups joined by '.'.",
+    ),
   runtime: z.enum(["control-win", "control-linux"]),
   deviceName: z.string().regex(/^[ -~]{1,64}$/, "Use 1 to 64 printable ASCII characters."),
   note: z.string().max(256).optional(),
