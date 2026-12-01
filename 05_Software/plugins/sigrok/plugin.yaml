@@ -1,6 +1,6 @@
 format: 1
 id: sigrok
-version: 0.2.0
+version: 0.2.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: sigrok (DDP fork)
 summary: Capture and decode digital and analog signals and control bench instruments with sigrok-cli.
@@ -29,15 +29,15 @@ programs:
       hint: Install the pinned DDP package when available, or put sigrok-cli on PATH. Check the full -L log or targeted --show for atk-dl16 and hantek-dso3062l. See README.md for user-managed USB access.
       download:
         windows-x64:
-          url: https://192.168.1.15/dpasare/2026_Pulseview/releases/download/sigrok-66540df/pulseview-20260831-66540df-windows-x64.zip
+          url: https://github.com/DDP-Engineering/PulseView/releases/download/v0.5.0/pulseview-20260831-66540df-windows-x64.zip
           sha256: aa1bff062e25d09ec5e6c634c0def3b21cd7da90e700886fdbf6fdde361d4688
           path: pulseview-windows-x86_64/sigrok-cli.exe
         linux-x64:
-          url: https://192.168.1.15/dpasare/2026_Pulseview/releases/download/sigrok-66540df/PulseView-x86_64.AppImage
+          url: https://github.com/DDP-Engineering/PulseView/releases/download/v0.5.0/PulseView-x86_64.AppImage
           sha256: d8bc80b138d559253b1dc25c4b02ae2b91d65865598b72adc37911ce73cab3a3
           prefix: [--appimage-extract-and-run, --cli]
         linux-arm64:
-          url: https://192.168.1.15/dpasare/2026_Pulseview/releases/download/sigrok-66540df/PulseView-aarch64.AppImage
+          url: https://github.com/DDP-Engineering/PulseView/releases/download/v0.5.0/PulseView-aarch64.AppImage
           sha256: 45d12f22b02dac4455038867714f6e52b1b674ca1e0796166146435750e64bd3
           prefix: [--appimage-extract-and-run, --cli]
     version: { args: [--version], match: '^sigrok-cli (\d+\.\d+\.\d+)' }

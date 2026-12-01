@@ -205,6 +205,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - A model provider error now shows the provider's reason (for example a content refusal) instead of an empty "Provider error:".
+- sigrok 0.2.1: sigrok-cli is downloaded from the public GitHub release of DDP PulseView (v0.5.0, the same files and SHA-256) instead of a LAN server, so it installs on any network.
 - Plugin programs get RUSTUP_HOME and CARGO_HOME, so a Rust install outside the user folder runs; firmware-rust-quality 0.1.1 also finds cargo on the Windows PATH, and a Windows find list using $PATH (or a Linux one using %PATH%) is refused when the plugin is validated.
 - firmware-rust-quality 0.1.1: `fetch` creates a missing Cargo.lock, so a new crate is checked without a trip to the terminal.
 - firmware-static-analysis 0.2.1 reports its own version (it said 0.1.0); firmware-supply-chain 0.1.1 and firmware-fuzzing 0.1.1 no longer stop to ask before the database download, the harness build or the budget the user already gave.

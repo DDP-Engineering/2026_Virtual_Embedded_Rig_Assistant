@@ -38,4 +38,4 @@ The packages identify DDP PulseView build
 `66540df92da13c4d6861736e788b523709526262`. The sigrok stack and DDP
 drivers are GPL-3.0-or-later. The fork's current licensing map identifies
 bundled components and the corresponding source. VERA invokes the CLI as
-a separate program. [Source revision](http://192.168.1.15:3001/dpasare/2026_Pulseview/commit/66540df92da13c4d6861736e788b523709526262)
+a separate program. [Source (release v0.5.0)](https://github.com/DDP-Engineering/PulseView/tree/v0.5.0)
