@@ -159,6 +159,7 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [prepare-plugins.test.ts](packaging/prepare-plugins.test.ts) | Building and checking the bundled plugin catalog. |
 | [terminal-runtime.test.ts](packaging/terminal-runtime.test.ts) | The staged terminal runtime: its JS closure, the PTY architecture and the native helper hashes. |
 | [updates.test.ts](packaging/updates.test.ts) | The update feed configuration and the local server used in the checks. |
+| [windows-egress.test.ts](packaging/windows-egress.test.ts) | The Windows network evidence: ETW process and socket events, the process tree, pktmon capture commands, the evidence record and the ONNX Runtime telemetry provider check. |
 
 ## Running
 
@@ -330,18 +331,20 @@ tests: they keep reports and logs in the folders chosen for diagnosis, or in tem
 | [smoke-server.mjs](packaging/smoke/smoke-server.mjs) | Local HTTP/SSE provider and checks of the request and context budgets for the scripted flow. | Internal module, no CLI of its own. |
 | [smoke-egress.mjs](packaging/smoke/smoke-egress.mjs) | Analyses the network traces, failed attempts included, and checks the destinations against the exact allowed ones. | Internal module; also provides the rule for the allowed loopback endpoint. |
 | [smoke-report.mjs](packaging/smoke/smoke-report.mjs) | Parses the arguments, computes hashes and combines the functional and network states with the additional evidence. | Internal module; reads the Windows evidence and the update probe report (`--upgrade-proof`), classified as additional instrumented evidence for WP31. |
+| [smoke-windows.mjs](packaging/smoke/smoke-windows.mjs) | Windows network observation: pktmon capture, ETW kernel events of the app's process tree checked against the allowed endpoints, and the Windows evidence record. | Internal module of the smoke; its result is read through `--windows-evidence`. |
 | [probe-upgrade.mjs](packaging/probe-upgrade.mjs) | Builds instrumented builds and checks the update: the managed build (deb) gets metadata only, SHA-512 is required and a corrupted hash is refused, installation waits for the approval to finish and then really installs, and the portable build gets a release link. | `node tests/packaging/probe-upgrade.mjs <owned-scratch>`; `--reuse` reuses the existing report under the conditions the script checks. Keeps `upgrade-report.json`, builds and logs. |
 
 The exit codes of `smoke-package.mjs` are: `0` = complete PASS, `1` = failure, `2` = functional
 flow passed with the platform's network evidence still pending. The full procedure is in
 [packaging/smoke/README.md](packaging/smoke/README.md).
 
-`probe-upgrade.mjs` is a historical harness with base versions and commits fixed in its code, not
-a general test to run after every change. It needs those Git revisions, the platform tools and a
-work folder of its own; it can run installers and uninstallers for its test identities. Its build
-inputs include `05_Software` and the tools in `02_Tools/{environment,build,release}`. The probe
-does not check data migration, nor that settings, history or recovery survive an update; data
-safety on upgrade is deferred until the first public release.
+`probe-upgrade.mjs` is a historical harness with its test versions (0.31.0 to 0.31.1) fixed in its
+code, not a general test to run after every change. It needs the platform tools and a work folder of
+its own; it fingerprints its build inputs with `git ls-files`; it can run installers and
+uninstallers for its test identities. Its build inputs include `05_Software` and the tools in
+`02_Tools/{environment,build,release}`. The probe does not check data migration, nor that settings,
+history or recovery survive an update; data safety on upgrade is deferred until the first public
+release.
 
 The launchers of the release environments (offline Linux VM, offline Windows and Windows Sandbox)
 are in [02_Tools/release](../../02_Tools/README.md#release).
