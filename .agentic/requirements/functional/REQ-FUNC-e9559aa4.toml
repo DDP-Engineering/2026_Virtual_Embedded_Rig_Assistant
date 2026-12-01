@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-e9559aa4"
+
+title = "Recorded evidence must match the prepared step"
+
+status = "active"
+
+requirement = "When record receives a modbus-tool or opcua-tool result document, the commissioning-tool shall accept it only when the step was prepared, the tool, operation, resource, profile SHA-256, point and written value match the step, the run started before it and no earlier attempt used the same file, and shall otherwise refuse with not-prepared, evidence-mismatch, profile-changed, evidence-stale or evidence-reused."
+
+verification = "Helper test records real modbus-tool results from the simulator for read and write steps, then offers a result for another point, another alias, an older run and the same file twice, and sees each refusal."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/evidence.py", "05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

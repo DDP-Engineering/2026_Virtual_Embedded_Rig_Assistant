@@ -1,0 +1,47 @@
+format: 1
+id: commissioning
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Commissioning (FAT/SAT)
+summary: Run FAT and SAT plans step by step, record modbus and opcua results as evidence, track nonconformities and write an acceptance report.
+description: Declarative FAT and SAT plans whose steps are bound to requirements, devices, terminals, IO tags and the pinned application, documentation and HMI versions, with inspection, automatic test, measurement and operator confirmation as separate stages. commissioning-tool refuses a plan before anything runs when a reference is unknown, a stimulus does not match the IO list or would force an input or output, the application, documentation, HMI or a profile changed, or a resource is busy. It freezes the plan with its inputs, hands out each automatic step as the exact modbus-tool or opcua-tool command, approved by that plugin, and records its result as evidence. Failures open nonconformities that only a retest closes, an interrupted write holds its point as unknown until it is read back, Stop leaves an explicit final state, and the report gives each requirement's verdict with evidence hashes. It never contacts a device or issues a certificate; confirmations and sign-offs are recorded as the user states them.
+translations:
+  ro:
+    summary: "Rulează planuri FAT și SAT pas cu pas, înregistrează rezultatele modbus și opcua ca dovezi, urmărește neconformitățile și scrie un raport de recepție."
+    description: "Planuri FAT și SAT declarative ale căror pași sunt legați de cerințe, aparate, borne, taguri I/O și versiunile fixate ale aplicației, documentației și HMI, cu inspecția, testul automat, măsurătoarea și confirmarea operatorului ca etape distincte. commissioning-tool refuză un plan înainte de orice execuție dacă o referință este necunoscută, un stimul nu corespunde listei I/O sau ar forța o intrare sau ieșire, aplicația, documentația, HMI sau un profil s-au schimbat ori o resursă este ocupată. Îngheață planul cu intrările lui, dă fiecare pas automat drept comanda exactă modbus-tool sau opcua-tool, aprobată de acel plugin, și înregistrează rezultatul ca dovadă. Eșecurile deschid neconformități închise doar de un retest, o scriere întreruptă ține punctul necunoscut până la recitire, Stop lasă o stare finală explicită, iar raportul dă verdictul fiecărei cerințe cu hash-urile dovezilor. Nu contactează dispozitive și nu emite certificate; confirmările se înregistrează cum le declară utilizatorul."
+  de:
+    summary: "FAT- und SAT-Pläne schrittweise ausführen, modbus- und opcua-Ergebnisse als Nachweise erfassen, Abweichungen verfolgen, Abnahmebericht schreiben."
+    description: "Deklarative FAT- und SAT-Pläne, deren Schritte an Anforderungen, Geräte, Klemmen, E/A-Tags und die festgelegten Versionen von Anwendung, Dokumentation und HMI gebunden sind; Sichtprüfung, automatischer Test, Messung und Bedienerbestätigung sind getrennte Stufen. commissioning-tool weist einen Plan vor jedem Lauf zurück, wenn ein Bezug unbekannt ist, ein Stimulus nicht zur E/A-Liste passt oder einen Ein- oder Ausgang forcieren würde, Anwendung, Dokumentation, HMI oder ein Profil sich geändert haben oder eine Ressource belegt ist. Es friert den Plan mit seinen Eingaben ein, gibt jeden automatischen Schritt als genauen modbus-tool- oder opcua-tool-Befehl mit dessen eigener Freigabe aus und erfasst das Ergebnis als Nachweis. Fehler eröffnen Abweichungen, die nur ein Wiederholungstest schließt; ein unterbrochener Schreibvorgang hält seinen Punkt unbekannt, bis er zurückgelesen ist; Stop hinterlässt einen klaren Endzustand. Kein Gerätekontakt, kein Zertifikat; Bestätigungen nur wie vom Benutzer angegeben."
+  fr:
+    summary: "Exécutez des plans FAT et SAT pas à pas, enregistrez les résultats modbus et opcua comme preuves, suivez les non-conformités et rédigez un rapport de réception."
+    description: "Plans FAT et SAT déclaratifs dont les étapes sont liées aux exigences, appareils, bornes, tags d’E/S et aux versions figées de l’application, de la documentation et de l’IHM ; inspection, test automatique, mesure et confirmation de l’opérateur sont des étapes distinctes. commissioning-tool refuse un plan avant toute exécution si une référence est inconnue, si un stimulus ne correspond pas à la liste d’E/S ou forcerait une entrée ou une sortie, si l’application, la documentation, l’IHM ou un profil ont changé ou si une ressource est occupée. Il fige le plan avec ses entrées, fournit chaque étape automatique sous forme de commande modbus-tool ou opcua-tool exacte, soumise à l’approbation de ce plugin, et enregistre son résultat comme preuve. Les échecs ouvrent des non-conformités que seul un nouvel essai ferme, une écriture interrompue laisse son point inconnu jusqu’à relecture, Stop laisse un état final explicite. Aucun contact avec un appareil, aucun certificat ; confirmations telles que déclarées."
+ecosystem: industrial
+platforms: [windows-x64, linux-x64]
+docs: [README.md]
+settings:
+  lab-resources:
+    kind: workbench-file
+    path: lab/resources.json
+    format: lab-resources
+    description: The bench registry; a plan's resources must be declared there (modbus-device or opcua-server) before a run starts.
+programs:
+  commissioning-tool:
+    subcommandHelp: { flag: --help, commands: [capabilities, validate, start, status, prepare, record, confirm, skip, stop, report, signoff] }
+    install: { script: scripts/commissioning_tool.py }
+    version: { args: [--version], match: '^commissioning-tool (\d+\.\d+\.\d+)' }
+    timeout: 120
+    env:
+      COMMISSIONING_REGISTRY: "${workbench}/lab/resources.json"
+# commissioning-tool never contacts a device and never starts a program: every form is safe. A device step runs as the
+# modbus-tool or opcua-tool command prepare prints, under that plugin's device-read or device-write rule and approval.
+rules:
+  - { match: "commissioning-tool {--version,--help,-h}", risk: safe }
+  - match: "commissioning-tool {capabilities,validate,status} *"
+    risk: safe
+    note: Reads a plan, its inputs or a run folder; writes nothing and contacts no device.
+  - match: "commissioning-tool {start,prepare,record,skip,stop,report} *"
+    risk: safe
+    note: Writes only the run folder in the workbench. prepare prints a modbus-tool or opcua-tool command and runs nothing; that command needs its own approval.
+  - match: "commissioning-tool {confirm,signoff} *"
+    risk: safe
+    note: Records what the user stated (an inspection, a measurement, an operator confirmation or a sign-off) with its role; never a signature, and never on the agent's own judgement.

@@ -17,6 +17,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `can-dbc` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `can-python` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `circuitpython` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
+| `commissioning` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `electrical-network` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `electronics-calc` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `esp32-efuse` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
@@ -38,12 +39,12 @@ invariants, change map, requirements and files are on the page the table names. 
 | `lighting-design` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `ltspice` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `microchip-pymcuprog` | [Flashing and debug](official-plugins-flash-debug.md) |
-| `modbus` | [Industrial communications (Modbus and OPC UA)](official-plugins-industrial.md) |
+| `modbus` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `micropython` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
 | `motor-drives` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `mqtt-tools` | [MQTT, BLE and Raspberry Pi Linux](official-plugins-iot.md) |
 | `ngspice` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
-| `opcua` | [Industrial communications (Modbus and OPC UA)](official-plugins-industrial.md) |
+| `opcua` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `parts-search` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `platformio` | [Zephyr and PlatformIO builds](official-plugins-firmware-build.md) |
 | `power-profiler` | [Lab instruments, validation and HIL](official-plugins-lab.md) |
@@ -151,6 +152,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
 | `modbus` | 0.1.0 | real pymodbus 3.16.2 TCP and RTU clients against an independent simulator (RTU through a serial stand-in); a real device, a real RTU adapter and native Ubuntu open |
 | `opcua` | 0.1.0 | real asyncua 2.1.0 client against a local asyncua server behind an independent fault proxy (None and Basic256Sha256 SignAndEncrypt, throwaway certificates); a real server, a softPLC, user-name identity and native Ubuntu open |
+| `commissioning` | 0.1.0 | standard-library helper under a socket/process guard with real modbus-tool results from the local Modbus simulator (planted defect, dropped write response, read timeout, Stop); opcua evidence only through the same binding code; CAD-03/PLC-05/PLC-06 inputs are fixture contracts; the cross-category demonstration, a real plant and native Ubuntu open |
 | `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |
 | `industrial-catalog` | 0.2.0 | offline engine and fixture tests, 600-item paging through the runtime; real projects, manufacturer exports and native Ubuntu open |

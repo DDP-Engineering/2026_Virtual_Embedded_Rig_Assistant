@@ -1,4 +1,4 @@
-# Official plugins: industrial communications (Modbus and OPC UA)
+# Official plugins: industrial communications and commissioning
 
 ## Routing
 
@@ -19,6 +19,15 @@ node profiles with `nsu=` node ids, registry kind `opcua-server`. Start at `05_S
 and `scripts/opcua_support/cli.py`; the contract is spec `.agentic/specs/REQ-DATA-cc17ab09.md`. Focused tests:
 `05_Software/tests/plugins/opcua.test.ts` (helper against `tests/support/opcua-test-server.py`, an asyncua server
 behind a TCP proxy that parses OPC UA chunk headers itself, logs request types and injects faults).
+
+Select also for the official `commissioning` plugin: FAT, SAT, commissioning, acceptance tests, IO or loop checks,
+checklists, nonconformities and retests, test reports, sign-off records, `commissioning-tool`, plans of kind
+`commissioning-plan` and the input contracts `commissioning-io-list`, `commissioning-application` and
+`commissioning-hmi` (the files the planned electrical-documentation, plc-testing and hmi-scada plugins will write).
+Start at `05_Software/plugins/commissioning/plugin.yaml` and `scripts/commissioning_support/cli.py`; the contract is
+spec `.agentic/specs/REQ-DATA-dbe88ed7.md`. Focused tests: `05_Software/tests/plugins/commissioning.test.ts` (the
+helper under a sitecustomize guard that refuses sockets and processes, real modbus-tool runs against
+`tests/support/modbus-test-sim.py` recorded as evidence, the plugin's `examples/` as fixtures).
 
 ## Purpose and boundaries
 
@@ -42,6 +51,15 @@ Basic256Sha256, Aes128_Sha256_RsaOaep or Aes256_Sha256_RsaPss, mode Sign or Sign
 certificate, a client application certificate and an unencrypted PEM key in workbench files; the user identity is
 Anonymous only (user-name and X.509 user tokens need a host credential scope that does not exist yet). Skills
 `opcua-servers` and `opcua-profiles`; an example profile `profiles/example-skid.json`.
+
+`commissioning` 0.1.0 (same ecosystem and pack, group "Commissioning (FAT/SAT)", default on; activity testing;
+Windows x64 and Linux x64) runs one program, `commissioning-tool` (`scripts/commissioning_tool.py`, PEP 723, standard
+library only, timeout 120 s, env `COMMISSIONING_REGISTRY=${workbench}/lab/resources.json`, no `resources`). It never
+contacts a device and never starts a process: an automatic step is handed out as the exact `modbus-tool` or
+`opcua-tool` command, which the agent runs under that plugin's own rule and approval, and its `result.json` is then
+recorded as evidence. It adds no registry kind and no HIL step kind. Skills `commissioning-plans` and
+`commissioning-runs`; examples `examples/ps01-fat.json` with `io-list.json`, `application.json`, `hmi.json` and the
+modbus profile `pump-vfd.json` (placeholder names only).
 
 ## Public interface
 
@@ -75,6 +93,23 @@ Anonymous only (user-name and X.509 user tokens need a host credential scope tha
   `points` (value, variantType, status {code, name, severity}, source and server timestamps), `endpoints`, `browse`,
   `subscription` (CSV path, rows, dropped, gaps, per-point statistics), `write`, `call`, `lifecycle`; `result.json`,
   `report.md`, `notifications.csv` and endpoint certificates in the run folder. Same exit codes.
+- `commissioning-tool` (every form safe): `capabilities`, `validate --plan FILE` (prints traceability and versions,
+  writes nothing), `start --plan FILE [--run-id] [--results-dir]`, `status --run DIR`, `prepare --run DIR --step ID
+  [--retest]` (prints `command {tool, program, args, risk, effect, acknowledge}`), `record --run DIR --step ID
+  --evidence FILE`, `confirm --run DIR --step ID (--outcome pass|fail | --measured N [--unit U]) --by ROLE [--note]
+  [--retest]`, `skip --run DIR --step ID --reason T`, `stop --run DIR --reason T`, `report --run DIR`, `signoff --run
+  DIR --role R --name N --decision accepted|accepted-with-reservations|rejected [--note]`. One JSON document, `kind:
+  commissioning-tool-result`, `status` ok/refused/error, exit 0/2/3, at most 11 000 UTF-16 units.
+- Plan format 1 (`kind: commissioning-plan`, at most 1 MiB): `name`, `phase` FAT|SAT, `inputs` {ioList, application,
+  hmi?}, `pins` {documentRevision, application {version, sha256}, hmi?}, 1-256 `requirements` {id, text, source},
+  0-16 `resources` {alias, kind modbus-device|opcua-server}, 0-16 `profiles` {name: path}, `setup` lines, `limits`
+  {maxAttempts 1-5, timeoutMs 100-10000}, 0-16 `preconditions`, 1-256 `steps`, 0-16 `cleanup`; a step has id, title,
+  stage inspection|automatic|measurement|operator, requirements, objects, io, dependsOn, instruction, `action` {tool,
+  resource, profile, operation (modbus read|write|capture, opcua read|write|subscribe), point, value, durationS,
+  intervalMs}, `expect` {equals, tolerance, min, max, unit}, `confirm`.
+- Run folder `<results-dir>/<run-id>/`: `run.json` (kind `commissioning-run`, state open|stopped, revision, frozen
+  inputs with SHA-256, steps with attempts, holds, nonconformities, signoffs), `inputs/` copies,
+  `evidence/<step>-<n>.json`, `report.json` (kind `commissioning-report`) and `report.md`.
 
 ## Invariants
 
@@ -115,6 +150,25 @@ Anonymous only (user-name and X.509 user tokens need a host credential scope tha
   `connection-lost`), never pass. Stop deletes the subscription and closes the session.
 - The client key file is read only to check it matches the certificate and is handed to asyncua by path; results
   name certificates by subject and SHA-256 thumbprint only.
+- commissioning-tool uses no socket and starts no process; validate and start refuse (exit 2, no folder) unknown
+  requirements, objects, IO tags and steps, a profile point whose `tag` or unit differs from the IO list, a write to a
+  DI/DO/AI/AO (`forcing-refused`), to a point not declared writable or outside the IO range, contracts that differ from
+  the pins (`application-changed`, `documentation-changed`, `hmi-changed`), a resource missing from the registry and a
+  resource another open run in the same results folder holds (`resource-busy`). Every changing call holds `run.lock`
+  (`run-busy`).
+- prepare gates a step (run open except cleanup, preconditions passed, dependencies passed, for a non-cleanup write no
+  held point and no other write handed out without a recorded result, inputs and profile unchanged on disk) and never
+  adds `--acknowledge-effect`; cleanup writes are always handed out.
+  record accepts only the prepared attempt's result: same tool, operation, alias, point and written value, the frozen
+  profile SHA-256, not recorded before, started after prepare.
+- Verdicts pass, fail, blocked, skipped, not-run, awaiting-confirmation. A failure opens `NC-nnn`; only a passing
+  `--retest` attempt closes it. A write whose physical state is unknown adds a hold until a pass-status read of that
+  point or a confirmed write of it is recorded; stop and skip turn a handed-out write without a result into such a hold.
+  stop marks unfinished non-cleanup attempts not-run and leaves only cleanup steps. A finished open run (every step
+  concluded, nothing pending or held) no longer holds its resources. Capture/subscribe are judged on min/max and opcua
+  bad/uncertain sample counts. Confirmations and sign-offs carry `source: user-statement`; `accepted` needs every step passed and no
+  open nonconformity; a sign-off needs the current report (`report-stale`) and does not change the run revision. The
+  report states it is not a certificate, a declaration of conformity or a signature.
 
 ## Change map
 
@@ -134,6 +188,11 @@ Anonymous only (user-name and X.509 user tokens need a host credential scope tha
 | Read, write, call, retries, lost responses | `operations.py`, `link.py` (`plain`, `once`) | `opcua.test.ts` reads and writes blocks |
 | Browse, subscribe, reconnect, stop | `browse.py`, `subscribe.py` | `opcua.test.ts` browse/subscribe block |
 | opcua-server lease key | shared `lab-resources.ts` (`opcuaEndpointAddress`) | `lab-resources.test.ts` opcua-server block, opcua runner block |
+| Commissioning plan schema, references, contracts | `commissioning_support/plan.py`, `inputs.py` | `commissioning.test.ts` "validate and start refuse" block |
+| IO/stimulus binding, printed command | `bindings.py` | "refuses stimuli and checks that do not match the IO list", FAT run block |
+| Gate, attempts, holds, NCs, stop, sign-off | `run.py` | FAT run and "interruptions, holds and stop" blocks |
+| Evidence binding and verdicts | `evidence.py` | "binds evidence only to the prepared step" |
+| Report and printed documents | `report.py` | FAT run block (report, sign-off) |
 
 ## Key behaviors
 
@@ -161,6 +220,14 @@ Anonymous only (user-name and X.509 user tokens need a host credential scope tha
   acknowledgement, node type and access check, readback, declared methods, no replay, rejected commands.
 - `REQ-SEC-795bceb9` / `REQ-FUNC-a5b25613` / `REQ-FUNC-f677c63b` / `REQ-TEST-d17fe5eb` — approved registry hash,
   cleanup, stop, local test server behind an independent fault proxy.
+- `REQ-DATA-dbe88ed7` / `REQ-FUNC-54c0d151` / `REQ-SEC-3a045171` — commissioning plan, contracts, run folder and
+  documents (spec); package with safe forms; no device contact or process.
+- `REQ-FUNC-ec62b68c` / `REQ-SEC-6e1681f1` / `REQ-SEC-65ee5b7e` / `REQ-REL-f828ff0e` / `REQ-SEC-c658699b` /
+  `REQ-FUNC-cda7a140` — traceability, IO/stimulus refusals, changed versions, busy resource or run, sibling command
+  with its approval, step gate.
+- `REQ-FUNC-e9559aa4` / `REQ-FUNC-6fb9271f` / `REQ-REL-7e2d3347` / `REQ-REL-8446497e` / `REQ-FUNC-1e598d44` /
+  `REQ-FUNC-f79988da` / `REQ-SEC-5aff7776` / `REQ-TEST-60e581e8` — evidence binding, verdicts, holds, stop,
+  nonconformities and retests, report, sign-off, fixture proof with real modbus-tool results.
 
 ## Files
 
@@ -179,3 +246,9 @@ Anonymous only (user-name and X.509 user tokens need a host credential scope tha
 - `05_Software/tests/support/opcua-test-server.py` — throwaway certificates (`--make-certs`), the asyncua fixture
   server (namespace padding, other application URI or certificate, client rejection) and the chunk-header proxy
   (request log, drop/swallow/delay faults, cut file).
+- `05_Software/plugins/commissioning/plugin.yaml`, `README.md`, `help/{en,ro,de,fr}.md`, `skills/`, `examples/` —
+  package and fixture contracts.
+- `05_Software/plugins/commissioning/scripts/commissioning_tool.py`, `scripts/commissioning_support/` — helper (cli,
+  jsonfile, inputs, plan, bindings, run, evidence, report, workspace).
+- `05_Software/tests/plugins/commissioning.test.ts` — package, refusals, a FAT run with real modbus-tool evidence,
+  interruptions, holds and stop.

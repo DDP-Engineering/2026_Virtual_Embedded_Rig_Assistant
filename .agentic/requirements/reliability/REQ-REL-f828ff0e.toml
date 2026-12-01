@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-f828ff0e"
+
+title = "A busy commissioning resource or run is refused"
+
+status = "active"
+
+requirement = "When start finds an unfinished open run in the same results folder that declares one of the plan's resources, or a call finds the run locked by another call, the commissioning-tool shall refuse with resource-busy or run-busy and change nothing."
+
+verification = "Helper tests start the fixture plan twice and see resource-busy, start again after the first run is stopped, see a finished one-step run release its resource, and see run-busy while run.lock exists."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

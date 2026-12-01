@@ -90,3 +90,4 @@
   groups:
     - { name: Modbus RTU and TCP, plugins: [modbus], default: true }
     - { name: OPC UA client, plugins: [opcua], default: true }
+    - { name: Commissioning (FAT/SAT), plugins: [commissioning], default: true }

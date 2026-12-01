@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "name": "Pump P1 drive (PS-01 example)",
+  "addressBase": 0,
+  "points": [
+    {
+      "name": "run_cmd",
+      "table": "coil",
+      "address": 0,
+      "type": "bool",
+      "writable": true,
+      "effect": "starts pump P1",
+      "tag": "P1_RUN_CMD"
+    },
+    {
+      "name": "speed_ref",
+      "table": "holding-register",
+      "address": 3,
+      "type": "uint16",
+      "scale": 0.1,
+      "unit": "Hz",
+      "writable": true,
+      "min": 0,
+      "max": 50,
+      "tolerance": 0.1,
+      "effect": "changes the speed of pump P1",
+      "tag": "P1_SPEED_REF"
+    },
+    { "name": "running", "table": "discrete-input", "address": 0, "type": "bool", "tag": "P1_RUN_FB" },
+    { "name": "fault", "table": "discrete-input", "address": 1, "type": "bool", "tag": "P1_FAULT" },
+    {
+      "name": "level",
+      "table": "input-register",
+      "address": 8,
+      "type": "uint16",
+      "scale": 0.1,
+      "unit": "%",
+      "tag": "LT101_LEVEL"
+    },
+    {
+      "name": "app_version",
+      "table": "input-register",
+      "address": 10,
+      "type": "uint16",
+      "tag": "APP_VERSION",
+      "note": "major*100 + minor*10 + patch"
+    }
+  ]
+}

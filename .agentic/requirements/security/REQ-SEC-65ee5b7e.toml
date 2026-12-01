@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-65ee5b7e"
+
+title = "A changed application, documentation, HMI or profile is refused before the test"
+
+status = "active"
+
+requirement = "When start or prepare finds that the application identity, the io-list documentation revision or the HMI identity differs from the version the plan pins, or that a profile's SHA-256 differs from the one frozen at start, the commissioning-tool shall refuse with application-changed, documentation-changed, hmi-changed or profile-changed and hand out no command."
+
+verification = "Helper tests change the application version and sha256, the io-list revision and the hmi version before start (each refused), and after start edit the profile, the io-list revision and the application version, and see prepare refuse with profile-changed, documentation-changed and application-changed without printing a command."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/inputs.py", "05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

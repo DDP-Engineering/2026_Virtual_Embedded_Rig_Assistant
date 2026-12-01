@@ -1,7 +1,7 @@
 # Maintainers' file of the catalog (spec REQ-DATA-b40d3f9b §1.2). Only maintainers change it.
 format: 1
 # Plugins maintained by the VERA maintainers; every other catalog plugin is community.
-official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality, freecad, modbus, opcua]
+official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality, freecad, modbus, opcua, commissioning]
 # Discovery facts are maintained separately from package manifests. Publication dates are genuinely
 # unknown until a catalog release record establishes them; do not infer them from commits/builds.
 metadata:
@@ -146,6 +146,9 @@ metadata:
   opcua:
     activities: [testing, communication, debug]
     keywords: [OPC UA, OPC-UA, PLC, SCADA, HMI, softPLC, node, browse, subscription, certificate, asyncua, industrial]
+  commissioning:
+    activities: [testing]
+    keywords: [commissioning, FAT, SAT, acceptance test, IO check, loop check, checklist, nonconformity, punch list, test report, sign-off, industrial]
   mqtt-tools:
     activities: [testing, communication]
     keywords: [MQTT, broker, telemetry, publish, subscribe, request-response, IoT, TLS, QoS, retain, Last Will, paho-mqtt]

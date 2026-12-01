@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-cda7a140"
+
+title = "Prepare refuses a step whose preconditions are not met"
+
+status = "active"
+
+requirement = "When prepare is asked for a step while the run is not open, a precondition has not passed, a step it depends on has not passed, or - for a write of a precondition or step - a point is held or another step's write was handed out without a recorded result, the commissioning-tool shall refuse with run-closed, precondition-open, dependency-open or physical-unknown and hand out no command, while cleanup writes are always handed out."
+
+verification = "Helper tests prepare a step before the precondition passed, a step whose dependency has not passed, a retest write while a hold is open, a second write while the first is unrecorded, and a normal step after stop, and see the refusals; cleanup writes are handed out while a point is held."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

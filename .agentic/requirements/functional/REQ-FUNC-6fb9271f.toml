@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-6fb9271f"
+
+title = "Step verdicts distinguish pass, fail, blocked, skipped, not-run and missing confirmation"
+
+status = "active"
+
+requirement = "The commissioning-tool shall give every step one verdict - pass, fail, blocked, skipped, not-run or awaiting-confirmation - computed from its evidence against the step's expectation and the reported quality, from a user-stated confirmation recorded with role and provenance, or from a measured value against its limits, and shall keep a step that needs a human confirmation awaiting-confirmation until confirm records it."
+
+verification = "Helper tests read every verdict from status, record or the report: pass, fail (level 95 % against 20-80 %), blocked (lost write, timeout, uncertain quality), skipped (S-09), not-run (S-07, and unfinished steps after stop) and awaiting-confirmation (S-04 after passing evidence, until confirm); a measurement of 231 V against 207-253 V passes and 260 V fails."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/evidence.py", "05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

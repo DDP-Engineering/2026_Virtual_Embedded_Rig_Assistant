@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-7e2d3347"
+
+title = "An interrupted step leaves an explicit physical state and a hold, never a retry"
+
+status = "active"
+
+requirement = "When evidence ended stopped, timed out, lost its response or its connection, the commissioning-tool shall record the step blocked with the evidence's physical state, hold the written point when that state is unknown, and hand out no write command until a later read or confirmed write of that point is recorded."
+
+verification = "Helper test records a real modbus-tool write whose response the simulator dropped (response-lost, physical unknown) and sees the step blocked, a hold, prepare refusing the next write with physical-unknown, and the hold cleared by a recorded read of the same point."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/evidence.py", "05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
