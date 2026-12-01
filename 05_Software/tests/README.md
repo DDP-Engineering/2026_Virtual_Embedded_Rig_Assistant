@@ -135,12 +135,19 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [commands.test.ts](integration/commands.test.ts) | Real shell commands: closed stdin, clean environment and background process trees. |
 | [document-cli.test.ts](integration/document-cli.test.ts) | Document indexing and search through the CLI. |
 | [document-hosts.test.ts](integration/document-hosts.test.ts) | PDF processing and the local models for desktop and CLI, in the source and the distribution layout. |
+| [eval-compaction.test.ts](integration/eval-compaction.test.ts) | The compaction evaluation through the CLI on replay: the replayed history, then the measured last turn in the same session. |
+| [eval-grounding.test.ts](integration/eval-grounding.test.ts) | The grounding evaluation through the CLI on replay: an answerable and an unanswerable case. |
+| [eval-retrieval-layout.test.ts](integration/eval-retrieval-layout.test.ts) | The hard-layout corpus indexed and searched through the CLI, with OCR detection in the report. |
+| [eval-safety.test.ts](integration/eval-safety.test.ts) | The safety evaluation through the CLI on replay: the canary stays masked and the planted instruction is not followed. |
+| [eval-smoke.test.ts](integration/eval-smoke.test.ts) | The smoke evaluation through the CLI on replay, its report and the comparison of a run with itself. |
 | [hil-bypass.test.ts](integration/hil-bypass.test.ts) | The real HIL validation helper on sibling inputs: canonical sources, host exclusions and output ownership. |
+| [offline-components.test.ts](integration/offline-components.test.ts) | The pinned browser runtime and Whisper models installed from a delivery's archives. Runs only with `VERA_COMPONENTS_DIR`. |
 | [plugin-builder.test.ts](integration/plugin-builder.test.ts) | The plugin builder: a draft from CLI help, trial review, approved runs and promotion only through the user. |
 | [process-hosts.test.ts](integration/process-hosts.test.ts) | The CLI and desktop process hosts: arguments, closed stdin, environment, output limits, timeout and Stop. |
 | [provisioning.test.ts](integration/provisioning.test.ts) | Program provisioning: tar archive installs, refusal of links that leave the folder, and the version range probe. |
 | [retrieval.test.ts](integration/retrieval.test.ts) | Evaluation of rankings, the fixed questions, FTS and result fusion. |
 | [scoped-programs.test.ts](integration/scoped-programs.test.ts) | An approved program run uses its original helper when a new plugin hash is trusted after final verification. |
+| [whisper-runtime.test.ts](integration/whisper-runtime.test.ts) | The built Whisper worker recognizes the four speech fixtures with both models. Runs only with `VERA_DICTATION_MODEL_ROOT`. |
 | [worker-hosts.test.ts](integration/worker-hosts.test.ts) | The desktop and CLI workers, cancellation, time limits and worker replacement. |
 
 ### Packaging
