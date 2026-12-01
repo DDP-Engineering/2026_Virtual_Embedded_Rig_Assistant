@@ -11,17 +11,17 @@ from typing import Any
 
 PREFIXES = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "μ": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
 UNITS = {"s": "s", "Hz": "Hz", "V": "V", "A": "A", "°C": "°C", "degC": "°C", "K": "K", "Ω": "Ω",
-         "Ω": "Ω", "ohm": "Ω", "Ohm": "Ω", "W": "W", "%": "%"}
-NO_PREFIX = frozenset({"°C", "degC", "%"})
+         "Ω": "Ω", "ohm": "Ω", "Ohm": "Ω", "W": "W", "%": "%", "dB": "dB"}
+NO_PREFIX = frozenset({"°C", "degC", "%", "dB"})
 _QUANTITY = re.compile(r"\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(\S*)\s*")
 _NAME = r"[A-Za-z0-9_.#:+\-]{1,64}"
 VECTOR = re.compile(rf"(?:v|vdb|vm|vp|vr|vi)\({_NAME}(?:,{_NAME})?\)|i\({_NAME}\)", re.I)
 SOURCE = re.compile(r"[VvIi][A-Za-z0-9_.#:+\-]{0,63}")
 PARAM = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
-IDENT = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+IDENT = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 ANALYSES = ("op", "dc", "ac", "tran", "noise")
 MEASURES = ("min", "max", "average", "rms", "peak-to-peak", "ripple", "overshoot", "settling", "value-at", "final",
-            "average-power")
+            "crossing", "average-power")
 PROFILES = {"standard": {"tran": 1_000_000, "sweep": 100_000, "time": 600.0},
             "long": {"tran": 5_000_000, "sweep": 100_000, "time": 1700.0}}
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f  ]")
@@ -107,7 +107,7 @@ def quantity(raw: object) -> Quantity:
         if len(unit) > 0 and unit[0] in PREFIXES and (unit[1:] in UNITS or unit[1:] == "") and unit[1:] not in NO_PREFIX:
             scale, unit = PREFIXES[unit[0]], unit[1:]
         else:
-            raise ValueError(f"unknown unit '{unit[:20]}'; use s, Hz, V, A, °C, K, Ω, W or % with a prefix p n u µ m k M G")
+            raise ValueError(f"unknown unit '{unit[:20]}'; use s, Hz, V, A, °C, K, Ω, W, % or dB with a prefix p n u µ m k M G")
     value = number * scale
     if not math.isfinite(value):
         raise ValueError("not a finite number")
@@ -243,13 +243,15 @@ def _measurements(r: _Reader, raw: Any, vectors: list[str]) -> list[dict[str, An
         kind = node.get("kind")
         needs = {"average-power": ("id", "kind", "voltage", "current"), "value-at": ("id", "kind", "vector", "at"),
                  "settling": ("id", "kind", "vector", "band"),
+                 "crossing": ("id", "kind", "vector", "level"),
                  # Ripple is the swing after the circuit has settled: the window that says where that starts is required.
                  "ripple": ("id", "kind", "vector", "window")}.get(kind, ("id", "kind", "vector"))
-        if not r.keys(node, path, needs, () if kind == "ripple" else ("window",)):
+        optional = () if kind == "ripple" else ("window", "direction", "occurrence") if kind == "crossing" else ("window",)
+        if not r.keys(node, path, needs, optional):
             continue
         ident = node.get("id")
         if not isinstance(ident, str) or not IDENT.fullmatch(ident) or ident in seen:
-            r.fail("schema", f"{path}.id", "Use a unique id of lower-case letters, digits and hyphens.")
+            r.fail("schema", f"{path}.id", "Use a unique id of lower-case letters, digits, hyphens and underscores.")
             continue
         seen.add(ident)
         if kind not in MEASURES:
@@ -270,6 +272,17 @@ def _measurements(r: _Reader, raw: Any, vectors: list[str]) -> list[dict[str, An
                 r.fail("schema", f"{path}.current", "Use a current vector i(Vname).")
         if "at" in node:
             entry["at"] = r.quantity(node["at"], f"{path}.at", ("s", "Hz", "V", "A"))
+        if "level" in node:
+            entry["level"] = r.quantity(node["level"], f"{path}.level", ("V", "A", "dB"))
+        if kind == "crossing":
+            direction = node.get("direction", "either")
+            occurrence = node.get("occurrence", 1)
+            if direction not in ("rising", "falling", "either"):
+                r.fail("schema", f"{path}.direction", "Use rising, falling or either.")
+            elif isinstance(occurrence, bool) or not isinstance(occurrence, int) or not 1 <= occurrence <= 1000:
+                r.fail("schema", f"{path}.occurrence", "Use a whole number from 1 to 1000.")
+            else:
+                entry["direction"], entry["occurrence"] = direction, occurrence
         if "band" in node:
             entry["band"] = r.quantity(node["band"], f"{path}.band", ("V", "A", "%"), positive=True)
         if "window" in node:
@@ -357,7 +370,9 @@ def read(document: dict[str, Any], sweep: bool = False, known: list[str] | None 
         points = analysis.get("total", analysis.get("points", 1))
         cap = limits["tran"] if analysis["kind"] == "tran" else limits["sweep"]
         if points > cap:
-            r.fail("limit", "analysis", f"The analysis asks for {points} points; the {profile} profile allows {cap}.")
+            hint = (" Points count from 0 to stop (stop/step): use a larger step, a shorter stop"
+                    + (" or \"profile\": \"long\"." if profile == "standard" and analysis["kind"] == "tran" else ".")) if analysis["kind"] == "tran" else " Use fewer points."
+            r.fail("limit", "analysis", f"The analysis asks for {points} points; the {profile} profile allows {cap}.{hint}")
     sweep_spec: dict[str, Any] | None = None
     if sweep:
         sweep_spec = _sweep(r, document, parameters)

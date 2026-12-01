@@ -1,0 +1,11 @@
+12 V to 5 V ideal synchronous buck, 500 kHz, constant 1 A
+* Mean switch voltage = 5 V + 1 A * 50 mOhm = 5.05 V.
+* 1 ns edges: effective on-time = pulse width + 1 ns.
+Vsw sw 0 PULSE(0 12 0 1n 1n 840.6666667n 2u)
+Lout sw ld 10u
+Vsense ld rd 0
+Rdcr rd out 50m
+Resr out cap 5m
+Cout cap 0 22u
+Iload out 0 DC 1
+.end

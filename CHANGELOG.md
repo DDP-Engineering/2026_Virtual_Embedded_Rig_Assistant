@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- ngspice 0.4.0: the `crossing` measurement gives the frequency or time where a signal passes a level, such as a filter's -3 dB corner, a 10-90 % rise time or the moment a threshold is reached.
 - micropython 0.4.0: `flash-uf2` puts MicroPython, CircuitPython or any UF2 firmware on a Raspberry Pi Pico (RP2040/RP2350) without the BOOTSEL button, checks the image is for the board's chip and reports the new port; circuitpython 0.2.3 points to it for installing CircuitPython.
 - platformio 0.3.0: uploads to an ESP32 over its serial port with esptool (`platformio-upload upload --port COM5`); espressif32 6.13.0 with the Arduino framework is verified on a real board.
 - platformio 0.3.0: `test-device --port` runs a Unity suite on an ESP32 and gives the verdict per case; `size` shows a build's flash and RAM per library and what changed against another build; `boards` lists the installed platforms' boards; Unity's own build script no longer needs an approval.
@@ -205,6 +206,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - A model provider error now shows the provider's reason (for example a content refusal) instead of an empty "Provider error:".
+- ngspice 0.4.0: measurement ids may contain `_`, a refused transient says how to stay within the point limit, and a sweep report gives its summary before the list of points.
 - sigrok 0.2.2: describing a saved capture, a decoder or a file format (`--show` without a driver) runs without an approval; the skills measure frequency, duty cycle, pulse widths and edge delays with sigrok's `pwm`, `timing`, `jitter` and `counter` decoders instead of shell scripts, and create a missing `captures/` folder without a shell command.
 - sigrok 0.2.1: sigrok-cli is downloaded from the public GitHub release of DDP PulseView (v0.5.0, the same files and SHA-256) instead of a LAN server, so it installs on any network.
 - Plugin programs get RUSTUP_HOME and CARGO_HOME, so a Rust install outside the user folder runs; firmware-rust-quality 0.1.1 also finds cargo on the Windows PATH, and a Windows find list using $PATH (or a Linux one using %PATH%) is refused when the plugin is validated.

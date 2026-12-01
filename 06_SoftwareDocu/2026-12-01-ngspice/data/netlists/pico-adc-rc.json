@@ -1,0 +1,11 @@
+{
+  "netlist": "circuits/pico-adc-rc.cir",
+  "analysis": {"kind": "ac", "sweep": "dec", "points": 1000, "start": "10 Hz", "stop": "100 kHz"},
+  "vectors": ["vdb(adc)", "vm(adc)"],
+  "measurements": [
+    {"id": "gain-below-cutoff", "kind": "value-at", "vector": "vdb(adc)", "at": "1591 Hz"},
+    {"id": "gain-above-cutoff", "kind": "value-at", "vector": "vdb(adc)", "at": "1592 Hz"},
+    {"id": "gain-at-50khz", "kind": "value-at", "vector": "vdb(adc)", "at": "50 kHz"},
+    {"id": "ratio-at-50khz", "kind": "value-at", "vector": "vm(adc)", "at": "50 kHz"}
+  ]
+}

@@ -374,6 +374,44 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
   const close = (value: number | undefined, expected: number, relative: number) =>
     expect(Math.abs((value as number) - expected) / Math.abs(expected)).toBeLessThanOrEqual(relative);
 
+  it("finds where a vector crosses a level: the corner frequency and the 10 % and 90 % rise points", () => {
+    const ac = run(dir, [
+      "run",
+      "--json",
+      JSON.stringify({
+        netlist: "rc.cir",
+        analysis: { kind: "ac", sweep: "dec", points: 20, start: "10 Hz", stop: "10 kHz" },
+        vectors: ["vdb(out)"],
+        measurements: [{ id: "f_corner", kind: "crossing", vector: "vdb(out)", level: "-3.0103 dB", direction: "falling" }],
+        criteria: [{ measurement: "f_corner", op: ">=", value: "150 Hz" }],
+      }),
+    ]);
+    expect(ac.code, ac.stdout).toBe(0);
+    expect(measured(ac.doc, "f_corner")).toMatchObject({ status: "ok", unit: "Hz", direction: "falling" });
+    // 20 points per decade: the logarithmic interpolation still lands within 0.2 % of 1/(2 pi RC).
+    close(measured(ac.doc, "f_corner").value, 159.155, 0.002);
+    const tran = run(dir, [
+      "run",
+      "--json",
+      JSON.stringify({
+        netlist: "rc.cir",
+        analysis: { kind: "tran", step: "1 us", stop: "5 ms" },
+        vectors: ["v(out)"],
+        measurements: [
+          { id: "t10", kind: "crossing", vector: "v(out)", level: "0.1 V", direction: "rising" },
+          { id: "t90", kind: "crossing", vector: "v(out)", level: "0.9 V" },
+          { id: "second", kind: "crossing", vector: "v(out)", level: "0.5 V", occurrence: 2 },
+          { id: "falling", kind: "crossing", vector: "v(out)", level: "0.5 V", direction: "falling" },
+        ],
+      }),
+    ]);
+    expect(tran.code, tran.stdout).toBe(0);
+    close(measured(tran.doc, "t10").value, 1e-3 * Math.log(1 / 0.9), 0.005);
+    close(measured(tran.doc, "t90").value, 1e-3 * Math.log(10), 0.002);
+    expect(measured(tran.doc, "second")).toMatchObject({ status: "unknown", reason: expect.stringContaining("1 time(s)") });
+    expect(measured(tran.doc, "falling")).toMatchObject({ status: "unknown", reason: expect.stringContaining("0 time(s) falling") });
+  });
+
   it("matches the analytic references of the README (E04-A)", () => {
     const before = run(dir, [
       "run",

@@ -1,0 +1,7 @@
+* The planted netlist of turn 5 as the developer gave it (1M is milli in SPICE)
+Vin in 0 DC 0 AC 1
+R1 in mid 1M
+C1 mid 0 1n
+R2 mid out 1M
+C2 out 0 1n
+.end

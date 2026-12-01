@@ -1,0 +1,184 @@
+{
+  "n": 1,
+  "prompt": "I want an RC low-pass in front of the Pico's ADC input: 10 kOhm in series and 10 nF to ground. Simulate it and tell me the -3 dB frequency and how much a 50 kHz signal is attenuated.",
+  "sessionId": "ses_01M8SNWTRDN0PPV8DNG4D95Y7G",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-01T20:49:23.231Z",
+  "endedAt": "2026-12-01T20:50:02.786Z",
+  "wallSeconds": 39.555,
+  "turn": {
+    "turnId": "01M8SNX2QBX2X51AFQQ02VT547",
+    "steps": 8,
+    "stopReason": "end"
+  },
+  "finalAnswer": "The **10 kΩ / 10 nF** RC low-pass has a **−3 dB cutoff of about 1.59 kHz**. At **50 kHz**, the simulated gain is **−29.95 dB**, so about **3.18% of the input voltage amplitude** remains (31.4× attenuation). [[electronics-results/20261201T204951Z-c2f9495f/report.md#L1-L30]]\n\nThe ngspice-47 AC sweep ran from 10 Hz to 100 kHz and bracketed the half-power point (−3.01 dB) between 1591 and 1592 Hz, consistent with \\(f_c=1/(2\\pi RC)=1591.55\\ \\text{Hz}\\). The model uses an ideal source and does not include the Pico ADC’s input loading or sampling behavior. [[electronics-results/20261201T204951Z-c2f9495f/report.md#L1-L30]] [[circuits/pico-adc-rc.cir#L1-L5]]",
+  "assistantMessages": [
+    "",
+    "",
+    "I’ll add an ideal RC netlist and an AC sweep request to check the cutoff and the gain at 50 kHz, without modeling the Pico’s ADC load.",
+    "",
+    "",
+    "",
+    "The **10 kΩ / 10 nF** RC low-pass has a **−3 dB cutoff of about 1.59 kHz**. At **50 kHz**, the simulated gain is **−29.95 dB**, so about **3.18% of the input voltage amplitude** remains (31.4× attenuation). [[electronics-results/20261201T204951Z-c2f9495f/report.md#L1-L30]]\n\nThe ngspice-47 AC sweep ran from 10 Hz to 100 kHz and bracketed the half-power point (−3.01 dB) between 1591 and 1592 Hz, consistent with \\(f_c=1/(2\\pi RC)=1591.55\\ \\text{Hz}\\). The model uses an ideal source and does not include the Pico ADC’s input loading or sampling behavior. [[electronics-results/20261201T204951Z-c2f9495f/report.md#L1-L30]] [[circuits/pico-adc-rc.cir#L1-L5]]"
+  ],
+  "tools": [
+    {
+      "id": "call_b523c62457d54d95813d777a61ba1372|fc_0df7bb1693728294016b0f32d63ef487d2960a29c414a964d4",
+      "name": "load_skill",
+      "args": {
+        "name": "circuit-simulation"
+      },
+      "status": "ok",
+      "durationMs": 205,
+      "summary": "{\"name\":\"circuit-simulation\",\"text\":\"\\nUse `run_program` with program `ngspice-tool`; never run `ngspice` directly (blocked). Every operation writes a new run\\nfolder under `electronics-results/` and never changes the netlist or its models.\\n\\n## 1. Check the netlist\\n\\n```text\\nngspice-tool validate --netlist circuits/buck.cir\\n```\\n\\nIt lists the files with their hashes, subcircuits, models, the analysis cards it will not run and the `.option`\\ncards. A `.control` block, an unknown card, a `*#` line (ngspice runs it as a command), an XSPICE `A` instance (code\\nmodels can start programs or read files), code loading (`pre_osdi`, `codemodel`), `shell`, an include outside the\\nworkbench, a model or subcircuit that is not defined and a subcircuit instance with the wrong pin count are refused\\nbefore the engine runs. Fix the netlist; never work around a refusal.\\n\\n## 2. Declare before you run\\n\\nWrite the request with the analysis, the vectors, the measurements with their windows and the criteria **before**\\nlooking at results (`ngspice-tool run --help` lists every field):\\n\\n```json\\n{\\\"netlist\\\": \\\"circuits/buck.cir\\\",\\n \\\"analysis\\\": {\\\"kind\\\": \\\"tran\\\", \\\"step\\\": \\\"100 ns\\\", \\\"stop\\\": \\\"2 ms\\\"},\\n \\\"vectors\\\": [\\\"v(out)\\\", \\\"v(sw,out)\\\", \\\"i(Vsense)\\\"],\\n \\\"measurements\\\": [\\n   {\\\"id\\\": \\\"ripple\\\", \\\"kind\\\": \\\"ripple\\\", \\\"vector\\\": \\\"v(out)\\\", \\\"window\\\": {\\\"from\\\": \\\"1 ms\\\", \\\"to\\\": \\\"2 ms\\\"}},\\n   {\\\"id\\\": \\\"loss\\\", \\\"kind\\\": \\\"average-power\\\", \\\"voltage\\\": \\\"v(sw,out)\\\", \\\"current\\\": \\\"i(Vsense)\\\", \\\"window\\\": {\\\"from\\\": \\\"1 ms\\\", \\\"to\\\": \\\"2 ms\\\"}}],\\n \\\"criteria\\\": [{\\\"measurement\\\": \\\"ripple\\\", \\\"op\\\": \\\"<=\\\", \\\"value\\\": \\\"50 mV\\\"}]}\\n```\\n\\n- Windows start after the circuit has settled; say why you chose them. A ripple measurement requires its window.\\n- `validate` warns when a value such as `1M` is read as milli (SPICE `M` = milli, `MEG` = mega): fix the netlist.\\n- Average power integrates v(t) x i(t) over the window. Put a 0 V sense source in series and read the stated sign\\n  convention: positive means the element absorbs power. The peak of p(t) is not the dissipation.\\n- Analysis cards inside the netlist (`.tran`, `.ac`, `.meas`, `.print`) are not run; the request's analysis runs.\\n\\n## 3. Run and read\\n\\n```text\\nngspice-tool run --input sim/buck-request.json\\n```\\n\\n`status: ok` with criteria `pass`/`fail`; `not-applicable` (exit 0) for a noise run of a circuit without noise\\ngenerators; `timeout` (exit 3) when the time limit or a sweep's 1700 s budget runs out; `failed` (exit 3) when the engine reports a singular matrix, no convergence,\\na missing model or vector, or writes no data - then every criterion is `not-evaluated`. A run that does not converge\\nis never retried with relaxed solver settings: report it and fix the circuit or the model. ngspice-tool sets no\\nsolver option; the netlist's own `.option` cards are listed as written.\\n\\n## 4. Sweeps, Monte Carlo, comparison\\n\\n```text\\nngspice-tool sweep --json '{\\\"netlist\\\": \\\"...\\\", ..., \\\"sweep\\\": {\\\"parameter\\\": \\\"RLOAD\\\", \\\"values\\\": [\\\"1k\\\", \\\"3k\\\"]}}'\\nngspice-tool sweep --json '{..., \\\"monteCarlo\\\": {\\\"seed\\\": 7, \\\"runs\\\": 50, \\\"tolerances\\\": {\\\"RLOAD\\\": {\\\"nominal\\\": \\\"1k\\\", \\\"percent\\\": 5, \\\"distribution\\\": \\\"uniform\\\"}}}}'\\nngspice-tool compare --run electronics-results/<a> --run electronics-results/<b>\\nngspice-tool measure --run electronics-results/<a> --json '{\\\"measurements\\\": [...]}'\\nngspice-tool report --run electronics-results/<a> --run electronics-results/<b>\\n```\\n\\nParameters are `.param` names of the netlist. Keep the seed: the same seed gives the same draws.\\n\\n## 5. Electrothermal\\n\\nA lumped RC thermal network is a separate circuit where a voltage stands for a temperature (1 V = 1 °C) and a current\\nfor a power (1 A = 1 W): power as a current source, thermal resistances as resistors, thermal capacitances as\\ncapacitors, ambient as a voltage source. Its steady state must equal elec-calc `thermal`. The device's electrical\\nmodel reacts to temperature only if the model itself takes the temperature node; adding a node does not make it\\nelectrothermal.\\n\\n## 6. Report\\n\\nGive the analysis, the windows, each measurement with its value and the criteria, the engine version and the run\\nfolder. A simulation is not a measurement of hardware: say which models and assumptions the result rests on.\\n\"}"
+    },
+    {
+      "id": "call_ee7e74ec964f4070a30b00d6783f1779|fc_0df7bb1693728294016b0f32d9419c87d2b6a9214687912116",
+      "name": "run_program",
+      "args": {
+        "program": "ngspice-tool",
+        "args": [
+          "run",
+          "--help"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 446,
+      "summary": "{\"exitCode\":0,\"durationMs\":227,\"risk\":\"safe\",\"output\":\"usage: ngspice-tool run [-h] (--json TEXT | --input FILE) [--run-id ID]\\n                        [--results-dir DIR]\\n\\nrun one analysis and write a new run folder\\n\\noptions:\\n  -h, --help         show this help message and exit\\n  --json TEXT\\n  --input FILE\\n  --run-id ID\\n  --results-dir DIR\\n\\nrequest: {\\\"netlist\\\": FILE, \\\"analysis\\\": {\\\"kind\\\": op | dc {source, start, stop, step} | ac {sweep: dec|oct|lin,\\n  points, start, stop} | tran {step, stop, start?, maxStep?} | noise {output, source, sweep, points, start, stop}},\\n  \\\"vectors\\\": [v(n) | v(n,m) | i(Vname) | vdb(n) | vm(n) | vp(n) | vr(n) | vi(n)], \\\"temperature\\\"?: \\\"27 °C\\\",\\n  \\\"parameters\\\"?: {NAME: value}, \\\"measurements\\\"?: [{\\\"id\\\", \\\"kind\\\": min|max|average|rms|peak-to-peak|ripple|\\n  overshoot|settling {band}|value-at {at}|final|ripple (window required), \\\"vector\\\", \\\"window\\\"?: {\\\"from\\\", \\\"to\\\"}} | {\\\"id\\\", \\\"kind\\\":\\n  \\\"average-power\\\", \\\"voltage\\\": v(a,b), \\\"current\\\": i(Vsense), \\\"window\\\"?}], \\\"criteria\\\"?: [{\\\"measurement\\\", \\\"op\\\": <=|>=|==,\\n  \\\"value\\\", \\\"tolerance\\\"?}], \\\"profile\\\"?: standard|long, \\\"timeLimit\\\"?: \\\"120 s\\\"}\\nsweep adds exactly one of \\\"sweep\\\": {\\\"parameter\\\": NAME|temperature, \\\"values\\\": [...]} and \\\"monteCarlo\\\": {\\\"seed\\\",\\n  \\\"runs\\\", \\\"tolerances\\\": {NAME: {\\\"nominal\\\", \\\"percent\\\", \\\"distribution\\\": uniform|gaussian}}}.\\nmeasure takes {\\\"measurements\\\", \\\"criteria\\\"?} for an existing --run folder.\\nQuantities: a number with an optional prefix (p n u µ m k M G) and unit (s Hz V A °C K Ω W %).\\nThe netlist and its includes are checked before the engine runs: no .control block, no unknown card, no code loading,\\nincludes inside the working directory, every model, subcircuit and pin count defined.\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SNX8QWV0GPYD37FHTRZ830.log\"}"
+    },
+    {
+      "id": "call_c98434053a4c4cd1a4c0a8352c3eab41|fc_0df7bb1693728294016b0f32df146887d28ca86ffc2a25c1a8",
+      "name": "write",
+      "args": {
+        "path": "circuits/pico-adc-rc.cir",
+        "content": "Pico ADC RC low-pass (ideal source, unloaded output)\nVin in 0 DC 0 AC 1\nR1 in adc 10k\nC1 adc 0 10n\n.end\n"
+      },
+      "status": "ok",
+      "durationMs": 699,
+      "summary": "{\"path\":\"circuits/pico-adc-rc.cir\",\"bytes\":104,\"created\":true}"
+    },
+    {
+      "id": "call_750ff0db107d4e91b1f0d654f933ff83|fc_0df7bb1693728294016b0f32e4640887d2adf534bf0c96c91f",
+      "name": "write",
+      "args": {
+        "path": "sim/pico-adc-rc.json",
+        "content": "{\n  \"netlist\": \"circuits/pico-adc-rc.cir\",\n  \"analysis\": {\"kind\": \"ac\", \"sweep\": \"dec\", \"points\": 1000, \"start\": \"10 Hz\", \"stop\": \"100 kHz\"},\n  \"vectors\": [\"vdb(adc)\", \"vm(adc)\"],\n  \"measurements\": [\n    {\"id\": \"gain-below-cutoff\", \"kind\": \"value-at\", \"vector\": \"vdb(adc)\", \"at\": \"1591 Hz\"},\n    {\"id\": \"gain-above-cutoff\", \"kind\": \"value-at\", \"vector\": \"vdb(adc)\", \"at\": \"1592 Hz\"},\n    {\"id\": \"gain-at-50khz\", \"kind\": \"value-at\", \"vector\": \"vdb(adc)\", \"at\": \"50 kHz\"},\n    {\"id\": \"ratio-at-50khz\", \"kind\": \"value-at\", \"vector\": \"vm(adc)\", \"at\": \"50 kHz\"}\n  ]\n}\n"
+      },
+      "status": "ok",
+      "durationMs": 702,
+      "summary": "{\"path\":\"sim/pico-adc-rc.json\",\"bytes\":563,\"created\":true}"
+    },
+    {
+      "id": "call_4c022b729fc94b59a4c6607df127aea1|fc_0df7bb1693728294016b0f32eac53487d2a2b97a0047260191",
+      "name": "run_program",
+      "args": {
+        "program": "ngspice-tool",
+        "args": [
+          "validate",
+          "--netlist",
+          "circuits/pico-adc-rc.cir"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 434,
+      "summary": "{\"exitCode\":0,\"durationMs\":207,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ngspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ngspice-tool\\\", \\\"version\\\": \\\"0.3.1\\\"},\\n  \\\"operation\\\": \\\"validate\\\",\\n  \\\"runId\\\": \\\"20261201T204948Z-814ed684\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T20:49:48.065Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"title\\\": \\\"Pico ADC RC low-pass (ideal source, unloaded output)\\\",\\n  \\\"inputs\\\": [{\\\"path\\\": \\\"circuits/pico-adc-rc.cir\\\", \\\"role\\\": \\\"netlist\\\", \\\"bytes\\\": 104, \\\"sha256\\\": \\\"6999c8fd7f6636c956e248d3c654dd48bc432ed6fe125da23ab6db0e0f8900ae\\\"}],\\n  \\\"subckts\\\": {},\\n  \\\"models\\\": [],\\n  \\\"droppedCards\\\": [],\\n  \\\"options\\\": [],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SNXTAX89EY0JFXFH74XTKM.log\"}"
+    },
+    {
+      "id": "call_988ab244841f4c3990f935c17192c881|fc_0df7bb1693728294016b0f32ee277c87d2afcd7224cbbdb1c7",
+      "name": "run_program",
+      "args": {
+        "program": "ngspice-tool",
+        "args": [
+          "run",
+          "--input",
+          "sim/pico-adc-rc.json"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 538,
+      "summary": "{\"exitCode\":0,\"durationMs\":329,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ngspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ngspice-tool\\\", \\\"version\\\": \\\"0.3.1\\\"},\\n  \\\"operation\\\": \\\"run\\\",\\n  \\\"runId\\\": \\\"20261201T204951Z-c2f9495f\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T20:49:51.172Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"file\\\", \\\"path\\\": \\\"sim/pico-adc-rc.json\\\", \\\"sha256\\\": \\\"bda2f2a402bcdd2a3c4d4689d8a254e27d8596fdee92f5f861f9215f9f9b1d73\\\"},\\n  \\\"folder\\\": \\\"electronics-results/20261201T204951Z-c2f9495f\\\",\\n  \\\"artifacts\\\": [{\\\"kind\\\": \\\"series-csv\\\", \\\"path\\\": \\\"electronics-results/20261201T204951Z-c2f9495f/series.csv\\\", \\\"bytes\\\": 168082, \\\"sha256\\\": \\\"ca92a8ff5579d178a31efd50abd6a6668d14a1169bb967ce7ee5ad540b121718\\\"}, {\\\"kind\\\": \\\"plot-svg\\\", \\\"path\\\": \\\"electronics-results/20261201T204951Z-c2f9495f/plot.svg\\\", \\\"bytes\\\": 47074, \\\"sha256\\\": \\\"bce54fc3841dc17d20f9673c88c513f6e754ef77a22ec75d3df9ddf1bc85a91c\\\"}, {\\\"kind\\\": \\\"report-markdown\\\", \\\"path\\\": \\\"electronics-results/20261201T204951Z-c2f9495f/report.md\\\", \\\"bytes\\\": 1086, \\\"sha256\\\": \\\"f5721a8a3fa4378c93197a57b09a2c9db7e4fa73e2ee597099b4cac39af027e9\\\"}],\\n  \\\"engine\\\": {\\\"status\\\": \\\"ok\\\", \\\"exit\\\": 0, \\\"seconds\\\": 0.07, \\\"problems\\\": []},\\n  \\\"measurements\\\": [{\\\"id\\\": \\\"gain-below-cutoff\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -3.008800697019029, \\\"unit\\\": \\\"dB\\\", \\\"at\\\": 1591.0}, {\\\"id\\\": \\\"gain-above-cutoff\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -3.011529448348399, \\\"unit\\\": \\\"dB\\\", \\\"at\\\": 1592.0}, {\\\"id\\\": \\\"gain-at-50khz\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -29.947394880701264, \\\"unit\\\": \\\"dB\\\", \\\"at\\\": 50000.0}, {\\\"id\\\": \\\"ratio-at-50khz\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.0318148799962615, \\\"unit\\\": \\\"V\\\", \\\"at\\\": 50000.0}],\\n  \\\"criteria\\\": [],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SNXXC05NJFC43P06CB9X1T.log\"}"
+    },
+    {
+      "id": "call_a120c7c852ba4da4b23feaf4e175a715|fc_0df7bb1693728294016b0f32f1d24887d29f44a59248d5ac36",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T204951Z-c2f9495f/report.md"
+      },
+      "status": "ok",
+      "durationMs": 34,
+      "summary": "{\"text\":\"1: # ngspice-tool run - ok\\n2: \\n3: Run `20261201T204951Z-c2f9495f`, 2026-12-01T20:49:51.172Z.\\n4: Engine: ngspice-47 (D:\\\\Temp\\\\vera-esp\\\\data\\\\plugins\\\\runtime\\\\downloads\\\\59225971bd68cdd1199443649aa4615a9e6d684933f205ab49006a3942518f5a\\\\Spice64\\\\bin\\\\ngspice_con.exe).\\n5: \\n6: Analysis: `ac dec 1000 10.0 100000.0`\\n7: \\n8: ## Inputs\\n9: \\n10: | File | Role | Bytes | SHA-256 |\\n11: |---|---|---|---|\\n12: | circuits/pico-adc-rc.cir | netlist | 104 | 6999c8fd7f6636c9... |\\n13: \\n14: ## Engine: ok\\n15: \\n16: \\n17: ## Measurements\\n18: \\n19: | Id | Kind | Value | Unit | Window / reason |\\n20: |---|---|---|---|---|\\n21: | gain-below-cutoff | value-at | -3.0088 | dB | 1591.0 |\\n22: | gain-above-cutoff | value-at | -3.01153 | dB | 1592.0 |\\n23: | gain-at-50khz | value-at | -29.9474 | dB | 50000.0 |\\n24: | ratio-at-50khz | value-at | 0.0318149 | V | 50000.0 |\\n25: \\n26: ## Limits\\n27: \\n28: - Results hold for the netlist, models and analysis given; they are not a measurement of hardware.\\n29: - ngspice-tool sets no solver option; a run that does not converge is reported, never retried with other settings.\\n30: - A lumped RC thermal network couples heat to current only if the device model itself takes the temperature node.\",\"totalLines\":30,\"truncated\":false,\"ref\":\"electronics-results/20261201T204951Z-c2f9495f/report.md#L1-L30\",\"sha256\":\"f5721a8a3fa4378c93197a57b09a2c9db7e4fa73e2ee597099b4cac39af027e9\"}"
+    },
+    {
+      "id": "call_e492c44230dc4882bc1c9b1883e43dd8|fc_0df7bb1693728294016b0f32f2e1a087d29684c29837bd5a86",
+      "name": "read",
+      "args": {
+        "path": "circuits/pico-adc-rc.cir"
+      },
+      "status": "ok",
+      "durationMs": 36,
+      "summary": "{\"text\":\"1: Pico ADC RC low-pass (ideal source, unloaded output)\\n2: Vin in 0 DC 0 AC 1\\n3: R1 in adc 10k\\n4: C1 adc 0 10n\\n5: .end\",\"totalLines\":5,\"truncated\":false,\"ref\":\"circuits/pico-adc-rc.cir#L1-L5\",\"sha256\":\"6999c8fd7f6636c956e248d3c654dd48bc432ed6fe125da23ab6db0e0f8900ae\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-12-01T20:49:36.885Z",
+      "tSec": 14,
+      "approvalId": "apv_01M8SNXF206ZTKNCFHFKRGCDMN",
+      "tool": "write",
+      "path": "circuits/pico-adc-rc.cir",
+      "bytes": 104,
+      "diff": "Index: circuits/pico-adc-rc.cir\n===================================================================\n--- circuits/pico-adc-rc.cir\n+++ circuits/pico-adc-rc.cir\n@@ -0,0 +1,5 @@\n+Pico ADC RC low-pass (ideal source, unloaded output)\n+Vin in 0 DC 0 AC 1\n+R1 in adc 10k\n+C1 adc 0 10n\n+.end\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:49:36.984Z"
+    },
+    {
+      "at": "2026-12-01T20:49:47.555Z",
+      "tSec": 24,
+      "approvalId": "apv_01M8SNXSF2VTXT8YH3FDH3CS5S",
+      "tool": "write",
+      "path": "sim/pico-adc-rc.json",
+      "bytes": 563,
+      "diff": "Index: sim/pico-adc-rc.json\n===================================================================\n--- sim/pico-adc-rc.json\n+++ sim/pico-adc-rc.json\n@@ -0,0 +1,11 @@\n+{\n+  \"netlist\": \"circuits/pico-adc-rc.cir\",\n+  \"analysis\": {\"kind\": \"ac\", \"sweep\": \"dec\", \"points\": 1000, \"start\": \"10 Hz\", \"stop\": \"100 kHz\"},\n+  \"vectors\": [\"vdb(adc)\", \"vm(adc)\"],\n+  \"measurements\": [\n+    {\"id\": \"gain-below-cutoff\", \"kind\": \"value-at\", \"vector\": \"vdb(adc)\", \"at\": \"1591 Hz\"},\n+    {\"id\": \"gain-above-cutoff\", \"kind\": \"value-at\", \"vector\": \"vdb(adc)\", \"at\": \"1592 Hz\"},\n+    {\"id\": \"gain-at-50khz\", \"kind\": \"value-at\", \"vector\": \"vdb(adc)\", \"at\": \"50 kHz\"},\n+    {\"id\": \"ratio-at-50khz\", \"kind\": \"value-at\", \"vector\": \"vm(adc)\", \"at\": \"50 kHz\"}\n+  ]\n+}\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T20:49:47.630Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8SNXF206ZTKNCFHFKRGCDMN",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SNXSF2VTXT8YH3FDH3CS5S",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 74976,
+    "outputTokens": 908,
+    "promptIds": [
+      "01M8SNX2QBXRC51PQ16TR3PBPC"
+    ],
+    "contextTokens": 13892,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 13892,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.19402532872811004
+    }
+  }
+}
