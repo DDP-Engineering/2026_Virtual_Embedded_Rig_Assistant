@@ -4,10 +4,11 @@
 
 Select for `vision-camera` (program `camera`, a PEP 723 script on opencv-python-headless 5.1.0.95, numpy 2.5.5 and
 cv2-enumerate-cameras 1.4.0): cameras declared in `lab/resources.json` (kind `camera`), device listing, inspection,
-bounded captures, the printable chessboard target, calibration, validation on independent views and undistortion;
+bounded captures, timed watches of the bench's lights (LED states, blink rates, patterns), the printable chessboard
+target, calibration, validation on independent views and undistortion;
 skills camera-capture and camera-calibration. Start at `05_Software/plugins/vision-camera/plugin.yaml`,
 `scripts/camera_tool.py` and `scripts/vision_camera/` (cli.py dispatch and option bounds, registry.py, devices.py
-enumeration and selection, capture.py inspect/capture/release, quality.py frame flags, images.py image sets,
+enumeration and selection, capture.py inspect/capture/release, watch.py lights over time, quality.py frame flags, images.py image sets,
 calibration.py calibrate/validate/undistort and applicability, target.py, report.py, result.py, lifecycle.py) with spec
 `.agentic/specs/REQ-DATA-2be517ef.md`. Tests: `05_Software/tests/plugins/vision-camera.test.ts`, the scripted
 enumeration `tests/fixtures/vision-camera/fake-enumerate/` and the view renderer
@@ -41,15 +42,17 @@ official plugins share is on [Official plugins](official-plugins.md).
 
 `vision-camera` gives the agent a camera on the bench and a calibration it can prove. The operating system's device
 list comes from cv2_enumerate_cameras, frames and calibration from OpenCV; the helper adds identity, bounds, quality
-flags, traceable results and the applicability rules of a calibration. It captures still frames only: no preview,
-streaming, video, stereo or depth, and it changes no driver. `vision-inspection` inspects images offline with a recipe
+flags, traceable results and the applicability rules of a calibration. It captures still frames and bounded watches
+of at most 60 s that save no frame but a peak image: no preview, streaming, video recording, stereo or depth, and it
+changes no driver. Looking at a board is the built-in `view_image` on a captured frame; `watch` times what one still
+cannot (blinking, patterns). `vision-inspection` inspects images offline with a recipe
 that is data, not code, and drives nothing. `edge-inference` evaluates trained ONNX classifiers on the CPU; it does
 not train, download models, load custom operators or deploy to a target device.
 
 ## Public interface
 
-- `camera list` (device-read, opens no camera); `inspect`, `capture` (device-read; device-write with `--exposure`,
-  `--gain` or `--focus`) and `release` (device-write, the manifest's cleanup) take `--camera <alias>`; `target`,
+- `camera list` (device-read, opens no camera); `inspect`, `capture` and `watch` (device-read; device-write with
+  `--exposure`, `--gain` or `--focus`) and `release` (device-write, the manifest's cleanup) take `--camera <alias>`; `target`,
   `calibrate`, `validate` and `undistort` are offline and safe. Options, defaults and documents: spec
   REQ-DATA-2be517ef §3-4.
 - Results: `<results-dir>/<run-id>/` (default `vision-results`) with `result.json` (kind `camera-result`, format 1),
@@ -87,6 +90,14 @@ not train, download models, load custom operators or deploy to a target device.
   and `reads` records them. Frames are PNG with SHA-256; flags dark (<25), bright (>230), clipped (>20 % at 0
   or 255) and blurred (<25 % of the median sharpness of the run's well-exposed frames, at least three) make the run
   incomplete (REQ-FUNC-dffb124b, REQ-REL-f9a543a3, REQ-SEC-b55a5b4e).
+- watch reads for `--seconds` (1-60) after the warm-up, keeping per frame only the time and the region levels (mean of
+  the brightest quarter of max(B, G, R)) or, without `--region`, the brightness image (at most 512 MiB, else
+  `memory-limit`), plus a per-pixel maximum for `peak.png`. A light is on/off at the middle of its range with 10 %
+  hysteresis; periods across a frame-timing gap (> 2.5 x the median interval, `frame-gaps`) are left out; runs of
+  1.5 frames or less, on and off alike, are `too-fast` (one-frame flashes of a slow LED are timed);
+  a frame of another size ends the window (`frame-size-changed`). Found spots must change at region level by `--min-contrast` and reach level 128:
+  the first live run on the bench webcam found 61 spots from jittering edges and motion without that rule (spec
+  §6; REQ-FUNC-d99d6147, REQ-FUNC-6677fff5, REQ-FUNC-30ae1ca5, REQ-REL-1cd86327, REQ-REL-e3ccc6ee).
 - Changed controls are read before the first change, set, read back and restored (values before modes) at the end, on
   Stop and on errors; an automatic mode reading -1 is absent (DirectShow webcams) and left alone (`auto-mode-absent`); `physical` is unchanged, confirmed or unknown, reported with phase `released` to `$VERA_RUN_CONTROL`; the
   camera release waits 15 s (REQ-FUNC-fe27fd72, REQ-REL-a0e33f99, REQ-REL-784212e1).
@@ -128,6 +139,7 @@ not train, download models, load custom operators or deploy to a target device.
 |---|---|---|
 | Device selection, backends, Linux and WSL notes | `vision_camera/devices.py`, `registry.py` | vision-camera.test.ts list/selection tests |
 | Capture, inspect, release, controls, Stop | `vision_camera/capture.py`, `quality.py`, `lifecycle.py` | vision-camera.test.ts capture tests and runner supervision |
+| LED states, blink timing, spot finding | `vision_camera/watch.py` (reuses capture.py's Reader, `_apply`, `_restore`) | vision-camera.test.ts describe "watch" on the stub's 30 fps scene (`tests/support/vision-camera-stub.py`) |
 | Calibration, validation, undistortion, applicability | `vision_camera/calibration.py`, `images.py` | vision-camera.test.ts "with a calibration" |
 | Target page sizes | `vision_camera/target.py` | target test |
 | Risk rules | `plugin.yaml` | rule classification test |
@@ -145,6 +157,9 @@ not train, download models, load custom operators or deploy to a target device.
 - `REQ-FUNC-ad26535e` / `REQ-FUNC-dffb124b` / `REQ-REL-f9a543a3` / `REQ-REL-6dff7506` / `REQ-FUNC-fe27fd72` /
   `REQ-REL-a0e33f99` / `REQ-REL-784212e1` - inspect, capture, quality flags, unavailable cameras, manual settings,
   Stop and the cleanup release.
+- `REQ-FUNC-d99d6147` / `REQ-FUNC-6677fff5` / `REQ-FUNC-30ae1ca5` / `REQ-REL-1cd86327` / `REQ-REL-e3ccc6ee` /
+  `REQ-FUNC-442b717f` / `REQ-FUNC-c91df30b` - watch: given and found lights, too-fast, frame gaps, memory limit,
+  regions outside the frame and malformed options.
 - `REQ-FUNC-b86893b6` / `REQ-FUNC-df945a85` / `REQ-FUNC-3d0ebb3e` / `REQ-REL-40b316bd` / `REQ-FUNC-9527a4f6` /
   `REQ-DATA-c3aefe3e` / `REQ-FUNC-7a810333` / `REQ-FUNC-c8452d63` / `REQ-DATA-13460720` - target, calibration,
   validation, applicability, undistortion and image integrity.

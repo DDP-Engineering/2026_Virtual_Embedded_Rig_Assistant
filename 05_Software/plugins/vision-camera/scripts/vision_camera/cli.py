@@ -28,6 +28,10 @@ USAGE = """camera <operation> [options]
   capture --camera <alias> --frames <1-200> [--interval <s>] [--resolution WxH] [--warmup <0-100>]
           [--exposure <v>] [--gain <v>] [--focus <v>] [--frame-timeout <s>] [--label <text>]
                                                  bounded capture to lossless PNG frames with metadata
+  watch --camera <alias> [--seconds <1-60>] [--region NAME=X,Y,W,H ...] [--min-contrast <5-200>]
+        [--resolution WxH] [--warmup <0-100>] [--exposure <v>] [--gain <v>] [--focus <v>] [--frame-timeout <s>]
+        [--label <text>]                         lights over time: steady, changed, blinking (Hz, duty), irregular
+                                                 (transitions) or too fast; no --region finds the changing spots
   release --camera <alias>                       VERA's cleanup: automatic exposure and focus back on, read back
   target --chessboard CxR --square-mm <s> [--margin-mm <m>] [--page a4|a3|letter|fit]
                                                  exact-scale chessboard SVG to print
@@ -43,8 +47,10 @@ never replaced by a device index. --images is a capture run folder (hash-checked
 Exit codes: 0 completed (validate: pass), 1 validate fail, 2 refused or blocked, 3 incomplete or unknown, 4 error,
 5 interrupted."""
 
-OPERATIONS = ("list", "inspect", "capture", "release", "target", "calibrate", "validate", "undistort")
+OPERATIONS = ("list", "inspect", "capture", "watch", "release", "target", "calibrate", "validate", "undistort")
 SIZE = re.compile(r"(\d{2,5})x(\d{2,5})")
+REGION = re.compile(r"([A-Za-z0-9._-]{1,32})=(\d{1,5}),(\d{1,5}),(\d{1,5}),(\d{1,5})")
+MAX_REGIONS = 16
 
 
 class _Parser(argparse.ArgumentParser):
@@ -63,24 +69,27 @@ def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog="camera", allow_abbrev=False, add_help=False)
     sub = parser.add_subparsers(dest="operation", required=True, parser_class=_Parser)
     ops = {name: sub.add_parser(name, allow_abbrev=False, add_help=False) for name in OPERATIONS}
-    for name in ("list", "inspect", "capture", "release"):
+    for name in ("list", "inspect", "capture", "watch", "release"):
         ops[name].add_argument("--backend")
-    for name in ("inspect", "capture", "release"):
+    for name in ("inspect", "capture", "watch", "release"):
         ops[name].add_argument("--camera", required=True)
-    for name in ("inspect", "capture", "target", "calibrate", "validate", "undistort"):
+    for name in ("inspect", "capture", "watch", "target", "calibrate", "validate", "undistort"):
         ops[name].add_argument("--results-dir")
         ops[name].add_argument("--run-id")
-    for name in ("inspect", "capture"):
+    for name in ("inspect", "capture", "watch"):
         ops[name].add_argument("--frame-timeout", type=float, default=5.0)
     ops["inspect"].add_argument("--resolutions")
-    capture = ops["capture"]
-    capture.add_argument("--frames", type=int, required=True)
-    capture.add_argument("--interval", type=float, default=0.0)
-    capture.add_argument("--resolution")
-    capture.add_argument("--warmup", type=int, default=5)
-    for name in ("--exposure", "--gain", "--focus"):
-        capture.add_argument(name, type=float)
-    capture.add_argument("--label")
+    ops["capture"].add_argument("--frames", type=int, required=True)
+    ops["capture"].add_argument("--interval", type=float, default=0.0)
+    for name in ("capture", "watch"):
+        ops[name].add_argument("--resolution")
+        ops[name].add_argument("--warmup", type=int, default=5)
+        for option in ("--exposure", "--gain", "--focus"):
+            ops[name].add_argument(option, type=float)
+        ops[name].add_argument("--label")
+    ops["watch"].add_argument("--seconds", type=float, default=10.0)
+    ops["watch"].add_argument("--region", action="append", default=[])
+    ops["watch"].add_argument("--min-contrast", type=float, default=30.0)
     for name in ("target", "calibrate", "validate"):
         ops[name].add_argument("--chessboard")
         ops[name].add_argument("--square-mm", type=float)
@@ -103,6 +112,24 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _regions(texts: list[str]) -> list[tuple[str, tuple[int, int, int, int]]]:
+    if len(texts) > MAX_REGIONS:
+        raise Refused("request", f"--region takes at most {MAX_REGIONS} regions.")
+    regions: list[tuple[str, tuple[int, int, int, int]]] = []
+    for text in texts:
+        found = REGION.fullmatch(text)
+        if not found:
+            raise Refused("request", f"--region {text[:40]!r} is not NAME=X,Y,W,H (a name of 1-32 letters, digits, "
+                                     "dots, underscores or hyphens and whole pixels).")
+        x, y, w, h = (int(found.group(i)) for i in range(2, 6))
+        if not (2 <= w <= 4096 and 2 <= h <= 4096):
+            raise Refused("request", f"--region {found.group(1)}: width and height must be from 2 to 4096 pixels.")
+        if any(name == found.group(1) for name, _ in regions):
+            raise Refused("request", f"--region {found.group(1)} is given twice.")
+        regions.append((found.group(1), (x, y, w, h)))
+    return regions
+
+
 def _check(args: argparse.Namespace) -> None:
     """Bounds every operation shares; checked before anything is opened or written."""
     for name, value in vars(args).items():
@@ -115,6 +142,13 @@ def _check(args: argparse.Namespace) -> None:
             raise Refused("request", "--frames must be from 1 to 200: a capture is bounded.")
         if not (0 <= args.interval <= 60):
             raise Refused("request", "--interval must be from 0 to 60 s.")
+    if args.operation == "watch":
+        if not (1 <= args.seconds <= 60):
+            raise Refused("request", "--seconds must be from 1 to 60: a watch is bounded.")
+        if not (5 <= args.min_contrast <= 200):
+            raise Refused("request", "--min-contrast must be from 5 to 200 levels.")
+        args.region = _regions(args.region)
+    if args.operation in ("capture", "watch"):
         if not (0 <= args.warmup <= 100):
             raise Refused("request", "--warmup must be from 0 to 100 frames.")
         if args.label is not None and not (1 <= len(args.label) <= 120 and args.label.isprintable()):
@@ -178,6 +212,10 @@ def main(argv: list[str] | None = None) -> int:
             from . import capture
 
             return getattr(capture, args.operation)(args, cwd, spelled)
+        if args.operation == "watch":
+            from . import watch
+
+            return watch.watch(args, cwd, spelled)
         from . import calibration
 
         return getattr(calibration, args.operation)(args, cwd, spelled)

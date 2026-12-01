@@ -8,7 +8,8 @@
 // REQ-FUNC-ad26535e REQ-FUNC-dffb124b REQ-REL-f9a543a3 REQ-REL-6dff7506 REQ-FUNC-fe27fd72 REQ-REL-a0e33f99
 // REQ-REL-784212e1 REQ-FUNC-b86893b6 REQ-FUNC-df945a85 REQ-FUNC-3d0ebb3e REQ-REL-40b316bd REQ-FUNC-9527a4f6
 // REQ-DATA-c3aefe3e REQ-FUNC-7a810333 REQ-FUNC-c8452d63 REQ-DATA-13460720 REQ-SEC-ebcfd128 REQ-SEC-b55a5b4e
-// REQ-PLAT-95cf7a1b
+// REQ-PLAT-95cf7a1b REQ-FUNC-d99d6147 REQ-FUNC-6677fff5 REQ-FUNC-30ae1ca5 REQ-REL-1cd86327 REQ-REL-e3ccc6ee
+// REQ-FUNC-442b717f REQ-FUNC-c91df30b REQ-REL-1cf0ac3e
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -112,6 +113,10 @@ describe("vision-camera package", () => {
       ["device-write", ["capture", "--camera", "cam1", "--gain", "10", "--frames", "5"]],
       ["device-write", ["capture", "--camera", "cam1", "--frames", "5", "--focus", "30"]],
       ["device-write", ["release", "--camera", "cam1"]],
+      ["device-read", ["watch", "--camera", "cam1", "--seconds", "5"]],
+      ["device-read", ["watch", "--camera", "cam1", "--region", "A=1,2,8,8"]],
+      ["device-write", ["watch", "--camera", "cam1", "--exposure", "-8"]],
+      ["device-write", ["watch", "--camera", "cam1", "--seconds", "5", "--gain", "20"]],
     ];
     for (const [expected, args] of cases)
       expect(classifyCommand(rules, "camera", args).risk, args.join(" ")).toBe(expected);
@@ -725,6 +730,323 @@ describe.skipIf(!python)("vision-camera helper", () => {
     } finally {
       await runner.stopAll();
     }
+  });
+
+  describe("watch", () => {
+    // The scripted bench scene (tests/support/vision-camera-stub.py `scene`) runs at exactly 30 fps on a controlled
+    // clock; the window starts after 5 warm-up reads, so window frame k is read n = k + 5.
+    const leds = async () => {
+      await devices([{ name: "HD 3MP WEBCAM", vid: "1d6c", pid: "0103", path: "stub" }]);
+      await registry([cam1]);
+    };
+    const box = (name: string, x: number, y = 60) => ["--region", `${name}=${x - 7},${y - 7},15,15`];
+    const regions = [
+      ...box("A", 40),
+      ...box("B", 100),
+      ...box("C", 160),
+      ...box("D", 220),
+      ...box("E", 280),
+      ...box("H", 100, 120),
+    ];
+    const byName = (document: Json): Json =>
+      Object.fromEntries(document.regions.map((region: Json) => [region.name, region]));
+    const timeline = (document: Json, name: string): Json[] =>
+      document.timelines.find((entry: Json) => entry.name === name).transitions;
+    /** The pattern light C of the scene: 3 short and 1 long in a 54-frame cycle. */
+    const patternOn = (n: number) => {
+      const c = n % 54;
+      return c < 3 || (c >= 6 && c < 9) || (c >= 12 && c < 15) || (c >= 18 && c < 36);
+    };
+
+    it("measures given regions: blink rate, duty, colour, a pattern, a steady light and one change (REQ-FUNC-d99d6147, REQ-SEC-b55a5b4e)", async () => {
+      await leds();
+      const run = stubbed("leds", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--seconds",
+        "6",
+        ...regions,
+        "--run-id",
+        "w",
+      ]);
+      expect(run.code, run.stderr).toBe(0);
+      const document = result("w");
+      expect(document.watch).toMatchObject({
+        mode: "regions",
+        seconds: 6,
+        frames: 181,
+        fps: 30,
+        minContrast: 30,
+      });
+      expect(document.reads).toBe(5 + 181);
+      const found = byName(document);
+      expect(found.A).toMatchObject({
+        state: "blinking",
+        color: "red",
+        source: "given",
+        box: [33, 53, 15, 15],
+      });
+      expect(found.A.hz).toBeCloseTo(2, 1);
+      expect(Math.abs(found.A.hz - 2)).toBeLessThan(0.05);
+      expect(Math.abs(found.A.dutyCycle - 0.3)).toBeLessThan(0.04);
+      expect(found.A.periods).toBeGreaterThanOrEqual(10);
+      expect(found.B).toMatchObject({ state: "steady", hz: null, color: null });
+      // A one-frame flash once a second is a slow light, not a fast one.
+      expect(found.H).toMatchObject({ state: "blinking", color: "orange" });
+      expect(Math.abs(found.H.hz - 1)).toBeLessThan(0.05);
+      expect(found.H.dutyCycle).toBeLessThan(0.05);
+      expect(found.D.color).toBe("blue");
+      expect(found.E.color).toBe("yellow");
+      expect(found.A.hue === 0 || found.A.hue > 340 || found.A.hue < 15).toBe(true);
+      expect(found.C.state).toBe("irregular");
+      const expected: number[] = [];
+      for (let k = 1; k < 181; k++) if (patternOn(k + 5) !== patternOn(k + 4)) expected.push((k - 0.5) / 30);
+      const seen = timeline(document, "C").map((entry: Json) => entry.t);
+      expect(seen).toHaveLength(expected.length);
+      for (const [index, t] of seen.entries())
+        expect(Math.abs(t - (expected[index] as number))).toBeLessThan(1 / 30);
+      expect(found.E).toMatchObject({ state: "changed", hz: null });
+      const switched = timeline(document, "E");
+      expect(switched).toHaveLength(1);
+      expect(switched[0]).toMatchObject({ on: true });
+      expect(Math.abs((switched[0] as Json).t - 2)).toBeLessThan(1 / 30);
+      const folder = join(root, "vision-results", "w");
+      expect((await readdir(folder)).sort()).toEqual([
+        "levels.csv",
+        "overlay.png",
+        "peak.png",
+        "report.md",
+        "result.json",
+      ]);
+      const csv = readFileSync(join(folder, "levels.csv"), "utf8").trim().split("\n");
+      expect(csv[0]).toBe("t,A,B,C,D,E,H");
+      expect(csv).toHaveLength(182);
+      expect(document.notes.map((note: Json) => note.code)).toEqual(
+        expect.arrayContaining(["auto-exposure", "frame-rate-limit"]),
+      );
+      expect(run.json.timelines).toBe("6 in result.json");
+      expect(readFileSync(join(folder, "report.md"), "utf8")).toContain("| A | blinking |");
+    });
+
+    it("marks a light faster than the frame rate resolves too-fast with a lower bound (REQ-FUNC-30ae1ca5)", async () => {
+      await leds();
+      const run = stubbed("leds", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--seconds",
+        "4",
+        ...regions,
+        "--run-id",
+        "f",
+      ]);
+      expect(run.code, run.stderr).toBe(0);
+      const document = result("f");
+      expect(document.watch.maxBlinkHz).toBe(15);
+      expect(byName(document).D).toMatchObject({ state: "too-fast", hz: null, atLeastHz: 10 });
+      expect(byName(document).A.state).toBe("blinking");
+      expect(Math.abs(byName(document).A.hz - 2)).toBeLessThan(0.05);
+      // One-frame flashes of a slow light are short on runs only: timed, not too fast.
+      expect(byName(document).H.state).toBe("blinking");
+      expect(Math.abs(byName(document).H.hz - 1)).toBeLessThan(0.05);
+    });
+
+    it("finds the lights that changed when no region is given, never a steady light or a large area (REQ-FUNC-6677fff5)", async () => {
+      await leds();
+      const run = stubbed("leds", ["watch", "--camera", "cam1", "--seconds", "6", "--run-id", "a"]);
+      expect(run.code, run.stderr).toBe(0);
+      const document = result("a");
+      expect(document.watch).toMatchObject({ mode: "auto", found: 5 });
+      expect(document.regions.map((region: Json) => [region.name, region.source, region.state])).toEqual([
+        ["spot-1", "found", "blinking"],
+        ["spot-2", "found", "blinking"],
+        ["spot-3", "found", "irregular"],
+        ["spot-4", "found", "too-fast"],
+        ["spot-5", "found", "changed"],
+      ]);
+      const centres = document.regions.map((region: Json) => [
+        region.box[0] + region.box[2] / 2,
+        region.box[1] + region.box[3] / 2,
+      ]);
+      const lights = [
+        [40, 60],
+        [100, 120],
+        [160, 60],
+        [220, 60],
+        [280, 60],
+      ];
+      for (const [index, [x, y]] of lights.entries()) {
+        const [cx, cy] = centres[index] ?? [Number.NaN, Number.NaN];
+        expect(Math.abs(cx - (x as number))).toBeLessThanOrEqual(1);
+        expect(Math.abs(cy - (y as number))).toBeLessThanOrEqual(1);
+      }
+      const still = stubbed("still", ["watch", "--camera", "cam1", "--seconds", "2", "--run-id", "s"]);
+      expect(still.code, still.stderr).toBe(0);
+      expect(result("s").regions).toEqual([]);
+      expect(result("s").notes.map((note: Json) => note.code)).toContain("no-change");
+    });
+
+    it("keeps the measurement and marks frame gaps incomplete (REQ-REL-1cd86327)", async () => {
+      await leds();
+      const run = stubbed("leds-gap", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--seconds",
+        "6",
+        ...box("A", 40),
+        "--run-id",
+        "g",
+      ]);
+      expect(run.code, run.stderr).toBe(3);
+      const document = result("g");
+      const gap = document.problems.find((problem: Json) => problem.code === "frame-gaps");
+      expect(gap.message).toMatch(/\b1 gap\b/);
+      expect(gap.message).toContain("533 ms");
+      // The period across the gap is left out: the rate stays 2 Hz, with one period fewer than without the gap.
+      expect(byName(document).A.state).toBe("blinking");
+      expect(Math.abs(byName(document).A.hz - 2)).toBeLessThan(0.05);
+    });
+
+    it("ends an automatic watch at its frame budget, but not a watch of given regions (REQ-REL-e3ccc6ee)", async () => {
+      await leds();
+      const auto = stubbed("leds-budget", ["watch", "--camera", "cam1", "--seconds", "6", "--run-id", "m"]);
+      expect(auto.code, auto.stderr).toBe(3);
+      const document = result("m");
+      expect(document.watch.frames).toBe(40);
+      const limit = document.problems.find((problem: Json) => problem.code === "memory-limit");
+      expect(limit.message).toContain("s of 6 s");
+      expect(document.regions.length).toBeGreaterThan(0);
+      const given = stubbed("leds-budget", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--seconds",
+        "6",
+        ...box("A", 40),
+        "--run-id",
+        "n",
+      ]);
+      expect(given.code, given.stderr).toBe(0);
+      expect(result("n").watch.frames).toBe(181);
+    });
+
+    it("ends a watch whose frame size changes with the frames before the change measured (REQ-REL-1cf0ac3e)", async () => {
+      await leds();
+      const run = stubbed("leds-resize", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--seconds",
+        "6",
+        ...box("A", 40),
+        "--run-id",
+        "z",
+      ]);
+      expect(run.code, run.stderr).toBe(3);
+      const document = result("z");
+      const changed = document.problems.find((problem: Json) => problem.code === "frame-size-changed");
+      expect(changed.message).toContain("from 320x240 to 160x120");
+      expect(document.watch.frames).toBe(95);
+      expect(byName(document).A.state).toBe("blinking");
+    });
+
+    it("blocks a region outside the frame after closing the camera (REQ-FUNC-442b717f)", async () => {
+      await leds();
+      const run = stubbed("leds", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--region",
+        "X=300,200,50,50",
+        "--run-id",
+        "o",
+      ]);
+      expect(run.code).toBe(2);
+      const document = result("o");
+      expect(document.status).toBe("blocked");
+      const problem = document.problems.find((entry: Json) => entry.code === "region-outside");
+      expect(problem.message).toContain("X");
+      expect(problem.message).toContain("320x240");
+      expect(run.stderr).toContain('"call": "release"');
+      expect(existsSync(join(root, "vision-results", "o", "levels.csv"))).toBe(false);
+    });
+
+    it("refuses malformed regions and limits before opening anything (REQ-FUNC-c91df30b)", async () => {
+      const many = Array.from({ length: 17 }, (_, index) => ["--region", `L${index}=0,0,4,4`]).flat();
+      for (const extra of [
+        ["--seconds", "0"],
+        ["--seconds", "61"],
+        ["--min-contrast", "2"],
+        ["--region", "LED=1,2,3"],
+        ["--region", "a b=1,2,3,4"],
+        ["--region", "W=0,0,1,4"],
+        ["--region", "A=0,0,4,4", "--region", "A=8,8,4,4"],
+        many,
+      ]) {
+        const run = camera(["watch", "--camera", "cam1", ...extra]);
+        expect(run.code, extra.join(" ")).toBe(2);
+        expect(run.json).toMatchObject({ kind: "camera-refusal", problems: [{ code: "request" }] });
+      }
+      expect(existsSync(join(root, "vision-results"))).toBe(false);
+    });
+
+    it("stops at VERA's stop request with the measurement kept (REQ-REL-a0e33f99)", async () => {
+      await leds();
+      const control = join(root, "control");
+      await mkdir(control);
+      const run = stubbed("leds-stop", ["watch", "--camera", "cam1", ...box("A", 40), "--run-id", "x"], {
+        VERA_RUN_CONTROL: control,
+      });
+      expect(run.code, run.stderr).toBe(5);
+      const document = result("x");
+      expect(document.status).toBe("interrupted");
+      expect(document.watch.frames).toBe(56);
+      expect(byName(document).A.state).toBe("blinking");
+      expect(JSON.parse(readFileSync(join(control, "state.json"), "utf8"))).toMatchObject({
+        phase: "released",
+      });
+    });
+
+    it("applies a manual exposure for the watch and restores it (REQ-FUNC-fe27fd72)", async () => {
+      await leds();
+      const run = stubbed("leds", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--seconds",
+        "1",
+        "--exposure",
+        "-8",
+        ...box("A", 40),
+        "--run-id",
+        "e",
+      ]);
+      expect(run.code, run.stderr).toBe(0);
+      const document = result("e");
+      expect(document.settings).toMatchObject({ readback: { exposure: -8 }, restored: { exposure: -11 } });
+      expect(document.physical).toBe("confirmed");
+      expect(document.notes.map((note: Json) => note.code)).not.toContain("auto-exposure");
+    });
+
+    it("ends a watch whose camera stops answering incomplete with frame-timeout (REQ-REL-6dff7506)", async () => {
+      await devices([{ name: "HD 3MP WEBCAM", vid: "1d6c", pid: "0103", path: "stub" }]);
+      await registry([cam1]);
+      const run = stubbed("hang", [
+        "watch",
+        "--camera",
+        "cam1",
+        "--warmup",
+        "0",
+        "--frame-timeout",
+        "1",
+        "--run-id",
+        "h",
+      ]);
+      expect(run.code).toBe(3);
+      expect(result("h").problems.map((problem: Json) => problem.code)).toContain("frame-timeout");
+    });
   });
 
   it("recovers the rendering camera's intrinsics and distortion and lists the image without a board (REQ-FUNC-df945a85)", async () => {

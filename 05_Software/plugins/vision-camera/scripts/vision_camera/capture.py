@@ -238,6 +238,53 @@ def _restore(capture: Any, before: dict[str, float]) -> tuple[dict[str, float], 
     return restored, confirmed
 
 
+def configure(handle: Any, args: argparse.Namespace, backend: str, requested: dict[str, float], result: Result,
+              before: dict[str, float], life: Lifecycle) -> None:
+    """The resolution and manual settings of a capture or watch, then the negotiated stream; `before` receives the
+    earlier value of each control so close() can restore it."""
+    if args.resolution:
+        width, height = args.resolution
+        handle.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        handle.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    if requested:
+        life.report("configuring", "unknown")
+        _apply(handle, backend, requested, result, before)
+    result["stream"] = negotiated(handle)
+    if args.resolution and [result["stream"]["width"], result["stream"]["height"]] != list(args.resolution):
+        result.problem("setting-unsupported", f"The resolution {args.resolution[0]}x{args.resolution[1]} read back "
+                                              f"as {result['stream']['width']}x{result['stream']['height']}.",
+                       "incomplete")
+
+
+def close(handle: Any, reader: Reader, life: Lifecycle, result: Result, requested: dict[str, float],
+          before: dict[str, float], opened: tuple[int, int] | None) -> None:
+    """End of a capture or watch on every path: restore the changed controls, the size the camera opened with (when
+    `opened` is given) and close it; records settings.restored, physical and reads."""
+    life.report("restoring")
+    physical = "unchanged"
+    if requested:
+        # A run that asked for a manual setting changed the camera unless every touched control reads back.
+        physical = "unknown"
+        if before and not reader.hung:
+            restored, confirmed = _restore(handle, before)
+            result["settings"]["restored"] = restored
+            physical = "confirmed" if confirmed else "unknown"
+        if physical == "unknown":
+            result.problem("restore-unconfirmed", "A changed control was not read back at its earlier value; the "
+                                                  "camera may keep the manual setting until it is unplugged.")
+    reader.restore_size(opened)
+    reader.release()
+    if reader.hung or reader.stuck:
+        if requested:
+            physical = "unknown"
+        result.problem("release-unconfirmed", "The camera was not closed: a read hung, or closing took longer than "
+                                              f"{RELEASE_WAIT:g} s; unplug and reconnect it if another program cannot "
+                                              "open it.")
+    life.report("released", physical)
+    result["physical"] = physical
+    result["reads"] = reader.reads
+
+
 def capture(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     result = Result("capture", args.run_id)
     camera, device, _ = _start(result, args, cwd, spelled, "capture")
@@ -265,18 +312,7 @@ def capture(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     result["settings"]["before"] = before
     opened = (int(handle.get(cv2.CAP_PROP_FRAME_WIDTH)), int(handle.get(cv2.CAP_PROP_FRAME_HEIGHT)))
     try:
-        if args.resolution:
-            width, height = args.resolution
-            handle.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-            handle.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-        if requested:
-            life.report("configuring", "unknown")
-            _apply(handle, backend, requested, result, before)
-        result["stream"] = negotiated(handle)
-        if args.resolution and [result["stream"]["width"], result["stream"]["height"]] != list(args.resolution):
-            result.problem("setting-unsupported", f"The resolution {args.resolution[0]}x{args.resolution[1]} read back "
-                                                  f"as {result['stream']['width']}x{result['stream']['height']}.",
-                           "incomplete")
+        configure(handle, args, backend, requested, result, before, life)
         life.report("capturing")
         for _ in range(args.warmup):
             if life.stop_requested() or reader.read()[0] == "timeout":
@@ -311,29 +347,7 @@ def capture(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     except Exception as error:  # noqa: BLE001 - any failure still restores the camera and keeps the frames
         result.problem("error", f"{type(error).__name__}: {error}", "error")
     finally:
-        life.report("restoring")
-        physical = "unchanged"
-        if requested:
-            # A run that asked for a manual setting changed the camera unless every touched control reads back.
-            physical = "unknown"
-            if before and not reader.hung:
-                restored, confirmed = _restore(handle, before)
-                result["settings"]["restored"] = restored
-                physical = "confirmed" if confirmed else "unknown"
-            if physical == "unknown":
-                result.problem("restore-unconfirmed", "A changed control was not read back at its earlier value; the "
-                                                      "camera may keep the manual setting until it is unplugged.")
-        reader.restore_size(opened if args.resolution else None)
-        reader.release()
-        if reader.hung or reader.stuck:
-            if requested:
-                physical = "unknown"
-            result.problem("release-unconfirmed", "The camera was not closed: a read hung, or closing took longer than "
-                                                  f"{RELEASE_WAIT:g} s; unplug and reconnect it if another program cannot "
-                                                  "open it.")
-        life.report("released", physical)
-        result["physical"] = physical
-        result["reads"] = reader.reads
+        close(handle, reader, life, result, requested, before, opened if args.resolution else None)
     _judge(result, frames, args, reader, life, camera)
     return result.finish(report.capture)
 

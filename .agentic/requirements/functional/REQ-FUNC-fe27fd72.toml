@@ -7,12 +7,12 @@ title = "Apply manual camera settings with readback"
 status = "active"
 
 requirement = """
-When camera capture is given --exposure, --gain or --focus, the helper shall switch off the matching automatic mode when the camera has one (noting auto-mode-absent when it reads -1), set the value, record the value read back and mark the run incomplete with problem code setting-unsupported when the backend refuses the setting or reads back another value.
+When camera capture or watch is given --exposure, --gain or --focus, the helper shall switch off the matching automatic mode when the camera has one (noting auto-mode-absent when it reads -1), set the value, record the value read back and mark the run incomplete with problem code setting-unsupported when the backend refuses the setting or reads back another value.
 """
 
-verification = "Tests capture from an image-sequence source with --exposure -6 (refused: incomplete, setting-unsupported, requested and read-back values recorded) and from a scripted camera without automatic modes with --exposure -7 --gain 40 (completed, readback -7/40, restored -11/50, physical confirmed, auto exposure never written). Manual: on the USB webcam 1d6c:0103 (DirectShow) exposure -7 and gain 40 read back and were restored, confirmed."
+verification = "Tests capture from an image-sequence source with --exposure -6 (refused: incomplete, setting-unsupported, requested and read-back values recorded) and from a scripted camera without automatic modes with --exposure -7 --gain 40 (completed, readback -7/40, restored -11/50, physical confirmed, auto exposure never written); a scripted watch with --exposure -8 reads back -8 and restores -11. Manual: on the USB webcam 1d6c:0103 (DirectShow) exposure -7 and gain 40 read back and were restored, confirmed."
 
-affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py"]
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py", "05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
 
 linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
 

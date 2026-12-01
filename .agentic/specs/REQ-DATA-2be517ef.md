@@ -8,7 +8,7 @@ supervision contract: `.agentic/specs/REQ-DATA-f2cbfc23.md` sections 5-6.
 
 | Program | Install | Role |
 |---|---|---|
-| `camera` | script `scripts/camera_tool.py`, PEP 723, Python >= 3.12, `opencv-python-headless==5.1.0.95`, `numpy==2.5.5`, `cv2-enumerate-cameras==1.4.0` | live: `list`, `inspect`, `capture`; cleanup `release`; offline: `target`, `calibrate`, `validate`, `undistort` |
+| `camera` | script `scripts/camera_tool.py`, PEP 723, Python >= 3.12, `opencv-python-headless==5.1.0.95`, `numpy==2.5.5`, `cv2-enumerate-cameras==1.4.0` | live: `list`, `inspect`, `capture`, `watch`; cleanup `release`; offline: `target`, `calibrate`, `validate`, `undistort` |
 
 The support package is `scripts/vision_camera/`; `workspace.py` is a byte-identical copy of the ELEC/lab path module.
 `--help`, `--version` and refusals of the command line import neither OpenCV nor the enumeration package.
@@ -57,6 +57,12 @@ the inputs were read and checked.
   with a note `auto-mode-absent`; only the value is set. The earlier value of every touched control is read before
   the first change. At the end, on Stop and after an error, the helper restores every control it changed to that
   value.
+- `watch --camera <alias> [--seconds <1-60>, default 10] [--region <NAME>=<X>,<Y>,<W>,<H> ...] [--min-contrast
+  <5-200>, default 30] [--resolution <W>x<H>] [--warmup <0-100 frames>, default 5] [--exposure <v>] [--gain <v>]
+  [--focus <v>] [--frame-timeout <0.5-30 s>, default 5] [--label <text>] [--backend ...]` - reads the camera for
+  `--seconds` after the warm-up and measures light regions over time (section 6). `--region` may repeat up to 16
+  times; NAME is 1-32 of `[A-Za-z0-9._-]`, unique; X, Y >= 0 and W, H 2-4096 in pixels of the frame. Manual settings
+  behave as in capture. Without `--region` the helper finds the spots itself (section 6).
 - `release --camera <alias> [--backend ...]` - VERA's cleanup after an interrupted capture: opens the camera, switches
   each automatic mode it has (auto exposure, auto focus; one reading -1 is absent) back on, reads it back and closes
   it. It prints `{format: 1, kind: "camera-release", status, physical, readback, absent, problems}` and writes nothing:
@@ -112,6 +118,17 @@ Operation fields:
   read that does not return within `--frame-timeout` ends it with `frame-timeout`; with no frame saved either is
   `camera-unavailable` and the run `blocked`. A capture with `--resolution` (and every inspect) switches the camera
   back to the size it opened with before closing it. `physical`: as section 5.
+- `watch`: `stream`, `settings`, `limits`, `label`, `dropped`, `reads`, `physical` as capture, and
+  `watch {mode: regions|auto, seconds, duration (s), frames, fps (measured), maxBlinkHz (fps / 2), minContrast,
+  found (auto: lights before the cap of 16)}`, `regions [{name, box [x, y, w, h], source given|found, state, level
+  {min, median, max}, threshold, onFraction, hz, atLeastHz, periods, periodJitter, dutyCycle, transitions (count),
+  color, hue}]` (fields that do not apply are null) and `timelines [{name, transitions [{t, on}] (at most 200),
+  truncated}]`. Artifacts: `peak.png` (the per-pixel maximum of the frames: every light at its brightest),
+  `overlay.png` (the peak image with each region's box and name, and a legend of states) and `levels.csv` (`t` then
+  one column per region, one row per frame); no other frame is written. Problems: `region-outside` (blocked),
+  `frame-gaps`, `memory-limit`, `frame-size-changed` (incomplete), and those of capture; notes `no-change`,
+  `spots-capped` (more than 16 lights found), `auto-exposure` (no `--exposure` given: levels may follow the
+  camera's exposure), `frame-rate-limit`. A run that read no frame measures nothing and has none of these notes.
 - `calibrate`: `calibration.json` `{format: 1, kind: "camera-calibration", camera (from the capture, or null), image
   {width, height}, settings (from the capture, or null), target {type: chessboard, inner [C, R], squareMm}, model,
   cameraMatrix [[...]], distortion [...], rms (px), stdDeviations {fx, fy, cx, cy} (px), perView [{file, sha256, rms}],
@@ -137,11 +154,49 @@ focus in the images is a note (`focus-unchecked`).
 
 ## 5 Supervision
 
-`capture` and `release` report their phase to `$VERA_RUN_CONTROL/state.json` (`opening`, `configuring`, `capturing`,
+`capture`, `watch` and `release` report their phase to `$VERA_RUN_CONTROL/state.json` (`opening`, `configuring`, `capturing`,
 `restoring`, `released`; the runner reads only `released`; physical `unchanged` without a manual setting, `confirmed` when every changed control read back its earlier
-value, `unknown` otherwise) and stop at the next frame when VERA creates `stop`: the frames saved so far stay, the
+value, `unknown` otherwise) and stop at the next frame when VERA creates `stop`: the frames saved so far (watch: the measurement of the frames
+read) stay, the
 status is `interrupted`, the camera is closed. A camera that is opened but answers no frame within `--frame-timeout`
 ends the run `blocked` (no frame) or `incomplete` (some frames); a camera whose read still hangs is not closed (closing
 would hang as well) and the run adds `release-unconfirmed`, as when closing takes longer than 15 s. Any failure the
 helper does not expect ends the run with status `error`, its `result.json` and exit 4. Frames never leave the run folder; the
 helper opens no network connection and never streams beyond the bounded frame count.
+
+## 6 Watch measurement
+
+Each frame read in the window gets its time `t` (s since the window's first frame, from the monotonic clock taken
+after the read returns) and its brightness image `v` (per pixel the largest of B, G and R).
+
+- Level of a region in a frame: the mean of the brightest quarter of the region's `v` pixels (at least one pixel), so
+  a box larger than the LED still follows the LED.
+- Auto mode (no `--region`): the helper keeps the frames' `v` images (at most 512 MiB; reaching it ends the window
+  with `memory-limit`) and the per-pixel range `max(v) - min(v)`. Pixels with a range >= `--min-contrast`, closed with
+  a 3x3 kernel, form 8-connected spots; spots of 4 pixels to 1 % of the frame are candidates, their bounding box
+  grown by 2 pixels and clipped to the frame. A candidate is a light when its region level (below) changes by at least
+  `--min-contrast` and reaches 128 at least once: edges that jitter by a pixel and dark moving things are not lights.
+  At most 16 lights are kept, by the largest change of their level, named `spot-1` onwards by box centre from left to
+  right. None: note `no-change`.
+- Classification of a region's levels (min `lo`, max `hi`, range `hi - lo`): fewer than 8 frames - `unknown`; range
+  < `--min-contrast` - `steady`; otherwise on/off with the threshold `(lo + hi) / 2` and a hysteresis of 10 % of the
+  range either side, starting from the side of the threshold the first level is on. A transition is timed midway
+  between the two frames around it. One or two transitions - `changed`. Otherwise, when the median length of the
+  inner on runs and the median length of the inner off runs (between two transitions) are both <= 1.5 frames -
+  `too-fast`, `atLeastHz` fps / 3; a slow light with one-frame flashes has long off runs and is timed. Otherwise the period comes
+  from the edges of the kind (on or off) that occurs more often: `hz` = 1 / median period, `periods` = their count,
+  `periodJitter` = standard deviation / mean (null for one period), `dutyCycle` = the on time between the first and
+  last such edge divided by that span; `blinking` when `periodJitter` is null or <= 0.2, else `irregular`.
+  `onFraction` is the fraction of frames on.
+- Colour (regions that are not steady or unknown): from the peak image's pixels in the region whose `v` >= the
+  threshold and whose smallest channel is < 250 (not white-clipped): the saturation-weighted circular mean hue;
+  `white` when no such pixel or a mean saturation < 60 (of 255). Names by hue in degrees: red < 15 or >= 330, orange
+  < 40, yellow < 70, green < 170, cyan < 200, blue < 260, magenta < 330. The colour is approximate: a camera's white
+  balance shifts it.
+- Frame timing: an interval > 2.5 x the median interval is a gap; any gap makes the run `incomplete` with
+  `frame-gaps` (count and longest in ms); a period that spans a gap is left out of `hz`, `periodJitter`,
+  `periods` and `dutyCycle` unless every period spans one. `fps` = (frames - 1) / (last t - first t). A blink faster than `maxBlinkHz`
+  can alias to a slower apparent rate; the note `frame-rate-limit` says so.
+- Regions are checked against the first frame's size: a region outside ends the run `blocked` with `region-outside`
+  before any measurement. A later frame of another size ends the window before it with `frame-size-changed`; the
+  frames before it are measured.

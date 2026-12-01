@@ -12,7 +12,7 @@ The vision-camera plugin shall implement the operations, option syntax, camera s
 
 verification = "Plugin tests run every camera operation against a scripted device enumeration, a scripted camera and rendered images and check each document's required fields, kinds, statuses, verdicts and exit codes against the spec; an unknown option, a non-finite number and two images of one name are refused with exit 2 and nothing written; an unexpected failure ends with result.json, status error and exit 4."
 
-affected_paths = ["05_Software/plugins/vision-camera/plugin.yaml", "05_Software/plugins/vision-camera/scripts/camera_tool.py", "05_Software/plugins/vision-camera/scripts/vision_camera/cli.py", "05_Software/plugins/vision-camera/scripts/vision_camera/result.py", "05_Software/plugins/vision-camera/scripts/vision_camera/errors.py", "05_Software/plugins/vision-camera/scripts/vision_camera/workspace.py", "05_Software/plugins/vision-camera/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
+affected_paths = ["05_Software/plugins/vision-camera/plugin.yaml", "05_Software/plugins/vision-camera/scripts/camera_tool.py", "05_Software/plugins/vision-camera/scripts/vision_camera/cli.py", "05_Software/plugins/vision-camera/scripts/vision_camera/result.py", "05_Software/plugins/vision-camera/scripts/vision_camera/errors.py", "05_Software/plugins/vision-camera/scripts/vision_camera/workspace.py", "05_Software/plugins/vision-camera/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
 
 linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
 

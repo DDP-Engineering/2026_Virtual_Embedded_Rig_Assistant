@@ -14,6 +14,7 @@ chessboard target, calibration and its validation on independent views. Contract
 | `list` | device-read | enumerates video devices (opens none), shows the aliases they match |
 | `inspect --camera <alias>` | device-read | negotiated format, resolutions by readback and one frame, controls as reported |
 | `capture --camera <alias> --frames <n>` | device-read; device-write with `--exposure`, `--gain`, `--focus` | bounded PNG frames with hashes, metrics and flags; manual controls set, read back, restored |
+| `watch --camera <alias> [--region N=X,Y,W,H ...]` | device-read; device-write with `--exposure`, `--gain`, `--focus` | lights over at most 60 s: steady, changed, blinking (Hz, duty, jitter), irregular (transitions), too fast; no region finds the changing spots; `peak.png`, `overlay.png`, `levels.csv`, no other frame |
 | `release --camera <alias>` | device-write | VERA's cleanup: automatic exposure and focus on, read back |
 | `target --chessboard CxR --square-mm s` | safe | `target.svg` in millimetres, `target.json` |
 | `calibrate --images <dir> ...` | safe | `calibration.json` (K, distortion, RMS, per-view errors, std deviations, coverage, usable) |
@@ -37,9 +38,18 @@ undistortion a plane homography fitted on every other corner predicts the remain
 and px, which tests the distortion correction a planar measurement relies on). A plane homography absorbs scale:
 validation cannot test the focal length in millimetres.
 
+## Watch method
+
+Per frame the brightness image is the largest of B, G, R; a region's level is the mean of its brightest quarter of
+pixels. Without regions the per-pixel range over the window finds compact spots (4 px to 1 % of the frame) that are lights:
+their level changes by `--min-contrast` and reaches 128 (at most 16). Levels become on/off at the midpoint of their range with 10 % hysteresis; transitions are timed between frames,
+the period is the median between same-kind edges (periods across a frame-timing gap left out). On and off runs both
+of 1.5 frames or less are too fast for the camera; anything above half the frame rate can alias. Spec section 6 has the rules.
+
 ## Tests
 
 `05_Software/tests/plugins/vision-camera.test.ts` runs the helper on `VERA_VISION_PYTHON` (a Python with the pinned
 packages; the tests report a skip without it). Device enumeration is scripted by
 `tests/fixtures/vision-camera/fake-enumerate/` (devices on OpenCV's image-sequence backend, so reads go through real
-OpenCV); calibration views are rendered through a known camera model by `tests/support/render-chessboard-views.py`.
+OpenCV); calibration views are rendered through a known camera model by `tests/support/render-chessboard-views.py`; watch
+runs on a scripted 30 fps bench scene with a controlled clock (`tests/support/vision-camera-stub.py`).

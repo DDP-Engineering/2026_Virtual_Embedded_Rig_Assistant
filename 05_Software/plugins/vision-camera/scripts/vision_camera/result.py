@@ -29,7 +29,7 @@ ORDER = ["completed", "incomplete", "interrupted", "blocked", "error"]
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 # The run this process is writing; cli.main finishes it with status error after an unexpected exception.
 CURRENT: "Result | None" = None
-BULKY = ("artifacts", "frames", "views", "perView", "rejected", "images", "resolutions")
+BULKY = ("artifacts", "frames", "views", "perView", "rejected", "images", "resolutions", "timelines")
 
 
 def now() -> str:

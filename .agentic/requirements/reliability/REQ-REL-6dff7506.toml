@@ -7,12 +7,12 @@ title = "Block a camera that cannot be opened or answers no frame"
 status = "active"
 
 requirement = """
-If the selected camera cannot be opened, answers no read within --frame-timeout or fails three reads in a row, then the vision-camera helper shall end the run blocked with camera-unavailable when no frame was saved, or incomplete with frame-timeout (a hung read) or frames-missing (failed reads) when some frames were saved, keeping those frames.
+If the selected camera cannot be opened, answers no read within --frame-timeout or fails three reads in a row, then the vision-camera helper shall end the capture or watch blocked with camera-unavailable when no frame was saved or read, or incomplete with frame-timeout (a hung read) or frames-missing (failed reads) when some were, keeping those frames or their measurement.
 """
 
-verification = "Tests capture from a device whose source cannot be opened (blocked, exit 2, camera-unavailable), from a source that ends after 5 of 8 frames (incomplete, frames-missing, 5 frames kept) and from a scripted camera whose third read never returns (incomplete, frame-timeout, 2 frames kept, release-unconfirmed, the camera not closed, the run ending within 30 s)."
+verification = "Tests capture from a device whose source cannot be opened (blocked, exit 2, camera-unavailable), from a source that ends after 5 of 8 frames (incomplete, frames-missing, 5 frames kept) and from a scripted camera whose third read never returns (incomplete, frame-timeout, 2 frames kept, release-unconfirmed, the camera not closed, the run ending within 30 s); a watch on the hanging scripted camera ends incomplete with frame-timeout."
 
-affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py"]
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py", "05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
 
 linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
 

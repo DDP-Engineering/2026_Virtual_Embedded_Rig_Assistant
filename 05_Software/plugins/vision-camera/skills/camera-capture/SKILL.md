@@ -1,6 +1,6 @@
 ---
 name: camera-capture
-description: Declare a bench camera, inspect it and capture a bounded set of identified frames with the vision-camera plugin - camera identity by USB id (never by index), resolutions and controls, manual exposure or focus with readback and restore, and frames flagged dark, bright, clipped or blurred. Use when the user wants to take pictures of a board, fixture or part with a USB camera, or check what a camera supports.
+description: Declare a bench camera, inspect it, capture a bounded set of identified frames and watch lights over time with the vision-camera plugin - camera identity by USB id (never by index), resolutions and controls, manual exposure or focus with readback and restore, frames flagged dark, bright, clipped or blurred, and LEDs timed as steady, blinking (Hz, duty), a blink pattern or too fast. Use when the user wants to see a board, fixture or part with a USB camera, check whether an LED blinks and how fast, or check what a camera supports.
 ---
 
 Use `run_program` with program `camera`. There is no preview, no streaming and no upload: every capture is a
@@ -40,4 +40,25 @@ Read the result:
 - `physical`: `unchanged` (no setting changed), `confirmed` (restored and read back) or `unknown` (ask the
   user to unplug and reconnect the camera).
 
-Frames may show people or the room: capture only what the user asked for and say where the frames are.
+## 4. Watch lights (LEDs)
+
+A still shows one instant; `camera watch` times the lights. To look at the board itself, capture one frame and
+open it with `view_image` (vision models); to tell whether an LED blinks, use watch:
+
+- `camera watch --camera cam1 --seconds 8` finds the spots that changed (blinking or switching LEDs) and names them
+  `spot-1`... from left to right. A spot counts as a light when it changes by `--min-contrast` and reaches half
+  brightness: a steady LED, or a dim one (for example under a short locked exposure), needs `--region`.
+- With names from a still: `--region PWR=412,230,20,20 --region HB=470,231,20,20` (pixels of the frame, up to 16)
+  measures exactly those, steady ones included. Use the frame size of the still (same `--resolution`).
+- For stable levels lock the exposure (`--exposure <v>`, device-write, restored afterwards); a short exposure keeps
+  a lit LED from blooming into its neighbours.
+
+Read `regions`: `state` steady, changed (switched once - see its transition), blinking (`hz`, `dutyCycle`,
+`periodJitter`), irregular (a pattern or activity flicker: read the `timelines` transitions in result.json for a
+blink code), too-fast (`atLeastHz`: faster than the camera resolves) or unknown (too few frames). `color` is
+approximate. `watch.maxBlinkHz` is half the measured frame rate: a faster blink can alias to a slower apparent
+rate, and a PWM-dimmed LED looks steady. `frame-gaps` means the camera's timing stuttered. Open `overlay.png` with
+`view_image` to tie spots to the board's silkscreen; say what is uncertain.
+
+Frames may show people or the room: capture only what the user asked for and say where the frames are. Watch
+writes no frame but its peak image and overlay.

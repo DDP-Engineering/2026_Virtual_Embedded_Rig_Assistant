@@ -146,3 +146,38 @@ def undistort(document: dict[str, Any]) -> str:
     lines += ["", f"- Alpha: {document['inputs']['alpha']:g}, valid region {document.get('validRoi')}",
               f"- Images: {len(document.get('images', []))} in undistorted/"]
     return "\n".join(lines + _tail(document))
+
+
+def _cell(value: Any, digits: int) -> str:
+    return "-" if value is None else f"{value:.{digits}f}"
+
+
+def watch(document: dict[str, Any]) -> str:
+    lines = _head(document, "Camera watch")
+    window = document.get("watch") or {}
+    fmt = document.get("stream")
+    if fmt:
+        lines.append(f"- Format: {fmt['width']} x {fmt['height']}, {fmt['fps']} fps reported, FourCC {fmt.get('fourcc')}")
+    lines.append(f"- Window: {window.get('frames', 0)} frames over {_cell(window.get('duration'), 2)} s of "
+                 f"{window.get('seconds')} s, {_cell(window.get('fps'), 1)} fps measured (blinks up to "
+                 f"{_cell(window.get('maxBlinkHz'), 1)} Hz resolvable), regions {window.get('mode')}"
+                 + (f", {window['found']} spot(s) found" if "found" in window else "")
+                 + f", physical state {document.get('physical')}")
+    settings = document.get("settings") or {}
+    if settings.get("readback"):
+        lines.append("- Settings read back: " + ", ".join(f"{name} {value:g}" for name, value in settings["readback"].items()))
+    regions = document.get("regions") or []
+    if regions:
+        lines += ["", "## Lights", "",
+                  "| Region | State | Hz | Duty | Jitter | Transitions | Colour | Level min / median / max | Box |",
+                  "|---|---|---|---|---|---|---|---|---|"]
+        for region in regions:
+            level = region.get("level") or {}
+            hz = _cell(region.get("hz"), 2) if region.get("atLeastHz") is None else f">= {region['atLeastHz']:.1f}"
+            lines.append(f"| {region['name']} | {region['state']} | {hz} | {_cell(region.get('dutyCycle'), 2)} | "
+                         f"{_cell(region.get('periodJitter'), 2)} | {region.get('transitions', 0)} | "
+                         f"{region.get('color') or '-'} | {_cell(level.get('min'), 0)} / {_cell(level.get('median'), 0)}"
+                         f" / {_cell(level.get('max'), 0)} | {region['box']} |")
+        lines += ["", "Transitions are in result.json (`timelines`), the levels per frame in levels.csv; overlay.png "
+                      "shows the regions on the peak image."]
+    return "\n".join(lines + _tail(document))
