@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-dcadfd72"
+
+title = "Report an OPC UA write or call the server rejects as a failure without retrying"
+
+status = "active"
+
+requirement = "If the server answers a write or method call with a bad status code, then opcua-tool shall end with status fail and the code write-rejected or call-rejected naming the status, and shall not send the request again."
+
+verification = "Helper test calls a method that returns BadInvalidArgument and writes a value the server refuses, and sees exit 1, the codes and one request each in the proxy log."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

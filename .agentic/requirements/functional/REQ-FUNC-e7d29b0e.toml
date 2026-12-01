@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-e7d29b0e"
+
+title = "Publish the official opcua plugin"
+
+status = "active"
+
+requirement = "VERA shall ship the official plugin opcua with one pinned helper program opcua-tool that declares its server resource option, kind opcua-server and release cleanup, two skills, help in en, ro, de and fr, a catalog entry and the OPC UA group of the industrial pack."
+
+verification = "Package test validates the manifest, the pinned asyncua dependency, the resources declaration, catalog membership, the pack group, the help files and the two skills, and runs capabilities on the shipped example profile with exit 0."
+
+affected_paths = ["05_Software/plugins/opcua/plugin.yaml", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/plugins/opcua/README.md", "05_Software/plugins/opcua/skills/opcua-servers/SKILL.md", "05_Software/plugins/opcua/skills/opcua-profiles/SKILL.md", "05_Software/tests/packaging/prepare-plugins.test.ts", "05_Software/plugins/opcua/help/en.md", "05_Software/plugins/opcua/help/ro.md", "05_Software/plugins/opcua/help/de.md", "05_Software/plugins/opcua/help/fr.md", "05_Software/plugins/opcua/profiles/example-skid.json", "05_Software/plugins/opcua/scripts/opcua_tool.py", "05_Software/plugins/opcua/scripts/opcua_support/__init__.py", "05_Software/plugins/opcua/scripts/opcua_support/workspace.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = ""
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

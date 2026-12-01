@@ -289,6 +289,48 @@ describe("modbus-device entries (REQ-DATA-1b28277d)", () => {
   });
 });
 
+describe("opcua-server entries (REQ-DATA-4c7eda34)", () => {
+  const server = (fields: Record<string, unknown> = {}) => ({
+    alias: "skid",
+    kind: "opcua-server",
+    endpoint: "opc.tcp://PLC.local/ua",
+    ...fields,
+  });
+  it("accepts OPC UA servers beside an instrument and keys them by endpoint host and port", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [
+        entry(),
+        server({ note: "pump skid PLC" }),
+        server({ alias: "gw", endpoint: "opc.tcp://10.0.0.5:48010" }),
+        server({ alias: "v6", endpoint: "opc.tcp://[FE80::1]:4841/path/x" }),
+      ],
+    });
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["opcua:plc.local:4840"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["opcua:10.0.0.5:48010"]);
+    expect(labResourceKeys(parsed.resources[3] as never)).toEqual(["opcua:fe80::1:4841"]);
+  });
+  it("refuses other schemes, user info, queries, bad ports and unknown keys", () => {
+    const bad = [
+      server({ endpoint: "http://plc.local:4840" }),
+      server({ endpoint: "opc.https://plc.local:4843" }),
+      server({ endpoint: "opc.tcp://user@plc.local:4840" }),
+      server({ endpoint: "opc.tcp://plc.local:4840/ua?x=1" }),
+      server({ endpoint: "opc.tcp://plc.local:4840/ua#a" }),
+      server({ endpoint: "opc.tcp://plc.local:0" }),
+      server({ endpoint: "opc.tcp://plc.local:65536" }),
+      server({ endpoint: "opc.tcp://plc;rm:4840" }),
+      server({ endpoint: undefined }),
+      server({ password: "secret" }),
+    ];
+    for (const value of bad)
+      expect(
+        labRegistrySchema.safeParse({ format: 1, resources: [value] }).success,
+        JSON.stringify(value),
+      ).toBe(false);
+  });
+});
+
 describe("VISA identity keys", () => {
   const same = (left: string, right: string) =>
     expect(visaResourceKeys(left)).toEqual(visaResourceKeys(right));

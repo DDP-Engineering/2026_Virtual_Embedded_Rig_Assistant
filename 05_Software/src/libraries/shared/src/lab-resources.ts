@@ -5,7 +5,7 @@ import { z } from "zod";
  * workbench: the host reads its identity fields to reserve resources, plugin helpers read the whole entry. Identity
  * kinds are data: `visa` (instruments, LAB-01), `probe` (debug probes, LAB-04, spec REQ-DATA-d7da2a71 §4),
  * `power-monitor` (Joulescope energy analyzers, LAB-05, spec REQ-DATA-dd3e4fe1 §4), `bus-adapter`, `ble-device` and
- * `linux-board` (IoT plugins), `modbus-device` (the modbus plugin); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
+ * `linux-board` (IoT plugins), `modbus-device` (the modbus plugin), `opcua-server` (the opcua plugin); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
  */
 export const LAB_REGISTRY_PATH = "lab/resources.json";
 export const LAB_REGISTRY_BYTES = 256 * 1024;
@@ -231,6 +231,35 @@ const modbusDeviceEntrySchema = z
       if (entry.unit > 247) issue("unit", "An rtu unit is 1 to 247.");
     }
   });
+/**
+ * An `opc.tcp` endpoint URL as an `opcua-server` entry names it: a host name, an IPv4 address or a bracketed IPv6
+ * address, an optional port (4840) and path; no user info, query or fragment.
+ */
+const OPCUA_ENDPOINT =
+  /^opc\.tcp:\/\/(\[[0-9A-Fa-f:.]{2,45}\]|[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252}))(?::(\d{1,5}))?(\/[\x21\x22\x24-\x3e\x40-\x7e]{0,200})?$/;
+/** The host (lower-case, without brackets) and port of an `opc.tcp` endpoint the schema accepted. */
+export function opcuaEndpointAddress(endpoint: string): { host: string; port: number } {
+  const match = OPCUA_ENDPOINT.exec(endpoint);
+  if (!match?.[1]) throw Error(`Not an opc.tcp endpoint: ${endpoint}`);
+  return { host: match[1].replace(/^\[|\]$/g, "").toLowerCase(), port: match[2] ? Number(match[2]) : 4840 };
+}
+/**
+ * Kind `opcua-server` (spec REQ-DATA-f2cbfc23 §1, fields in REQ-DATA-cc17ab09 §3): an OPC UA server the opcua plugin
+ * reaches at its `endpoint`; security, identity and nodes live in the plugin's profile.
+ */
+const opcuaServerEntrySchema = z.strictObject({
+  alias: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+  kind: z.literal("opcua-server"),
+  endpoint: z
+    .string()
+    .max(256)
+    .regex(OPCUA_ENDPOINT, "Use opc.tcp://<host>[:<port>][/<path>] without user info, query or fragment.")
+    .refine((endpoint) => {
+      const port = OPCUA_ENDPOINT.exec(endpoint)?.[2];
+      return port === undefined || (Number(port) >= 1 && Number(port) <= 65_535);
+    }, "Use a port from 1 to 65535."),
+  note: z.string().max(256).optional(),
+});
 export const labResourceSchema = z.union([
   visaEntrySchema,
   probeEntrySchema,
@@ -239,6 +268,7 @@ export const labResourceSchema = z.union([
   bleDeviceEntrySchema,
   linuxBoardEntrySchema,
   modbusDeviceEntrySchema,
+  opcuaServerEntrySchema,
 ]);
 export type LabResource = z.infer<typeof labResourceSchema>;
 export const labResourceKindSchema = z.enum([
@@ -249,6 +279,7 @@ export const labResourceKindSchema = z.enum([
   "ble-device",
   "linux-board",
   "modbus-device",
+  "opcua-server",
 ]);
 export type LabResourceKind = z.infer<typeof labResourceKindSchema>;
 
@@ -363,6 +394,10 @@ export function labResourceKeys(entry: LabResource): string[] {
     return [serialPortKey(entry.resource), serialPortKey(entry.terminal), entry.identity.toLowerCase()];
   if (entry.kind === "ble-device") return [`ble:${entry.address.toLowerCase()}`];
   if (entry.kind === "linux-board") return [`ssh:${entry.host.toLowerCase()}:${entry.port ?? 22}`];
+  if (entry.kind === "opcua-server") {
+    const { host, port } = opcuaEndpointAddress(entry.endpoint);
+    return [`opcua:${host}:${port}`];
+  }
   if (entry.kind === "modbus-device")
     return entry.transport === "tcp"
       ? [`modbus-tcp:${(entry.host as string).toLowerCase()}:${entry.port ?? 502}`]

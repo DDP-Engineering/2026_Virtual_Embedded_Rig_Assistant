@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-aaefb45c"
+
+title = "Browse an OPC UA server within declared roots and limits"
+
+status = "active"
+
+requirement = "When browse runs, opcua-tool shall follow hierarchical forward references only from the profile's declared roots, to at most the declared depth and reference count, and shall report each found node with its node id by namespace URI, browse name, node class and the declared point or method it matches."
+
+verification = "Helper test browses the pump root at depth 2 and sees its variables and method with their declarations; with a reference limit of 3 it sees 3 nodes and truncated true; an undeclared root name is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/browse.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

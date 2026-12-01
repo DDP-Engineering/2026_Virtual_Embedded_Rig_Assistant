@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-dc968ec9"
+
+title = "Subscribe to declared OPC UA variables for a bounded time and notification count"
+
+status = "active"
+
+requirement = "When subscribe runs, opcua-tool shall record the data change notifications of the named points with value, status and timestamps into a CSV with per-point statistics for at most the duration, and if more notifications arrive than --max-notifications it shall drop the excess, count it and end with status incomplete and the code overflow."
+
+verification = "Helper test subscribes to a counter changing every 100 ms for 2 s and sees rows, statistics and Good statuses; with --max-notifications 5 it sees 5 rows, a dropped count above 0, exit 3 and overflow."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/subscribe.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

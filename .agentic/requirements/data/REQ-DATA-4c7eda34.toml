@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-4c7eda34"
+
+title = "Declare an OPC UA server as an opcua-server registry entry keyed by its endpoint host and port"
+
+status = "active"
+
+requirement = "The lab registry shall accept entries of kind opcua-server with an alias, an opc.tcp endpoint URL of a host, an optional port (4840 when absent) and an optional path, and an optional note, refusing unknown fields and other URL schemes, and shall key such an entry `opcua:<host lower-case>:<port>`."
+
+verification = "lab-resources tests validate an entry and see the key opcua:plc.local:4840 for opc.tcp://PLC.local/ua and opcua:10.0.0.5:48010 for an explicit port, and refuse an http URL, a URL with user info and an unknown field; the runner test sees the claim resource shown as the endpoint URL."
+
+affected_paths = ["05_Software/src/libraries/shared/src/lab-resources.ts", "05_Software/src/libraries/core/src/plugins/resource-registry.ts", "05_Software/plugins/opcua/scripts/opcua_support/registry.py", "05_Software/plugins/scpi-instruments/scripts/scpi_support/registry.py", "05_Software/src/libraries/shared/src/lab-resources.test.ts"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts", "05_Software/src/libraries/shared/src/lab-resources.test.ts"]
+
+
+spec = "specs/REQ-DATA-f2cbfc23.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

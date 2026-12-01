@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-9964b9ef"
+
+title = "Retry a timed-out OPC UA read a bounded number of times"
+
+status = "active"
+
+requirement = "If a read or browse request gets no answer within the timeout or loses its connection, then opcua-tool shall send it again at most --retries times, after a new session when the connection was lost, and then end with status incomplete and the code timeout."
+
+verification = "Helper test delays every data Read beyond the timeout with --retries 1 and sees two data Reads after the NamespaceArray Read and exit 3 with timeout; a data Read whose connection the proxy drops is sent again on a second session and the read passes."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/link.py", "05_Software/plugins/opcua/scripts/opcua_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -125,7 +125,9 @@ export async function claimedResources(
             ? `${entry.user}@${entry.host}:${entry.port ?? 22}`
             : entry.kind === "modbus-device"
               ? `${entry.transport === "tcp" ? `${entry.host}:${entry.port ?? 502}` : entry.resource} unit ${entry.unit}`
-              : entry.resource,
+              : entry.kind === "opcua-server"
+                ? entry.endpoint
+                : entry.resource,
       keys: Object.freeze(labResourceKeys(entry)),
     });
   });

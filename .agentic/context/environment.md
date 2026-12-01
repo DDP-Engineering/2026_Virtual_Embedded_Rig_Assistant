@@ -190,7 +190,7 @@ There is no upgrade-safety suite, because every stored format is version 1.
 ### Plugin suites
 
 - Default runs need no network, no uv and no hardware. They use fakes and stand-ins under `tests/fixtures/<plugin>/` and `tests/support/`. [Official plugins](../knowledge/official-plugins.md) names each plugin's fixtures.
-- The helper Python needs `paho-mqtt==2.1.0`, `cryptography`, `asyncssh==2.24.1`, `flatbuffers==25.12.19`, `PyYAML==6.0.3`, `pymodbus==3.16.2` and `pyserial==3.5` (the modbus suite; its RTU cases replace pyserial with `tests/fixtures/modbus/fake-serial`). On Windows it also needs pip: several suites build `.exe` launchers with pip's vendored distlib. An isolated environment can live at `02_Tools/runtime/test-python`.
+- The helper Python needs `paho-mqtt==2.1.0`, `cryptography`, `asyncssh==2.24.1`, `flatbuffers==25.12.19`, `PyYAML==6.0.3`, `pymodbus==3.16.2`, `pyserial==3.5` (the modbus suite; its RTU cases replace pyserial with `tests/fixtures/modbus/fake-serial`) and `asyncua==2.1.0` (the opcua suite, which also runs its own test server). On Windows it also needs pip: several suites build `.exe` launchers with pip's vendored distlib. An isolated environment can live at `02_Tools/runtime/test-python`.
 - `git` must be on PATH (Git 2.40 or newer for the git suite).
 - `VERA_TEST_EVIDENCE_DIR` keeps original argv, output, events and approvals of replay runs. `VERA_CLI_EVIDENCE_DIR` does the same for CLI process tests.
 - The raspberry-pi-linux SSH block needs a Linux shell with `/usr/bin/python3`: the host on Linux, the default WSL distribution on Windows. It connects only to 127.0.0.1 and removes its temporary home and user unit. `VERA_TEST_PI_REMOTE=none` skips it.
