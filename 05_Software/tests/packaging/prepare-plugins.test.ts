@@ -35,6 +35,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   expect(index.plugins.map((plugin: { id: string; tier: string }) => [plugin.id, plugin.tier])).toEqual([
     ["analysis-skills", "official"],
     ["arduino-cli", "official"],
+    ["battery-simulation", "official"],
     ["battery-ups-sizing", "official"],
     ["binutils", "official"],
     ["ble-tools", "official"],

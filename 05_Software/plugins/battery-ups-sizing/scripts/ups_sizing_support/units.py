@@ -44,5 +44,8 @@ def number(value: Any) -> float | None:
     """A finite JSON number as float; booleans and everything else are None."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    result = float(value)
+    try:
+        result = float(value)
+    except OverflowError:  # an integer too large for a float
+        return None
     return result if math.isfinite(result) else None

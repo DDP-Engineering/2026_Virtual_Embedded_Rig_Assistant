@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-cc6fc83b"
+
+title = "report renders a stored simulation run"
+
+status = "active"
+
+requirement = """
+When cell-sim report runs on a run folder holding a format 1 battery-simulation result, the helper shall print its Markdown report without writing, and if the folder holds no such result, then it shall refuse with exit code 2.
+"""
+
+verification = "A test renders a stored run (title, the parameter set's citation and its scope statement, criteria) and refuses a folder without result.json and one with another producer's result with exit 2."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/report.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

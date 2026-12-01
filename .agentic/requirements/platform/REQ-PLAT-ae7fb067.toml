@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-ae7fb067"
+
+title = "battery-simulation ships for Windows and Linux x64 with pinned PyBaMM in the electrical pack"
+
+status = "active"
+
+requirement = """
+The battery-simulation plugin shall ship for windows-x64 and linux-x64 as an official plugin in the Electrical power and distribution pack, with its program as a PEP 723 script pinning pybamm 26.11.0.1 and its solver dependencies, help in en, ro, de and fr and the skill cell-simulation.
+"""
+
+verification = "Tests check the manifest platforms and install script, the pins, the catalog and pack entries, the four help pages and the skill; the helper suite passes on Windows and on WSL Ubuntu."
+
+affected_paths = ["05_Software/plugins/battery-simulation/plugin.yaml", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/tests/packaging/prepare-plugins.test.ts", "05_Software/plugins/battery-simulation/scripts/cell_sim.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

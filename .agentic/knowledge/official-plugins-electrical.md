@@ -3,7 +3,7 @@
 ## Routing
 
 Select for `industrial-catalog`; `electrical-network`; `protection-coordination`; `motor-drives`; `power-quality-pfc`;
-`lighting-design`; `photovoltaic-design`; and `battery-ups-sizing`.
+`lighting-design`; `photovoltaic-design`; `battery-ups-sizing`; and `battery-simulation`.
 
 For industrial-catalog, start at plugins/industrial-catalog/plugin.yaml (no program, ecosystem `electrical`) and
 skills/industrial-selection; the catalog format, the `industrial_catalog` tool and their tests belong to
@@ -33,6 +33,15 @@ verdict rules, tables.py the table choice and interpolation, catalog.py the cata
 skills/ups-sizing; spec `.agentic/specs/REQ-DATA-1f9962ef.md`; tests
 `05_Software/tests/plugins/battery-ups-sizing.test.ts` with `VERA_UPS_PYTHON` (any Python >= 3.12). The charge unit
 (Ah, mAh) and the `battery` catalog vocabulary it reads belong to [electrical model](electrical-model.md).
+
+For battery-simulation, start at plugins/battery-simulation/plugin.yaml (program `cell-sim`, a PEP 723 script on
+PyBaMM 26.11.0.1 that sets PYBAMM_DISABLE_TELEMETRY before import; ecosystem `electrical`), `matrix.json` (the proven
+models, thermal options and parameter sets with citation, SOC window, declared domain and measured accuracy),
+`scripts/cell_sim_support/` (engine.py holds the PyBaMM experiment, terminations and event mapping) and
+skills/cell-simulation; spec `.agentic/specs/REQ-DATA-d91d48ca.md`; tests
+`05_Software/tests/plugins/battery-simulation.test.ts` with `VERA_SIM_PYTHON` and
+`tests/support/pybamm-reference.py` (PyBaMM driven directly). It reads the per-cell profile that battery-ups-sizing
+`export-cell-profile` writes.
 
 The conventions shared by all official plugins (package format, catalog source, packs, versions and evidence
 levels) and the page of every other plugin are in [Official plugins](official-plugins.md). The platform that
@@ -116,3 +125,23 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   stale. Runs write `electrical-automation-results/<run-id>/` (result.json, report.md). Skill `ups-sizing`.
   Proven: WSL Ubuntu suite, a mutation probe (no exit 4), the Liebert GXT4-1500 runtime table against the CSB
   HR1234W table (-16.5 to +3.7 %, cut-off and efficiency assumed), a live VERA session. Pending: native Ubuntu.
+  `export-cell-profile --project --system` writes profile.csv (per-cell battery power per step up to the required
+  autonomy, after UPS efficiency) and a result naming the battery, chemistry, cells per string, strings and ambient,
+  for battery-simulation.
+- `battery-simulation` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Battery cell
+  simulation, default off; activity `design`), Windows x64/Linux x64, program `cell-sim` (pybamm 26.11.0.1, numpy
+  2.5.5, scipy 1.18.1, casadi 3.8.1, pybammsolvers 0.13.0, sympy 1.14.0), every operation safe and offline, PyBaMM
+  telemetry off, no data loader. Project `vera-cell-simulation` format 1: model SPM|SPMe|DFN, thermal
+  isothermal|lumped (no degradation), parameter set from matrix.json (only ORegan2022 = LG INR21700-M50, SOC 0-100 %
+  on 2.5-4.2 V, domain 25-27.5 C, discharge up to C/2 for DFN/SPMe lumped and C/10 otherwise, charging
+  outside) with sourced numeric overrides, initial SOC, ambient, limits
+  (voltageMin/Max, socMin, temperatureMax as custom terminations), profile steps|CSV drive cycle|battery-ups-sizing
+  export (lithium-ion only). `inspect-model`, `validate-parameters` (origins, initial voltage, domain; exit 1 on a
+  failed check), `simulate-profile` (series.csv, event, solver diagnostics; a PyBaMM failure gives status error and
+  exit 4 with no series), `sweep-bounded` (ambient, initial SOC, profile scale or one parameter; maxCases and
+  maxSeconds checked between cases; executed cases kept, exit 3 when a budget ended it), `compare-measured` (voltage
+  RMSE and capacity to the cut-off against declared tolerances) and `report`. Outside the declared domain a run is
+  refused unless `extrapolate`, then preliminary. Results carry model, parameter and profile hashes and file
+  SHA-256s. Proven: Windows and WSL Ubuntu suites; Chen et al. 2020 LG M50 data cells 02-04: C/10 36-38 mV,
+  -1.8..-2.0 %; C/2 52-54 mV, -2.97..-3.05 % (cell 04 beyond the 3 % acceptance, accepted by the user); 1C fails
+  (90-92 mV, -5.2 %); Chen2020 failed and is not shipped. Pending: native Ubuntu, a live VERA session.

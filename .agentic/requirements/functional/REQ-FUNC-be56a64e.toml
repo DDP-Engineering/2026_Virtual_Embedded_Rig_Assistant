@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-be56a64e"
+
+title = "validate-parameters resolves the set, overrides and initial state and checks the declared domain"
+
+status = "active"
+
+requirement = """
+When cell-sim validate-parameters runs on a valid project, the helper shall print the origin of every resolved parameter (the set's citation or the override's source), the initial state with its open-circuit voltage against the cut-offs and the domain checks, write nothing, and exit 0 when every check passes or 1 naming the failed check.
+"""
+
+verification = "A test validates the reference project (exit 0, the override with its source, the four window parameters with origin matrix, the set's citation, the initial voltage between the cut-offs, nothing written); an ambient outside the set's domain gives exit 1 with the domain check failed."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/project.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

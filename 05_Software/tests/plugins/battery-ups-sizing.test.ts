@@ -789,6 +789,55 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     });
   });
 
+  it("exports the per-cell power profile of a system for battery-simulation (REQ-FUNC-7bca20bc)", async () => {
+    const project = reference();
+    project.profile.steps = [
+      { label: "Peak", duration: q(1, "min"), power: q(9000, "W") },
+      { label: "Hold", duration: q(60, "min"), power: q(3000, "W") },
+    ];
+    project.requiredAutonomy = q(20, "min");
+    const file = await write(project);
+    const id = runId();
+    const exported = ups(["export-cell-profile", "--project", file, "--system", "sys-b", "--run-id", id]);
+    expect(exported.code, exported.stdout).toBe(0);
+    valid(id);
+    const [head, ...rows] = readFileSync(join(root, RESULTS, id, "profile.csv"), "utf8")
+      .trim()
+      .split("\n");
+    expect(head).toBe("duration_min,power_w,label");
+    const steps = rows.map((row) => row.split(","));
+    // 32 blocks x 6 cells x 2 strings = 384 cells; efficiency 90 %.
+    expect(steps.map((cells) => Number(cells[0]))).toEqual([1, 19]);
+    expect(Number(steps[0]?.[1])).toBeCloseTo(9000 / 0.9 / 384, 6);
+    expect(Number(steps[1]?.[1])).toBeCloseTo(3000 / 0.9 / 384, 6);
+    expect(steps.map((cells) => cells[2])).toEqual(["Peak", "Hold"]);
+    const doc = result(id);
+    expect(doc.conditions.battery).toEqual({ text: "bat-a" });
+    expect(doc.conditions.chemistry).toEqual({ text: "lead-acid" });
+    expect(doc.conditions.cellsPerString).toEqual({ value: 192, unit: "1" });
+    expect(doc.conditions.strings).toEqual({ value: 2, unit: "1" });
+    expect(doc.files).toContainEqual({ path: file, sha256: sha256(readFileSync(join(root, file))) });
+    expect(
+      ups(["export-cell-profile", "--project", file, "--system", "sys-x", "--run-id", runId()]).code,
+    ).toBe(2);
+    const unknown = structuredClone(MODEL);
+    unknown.objects[3].properties = { powerFactor: quantity(0.9, "1") };
+    await writeFile(join(root, "model-export-unknown.json"), JSON.stringify(unknown));
+    const partial = modelled();
+    partial.electricalModel = "model-export-unknown.json";
+    const refused = ups([
+      "export-cell-profile",
+      "--project",
+      await write(partial),
+      "--system",
+      "sys-a",
+      "--run-id",
+      runId(),
+    ]);
+    expect(refused.code).toBe(2);
+    expect(refused.json.problems[0].message).toMatch(/unknown/);
+  });
+
   it("sizes off-voltage, energy-basis and short-table batteries and keeps the UPS string limit (REQ-FUNC-506bad75)", async () => {
     const project = reference();
     const odd = structuredClone(BAT_A);

@@ -81,7 +81,7 @@ class RunFolder:
         if self.folder.exists():
             raise Refused(f"The run folder {relative(cwd, self.folder)} exists already; choose another --run-id.")
 
-    def write(self, document: dict[str, Any], report_md: str) -> str:
+    def write(self, document: dict[str, Any], report_md: str, extra: dict[str, str] | None = None) -> str:
         """Creates the folder and its files; the result is serialised first, so a failure there leaves no folder."""
         result_json = json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         try:
@@ -95,7 +95,7 @@ class RunFolder:
         except OSError as error:
             raise Refused(f"The run folder {relative(self.cwd, self.folder)} cannot be created: "
                           f"{error.strerror or error}.") from error
-        for name, text in (("result.json", result_json), ("report.md", report_md)):
+        for name, text in (("result.json", result_json), *(extra or {}).items(), ("report.md", report_md)):
             with open(self.folder / name, "x", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
         return relative(self.cwd, self.folder)

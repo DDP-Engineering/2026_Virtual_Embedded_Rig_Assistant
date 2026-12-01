@@ -11,7 +11,8 @@ from .result import PRELIMINARY
 from .workspace import PathRefused, confined
 
 TITLES = {"estimate-autonomy": "autonomy estimate", "check-constraints": "constraint check",
-          "size-candidates": "candidate sizing", "compare": "system comparison"}
+          "size-candidates": "candidate sizing", "compare": "system comparison",
+          "export-cell-profile": "per-cell profile export"}
 REQUIRED = ("runId", "producer", "method", "status", "preliminary", "conditions", "intermediate", "criteria",
             "assumptions", "messages", "limits", "sources")
 

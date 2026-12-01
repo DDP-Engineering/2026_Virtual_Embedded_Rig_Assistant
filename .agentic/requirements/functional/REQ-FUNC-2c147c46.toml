@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2c147c46"
+
+title = "Refuse a run outside the declared domain unless extrapolation is requested, then preliminary"
+
+status = "active"
+
+requirement = """
+If a profile or ambient lies outside the parameter set's declared temperature range or discharge rate, then the helper shall refuse the writing operation with exit code 2 naming the bound, and when the project sets extrapolate true it shall run, mark the result preliminary and fail the parameter-domain criterion with the bound.
+"""
+
+verification = "A test runs an ambient of 60 C on a set declared to 27.5 C (exit 2, the message naming 60 C and 27.5 C) and with extrapolate true (exit 0, preliminary, parameter-domain fail measuring 60 C against 27.5 C); SPM lumped at C/2 is refused naming the 0.1C limit of SPM/lumped; a charging step is refused and with extrapolate runs preliminary to the voltage-max event."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/project.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

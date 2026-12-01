@@ -26,6 +26,9 @@ USAGE = """ups-sizing <operation> [options]
   size-candidates --project <file> [--catalog <id>]
                                              required strings, elimination reasons and ranking of the candidate
                                              batteries (project and catalog items of category battery)
+  export-cell-profile --project <file> --system <id>
+                                             the per-cell battery power of one system per step up to the
+                                             required autonomy (profile.csv), for battery-simulation
   compare --project <file> --system <id> --system <id> [...]
                                              2 to 10 systems side by side
   report --run <run folder>                  the Markdown report of a stored run
@@ -36,8 +39,9 @@ new run folder (result.json, report.md). Exit codes: 0 completed, 2 refused, 3 i
 the profile not reconciled with the model), 4 error."""
 
 STEPS_SHOWN = 40  # validate-profile prints the first steps; the totals cover all of them
-OPERATIONS = ("validate-profile", "estimate-autonomy", "check-constraints", "size-candidates", "compare", "report")
-WRITING = ("estimate-autonomy", "check-constraints", "size-candidates", "compare")
+OPERATIONS = ("validate-profile", "estimate-autonomy", "check-constraints", "size-candidates", "compare",
+              "export-cell-profile", "report")
+WRITING = ("estimate-autonomy", "check-constraints", "size-candidates", "compare", "export-cell-profile")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -54,6 +58,7 @@ def _parser() -> argparse.ArgumentParser:
     for name in ("estimate-autonomy", "check-constraints", "compare"):
         ops[name].add_argument("--system", action="append", default=[])
     ops["size-candidates"].add_argument("--catalog")
+    ops["export-cell-profile"].add_argument("--system", required=True)
     for name in WRITING:
         ops[name].add_argument("--results-dir")
         ops[name].add_argument("--run-id")
@@ -254,6 +259,65 @@ def _evaluate_systems(args: argparse.Namespace, cwd: Path, spelled: Path, operat
                    summary=summary, sources=_sources(prepared, batteries, units), subjects=subjects, started=started)
 
 
+def export_cell_profile(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
+    """The battery power per cell of one system, step by step up to the required autonomy (spec REQ-DATA-d91d48ca
+    "battery-ups-sizing export"): the profile battery-simulation reads."""
+    from .engine import _battery_watts
+    from .report import render
+    from .result import EXIT, RunFolder, document, now
+
+    folder = RunFolder(cwd, spelled, args.results_dir, args.run_id)
+    started = now()
+    prepared = _prepare(cwd, spelled, args.project)
+    project, steps, reading = prepared.project, prepared.steps, prepared.reading
+    system = _systems(project, [args.system], 1, 1, "export-cell-profile")[0]
+    if prepared.incomplete:
+        raise Refused("export-cell-profile needs every step's power and a reconciled profile; a load power is unknown "
+                      "or the profile does not match the supply: " + "; ".join(
+                          [*prepared.unknown_loads(), *reading.messages])[:400])
+    ups, battery = project.ups[system.ups], project.batteries[system.battery]
+    causes: list[str] = []
+    watts = _battery_watts(ups, steps, causes)
+    cells = system.blocks_per_string * battery.cells_per_block
+    total_cells = cells * system.strings
+    lines = ["duration_min,power_w,label"]
+    energy = peak = 0.0
+    for index, step in enumerate(steps):
+        if step.start >= project.required - 1e-12:
+            break
+        end = project.required if index == len(steps) - 1 else min(step.start + step.duration, project.required)
+        per_cell = watts(step.watts or 0.0) / total_cells
+        label = " ".join(step.label.replace(",", " ").replace('"', " ").split())[:60] or f"Step {index + 1}"
+        lines.append(f"{end - step.start:.6g},{per_cell:.9g},{label}")
+        energy += per_cell * (end - step.start) / 60
+        peak = max(peak, per_cell)
+    conditions = {"battery": {"text": battery.id}, "chemistry": {"text": battery.chemistry},
+                  "cellsPerBlock": {"value": battery.cells_per_block, "unit": "1"},
+                  "blocksPerString": {"value": system.blocks_per_string, "unit": "1"},
+                  "cellsPerString": {"value": cells, "unit": "1"}, "strings": {"value": system.strings, "unit": "1"},
+                  "ambientTemperature": {"value": project.ambient, "unit": "°C"},
+                  "requiredAutonomy": {"value": round(project.required, 4), "unit": "min"}}
+    model = reading.model
+    doc = document(
+        run_id=folder.run_id, operation="export-cell-profile", status="completed", started=started,
+        preliminary=bool(causes), model={"path": model.path, "sha256": model.sha256} if model else None,
+        inputs=reading.inputs if model else [], catalog=None,
+        files=[{"path": project.path, "sha256": project.sha256}],
+        assumptions=[*reading.assumptions, *(f"{system.id}: {cause}" for cause in causes),
+                     ("Every cell of the string carries the same power: cells are taken as identical and balanced.")],
+        sources=_sources(prepared, [battery], [ups]), conditions=conditions,
+        intermediate=[{"name": "Cell energy over the requirement", "subject": system.id, "value": _r(energy),
+                       "unit": "Wh"},
+                      {"name": "Peak cell power", "subject": system.id, "value": _r(peak), "unit": "W"}],
+        criteria=[], messages=[f"{len(lines) - 1} steps per cell written to profile.csv for battery-simulation."],
+        summary=None)
+    path = folder.write(doc, render(doc), {"profile.csv": "\n".join(lines) + "\n"})
+    emit({"format": 1, "kind": "ups-run", "operation": "export-cell-profile", "status": "completed",
+          "runId": folder.run_id, "folder": path, "preliminary": doc["preliminary"], "cells": total_cells,
+          "steps": len(lines) - 1, "problems": []})
+    return EXIT["completed"]
+
+
 def size_candidates(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     from . import candidates as sizing
     from . import catalog as catalogs
@@ -328,6 +392,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.operation == "validate-profile":
             return validate_profile(args, cwd, spelled)
+        if args.operation == "export-cell-profile":
+            return export_cell_profile(args, cwd, spelled)
         if args.operation == "size-candidates":
             return size_candidates(args, cwd, spelled)
         low, high = (2, 10) if args.operation == "compare" else (1, 20)

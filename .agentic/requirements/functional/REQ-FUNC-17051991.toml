@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-17051991"
+
+title = "inspect-model lists the proven matrix and writes nothing"
+
+status = "active"
+
+requirement = """
+When cell-sim inspect-model runs, the helper shall print the models, thermal options and parameter sets of its matrix with each set's cell, citation, voltage window and declared domain, and for a project its resolved model, set and hashes, without writing anything.
+"""
+
+verification = "A test runs inspect-model (models SPM, SPMe, DFN; thermal isothermal, lumped; the set's DOI, temperature range and per-model rate limits) and with a project (model, parameter and profile hashes present and stable across two calls); no results folder exists."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/matrix.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/hashes.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

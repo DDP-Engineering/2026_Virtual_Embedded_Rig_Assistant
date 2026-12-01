@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-14342ae0"
+
+title = "Limit events stop the simulation and are reported"
+
+status = "active"
+
+requirement = """
+When the voltage reaches voltageMin or voltageMax, the SOC reaches socMin or the cell temperature reaches temperatureMax, the helper shall stop the simulation at that event, report the event, and fail the profile-completed criterion.
+"""
+
+verification = "A test sets socMin 50 % on a C/2 discharge (stop with end SOC 50 % within 0.5 %, event soc-min), voltageMin 3.4 V (event voltage-min, minimum voltage 3.4 V within 10 mV) and temperatureMax 30 C with lumped thermal at 2C (event temperature-max, maximum temperature 30 C within 0.5 C); a profile that ends first gives event profile-end and profile-completed pass."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

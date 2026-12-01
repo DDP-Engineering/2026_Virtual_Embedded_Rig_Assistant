@@ -20,7 +20,7 @@ platforms: [windows-x64, linux-x64]
 docs: [README.md]
 programs:
   ups-sizing:
-    subcommandHelp: { flag: --help, commands: [validate-profile, estimate-autonomy, check-constraints, size-candidates, compare, report] }
+    subcommandHelp: { flag: --help, commands: [validate-profile, estimate-autonomy, check-constraints, size-candidates, compare, export-cell-profile, report] }
     install: { script: scripts/ups_sizing.py }
     version: { args: [--version], match: '^battery-ups-sizing (\d+\.\d+\.\d+)' }
     timeout: 600
@@ -29,6 +29,6 @@ rules:
   - match: "ups-sizing {validate-profile,report} *"
     risk: safe
     note: Offline. Reads the sizing project and the electrical model, or a stored run folder, and prints the profile or the report; writes nothing.
-  - match: "ups-sizing {estimate-autonomy,check-constraints,size-candidates,compare} *"
+  - match: "ups-sizing {estimate-autonomy,check-constraints,size-candidates,compare,export-cell-profile} *"
     risk: safe
     note: Offline. Reads the sizing project, the electrical model and an industrial catalog, never changes them, and creates a new run folder under the results directory (default electrical-automation-results); no battery, UPS, network or other program.
