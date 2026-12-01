@@ -110,7 +110,7 @@ it("ships ten safe tools, ordered find roots, pinned shared archives and the thr
   expect(await core.checkCatalogSource(join(software, "plugins"))).toEqual([]);
 }, 30000);
 
-it("discovers only present programs and probes PATH, vendor, PlatformIO, Arduino, Zephyr then xPack", async () => {
+it("resolves present programs, flags the rest missing and probes PATH, vendor, PlatformIO, Arduino, Zephyr then xPack", async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-binutils-find-")));
   roots.push(root);
   const windows = process.platform === "win32";
@@ -201,13 +201,17 @@ it("discovers only present programs and probes PATH, vendor, PlatformIO, Arduino
   try {
     for (const path of paths) {
       const entries = await core.programPromptEntries(programs, []);
-      expect(entries.map((e) => e.name)).toEqual(["arm-none-eabi-size"]);
-      expect(entries[0]?.version).toBe("2.46");
+      const present = entries.filter((e) => !e.missing);
+      expect(present.map((e) => e.name)).toEqual(["arm-none-eabi-size"]);
+      expect(present[0]?.version).toBe("2.46");
+      expect(entries.filter((e) => e.missing).every((e) => e.version === null)).toBe(true);
       expect((await provisioner.resolve(plugin, "arm-none-eabi-size"))?.executable).toBe(path);
       await rm(path);
       provisioner.invalidate();
     }
-    expect(await core.programPromptEntries(programs, [])).toEqual([]);
+    const after = await core.programPromptEntries(programs, []);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every((e) => e.missing && e.version === null)).toBe(true);
     expect(probes.map((p) => p.executable)).toEqual(paths);
     expect(probes.every((p) => p.args.join(" ") === "--version")).toBe(true);
   } finally {
