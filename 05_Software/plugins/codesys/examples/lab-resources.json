@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "resources": [
+    {
+      "alias": "softplc",
+      "kind": "codesys-runtime",
+      "gateway": "Gateway-1",
+      "address": "0000.0001",
+      "runtime": "control-win",
+      "deviceName": "VERA-LAB-PLC",
+      "note": "CODESYS Control Win V3 x64 on the bench PC (placeholder values)"
+    }
+  ]
+}

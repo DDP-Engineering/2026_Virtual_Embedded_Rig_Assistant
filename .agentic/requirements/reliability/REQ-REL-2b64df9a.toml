@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-2b64df9a"
+
+title = "Stop or time out CODESYS cleanly without leftover processes and without retrying"
+
+status = "active"
+
+requirement = "When VERA requests a stop or the --timeout deadline passes while CODESYS runs, codesys-tool shall kill the CODESYS process tree, end incomplete with stopped or timeout, never start CODESYS again in that call and leave no process it started running."
+
+verification = "Package test with the stand-in's hang fault: a stop file in VERA_RUN_CONTROL and a 10 s timeout each end exit 3 with the code, the stand-in's recorded pid is no longer running, the call log has one launch, and the run folder can be deleted."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engine.py", "05_Software/plugins/codesys/scripts/codesys_support/lifecycle.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

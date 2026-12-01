@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-3a98e9af"
+
+title = "Refuse an import whose objects conflict with existing objects unless replace is requested"
+
+status = "active"
+
+requirement = "When an imported POU or data type has the name of an existing object and --replace is not given, codesys-tool shall end blocked with import-conflict naming the objects and leave the project copy unchanged; with --replace it shall replace exactly those objects."
+
+verification = "Package test imports an XML whose POU name exists in the fixture: exit 2 import-conflict naming it, the copy's object list unchanged; with --replace: pass, replaced names exactly that POU and preserved counts every earlier object, the replaced one included."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

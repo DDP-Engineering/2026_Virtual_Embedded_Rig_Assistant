@@ -95,3 +95,4 @@
   name: PLC and HMI
   groups:
     - { name: PLC engineering and I/O, plugins: [plc-engineering], default: true }
+    - { name: "CODESYS engineering and lab runtime (Windows)", plugins: [codesys], default: false }

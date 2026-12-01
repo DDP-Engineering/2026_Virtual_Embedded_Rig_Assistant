@@ -331,6 +331,43 @@ describe("opcua-server entries (REQ-DATA-4c7eda34)", () => {
   });
 });
 
+describe("codesys-runtime entries (REQ-DATA-8443e166)", () => {
+  const runtime = (fields: Record<string, unknown> = {}) => ({
+    alias: "softplc",
+    kind: "codesys-runtime",
+    gateway: "Gateway-1",
+    address: "0301.5000.2A6F",
+    runtime: "control-win",
+    deviceName: "VERA-LAB-PLC",
+    ...fields,
+  });
+  it("accepts lab soft PLCs beside an instrument and keys them by gateway and device address", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [entry(), runtime({ note: "Control Win on the bench PC" }), runtime({ alias: "pi", runtime: "control-linux", address: "0000.0001" })],
+    });
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["codesys:gateway-1:0301.5000.2a6f"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["codesys:gateway-1:0000.0001"]);
+  });
+  it("refuses other runtimes, bad addresses, blank gateways and credentials", () => {
+    const bad = [
+      runtime({ runtime: "control-rte" }),
+      runtime({ address: "10.0.0.5:11740" }),
+      runtime({ address: "12345" }),
+      runtime({ gateway: " Gateway-1" }),
+      runtime({ gateway: "" }),
+      runtime({ deviceName: "" }),
+      runtime({ deviceName: undefined }),
+      runtime({ password: "secret" }),
+    ];
+    for (const value of bad)
+      expect(
+        labRegistrySchema.safeParse({ format: 1, resources: [value] }).success,
+        JSON.stringify(value),
+      ).toBe(false);
+  });
+});
+
 describe("VISA identity keys", () => {
   const same = (left: string, right: string) =>
     expect(visaResourceKeys(left)).toEqual(visaResourceKeys(right));

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-26da324a"
+
+title = "Build a project copy with traceable diagnostics and a bound application identity, never going online"
+
+status = "active"
+
+requirement = "When build runs, codesys-tool shall build and generate code for the application of a project copy, report every build message with severity, text, object and position, and only when no error message exists write build.json binding the saved copy's SHA-256 and the boot application's SHA-256, without logging in, downloading or starting."
+
+verification = "Package test builds the fixture: pass, build.json holds both hashes matching the files, diagnostics include the stand-in's warning with object and position, and the stand-in log has no online call; with the error fault: exit 1 build-errors and no build.json."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

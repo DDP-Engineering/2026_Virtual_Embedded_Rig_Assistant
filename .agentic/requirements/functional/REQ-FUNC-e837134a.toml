@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-e837134a"
+
+title = "Download only an unchanged passing build to the declared lab runtime whose identity matches"
+
+status = "active"
+
+requirement = "When download runs, codesys-tool shall download only the application of a passing build whose project copy and boot application still match build.json to the codesys-runtime target whose reported device name equals its declared deviceName, refusing build-changed, target-identity-mismatch or runtime-running otherwise, and leave the application stopped."
+
+verification = "Package test through the stand-in runtime: download after build passes and the runtime holds the build's identity in state stop; a modified copy gives build-changed, a different device name target-identity-mismatch and a running application runtime-running, all exit 2 with no download call. A download whose downloading login fails ends fail with physical unknown, never blocked."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_support/registry.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

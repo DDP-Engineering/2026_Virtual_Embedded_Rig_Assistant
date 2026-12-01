@@ -1,7 +1,7 @@
 # Maintainers' file of the catalog (spec REQ-DATA-b40d3f9b §1.2). Only maintainers change it.
 format: 1
 # Plugins maintained by the VERA maintainers; every other catalog plugin is community.
-official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality, freecad, modbus, opcua, commissioning, plc-engineering]
+official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality, freecad, modbus, opcua, commissioning, plc-engineering, codesys]
 # Discovery facts are maintained separately from package manifests. Publication dates are genuinely
 # unknown until a catalog release record establishes them; do not infer them from commits/builds.
 metadata:
@@ -152,6 +152,9 @@ metadata:
   plc-engineering:
     activities: [design]
     keywords: [PLC, IEC 61131-3, Structured Text, PLCopen, I/O list, tag table, module selection, CPU, scaling, 4-20 mA, interlock, static analysis, automation]
+  codesys:
+    activities: [build, testing]
+    keywords: [CODESYS, PLC, IEC 61131-3, PLCopen XML, scripting, build, download, soft PLC, Control Win, runtime, automation]
   mqtt-tools:
     activities: [testing, communication]
     keywords: [MQTT, broker, telemetry, publish, subscribe, request-response, IoT, TLS, QoS, retain, Last Will, paho-mqtt]

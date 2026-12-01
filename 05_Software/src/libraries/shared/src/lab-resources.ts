@@ -5,7 +5,8 @@ import { z } from "zod";
  * workbench: the host reads its identity fields to reserve resources, plugin helpers read the whole entry. Identity
  * kinds are data: `visa` (instruments, LAB-01), `probe` (debug probes, LAB-04, spec REQ-DATA-d7da2a71 §4),
  * `power-monitor` (Joulescope energy analyzers, LAB-05, spec REQ-DATA-dd3e4fe1 §4), `bus-adapter`, `ble-device` and
- * `linux-board` (IoT plugins), `modbus-device` (the modbus plugin), `opcua-server` (the opcua plugin); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
+ * `linux-board` (IoT plugins), `modbus-device` (the modbus plugin), `opcua-server` (the opcua plugin), `codesys-runtime`
+ * (the codesys plugin); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
  */
 export const LAB_REGISTRY_PATH = "lab/resources.json";
 export const LAB_REGISTRY_BYTES = 256 * 1024;
@@ -260,6 +261,23 @@ const opcuaServerEntrySchema = z.strictObject({
     }, "Use a port from 1 to 65535."),
   note: z.string().max(256).optional(),
 });
+/**
+ * Kind `codesys-runtime` (spec REQ-DATA-8443e166 §6): a CODESYS Control soft PLC in the lab that the codesys plugin
+ * reaches through the named CODESYS gateway at the device `address`; `deviceName` is the node name it must report.
+ */
+const codesysRuntimeEntrySchema = z.strictObject({
+  alias: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+  kind: z.literal("codesys-runtime"),
+  gateway: z
+    .string()
+    .regex(/^[A-Za-z0-9._-](?:[A-Za-z0-9 ._-]{0,62}[A-Za-z0-9._-])?$/, "Use the CODESYS gateway name (1-64 characters)."),
+  address: z
+    .string()
+    .regex(/^[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}$/, "Use a device address of hex groups joined by '.'."),
+  runtime: z.enum(["control-win", "control-linux"]),
+  deviceName: z.string().regex(/^[ -~]{1,64}$/, "Use 1 to 64 printable ASCII characters."),
+  note: z.string().max(256).optional(),
+});
 export const labResourceSchema = z.union([
   visaEntrySchema,
   probeEntrySchema,
@@ -269,6 +287,7 @@ export const labResourceSchema = z.union([
   linuxBoardEntrySchema,
   modbusDeviceEntrySchema,
   opcuaServerEntrySchema,
+  codesysRuntimeEntrySchema,
 ]);
 export type LabResource = z.infer<typeof labResourceSchema>;
 export const labResourceKindSchema = z.enum([
@@ -280,6 +299,7 @@ export const labResourceKindSchema = z.enum([
   "linux-board",
   "modbus-device",
   "opcua-server",
+  "codesys-runtime",
 ]);
 export type LabResourceKind = z.infer<typeof labResourceKindSchema>;
 
@@ -398,6 +418,8 @@ export function labResourceKeys(entry: LabResource): string[] {
     const { host, port } = opcuaEndpointAddress(entry.endpoint);
     return [`opcua:${host}:${port}`];
   }
+  if (entry.kind === "codesys-runtime")
+    return [`codesys:${entry.gateway.toLowerCase()}:${entry.address.toLowerCase()}`];
   if (entry.kind === "modbus-device")
     return entry.transport === "tcp"
       ? [`modbus-tcp:${(entry.host as string).toLowerCase()}:${entry.port ?? 502}`]

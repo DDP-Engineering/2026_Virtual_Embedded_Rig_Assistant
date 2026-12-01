@@ -17,6 +17,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `can-dbc` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `can-python` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `circuitpython` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
+| `codesys` | [PLC engineering and CODESYS](official-plugins-plc.md) |
 | `commissioning` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `electrical-network` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `electronics-calc` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
@@ -47,7 +48,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `opcua` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `parts-search` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `platformio` | [Zephyr and PlatformIO builds](official-plugins-firmware-build.md) |
-| `plc-engineering` | [PLC engineering](official-plugins-plc.md) |
+| `plc-engineering` | [PLC engineering and CODESYS](official-plugins-plc.md) |
 | `power-profiler` | [Lab instruments, validation and HIL](official-plugins-lab.md) |
 | `power-quality-pfc` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `probe-rs` | [Flashing and debug](official-plugins-flash-debug.md) |
@@ -154,6 +155,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `modbus` | 0.1.0 | real pymodbus 3.16.2 TCP and RTU clients against an independent simulator (RTU through a serial stand-in); a real device, a real RTU adapter and native Ubuntu open |
 | `opcua` | 0.1.0 | real asyncua 2.1.0 client against a local asyncua server behind an independent fault proxy (None and Basic256Sha256 SignAndEncrypt, throwaway certificates); a real server, a softPLC, user-name identity and native Ubuntu open |
 | `commissioning` | 0.1.0 | standard-library helper under a socket/process guard with real modbus-tool results from the local Modbus simulator (planted defect, dropped write response, read timeout, Stop); opcua evidence only through the same binding code; CAD-03/PLC-05/PLC-06 inputs are fixture contracts; the cross-category demonstration, a real plant and native Ubuntu open |
+| `codesys` | 0.1.0 | real CODESYS 3.5.22.50 (profile SP22 Patch 5, Windows) on a scratch project with a Control Win V3 x64 device: discover, inspect, build with boot application, export (TC6 2.00), import of plc-engineering's plcopen.xml (POUs and DUTs imported, the PLCopen configuration rejected by CODESYS), name conflict and replace; runtime login/download/start/stop only against the stand-in (the real 3.5.22.50 scripting lacks the identity members, refused before connecting); a real soft PLC run, OEM distributions open |
 | `plc-engineering` | 0.1.0 | standard-library helper under a socket/process guard on the fictional two-pump example (placeholder catalog): reconciliation, selection, planted ST errors, scaling table, PLCopen export/import and approval; acceptance by TIA Portal, CODESYS or TwinCAT, a soft-PLC run, a real catalog and native Ubuntu open |
 | `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
 | `electrical-network` | 0.3.0 | offline engine and fixture tests, a 44-circuit network, new models checked by hand; real projects and native Ubuntu open |

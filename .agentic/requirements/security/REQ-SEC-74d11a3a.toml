@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-74d11a3a"
+
+title = "Drive CODESYS only through the shipped fixed adapter script"
+
+status = "active"
+
+requirement = "codesys-tool shall start CODESYS only with --profile, --noUI and --runscript naming its own copy of the shipped adapter script whose SHA-256 equals the pinned value, pass the operation only as a JSON request, offer no option that names a script or code, and refuse a modified script with script-modified before starting CODESYS."
+
+verification = "Package test: the stand-in's call log shows exactly the three arguments and a script whose hash equals capabilities.scriptSha256; a copy of the plugin with one changed byte in the script is refused with exit 2 script-modified and no call; argparse refuses an unknown --script option."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engine.py", "05_Software/plugins/codesys/scripts/codesys_support/__init__.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

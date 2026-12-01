@@ -127,7 +127,9 @@ export async function claimedResources(
               ? `${entry.transport === "tcp" ? `${entry.host}:${entry.port ?? 502}` : entry.resource} unit ${entry.unit}`
               : entry.kind === "opcua-server"
                 ? entry.endpoint
-                : entry.resource,
+                : entry.kind === "codesys-runtime"
+                  ? `${entry.deviceName} via ${entry.gateway} at ${entry.address}`
+                  : entry.resource,
       keys: Object.freeze(labResourceKeys(entry)),
     });
   });

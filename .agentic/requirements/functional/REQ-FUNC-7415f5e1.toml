@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-7415f5e1"
+
+title = "Export a project copy to PLCopen XML and list what was not exported"
+
+status = "active"
+
+requirement = "When export runs, codesys-tool shall write export.xml of the application's objects from a copy of the project in a new run folder and list every object the export skipped as notExported."
+
+verification = "Package test exports the fixture through the stand-in: export.xml exists and parses as PLCopen TC6, and the stand-in's skip fault for one object appears in notExported while the status is pass with a warning."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

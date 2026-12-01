@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-f8a6c2c0"
+
+title = "Discover CODESYS installations and select the pinned environment without starting CODESYS"
+
+status = "active"
+
+requirement = "When discover or any CODESYS operation runs, codesys-tool shall list the CODESYS installs under %ProgramFiles% with version, CODESYS.exe, profiles and scripting presence without starting any process, and select the install and profile the workbench pin codesys/environment.json names, or the only supported install with one profile when there is no pin."
+
+verification = "Package test with a fake Program Files tree holding two installs: discover lists both with versions, profiles and scripting, starts no process (stand-in call log empty) and selects the pinned one; without a pin it reports environment-ambiguous with exit 2; with one install and one profile it selects that one."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/discovery.py", "05_Software/plugins/codesys/scripts/codesys_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

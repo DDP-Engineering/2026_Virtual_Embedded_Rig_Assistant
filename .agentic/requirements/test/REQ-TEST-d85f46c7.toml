@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-TEST-d85f46c7"
+
+title = "Test codesys-tool against a CODESYS stand-in independent of the adapter"
+
+status = "active"
+
+requirement = "The codesys tests shall exercise codesys-tool against a CODESYS.exe stand-in under 05_Software/tests/support that imports nothing from the plugin, executes the shipped adapter script against a fake scripting API and offers the faults incompatible API, missing licence, denied access, conflict, hang and unavailable runtime."
+
+verification = "Inspection: tests/support/fake-codesys/ imports no codesys_support module; the package test runs each fault through it and records one launch per call."
+
+affected_paths = ["05_Software/tests/support/fake-codesys/fake_codesys.py", "05_Software/tests/plugins/codesys.test.ts"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

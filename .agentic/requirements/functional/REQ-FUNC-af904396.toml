@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-af904396"
+
+title = "Start only the application whose identity matches the build; login and stop as separate operations"
+
+status = "active"
+
+requirement = "When start runs, codesys-tool shall start the application only when the runtime reports the build's application identity, refusing application-mismatch otherwise without downloading; login shall report the device name, application state and identity without downloading, and stop shall stop the application."
+
+verification = "Package test: start before download gives exit 2 application-mismatch with no start or download call; login reports matchesBuild false then true after download; start then stop change the stand-in runtime state run then stop; the call log shows each operation as its own CODESYS launch."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
