@@ -20,6 +20,8 @@ The agent uses the `platformio-projects` skill. It asks you which environment to
 - "Run the native Unity tests test_lines on this computer."
 - "Upload the last build to the board through probe stlink1; the firmware drives no actuators."
 - "Build the project for my ESP32 DevKit and upload it over COM5."
+- "Run the test suite test_counter on the ESP32 on COM5."
+- "How much bigger is the firmware than the previous build, and which libraries account for it?"
 
 ## Risk and approvals
 

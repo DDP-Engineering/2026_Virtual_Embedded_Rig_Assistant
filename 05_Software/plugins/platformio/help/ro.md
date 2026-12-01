@@ -20,6 +20,8 @@ Agentul folosește skill-ul `platformio-projects`. Te întreabă ce mediu să fo
 - „Rulează testele Unity native test_lines pe acest computer.”
 - „Încarcă ultimul build pe placă prin probe-ul stlink1; firmware-ul nu acționează niciun element de execuție.”
 - „Compilează proiectul pentru ESP32 DevKit-ul meu și încarcă-l prin COM5.”
+- „Rulează suita de teste test_counter pe ESP32-ul de pe COM5.”
+- „Cu cât a crescut firmware-ul față de build-ul anterior și ce biblioteci explică diferența?”
 
 ## Risc și aprobări
 

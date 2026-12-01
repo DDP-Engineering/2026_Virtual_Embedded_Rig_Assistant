@@ -20,6 +20,8 @@ Der Agent verwendet den Skill `platformio-projects`. Er fragt Sie, welche Umgebu
 - „Führen Sie die nativen Unity-Tests test_lines auf diesem Computer aus.“
 - „Laden Sie den letzten Build über die Probe stlink1 auf das Board hoch; die Firmware steuert keine Aktoren an.“
 - „Bauen Sie das Projekt für mein ESP32 DevKit und laden Sie es über COM5 hoch.“
+- „Führen Sie die Testsuite test_counter auf dem ESP32 an COM5 aus.“
+- „Um wie viel ist die Firmware gegenüber dem vorigen Build gewachsen, und welche Bibliotheken erklären den Unterschied?“
 
 ## Risiko und Freigaben
 

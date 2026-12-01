@@ -20,6 +20,8 @@ L’agent utilise la compétence `platformio-projects`. Il vous demande quel env
 - « Exécutez les tests Unity natifs test_lines sur cet ordinateur. »
 - « Téléversez le dernier build sur la carte via la sonde stlink1 ; le firmware ne pilote aucun actionneur. »
 - « Compilez le projet pour mon ESP32 DevKit et téléversez-le par COM5. »
+- « Exécutez la suite de tests test_counter sur l’ESP32 de COM5. »
+- « De combien le firmware a-t-il grossi depuis le build précédent, et quelles bibliothèques l’expliquent ? »
 
 ## Risques et approbations
 

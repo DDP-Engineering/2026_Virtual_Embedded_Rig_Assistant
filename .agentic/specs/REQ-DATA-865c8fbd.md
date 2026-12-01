@@ -64,12 +64,14 @@ A UTF-8 JSON file in the workbench (at most 64 KiB), named by `--request`. Unkno
 |---|---|---|
 | `tools` | `[--request R]` | helper, PlatformIO Core and Python versions; with R the core folder's platforms/packages and the build folder's libraries |
 | `inspect-project` | `--request R` | parsed files with SHA-256, environments, `[platformio]` options, findings of every environment |
+| `boards` | `--request R [--platform P] [--filter TEXT]` | the boards of the platforms installed in `core` from their JSON files: id, name, vendor, MCU, clock, flash, RAM, frameworks, upload protocol (with the platform's code default); at most 200 |
 | `inspect-environments` | `--request R` | effective options with their source sections, resolved platform/board/framework/test framework/upload protocol, install state; one environment when R names it |
 | `prepare-packages` | `--request R` | `pkg install -d PROJECT -e ENV --no-save`, the build engine `tool-scons@4.41101.0` and, with `upload: true` and a verified protocol, every uploader the platform declares (a J-Link package only for jlink) into `core` and `buildDir/libdeps`; the only operation with network |
 | `build` | `--request R [--pristine]` | `run -e ENV -t buildprog` in `buildDir/build`; artifacts copied |
 | `artifacts` | `--request R` | artifacts and sizes of the owned folder's last build, without building |
+| `size` | `--build RUN [--against RUN]` | PlatformIO's RAM/Flash use and the ELF sections of passed build runs, and from each run's `firmware.map` the bytes per library or object file in the output sections the ELF loads (debug and Xtensa property sections carry addresses too and are left out); with `--against` the differences, largest first (at most 30) |
 | `test-host` | `--request R [--pristine]` | `test -e ENV --filter S...` for a `native` environment, with PlatformIO's JSON and JUnit reports |
-| `test-device` | `--request R [--pristine]` | `test -e ENV --filter S... --without-uploading --without-testing`: test firmware only |
+| `test-device` | `--request R [--pristine] [--port P]` | `test -e ENV --filter S... --without-uploading --without-testing`: test firmware only; with `--port` on an esptool board: `test -e ENV --filter S... --upload-port P --test-port P` with PlatformIO's JSON report, verdict per case as test-host, physical `unknown` |
 | `test-run` | `--test-device RUN --suite S --evidence RUN` | verdict of a test-device suite from a LAB-06 renode run or a LAB-03 HIL run of the same ELF |
 | `clean` | `--request R` | deletes `buildDir/build`, `buildDir/test-host`, `buildDir/test-device` when the marker is valid |
 
@@ -248,3 +250,9 @@ extraction) and the LAB-06 Renode 1.17.0:
   (`config.to_json()`) includes options set through environment variables (`PLATFORMIO_UPLOAD_PORT`,
   `PLATFORMIO_UPLOAD_FLAGS`): an upload must pass the port as `--upload-port`. The stlink upload's
   PLATFORMIO_UPLOAD_FLAGS is expected to delete the build the same way; open until a real STM32 upload.
+- Unity 2.6.1 from the registry ships `platformio-build.py` with SHA-256
+  `64758324d5cbdac27ab01fc3b0b639de165977fc1f608467274641ae0216a3d4`; the preflight recognizes this file
+  (`KNOWN_LIBRARY_SCRIPTS`, finding `known`) without a hook in the request; any other library script still needs one.
+- An ESP32 suite cannot get a HIL verdict: the HIL plan's firmware must equal the suite's ELF by SHA-256 and
+  `esptool.flash` takes only a `bin`. `test-device --port` (esptool boards only) runs PlatformIO's runner; on
+  2026-12-01 it uploaded a 4-case suite to an ESP32 over COM14 and read 4 passes in 12 s.

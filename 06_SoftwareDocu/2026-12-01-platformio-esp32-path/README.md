@@ -6,7 +6,8 @@ with the `platformio` plugin 0.2.2 at the start and 0.3.0 at the end.
 
 **Verdict:** the path works after five findings, four of them fixed in this session. With 0.2.2 a new ESP32 project
 could not be built after its packages were downloaded, and an ESP32 could not be uploaded at all. With 0.3.0 the
-project builds offline, uploads over COM14 with esptool in 3.5 s and prints its counter.
+project builds offline, uploads over COM14 with esptool in 3.5 s and prints its counter. A second part added and
+proved `boards`, `size` and device tests on the board ([Second part](#second-part-boards-size-and-device-tests)).
 
 ## Setup
 
@@ -43,16 +44,31 @@ verified"); a capture shows BlinkCounter v2.
 | P-5 | The stlink upload passes the probe serial as `PLATFORMIO_UPLOAD_FLAGS`, which by the same mechanism should delete the build | Open: needs a real STM32 upload to verify a fix |
 | — | The ESP32 could not be uploaded at all: `platformio-upload` knew only stlink through a probe | Added: protocol `esptool` over a serial port (`--port`, reserved by VERA like any port a run names); PlatformIO's esptool writes bootloader, partition table and firmware |
 
+## Second part: boards, size and device tests
+
+platformio 0.3.0 gained `boards` (the installed platforms' boards), `size` (flash and RAM per library from the linker
+map, and the differences to another build) and `test-device --port` (a Unity suite built, uploaded and read over the
+board's port). Same session.
+
+| # | Actor (developer) | VERA | Interface | Result |
+|---|---|---|---|---|
+| 5 | "First: which board id would I use in PlatformIO for an ESP32-S3 DevKitC-1? Then add a Unity test suite test_counter to pio_blink that checks a small counter-formatting function from the firmware, run it on the ESP32 on COM14 and give me the verdict per test case." | `platformio boards --platform espressif32 --filter esp32-s3-devkitc-1`; moves the formatter into `include/counter_format.h`, writes `test/test_counter`, `prepare-packages`; asks the user to approve Unity's build script (P-6), adds it to `hooks`; `test-device --port COM14` (12 s) | Chat, cards and one question | `esp32-s3-devkitc-1` (8 MB flash, no PSRAM); **4/4 cases PASS on the board**; the model says the board now holds the test firmware — 1,226 s, of which 1,092 s waiting for the person to answer |
+| 6 | "Make the blink app also print the free heap every 10 blinks. Build it, tell me how the firmware size changed compared to the previous build of the app and which libraries account for the difference, then upload the app to the ESP32 on COM14 again and show me its output." | `build` before and after the change, `platformio size --build B --against A` twice (against the previous app build and against the build just before the change), `platformio-upload upload --port COM14`, `serial capture --reset` | Chat, cards | `firmware.bin` +1,168 B; the heap logging alone: `libFrameworkArduino.a` +1,104 B, `main.cpp.o` +87 B, `libheap.a` +69 B, `libstdc++.a` +40 B; the board prints `Free heap: 351476 bytes` every 10 blinks — 117 s |
+
+| # | Finding | Status |
+|---|---|---|
+| P-6 | Every project with tests reaches a question about Unity's own build script (`platformio-build.py`, the same file for everyone), which the skill asks the user to approve by hash | Fixed: the preflight recognizes Unity 2.6.1's script by its SHA-256 (`known` in the finding); any other library script still asks. After the session; tested by a unit check |
+| P-7 | The first `size` breakdown added up to 5.8 MB for a 270 KB image: in an Xtensa map the debug and `.xt.prop` sections carry addresses too | Fixed before the session: only output sections the ELF loads count (the top 30 libraries now hold 271,153 of 274,438 B) |
+
 ## What is not covered
 
-- Device tests (`test-device`) of an ESP32 suite through a HIL plan, ESP-IDF as the PlatformIO framework, other ESP32
-  chips, Linux, the stlink upload on a real STM32 board (P-5).
+- ESP-IDF as the PlatformIO framework, other ESP32 chips, Linux, the stlink upload on a real STM32 board (P-5).
 
 ## Data
 
 | Path | Content |
 |---|---|
-| [`data/vera-session/turn*.json`](data/vera-session/) | Per turn: prompt, final answer, every tool call with arguments, status and duration, approvals, wall time |
+| [`data/vera-session/turn*.json`](data/vera-session/) | Turns 1-6, per turn: prompt, final answer, every tool call with arguments, status and duration, approvals, wall time |
 | [`data/vera-session/session-export.md`](data/vera-session/session-export.md), `.json` | VERA's own session export |
 | [`data/vera-session/programs-platformio.json`](data/vera-session/programs-platformio.json) | The plugin's program states |
 | [`data/vera-session/screenshots/`](data/vera-session/screenshots/) | The install and update reviews and each turn |

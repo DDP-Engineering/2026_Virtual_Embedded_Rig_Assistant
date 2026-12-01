@@ -18,8 +18,8 @@ explicit request; the helpers run fixed PlatformIO command lines and never offer
 
 | Program | Operation | Risk |
 |---|---|---|
-| `platformio` | `tools`, `inspect-project`, `inspect-environments`, `artifacts`, `test-run` | safe (reads, writes run folders) |
-| `platformio` | `build`, `test-host`, `test-device` | device-write: host execution of the project's build and test code |
+| `platformio` | `tools`, `inspect-project`, `inspect-environments`, `boards`, `artifacts`, `size`, `test-run` | safe (reads, writes run folders) |
+| `platformio` | `build`, `test-host`, `test-device` | device-write: host execution of the project's build and test code; `test-device --port` also uploads to the board |
 | `platformio` | `clean` | device-write: deletes the owned build folders |
 | `platformio` | `prepare-packages` | device-write: network, fills the core and libdeps folders |
 | `platformio-upload` | `upload` | device-write (irreversible with `--firmware-effect actuates`), reserves the probe or the serial port |
@@ -39,7 +39,11 @@ explicit request; the helpers run fixed PlatformIO command lines and never offer
 - Builds name their targets (`buildprog`); upload, uploadfs, erase or custom targets never run under a build or test.
 - test-host runs only the named suites of a `native` environment; skipped or errored cases are never a pass.
   test-device only builds the device suites' firmware; a verdict comes from a renode-sim or HIL run of exactly that
-  ELF, parsed from Unity's output.
+  ELF, parsed from Unity's output. On an esptool board (ESP32) `test-device --port P` lets PlatformIO's runner build,
+  upload and read each suite over P instead, with the verdict per case.
+- Unity 2.6.1's own build script is recognized by its SHA-256; other library scripts need the user's approval in `hooks`.
+- `boards` lists the installed platforms' boards; `size` shows a build's use per library from its linker map and the
+  differences to another build.
 - Uploads: protocol `stlink` through a probe (`--probe`, its serial passed to OpenOCD) or `esptool` through a serial
   port (`--port`, passed as `--upload-port`; the ESP32's bootloader and partition table go with the firmware),
   the firmware equal to the build run's by SHA-256, PlatformIO's `nobuild` and `upload` targets, the physical state

@@ -1,0 +1,27 @@
+Archive member included to satisfy reference by file (symbol)
+
+Discarded input sections
+
+ .text.unused   0x00000000       0x40 .pio/build/disco/src/main.o
+
+Memory Configuration
+
+Linker script and memory map
+
+.isr_vector     0x08000000       0xb4
+ *(.isr_vector)
+ .isr_vector    0x08000000       0xb4 .pio/build/disco/src/startup.o
+                0x08000000                g_pfnVectors
+
+.text           0x080000b4      0x8e0
+ .text.main
+                0x080000b4      0x180 .pio/build/disco/src/main.o
+                0x080000b4                main
+ .text          0x08000200      0x200 C:/core/packages/toolchain/lib/libc.a(printf.o)
+ *fill*         0x08000400        0x4 
+
+.bss            0x20000000        0x4
+ .bss           0x20000000        0x4 .pio/build/disco/libFrameworkCMSIS.a(system.o)
+
+.debug_info     0x00000000     0x5000
+ .debug_info    0x00000010     0x5000 .pio/build/disco/src/main.o

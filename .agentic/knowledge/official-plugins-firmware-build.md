@@ -5,7 +5,8 @@
 Select for `zephyr` (programs `zephyr` for inspect, prepare-workspace, build, artifacts, test-build, test-run,
 differences and clean of Zephyr applications from an explicit request, and `zephyr-flash` for the verified
 stm32cubeprogrammer runner on a reserved probe; skill zephyr-builds); and `platformio` (programs `platformio` for
-tools, inspections, prepare-packages, build, artifacts, test-host, test-device, test-run and clean of PlatformIO
+tools, inspections, boards, prepare-packages, build, artifacts, size, test-host, test-device (build-only, or on an
+esptool board with --port), test-run and clean of PlatformIO
 projects from an explicit request, and `platformio-upload` for the verified stlink upload on a reserved probe and the esptool upload over a reserved
 serial port; skill platformio-projects).
 

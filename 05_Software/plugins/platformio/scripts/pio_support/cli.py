@@ -12,8 +12,8 @@ from .errors import Refused
 from .result import emit, refuse
 from .workspace import entered_directory
 
-OPERATIONS = ("tools", "inspect-project", "inspect-environments", "prepare-packages", "build", "artifacts",
-              "test-host", "test-device", "test-run", "clean")
+OPERATIONS = ("tools", "inspect-project", "inspect-environments", "boards", "prepare-packages", "build", "artifacts",
+              "size", "test-host", "test-device", "test-run", "clean")
 
 
 class Parser(argparse.ArgumentParser):
@@ -29,6 +29,13 @@ def parser() -> Parser:
     tools.add_argument("--request")
     for name in ("inspect-project", "inspect-environments"):
         sub.add_parser(name).add_argument("--request", required=True)
+    boards = sub.add_parser("boards")
+    boards.add_argument("--request", required=True)
+    boards.add_argument("--platform")
+    boards.add_argument("--filter")
+    size = sub.add_parser("size")
+    size.add_argument("--build", required=True)
+    size.add_argument("--against")
     for name in ("prepare-packages", "artifacts", "clean"):
         item = sub.add_parser(name)
         item.add_argument("--request", required=True)
@@ -38,6 +45,8 @@ def parser() -> Parser:
         item.add_argument("--request", required=True)
         item.add_argument("--pristine", action="store_true")
         item.add_argument("--results-dir")
+        if name == "test-device":
+            item.add_argument("--port")
     run = sub.add_parser("test-run")
     run.add_argument("--test-device", required=True)
     run.add_argument("--suite", required=True)
@@ -58,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         operation = args.operation
         spelled = entered_directory()
         cwd = Path(spelled).resolve()
-        from . import ops, prepare, tests  # noqa: PLC0415
+        from . import ops, prepare, sizes, tests  # noqa: PLC0415
 
         if operation == "tools":
             return ops.tools(cwd, spelled, args.request)
@@ -66,6 +75,10 @@ def main(argv: list[str] | None = None) -> int:
             return ops.inspect_project(cwd, spelled, args.request)
         if operation == "inspect-environments":
             return ops.inspect_environments(cwd, spelled, args.request)
+        if operation == "boards":
+            return sizes.boards(cwd, spelled, args.request, args.platform, args.filter, ops.DEFAULT_PROTOCOLS)
+        if operation == "size":
+            return sizes.size(cwd, args.build, args.against)
         if operation == "prepare-packages":
             return prepare.prepare(cwd, spelled, args.request, args.results_dir)
         if operation == "build":
@@ -77,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         if operation == "test-host":
             return tests.test_host(cwd, spelled, args.request, args.pristine, args.results_dir)
         if operation == "test-device":
-            return tests.test_device(cwd, spelled, args.request, args.pristine, args.results_dir)
+            return tests.test_device(cwd, spelled, args.request, args.pristine, args.results_dir, args.port)
         return tests.test_run(cwd, spelled, args.test_device, args.suite, args.evidence, args.results_dir)
     except Refused as error:
         return refuse(error, operation)

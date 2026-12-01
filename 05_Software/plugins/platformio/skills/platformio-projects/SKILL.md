@@ -43,13 +43,21 @@ such a project); show it to the user and ask for that approval too.
   the effective options, the platform, package and library versions, the input hashes and build.log. A failed build
   cites the log lines; report them, do not fix the project yourself.
 - `platformio artifacts --request R` reports the last build's outputs and memory use without building.
+- `platformio size --build <build run>` shows flash and RAM use, the ELF sections and the bytes each library or object
+  file adds (from the build's linker map); `--against <other build run>` lists what grew or shrank between two builds.
+- `platformio boards --request R [--platform espressif32] [--filter s3]` lists the boards of the platforms installed in
+  the core folder (id, MCU, clock, flash, RAM, frameworks, upload protocol): take the `board` id from it instead of
+  guessing; the platform must have been prepared once.
 - `platformio clean --request R` deletes only VERA's build folders inside buildDir.
 
 ## 4. Tests
 
 - `platformio test-host --request R` (a native environment, named suites) runs the tests on this computer: pass only
   when every case passed; a skipped (IGNORE) case is `incomplete`, never a pass.
-- `platformio test-device --request R` only builds each suite's firmware (`incomplete`, `build-only`). Run that ELF on
+- A board that uploads with esptool (an ESP32): `platformio test-device --request R --port COM5` builds each suite,
+  uploads it over the port and reads Unity's output there; the verdict is per case, as with test-host. The board keeps
+  the last suite's firmware: say so, and upload the application again afterwards if the user wants it back.
+- `platformio test-device --request R` (no port) only builds each suite's firmware (`incomplete`, `build-only`). Run that ELF on
   the renode plugin's profile (`renode-sim capture-uart`/`test`) or in a HIL plan (flash + serial capture), then
   `platformio test-run --test-device <run> --suite S --evidence <renode or HIL run>`: the verdict comes from that
   execution's Unity output, and virtual evidence is never presented as hardware evidence.
