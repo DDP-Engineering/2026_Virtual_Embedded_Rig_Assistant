@@ -128,7 +128,7 @@ export async function claimedResources(
               : entry.kind === "opcua-server"
                 ? entry.endpoint
                 : entry.kind === "codesys-runtime"
-                  ? `${entry.deviceName} via ${entry.gateway} at ${entry.address}`
+                  ? `${entry.deviceName} at ${entry.host ?? "127.0.0.1"}:${entry.port ?? 11_740} via ${entry.gateway}`
                   : entry.resource,
       keys: Object.freeze(labResourceKeys(entry)),
     });

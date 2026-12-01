@@ -7,6 +7,7 @@
 # names are probed with hasattr.
 from __future__ import print_function
 
+import binascii
 import io
 import json
 import os
@@ -34,10 +35,10 @@ KINDS = {
 }
 BUILD_MESSAGES = "97f48d64-a2a3-4856-b640-75c046e37ea9"
 ENGINEERING = ["projects.open", "device_repository.get_device"]
-ONLINE = ["projects.open", "online.create_online_application", "online.create_online_device", "online.gateways", "OnlineChangeOption"]
-# Members of the online objects the runtime operations rely on (unproven on a real soft PLC).
-ONLINE_DEVICE = ["connect", "disconnect", "device_name"]
-ONLINE_APPLICATION = ["login", "logout", "start", "stop", "application_state", "application_identity"]
+ONLINE = ["projects.open", "online.create_online_application", "online.create_online_device", "online.gateways", "online.set_specific_credentials", "OnlineChangeOption"]
+# Members of the online objects the runtime operations rely on, as CODESYS 3.5.22.50 (ScriptEngine 4.2.0.0) offers them.
+ONLINE_DEVICE = ["connect", "disconnect", "upload_file"]
+ONLINE_APPLICATION = ["login", "logout", "start", "stop", "application_state"]
 NEEDS = {
     "inspect": ENGINEERING,
     "import": ENGINEERING + ["ImportReporter", "ConflictResolve"],
@@ -259,6 +260,33 @@ def classify(error):
     return Answer("failed", "runtime-unavailable", message)
 
 
+def boot_crc(online_device, app_name, local):
+    """The runtime's boot application CRC file as hex, read with upload_file; None when it cannot be read."""
+    remote = "PlcLogic/%s/%s.crc" % (app_name, app_name)
+    try:
+        if os.path.exists(local):
+            os.remove(local)
+        online_device.upload_file(remote, local, True)
+        with io.open(local, "rb") as handle:
+            return binascii.hexlify(handle.read()).decode("ascii")
+    except Exception:  # noqa: BLE001 - no boot application on the runtime, or no file access
+        return None
+
+
+def scanned_identity(gateway, target):
+    """The one device the gateway's network scan reports under the declared name; None when there is none.
+
+    The scan's node address (000D on 3.5.22.50) and the routed address find_address_by_ip returns
+    (030D.1000.2DDC.7F00.0001) are different forms, so the name is matched and a second device of that name refused.
+    """
+    found = [item for item in gateway.perform_network_scan() or [] if text(getattr(item, "device_name", "")) == target["deviceName"]]
+    if len(found) > 1:
+        raise Answer("refused", "target-identity-mismatch", "The gateway's network scan reports %d devices named %s; give each runtime its own device name." % (len(found), target["deviceName"]))
+    if not found:
+        return None
+    return {"deviceName": text(found[0].device_name), "typeName": text(getattr(found[0], "type_name", "")), "scanAddress": text(getattr(found[0], "address", ""))}
+
+
 def runtime(project, request):
     operation = request["operation"]
     target = request["target"]
@@ -267,35 +295,54 @@ def runtime(project, request):
         raise Answer("refused", "device-missing", "The project has no device to connect.")
     device = found[0]["object"]
     engine = resolve("online")
-    online_device = engine.create_online_device(device)
     app = application(project, request)
+    app_name = name_of(app)
     online_app = engine.create_online_application(app)
+    online_device = engine.create_online_device(device)
     missing = ["online device." + name for name in ONLINE_DEVICE if not hasattr(online_device, name)]
     missing += ["online application." + name for name in ONLINE_APPLICATION if not hasattr(online_app, name)]
+    missing += ["gateway." + name for name in ("find_with_name",) if not hasattr(engine.gateways, name)]
     if missing:
         raise Answer("refused", "api-incompatible", "This CODESYS scripting interface lacks %s; nothing was connected." % ", ".join(missing), api=missing)
-    gateways = [gateway for gateway in engine.gateways if text(getattr(gateway, "name", "")) == target["gateway"]]
-    if not gateways:
-        raise Answer("refused", "gateway-unknown", "CODESYS has no gateway named %s." % target["gateway"])
-    device.set_gateway_and_address(gateways[0].guid, target["address"])
-    option = resolve("OnlineChangeOption")
+    # Never wait on a dialog: a first connection that needs the GUI ends at codesys-tool's deadline instead.
     try:
-        online_device.connect()
-        name = text(online_device.device_name)
-        online_device.disconnect()
-    except AttributeError:
-        raise
-    except Exception as error:  # noqa: BLE001 - mapped to licence, access or unavailable
-        raise classify(error)
-    if name != target["deviceName"]:
-        raise Answer("refused", "target-identity-mismatch", "The device answers as %s, not %s." % (name, target["deviceName"]), deviceName=name)
+        resolve("system").script_prompt_handling = resolve("ScriptPromptHandling").SuppressPrompts
+    except Exception:  # noqa: BLE001 - older interfaces have no prompt handling
+        pass
+    gateways = list(engine.gateways.find_with_name(target["gateway"]) or [])
+    if not gateways:
+        raise Answer("refused", "gateway-unknown", "CODESYS has no gateway named %s; add it once in CODESYS (Device > Communication Settings > Add gateway, %s:%s is the local default)." % (target["gateway"], "localhost", 1217))
+    gateway = gateways[0]
+    address = target.get("address") or text(gateway.find_address_by_ip(target["host"], int(target["port"])))
+    if not address or address == "None":
+        raise Answer("failed", "runtime-unavailable", "Gateway %s finds no runtime at %s:%s." % (target["gateway"], target["host"], target["port"]))
+    identity = scanned_identity(gateway, target)
+    if identity is None:
+        raise Answer("refused", "target-identity-mismatch", "The gateway's network scan reports no device named %s." % target["deviceName"])
+    expected = {"control-win": "control win", "control-linux": "linux"}[target["runtime"]]
+    if expected not in identity["typeName"].lower():
+        raise Answer("refused", "target-identity-mismatch", "The device %s is a %s, not the declared %s." % (identity["deviceName"], identity["typeName"], target["runtime"]), identity=identity)
+    device.set_gateway_and_address(gateway.guid, address)
+    user = os.environ.get("VERA_CODESYS_DEVICE_USER")
+    secret = os.environ.get("VERA_CODESYS_DEVICE_PASSWORD")
+    if user and secret:
+        engine.set_specific_credentials(device, user, secret)
+        try:
+            engine.auth_fallback_modes = getattr(resolve("CredentialSourceKind"), "None")
+        except Exception:  # noqa: BLE001
+            pass
+    secret = None
+    option = resolve("OnlineChangeOption")
+    local = request["crcFile"]
 
     def state():
-        return {"deviceName": name, "applicationState": text(online_app.application_state).lower(), "applicationIdentity": text(online_app.application_identity), "matchesBuild": text(online_app.application_identity) == request["expectedIdentity"]}
+        crc = boot_crc(online_device, app_name, local)
+        return {"deviceName": identity["deviceName"], "typeName": identity["typeName"], "address": address, "applicationState": text(online_app.application_state).lower(), "bootCrc": crc, "matchesBuild": crc is not None and crc == request["expectedCrc"]}
 
     try:
+        online_device.connect()
         online_app.login(option.Keep, False)
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001 - mapped to licence, access or unavailable
         raise classify(error)
     try:
         current = state()
@@ -317,10 +364,11 @@ def runtime(project, request):
             online_app.stop()
         return {"runtime": state()}
     finally:
-        try:
-            online_app.logout()
-        except Exception:  # noqa: BLE001 - already logged out
-            pass
+        for close in (online_app.logout, online_device.disconnect):
+            try:
+                close()
+            except Exception:  # noqa: BLE001 - already closed
+                pass
 
 
 HANDLERS = {"inspect": inspect, "import": do_import, "export": export, "build": build, "login": runtime, "download": runtime, "start": runtime, "stop": runtime}

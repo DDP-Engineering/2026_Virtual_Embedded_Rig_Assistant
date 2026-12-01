@@ -80,6 +80,7 @@ import {
   pluginCredentialRemoveSchema,
   pluginCredentialSaveResultSchema,
   wokwiCredentialSaveSchema,
+  codesysCredentialSaveSchema,
 } from "./plugin-credentials.js";
 import { pluginConfigurationRequestSchema, pluginConfigurationSchema } from "./plugin-settings.js";
 import {
@@ -384,6 +385,21 @@ export const channels = {
   ),
   "wokwi.credentials.remove": defineChannel(
     "wokwi.credentials.remove",
+    pluginCredentialRemoveSchema,
+    z.strictObject({}),
+  ),
+  "codesys.credentials.list": defineChannel(
+    "codesys.credentials.list",
+    z.strictObject({}),
+    pluginCredentialListSchema,
+  ),
+  "codesys.credentials.save": defineChannel(
+    "codesys.credentials.save",
+    codesysCredentialSaveSchema,
+    pluginCredentialSaveResultSchema,
+  ),
+  "codesys.credentials.remove": defineChannel(
+    "codesys.credentials.remove",
     pluginCredentialRemoveSchema,
     z.strictObject({}),
   ),

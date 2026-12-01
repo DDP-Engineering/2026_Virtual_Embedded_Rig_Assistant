@@ -276,7 +276,8 @@
     "enableDelegatedFullAccess": "Aktivieren",
     "commandShell": "Befehls-Shell",
     "automaticShell": "Automatisch (Plattformstandard)",
-    "advanced": "Erweitert"
+    "advanced": "Erweitert",
+    "codesysCredentials": "CODESYS-Gerätebenutzer"
   },
   "appearance": {
     "theme": "Design",
@@ -1995,5 +1996,20 @@
       "unavailable": "Noch nicht genug Verlauf zum Zusammenfassen.",
       "failed": "Die Zusammenfassung ist fehlgeschlagen. Versuchen Sie es später erneut."
     }
+  },
+  "codesysCredentials": {
+    "description": "Gerätebenutzer von CODESYS-Control-Soft-SPSen für das offizielle Plugin codesys. Ein Login-, Download-, Start- oder Stopp-Aufruf nennt einen Gerätebenutzer über seine Referenz; VERA übergibt Benutzername und Passwort nur diesem freigegebenen codesys-tool-Lauf des für den Workbench aktivierten Plugins über die Eingabe des Programms, und codesys-tool gibt sie nur für diesen Lauf an CODESYS weiter, nie in Argumenten, Protokollen oder Ergebnissen. Der Agent sieht sie nie. Legen Sie den Gerätebenutzer zuerst in CODESYS an; VERA legt keinen an.",
+    "loading": "CODESYS-Gerätebenutzer werden geladen…",
+    "none": "Kein CODESYS-Gerätebenutzer gespeichert.",
+    "stored": "Gespeichert ({{storage}})",
+    "remove": "Entfernen",
+    "replace": "Ersetzen",
+    "add": "Gerätebenutzer hinzufügen oder ersetzen",
+    "reference": "Referenz",
+    "referenceHint": "1-64 Kleinbuchstaben, Ziffern und Bindestriche, wie --credential des Aufrufs ihn nennt.",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "save": "Gerätebenutzer speichern",
+    "saved": "Gespeichert."
   }
 }

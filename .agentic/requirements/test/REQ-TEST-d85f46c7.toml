@@ -6,7 +6,7 @@ title = "Test codesys-tool against a CODESYS stand-in independent of the adapter
 
 status = "active"
 
-requirement = "The codesys tests shall exercise codesys-tool against a CODESYS.exe stand-in under 05_Software/tests/support that imports nothing from the plugin, executes the shipped adapter script against a fake scripting API and offers the faults incompatible API, missing licence, denied access, conflict, hang and unavailable runtime."
+requirement = "The codesys tests shall exercise codesys-tool against a CODESYS.exe stand-in under 05_Software/tests/support that imports nothing from the plugin, executes the shipped adapter script against a fake scripting API and answers like the CODESYS 3.5.22.50 online API (gateways by name, network scan, upload_file of the boot CRC, device user management), and offers the faults incompatible API, missing licence, denied access, conflict, hang, first connection, missing gateway and unavailable runtime."
 
 verification = "Inspection: tests/support/fake-codesys/ imports no codesys_support module; the package test runs each fault through it and records one launch per call."
 

@@ -7,7 +7,7 @@ Das CODESYS-Plugin arbeitet mit Ihrem eigenen CODESYS Development System 3.5 (SP
 - **codesys-tool**: ein Skript, installiert über **Install dependencies** auf der Plugin-Seite.
 - CODESYS Development System 3.5 SP19 oder neuer aus der Standarddistribution unter Program Files. Starten Sie es nach der Installation einmal selbst, damit es seine eigene Installation abschließt.
 - Bei mehreren installierten CODESYS-Versionen oder Profilen: `codesys/environment.json` im Workbench mit der zu verwendenden Version und dem Profil.
-- Für Download, Start und Stopp: eine in `lab/resources.json` deklarierte CODESYS-Control-Soft-SPS (Art `codesys-runtime`) mit Gateway, Geräteadresse und Gerätename.
+- Für Download, Start und Stopp: eine in `lab/resources.json` deklarierte CODESYS-Control-Soft-SPS (Art `codesys-runtime`) mit Gateway, Host, Port und Gerätename sowie ihr Gerätebenutzer unter CODESYS-Gerätebenutzer in der Konfiguration dieses Plugins.
 
 ## Verwendung
 
@@ -27,7 +27,7 @@ Das CODESYS-Plugin arbeitet mit Ihrem eigenen CODESYS Development System 3.5 (SP
 ## Grenzen
 
 - Nur Windows und nur die Standarddistribution von CODESYS; OEM-Ausgaben werden nicht gesucht.
-- Nur Labor-Soft-SPSen (CODESYS Control Win oder Control for Linux SL). Laufzeiten mit Benutzeranmeldung werden abgelehnt.
+- Nur Labor-Soft-SPSen (CODESYS Control Win oder Control for Linux SL).
 - Importierte Objekte werden der Applikation hinzugefügt; ein Objekt mit vorhandenem Namen wird abgelehnt, sofern Sie nicht Ersetzen verlangen. Die importierte Kopie als Projekt zu übernehmen ist Ihr Schritt.
 - Ein Build ist kein Test und keine Sicherheitsvalidierung.
-- Mit CODESYS 3.5.22.50 werden Login, Download, Start und Stopp abgelehnt (`api-incompatible`), bevor eine Verbindung entsteht: das Scripting dieser Version kann Gerätenamen und Applikationsidentität, die sie prüfen, nicht melden.
+- Verbinden Sie sich vor dem ersten Laufzeitaufruf einmal selbst in CODESYS mit der Laufzeit (Gateway hinzufügen, Zertifikat vertrauen, Gerätebenutzer anlegen) und speichern Sie diesen Gerätebenutzer in der Konfiguration dieses Plugins. VERA legt nie Gateways oder Benutzer an.

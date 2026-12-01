@@ -155,15 +155,17 @@ def build(environment: Environment, cwd: Path, folder: Path, copy: Path, args: A
     document["diagnosticCounts"] = {level: sum(1 for item in diagnostics if item.get("severity") == level) for level in ("error", "warning", "info")}
     document["application"] = response.get("application")
     engine.outcome(response)
-    if not boot.is_file():
-        raise Ended("fail", "boot-application-missing", "CODESYS reported success but created no boot application.")
+    crc_file = boot.with_suffix(".crc")
+    if not boot.is_file() or not crc_file.is_file():
+        raise Ended("fail", "boot-application-missing", "CODESYS reported success but created no boot application with its .crc.")
+    crc = {"path": workspace.relative(folder, crc_file), "sha256": sha256_file(crc_file)}
     record = {
         "format": 1,
         "kind": "codesys-build",
         "application": response.get("application"),
         "project": workspace.relative(folder, copy),
         "projectSha256": sha256_file(copy),
-        "bootApplication": {"path": workspace.relative(folder, boot), "sha256": sha256_file(boot)},
+        "bootApplication": {"path": workspace.relative(folder, boot), "sha256": sha256_file(boot), "crc": crc},
         "environment": document["environment"],
         "diagnosticCounts": document["diagnosticCounts"],
         "statement": "Built only: not downloaded, not started, not tested, not safety-validated.",

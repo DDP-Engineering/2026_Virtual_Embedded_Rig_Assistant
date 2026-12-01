@@ -124,6 +124,9 @@ const workbenchHandlers = {
   "wokwi.credentials.list": unused,
   "wokwi.credentials.save": unused,
   "wokwi.credentials.remove": unused,
+  "codesys.credentials.list": unused,
+  "codesys.credentials.save": unused,
+  "codesys.credentials.remove": unused,
   "providers.chatgpt.cancel": unused,
   "providers.chatgpt.logout": unused,
 

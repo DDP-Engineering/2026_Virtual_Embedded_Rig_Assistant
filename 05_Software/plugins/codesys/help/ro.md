@@ -7,7 +7,7 @@ Pluginul CODESYS lucrează cu propriul tău CODESYS Development System 3.5 (SP19
 - **codesys-tool**: un script instalat prin **Install dependencies** pe pagina pluginului.
 - CODESYS Development System 3.5 SP19 sau mai nou, instalat din distribuția standard în Program Files. Pornește-l o dată tu însuți după instalare, ca să își termine propria instalare.
 - Când sunt instalate mai multe versiuni sau profiluri CODESYS: `codesys/environment.json` în workbench, cu versiunea și profilul de folosit.
-- Pentru download, start și stop: un PLC software CODESYS Control declarat în `lab/resources.json` (tipul `codesys-runtime`), cu gateway-ul, adresa dispozitivului și numele dispozitivului.
+- Pentru download, start și stop: un PLC software CODESYS Control declarat în `lab/resources.json` (tipul `codesys-runtime`) cu gateway-ul, host-ul, portul și numele dispozitivului, iar utilizatorul lui de dispozitiv stocat la Utilizatori de dispozitiv CODESYS în Configurația acestui plugin.
 
 ## Cum îl folosești
 
@@ -27,7 +27,7 @@ Pluginul CODESYS lucrează cu propriul tău CODESYS Development System 3.5 (SP19
 ## Limite
 
 - Numai Windows, numai distribuția standard CODESYS; edițiile OEM nu sunt căutate.
-- Numai PLC-uri software de laborator (CODESYS Control Win sau Control for Linux SL). Runtime-urile care cer autentificarea unui utilizator sunt refuzate.
+- Numai PLC-uri software de laborator (CODESYS Control Win sau Control for Linux SL).
 - Obiectele importate se adaugă la aplicație; un obiect cu un nume existent este refuzat dacă nu ceri înlocuirea. Adoptarea copiei importate ca proiect este pasul tău.
 - Un build nu este un test și nici o validare de siguranță.
-- Cu CODESYS 3.5.22.50, login, download, start și stop sunt refuzate (`api-incompatible`) înainte de orice conexiune: scripting-ul acelei versiuni nu poate raporta numele dispozitivului și identitatea aplicației pe care le verifică.
+- Înainte de primul apel către runtime, conectează-te o dată la runtime în CODESYS (adaugă gateway-ul, acceptă certificatul, creează utilizatorul de dispozitiv), apoi stochează acel utilizator în Configurația acestui plugin. VERA nu creează niciodată gateway-uri sau utilizatori.

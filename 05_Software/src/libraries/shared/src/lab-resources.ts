@@ -274,12 +274,17 @@ const codesysRuntimeEntrySchema = z.strictObject({
       /^[A-Za-z0-9._-](?:[A-Za-z0-9 ._-]{0,62}[A-Za-z0-9._-])?$/,
       "Use the CODESYS gateway name (1-64 characters).",
     ),
+  /** Where the runtime listens (default 127.0.0.1:11740); the gateway finds its device address from it. */
+  host: hostName.optional(),
+  port: z.number().int().min(1).max(65_535).optional(),
+  /** A device address that replaces the gateway's lookup by host and port. */
   address: z
     .string()
     .regex(
       /^[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}$/,
       "Use a device address of hex groups joined by '.'.",
-    ),
+    )
+    .optional(),
   runtime: z.enum(["control-win", "control-linux"]),
   deviceName: z.string().regex(/^[ -~]{1,64}$/, "Use 1 to 64 printable ASCII characters."),
   note: z.string().max(256).optional(),
@@ -425,7 +430,7 @@ export function labResourceKeys(entry: LabResource): string[] {
     return [`opcua:${host}:${port}`];
   }
   if (entry.kind === "codesys-runtime")
-    return [`codesys:${entry.gateway.toLowerCase()}:${entry.address.toLowerCase()}`];
+    return [`codesys:${(entry.host ?? "127.0.0.1").toLowerCase()}:${entry.port ?? 11_740}`];
   if (entry.kind === "modbus-device")
     return entry.transport === "tcp"
       ? [`modbus-tcp:${(entry.host as string).toLowerCase()}:${entry.port ?? 502}`]

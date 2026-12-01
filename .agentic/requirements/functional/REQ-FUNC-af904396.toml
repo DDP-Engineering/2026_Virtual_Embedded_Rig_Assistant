@@ -6,9 +6,9 @@ title = "Start only the application whose identity matches the build; login and 
 
 status = "active"
 
-requirement = "When start runs, codesys-tool shall start the application only when the runtime reports the build's application identity, refusing application-mismatch otherwise without downloading; login shall report the device name, application state and identity without downloading, and stop shall stop the application."
+requirement = "When start runs, codesys-tool shall start the application only when the runtime's boot application CRC equals the build's, refusing application-mismatch otherwise without downloading; login shall report the scanned device name and type, address, application state, boot CRC and matchesBuild without downloading, and stop shall stop the application."
 
-verification = "Package test: start before download gives exit 2 application-mismatch with no start or download call; login reports matchesBuild false then true after download; start then stop change the stand-in runtime state run then stop; the call log shows each operation as its own CODESYS launch."
+verification = "Package test: start before download gives exit 2 application-mismatch with no start or download call; login reports bootCrc null and matchesBuild false, then the build's CRC and true after download; start and stop change the stand-in runtime state to run and stop; each operation is its own CODESYS launch. Real runtime: the opt-in block reads applicationState run after start and stop after stop."
 
 affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
 

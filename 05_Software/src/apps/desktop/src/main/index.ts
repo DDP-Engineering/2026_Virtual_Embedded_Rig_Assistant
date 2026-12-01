@@ -678,6 +678,10 @@ const wokwiCredentials = new PluginCredentialService("wokwi", {
   credentials,
   changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } }),
 });
+const codesysCredentials = new PluginCredentialService("codesys", {
+  credentials,
+  changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } }),
+});
 const webAccess = new WebAccessService({
   settings,
   credentials,
@@ -826,7 +830,7 @@ const sessionOptions: Omit<
       () => settings.get().settings.shell,
       (text) => credentials.scrub(text),
     ),
-    // Approved runs of official plugins (mqtt-tools, wokwi) read their stored credentials here (spec REQ-DATA-96d18686 §1).
+    // Approved runs of official plugins (mqtt-tools, wokwi, codesys) read their stored credentials here (spec REQ-DATA-96d18686 §1).
     credentials: programCredentials(credentials),
     resolver:
       __VERA_TEST__ && process.env.VERA_TEST_PROGRAMS
@@ -1158,6 +1162,9 @@ ipcMain.handle(
       "wokwi.credentials.list": () => wokwiCredentials.list(),
       "wokwi.credentials.save": (request) => wokwiCredentials.save(request),
       "wokwi.credentials.remove": (request) => wokwiCredentials.remove(request),
+      "codesys.credentials.list": () => codesysCredentials.list(),
+      "codesys.credentials.save": (request) => codesysCredentials.save(request),
+      "codesys.credentials.remove": (request) => codesysCredentials.remove(request),
       "update.get": () => {
         if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
         return updates.get();
@@ -1371,7 +1378,7 @@ ipcMain.handle(
         const snapshot = workbenchId ? workbench().getSnapshot() : undefined;
         if (workbenchId && snapshot?.config.id !== workbenchId) throw veraError("CONFLICT");
         const scopes = new Map<string, Promise<readonly string[]>>();
-        const secrets = (scope: "mqtt" | "wokwi" | "parts") => {
+        const secrets = (scope: "mqtt" | "wokwi" | "codesys" | "parts") => {
           let refs = scopes.get(scope);
           if (!refs) {
             refs =
@@ -1381,7 +1388,12 @@ ipcMain.handle(
                       .filter(([, key]) => key?.keyConfigured)
                       .map(([supplier]) => supplier),
                   )
-                : (scope === "mqtt" ? mqttCredentials : wokwiCredentials)
+                : (scope === "mqtt"
+                    ? mqttCredentials
+                    : scope === "codesys"
+                      ? codesysCredentials
+                      : wokwiCredentials
+                  )
                     .list()
                     .then((list) => list.credentials.map((entry) => entry.ref));
             scopes.set(scope, refs);

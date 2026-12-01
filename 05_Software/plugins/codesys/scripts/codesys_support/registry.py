@@ -23,7 +23,10 @@ ALIAS = re.compile(r"[a-z][a-z0-9-]{0,31}")
 GATEWAY = re.compile(r"[A-Za-z0-9 ._-]{1,64}")
 ADDRESS = re.compile(r"[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}")
 NAME = re.compile(r"[\x20-\x7e]{1,64}")
-KEYS = {"alias", "kind", "gateway", "address", "runtime", "deviceName", "note"}
+HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})|[0-9A-Fa-f:.]{2,45})")
+KEYS = {"alias", "kind", "gateway", "host", "port", "address", "runtime", "deviceName", "note"}
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 11740
 RUNTIMES = ("control-win", "control-linux")
 
 
@@ -31,15 +34,20 @@ RUNTIMES = ("control-win", "control-linux")
 class Target:
     alias: str
     gateway: str
+    host: str
+    port: int
     address: str
     runtime: str
     device_name: str
 
     def summary(self, sha256: str) -> dict[str, Any]:
-        return {"alias": self.alias, "gateway": self.gateway, "address": self.address, "runtime": self.runtime, "deviceName": self.device_name, "registrySha256": sha256}
+        shown: dict[str, Any] = {"alias": self.alias, "gateway": self.gateway, "host": self.host, "port": self.port, "runtime": self.runtime, "deviceName": self.device_name, "registrySha256": sha256}
+        if self.address:
+            shown["address"] = self.address
+        return shown
 
-    def request(self) -> dict[str, str]:
-        return {"gateway": self.gateway, "address": self.address, "deviceName": self.device_name}
+    def request(self) -> dict[str, Any]:
+        return {"gateway": self.gateway, "host": self.host, "port": self.port, "address": self.address, "runtime": self.runtime, "deviceName": self.device_name}
 
 
 def _target(raw: dict, where: str) -> Target:
@@ -51,8 +59,13 @@ def _target(raw: dict, where: str) -> Target:
     gateway, address, runtime, name = raw.get("gateway"), raw.get("address"), raw.get("runtime"), raw.get("deviceName")
     if not isinstance(gateway, str) or not GATEWAY.fullmatch(gateway) or gateway.strip() != gateway:
         raise bad("gateway", "must be the CODESYS gateway name, 1-64 letters, digits, spaces, '.', '_' or '-'")
-    if not isinstance(address, str) or not ADDRESS.fullmatch(address):
+    if address is not None and (not isinstance(address, str) or not ADDRESS.fullmatch(address)):
         raise bad("address", "must be a device address of 1-16 hex groups joined by '.'")
+    host, port = raw.get("host", DEFAULT_HOST), raw.get("port", DEFAULT_PORT)
+    if not isinstance(host, str) or not HOST.fullmatch(host):
+        raise bad("host", "must be a host name or an IP address")
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+        raise bad("port", "must be 1 to 65535")
     if runtime not in RUNTIMES:
         raise bad("runtime", "must be control-win or control-linux")
     if not isinstance(name, str) or not NAME.fullmatch(name):
@@ -60,7 +73,7 @@ def _target(raw: dict, where: str) -> Target:
     note = raw.get("note", "")
     if not isinstance(note, str) or len(note) > 256:
         raise bad("note", "must be text of at most 256 characters")
-    return Target(str(raw["alias"]), gateway, address, str(runtime), name)
+    return Target(str(raw["alias"]), gateway, host, port, address or "", str(runtime), name)
 
 
 def load(alias: str) -> tuple[Target, str]:

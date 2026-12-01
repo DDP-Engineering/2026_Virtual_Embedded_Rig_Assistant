@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-0787c32a"
+
+title = "Hand a stored CODESYS device user only to the approved runtime call's CODESYS process"
+
+status = "active"
+
+requirement = "When a runtime call names --credential REF, codesys-tool shall take the codesys device user VERA delivers on stdin, pass username and password to CODESYS only in that run's process environment for online.set_specific_credentials, and never write them to argv, the request file, codesys.log, result.json, report.md or stdout; the host stores the scope codesys with a required username like the mqtt scope."
+
+verification = "Package test: a login with a placeholder device user passes on the stand-in, whose call log records the user without the password, and no run-folder file or stdout contains the password; a device user with another reference is refused credential-mismatch and a missing or malformed line credential-missing, both before launch; desktop main and CLI tests store, list without secret, read and remove codesys:<ref> and refuse a save without username."
+
+affected_paths = ["05_Software/src/libraries/shared/src/plugin-credentials.ts", "05_Software/src/apps/desktop/src/main/plugin-credentials.ts", "05_Software/src/apps/desktop/src/renderer/components/plugin-credentials.tsx", "05_Software/src/apps/cli/src/plugin-credentials-env.ts", "05_Software/src/libraries/core/src/plugins/program-tools.ts", "05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_support/engine.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts", "05_Software/src/apps/desktop/src/main/plugin-credentials.test.ts", "05_Software/src/apps/cli/src/plugin-credentials-env.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

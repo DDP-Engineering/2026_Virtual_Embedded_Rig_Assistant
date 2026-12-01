@@ -1,9 +1,11 @@
 """login, download, start and stop on a declared codesys-runtime lab target (spec REQ-DATA-8443e166 section 7).
 
-Each is its own call, rule and approval. All four name a passing build (`--build DIR`): its saved project copy and boot
-application must still have the SHA-256 build.json recorded; the copy is copied again into this run folder and only
-that copy is opened. The script checks the device name before logging in; start needs the runtime to hold exactly the
-build's application and never downloads.
+Each is its own call, rule and approval. All four name a passing build (`--build DIR`): its saved project copy, boot
+application and boot application CRC must still have the SHA-256 build.json recorded; the copy is copied again into
+this run folder and only that copy is opened. The script finds the target through the named gateway, checks the
+scanned device name and type, and compares the runtime's boot application CRC with the build's; start needs them to
+match and never downloads. A device user comes from VERA's credential store on stdin (`--credential REF`) and reaches
+CODESYS only in its environment.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +25,7 @@ from .registry import Target
 from .report import Ended, Refused, refused, sha256_file
 
 ACTING = ("download", "start", "stop")
+LINE_LIMIT = 64 * 1024
 HEX = set("0123456789abcdef")
 
 
@@ -46,18 +50,50 @@ def build_record(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
         or not isinstance(record.get("project"), str)
         or not isinstance(boot, dict)
         or not isinstance(boot.get("path"), str)
-        or not all(isinstance(value, str) and len(value) == 64 and set(value) <= HEX for value in (record.get("projectSha256"), boot.get("sha256")))
+        or not isinstance(boot.get("crc"), dict)
+        or not isinstance(boot["crc"].get("path"), str)
+        or not all(isinstance(value, str) and len(value) == 64 and set(value) <= HEX for value in (record.get("projectSha256"), boot.get("sha256"), boot["crc"].get("sha256")))
     ):
         raise refused("build-invalid", f"{raw[:120]}/build.json is not a codesys-build record.")
     paths = {}
-    for key, relative in (("project", record["project"]), ("boot", boot["path"])):
+    for key, relative in (("project", record["project"]), ("boot", boot["path"]), ("crc", boot["crc"]["path"])):
         candidate = Path(os.path.realpath(folder / relative))
         if not workspace.inside(folder, candidate) or not candidate.is_file():
             raise refused("build-invalid", f"build.json names {relative[:120]}, which is not a file inside the build folder.")
         paths[key] = candidate
-    if sha256_file(paths["project"]) != record["projectSha256"] or sha256_file(paths["boot"]) != boot["sha256"]:
+    if sha256_file(paths["project"]) != record["projectSha256"] or sha256_file(paths["boot"]) != boot["sha256"] or sha256_file(paths["crc"]) != boot["crc"]["sha256"]:
         raise refused("build-changed", "The built project copy or boot application changed after the build; build again before going online.")
-    return {"folder": folder, "record": record, "project": paths["project"], "identity": boot["sha256"]}
+    return {"folder": folder, "record": record, "project": paths["project"], "identity": boot["sha256"], "crc": paths["crc"].read_bytes().hex()}
+
+
+def credential(ref: str | None) -> dict[str, str]:
+    """The device user VERA hands an approved run on stdin for `--credential REF` (spec REQ-DATA-96d18686 section 1)."""
+    if ref is None:
+        return {}
+    missing = refused("credential-missing", f"No stored device user {ref} reached codesys-tool: VERA hands it only to an approved run, from the codesys plugin's Configuration on the Plugins page or VERA_CODESYS_USERNAME_<REF>/VERA_CODESYS_PASSWORD_<REF> for the CLI.")
+    try:
+        raw = sys.stdin.buffer.readline(LINE_LIMIT + 1) if sys.stdin is not None else b""
+    except (OSError, ValueError):
+        raw = b""
+    if not raw or len(raw) > LINE_LIMIT:
+        raise missing
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise missing from None
+    if isinstance(document, dict) and document.get("scope") == "codesys" and document.get("ref") != ref:
+        raise refused("credential-mismatch", f"The device user on stdin is not {ref}.")
+    if (
+        not isinstance(document, dict)
+        or document.get("format") != 1
+        or document.get("scope") != "codesys"
+        or not isinstance(document.get("username"), str)
+        or not document["username"]
+        or not isinstance(document.get("password"), str)
+        or not document["password"]
+    ):
+        raise missing
+    return {"VERA_CODESYS_DEVICE_USER": document["username"], "VERA_CODESYS_DEVICE_PASSWORD": document["password"]}
 
 
 def run(environment: Environment, cwd: Path, folder: Path, target: Target, registry_sha: str, built: dict[str, Any], args: Any, document: dict[str, Any], lifecycle: Lifecycle) -> None:
@@ -72,17 +108,21 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
         "application": built["record"].get("application"),
         "projectSha256": built["record"]["projectSha256"],
         "bootApplicationSha256": built["identity"],
+        "bootCrc": built["crc"],
     }
-    request = {"operation": operation, "project": str(copy), "target": target.request(), "expectedIdentity": built["identity"]}
+    if args.credential:
+        document["credential"] = {"ref": args.credential}
+    request = {"operation": operation, "project": str(copy), "target": target.request(), "expectedCrc": built["crc"], "crcFile": str(folder / ".work" / "runtime.crc")}
     application = built["record"].get("application")
     if application is not None:
         if not isinstance(application, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", application):
             raise refused("build-invalid", "build.json names an application that is not an IEC identifier.")
         request["application"] = application
+    secrets = credential(args.credential)
     acting = operation in ACTING
     lifecycle.report("acting", "pending" if acting else None)
     try:
-        response = engine.run(environment, folder, request, args.timeout, lifecycle)
+        response = engine.run(environment, folder, request, args.timeout, lifecycle, secrets)
     except Refused:
         # Refused before the script ran (installation-incomplete, a changed script copy): nothing reached the runtime.
         lifecycle.physical = "unchanged"
@@ -103,8 +143,8 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
         lifecycle.physical = "unknown"
     engine.outcome(response)
     runtime = document.get("runtime") or {}
-    if operation == "download" and runtime.get("applicationIdentity") != built["identity"]:
+    if operation == "download" and not runtime.get("matchesBuild"):
         lifecycle.physical = "unknown"
-        raise Ended("fail", "identity-mismatch", "After the download the runtime does not report the build's application identity.")
+        raise Ended("fail", "identity-mismatch", "After the download the runtime's boot application CRC does not match the build's.")
     if acting:
         lifecycle.report("acting", "confirmed")

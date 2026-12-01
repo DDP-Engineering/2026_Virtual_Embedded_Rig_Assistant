@@ -14,8 +14,8 @@ Program: `codesys-tool` (`scripts/codesys_tool.py`, PEP 723, standard library on
 | `import --project F --xml X [--replace]` | safe | PLCopen XML into a copy; every earlier object must remain |
 | `export --project F` | safe | `export.xml` of the application; `notExported` lists what is missing |
 | `build --project F [--application A]` | safe | build, diagnostics, boot application, `build.json` with hashes |
-| `login --target T --build D` | device-read | device name, application state and identity; no download |
-| `download --target T --build D` | device-write | full download of that build; the application stays stopped |
+| `login --target T --build D --credential R` | device-read | scanned device, application state, boot CRC match; no download |
+| `download --target T --build D --credential R` | device-write | full download of that build; the application stays stopped |
 | `start` / `stop --target T --build D` | device-write | start only the build's application; stop |
 | `release --target T` | safe | VERA's cleanup: state unknown, starts nothing |
 
@@ -33,15 +33,25 @@ Exit codes: 0 pass, 1 fail, 2 blocked, 3 incomplete or error. One JSON document 
 - The script first checks the scripting names it needs and refuses `api-incompatible` when one is missing.
 - A CODESYS that has not finished its own installation is refused `installation-incomplete`.
 
+## Runtime setup (the user, once)
+
+1. In CODESYS: Device > Communication Settings > Add gateway (`Gateway-1`, localhost:1217), Scan Network, connect to
+   the runtime once, trust its certificate and create the device user.
+2. In VERA: the codesys plugin's Configuration, CODESYS device users: reference, username, password (CLI:
+   `VERA_CODESYS_USERNAME_<REF>`, `VERA_CODESYS_PASSWORD_<REF>`).
+3. `lab/resources.json`: a `codesys-runtime` entry with gateway, host, port and the scanned device name.
+
+VERA never adds gateways (CODESYS would keep them in the user's settings), never creates device users and never
+trusts certificates. Until step 1 is done, a runtime call ends at its deadline (`timeout`) because CODESYS 3.5.22.50
+waits for the GUI on a first connection.
+
 ## Proof status
 
-- Engineering on a real CODESYS 3.5.22.50 (profile `CODESYS V3.5 SP22 Patch 5`, ScriptEngine 4.2.0.0, 2026-12-01),
-  on a scratch project with a CODESYS Control Win V3 x64 device: discover, inspect, build with boot application
-  (`.app` and `.crc`), export (CODESYS writes PLCopen TC6 2.00), import of plc-engineering's `plcopen.xml` (its POUs,
-  data types and the configuration's global variables as `GVL_Resource` are imported, every earlier object kept, the
-  task reported as `task-not-imported`) and a build of the imported copy without diagnostics, name conflicts and
-  `--replace`.
-- Runtime operations (login, download, start, stop) are proven only against the stand-in
-  (`05_Software/tests/support/fake-codesys/`). On CODESYS 3.5.22.50 they refuse `api-incompatible` before connecting:
-  its scripting has no device name and no application identity for the binding, `online.gateways` is empty without a
-  configured gateway, and CODESYS Control 3.5.22 wants a device user that this plugin cannot supply.
+- Engineering on a real CODESYS 3.5.22.50 (profile `CODESYS V3.5 SP22 Patch 5`, ScriptEngine 4.2.0.0, 2026-12-01):
+  discover, inspect, build with boot application and `.crc`, export (TC6 2.00), import of plc-engineering's
+  `plcopen.xml` with its configuration in CODESYS's own form, name conflicts and `--replace`.
+- Runtime operations against the stand-in, which answers like the 3.5.22.50 online API (gateway by name, network scan,
+  `upload_file` of the boot CRC, device user management). On the real install: the probes confirmed those members;
+  `login` refuses `gateway-unknown` cleanly while no gateway is configured. The real cycle (login, download, start,
+  stop) needs the setup above and runs in the opt-in test with `VERA_TEST_CODESYS_PROJECT`,
+  `VERA_TEST_CODESYS_DEVICE`, `VERA_TEST_CODESYS_USER` and `VERA_TEST_CODESYS_PASSWORD`.

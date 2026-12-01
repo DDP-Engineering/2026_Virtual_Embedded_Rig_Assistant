@@ -79,13 +79,14 @@ installs nothing, starts no service and never adopts an imported copy as the use
   `conflicts`; `exported`, `notExported`; `diagnostics` {severity, text, object, position}, `bootApplication`,
   `build.json` {format 1, kind `codesys-build`, application, project, projectSha256, bootApplication {path, sha256},
   environment, diagnosticCounts, statement}.
-- `login|download|start|stop --target ALIAS --build DIR [--timeout 10-600]`: `target`, `build`, `runtime`
-  {deviceName, applicationState, applicationIdentity, matchesBuild}, `lifecycle`; `release --target ALIAS` (cleanup).
+- `login|download|start|stop --target ALIAS --build DIR [--credential REF] [--timeout 10-600]`: `target`, `build`,
+  `credential {ref}`, `runtime` {deviceName, typeName, address, applicationState, bootCrc, matchesBuild},
+  `lifecycle`; `release --target ALIAS` (cleanup). The device user arrives on stdin (scope `codesys`).
 - Exit codes 0 pass, 1 fail, 2 blocked, 3 incomplete/error. Codes: `codesys-absent`, `executable-missing`,
   `profile-missing`, `scripting-unavailable`, `version-unsupported`, `environment-ambiguous`, `environment-not-found`,
   `environment-format`, `script-modified`, `installation-incomplete`, `api-incompatible`, `project-format`,
   `xml-format`, `import-conflict`, `object-lost`, `import-errors`, `device-description-missing`, `build-errors`,
-  `build-invalid`, `build-changed`, `target-unknown`, `gateway-unknown`, `target-identity-mismatch`,
+  `build-invalid`, `build-changed`, `target-unknown`, `gateway-unknown`, `credential-missing`, `credential-mismatch`, `target-identity-mismatch`,
   `runtime-running`, `application-mismatch`, `identity-mismatch`, `licence-missing`, `access-denied`,
   `runtime-unavailable`, `stopped`, `timeout`, `script-no-response`, `script-error`.
 
@@ -125,9 +126,11 @@ installs nothing, starts no service and never adopts an imported copy as the use
 - An import keeps every earlier object (`object-lost` otherwise) and never replaces without `--replace`
   (REQ-FUNC-cd2b3c0a, REQ-FUNC-3a98e9af). A build never logs in or downloads (REQ-FUNC-26da324a).
 - Download needs an unchanged passing build and the declared device name and leaves the application stopped; start
-  needs the runtime to report the build's identity (REQ-FUNC-e837134a, REQ-FUNC-af904396). Online members the script
-  needs are checked before connecting; CODESYS 3.5.22.50 lacks `device_name` and `application_identity`, so runtime
-  calls refuse `api-incompatible` there.
+  needs the runtime's boot application CRC (upload_file) to equal the build's `.crc` (REQ-FUNC-e837134a,
+  REQ-FUNC-af904396). The target is the gateway scan's device with the declared name and type. The adapter never adds
+  or removes gateways (`gateway-unknown`, REQ-FUNC-fbc7971f); the device user reaches CODESYS only in the child
+  environment and never a file or stdout (REQ-SEC-0787c32a); a first connection that waits on the CODESYS GUI ends at
+  the deadline with the setup hint (REQ-REL-096e9e54).
 - A stop request or the deadline kills CODESYS's process tree (taskkill /T /F) and ends `incomplete`; an interrupted
   download, start or stop leaves the physical state `unknown` (REQ-REL-2b64df9a).
 
@@ -188,6 +191,9 @@ installs nothing, starts no service and never adopts an imported copy as the use
 - REQ-FUNC-af904396 — start only the build's application; login and stop separate.
 - REQ-REL-2b64df9a — stop and timeout kill the process tree, no retry.
 - REQ-REL-f1af3883 — licence, access and unavailable runtime after one launch.
+- REQ-SEC-0787c32a — the stored device user reaches only the approved call's CODESYS process.
+- REQ-FUNC-fbc7971f — never create gateways; gateway-unknown with the GUI step.
+- REQ-REL-096e9e54 — a first connection ends at the deadline with the setup hint.
 - REQ-PLAT-33f4a0b3 — Windows x64 only.
 - REQ-TEST-d85f46c7 — CODESYS.exe stand-in independent of the adapter.
 

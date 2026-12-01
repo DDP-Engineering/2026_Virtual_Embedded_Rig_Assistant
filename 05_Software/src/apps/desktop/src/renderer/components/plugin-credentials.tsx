@@ -30,6 +30,23 @@ function useScopeText(scope: PluginCredentialScope) {
       save: t("mqttCredentials.save"),
       saved: t("mqttCredentials.saved"),
     };
+  if (scope === "codesys")
+    return {
+      title: t("settings.codesysCredentials"),
+      description: t("codesysCredentials.description"),
+      loading: t("codesysCredentials.loading"),
+      none: t("codesysCredentials.none"),
+      stored: (storage: string) => t("codesysCredentials.stored", { storage }),
+      remove: t("codesysCredentials.remove"),
+      replace: t("codesysCredentials.replace"),
+      add: t("codesysCredentials.add"),
+      reference: t("codesysCredentials.reference"),
+      referenceHint: t("codesysCredentials.referenceHint"),
+      username: t("codesysCredentials.username") as string | undefined,
+      secret: t("codesysCredentials.password"),
+      save: t("codesysCredentials.save"),
+      saved: t("codesysCredentials.saved"),
+    };
   return {
     title: t("settings.wokwiTokens"),
     description: t("wokwiTokens.description"),
@@ -52,9 +69,20 @@ type ScopeText = ReturnType<typeof useScopeText>;
 /** The three channels of a scope; the token of a Wokwi save travels as `token`, an MQTT password as `password`. */
 const channels = {
   list: (scope: PluginCredentialScope) =>
-    scope === "mqtt" ? api.invoke("mqtt.credentials.list", {}) : api.invoke("wokwi.credentials.list", {}),
+    scope === "mqtt"
+      ? api.invoke("mqtt.credentials.list", {})
+      : scope === "codesys"
+        ? api.invoke("codesys.credentials.list", {})
+        : api.invoke("wokwi.credentials.list", {}),
   save: (scope: PluginCredentialScope, draft: Draft, storageConsent: boolean | undefined) => {
     const consent = storageConsent === undefined ? {} : { storageConsent };
+    if (scope === "codesys")
+      return api.invoke("codesys.credentials.save", {
+        ref: draft.ref,
+        username: draft.username,
+        password: draft.password,
+        ...consent,
+      });
     return scope === "mqtt"
       ? api.invoke("mqtt.credentials.save", {
           ref: draft.ref,
@@ -67,7 +95,9 @@ const channels = {
   remove: (scope: PluginCredentialScope, ref: string) =>
     scope === "mqtt"
       ? api.invoke("mqtt.credentials.remove", { ref })
-      : api.invoke("wokwi.credentials.remove", { ref }),
+      : scope === "codesys"
+        ? api.invoke("codesys.credentials.remove", { ref })
+        : api.invoke("wokwi.credentials.remove", { ref }),
 };
 
 /**

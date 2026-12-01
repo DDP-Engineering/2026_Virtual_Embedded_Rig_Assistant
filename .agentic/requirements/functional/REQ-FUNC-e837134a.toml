@@ -6,9 +6,9 @@ title = "Download only an unchanged passing build to the declared lab runtime wh
 
 status = "active"
 
-requirement = "When download runs, codesys-tool shall download only the application of a passing build whose project copy and boot application still match build.json to the codesys-runtime target whose reported device name equals its declared deviceName, refusing build-changed, target-identity-mismatch or runtime-running otherwise, and leave the application stopped."
+requirement = "When download runs, codesys-tool shall download only the application of a passing build whose project copy, boot application and boot application CRC still match build.json to the codesys-runtime target that the gateway's network scan reports under its declared deviceName and runtime type, refusing build-changed, target-identity-mismatch or runtime-running otherwise, leave the application stopped and end fail identity-mismatch unless the runtime's boot application CRC read with upload_file then equals the build's."
 
-verification = "Package test through the stand-in runtime: download after build passes and the runtime holds the build's identity in state stop; a modified copy gives build-changed, a different device name target-identity-mismatch and a running application runtime-running, all exit 2 with no download call. A download whose downloading login fails ends fail with physical unknown, never blocked."
+verification = "Package test through the stand-in modelled on the 3.5.22.50 online API: download after build passes, the runtime holds the build's CRC in state stop and matchesBuild is true; a modified copy gives build-changed with no launch, a scan without the declared name target-identity-mismatch without connecting, a running application runtime-running, all exit 2 with no download call. Real runtime: the opt-in block with VERA_TEST_CODESYS_PROJECT, VERA_TEST_CODESYS_DEVICE, VERA_TEST_CODESYS_USER and VERA_TEST_CODESYS_PASSWORD."
 
 affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_support/registry.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
 

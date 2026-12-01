@@ -8,10 +8,11 @@ import {
 
 const MQTT_PASSWORD = /^VERA_MQTT_PASSWORD_([A-Z0-9_]{1,64})$/;
 const WOKWI_TOKEN = /^VERA_WOKWI_TOKEN_([A-Z0-9_]{1,64})$/;
+const CODESYS_PASSWORD = /^VERA_CODESYS_PASSWORD_([A-Z0-9_]{1,64})$/;
 /**
  * Puts plugin credentials from the environment into memory-only entries (spec REQ-DATA-96d18686 §1):
  * `VERA_MQTT_PASSWORD_<REF>` (with `VERA_MQTT_USERNAME_<REF>`) as `mqtt:<ref>` and `VERA_WOKWI_TOKEN_<REF>` as
- * `wokwi:<ref>`, where `<REF>` is the reference upper-cased with `-` as `_`. The MQTT username is a broker
+ * `wokwi:<ref>`, and `VERA_CODESYS_PASSWORD_<REF>` with `VERA_CODESYS_USERNAME_<REF>` (required) as `codesys:<ref>`, where `<REF>` is the reference upper-cased with `-` as `_`. The MQTT username is a broker
  * identifier. Passwords and tokens are registered for masking. Returns the stored ids, sorted.
  */
 export async function pluginCredentialsFromEnvironment(
@@ -38,6 +39,12 @@ export async function pluginCredentialsFromEnvironment(
     if (mqtt?.[1]) await put("mqtt", mqtt[1], value, env[`VERA_MQTT_USERNAME_${mqtt[1]}`]);
     const wokwi = WOKWI_TOKEN.exec(name);
     if (wokwi?.[1]) await put("wokwi", wokwi[1], value);
+    const codesys = CODESYS_PASSWORD.exec(name);
+    if (codesys?.[1]) {
+      const username = env[`VERA_CODESYS_USERNAME_${codesys[1]}`];
+      if (!username) throw veraError("INVALID");
+      await put("codesys", codesys[1], value, username);
+    }
   }
   return ids.sort();
 }

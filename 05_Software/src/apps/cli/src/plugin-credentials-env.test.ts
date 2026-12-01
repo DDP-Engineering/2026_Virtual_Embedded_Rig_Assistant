@@ -63,3 +63,26 @@ it("holds Wokwi tokens from the environment in memory under wokwi:<ref>", async 
     pluginCredentialsFromEnvironment({ VERA_WOKWI_TOKEN_X: "ab" }, new MemoryCredentials(() => {}), () => {}),
   ).rejects.toMatchObject({ code: "INVALID" });
 });
+
+it("holds a CODESYS device user from the environment only with its username (REQ-SEC-0787c32a)", async () => {
+  const registered: string[] = [];
+  const store = new MemoryCredentials((secret) => registered.push(secret));
+  const ids = await pluginCredentialsFromEnvironment(
+    { VERA_CODESYS_PASSWORD_LAB: "device-pw", VERA_CODESYS_USERNAME_LAB: "operator" },
+    store,
+    (secret) => registered.push(secret),
+  );
+  expect(ids).toEqual(["codesys:lab"]);
+  expect(registered).toContain("device-pw");
+  expect(await cliProgramCredentials(store).read("codesys", "lab")).toEqual({
+    username: "operator",
+    password: "device-pw",
+  });
+  await expect(
+    pluginCredentialsFromEnvironment(
+      { VERA_CODESYS_PASSWORD_X: "pw" },
+      new MemoryCredentials(() => {}),
+      () => {},
+    ),
+  ).rejects.toMatchObject({ code: "INVALID" });
+});

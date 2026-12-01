@@ -70,10 +70,15 @@ const TARGET = {
   alias: "softplc",
   kind: "codesys-runtime",
   gateway: "Gateway-1",
-  address: "0000.0001",
   runtime: "control-win",
   deviceName: "VERA-LAB-PLC",
 };
+// A placeholder device user of the stand-in runtime, generated for the tests; it is not a credential of anything.
+const USER = "vera-test";
+const PASSWORD = `pläceholder-ü-${process.pid}`;
+const USERS = { [USER]: createHash("sha256").update(PASSWORD).digest("hex") };
+const credentialLine = (ref = "lab", password = PASSWORD) =>
+  `${JSON.stringify({ format: 1, scope: "codesys", ref, username: USER, password })}\n`;
 
 let base: string;
 let exe: string;
@@ -120,6 +125,7 @@ interface Bench {
   run: (
     args: string[],
     extra?: Record<string, string>,
+    input?: string,
   ) => { code: number | null; json: Json; stdout: string };
   calls: () => Json[];
   launches: () => Json[];
@@ -158,7 +164,10 @@ async function bench(options: { installs?: boolean } = {}): Promise<Bench> {
   await copyFile(join(fixtures, "pump-station.project"), join(work, "pump-station.project"));
   await writeFile(join(work, "lab", "resources.json"), JSON.stringify({ format: 1, resources: [TARGET] }));
   const state = join(root, "runtime.json");
-  await writeFile(state, JSON.stringify({ deviceName: TARGET.deviceName, application: null, state: "none" }));
+  await writeFile(
+    state,
+    JSON.stringify({ deviceName: TARGET.deviceName, application: null, state: "none", users: USERS }),
+  );
   const scenario = join(root, "scenario.json");
   const setScenario = (fields: Json) =>
     writeFile(scenario, JSON.stringify({ repository: [DEVICE], runtime: state, faults: [], ...fields }));
@@ -178,11 +187,12 @@ async function bench(options: { installs?: boolean } = {}): Promise<Bench> {
       ...extra,
     };
   };
-  const run = (args: string[], extra: Record<string, string> = {}) => {
+  const run = (args: string[], extra: Record<string, string> = {}, input?: string) => {
     const result = spawnSync(python, ["-I", script, ...args], {
       cwd: work,
       encoding: "utf8",
       env: env(extra),
+      ...(input === undefined ? {} : { input }),
     });
     let json: Json = {};
     try {
@@ -238,7 +248,8 @@ describe("package", () => {
       // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest placeholder, compared literally.
       CODESYS_REGISTRY: "${workbench}/lab/resources.json",
     });
-    expect(Object.keys(m.settings ?? {})).toEqual(["codesys-environment", "lab-resources"]);
+    expect(Object.keys(m.settings ?? {})).toEqual(["codesys-environment", "device-user", "lab-resources"]);
+    expect(program?.credentials).toEqual({ option: "--credential", scope: "codesys" });
     expect(readFileSync(script, "utf8")).toContain("dependencies = []");
     const catalog = parse(readFileSync(join(software, "plugins", "catalog.yaml"), "utf8"));
     expect(catalog.official).toContain("codesys");
@@ -693,23 +704,35 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
 describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { timeout: 120_000 }, () => {
   let b: Bench;
   let build: string;
-  let identity: string;
+  let crc: string;
   beforeEach(async () => {
     b = await bench();
     const built = b.run(["build", "--project", "pump-station.project", "--run-id", "b1"]);
     expect(built.code, built.stdout).toBe(0);
     build = "electrical-automation-results/b1";
-    identity = built.json.bootApplication.sha256;
+    crc = readFileSync(join(b.work, build, "build", "application.crc")).toString("hex");
+    const record = JSON.parse(readFileSync(join(b.work, build, "build.json"), "utf8"));
+    expect(record.bootApplication.crc.sha256).toBe(sha(join(b.work, build, "build", "application.crc")));
   });
-  const online = (operation: string, extra: string[] = []) =>
-    b.run([operation, "--target", "softplc", "--build", build, ...extra]);
+  const online = (operation: string, extra: string[] = [], input: string | null = credentialLine()) =>
+    b.run(
+      [operation, "--target", "softplc", "--build", build, ...(input === null ? [] : ["--credential", "lab"]), ...extra],
+      {},
+      input ?? undefined,
+    );
   const launchesSince = (count: number) => b.launches().length - count;
 
-  it("keeps login, download, start and stop separate, each one launch, bound to the build's identity", async () => {
+  it("keeps login, download, start and stop separate, each one launch, bound to the scanned device and the build's boot CRC", async () => {
     let count = b.launches().length;
     let run = online("login");
     expect(run.code, run.stdout).toBe(0);
-    expect(run.json.runtime).toMatchObject({ deviceName: "VERA-LAB-PLC", matchesBuild: false });
+    expect(run.json.runtime).toMatchObject({
+      deviceName: "VERA-LAB-PLC",
+      typeName: "CODESYS Control Win V3 x64",
+      address: "030D.1000.2DDC.7F00.0001",
+      bootCrc: null,
+      matchesBuild: false,
+    });
     expect(run.json.lifecycle.physical).toBe("unchanged");
     expect(launchesSince(count)).toBe(1);
     count = b.launches().length;
@@ -722,13 +745,9 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(launchesSince(count)).toBe(1);
     run = online("download");
     expect(run.code, run.stdout).toBe(0);
-    expect(run.json.runtime).toMatchObject({
-      applicationState: "stop",
-      applicationIdentity: identity,
-      matchesBuild: true,
-    });
+    expect(run.json.runtime).toMatchObject({ applicationState: "stop", bootCrc: crc, matchesBuild: true });
     expect(run.json.lifecycle.physical).toBe("confirmed");
-    expect(b.runtime()).toMatchObject({ state: "stop", application: { identity } });
+    expect(b.runtime()).toMatchObject({ state: "stop", application: { crc } });
     expect(effects(b).filter((call) => call === "start")).toEqual([]);
     run = online("login");
     expect(run.code, run.stdout).toBe(0);
@@ -743,9 +762,54 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(run.code, run.stdout).toBe(0);
     expect(b.runtime().state).toBe("stop");
     expect(effects(b).filter((call) => call === "download")).toHaveLength(1);
+    expect(effects(b)).not.toContain("add_new_gateway");
+    expect(effects(b)).not.toContain("remove_gateway");
   });
 
-  it("refuses a changed build, another device name and a target of another kind before going online", async () => {
+  it("hands the stored device user to CODESYS only for the run and never writes the password anywhere", async () => {
+    const run = online("login");
+    expect(run.code, run.stdout).toBe(0);
+    expect(b.calls().filter((entry) => entry.call === "set_specific_credentials")).toEqual([
+      { call: "set_specific_credentials", user: USER },
+    ]);
+    expect(run.json.credential).toEqual({ ref: "lab" });
+    const folder = join(results(b), run.json.runId);
+    for (const file of readdirSync(folder))
+      if (file !== "project") expect(readFileSync(join(folder, file), "utf8"), file).not.toContain(PASSWORD);
+    expect(run.stdout).not.toContain(PASSWORD);
+    expect(readFileSync(`${b.scenario}.calls.jsonl`, "utf8")).not.toContain(PASSWORD);
+    expect(existsSync(join(folder, ".work"))).toBe(false);
+  });
+
+  it("refuses a runtime with user management when the call has no or a wrong device user, after one launch", async () => {
+    for (const [label, input] of [
+      ["none", null],
+      ["wrong password", credentialLine("lab", "not-the-password")],
+    ] as const) {
+      const count = b.launches().length;
+      const run = online("login", [], input);
+      expect(run.code, label).toBe(2);
+      expect(codes(run.json), label).toEqual(["access-denied"]);
+      expect(launchesSince(count), label).toBe(1);
+    }
+    let count = b.launches().length;
+    let run = online("login", [], credentialLine("other"));
+    expect(run.code).toBe(2);
+    expect(codes(run.json)).toEqual(["credential-mismatch"]);
+    expect(launchesSince(count)).toBe(0);
+    run = online("login", [], "not json\n");
+    expect(codes(run.json)).toEqual(["credential-missing"]);
+    // A device user in codesys-tool's own environment never replaces --credential.
+    count = b.launches().length;
+    run = b.run(
+      ["login", "--target", "softplc", "--build", build],
+      { VERA_CODESYS_DEVICE_USER: USER, VERA_CODESYS_DEVICE_PASSWORD: PASSWORD },
+    );
+    expect(codes(run.json)).toEqual(["access-denied"]);
+    expect(launchesSince(count)).toBe(1);
+  });
+
+  it("refuses a changed build, a device the scan does not report, another kind and an unknown gateway before connecting", async () => {
     const copy = join(b.work, build, "project", "pump-station.project");
     const saved = readFileSync(copy, "utf8");
     await writeFile(copy, `${saved} `);
@@ -755,13 +819,33 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(codes(run.json)).toEqual(["build-changed"]);
     expect(launchesSince(count)).toBe(0);
     await writeFile(copy, saved);
-    await writeFile(b.state, JSON.stringify({ deviceName: "OTHER-PLC", application: null, state: "none" }));
+    await writeFile(
+      b.state,
+      JSON.stringify({ deviceName: "OTHER-PLC", application: null, state: "none", users: USERS }),
+    );
     count = b.launches().length;
     run = online("download");
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["target-identity-mismatch"]);
+    expect(effects(b)).not.toContain("device.connect");
     expect(effects(b)).not.toContain("login");
     expect(launchesSince(count)).toBe(1);
+    await writeFile(
+      b.state,
+      JSON.stringify({ deviceName: "VERA-LAB-PLC", typeName: "CODESYS Control for Linux SL", application: null, state: "none", users: USERS }),
+    );
+    run = online("login");
+    expect(codes(run.json)).toEqual(["target-identity-mismatch"]);
+    await writeFile(
+      b.state,
+      JSON.stringify({ deviceName: "VERA-LAB-PLC", application: null, state: "none", users: USERS }),
+    );
+    await b.setScenario({ faults: ["duplicate-device"] });
+    run = online("login");
+    expect(codes(run.json)).toEqual(["target-identity-mismatch"]);
+    expect(run.json.errors[0].message).toContain("2 devices");
+    await b.setScenario({});
+    expect(effects(b)).not.toContain("device.connect");
     await writeFile(
       join(b.work, "lab", "resources.json"),
       JSON.stringify({
@@ -779,7 +863,9 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     run = online("login");
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["gateway-unknown"]);
-    expect(effects(b).filter((call) => call === "device.connect")).toHaveLength(1);
+    expect(run.json.errors[0].message).toContain("Communication Settings");
+    expect(effects(b)).not.toContain("add_new_gateway");
+    expect(effects(b)).not.toContain("device.connect");
   });
 
   it("reports a missing licence, denied access and an unavailable runtime after one launch, without retry", async () => {
@@ -812,9 +898,22 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(launchesSince(count)).toBe(1);
   });
 
-  it("refuses an incompatible online API and records release as unknown without starting anything", async () => {
+  it("ends a first connection that waits on the CODESYS GUI at its deadline with the setup hint", async () => {
+    await b.setScenario({ faults: ["first-connection"] });
+    const run = online("login", ["--timeout", "10"]);
+    expect(run.code).toBe(3);
+    expect(codes(run.json)).toEqual(["timeout"]);
+    expect(run.json.errors[0].message).toContain("trust the certificate and create the device user");
+    expect(b.launches()).toHaveLength(2);
+  });
+
+  it("refuses without a gateway, an incompatible online API, and records release as unknown without starting anything", async () => {
+    await b.setScenario({ faults: ["no-gateway"] });
+    let run = online("login");
+    expect(run.code).toBe(2);
+    expect(codes(run.json)).toEqual(["gateway-unknown"]);
     await b.setScenario({ faults: ["api-missing:online.create_online_device"] });
-    const run = online("login");
+    run = online("login");
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["api-incompatible"]);
     expect(run.json.errors[0].message).toContain("online.create_online_device");
@@ -861,11 +960,14 @@ describe.skipIf(!STAND_IN)("stop and timeout", { timeout: 120_000 }, () => {
         "softplc",
         "--build",
         "electrical-automation-results/b1",
+        "--credential",
+        "lab",
         "--run-id",
         "d1",
       ],
       { cwd: b.work, env },
     );
+    child.stdin.end(credentialLine());
     let stdout = "";
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
@@ -979,5 +1081,69 @@ describe.skipIf(!windows || realProject === undefined)("a real CODESYS install",
     const rebuilt = run(["build", "--project", "imported.project"]);
     expect(rebuilt.code, JSON.stringify(rebuilt.json.errors)).toBe(0);
     expect(sha(join(work, "real.project"))).toBe(original);
+  });
+});
+
+// The real runtime: VERA_TEST_CODESYS_PROJECT as above, a CODESYS Control Win V3 runtime reachable through the CODESYS
+// gateway named Gateway-1, its device name in VERA_TEST_CODESYS_DEVICE, and a device user the user created in CODESYS,
+// given only to this test as VERA_TEST_CODESYS_USER and VERA_TEST_CODESYS_PASSWORD. It builds, logs in, downloads,
+// starts, reads the running state, stops and leaves the application stopped. Skipped unless all are set.
+const realRuntime =
+  realProject !== undefined &&
+  process.env.VERA_TEST_CODESYS_DEVICE &&
+  process.env.VERA_TEST_CODESYS_USER &&
+  process.env.VERA_TEST_CODESYS_PASSWORD
+    ? {
+        device: process.env.VERA_TEST_CODESYS_DEVICE,
+        user: process.env.VERA_TEST_CODESYS_USER,
+        password: process.env.VERA_TEST_CODESYS_PASSWORD,
+      }
+    : undefined;
+describe.skipIf(!windows || realRuntime === undefined)("a real CODESYS Control Win runtime", { timeout: 1_800_000 }, () => {
+  it("builds, logs in, downloads, starts, runs, stops and logs out as separate calls bound to the boot CRC", async () => {
+    const work = await realpath(await mkdtemp(join(tmpdir(), "vera-codesys-runtime-")));
+    roots.push(work);
+    await copyFile(realProject as string, join(work, "real.project"));
+    await mkdir(join(work, "lab"));
+    await writeFile(
+      join(work, "lab", "resources.json"),
+      JSON.stringify({
+        format: 1,
+        resources: [{ ...TARGET, deviceName: (realRuntime as { device: string }).device }],
+      }),
+    );
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      PYTHONDONTWRITEBYTECODE: "1",
+      PYTHONIOENCODING: "utf-8",
+      CODESYS_REGISTRY: join(work, "lab", "resources.json"),
+    };
+    delete env.VERA_TEST_CODESYS_PASSWORD;
+    const line = `${JSON.stringify({ format: 1, scope: "codesys", ref: "lab", username: realRuntime?.user, password: realRuntime?.password })}\n`;
+    const run = (args: string[], online = true) => {
+      const result = spawnSync(
+        python,
+        ["-I", script, ...args, ...(online ? ["--credential", "lab"] : [])],
+        { cwd: work, encoding: "utf8", env, ...(online ? { input: line } : {}) },
+      );
+      expect(result.stdout).not.toContain(realRuntime?.password as string);
+      return { code: result.status, json: JSON.parse(result.stdout) as Json };
+    };
+    expect(run(["build", "--project", "real.project", "--run-id", "rt-build"], false).code).toBe(0);
+    const target = ["--target", "softplc", "--build", "electrical-automation-results/rt-build"];
+    const login = run(["login", ...target]);
+    expect(login.code, JSON.stringify(login.json.errors)).toBe(0);
+    const download = run(["download", ...target]);
+    expect(download.code, JSON.stringify(download.json.errors)).toBe(0);
+    expect(download.json.runtime).toMatchObject({ applicationState: "stop", matchesBuild: true });
+    const start = run(["start", ...target]);
+    expect(start.code, JSON.stringify(start.json.errors)).toBe(0);
+    expect(start.json.runtime.applicationState).toBe("run");
+    const stop = run(["stop", ...target]);
+    expect(stop.code, JSON.stringify(stop.json.errors)).toBe(0);
+    expect(stop.json.runtime.applicationState).toBe("stop");
+    // Nothing of CODESYS's engineering tool is left running.
+    const tasks = spawnSync("tasklist", ["/FI", "IMAGENAME eq CODESYS.exe"], { encoding: "utf8" });
+    expect(tasks.stdout).not.toMatch(/CODESYS\.exe/i);
   });
 });

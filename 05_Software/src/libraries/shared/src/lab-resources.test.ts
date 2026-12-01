@@ -336,28 +336,30 @@ describe("codesys-runtime entries (REQ-DATA-8443e166)", () => {
     alias: "softplc",
     kind: "codesys-runtime",
     gateway: "Gateway-1",
-    address: "0301.5000.2A6F",
     runtime: "control-win",
     deviceName: "VERA-LAB-PLC",
     ...fields,
   });
-  it("accepts lab soft PLCs beside an instrument and keys them by gateway and device address", () => {
+  it("accepts lab soft PLCs beside an instrument and keys them by runtime host and port", () => {
     const parsed = labRegistrySchema.parse({
       format: 1,
       resources: [
         entry(),
         runtime({ note: "Control Win on the bench PC" }),
-        runtime({ alias: "pi", runtime: "control-linux", address: "0000.0001" }),
+        runtime({ alias: "pi", runtime: "control-linux", host: "PI-Lab.local", port: 11741, address: "0301.5000.2A6F" }),
       ],
     });
-    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["codesys:gateway-1:0301.5000.2a6f"]);
-    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["codesys:gateway-1:0000.0001"]);
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["codesys:127.0.0.1:11740"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["codesys:pi-lab.local:11741"]);
   });
   it("refuses other runtimes, bad addresses, blank gateways and credentials", () => {
     const bad = [
       runtime({ runtime: "control-rte" }),
       runtime({ address: "10.0.0.5:11740" }),
       runtime({ address: "12345" }),
+      runtime({ host: "plc;rm" }),
+      runtime({ port: 0 }),
+      runtime({ port: 70000 }),
       runtime({ gateway: " Gateway-1" }),
       runtime({ gateway: "" }),
       runtime({ deviceName: "" }),

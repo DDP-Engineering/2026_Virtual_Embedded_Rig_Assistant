@@ -58,14 +58,14 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
   parity? none|even|odd (even), stopBits? 1|2 (1)), unit (tcp 1-255, rtu 1-247), identity? {vendor?, product?, revision?}, note?;
   fields of the other transport refused; kind `opcua-server`: alias, endpoint `opc.tcp://<host>[:<port>][/<path>]`
   (port 4840, at most 256 characters, no user info, query or fragment), note?; kind `codesys-runtime`: alias, gateway
-  (CODESYS gateway name, 1-64 of letters, digits, space, `._-`, no blank at either end), address (1-16 hex groups of
-  1-4 digits joined by `.`), runtime `control-win`|`control-linux`, deviceName (1-64 printable ASCII), note?),
+  (CODESYS gateway name, 1-64 of letters, digits, space, `._-`, no blank at either end), host? and port? (defaults
+  127.0.0.1 and 11740), address? (1-16 hex groups of 1-4 digits joined by `.`), runtime `control-win`|`control-linux`, deviceName (1-64 printable ASCII), note?),
   `labResourceKindSchema` (`visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board`, `modbus-device`, `opcua-server`, `codesys-runtime`),
   `visaResourceKeys(resource, serial?)`, `probeResourceKeys(resource)`, `powerMonitorResourceKeys(resource)`,
   `labResourceKeys(entry)` (bus-adapter: `serial:<resource>`, `serial:<terminal>`,
   identity lower-cased; ble-device: `ble:<address lower-case>`; claimedResources reports its address as the resource;
   linux-board: `ssh:<host lower-case>:<port>`, resource `<user>@<host>:<port>`; modbus-device: `modbus-tcp:<host lower-case>:<port>`
-  or the serial port key, resource `<host>:<port> unit <n>` or `<port> unit <n>`; opcua-server: `opcua:<host lower-case, without brackets>:<port>`, resource the endpoint URL; `opcuaEndpointAddress(endpoint)`; codesys-runtime: `codesys:<gateway lower-case>:<address lower-case>`, resource `<deviceName> via <gateway> at <address>`),
+  or the serial port key, resource `<host>:<port> unit <n>` or `<port> unit <n>`; opcua-server: `opcua:<host lower-case, without brackets>:<port>`, resource the endpoint URL; `opcuaEndpointAddress(endpoint)`; codesys-runtime: `codesys:<host lower-case>:<port>` (defaults 127.0.0.1 and 11740), resource `<deviceName> at <host>:<port> via <gateway>`),
   `serialPortKey(port)`; manifest program field `resources`; approval payload `resources [{alias, kind, resource}]` with
   `registry {path, sha256}` (both or neither).
 - Leases (core `leases.ts`): `leaseRoot({platform, env, tmpdir, uid?})`, `leaseFileName(key)`, `new ResourceLeases({root,

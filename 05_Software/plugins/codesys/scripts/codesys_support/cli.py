@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import signal
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,7 @@ def _parser() -> Parser:
         else:
             command.add_argument("--target", required=True, metavar="ALIAS")
             command.add_argument("--build", required=True, metavar="DIR", help="the run folder of a passing build")
+            command.add_argument("--credential", metavar="REF", help="a stored codesys device user; VERA passes it on stdin")
         command.add_argument("--timeout", type=int, default=default, metavar="SECONDS", help=f"{low}-{high} (default {default})")
         command.add_argument("--run-id", metavar="ID")
         command.add_argument("--results-dir", default=report.DEFAULT_RESULTS, metavar="DIR")
@@ -81,12 +83,12 @@ def _check(args: Any) -> None:
         if not low <= args.timeout <= high:
             raise bad(f"--timeout takes {low} to {high} s for {args.operation}.")
     if getattr(args, "application", None):
-        import re  # noqa: PLC0415
-
         if not re.fullmatch(NAME, args.application):
             raise bad("--application takes an IEC identifier of at most 64 characters.")
     if hasattr(args, "target") and not registries.ALIAS.fullmatch(args.target):
         raise bad("--target takes a registry alias ([a-z][a-z0-9-]{0,31}).")
+    if getattr(args, "credential", None) is not None and not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?", args.credential):
+        raise bad("--credential takes a reference of 1-64 lowercase letters, digits and dashes.")
 
 
 def _capabilities(document: dict[str, Any]) -> None:
@@ -100,7 +102,7 @@ def _capabilities(document: dict[str, Any]) -> None:
         "timeouts": {key: {"min": low, "max": high, "default": default} for key, (low, high, default) in TIMEOUTS.items()},
         "limits": {"projectBytes": engineering.PROJECT_LIMIT, "xmlBytes": 8 * 1024 * 1024},
         "runtimeKinds": ["codesys-runtime"],
-        "verified": "Engineering (discover, inspect, import, export, build) on CODESYS 3.5.22.50; login, download, start and stop only on a stand-in - on 3.5.22.50 they refuse api-incompatible before connecting",
+        "verified": "Engineering (discover, inspect, import, export, build) on CODESYS 3.5.22.50; login, download, start and stop on a stand-in that answers like the 3.5.22.50 online API",
         "statement": "A build is not a download; download, start and stop are separate approved calls on a declared lab runtime. Nothing here is a safety validation.",
     }
     document["supported"] = [".".join(map(str, SUPPORTED[0])), ".".join(map(str, SUPPORTED[1]))]

@@ -382,7 +382,9 @@ const notStored = (scope: PluginCredentialScope, ref: string) => {
   const where =
     scope === "mqtt"
       ? `the mqtt-tools plugin's Configuration on the Plugins page, or for the CLI in VERA_MQTT_PASSWORD_${name}`
-      : `the wokwi plugin's Configuration on the Plugins page, or for the CLI in VERA_WOKWI_TOKEN_${name}`;
+      : scope === "codesys"
+        ? `the codesys plugin's Configuration on the Plugins page, or for the CLI in VERA_CODESYS_USERNAME_${name} and VERA_CODESYS_PASSWORD_${name}`
+        : `the wokwi plugin's Configuration on the Plugins page, or for the CLI in VERA_WOKWI_TOKEN_${name}`;
   return Error(`The ${scope} credential ${ref} is not stored. The user adds it in ${where}.`);
 };
 /** The stdin line of a run naming a credential: read now, after the plugin list was loaded again. */

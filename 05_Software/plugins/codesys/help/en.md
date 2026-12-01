@@ -7,7 +7,7 @@ The CODESYS plugin works with your own CODESYS Development System 3.5 (SP19 or n
 - **codesys-tool**: a script installed by **Install dependencies** on the plugin page.
 - CODESYS Development System 3.5 SP19 or newer, installed from the standard distribution under Program Files. Start it once yourself after installing, so that it finishes its own installation.
 - When several CODESYS versions or profiles are installed: `codesys/environment.json` in the workbench, naming the version and profile to use.
-- For download, start and stop: a CODESYS Control soft PLC declared in `lab/resources.json` (kind `codesys-runtime`), with its gateway, device address and device name.
+- For download, start and stop: a CODESYS Control soft PLC declared in `lab/resources.json` (kind `codesys-runtime`) with its gateway, host, port and device name, and its device user stored under CODESYS device users in this plugin's Configuration.
 
 ## How to use it
 
@@ -27,7 +27,7 @@ The CODESYS plugin works with your own CODESYS Development System 3.5 (SP19 or n
 ## Limits
 
 - Windows only, standard CODESYS distribution only; OEM editions are not searched.
-- Only lab soft PLCs (CODESYS Control Win or Control for Linux SL). Runtimes that need a user login are refused.
+- Only lab soft PLCs (CODESYS Control Win or Control for Linux SL).
 - Imported objects are added to the application; an object with an existing name is refused unless you ask to replace it. Adopting the imported copy as your project is your step.
 - A build is not a test and not a safety validation.
-- With CODESYS 3.5.22.50, login, download, start and stop are refused (`api-incompatible`) before anything connects: that version's scripting cannot report the device name and application identity they check.
+- Before the first runtime call, connect to the runtime once in CODESYS yourself (add the gateway, trust the certificate, create the device user), then store that device user in this plugin's Configuration. VERA never creates gateways or users.

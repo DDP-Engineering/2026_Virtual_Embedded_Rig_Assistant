@@ -8,7 +8,7 @@ import { z } from "zod";
 /** 1-64 lowercase letters, digits and dashes, a letter or digit at both ends. */
 export const pluginSettingNameSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/);
 /** The credential scopes a secret parameter names: the stores behind MQTT credentials, Wokwi tokens and parts search. */
-export const pluginSettingScopeSchema = z.enum(["mqtt", "wokwi", "parts"]);
+export const pluginSettingScopeSchema = z.enum(["mqtt", "wokwi", "codesys", "parts"]);
 export type PluginSettingScope = z.infer<typeof pluginSettingScopeSchema>;
 const oneLine = (max: number) =>
   z

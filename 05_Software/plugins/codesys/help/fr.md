@@ -7,7 +7,7 @@ Le plugin CODESYS travaille avec votre propre CODESYS Development System 3.5 (SP
 - **codesys-tool** : un script installé par **Install dependencies** sur la page du plugin.
 - CODESYS Development System 3.5 SP19 ou plus récent, installé depuis la distribution standard sous Program Files. Démarrez-le une fois vous-même après l’installation pour qu’il termine sa propre installation.
 - Si plusieurs versions ou profils CODESYS sont installés : `codesys/environment.json` dans le workbench, indiquant la version et le profil à utiliser.
-- Pour download, start et stop : un automate logiciel CODESYS Control déclaré dans `lab/resources.json` (type `codesys-runtime`), avec sa passerelle, l’adresse et le nom de l’équipement.
+- Pour download, start et stop : un automate logiciel CODESYS Control déclaré dans `lab/resources.json` (type `codesys-runtime`) avec sa passerelle, son hôte, son port et le nom de l’équipement, et son utilisateur d’équipement enregistré sous Utilisateurs d’équipement CODESYS dans la Configuration de ce plugin.
 
 ## Utilisation
 
@@ -27,7 +27,7 @@ Le plugin CODESYS travaille avec votre propre CODESYS Development System 3.5 (SP
 ## Limites
 
 - Windows uniquement, distribution standard de CODESYS uniquement ; les éditions OEM ne sont pas recherchées.
-- Uniquement des automates logiciels de laboratoire (CODESYS Control Win ou Control for Linux SL). Les runtimes qui exigent la connexion d’un utilisateur sont refusés.
+- Uniquement des automates logiciels de laboratoire (CODESYS Control Win ou Control for Linux SL).
 - Les objets importés sont ajoutés à l’application ; un objet dont le nom existe déjà est refusé sauf si vous demandez le remplacement. Adopter la copie importée comme projet est votre étape.
 - Une compilation n’est ni un test ni une validation de sécurité.
-- Avec CODESYS 3.5.22.50, login, download, start et stop sont refusés (`api-incompatible`) avant toute connexion : le scripting de cette version ne fournit ni le nom de l’équipement ni l’identité de l’application qu’ils vérifient.
+- Avant le premier appel au runtime, connectez-vous une fois vous-même au runtime dans CODESYS (ajoutez la passerelle, faites confiance au certificat, créez l’utilisateur d’équipement), puis enregistrez cet utilisateur dans la Configuration de ce plugin. VERA ne crée jamais de passerelle ni d’utilisateur.

@@ -25,6 +25,10 @@ settings:
     format: json
     optional: true
     description: Pins the CODESYS version and profile every call uses; needed when several versions or profiles are installed.
+  device-user:
+    kind: secret
+    scope: codesys
+    description: The CODESYS Control device user that login, download, start and stop name with --credential; create it in CODESYS first.
   lab-resources:
     kind: workbench-file
     path: lab/resources.json
@@ -41,6 +45,7 @@ programs:
       CODESYS_ENVIRONMENT: "${workbench}/codesys/environment.json"
       CODESYS_REGISTRY: "${workbench}/lab/resources.json"
     resources: { option: --target, kinds: [codesys-runtime], grace: 10, cleanup: [release], cleanupTimeout: 30 }
+    credentials: { option: --credential, scope: codesys }
 # Engineering calls start the user's CODESYS with the fixed adapter script on a copy of the project inside a new run
 # folder; they never reach a runtime. Each runtime operation is its own form with its own risk: login reads, download,
 # start and stop change the soft PLC. No form takes a script or code.
@@ -58,7 +63,7 @@ rules:
     note: VERA's cleanup after an interrupted runtime call. It starts nothing and records the runtime state as unknown.
   - match: "codesys-tool login *"
     risk: device-read
-    note: Connects to the declared lab soft PLC, checks its device name and reads the application state and identity; logs in without downloading.
+    note: Finds the declared lab soft PLC through its gateway, checks the scanned device name and type, logs in with the stored device user without downloading, and reads the application state and the boot application CRC.
     timeout: 900
   - match: "codesys-tool download *"
     risk: device-write

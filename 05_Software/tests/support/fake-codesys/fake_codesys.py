@@ -12,7 +12,9 @@ A project file is JSON (`fake-codesys-project`): objects with guid, name, type G
 its identification. The runtime is a JSON state file. VERA_FAKE_CODESYS names a scenario:
 `{"repository": [{type, id, version}], "runtime": "<state file>", "faults": [...]}`. Faults: `api-missing:<dotted
 name>`, `hang`, `licence-missing`, `access-denied`, `runtime-unavailable`, `lose-object`, `export-skip:<name>`,
-`build-error`, `incomplete-install`, `download-error`. Every launch appends `{"launch": {...}}` and every API effect `{"call": ...}` to
+`build-error`, `incomplete-install`, `download-error`, `duplicate-device`, `first-connection` (connect blocks like the real 3.5.22.50
+before the GUI setup), `no-gateway`. The runtime state may hold `users` {name: sha256(password)}: login then needs
+`online.set_specific_credentials` with a matching device user. Every launch appends `{"launch": {...}}` and every API effect `{"call": ...}` to
 `<scenario>.calls.jsonl`.
 """
 
@@ -165,9 +167,13 @@ class FakeObject:
         record({"call": "generate_code"})
 
     def create_boot_application(self, path):
+        # Like CODESYS 3.5.22.50: the boot application and its .crc beside it.
         record({"call": "create_boot_application"})
+        boot = self._project._boot_bytes()
         with open(path, "wb") as handle:
-            handle.write(self._project._boot_bytes())
+            handle.write(boot)
+        with open(os.path.splitext(path)[0] + ".crc", "wb") as handle:
+            handle.write(boot_crc(boot))
 
     def import_xml(self, reporter, path):
         record({"call": "import_xml"})
@@ -299,6 +305,8 @@ class Message:
 
 
 class System:
+    script_prompt_handling = None
+
     def get_message_objects(self, category):
         if category != BUILD_CATEGORY:
             return []
@@ -322,6 +330,10 @@ class DeviceRepository:
         return None
 
 
+def boot_crc(boot):
+    return hashlib.sha256(boot).digest()[:4]
+
+
 def runtime_state():
     with open(SCENARIO["runtime"], encoding="utf-8") as handle:
         return json.load(handle)
@@ -332,6 +344,10 @@ def save_runtime(state):
         json.dump(state, handle, indent=1, sort_keys=True)
 
 
+ROUTED = "030D.1000.2DDC.7F00.0001"
+CREDENTIALS = {}
+
+
 def reach():
     if "runtime-unavailable" in faults():
         raise IOError("The gateway could not reach the device at the configured address.")
@@ -339,7 +355,55 @@ def reach():
         raise IOError("No device found.")
 
 
+class Gateway:
+    """IScriptGateway: name, guid, find_address_by_ip and perform_network_scan."""
+
+    def __init__(self, name, guid):
+        self.name = name
+        self.guid = guid
+
+    def find_address_by_ip(self, ip, port):
+        record({"call": "find_address_by_ip", "ip": ip, "port": port})
+        if "runtime-unavailable" in faults() or not SCENARIO.get("runtime"):
+            return None
+        state = runtime_state()
+        return ROUTED if (ip, int(port)) == (state.get("ip", "127.0.0.1"), state.get("port", 11740)) else None
+
+    def perform_network_scan(self):
+        record({"call": "perform_network_scan"})
+        if "runtime-unavailable" in faults() or not SCENARIO.get("runtime"):
+            return []
+        state = runtime_state()
+        found = [types.SimpleNamespace(device_name=state["deviceName"], type_name=state.get("typeName", "CODESYS Control Win V3 x64"), address="000D", vendor_name="CODESYS")]
+        if "duplicate-device" in faults():
+            found.append(types.SimpleNamespace(device_name=state["deviceName"], type_name="CODESYS Control Win V3 x64", address="000E", vendor_name="CODESYS"))
+        return found
+
+
+class Gateways:
+    """IScriptGateways: iteration and find_with_name; add_new_gateway exists but the adapter must never call it."""
+
+    def __init__(self):
+        self.items = [] if "no-gateway" in faults() else [Gateway("Gateway-1", GATEWAY_GUID)]
+
+    def __iter__(self):
+        return iter(self.items)
+
+    def find_with_name(self, name):
+        return [item for item in self.items if item.name == name]
+
+    def add_new_gateway(self, name, params, driver, guid=None):
+        record({"call": "add_new_gateway"})
+        raise AssertionError("codesys-tool must never add a gateway")
+
+    def remove_gateway(self, gateway):
+        record({"call": "remove_gateway"})
+        raise AssertionError("codesys-tool must never remove a gateway")
+
+
 class OnlineDevice:
+    """IScriptOnlineDevice of 3.5.22.50: connect, disconnect, connected, upload_file; no device name."""
+
     def __init__(self, device):
         self.device = device
         self.connected = False
@@ -347,17 +411,39 @@ class OnlineDevice:
     def connect(self):
         record({"call": "device.connect"})
         reach()
+        if "first-connection" in faults():
+            # The real 3.5.22.50 blocks here under --noUI until the certificate is trusted and a device user exists.
+            while True:
+                time.sleep(0.2)
         self.connected = True
 
-    @property
-    def device_name(self):
-        return runtime_state()["deviceName"]
-
     def disconnect(self):
+        record({"call": "device.disconnect"})
         self.connected = False
+
+    def upload_file(self, remote, local, overwrite):
+        record({"call": "upload_file", "remote": remote})
+        if not self.connected:
+            raise RuntimeError("The device is not connected.")
+        application = runtime_state().get("application")
+        if not application or remote != "PlcLogic/%s/%s.crc" % (application["name"], application["name"]):
+            raise IOError("The file %s does not exist on the device." % remote)
+        with open(local, "wb") as handle:
+            handle.write(bytes.fromhex(application["crc"]))
+
+
+def check_user(device):
+    users = runtime_state().get("users") or {}
+    if not users:
+        return
+    given = CREDENTIALS.get(device)
+    if given is None or hashlib.sha256(given[1].encode("utf-8")).hexdigest() != users.get(given[0]):
+        raise RuntimeError("Access denied: wrong user name or password for the device user management.")
 
 
 class OnlineApplication:
+    """IScriptOnlineApplication of 3.5.22.50: login, logout, start, stop, application_state; no identity."""
+
     def __init__(self, application):
         self.application = application
         self.logged_in = False
@@ -369,6 +455,8 @@ class OnlineApplication:
             raise RuntimeError("No valid license found for the runtime system (demo mode expired).")
         if "access-denied" in faults():
             raise RuntimeError("Access denied: the device requires user management login.")
+        devices = [raw for raw in self.application._project._data["objects"] if raw["type"] == DEVICE]
+        check_user(devices[0]["guid"] if devices else None)
         self.logged_in = True
         if option == OnlineChangeOption.Never and "download-error" in faults():
             record({"call": "download-started"})
@@ -376,7 +464,7 @@ class OnlineApplication:
         if option == OnlineChangeOption.Never:
             state = runtime_state()
             boot = self.application._project._boot_bytes()
-            state["application"] = {"name": self.application.get_name(), "identity": hashlib.sha256(boot).hexdigest()}
+            state["application"] = {"name": self.application.get_name(), "crc": boot_crc(boot).hex()}
             state["state"] = "stop"
             save_runtime(state)
             record({"call": "download"})
@@ -384,11 +472,6 @@ class OnlineApplication:
     @property
     def application_state(self):
         return Enum(runtime_state().get("state", "none"))
-
-    @property
-    def application_identity(self):
-        application = runtime_state().get("application")
-        return application["identity"] if application else None
 
     def start(self):
         record({"call": "start"})
@@ -408,13 +491,33 @@ class OnlineApplication:
 
 
 class Online:
-    gateways = [types.SimpleNamespace(name="Gateway-1", guid=GATEWAY_GUID)]
+    def __init__(self):
+        self.gateways = Gateways()
+        self.auth_fallback_modes = CredentialSourceKind.All
 
     def create_online_application(self, application):
         return OnlineApplication(application)
 
     def create_online_device(self, device):
         return OnlineDevice(device)
+
+    def set_specific_credentials(self, device, user, password):
+        # Recorded without the password: the test checks it never reaches a log.
+        record({"call": "set_specific_credentials", "user": user})
+        CREDENTIALS[device.guid] = (user, password)
+
+
+class CredentialSourceKind:
+    All = Enum("All")
+    Interactive = Enum("Interactive")
+
+
+setattr(CredentialSourceKind, "None", Enum("None"))
+
+
+class ScriptPromptHandling:
+    SuppressPrompts = Enum("SuppressPrompts")
+    LogPrompts = Enum("LogPrompts")
 
 
 PROJECTS = Projects()
@@ -430,6 +533,8 @@ def engine_module():
         "OnlineChangeOption": OnlineChangeOption,
         "ConflictResolve": ConflictResolve,
         "ImportReporter": ImportReporter,
+        "CredentialSourceKind": CredentialSourceKind,
+        "ScriptPromptHandling": ScriptPromptHandling,
     }
     for dotted in fault_value("api-missing:"):
         head, _, attribute = dotted.partition(".")

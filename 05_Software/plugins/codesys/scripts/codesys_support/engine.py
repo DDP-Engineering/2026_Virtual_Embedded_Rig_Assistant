@@ -102,17 +102,17 @@ def _incomplete(log: Path) -> bool:
     return any(marker.lower() in text for marker in INCOMPLETE)
 
 
-def run(environment: Environment, folder: Path, request: dict[str, Any], timeout: float, lifecycle: Lifecycle) -> dict[str, Any]:
+def run(environment: Environment, folder: Path, request: dict[str, Any], timeout: float, lifecycle: Lifecycle, secrets: dict[str, str] | None = None) -> dict[str, Any]:
     """Runs the operation in `request` once and returns the script's response document."""
     work = folder / ".work"
     work.mkdir()
     try:
-        return _launch(environment, folder, work, request, timeout, lifecycle)
+        return _launch(environment, folder, work, request, timeout, lifecycle, secrets or {})
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
-def _launch(environment: Environment, folder: Path, work: Path, request: dict[str, Any], timeout: float, lifecycle: Lifecycle) -> dict[str, Any]:
+def _launch(environment: Environment, folder: Path, work: Path, request: dict[str, Any], timeout: float, lifecycle: Lifecycle, secrets: dict[str, str]) -> dict[str, Any]:
     script = work / SCRIPT
     shutil.copyfile(script_path(), script)
     if hashlib.sha256(script.read_bytes()).hexdigest() != SCRIPT_SHA256:
@@ -135,7 +135,11 @@ def _launch(environment: Environment, folder: Path, work: Path, request: dict[st
     env = {**os.environ}
     present = {name.upper() for name in env}
     env.update({name: value for name, value in folder_environment().items() if name.upper() not in present})
+    for name in [name for name in env if name.upper() in ("VERA_CODESYS_DEVICE_USER", "VERA_CODESYS_DEVICE_PASSWORD")]:
+        del env[name]
     env["VERA_CODESYS_REQUEST"] = str(request_path)
+    # The device user reaches CODESYS only in this child's environment: never in the request file, argv, log or result.
+    env.update(secrets)
     log = folder / "codesys.log"
     ended: Ended | None = None
     with log.open("wb") as output:
@@ -153,7 +157,8 @@ def _launch(environment: Environment, folder: Path, work: Path, request: dict[st
                     break
                 if time.monotonic() >= deadline:
                     _kill_tree(process)
-                    ended = Ended("incomplete", "timeout", f"CODESYS did not finish within {int(timeout)} s; it and its child processes were ended. Nothing is started again.")
+                    hint = " A first connection to a runtime waits on its certificate and device user: connect once in the CODESYS GUI, trust the certificate and create the device user." if request["operation"] in ("login", "download", "start", "stop") else ""
+                    ended = Ended("incomplete", "timeout", f"CODESYS did not finish within {int(timeout)} s; it and its child processes were ended. Nothing is started again.{hint}")
                     break
                 time.sleep(POLL)
         except BaseException:
