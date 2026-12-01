@@ -69,9 +69,9 @@ logs for browser and native byte scrolling, late Find, exact Go to line, cancell
 measurements and native live Display refresh. Original evidence lives in `test-outputs/large-text`.
 
 `e2e/large-text-citations.spec.ts` proves compact indexed and actual issued large-text citations,
-source-range placement, scalar Find counts/wrapping, Escape focus and live Display. The standalone
-`support/large-text-source-probe.ts` checks verified revision/date and same-size replacement with
-restored exact mtime on pinned Windows/WSL2 Node. Original proof stays in `test-outputs/large-text`.
+source-range placement, scalar Find counts/wrapping, Escape focus and live Display. Core
+`knowledge/viewer.test.ts` checks the verified revision and date, a fractional mtime and a same-size
+replacement with the exact mtime restored. Original proof stays in `test-outputs/large-text`.
 
 Dictation acceptance sets VERA_DICTATION_MODEL_ROOT to a directory containing the verified
 whisper-base and whisper-small installs. Build the desktop to run
