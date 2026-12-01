@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-47799708"
+
+title = "Define the rust-quality operations, findings, run documents, states and exit codes"
+
+status = "active"
+
+requirement = """
+The `rust-quality` helper shall implement the operations, option syntax, lint profiles, finding identity, run documents, fix candidates, comparison, fuzzing results, states, verdicts and exit codes that the linked specification defines.
+"""
+
+verification = "Plugin tests run inspect, clippy, fixes, compare and report with a fake cargo and with the real cargo when available, and fuzz and reproduce with the real cargo-fuzz on Linux, checking each document's kind, fields, findings, states, verdicts and exit codes against the spec; an unknown option is refused with exit 2 and no run folder."
+
+affected_paths = ["05_Software/plugins/firmware-rust-quality/scripts/rust_quality.py", "05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-rust-quality.test.ts"]
+
+
+spec = "specs/REQ-DATA-47799708.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

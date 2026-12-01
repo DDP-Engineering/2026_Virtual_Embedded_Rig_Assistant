@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-4dccfd8a"
+
+title = "Define the static-analysis operations, unit statuses, documents, verdicts and exit codes"
+
+status = "active"
+
+requirement = """
+The `static-analysis` helper shall implement the operations, option syntax, unit statuses, finding identity, run manifest, SARIF output, baseline and suppression marks, comparison, run states, verdicts and exit codes that the linked specification defines.
+"""
+
+verification = "Plugin tests run each operation on the fixture project and check each document's kind, format, required fields, unit statuses, fingerprints, SARIF locations and hashes, run state, verdict and exit code against the spec; an unknown option or operation is refused with exit 2 and no run folder."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/__init__.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/compdb.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/engine.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/exportyaml.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/findings.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/sarif.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/report.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/errors.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/workspace.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = "specs/REQ-DATA-4dccfd8a.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

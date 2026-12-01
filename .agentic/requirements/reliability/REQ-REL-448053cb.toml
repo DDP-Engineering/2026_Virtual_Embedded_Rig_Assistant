@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-448053cb"
+
+title = "Leave an interrupted record after Stop or timeout"
+
+status = "active"
+
+requirement = """
+When the `static-analysis` helper is stopped or times out during `analyze`, the run folder shall keep a manifest with state `interrupted` listing the units finished so far, and `report` shall present that run as interrupted.
+"""
+
+verification = "Plugin test: an `analyze` process killed (tree kill) while a slow fake clang-tidy unit runs leaves `manifest.json` with state `interrupted`, the finished units and no verdict `pass`; `report --run <id>` exits 3 and its Markdown names the run interrupted; no clang-tidy process of the run remains."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/report.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

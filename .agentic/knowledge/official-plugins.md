@@ -22,6 +22,10 @@ invariants, change map, requirements and files are on the page the table names. 
 | `esp32-efuse` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
 | `esp32-esptool` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
 | `esp32-idf` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
+| `firmware-fuzzing` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `firmware-rust-quality` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `firmware-static-analysis` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `firmware-supply-chain` | [Firmware quality and security](official-plugins-firmware-quality.md) |
 | `freecad` | [Mechanical design (FreeCAD)](official-plugins-mechanical.md) |
 | `freerouting` | [KiCad review, PCB layout and autorouting](official-plugins-pcb.md) |
 | `gdb-debug` | [Flashing and debug](official-plugins-flash-debug.md) |
@@ -105,6 +109,10 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `analysis-skills` | 0.3.0 | skills only, no programs or hardware; folder/catalog install and CLI replay on Windows |
 | `binutils` | 0.3.0 | real xPack toolchains and genuine fixture ELFs on Windows; no hardware |
 | `can-dbc` | 0.3.1 | real cantools decoding on Windows; no hardware |
+| `firmware-fuzzing` | 0.1.0 | real llvm-mingw 20261117 (clang 23.1.6) on Windows 11 and Ubuntu clang 18.1.3 in WSL2 Ubuntu 24.04: planted overflow found, reproduced and minimized, hang, out-of-memory and harness defect classified, Stop proven; native Ubuntu and a VERA session run open |
+| `firmware-rust-quality` | 0.1.0 | real cargo 1.100.1 with clippy on Windows 11 and in WSL2 Ubuntu 24.04: planted lints of the default and embedded profiles, baseline and fix candidate; cargo-fuzz with nightly in WSL2 found and reproduced the planted panic; native Ubuntu and a VERA session run open |
+| `firmware-static-analysis` | 0.2.0 | real clang-tidy 23.1.6 and cppcheck 2.22.0 (PyPI wheels) on Windows 11 and WSL2 Ubuntu 24.04 on the planted-defect fixture; real ESP-IDF 6.1.1 project with `--query-driver` and both engines on Windows (both found the deliberate NULL write); native Ubuntu and a VERA session run open |
+| `firmware-supply-chain` | 0.1.0 | real Syft 1.57.2, Grype 0.122.1 and database v6.1.10 on Windows 11 and WSL2 Ubuntu 24.04, offline with proxies pointed at a closed port; real ESP-IDF lock read; native Ubuntu and a VERA session run open |
 | `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; no hardware |
 | `freecad` | 0.3.0 | real FreeCAD 1.1.4 on Windows 11 and the 1.1.4 AppImage (extracted) on Ubuntu 24.04 WSL2: generate, inspect, validate, modify, export, compare, board fit, FEM (CalculiX 2.22/2.23, Gmsh 4.15: cantilever and conduction benchmarks), time limit; the pinned 7z installed through the VERA CLI provisioner; board fit with a KiCad 10.0.8 export (live on Windows); native Ubuntu open |
 | `freerouting` | 0.3.1 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; no hardware |

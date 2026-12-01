@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-d1d98296"
+
+title = "Keep SBOM generation and scans offline and update the vulnerability database only on request"
+
+status = "active"
+
+requirement = """
+The `supply-chain` helper shall run Syft and Grype only with argument lists it builds itself, with update checks, automatic database updates and remote licence or package lookups disabled for `inspect`, `generate`, `validate`, `db-status`, `scan`, `compare` and `report`, and shall contact the network only in `db-update`.
+"""
+
+verification = "Plugin test with fake programs that log their argv and environment: generate and scan pass `dir:`/`file:` sources and outputs inside the run folder only, and the logged environment holds SYFT_CHECK_FOR_APP_UPDATE=false, GRYPE_DB_AUTO_UPDATE=false, GRYPE_CHECK_FOR_APP_UPDATE=false and the remote-lookup switches set to false; with the real tools, generate and scan complete while HTTPS_PROXY and HTTP_PROXY point to a closed local port."
+
+affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/tools.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py", "05_Software/plugins/firmware-supply-chain/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-supply-chain.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Firmware sources and binaries must not leave the computer; vulnerability data changes only when the user asks."
+
+created = 2026-12-01
+updated = 2026-12-01
