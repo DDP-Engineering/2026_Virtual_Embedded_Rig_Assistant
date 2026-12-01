@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-dc95c47e"
+
+title = "Report unmapped or expression-bound parameter targets without producing a candidate"
+
+status = "active"
+
+requirement = """
+If a modify change names a target that the model does not have, or a property that an expression drives, then the helper shall report it as unmapped-parameter or expression-bound with the driving expression and produce no candidate.
+"""
+
+verification = "Changing `Parameters.noSuchAlias` reports unmapped-parameter; changing `BaseOuterX.Length`, which an expression drives, reports expression-bound naming the expression `Parameters.outerLength`; neither run writes state.json or a candidate."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

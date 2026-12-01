@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2e4ca772"
+
+title = "Report collisions between board components and the enclosure"
+
+status = "active"
+
+requirement = """
+When a board component, its copper or the board body overlaps an enclosure solid, the helper shall fail a collision check that names the component reference, the enclosure object and the overlapping volume.
+"""
+
+verification = "With componentHeight 7 the capacitor C1 collides with Lid with a positive volume; with the fixture enclosure no collision check fails."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

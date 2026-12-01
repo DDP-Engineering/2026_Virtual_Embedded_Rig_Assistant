@@ -114,9 +114,12 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   start the helper; `hil report --run DIR` (safe) writes report.html, report.md and junit.xml once into a finished run
   folder (exit 0, or 2 refused); a failed or errored step gets a reason (`why`: the attempt's problem, "no line
   matched <until> within <duration> s" for a serial exit 4, timeout or exit code, and up to 3 lines from its log) in
-  the JUnit message and a Why section of both reports. Plan format 1 (setup with required `firmwareEffect`, firmware path + SHA-256, budget
+  the JUnit message and a Why section of both reports. Plan format 1 (setup with required `firmwareEffect`, firmware path + SHA-256 - optional when no step flashes,
+  verifies or reads it (`hilNeedsFirmware`: an adapter's `formats` or `readsFirmware`), budget
   <= 3600 s, 1-64 steps, 0-16 cleanup steps) and step kinds probe-rs.list|flash|verify|reset,
-  esptool.identify|flash|verify, serial.capture|send, scpi.identify|status|read|capture|configure|output|close,
+  esptool.identify|flash|verify, serial.capture|send, micropython.run (micropython-tool run-file of a workbench
+  script with `port`, `identity`, `script`, optional `timeout`; exit 1 fail, 2 blocked, 3 incomplete when the JSON
+  status says so, else error), scpi.identify|status|read|capture|configure|output|close,
   lab-validate.compare, await. Results in `embedded-lab-results/<run-id>/` (plan.json, result.json kind
   `hil-test-result`, events.jsonl, steps/). Evidence: Windows 11 offline and with real helper processes;
   no real board, probe or native Ubuntu run yet.

@@ -8,6 +8,13 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- platformio 0.3.0: uploads to an ESP32 over its serial port with esptool (`platformio-upload upload --port COM5`); espressif32 6.13.0 with the Arduino framework is verified on a real board.
+- platformio 0.3.0: `test-device --port` runs a Unity suite on an ESP32 and gives the verdict per case; `size` shows a build's flash and RAM per library and what changed against another build; `boards` lists the installed platforms' boards; Unity's own build script no longer needs an approval.
+- micropython 0.3.0: the agent puts MicroPython on an ESP32 with esptool (skill `micropython-install`, with recovery of a board that no longer answers).
+- micropython 0.3.0: `deploy-files` puts a whole project on the board with one approval and leaves identical files alone; `install-package` installs a micropython-lib package and its dependencies, checked against the package index before the board is touched; `remove-file` removes a file or an empty folder.
+- micropython 0.3.0: `run-file` and `capture-output` show the board's output while they run, and `identify` reports CPU frequency, flash size and heap; the ESP32 pack offers MicroPython.
+- hil-testing 0.2.4: the `micropython.run` step runs a MicroPython test script as part of a HIL plan, and a plan whose steps never flash or read an image needs no firmware.
+- Offline dependency kits per pack: `vera catalog kit --pack arduino,esp32` builds a kit with only those packs' plugins and the plugins they require (their program downloads, Python packages and Python, not what a program downloads later), and `plugins.kit` takes a list of up to eight kit folders.
 - esp32-idf 0.2.0: `idf-decode` names the functions and source lines of an ESP32 panic in a serial log, Xtensa or RISC-V, with the addr2line of the ELF's architecture and without approval, and says when the log came from another build.
 - esp32-idf 0.2.0: `create-project`, `create-component` and `merge-bin` run without approval and `add-dependency` asks as a device read; the skills compare two builds with `size --diff`, read a saved core dump with `coredump-info --core` and prepare a merged image for a HIL plan.
 - A plugin program can be optional: a missing one (esp32-idf's Xtensa or RISC-V addr2line) leaves the plugin ready and its row says Optional.
@@ -196,6 +203,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- platformio: an ESP32 project builds after prepare-packages (one toolchain of a multi-chip platform is enough), a board without a declared upload protocol uses the platform's default, and a build that needs a package it lacks says which instead of a bare HTTP error.
+- A MicroPython board path such as `/` or `/lib` is no longer refused as a path outside the workbench: a plugin names the options that take device paths (`deviceOptions`).
 - A model provider that cannot be reached (for example an OAuth token refresh while offline) says so, "The model provider cannot be reached. Check your internet connection, then retry.", instead of "An internal application error occurred".
 - A plugin program run through EIM on Windows (ESP-IDF's idf.py) reports the command's failure; before, a failed build ended with exit code 0.
 - A program argument such as the log pattern `blink_counter: Counter: 5$` is no longer refused as a file stream because a folder of that name exists.

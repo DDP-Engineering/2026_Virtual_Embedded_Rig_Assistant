@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-3772a50c"
+
+title = "Write an assembly of board and enclosure for a visual check"
+
+status = "active"
+
+requirement = """
+When a fit completes, the helper shall write fit/assembly.FCStd and fit/assembly.step with the enclosure solids and the placed board, and drawing.svg with the assembly's views.
+"""
+
+verification = "The fixture fit writes both assembly files whose solid count equals enclosure solids plus board solids, and a drawing with the four views; Manual: open assembly.FCStd in FreeCAD and see the board on the standoffs."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

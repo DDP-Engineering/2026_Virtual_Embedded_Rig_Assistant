@@ -66,6 +66,8 @@ interface ProgramRequestBase {
   readonly files: readonly ProgramFile[];
   /** Outside directory arguments use canonical absolute paths without content hashes. */
   readonly directories?: readonly ProgramDirectory[];
+  /** Indexes of arguments that are paths on the connected device (the program's `deviceOptions`), never host files. */
+  readonly deviceArgs?: readonly number[];
   /** Bench resources the run reserves (absent without a claim), and the registry bytes they come from. */
   readonly resources?: readonly ProgramResource[];
   readonly registry?: { readonly path: string; readonly sha256: string; readonly lookup?: string };
@@ -292,6 +294,16 @@ async function reservedFile(root: string, path: string, filesystem = false): Pro
     return false;
   }
 }
+/** Indexes of the arguments that are a device option's value: `--remote /lib` or `--remote=/lib`. */
+export function deviceArguments(args: readonly string[], options: readonly string[] | undefined): number[] {
+  if (!options?.length) return [];
+  const found: number[] = [];
+  for (const [index, text] of args.entries()) {
+    if (options.includes(text) && index + 1 < args.length) found.push(index + 1);
+    else if (options.some((option) => text.startsWith(`${option}=`))) found.push(index);
+  }
+  return found;
+}
 /** Hashes the files of an approved request again; CONFLICT when any differs or cannot be read. */
 export async function verifyProgramFiles(
   request: ProgramChangeRequest,
@@ -308,6 +320,7 @@ export async function verifyProgramFiles(
     if (directory.relative !== request.cwd) throw veraError("CONFLICT");
     // New HIL files retain path policy without gaining a binding that the approval never covered.
     for (const [arg, text] of request.args.entries()) {
+      if (request.deviceArgs?.includes(arg)) continue;
       const value = /^--[^=]+=(.*)$/s.exec(text)?.[1] ?? text;
       const approved = request.files.find((file) => file.arg === arg);
       const file = await namedPath(
@@ -374,7 +387,10 @@ export async function prepareProgramRequest(input: ProgramRequestInput): Promise
   const platform = input.platform ?? process.platform;
   const files: ProgramFile[] = [];
   const directories: ProgramDirectory[] = [];
+  const deviceArgs = deviceArguments(input.args, declared?.deviceOptions);
   for (const [arg, text] of input.args.entries()) {
+    // A path on the connected device names nothing on this computer, even where the same path exists here.
+    if (deviceArgs.includes(arg)) continue;
     const value = /^--[^=]+=(.*)$/s.exec(text)?.[1] ?? text;
     const file = await namedPath(guard, directory.absolute, value, arg, platform, input.signal);
     if (file?.sha256) files.push(Object.freeze({ arg, path: file.path, sha256: file.sha256 }));
@@ -404,6 +420,7 @@ export async function prepareProgramRequest(input: ProgramRequestInput): Promise
     notes: Object.freeze(classification.notes),
     files: Object.freeze(files),
     ...(directories.length ? { directories: Object.freeze(directories) } : {}),
+    ...(deviceArgs.length ? { deviceArgs: Object.freeze(deviceArgs) } : {}),
     ...(input.claimed ? { resources: input.claimed.resources, registry: input.claimed.registry } : {}),
   });
 }

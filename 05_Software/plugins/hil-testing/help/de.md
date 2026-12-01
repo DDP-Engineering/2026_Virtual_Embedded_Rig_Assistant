@@ -7,7 +7,7 @@ HIL-Tests führt begrenzte Hardware-in-the-Loop-Testpläne auf einem echten Boar
 - **hil**: ein Skript im Plugin, das **Abhängigkeiten installieren** auf der Plugin-Seite automatisch installiert.
 - Die Plugins, deren Operationen der Plan verwendet, aktiviert in der Workbench: probe-rs, esp32-esptool, serial-monitor, scpi-instruments und lab-validation.
 - Das Board mit seiner Probe oder seinem seriellen Port sowie Messgeräte, die in `lab/resources.json` deklariert sind, wenn der Plan sie über einen Alias nennt.
-- Die zu testende Firmware-Datei; der Plan hält ihre SHA-256 fest.
+- Die zu testende Firmware-Datei; der Plan hält ihre SHA-256 fest. Ein Plan, der nur Skripte oder Prüfungen ausführt (MicroPython, seriell, Instrumente), braucht keine.
 
 ## Verwendung
 

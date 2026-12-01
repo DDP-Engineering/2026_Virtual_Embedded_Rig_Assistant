@@ -1,7 +1,7 @@
 # Maintainers' file of the catalog (spec REQ-DATA-b40d3f9b §1.2). Only maintainers change it.
 format: 1
 # Plugins maintained by the VERA maintainers; every other catalog plugin is community.
-official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality]
+official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality, freecad]
 # Discovery facts are maintained separately from package manifests. Publication dates are genuinely
 # unknown until a catalog release record establishes them; do not infer them from commits/builds.
 metadata:
@@ -95,6 +95,9 @@ metadata:
   ltspice:
     activities: [design]
     keywords: [LTspice, SPICE, simulation, Analog Devices, ADI, schematic, .asc, transient, AC analysis, noise, Monte Carlo, .step, Windows]
+  freecad:
+    activities: [design]
+    keywords: [FreeCAD, CAD, mechanical, enclosure, housing, bracket, parametric, STEP, STL, drawing, TechDraw, spreadsheet, sketch constraints, 3D model]
   kicad-layout:
     activities: [design]
     keywords: [KiCad, PCB, placement, layout, routing, track, via, keepout, decoupling, DRC, IPC API, candidate]

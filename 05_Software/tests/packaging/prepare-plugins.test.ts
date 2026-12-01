@@ -50,6 +50,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["firmware-rust-quality", "official"],
     ["firmware-static-analysis", "official"],
     ["firmware-supply-chain", "official"],
+    ["freecad", "official"],
     ["freerouting", "official"],
     ["gdb-debug", "official"],
     ["git", "official"],

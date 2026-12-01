@@ -12,6 +12,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -159,7 +161,7 @@ describe("package", () => {
   it("publishes the official micropython package with one pinned helper, two skills, catalog and pack entries", async () => {
     const m = manifest();
     expect(validatePluginManifest(m).issues).toEqual([]);
-    expect(m).toMatchObject({ id: "micropython", version: "0.2.2", platforms: ["windows-x64", "linux-x64"] });
+    expect(m).toMatchObject({ id: "micropython", version: "0.3.0", platforms: ["windows-x64", "linux-x64"] });
     expect(Object.keys(m.programs)).toEqual(["micropython-tool"]);
     expect(m.programs["micropython-tool"]?.install).toEqual({ script: "scripts/micropython_tool.py" });
     expect(readFileSync(script, "utf8")).toContain(
@@ -171,6 +173,8 @@ describe("package", () => {
     const packs = parse(readFileSync(join(software, "plugins", "packs.yaml"), "utf8"));
     const arduino = packs.find((pack: { id: string }) => pack.id === "arduino");
     expect(arduino.groups).toContainEqual({ name: "MicroPython", plugins: ["micropython"], default: true });
+    const esp32 = packs.find((pack: { id: string }) => pack.id === "esp32");
+    expect(esp32.groups).toContainEqual({ name: "MicroPython", plugins: ["micropython"], default: false });
     expect(await core.checkCatalogSource(join(software, "plugins"))).toEqual([]);
     const store = new core.PluginStore({ root: join(root, "plugins") });
     await store.install(pluginFolder);
@@ -183,12 +187,31 @@ describe("package", () => {
     const names = (await skills.list())
       .filter((skill) => skill.plugin === "micropython")
       .map((skill) => skill.name);
-    expect(names.sort()).toEqual(["micropython-deploy", "micropython-test-script"]);
+    expect(names.sort()).toEqual(["micropython-deploy", "micropython-install", "micropython-test-script"]);
     const deploy = (await skills.read("plugin", "micropython-deploy")).content;
-    for (const text of ["deploy-file", "--expect-sha256", "--startup", "identity", "BUSY"])
+    for (const text of [
+      "deploy-file",
+      "deploy-files",
+      "install-package",
+      "remove-file",
+      "--expect-sha256",
+      "--startup",
+      "identity",
+      "BUSY",
+    ])
       expect(deploy).toContain(text);
+    const install = (await skills.read("plugin", "micropython-install")).content;
+    for (const text of ["erase-flash", "write-flash", "0x1000", "web_download", "ESP32_GENERIC", "Recover"])
+      expect(install).toContain(text);
     const test = (await skills.read("plugin", "micropython-test-script")).content;
-    for (const text of ["run-file", "--timeout", "program_stop", "keeps running"])
+    for (const text of [
+      "run-file",
+      "--timeout",
+      "program_stop",
+      "keeps running",
+      "micropython.run",
+      "background: true",
+    ])
       expect(test).toContain(text);
   });
 
@@ -221,6 +244,17 @@ describe("package", () => {
     expect(
       risk(
         `micropython-tool deploy-file --port COM5 --identity ${PICO} --source m.py --remote /main.py --startup`,
+      ),
+    ).toBe("irreversible");
+    for (const operation of [
+      "deploy-files --source app/a.py --base app",
+      "remove-file --remote /lib/a.py",
+      "install-package --package aioble",
+    ])
+      expect(risk(`micropython-tool ${operation} --port COM5 --identity ${PICO}`)).toBe("device-write");
+    expect(
+      risk(
+        `micropython-tool deploy-files --port COM5 --identity ${PICO} --source app/main.py --base app --startup`,
       ),
     ).toBe("irreversible");
     const notes = (m.rules ?? []).map((rule) => `${rule.match} ${rule.note ?? ""}`).join("\n");
@@ -311,6 +345,9 @@ describe("identify, files and read-file", () => {
       },
       uniqueId: "e6614c311b7e1234",
       memFree: 187264,
+      heapTotal: 187264 + 4096,
+      cpuFrequency: 125_000_000,
+      flashSize: null,
       filesystem: { size: 1_441_792, blockSize: 4096 },
       application: "interrupted",
     });
@@ -326,6 +363,25 @@ describe("identify, files and read-file", () => {
     expect(codes(again)).toEqual(["run-exists"]);
     const vera = mpy([...device("identify"), "--results-dir", ".vera/x"]);
     expect(codes(vera)).toEqual(["path"]);
+  });
+
+  it("reports an ESP32's flash size, CPU frequency and PSRAM-sized heap", async () => {
+    await setBench({
+      firmware: {
+        ...firmware,
+        machine: "Generic ESP32 module with ESP32",
+        platform: "esp32",
+        flashSize: 4_194_304,
+        freq: 240_000_000,
+        memFree: 4_000_000,
+        memAlloc: 100_000,
+      },
+    });
+    expect(resultOf(mpy(device("identify")))).toMatchObject({
+      flashSize: 4_194_304,
+      cpuFrequency: 240_000_000,
+      heapTotal: 4_100_000,
+    });
   });
 
   it("refuses CircuitPython and MicroPython older than 1.22 before listing or writing anything", async () => {
@@ -670,6 +726,162 @@ describe("deploy-file", () => {
   });
 });
 
+describe("deploy-files, remove-file and install-package", () => {
+  it("writes several files below a board folder with one run and leaves identical ones alone", async () => {
+    await mkdir(join(root, "app", "lib"), { recursive: true });
+    await writeFile(join(root, "app", "lib", "a.py"), "A = 1\n");
+    await writeFile(join(root, "app", "lib", "b.py"), "B = 2\n");
+    await writeFile(join(root, "app", "config.py"), "C = 3\n");
+    const args = device(
+      "deploy-files",
+      "--base",
+      "app",
+      "--remote",
+      "/",
+      "--source",
+      "app/lib/a.py",
+      "--source",
+      "app/lib/b.py",
+      "--source",
+      "app/config.py",
+    );
+    const first = mpy(args);
+    expect(first.code, first.stdout).toBe(0);
+    const result = resultOf(first);
+    expect(result).toMatchObject({ status: "pass", written: 2, unchanged: 1 });
+    expect(result.files).toEqual([
+      expect.objectContaining({ source: "app/lib/a.py", remote: "/lib/a.py", action: "unchanged" }),
+      expect.objectContaining({
+        source: "app/lib/b.py",
+        remote: "/lib/b.py",
+        action: "written",
+        mechanism: "rename",
+        verified: true,
+      }),
+      expect.objectContaining({
+        source: "app/config.py",
+        remote: "/config.py",
+        action: "written",
+        verified: true,
+      }),
+    ]);
+    expect(boardText("/lib/b.py")).toBe("B = 2\n");
+    expect(boardText("/config.py")).toBe("C = 3\n");
+    expect(resultOf(mpy(args))).toMatchObject({ written: 0, unchanged: 3 });
+  });
+
+  it("refuses main.py without --startup and a file outside --base before opening the port", async () => {
+    await mkdir(join(root, "app"));
+    await writeFile(join(root, "app", "main.py"), "print('new')\n");
+    await writeFile(join(root, "other.py"), "x = 1\n");
+    const startup = mpy(device("deploy-files", "--base", "app", "--source", "app/main.py"));
+    expect(startup.code).toBe(2);
+    expect(codes(startup)).toEqual(["startup-file"]);
+    const outside = mpy(device("deploy-files", "--base", "app", "--source", "other.py"));
+    expect(codes(outside)).toEqual(["path"]);
+    expect(events().some((line) => line.startsWith("open"))).toBe(false);
+    const allowed = mpy(device("deploy-files", "--base", "app", "--source", "app/main.py", "--startup"));
+    expect(allowed.code).toBe(0);
+    expect(boardText("/main.py")).toBe("print('new')\n");
+  });
+
+  it("removes a file it was told to expect, an empty folder, and refuses anything else", async () => {
+    const wrong = mpy(device("remove-file", "--remote", "/lib/a.py", "--expect-sha256", "0".repeat(64)));
+    expect(codes(wrong)).toEqual(["conflict"]);
+    expect(boardHas("/lib/a.py")).toBe(true);
+    expect(codes(mpy(device("remove-file", "--remote", "/lib")))).toEqual(["not-empty"]);
+    expect(codes(mpy(device("remove-file", "--remote", "/gone.py")))).toEqual(["remote-missing"]);
+    const removed = mpy(device("remove-file", "--remote", "/lib/a.py", "--expect-sha256", sha256("A = 1\n")));
+    expect(removed.code).toBe(0);
+    expect(resultOf(removed).removed).toMatchObject({
+      remote: "/lib/a.py",
+      type: "file",
+      sha256: sha256("A = 1\n"),
+    });
+    expect(boardHas("/lib/a.py")).toBe(false);
+    expect(mpy(device("remove-file", "--remote", "/lib")).code).toBe(0);
+    expect(boardHas("/lib")).toBe(false);
+  });
+
+  it("installs a package and its dependencies from the index, checked before the board is touched", async () => {
+    // A local mip index: demo depends on dep. The helper runs asynchronously so this process can answer it.
+    const demo = Buffer.from("from dep import D\n");
+    const dep = Buffer.from("D = 4\n");
+    const short = (data: Buffer) => sha256(data).slice(0, 8);
+    let tamper = false;
+    const routes: Record<string, Buffer | string> = {
+      "/pi/v2/package/6/demo/latest.json": JSON.stringify({
+        hashes: [["demo/__init__.py", short(demo)]],
+        deps: [["dep", "latest"]],
+      }),
+      "/pi/v2/package/6/dep/latest.json": JSON.stringify({ hashes: [["dep.py", short(dep)]] }),
+      [`/pi/v2/file/${short(demo).slice(0, 2)}/${short(demo)}`]: demo,
+      [`/pi/v2/file/${short(dep).slice(0, 2)}/${short(dep)}`]: dep,
+    };
+    const server = createServer((request, response) => {
+      const body = routes[request.url ?? ""];
+      if (body === undefined) {
+        response.writeHead(404).end();
+        return;
+      }
+      response
+        .writeHead(200)
+        .end(tamper && String(request.url).includes("/file/") ? Buffer.from("evil\n") : body);
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const index = `http://127.0.0.1:${(server.address() as AddressInfo).port}/pi/v2`;
+    const install = (...packages: string[]) =>
+      new Promise<Run>((done) => {
+        const child = spawn(
+          python,
+          [
+            script,
+            ...device(
+              "install-package",
+              "--index",
+              index,
+              ...packages.flatMap((name) => ["--package", name]),
+            ),
+          ],
+          {
+            cwd: root,
+            env: environment(),
+          },
+        );
+        let stdout = "";
+        let stderr = "";
+        child.stdout.on("data", (chunk) => (stdout += chunk));
+        child.stderr.on("data", (chunk) => (stderr += chunk));
+        child.on("close", (code) => done({ code, json: JSON.parse(stdout || "{}"), stdout, stderr }));
+      });
+    try {
+      const installed = await install("demo");
+      expect(installed.code, installed.stdout).toBe(0);
+      expect(resultOf(installed)).toMatchObject({
+        status: "pass",
+        packages: ["demo", "dep"],
+        mpy: "6",
+        written: 2,
+      });
+      expect(boardText("/lib/demo/__init__.py")).toBe("from dep import D\n");
+      expect(boardText("/lib/dep.py")).toBe("D = 4\n");
+      expect(resultOf(await install("demo"))).toMatchObject({ written: 0, unchanged: 2 });
+      const missing = await install("nothing");
+      expect(missing.code).toBe(2);
+      expect(codes(missing)).toEqual(["package-not-found"]);
+      await rm(join(paths().fs, "lib", "dep.py"));
+      tamper = true;
+      const tampered = await install("demo");
+      expect(codes(tampered)).toEqual(["hash-mismatch"]);
+      expect(boardHas("/lib/dep.py")).toBe(false);
+      expect(codes(await install("http://evil/x.py"))).toEqual(["arguments"]);
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  });
+});
+
 describe("run-file, capture-output and reset", () => {
   it("runs a script from RAM with a verdict, a deadline and the application state", async () => {
     await writeFile(join(root, "ok.py"), "print('ok')\n");
@@ -680,6 +892,8 @@ describe("run-file, capture-output and reset", () => {
     const passed = resultOf(ok);
     expect(passed).toMatchObject({ status: "pass", application: "stopped", output: "ok\r\n" });
     expect(readFileSync(join(root, passed.outputPath), "utf8")).toBe("ok\r\n");
+    // The console also streams on stderr, so a background run shows it before the verdict.
+    expect(ok.stderr).toContain("ok");
     expect(events()).toContain("soft-reset");
     const bad = mpy(device("run-file", "--source", "bad.py"));
     expect(bad.code).toBe(1);
@@ -717,6 +931,7 @@ describe("run-file, capture-output and reset", () => {
     expect(captured.application).toBe("unchanged");
     expect(captured.firmware).toBeNull();
     expect(readFileSync(join(root, captured.outputPath), "utf8")).toMatch(/tick \d+/);
+    expect(plain.stderr).toMatch(/tick \d+/);
     expect(events()).not.toContain("interrupt");
     const restarted = resultOf(mpy(device("capture-output", "--duration", "1", "--restart")));
     expect(restarted.application).toBe("restarted");

@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-41582b95"
 
-title = "Point uv at the dependency kit"
+title = "Point uv at the dependency kits"
 
 status = "active"
 
 requirement = """
-While the plugin setting `kit` names a folder, every uv call of the provisioner shall carry `UV_OFFLINE=1`, `UV_FIND_LINKS=<kit>/wheels` and `UV_PYTHON_INSTALL_MIRROR` set to the file URL of `<kit>/python`, and no `UV_DEFAULT_INDEX`, and before each pip or script install it shall check every kit wheel `kit.json` records against its SHA-256 and then run `uv python install`, so pip and script programs and the managed CPython install only from the kit; if a wheel differs, the program shall report missing with problem `install` naming that wheel and no uv call shall run, and if that CPython install fails, the program shall report missing with problem `install` and its output, and no uv install shall run.
+While the plugin setting `kit` names one or more folders, every uv call of the provisioner shall carry `UV_OFFLINE=1`, `UV_FIND_LINKS` with the `wheels` folder of every listed kit separated by commas, and `UV_PYTHON_INSTALL_MIRROR` set to the file URL of the `python` folder of the first listed kit that has one (else of the first kit), and no `UV_DEFAULT_INDEX`, and before each pip or script install it shall check every wheel that each kit's `kit.json` records against its SHA-256 and then run `uv python install`, so pip and script programs and the managed CPython install only from the kits; if a wheel differs, the program shall report missing with problem `install` naming that wheel and no uv call shall run, and if that CPython install fails, the program shall report missing with problem `install` and its output, and no uv install shall run.
 """
 
-verification = "Core provisioning test: uvEnvironment with kit (and index) set has the three variables with the kit paths and no UV_DEFAULT_INDEX; without kit none of them is present; with kit the uv calls are python install, then tool install; a failing python install reports missing/install with its output and is the only uv call; a kit wheel that differs from its kit.json hash reports missing/install naming the wheel and runs no uv. Manual: an offline install of pip and script programs from a real kit with the pinned uv reports ready."
+verification = "Core provisioning test: uvEnvironment with one kit (and index) set has the three variables with the kit paths and no UV_DEFAULT_INDEX; with two kits UV_FIND_LINKS lists both wheels folders separated by a comma and the mirror is the python folder of the first kit that has one (the second when only it has one, the first when both do); without kit none of them is present; with kit the uv calls are python install, then tool install; a failing python install reports missing/install with its output and is the only uv call; a wheel in the second kit that differs from its kit.json hash reports missing/install naming the wheel and runs no uv. Manual: an offline install of pip and script programs from a real kit with the pinned uv reports ready."
 
-affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts", "05_Software/src/libraries/core/src/plugins/dependency-kit.ts", ".agentic/specs/REQ-FUNC-714e26bc.md"]
+affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts", "05_Software/src/libraries/core/src/plugins/dependency-kit.ts", "05_Software/src/libraries/shared/src/settings.ts", ".agentic/specs/REQ-FUNC-714e26bc.md"]
 
 linked_tests = ["05_Software/src/libraries/core/src/plugins/provisioning.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-01

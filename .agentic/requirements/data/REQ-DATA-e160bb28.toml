@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-e160bb28"
+
+title = "Define the fit request, inputs, checks and assembly outputs of freecad-tool"
+
+status = "active"
+
+requirement = """
+The freecad plugin's fit and freshness operations shall follow the inputs, request, checks, verdicts and outputs of their specification.
+"""
+
+verification = "The fixture fit request against the committed kicad-tool runs gives the result the specification describes; an unknown request key, a rotation other than 0/90/180/270 or a run folder that is not a kicad-tool inspect or STEP export is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/fit.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1022,6 +1022,86 @@ it("refuses a kit wheel that differs from its kit.json hash, names it and runs n
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready" });
 });
 
+// REQ-FUNC-b1afbd8c, REQ-FUNC-41582b95
+it("uses several dependency kits: a download from the kit that holds it, every kit's wheels, Python from the kit that has it", async () => {
+  const image = strToU8("\x7fELF second kit");
+  const url = "https://h.test/r/tool.AppImage";
+  const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
+  roots.push(root);
+  const first = join(root, "kit-one");
+  await mkdir(join(first, "wheels"), { recursive: true });
+  const { kit: second } = await kitWith(join(root, "two"), url, image);
+  await mkdir(join(second, "python"), { recursive: true });
+  const s = await setup({
+    programs: { tool: download(url, image), esptool: pip("esptool") },
+    settings: { kit: [first, second] },
+  });
+  s.host.handle = (process) => {
+    if (process.args[0] === "python" || process.args[0] === "tool") return process.finish(ok);
+    process.print(process.args[0] === "version" ? "esptool v5.6.0\n" : "tool 1.0\n");
+    process.finish(ok);
+  };
+  const statuses = await s.provisioner.install("tools");
+  expect(statuses.find((status) => status.name === "tool")).toMatchObject({ state: "ready" });
+  expect(s.fetches).toEqual([]);
+  const env = s.host.programs.find((p) => p.args[0] === "python")?.options.env;
+  expect(env).toMatchObject({
+    UV_OFFLINE: "1",
+    UV_FIND_LINKS: `${join(first, "wheels")},${join(second, "wheels")}`,
+    UV_PYTHON_INSTALL_MIRROR: pathToFileURL(join(second, "python")).href,
+  });
+});
+
+// REQ-FUNC-b1afbd8c, REQ-FUNC-41582b95
+it("takes a download and Python from the first listed kit that holds them", async () => {
+  const image = strToU8("\x7fELF both kits");
+  const url = "https://h.test/r/tool.AppImage";
+  const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
+  roots.push(root);
+  // The first kit holds a changed copy: it is the one taken, refused and named, and the good second copy is unused.
+  const { kit: first, file } = await kitWith(join(root, "one"), url, strToU8("\x7fELF changed"), image);
+  const { kit: second } = await kitWith(join(root, "two"), url, image);
+  for (const kit of [first, second]) await mkdir(join(kit, "python"), { recursive: true });
+  const s = await setup({
+    programs: { tool: download(url, image), esptool: pip("esptool") },
+    settings: { kit: [first, second] },
+  });
+  uvActs(s.host, s.uv, "esptool");
+  const statuses = await s.provisioner.install("tools");
+  const tool = statuses.find((status) => status.name === "tool");
+  expect(tool).toMatchObject({ state: "missing", problem: "sha256" });
+  expect(tool?.detail).toContain(file);
+  expect(s.fetches).toEqual([]);
+  expect(s.host.programs.find((p) => p.args[0] === "python")?.options.env).toMatchObject({
+    UV_PYTHON_INSTALL_MIRROR: pathToFileURL(join(first, "python")).href,
+  });
+});
+
+// REQ-FUNC-41582b95
+it("checks the wheels of every dependency kit before a pip install", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
+  roots.push(root);
+  const first = join(root, "kit-one");
+  const second = join(root, "kit-two");
+  const wheel = join(second, "wheels", "esptool-5.6.0-py3-none-any.whl");
+  await mkdir(join(first, "wheels"), { recursive: true });
+  await mkdir(join(second, "wheels"), { recursive: true });
+  await writeFile(wheel, "changed");
+  await writeFile(
+    join(second, "kit.json"),
+    JSON.stringify({
+      format: 1,
+      wheels: [{ file: "wheels/esptool-5.6.0-py3-none-any.whl", sha256: sha(strToU8("built")), bytes: 5 }],
+    }),
+  );
+  const s = await setup({ programs: { esptool: pip("esptool") }, settings: { kit: [first, second] } });
+  uvActs(s.host, s.uv, "esptool");
+  const [status] = await s.provisioner.install("tools");
+  expect(status).toMatchObject({ name: "esptool", state: "missing", problem: "install" });
+  expect(status?.detail).toContain(wheel);
+  expect(s.host.programs).toEqual([]);
+});
+
 // REQ-FUNC-41582b95
 it("reports a failed CPython install from the dependency kit and runs no uv install", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kit-"));

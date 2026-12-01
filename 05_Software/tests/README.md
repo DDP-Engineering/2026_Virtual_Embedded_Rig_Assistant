@@ -110,9 +110,9 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [build-mode.test.ts](tooling/build-mode.test.ts) | The identity and the hooks compiled in release and instrumented modes. |
 | [delivery.test.ts](tooling/delivery.test.ts) | The version, SHA-256 sums, part replacement and release notes of a delivery. |
 | [demo-documents.test.ts](tooling/demo-documents.test.ts) | The fixture PDF generator and the match between the inventory and the files. |
-| [help.test.ts](tooling/help.test.ts) | The help page checker: the same pages in four languages and valid links. |
+| [help.test.ts](tooling/help.test.ts) | The help page checker on fixtures: the same pages in four languages and valid links. `npm run verify` runs it on the repository. |
 | [help-shortcuts.test.ts](tooling/help-shortcuts.test.ts) | The shortcuts help page, generated from the command registry. |
-| [i18n.test.ts](tooling/i18n.test.ts) | The translation catalog checker. |
+| [i18n.test.ts](tooling/i18n.test.ts) | The translation catalog checker on fixtures. `npm run verify` runs it on the catalogs. |
 | [network-guard.test.ts](tooling/network-guard.test.ts) | Blocking of outside connections in the test environment. |
 | [plugin-license.test.ts](tooling/plugin-license.test.ts) | The license declared by each official plugin. |
 | [release-version.test.ts](tooling/release-version.test.ts) | Version order, `set-version` and the release notes check. |

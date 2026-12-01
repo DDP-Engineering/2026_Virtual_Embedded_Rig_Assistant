@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-801c0cc9"
+
+title = "Prove that a candidate's FCStd and STEP files reopen with the same geometry"
+
+status = "active"
+
+requirement = """
+When a generate or modify run has written its candidate, the helper shall reopen the FCStd and the STEP in a second FreeCAD process and record a reopen check that passes only when the solid count, volume and bounding box match the candidate within tolerance.
+"""
+
+verification = "A generated enclosure and a modified one record reopen-fcstd and reopen-step pass in a second FreeCAD process; with VERA_TEST=1 and VERA_FREECAD_TEST_TRUNCATE the candidate is cut between the processes and the run exits 3 with no run folder."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

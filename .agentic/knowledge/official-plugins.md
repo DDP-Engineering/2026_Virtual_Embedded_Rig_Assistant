@@ -26,6 +26,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `firmware-rust-quality` | [Firmware quality and security](official-plugins-firmware-quality.md) |
 | `firmware-static-analysis` | [Firmware quality and security](official-plugins-firmware-quality.md) |
 | `firmware-supply-chain` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `freecad` | [Mechanical design (FreeCAD)](official-plugins-mechanical.md) |
 | `freerouting` | [KiCad review, PCB layout and autorouting](official-plugins-pcb.md) |
 | `gdb-debug` | [Flashing and debug](official-plugins-flash-debug.md) |
 | `git` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
@@ -65,7 +66,7 @@ serial-port guard, run_program) is [Plugins](plugins.md); plugin skill discovery
 
 Each folder is an ordinary plugin package in format 1 that the user installs from the folder (`vera plugin
 install --path`, IPC `plugins.install`) or from the catalog, and enables per workbench. The folder is also a catalog
-source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design and Embedded lab groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
+source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab and Mechanical design groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
 `official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
 catalog check --source 05_Software/plugins` finds no issue. `npm run prepare:plugins` builds it into the bundled
 catalog release `07_Delivery/plugins/` (git-ignored), which packaging ships as `<resources>/plugins/` for
@@ -113,6 +114,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `firmware-static-analysis` | 0.2.0 | real clang-tidy 23.1.6 and cppcheck 2.22.0 (PyPI wheels) on Windows 11 and WSL2 Ubuntu 24.04 on the planted-defect fixture; real ESP-IDF 6.1.1 project with `--query-driver` and both engines on Windows (both found the deliberate NULL write); native Ubuntu and a VERA session run open |
 | `firmware-supply-chain` | 0.1.0 | real Syft 1.57.2, Grype 0.122.1 and database v6.1.10 on Windows 11 and WSL2 Ubuntu 24.04, offline with proxies pointed at a closed port; real ESP-IDF lock read; native Ubuntu and a VERA session run open |
 | `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; no hardware |
+| `freecad` | 0.3.0 | real FreeCAD 1.1.4 on Windows 11 and the 1.1.4 AppImage (extracted) on Ubuntu 24.04 WSL2: generate, inspect, validate, modify, export, compare, board fit, FEM (CalculiX 2.22/2.23, Gmsh 4.15: cantilever and conduction benchmarks), time limit; the pinned 7z installed through the VERA CLI provisioner; board fit with a KiCad 10.0.8 export (live on Windows); native Ubuntu open |
 | `freerouting` | 0.3.1 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; no hardware |
 | `git` | 0.3.0 | real Git for Windows (and WSL2) fixture receipts; no hardware |
 | `kicad` | 0.4.0 | real KiCad 10.0.8 on Windows 11 and 11 copied KiCad demos; Linux clone without KiCad; native Ubuntu, Flatpak and no hardware |
@@ -129,12 +131,12 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `esp32-efuse` | 0.2.2 | real esptool 5.6.0 against virtual eFuses; real ESP32-D0WD-V3 summary read in a VERA session (2026-11-30), a burn request denied at its irreversible card; never burnt |
 | `esp32-esptool` | 0.2.4 | real esptool 5.7.0 on an ESP32-D0WD-V3 DevKit (CH340) in a VERA session (2026-11-30): chip-id, flash-id, a 4 MB read-flash backup, erase-flash, write-flash restore and verify-flash; read-flash through the CH340 works at 230400 baud, not 460800 or 921600 |
 | `gdb-debug` | 0.3.0 | real xPack GDB and OpenOCD without a probe, all six profiles accepted by OpenOCD; a real probe of each kind and a board open |
-| `hil-testing` | 0.2.2 | real helper processes and runner; on 2026-11-30 a real VERA session on an ESP32 DevKit (esptool flash/verify, serial capture and send, cleanup): pass, a planted regression caught, JUnit and HTML reports; probe and instruments open |
+| `hil-testing` | 0.2.4 | real helper processes and runner; a `micropython.run` step passed on an ESP32 running MicroPython (2026-11-30); on 2026-11-30 a real VERA session on an ESP32 DevKit (esptool flash/verify, serial capture and send, cleanup): pass, a planted regression caught, JUnit and HTML reports; probe and instruments open |
 | `lab-validation` | 0.3.1 | real runner and uv provisioning; a real capture of a real circuit open |
 | `microchip-pymcuprog` | 0.2.0 | real pymcuprog: hex conversion, failed ping on a missing port; UPDI board open |
-| `micropython` | 0.2.2 | real mpremote 1.29.0 against a simulated board; real board open |
+| `micropython` | 0.3.0 | real mpremote 1.29.0 against a simulated board; on 2026-11-30 a real VERA session on an ESP32 DevKit (CH340): MicroPython 1.29.0 installed with esptool, deploy-files, install-package, run-file, a `micropython.run` HIL step and remove-file (06_SoftwareDocu/2026-11-30-micropython-path); other chips and Linux open |
 | `mqtt-tools` | 0.2.3 | real paho-mqtt 2.1.0 against the local TLS test broker; product broker and device open |
-| `platformio` | 0.2.2 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; board upload open |
+| `platformio` | 0.3.0 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; on 2026-12-01 a VERA session on an ESP32 DevKit (espressif32 6.13.0, Arduino): prepare-packages, build, esptool upload over COM14 and the boot log, a Unity suite on the board (test-device --port), boards and size --against (06_SoftwareDocu/2026-12-01-platformio-esp32-path); an STM32 board upload open |
 | `power-profiler` | 0.3.0 | real pyjoulescope_driver 2.5.5 without a meter; synthetic exports of other instruments; JS220, board and real exports open |
 | `probe-rs` | 0.3.0 | real probe-rs CLI; three CMSIS-DAP probes and an ST-LINK/V2 listed and opened on Windows 11, FT232H and WCH-Link need WinUSB; any target, RTT open |
 | `raspberry-pi-linux` | 0.3.0 | real asyncssh 2.24.1 against an SSH test server in WSL; a Raspberry Pi and a real OpenSSH server open |

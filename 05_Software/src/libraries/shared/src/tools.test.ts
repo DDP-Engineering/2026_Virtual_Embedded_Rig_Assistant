@@ -5,6 +5,7 @@ import {
   electricalModelToolNames,
   pluginToolNames,
   pluginToolProviders,
+  providesPluginTool,
 } from "./tools.js";
 
 it("assigns every built-in tool to exactly one configuration location", () => {
@@ -32,7 +33,7 @@ it("assigns every built-in tool to exactly one configuration location", () => {
   );
 });
 
-it("associates specialized tools with their providers, including parts and KiCad candidates", () => {
+it("associates specialized tools with their providers, including parts, KiCad and FreeCAD candidates", () => {
   expect(pluginToolProviders).toEqual({
     industrial_catalog: "industrial-catalog",
     industrial_catalog_import: "industrial-catalog",
@@ -41,7 +42,7 @@ it("associates specialized tools with their providers, including parts and KiCad
     motor_drives: "motor-drives",
     power_quality: "power-quality-pfc",
     lighting_design: "lighting-design",
-    apply_candidate: "kicad-layout",
+    apply_candidate: ["kicad-layout", "freecad"],
     parts_search: "parts-search",
     wireshark_capture: "wireshark-tshark",
     wireshark_derive: "wireshark-tshark",
@@ -50,4 +51,7 @@ it("associates specialized tools with their providers, including parts and KiCad
     wireshark_dumpcap_start: "wireshark-dumpcap",
   });
   expect(electricalModelToolNames).toEqual(["electrical_model", "electrical_model_change"]);
+  expect(providesPluginTool("apply_candidate", "freecad")).toBe(true);
+  expect(providesPluginTool("apply_candidate", "kicad-layout")).toBe(true);
+  expect(providesPluginTool("parts_search", "freecad")).toBe(false);
 });

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-1f8cd6d9"
+
+title = "Refuse a kit pack that the catalog source does not define"
+
+status = "active"
+
+requirement = """
+If `vera catalog kit --pack` names a pack that the catalog source's packs.yaml does not define, then the CLI shall exit 1 with a message naming that pack before fetching anything.
+"""
+
+verification = "Core kit test: a pack id absent from the fixture packs.yaml rejects with a DependencyKitError naming it, the injected fetch and wheel tools are never called and no output folder exists. Inspection: `catalog.ts` reports a DependencyKitError through `failed()`, which exits 1."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/dependency-kit.ts", "05_Software/src/libraries/core/src/plugins/catalog-source.ts", "05_Software/src/apps/cli/src/args.ts", "05_Software/src/apps/cli/src/catalog.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/dependency-kit.test.ts"]
+
+
+spec = "specs/REQ-DATA-532b02f5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

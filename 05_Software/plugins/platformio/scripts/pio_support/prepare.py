@@ -18,7 +18,7 @@ from .ops import changed, context, describe, needed_for, project_files, require_
 from .result import Run
 
 SCONS = "platformio/tool-scons@4.41101.0"
-UPLOADERS = {"stlink": "tool-openocd"}
+UPLOADERS = {"stlink": "tool-openocd", "esptool": "tool-esptoolpy"}
 
 
 def prepare(cwd: Path, spelled: Path, raw: str, results: str | None) -> int:

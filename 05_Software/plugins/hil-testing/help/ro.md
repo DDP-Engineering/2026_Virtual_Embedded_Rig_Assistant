@@ -7,7 +7,7 @@ Testarea HIL rulează planuri de test hardware-in-the-loop finite pe o placă re
 - **hil**: un script din plugin, instalat automat de **Instalează dependențele** de pe pagina pluginului.
 - Pluginurile ale căror operații le folosește planul, activate în workbench: probe-rs, esp32-esptool, serial-monitor, scpi-instruments și lab-validation.
 - Placa cu probe-ul sau portul ei serial și instrumentele declarate în `lab/resources.json`, când planul le numește prin alias.
-- Fișierul de firmware de testat; planul îi înregistrează SHA-256.
+- Fișierul de firmware de testat; planul îi înregistrează SHA-256. Un plan care doar rulează scripturi sau verificări (MicroPython, serial, instrumente) nu are nevoie de el.
 
 ## Cum se folosește
 

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-72257a27"
+
+title = "Report whether the inputs of an earlier run changed"
+
+status = "active"
+
+requirement = """
+When the agent runs `freecad-tool freshness` on an earlier run folder, the helper shall rehash every source that run recorded (for a fit also the KiCad board file) and report current, or stale with each changed or missing source.
+"""
+
+verification = "A fit run is current until the fixture board file is changed, then stale naming the board; a generate run whose request file changed is stale; a folder without a freecad-tool result is refused."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-69195bee"
+
+title = "Report unknown where a component has no 3D model or a clearance lies within the tolerance band"
+
+status = "active"
+
+requirement = """
+If a board footprint in the BOM has no 3D model in the STEP export, or a component's clearance to the enclosure lies between the required clearance and that plus the tolerance, then the helper shall report that check as unknown and the run verdict shall be unknown unless a check fails.
+"""
+
+verification = "R1 (model left out) is reported unmodelled with verdict unknown and its board position; with clearance 0.8 and tolerance 0.3 the connector J1 lies within the band and its clearance check is unknown."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

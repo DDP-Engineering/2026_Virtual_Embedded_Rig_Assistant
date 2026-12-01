@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d5586f67"
+
+title = "Place a KiCad board in an enclosure by a declared datum from two kicad-tool runs of one board revision"
+
+status = "active"
+
+requirement = """
+When the agent runs `freecad-tool fit` with an enclosure, a kicad-tool inspect run and a kicad-tool STEP export run of the same board, the helper shall place the board's lower-left-bottom corner at the enclosure template's board datum or at a declared origin with a rotation of 0, 90, 180 or 270 degrees and record the transform, refusing runs whose board sha256 differ from each other or from the board file found now.
+"""
+
+verification = "Fitting fit-board into the enclosure fixture records origin (3, 3, 7) and rotation 0, the board body at x 3..63, y 3..43, z 7..8.51; an inspect run whose recorded board sha256 differs from the export run's, and a board file edited after both runs, are each refused with exit 2 and code revision."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/fit.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

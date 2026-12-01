@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-b76fb22a"
+
+title = "Refuse a template request whose parameters contradict the template rules"
+
+status = "active"
+
+requirement = """
+If a template request or a change to a template-made model breaks a template rule (a hole outside the board or inside the standoff wall, a corner radius not larger than the wall, a cutout off the flat part of its wall, a non-positive length), then the helper shall report each broken rule by parameter and produce no candidate.
+"""
+
+verification = "A generate request with cornerRadius 1.5 and wall 2 exits 2 naming both parameters; a modify that moves a hole outside the board completes with verdict fail, the rule in diagnostics and no state.json."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/templates.py", "05_Software/plugins/freecad/scripts/freecad_support/request.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

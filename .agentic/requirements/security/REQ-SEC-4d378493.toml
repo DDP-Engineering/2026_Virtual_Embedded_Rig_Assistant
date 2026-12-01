@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-4d378493"
+
+title = "Refuse documents that would run code from outside FreeCAD before FreeCAD opens them"
+
+status = "active"
+
+requirement = """
+If an FCStd document holds a Python object whose module is not part of the FreeCAD installation, a module without a class, a value that starts with FreeCAD's pickle header, a DOCTYPE or entity declaration, or a link to another file, then the helper shall refuse it with exit 2 before FreeCAD runs, naming each object, checking the source and again the staged copy FreeCAD would open.
+"""
+
+verification = "Fixtures derived from a Draft document with a proxy from module `evil`, a base64 `(ipdb\\nset_trace\\n` value marked json, a plain pickle-header value, a module without a class, a DOCTYPE and an XLink to another file each exit 2 with the matching code and owner before FreeCAD starts; the unmodified Draft and Spreadsheet document passes the rules."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/document.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

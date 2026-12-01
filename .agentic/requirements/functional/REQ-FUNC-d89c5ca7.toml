@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d89c5ca7"
+
+title = "Modify a model's parameters on a copy and report the parameter and geometry diff"
+
+status = "active"
+
+requirement = """
+When the agent runs `freecad-tool modify` with parameter changes, the helper shall apply them to a copy, recompute it and write a candidate with the before and after value of each parameter, per-object geometry changes, topology changes and a check that every property it did not change and no expression drives kept its value and every object kept its name.
+"""
+
+verification = "Raising componentHeight of the generated enclosure by 2 mm gives a candidate whose Base height grows by 2 mm, whose unchanged-properties and identity checks pass and whose state.json names the source hash; the source file is unchanged."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_facts.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

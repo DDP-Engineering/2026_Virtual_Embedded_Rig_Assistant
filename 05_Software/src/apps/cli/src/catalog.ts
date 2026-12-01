@@ -74,12 +74,12 @@ export async function runCatalog(options: CatalogOptions): Promise<number> {
         options.platform,
         options.out,
         cliKitTools(uv),
-        { skip: options.skip ?? [] },
+        { skip: options.skip ?? [], ...(options.packs ? { packs: options.packs } : {}) },
       );
       for (const issue of issues) process.stdout.write(line(issue));
       if (!kit) return 1;
       process.stdout.write(
-        `kit ${kit.platform}: ${kit.downloads.length} downloads, ${kit.wheels.length} wheels, python ${kit.python ? "yes" : "no"}, ${kit.skipped ? `skipped ${kit.skipped.join(", ")}, ` : ""}${kit.bytes} bytes (${(kit.bytes / 1024 ** 2).toFixed(1)} MiB) in ${options.out}\n`,
+        `kit ${kit.platform}: ${kit.downloads.length} downloads, ${kit.wheels.length} wheels, python ${kit.python ? "yes" : "no"}, ${kit.packs ? `packs ${kit.packs.join(", ")}, ` : ""}${kit.skipped ? `skipped ${kit.skipped.join(", ")}, ` : ""}${kit.bytes} bytes (${(kit.bytes / 1024 ** 2).toFixed(1)} MiB) in ${options.out}\n`,
       );
       return 0;
     } catch (error) {

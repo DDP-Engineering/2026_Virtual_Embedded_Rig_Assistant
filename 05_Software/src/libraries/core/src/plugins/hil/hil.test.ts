@@ -969,6 +969,77 @@ describe("hil run execution", () => {
   });
 });
 
+describe("micropython steps", () => {
+  const board = { port: "COM5", identity: "usb:2e8a:0005:E661", script: "tests/check.py", timeout: 20 };
+  const scriptPlan = () =>
+    plan({ steps: [...plan().steps.slice(0, 2), { id: "check", use: "micropython.run", with: board }] });
+  beforeEach(async () => {
+    enabled.push(load("micropython"));
+    await mkdir(join(root, "tests"));
+    await writeFile(join(root, "tests", "check.py"), "print('ok')\n");
+  });
+
+  it("runs a workbench script with the port reserved and the script's hash bound", async () => {
+    const checked = await check(scriptPlan());
+    expect(checked.exitCode, JSON.stringify(checked.json)).toBe(0);
+    const steps = checked.json.steps as { id: string; program?: string; risk: string; args?: string[] }[];
+    expect(steps.find((step) => step.id === "check")).toMatchObject({
+      program: "micropython-tool",
+      risk: "device-write",
+      args: [
+        "run-file",
+        "--port",
+        "COM5",
+        "--identity",
+        board.identity,
+        "--source",
+        "tests/check.py",
+        "--timeout",
+        "20",
+        "--results-dir",
+        expect.stringContaining("steps/check"),
+      ],
+    });
+    expect(JSON.stringify(checked.json)).toContain(sha("print('ok')\n"));
+  });
+
+  it("needs no firmware when no step flashes or reads one, and refuses a flash step without it", async () => {
+    const scriptOnly = {
+      ...plan({ steps: [{ id: "check", use: "micropython.run", with: board }], cleanup: [] }),
+    };
+    delete (scriptOnly as { firmware?: unknown }).firmware;
+    const checked = await check(scriptOnly);
+    expect(checked.exitCode, JSON.stringify(checked.json)).toBe(0);
+    expect(JSON.stringify(checked.json)).not.toContain('"use":"firmware"');
+    const { result } = await run(scriptOnly);
+    const json = (await resultOf(result)).json;
+    expect(json.status).toBe("pass");
+    expect(json.firmware).toBeUndefined();
+    const flashing = { ...plan() };
+    delete (flashing as { firmware?: unknown }).firmware;
+    const refused = await check(flashing);
+    expect(refused.exitCode).not.toBe(0);
+    expect(JSON.stringify(refused.json)).toMatch(/probe-rs.flash uses the plan's firmware/);
+  });
+
+  it("maps the script's verdict to the step: pass, fail and a timeout as incomplete", async () => {
+    const statusOf = async (code: number, text = "") => {
+      host.behave = (program, _args, process) =>
+        exit(
+          process,
+          program === "micropython-tool" ? code : 0,
+          program === "micropython-tool" ? text : "0483:374b\n",
+        );
+      const { result } = await run(scriptPlan());
+      return (await resultOf(result)).json.steps[2].status;
+    };
+    expect(await statusOf(0)).toBe("pass");
+    expect(await statusOf(1)).toBe("fail");
+    expect(await statusOf(3, '{"status": "incomplete"}')).toBe("incomplete");
+    expect(await statusOf(3, '{"status": "error"}')).toBe("error");
+  });
+});
+
 describe("power-profiler steps (REQ-FUNC-068ff296)", () => {
   const meterRegistry = {
     format: 1,

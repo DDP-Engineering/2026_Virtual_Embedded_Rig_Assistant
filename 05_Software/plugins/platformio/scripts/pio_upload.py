@@ -27,8 +27,9 @@
 # ///
 """Uploads of owned PlatformIO builds for VERA (program `platformio-upload` of the platformio plugin).
 
-Operations: tools, upload, release (VERA's cleanup). Only `upload_protocol = stlink` is verified; the probe is a
-`probe` entry of lab/resources.json (PLATFORMIO_UPLOAD_REGISTRY), reserved by VERA for the run. Exit codes: 0 pass,
+Operations: tools, upload, release (VERA's cleanup). Verified protocols: `stlink` through a `probe` entry of
+lab/resources.json (PLATFORMIO_UPLOAD_REGISTRY, `--probe`) and `esptool` through a serial port (`--port`); VERA
+reserves the probe or the port for the run. Exit codes: 0 pass,
 1 fail, 2 refused (nothing opened), 3 stopped or error.
 """
 

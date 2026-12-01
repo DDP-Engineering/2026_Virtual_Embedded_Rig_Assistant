@@ -3,9 +3,11 @@ REQ-FUNC-a98ab34c).
 
 test-host runs only the named suites of a `native` environment on this computer and reads PlatformIO's own JSON
 report. test-device only builds the named suites' firmware (`--without-uploading --without-testing`): each suite is
-`built` with no case reported as executed, and the run is `incomplete`, never `pass`. A device verdict exists only through test-run, from a renode-sim
-run (virtual) or a HIL run (hardware) of exactly the ELF test-device made - PlatformIO's own uploader and serial reader
-are not a second programming or reading path beside HIL.
+`built` with no case reported as executed, and the run is `incomplete`, never `pass`; its verdict comes through
+test-run, from a renode-sim run (virtual) or a HIL run (hardware) of exactly that ELF. For a board that uploads with
+esptool over its serial port (ESP32), `test-device --port P` runs PlatformIO's own runner instead: each suite is
+built, uploaded over P and its Unity output read from P, with the verdict from PlatformIO's JSON report (a HIL plan
+cannot flash an ESP32 with the suite's ELF, and PlatformIO's uploader is the one platformio-upload uses).
 """
 
 from __future__ import annotations
@@ -68,6 +70,32 @@ def _prepare(ctx: Context, family: str, pristine: bool) -> packages.Needed:
     return found
 
 
+def _verdict(run: Run, request: Any, name: str, report_path: Path, code: int) -> list[dict[str, Any]]:
+    """The suites of PlatformIO's JSON report and the run's status from them (test-host, test-device --port)."""
+    suites = unity.report(report_path, name)
+    listed: list[dict[str, Any]] = []
+    for suite in request.tests:
+        entry = next((s for s in suites if s["suite"] == suite), None)
+        if entry is None:
+            listed.append({"suite": suite, "status": "error", "code": "suite-missing", "cases": []})
+            continue
+        status, why = unity.suite_status(entry["cases"])
+        listed.append({**entry, "status": status, "code": why})
+    run["tests"] = listed
+    statuses = [suite["status"] for suite in listed]
+    if not report_path.is_file():
+        run.set_status("error", "report-missing", f"PlatformIO exited {code} without a test report; see test.log.")
+    elif "fail" in statuses:
+        run.set_status("fail", "case-failed", "At least one test case failed.")
+    elif "error" in statuses:
+        run.set_status("error", "case-error", "A suite is missing from the report or a case errored.")
+    elif "incomplete" in statuses:
+        run.set_status("incomplete", "not-all-passed", "Not every case passed (skipped or none ran).")
+    elif code != 0:
+        run.set_status("error", "test-exit", f"PlatformIO exited {code} although every reported case passed.")
+    return listed
+
+
 def test_host(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str | None) -> int:
     ctx = context(cwd, spelled, raw, "test-host", needs_tests=True)
     if not summary(ctx, ctx.request.env())["native"]:
@@ -92,27 +120,7 @@ def test_host(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str |
         argv += ["--filter", suite]
     code, log = run.step("test", argv, request.project, run_env(ctx, "test-host", toolchain, run.folder))
     run["diagnostics"] = diagnostics.analyse(log)
-    suites = unity.report(report_path, name)
-    listed: list[dict[str, Any]] = []
-    for suite in request.tests:
-        entry = next((s for s in suites if s["suite"] == suite), None)
-        if entry is None:
-            listed.append({"suite": suite, "status": "error", "code": "suite-missing", "cases": []})
-            continue
-        status, why = unity.suite_status(entry["cases"])
-        listed.append({**entry, "status": status, "code": why})
-    run["tests"] = listed
-    statuses = [suite["status"] for suite in listed]
-    if not report_path.is_file():
-        run.set_status("error", "report-missing", f"PlatformIO exited {code} without a test report; see test.log.")
-    elif "fail" in statuses:
-        run.set_status("fail", "case-failed", "At least one test case failed.")
-    elif "error" in statuses:
-        run.set_status("error", "case-error", "A suite is missing from the report or a case errored.")
-    elif "incomplete" in statuses:
-        run.set_status("incomplete", "not-all-passed", "Not every case passed (skipped or none ran).")
-    elif code != 0:
-        run.set_status("error", "test-exit", f"PlatformIO exited {code} although every reported case passed.")
+    listed = _verdict(run, request, name, report_path, code)
     after = project_files(request.project)
     run["inputs"]["after"] = after
     moved = changed(before, after)
@@ -126,12 +134,66 @@ def test_host(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str |
                        "cases": sum(len(s.get("cases", [])) for s in listed)})
 
 
-def test_device(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str | None) -> int:
+def test_on_board(ctx: Context, cwd: Path, spelled: Path, port: str, found: packages.Needed, pristine: bool,
+                  results: str | None) -> int:
+    """test-device --port: PlatformIO builds each suite, uploads it with esptool over the port and reads Unity there."""
+    request = ctx.request
+    name = request.env()
+    run = Run("test-device", "hardware")
+    run.document.update(describe(ctx, found))
+    run["port"] = port
+    run.create_folder(cwd, spelled, results)
+    assert run.folder is not None
+    run["buildFolder"] = builddir.claim(request, "test-device", pristine, run["runId"])
+    before = project_files(request.project)
+    run["inputs"] = {"before": before, "after": None}
+    # The board's flash holds each suite's test firmware from the first upload on.
+    run["physical"] = "unknown"
+    report_path = run.folder / "platformio-report.json"
+    argv = [*environment.pio_command(), "test", "-d", str(request.project), "-e", name, "-v",
+            "--upload-port", port, "--test-port", port,
+            "--json-output-path", str(report_path), "--junit-output-path", str(run.folder / "platformio-junit.xml")]
+    for suite in request.tests:
+        argv += ["--filter", suite]
+    code, log = run.step("test", argv, request.project, run_env(ctx, "test-device", None, run.folder))
+    run["diagnostics"] = diagnostics.analyse(log)
+    listed = _verdict(run, request, name, report_path, code)
+    after = project_files(request.project)
+    run["inputs"]["after"] = after
+    moved = changed(before, after)
+    if moved:
+        run.set_status("error", "input-changed", f"Project files changed during the test run: {', '.join(moved[:4])}.")
+    junit(run.folder / "junit.xml", "platformio test-device", listed)
+    builddir.record(request, "test-device", run["runId"], run["status"])
+    return run.finish({"tests": [{k: s.get(k) for k in ("suite", "status", "code")} for s in listed],
+                       "cases": sum(len(s.get("cases", [])) for s in listed), "port": port, "physical": "unknown"})
+
+
+def test_device(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str | None, port: str | None = None) -> int:
     ctx = context(cwd, spelled, raw, "test-device", needs_tests=True)
-    if summary(ctx, ctx.request.env())["native"]:
+    identity = summary(ctx, ctx.request.env())
+    if identity["native"]:
         raise Refused("environment", f"{ctx.request.env()} is a native environment: use test-host.")
+    if port is not None:
+        from .upload import PORT  # noqa: PLC0415
+
+        if not PORT.fullmatch(port):
+            raise Refused("usage", "--port takes COMn, /dev/tty* or /dev/serial/by-id/*.")
+        if identity["uploadProtocol"] != "esptool":
+            raise Refused("protocol", f"test-device --port runs on boards that upload with esptool over their port; "
+                          f"{ctx.request.env()} uses {identity['uploadProtocol'] or 'no known protocol'}: build only and "
+                          "take the verdict from a HIL or renode run.")
     toolchain_for(ctx)
     found = _prepare(ctx, "test-device", pristine)
+    if port is not None:
+        installed = {p.name for p in packages.tools(ctx.request.core)}
+        if found.platform is not None:
+            for spec in packages.uploaders(found.platform, "esptool"):
+                if packages.split_spec(spec)[1] not in installed:
+                    found.missing.append(f"package {packages.split_spec(spec)[1]} (an uploader; prepare-packages with "
+                                         "upload: true installs it)")
+        packages.require(found)
+        return test_on_board(ctx, cwd, spelled, port, found, pristine, results)
     command = environment.pio_command()
     request = ctx.request
     name = request.env()

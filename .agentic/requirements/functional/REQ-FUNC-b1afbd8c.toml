@@ -2,17 +2,17 @@ schema = 1
 
 id = "REQ-FUNC-b1afbd8c"
 
-title = "Install download programs from the dependency kit"
+title = "Install download programs from the dependency kits"
 
 status = "active"
 
 requirement = """
-While the plugin setting `kit` names a folder, when the provisioner installs or re-installs a download program whose manifest entry for this platform has a file at `<kit>/files/<sha256>/<file name>`, it shall install from that file through the same SHA-256 verification, staging and extraction as a selected dependency archive without a network request, and it shall fetch the pinned URL when the kit has no such file.
+While the plugin setting `kit` names one or more folders, when the provisioner installs or re-installs a download program whose manifest entry for this platform has a file at `files/<sha256>/<file name>` in one of the listed kits, it shall install from the first listed kit that holds the file through the same SHA-256 verification, staging and extraction as a selected dependency archive without a network request, and it shall fetch the pinned URL when no listed kit has such a file.
 """
 
-verification = "Core provisioning test: with kit set and the file present, install reports ready and the injected fetch is never called; re-install with the kit replaces the stored copy; boundary: with kit set but no file for that SHA-256 the pinned URL is fetched."
+verification = "Core provisioning test: with kit set and the file present, install reports ready and the injected fetch is never called; with two kits and the file only in the second, install reports ready from the second kit without a fetch; with the file in both kits the first kit's copy is the one taken (a changed copy there is refused as missing/sha256 naming it, with no fetch); re-install with the kit replaces the stored copy; boundary: with kits set but no file for that SHA-256 the pinned URL is fetched."
 
-affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts", "05_Software/src/libraries/core/src/plugins/dependency-kit.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts", "05_Software/src/libraries/core/src/plugins/dependency-kit.ts", "05_Software/src/libraries/shared/src/settings.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/plugins/provisioning.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-01

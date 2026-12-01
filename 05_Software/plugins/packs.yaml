@@ -5,6 +5,7 @@
   groups:
     - { name: Core, plugins: [serial-monitor, esp32-esptool], default: true }
     - { name: ESP-IDF build, plugins: [esp32-idf], default: true }
+    - { name: MicroPython, plugins: [micropython], default: false }
     - { name: Security (irreversible), plugins: [esp32-efuse], default: false }
 - id: general
   name: Firmware analysis
@@ -80,3 +81,7 @@
     - { name: "Motor starting and drives", plugins: [motor-drives], default: true }
     - { name: "Power quality and reactive compensation", plugins: [power-quality-pfc], default: true }
     - { name: "Lighting design", plugins: [lighting-design], default: true }
+- id: mechanical
+  name: Mechanical design
+  groups:
+    - { name: Parametric CAD (FreeCAD), plugins: [freecad], default: true }

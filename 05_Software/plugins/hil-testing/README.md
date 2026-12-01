@@ -1,7 +1,7 @@
 # HIL testing (hil-testing)
 
 Finite hardware-in-the-loop test plans on a real board. A plan is JSON data - setup, board and revision, firmware
-path and SHA-256, wiring, the firmware's effect on the outside world, steps, budget and cleanup - never a script.
+path and SHA-256 (left out when no step flashes or reads an image), wiring, the firmware's effect on the outside world, steps, budget and cleanup - never a script.
 VERA itself compiles and runs it: every step becomes an operation of another enabled plugin (probe-rs, esp32-esptool,
 serial-monitor, scpi-instruments, lab-validation), classified by that plugin's own risk rules, so this plugin never
 adds a second way to flash, open a port or drive an instrument. Specification: `.agentic/specs/REQ-DATA-5f714098.md`.
@@ -14,7 +14,7 @@ adds a second way to flash, open a port or drive an instrument. Specification: `
 | `hil run <plan>` | one approval for the whole plan, then the run; `background: true` allowed | the highest operation risk and the firmware effect when the plan flashes or resets; at least device-read |
 | `hil report --run DIR` | report.html, report.md, junit.xml of a finished run (VERA runs it after every plan) | safe |
 
-Step kinds: `probe-rs.list|flash|verify|reset`, `esptool.identify|flash|verify`, `serial.capture|send`,
+Step kinds: `probe-rs.list|flash|verify|reset`, `esptool.identify|flash|verify`, `serial.capture|send`, `micropython.run`,
 `scpi.identify|status|read|capture|configure|output|close`, `lab-validate.compare`, `await`. The adapters live in VERA
 core (`core/src/plugins/hil/adapters.ts`) as registrations; later work adds kinds there, never a second executor.
 GDB, Zephyr, PlatformIO and Twister are not adapters of this release.

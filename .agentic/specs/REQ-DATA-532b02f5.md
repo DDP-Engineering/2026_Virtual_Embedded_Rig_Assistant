@@ -2,11 +2,16 @@
 
 ## Behavior
 
-`vera catalog kit --source <catalog source> --platform <windows-x64|linux-x64> --out <folder> [--skip <id>,...]`
-reads the catalog source like `vera catalog build`. `--skip` leaves the named official plugins out, for example one
+`vera catalog kit --source <catalog source> --platform <windows-x64|linux-x64> --out <folder> [--pack <id>,...] [--skip <id>,...]`
+reads the catalog source like `vera catalog build`. `--pack` selects the official plugins of every group of the named
+packs (`packs.yaml`), whether the group is selected by default or not, plus every plugin they require, directly or
+through other required plugins; only an official plugin of the kit platform brings the plugins it requires; a pack id the source does not define exits 1 before anything is fetched. Without
+`--pack` every official plugin is selected. `--skip` leaves the named official plugins out, for example one
 whose pinned files are not reachable from the build computer; an id that is not an official plugin of the source
 exits 1 before anything is fetched. A source with any issue builds nothing. The kit covers the official plugins
-(`catalog.yaml` `official`) whose `platforms` include the kit platform:
+(`catalog.yaml` `official`) that are selected, not skipped, and whose `platforms` include the kit platform. A kit
+holds only these level-1 dependencies: what a program fetches later (Arduino cores, board packages and libraries,
+PlatformIO platforms, the Zephyr SDK, ESP-IDF) is never part of it.
 
 - **Download files.** Each program with a `download` entry for the platform (a `download` program, or a `find`
   program with a managed download). Each file is fetched from its pinned URL once per SHA-256 and checked against
@@ -26,7 +31,7 @@ exits 1 before anything is fetched. A source with any issue builds nothing. The 
 The kit is written into a staging sibling of `--out`, which is renamed to `--out` only after every file is in place.
 On any failure, or with an `--out` folder that exists and is not empty, the command exits 1. Its message names the
 failing plugin program or file, and neither `--out` nor the staging folder remains. On success it prints
-`kit <platform>: <n> downloads, <m> wheels, python <yes|no>, [skipped <ids>, ]<bytes> bytes (<MiB> MiB) in <out>` and exits 0.
+`kit <platform>: <n> downloads, <m> wheels, python <yes|no>, [packs <ids>, ][skipped <ids>, ]<bytes> bytes (<MiB> MiB) in <out>` and exits 0.
 
 ## Data / interface
 
@@ -56,16 +61,22 @@ manifests and the same resolved wheels give the same file:
   "wheels": [{ "file": "wheels/cantools-45.1.2-py3-none-any.whl", "sha256": "<sha256>", "bytes": 1 }],
   "python": { "file": "python/<release>/<archive>", "bytes": 1 },
   "vendor": [{ "program": "kicad/kicad-cli", "guide": "<manifest hint>", "link": "https://..." }],
+  "packs": ["arduino"],
   "skipped": ["sigrok"],
   "bytes": 1
 }
 ```
 
-`python` is omitted when no program needs it, `skipped` when nothing is skipped; `link` is omitted when the hint has none. `bytes` is the sum of all
+`python` is omitted when no program needs it, `packs` when the kit was built without `--pack`, `skipped` when nothing
+is skipped; `link` is omitted when the hint has none. `bytes` is the sum of all
 files of the kit except `kit.json` and `README.md`.
 
-The bench side reads only the layout, never `kit.json`. Trust comes from the manifests and the pinned uv, never from
-the kit: download files must match the manifest SHA-256 on the bench; the CPython archive must match the SHA-256
+On the bench, the setting `plugins.kit` names one kit folder or a list of up to 8 (absolute, local, without commas,
+because uv reads `UV_FIND_LINKS` as a comma-separated list). A download file comes from the first listed kit that
+holds `files/<sha256>/<name>`, else from its pinned URL; uv gets every kit's `wheels` folder in `UV_FIND_LINKS` and
+the `python` folder of the first kit that has one as `UV_PYTHON_INSTALL_MIRROR`. The bench reads `kit.json` only to
+check every recorded wheel against its SHA-256 before a pip or script install. Trust comes from the manifests and the
+pinned uv, never from the kit: download files must match the manifest SHA-256 on the bench; the CPython archive must match the SHA-256
 built into the pinned uv; wheels come from the kit folder as from the package index the user configures.
 
 ## Examples
@@ -75,6 +86,9 @@ built into the pinned uv; wheels come from the kit folder as from the package in
 - Linux kit: `ltspice` (platforms `windows-x64` only) is absent; a `script` dependency marked
   `sys_platform == 'win32'` has no wheel.
 - Edge: two programs pinning the same SHA-256 give one `downloads` entry with both programs.
+- Pack kit: `--pack arduino` holds the arduino-cli and wokwi-cli downloads, the wheels of the arduino pack's script
+  programs and CPython, and no binutils archive; esp32-esptool in a selected pack brings serial-monitor's wheels
+  because it requires that plugin. `--pack nope` exits 1 naming `nope`.
 - Failure: a download whose served bytes hash differently exits 1 naming `<plugin>/<program>`, and no kit folder
   exists afterwards.
 

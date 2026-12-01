@@ -31,7 +31,21 @@ try:
  u=''.join('%02x'%b for b in machine.unique_id())
 except Exception:
  u=None
+try:
+ f=machine.freq()
+ f=f[0] if isinstance(f,tuple) else f
+except Exception:
+ f=None
+try:
+ import esp
+ z=esp.flash_size()
+except Exception:
+ z=None
 gc.collect()
+try:
+ h=gc.mem_free()+gc.mem_alloc()
+except Exception:
+ h=None
 try:
  s=os.statvfs('/')
  v=(s[1]*s[2],s[1]*s[4],s[0])
@@ -43,7 +57,7 @@ try:
 except Exception:
  r=None
 i=sys.implementation
-print(repr((getattr(i,'_machine',None),sys.platform,r,u,gc.mem_free(),v,getattr(i,'_mpy',None))))"""
+print(repr((getattr(i,'_machine',None),sys.platform,r,u,gc.mem_free(),v,getattr(i,'_mpy',None),f,z,h)))"""
 STAT = "import os\ns=os.stat(%r)\nprint(repr((s[0]&0x4000!=0,s[6])))"
 STATVFS = "import os\ns=os.statvfs(%r)\nprint(repr((s[1]*s[2],s[1]*s[4],s[0])))"
 HASH = """try:

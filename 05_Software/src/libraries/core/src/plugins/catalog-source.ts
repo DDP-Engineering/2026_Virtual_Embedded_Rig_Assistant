@@ -202,17 +202,21 @@ async function examineSource(folder: string): Promise<Examined> {
 }
 
 /**
- * A catalog source as `vera catalog build` reads it: its issues, its valid packages by folder name (ascending) and
- * the ids `catalog.yaml` marks official.
+ * A catalog source as `vera catalog build` reads it: its issues, its valid packages by folder name (ascending),
+ * the ids `catalog.yaml` marks official and the packs of `packs.yaml`.
  */
-export async function readCatalogSource(
-  folder: string,
-): Promise<{ issues: CatalogIssue[]; packages: Map<string, PluginPackage>; official: Set<string> }> {
+export async function readCatalogSource(folder: string): Promise<{
+  issues: CatalogIssue[];
+  packages: Map<string, PluginPackage>;
+  official: Set<string>;
+  packs: CatalogPack[];
+}> {
   const examined = await examineSource(folder);
   return {
     issues: examined.issues,
     packages: examined.packages,
     official: new Set(examined.maintainers?.official ?? []),
+    packs: examined.packs ?? [],
   };
 }
 
