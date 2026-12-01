@@ -57,6 +57,8 @@ test("finds a renamed session by a word only in a later message", async () => {
       }
       await api.invoke("session.rename", { sessionId: id, title: "Renamed board" });
     }, id as string);
+    // The session search field stays hidden until its toolbar toggle opens it.
+    await page.locator("#sidebar .session-search-toggle").click();
     const search = page.locator('#sidebar input[type="search"]');
     await search.fill("OSCILLATORNEEDLE");
     const row = page.locator(`[data-session="${id}"]`);
