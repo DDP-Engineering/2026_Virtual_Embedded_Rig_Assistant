@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-TEST-70883bfc"
+
+title = "Prove the cppcheck engine on the planted fixture and the real ESP-IDF project on Windows and Linux"
+
+status = "active"
+
+requirement = """
+The firmware-static-analysis tests shall run the real pinned cppcheck on the planted fixture on Windows x64 and Linux x64 when VERA_TEST_CPPCHECK names it, reporting a skip marker otherwise, and the real ESP-IDF project shall be analysed with both engines once.
+"""
+
+verification = "Run tests/plugins/firmware-static-analysis.test.ts on Windows and in WSL2 with VERA_TEST_CPPCHECK set; Manual: an `--engine both` analysis of D:/Temp/vera-esp/idf-wb/blink_counter is recorded in the journal with unit counts, versions and findings."
+
+affected_paths = ["05_Software/tests/plugins/firmware-static-analysis.test.ts", "05_Software/tests/support/fake-cppcheck.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

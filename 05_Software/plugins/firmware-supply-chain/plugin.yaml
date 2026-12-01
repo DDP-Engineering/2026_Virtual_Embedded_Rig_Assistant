@@ -1,0 +1,80 @@
+format: 1
+id: firmware-supply-chain
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Firmware SBOM and vulnerabilities (Syft, Grype)
+summary: Inventory a firmware project's dependencies as CycloneDX and SPDX SBOMs and match them offline against an identified vulnerability database.
+description: Generates CycloneDX and SPDX SBOMs of a project folder or file with the pinned Syft 1.57.2 (lockfiles and manifests such as Conan, vcpkg, Python, Rust, Go and npm) and adds ESP-IDF component manager dependencies that Syft does not read. Scans an SBOM offline with the pinned Grype 0.122.1 against a vulnerability database whose build time and checksum are recorded; a stale database never gives a pass. Lists what was not inventoried (firmware binaries without package metadata, version ranges), compares two SBOMs and never uploads sources or installs upgrades. Only an explicit database update contacts the network.
+translations:
+  ro:
+    summary: "Inventariază dependențele unui proiect de firmware ca SBOM CycloneDX și SPDX și le compară offline cu o bază de vulnerabilități identificată."
+    description: "Generează SBOM-uri CycloneDX și SPDX ale unui folder sau fișier de proiect cu Syft 1.57.2 fixat (fișiere lock și manifeste precum Conan, vcpkg, Python, Rust, Go și npm) și adaugă dependențele managerului de componente ESP-IDF pe care Syft nu le citește. Scanează offline un SBOM cu Grype 0.122.1 fixat, pe o bază de vulnerabilități al cărei moment de build și checksum sunt înregistrate; o bază veche nu dă niciodată pass. Listează ce nu a fost inventariat (binare de firmware fără metadate de pachet, intervale de versiuni), compară două SBOM-uri și nu încarcă niciodată surse și nu instalează upgrade-uri. Doar o actualizare explicită a bazei accesează rețeaua."
+  de:
+    summary: "Abhängigkeiten eines Firmware-Projekts als CycloneDX- und SPDX-SBOM erfassen und offline mit einer identifizierten Schwachstellendatenbank abgleichen."
+    description: "Erzeugt CycloneDX- und SPDX-SBOMs eines Projektordners oder einer Datei mit dem fixierten Syft 1.57.2 (Lock-Dateien und Manifeste wie Conan, vcpkg, Python, Rust, Go und npm) und ergänzt die Abhängigkeiten des ESP-IDF-Komponentenmanagers, die Syft nicht liest. Prüft ein SBOM offline mit dem fixierten Grype 0.122.1 gegen eine Schwachstellendatenbank, deren Erstellungszeit und Prüfsumme festgehalten werden; eine veraltete Datenbank ergibt nie ein Bestanden. Listet, was nicht erfasst wurde (Firmware-Binärdateien ohne Paketmetadaten, Versionsbereiche), vergleicht zwei SBOMs und lädt nie Quellen hoch oder installiert Upgrades. Nur ein ausdrückliches Datenbank-Update greift auf das Netzwerk zu."
+  fr:
+    summary: "Inventoriez les dépendances d’un projet firmware en SBOM CycloneDX et SPDX et comparez-les hors ligne à une base de vulnérabilités identifiée."
+    description: "Génère des SBOM CycloneDX et SPDX d’un dossier ou fichier de projet avec Syft 1.57.2 épinglé (fichiers lock et manifestes comme Conan, vcpkg, Python, Rust, Go et npm) et ajoute les dépendances du gestionnaire de composants ESP-IDF que Syft ne lit pas. Analyse hors ligne un SBOM avec Grype 0.122.1 épinglé contre une base de vulnérabilités dont la date de construction et l’empreinte sont enregistrées ; une base périmée ne donne jamais de succès. Liste ce qui n’a pas été inventorié (binaires firmware sans métadonnées de paquet, plages de versions), compare deux SBOM et n’envoie jamais de sources ni n’installe de mises à niveau. Seule une mise à jour explicite de la base accède au réseau."
+ecosystem: general
+platforms: [windows-x64, linux-x64]
+programs:
+  syft:
+    install:
+      download:
+        windows-x64:
+          url: https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_windows_amd64.zip
+          sha256: 0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a
+          bytes: 30303984
+          path: syft.exe
+        linux-x64:
+          url: https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_linux_amd64.tar.gz
+          sha256: ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b
+          bytes: 31486443
+          path: syft
+    version: { args: [version], match: 'Version:\s+(\d+\.\d+\.\d+)' }
+    timeout: 60
+  grype:
+    install:
+      download:
+        windows-x64:
+          url: https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_windows_amd64.zip
+          sha256: 24e19d6378782d2da343b80c632e342bcdd3bd1bf44e415a0ff81cf85ce1043a
+          bytes: 31617376
+          path: grype.exe
+        linux-x64:
+          url: https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz
+          sha256: f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+          bytes: 32723797
+          path: grype
+    version: { args: [version], match: 'Version:\s+(\d+\.\d+\.\d+)' }
+    timeout: 60
+  supply-chain:
+    install: { script: scripts/supply_chain.py }
+    version: { args: [--version], match: '^supply-chain (\d+\.\d+\.\d+)' }
+    timeout: 3600
+    uses: [syft, grype]
+# Syft can scan container registries and Grype updates its database and checks for releases over the network; the
+# agent reaches them only through supply-chain, which builds every argument list and runs them offline.
+rules:
+  - match: "{syft,grype} *"
+    risk: blocked
+    note: "Use supply-chain: it runs Syft and Grype offline on a confined source with outputs in a run folder; db-update is the only network step."
+  - { match: "supply-chain {--version,--help,-h}", risk: safe }
+  - match: "supply-chain {inspect,validate,db-status,report} *"
+    risk: safe
+    note: Reads the source, an SBOM, the database status or a run folder; contacts no network (report rewrites the run's report).
+  - match: "supply-chain {generate,scan,compare} *"
+    risk: safe
+    note: Offline. Runs the pinned Syft or Grype with update checks and remote lookups off and writes a new run folder under the results directory (default firmware-quality-results); never uploads sources or binaries and never installs upgrades.
+    timeout: 3600
+  - match: "supply-chain db-update *"
+    risk: device-write
+    note: Contacts the network. Grype downloads the current vulnerability database from its official listing into the database folder (about 3.5 GB unpacked).
+    timeout: 3600
+  - match: "supply-chain db-import *"
+    risk: device-write
+    note: Replaces the vulnerability database that scans use with a database archive from this computer.
+    timeout: 3600
+docs:
+  - README.md
+  - https://oss.anchore.com/docs/projects/

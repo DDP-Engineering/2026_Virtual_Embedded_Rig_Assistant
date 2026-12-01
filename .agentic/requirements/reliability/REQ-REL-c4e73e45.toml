@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-c4e73e45"
+
+title = "Report a missing or stale vulnerability database distinctly and never pass on it"
+
+status = "active"
+
+requirement = """
+When the Grype database is missing or invalid, `supply-chain scan` shall refuse with `db-missing` and exit 2; when it is older than `--max-db-age` days (default 7), the scan shall complete with `database.stale` true and a verdict that is never `pass`.
+"""
+
+verification = "Plugin test: scan with an empty --db-dir exits 2 with code db-missing and writes nothing; with a fake database status built 30 days ago and no match the verdict is unknown and exit 3, with --max-db-age 60 the verdict is pass and exit 0."
+
+affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/scan.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-supply-chain.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

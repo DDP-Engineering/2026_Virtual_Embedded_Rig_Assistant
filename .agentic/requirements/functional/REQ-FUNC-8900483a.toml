@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-8900483a"
+
+title = "Fuzz a Rust crate with cargo-fuzz on Linux within a budget and classify panics"
+
+status = "active"
+
+requirement = """
+On Linux, `rust-quality fuzz` shall run a cargo-fuzz target of the project with the nightly toolchain within a time, memory and per-input budget, with the seed corpus copied and the artifacts written into the run folder, and classify a Rust panic (with its source location; class application, harness or unknown), a sanitizer error, a timeout and an out-of-memory ending; on Windows `fuzz` and `reproduce` shall be refused with `unsupported-platform`.
+"""
+
+verification = "Real test in WSL2: the fixture's fuzz target finds the planted index panic in src/lib.rs with the location and a crash input; reproduce replays it; a project fuzz folder without the target is refused; on Windows fuzz exits 2 with unsupported-platform; tests/support/rust-units.py classifies recorded panic, old-style panic, standard-library panic, timeout, out-of-memory, AddressSanitizer and clean logs."
+
+affected_paths = ["05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/fuzzing.py", "05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-rust-quality.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
