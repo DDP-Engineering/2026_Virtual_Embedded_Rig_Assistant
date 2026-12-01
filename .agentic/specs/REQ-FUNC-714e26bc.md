@@ -39,7 +39,7 @@ LANGUAGE, LC_*, PYTHONUTF8=1, NO_COLOR=1) plus:
 | `UV_NO_CONFIG` | `1` |
 | `UV_NO_PROGRESS` | `1` |
 | `UV_DEFAULT_INDEX` | settings `plugins.index`, when set and `plugins.kit` is not |
-| `UV_OFFLINE`, `UV_FIND_LINKS`, `UV_PYTHON_INSTALL_MIRROR` | with settings `plugins.kit`: `1`, `<kit>/wheels` and the file URL of `<kit>/python` (offline dependency kit, spec REQ-DATA-532b02f5); each pip or script install first checks every kit wheel against its `kit.json` SHA-256 (a changed wheel reports the program missing with problem `install` naming it, and no uv runs), then runs `uv python install`, since offline uv never downloads CPython itself |
+| `UV_OFFLINE`, `UV_FIND_LINKS`, `UV_PYTHON_INSTALL_MIRROR` | with settings `plugins.kit` (one kit folder or a list): `1`, the `wheels` folder of every kit joined by commas, and the file URL of the `python` folder of the first kit that has one, else of the first kit (offline dependency kits, spec REQ-DATA-532b02f5); each pip or script install first checks every wheel of every kit against its `kit.json` SHA-256 (a changed wheel reports the program missing with problem `install` naming it, and no uv runs), then runs `uv python install`, since offline uv never downloads CPython itself |
 | `HTTPS_PROXY`, `HTTP_PROXY` | settings `plugins.proxy`, when set |
 
 uv runs with the runtime folder as its working directory. Each program's install (transfer, extraction,

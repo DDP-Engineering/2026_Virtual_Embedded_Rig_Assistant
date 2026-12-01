@@ -38,13 +38,15 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
 
 - `plugins.check` explicitly refreshes all program probes without installing. Pending checks share package/runtime identity and serialize with provisioning; fresh per-program cache entries are populated together, so passive reads cannot replace a fresh check with a recorded version. A replaced package rejects the pending check. Scoped check observations, including negative states, propagate atomically into the singleton session resolver; concurrent runtime invalidation rejects the older pending check. Scoped passive status reads use the same resolver observations for the verified scoped package, so reopening the page cannot restore a rejected Ready state. Completed checked failures survive later unrelated invalidation, bound to runtime/plugin/program, package SHA, installation timestamp and per-program record. A fresh check or actual provisioning supersedes them. Ready observations clear prior failures and remain in the ordinary resolution cache so missing discovered files are detected after invalidation. Invalid archive selection preserves healthy runtime authority. Version probes of found programs allow 8 s, other version probes 30 s; declared activation launchers allow 120 s. A timed-out probe's detail names the timeout. At most four version probes run at once across all provisioners of a process (a module-level limiter); a plugin's programs are inspected concurrently and listed sorted by name, with `verify()` once before them.
 - `plugins.installArchive {id,program,sha256,workbenchId?}` uses a native archive picker. Current workbench/database, package hash, program/platform and trust are checked before and after selection. Selected regular bytes are streamed through SHA-256 before cache reuse; staging, extraction confinement and a second identity check precede publication. No URL or hash comes from the selected file. Verified blobs may remain when a later version probe fails.
-- Offline dependency kit (spec REQ-DATA-532b02f5): settings `plugins.kit` (an absolute local folder). Install and Re-install
-  take a download program's file from `<kit>/files/<sha256>/<name>` (`dependencyKitFile(entry)`) through the same
-  `download(..., localPath)` verification as `plugins.installArchive`. A mismatch is `missing/sha256` with a detail naming
-  the kit file, and there is no URL fallback. A kit without that file uses the pinned URL. uv gets `UV_OFFLINE=1`,
-  `UV_FIND_LINKS=<kit>/wheels` and `UV_PYTHON_INSTALL_MIRROR=<file URL of kit/python>`, never `UV_DEFAULT_INDEX`, and each
-  pip/script install first runs `uv python install` (offline uv never downloads CPython implicitly). The bench
-  never reads `kit.json`.
+- Offline dependency kits (spec REQ-DATA-532b02f5): settings `plugins.kit` is one absolute local folder or a list of
+  1-8 distinct ones, never with a comma (shared `kitFolders(settings)` gives the list). Install and Re-install take a
+  download program's file from the first kit holding `files/<sha256>/<name>` (`dependencyKitFile(entry)`) through the
+  same `download(..., localPath)` verification as `plugins.installArchive`. A mismatch is `missing/sha256` with a detail
+  naming the kit file, and there is no URL fallback. No kit with that file means the pinned URL. uv gets
+  `UV_OFFLINE=1`, `UV_FIND_LINKS` with every kit's `wheels` folder joined by commas and `UV_PYTHON_INSTALL_MIRROR` with
+  the file URL of the first kit that has a `python` folder (else the first kit), never `UV_DEFAULT_INDEX`. Each
+  pip/script install first checks every kit's `kit.json` wheels against their SHA-256 (`changedKitWheel`), then runs
+  `uv python install` (offline uv never downloads CPython implicitly).
 - Managed Python uses the pinned uv 0.13.7; an exact known minor-link failure can retry once after unlinking only an independently validated runtime-owned alias, never its patch interpreter or an escaping nested Python directory.
 - Provisioning (core): `new Provisioner({store, root, uv?, host, clock, platform, fetch, settings, timeouts?})`
   with `install(id, signal?)`, `reinstall(id, signal?)`, `check(id, signal?)`, `close()`, awaited `drain()` and
@@ -60,8 +62,9 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   id, INVALID plugin with issues); the browser mock answers them. Shared `pluginDependencies(manifest)`,
   `pluginDependencySchema`, `pluginProgramKind(program)`, `pluginHintLink(hint)`; status `path` (found programs).
   Catalog entries require `dependencies`. CLI: `vera plugin install --path <folder|zip> --data <dir>`.
-- Dependency kit (core): `buildDependencyKit(source, platform, out, tools, {skip?})` -> `{issues, kit?}` (kit.json, `skipped`; an unknown
-  skipped id throws), throws `DependencyKitError` naming
+- Dependency kit (core): `buildDependencyKit(source, platform, out, tools, {skip?, packs?})` -> `{issues, kit?}` (kit.json,
+  `packs`, `skipped`; an unknown skipped id or pack throws). `packs` selects the plugins of every group of those packs
+  plus their `requires` closure; `readCatalogSource` returns the source's `packs`. It throws `DependencyKitError` naming
   the program or file and leaves no `out` or staging folder; tools `{fetch, wheels(platform, {requirement}|{script},
   folder), python(platform)}` (CLI `cliKitTools(uv)` in `kit-tools.ts`); `DEPENDENCY_KIT_PLATFORMS` windows-x64 and linux-x64.
 

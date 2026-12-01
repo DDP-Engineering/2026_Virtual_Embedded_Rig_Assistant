@@ -53,6 +53,14 @@ Pagina **Pluginuri** listează pluginurile oficiale ale versiunii tale de VERA d
 
 VERA verifică fiecare fișier din kit după SHA-256 din manifestul pluginului și refuză un fișier modificat. Pentru a instala din nou din rețea, elimină `plugins.kit`.
 
+Un kit poate acoperi și doar unele pachete, de exemplu un kit construit pentru pachetul Arduino. El conține programele pluginurilor din acel pachet, pachetele lor Python și Python, dar nu și ce descarcă un program mai târziu, cum ar fi core-uri, plăci sau biblioteci Arduino. Pentru mai multe kituri, enumeră folderele lor, cel mult opt, fără virgule în căi:
+
+```json
+"plugins": { "kit": ["D:\\kit-arduino", "D:\\kit-esp32"] }
+```
+
+VERA ia fiecare descărcare din primul kit care o conține; pachetele Python vin din oricare kit din listă.
+
 Pentru a instala un singur program dintr-o arhivă pe care ai copiat-o tu, folosește în schimb **Instalează din arhiva dependenței…** pe cardul pluginului.
 
 ## 5. Instalează offline browserul și modelele de dictare

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-2003a12d"
+
+title = "Bound fuzzing time, memory, input time and corpus size and keep a correct partial record on Stop"
+
+status = "active"
+
+requirement = """
+The `fuzz run` operation shall stop the target at its time budget, its per-input timeout, its memory limit or its corpus-file limit, classify that ending distinctly from an application defect, and, when it is stopped or killed, leave a run record with state `interrupted` and the findings saved so far.
+"""
+
+verification = "Real-clang tests: a hang input gives a `timeout` finding, an allocation input with --rss-mb 64 an `oom` finding, a target that crashes in the harness a `harness` classification, a clean module ends `completed` with outcome `no-crash` at the time budget and verdict `unknown`, --max-corpus-files 3 ends with state `limit`; a run killed during fuzzing leaves fuzz.json with state `interrupted`, its findings so far and no target process."
+
+affected_paths = ["05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/runner.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/classify.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-fuzzing.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

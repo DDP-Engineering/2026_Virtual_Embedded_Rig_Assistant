@@ -264,4 +264,15 @@ it("accepts the dependency kit setting only as an absolute local folder", () => 
     `/${"a".repeat(1024)}`,
   ];
   for (const kit of refused) expect(pluginSettingsSchema.safeParse({ kit }).success).toBe(false);
+  // REQ-DATA-6cd3e1ec: several kits, at most 8, distinct, never a comma (uv's UV_FIND_LINKS separator).
+  const both = ["D:/kit-arduino", "/opt/kit-esp32"];
+  expect(pluginSettingsSchema.parse({ kit: both })).toEqual({ kit: both });
+  for (const kit of [
+    "D:/kits,arduino",
+    [],
+    ["D:/kit", "D:/kit"],
+    Array.from({ length: 9 }, (_, n) => `D:/kit${n}`),
+    ["D:/kit", "relative"],
+  ])
+    expect(pluginSettingsSchema.safeParse({ kit }).success, JSON.stringify(kit)).toBe(false);
 });

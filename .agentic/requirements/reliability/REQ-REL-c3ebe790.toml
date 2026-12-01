@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-c3ebe790"
+
+title = "Invalidate a build whose sources changed and prove a minimized input still reproduces"
+
+status = "active"
+
+requirement = """
+The `fuzz` helper shall refuse `run`, `reproduce` and `minimize` with `build-stale` when a source or the harness of the build changed since it was built, and `minimize` shall report whether the minimized input still reproduces the same finding type and top project frame.
+"""
+
+verification = "Real-clang test: after the planted-defect run, minimize gives an input no longer than the crash input with `preserved: true`; reproduce of the minimized input gives the same type and top frame; after the test edits the module, run, reproduce and minimize exit 2 with `build-stale`."
+
+affected_paths = ["05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/build.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-fuzzing.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

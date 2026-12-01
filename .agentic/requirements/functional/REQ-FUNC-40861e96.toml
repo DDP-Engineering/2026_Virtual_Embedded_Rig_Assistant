@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-40861e96"
+
+title = "Solve a steady thermal analysis and report temperatures and heat flows per mesh level"
+
+status = "active"
+
+requirement = """
+When the agent runs `freecad-tool fea` with a thermal analysis, the helper shall solve the steady conduction with CalculiX at each refinement level and report the extreme temperatures with their locations, the heat flow through each fixed-temperature face and the probed temperatures in degC and W.
+"""
+
+verification = "The same bar with 100 degC at x = 0 and 0 degC at x = 100 (k 50 W/m/K) carries 5 W within 1 % and its middle probe reads 100 - x degC within 0.05 degC at the reported node x near the middle."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

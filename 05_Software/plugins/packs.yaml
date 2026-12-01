@@ -15,6 +15,13 @@
     - { name: Debug probes and RTT, plugins: [probe-rs], default: true }
     - { name: Signal capture and bench instruments, plugins: [sigrok], default: true }
     - { name: Version control, plugins: [git], default: true }
+- id: firmware-quality
+  name: Firmware quality and security
+  groups:
+    - { name: Static analysis (clang-tidy), plugins: [firmware-static-analysis], default: true }
+    - { name: "SBOM and vulnerabilities (Syft, Grype)", plugins: [firmware-supply-chain], default: true }
+    - { name: Fuzzing (libFuzzer), plugins: [firmware-fuzzing], default: false }
+    - { name: "Rust (clippy, cargo-fuzz)", plugins: [firmware-rust-quality], default: false }
 - id: wireshark
   name: Wireshark
   groups:
@@ -80,3 +87,7 @@
     - { name: Camera capture and calibration, plugins: [vision-camera], default: true }
     - { name: Visual inspection, plugins: [vision-inspection], default: true }
     - { name: Model evaluation (ONNX), plugins: [edge-inference], default: false }
+- id: mechanical
+  name: Mechanical design
+  groups:
+    - { name: Parametric CAD (FreeCAD), plugins: [freecad], default: true }

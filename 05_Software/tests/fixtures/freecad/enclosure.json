@@ -1,0 +1,25 @@
+{
+  "template": "enclosure",
+  "units": "mm",
+  "name": "sensor-box",
+  "board": { "length": 60, "width": 40, "thickness": 1.6 },
+  "clearance": 1,
+  "wall": 2,
+  "floor": 2,
+  "lid": 2,
+  "standoffHeight": 5,
+  "standoffDiameter": 6,
+  "screwHole": 2.5,
+  "componentHeight": 12,
+  "cornerRadius": 3,
+  "holes": [
+    { "x": 3.5, "y": 3.5 },
+    { "x": 56.5, "y": 3.5 },
+    { "x": 3.5, "y": 36.5 },
+    { "x": 56.5, "y": 36.5 }
+  ],
+  "cutouts": [
+    { "id": "usb", "wall": "front", "shape": "rect", "position": 30, "elevation": 2, "width": 9.5, "height": 3.5 },
+    { "id": "led", "wall": "lid", "shape": "round", "x": 50, "y": 30, "diameter": 3 }
+  ]
+}

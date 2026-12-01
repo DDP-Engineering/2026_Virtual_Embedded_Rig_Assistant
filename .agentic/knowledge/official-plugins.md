@@ -22,6 +22,11 @@ invariants, change map, requirements and files are on the page the table names. 
 | `esp32-efuse` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
 | `esp32-esptool` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
 | `esp32-idf` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
+| `firmware-fuzzing` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `firmware-rust-quality` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `firmware-static-analysis` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `firmware-supply-chain` | [Firmware quality and security](official-plugins-firmware-quality.md) |
+| `freecad` | [Mechanical design (FreeCAD)](official-plugins-mechanical.md) |
 | `freerouting` | [KiCad review, PCB layout and autorouting](official-plugins-pcb.md) |
 | `gdb-debug` | [Flashing and debug](official-plugins-flash-debug.md) |
 | `git` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
@@ -64,7 +69,7 @@ serial-port guard, run_program) is [Plugins](plugins.md); plugin skill discovery
 
 Each folder is an ordinary plugin package in format 1 that the user installs from the folder (`vera plugin
 install --path`, IPC `plugins.install`) or from the catalog, and enables per workbench. The folder is also a catalog
-source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab and Industrial vision groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
+source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab, Industrial vision and Mechanical design groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
 `official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
 catalog check --source 05_Software/plugins` finds no issue. `npm run prepare:plugins` builds it into the bundled
 catalog release `07_Delivery/plugins/` (git-ignored), which packaging ships as `<resources>/plugins/` for
@@ -107,7 +112,12 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `analysis-skills` | 0.3.0 | skills only, no programs or hardware; folder/catalog install and CLI replay on Windows |
 | `binutils` | 0.3.0 | real xPack toolchains and genuine fixture ELFs on Windows; no hardware |
 | `can-dbc` | 0.3.1 | real cantools decoding on Windows; no hardware |
+| `firmware-fuzzing` | 0.1.0 | real llvm-mingw 20261117 (clang 23.1.6) on Windows 11 and Ubuntu clang 18.1.3 in WSL2 Ubuntu 24.04: planted overflow found, reproduced and minimized, hang, out-of-memory and harness defect classified, Stop proven; native Ubuntu and a VERA session run open |
+| `firmware-rust-quality` | 0.1.0 | real cargo 1.100.1 with clippy on Windows 11 and in WSL2 Ubuntu 24.04: planted lints of the default and embedded profiles, baseline and fix candidate; cargo-fuzz with nightly in WSL2 found and reproduced the planted panic; native Ubuntu and a VERA session run open |
+| `firmware-static-analysis` | 0.2.0 | real clang-tidy 23.1.6 and cppcheck 2.22.0 (PyPI wheels) on Windows 11 and WSL2 Ubuntu 24.04 on the planted-defect fixture; real ESP-IDF 6.1.1 project with `--query-driver` and both engines on Windows (both found the deliberate NULL write); native Ubuntu and a VERA session run open |
+| `firmware-supply-chain` | 0.1.0 | real Syft 1.57.2, Grype 0.122.1 and database v6.1.10 on Windows 11 and WSL2 Ubuntu 24.04, offline with proxies pointed at a closed port; real ESP-IDF lock read; native Ubuntu and a VERA session run open |
 | `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; no hardware |
+| `freecad` | 0.3.0 | real FreeCAD 1.1.4 on Windows 11 and the 1.1.4 AppImage (extracted) on Ubuntu 24.04 WSL2: generate, inspect, validate, modify, export, compare, board fit, FEM (CalculiX 2.22/2.23, Gmsh 4.15: cantilever and conduction benchmarks), time limit; the pinned 7z installed through the VERA CLI provisioner; board fit with a KiCad 10.0.8 export (live on Windows); native Ubuntu open |
 | `freerouting` | 0.3.1 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; no hardware |
 | `git` | 0.3.0 | real Git for Windows (and WSL2) fixture receipts; no hardware |
 | `kicad` | 0.4.0 | real KiCad 10.0.8 on Windows 11 and 11 copied KiCad demos; Linux clone without KiCad; native Ubuntu, Flatpak and no hardware |
@@ -129,7 +139,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `microchip-pymcuprog` | 0.2.0 | real pymcuprog: hex conversion, failed ping on a missing port; UPDI board open |
 | `micropython` | 0.3.0 | real mpremote 1.29.0 against a simulated board; on 2026-11-30 a real VERA session on an ESP32 DevKit (CH340): MicroPython 1.29.0 installed with esptool, deploy-files, install-package, run-file, a `micropython.run` HIL step and remove-file (06_SoftwareDocu/2026-11-30-micropython-path); other chips and Linux open |
 | `mqtt-tools` | 0.2.3 | real paho-mqtt 2.1.0 against the local TLS test broker; product broker and device open |
-| `platformio` | 0.2.2 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; board upload open |
+| `platformio` | 0.3.0 | real PlatformIO 6.2.0 builds, host tests, Renode device tests; on 2026-12-01 a VERA session on an ESP32 DevKit (espressif32 6.13.0, Arduino): prepare-packages, build, esptool upload over COM14 and the boot log, a Unity suite on the board (test-device --port), boards and size --against (06_SoftwareDocu/2026-12-01-platformio-esp32-path); an STM32 board upload open |
 | `edge-inference` | 0.1.0 | real ONNX Runtime 1.32 on the CPU with a classifier trained on rendered plates: outputs equal a numpy forward pass, identical on WSL2 Ubuntu 24.04; a real VERA session (GPT-6.2-Sol) checked, validated, inferred, benchmarked and quantized; customer models and target-device latency open |
 | `vision-inspection` | 0.1.0 | real OpenCV 5.1 on rendered plates of known geometry (diameters within 0.05 mm, pitch within 0.02 mm), reproduced in WSL2 Ubuntu 24.04, and in a real VERA session (GPT-6.2-Sol) evaluating tune/test splits and the test-reuse flag; real parts on a real fixture open |
 | `vision-camera` | 0.1.0 | real OpenCV 5.1 with DirectShow on Windows 11: list, inspect and capture on a USB UVC webcam (1d6c:0103) and in a real VERA session (GPT-6.2-Sol); calibration and validation on rendered views of a known camera model, reproduced exactly in WSL2 Ubuntu 24.04; native Ubuntu live capture and a printed-target calibration open |

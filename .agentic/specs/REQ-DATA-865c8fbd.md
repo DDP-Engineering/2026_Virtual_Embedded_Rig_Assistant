@@ -13,7 +13,8 @@ invalid data. Section 9 holds facts observed on the real tools.
 - Both scripts pin PlatformIO Core `6.2.0` and its whole dependency closure exactly. PlatformIO runs as
   `<helper python> -m platformio`; a `pio` on PATH or a `~/.platformio` folder is never used implicitly.
 - Verified: platform `platformio/ststm32@20.0.0` with board `disco_f407vg` and framework `cmsis` (upload protocol
-  `stlink` through the platform's `tool-openocd`), platform `platformio/native@1.2.1` with the host GCC, test framework
+  `stlink` through the platform's `tool-openocd`), platform `platformio/espressif32@6.13.0` with board `esp32dev` and
+  framework `arduino` (upload protocol `esptool`), platform `platformio/native@1.2.1` with the host GCC, test framework
   `unity` (`throwtheswitch/Unity@2.6.1`). Other platforms, boards and frameworks build when the preflight passes and are
   reported `verified: false`.
 - Support package `scripts/pio_support/` (imported by both scripts, never by another plugin); `workspace.py` is the
@@ -63,12 +64,14 @@ A UTF-8 JSON file in the workbench (at most 64 KiB), named by `--request`. Unkno
 |---|---|---|
 | `tools` | `[--request R]` | helper, PlatformIO Core and Python versions; with R the core folder's platforms/packages and the build folder's libraries |
 | `inspect-project` | `--request R` | parsed files with SHA-256, environments, `[platformio]` options, findings of every environment |
+| `boards` | `--request R [--platform P] [--filter TEXT]` | the boards of the platforms installed in `core` from their JSON files: id, name, vendor, MCU, clock, flash, RAM, frameworks, upload protocol (with the platform's code default); at most 200 |
 | `inspect-environments` | `--request R` | effective options with their source sections, resolved platform/board/framework/test framework/upload protocol, install state; one environment when R names it |
 | `prepare-packages` | `--request R` | `pkg install -d PROJECT -e ENV --no-save`, the build engine `tool-scons@4.41101.0` and, with `upload: true` and a verified protocol, every uploader the platform declares (a J-Link package only for jlink) into `core` and `buildDir/libdeps`; the only operation with network |
 | `build` | `--request R [--pristine]` | `run -e ENV -t buildprog` in `buildDir/build`; artifacts copied |
 | `artifacts` | `--request R` | artifacts and sizes of the owned folder's last build, without building |
+| `size` | `--build RUN [--against RUN]` | PlatformIO's RAM/Flash use and the ELF sections of passed build runs, and from each run's `firmware.map` the bytes per library or object file in the output sections the ELF loads (debug and Xtensa property sections carry addresses too and are left out); with `--against` the differences, largest first (at most 30) |
 | `test-host` | `--request R [--pristine]` | `test -e ENV --filter S...` for a `native` environment, with PlatformIO's JSON and JUnit reports |
-| `test-device` | `--request R [--pristine]` | `test -e ENV --filter S... --without-uploading --without-testing`: test firmware only |
+| `test-device` | `--request R [--pristine] [--port P]` | `test -e ENV --filter S... --without-uploading --without-testing`: test firmware only; with `--port` on an esptool board: `test -e ENV --filter S... --upload-port P --test-port P` with PlatformIO's JSON report, verdict per case as test-host, physical `unknown` |
 | `test-run` | `--test-device RUN --suite S --evidence RUN` | verdict of a test-device suite from a LAB-06 renode run or a LAB-03 HIL run of the same ELF |
 | `clean` | `--request R` | deletes `buildDir/build`, `buildDir/test-host`, `buildDir/test-device` when the marker is valid |
 
@@ -142,7 +145,8 @@ prepare-packages instead keeps the caller's `HTTP(S)_PROXY`, `ALL_PROXY`, `NO_PR
 
 Before PlatformIO starts (build, test-host, test-device, upload) the helper checks offline that the core holds the
 platform at the exact version, the framework packages the platform manifest names for the environment's frameworks,
-a toolchain package, `tool-scons`, and that `buildDir/libdeps/ENV` holds every `lib_deps` entry and, whenever the
+one installed toolchain of the platform (the default first; a multi-chip platform such as espressif32 declares one per
+chip family and installs only the board's), `tool-scons`, and that `buildDir/libdeps/ENV` holds every `lib_deps` entry and, whenever the
 project has `test_*` suites, the test framework (PlatformIO adds Unity to every `pio run` of such a project);
 otherwise code `packages-missing`. Packages the platform's own code adds are guarded by the closed proxy only.
 
@@ -189,9 +193,12 @@ own status is not `pass` is `incomplete`. A JUnit `junit.xml` is written for tes
 
 Checks before anything opens: the request's preflight is clean; RUN is a `platformio-result` `build` run of the same
 request environment and project; the owned folder's `build/build/ENV/firmware.elf` has the run's ELF SHA-256; the
-environment's `upload_protocol` (or the board default) is in `{stlink}`; the probe alias is a `probe` entry of
-`lab/resources.json` (whose hash VERA approved). Then `run -e ENV -t nobuild -t upload` with
-`PLATFORMIO_UPLOAD_FLAGS` = `-c "adapter serial <serial>"`; physical state `unknown` from the start of the upload.
+environment's `upload_protocol` (or the board default; for a board without one, the platform's code default:
+espressif32 and espressif8266 `esptool`) is in `{stlink, esptool}`; stlink takes `--probe`, a `probe` entry of
+`lab/resources.json` (whose hash VERA approved), esptool takes `--port` (COMn, /dev/tty*, /dev/serial/by-id/*), and
+the other option is refused (`usage`). Then `run -e ENV -t nobuild -t upload`, with `PLATFORMIO_UPLOAD_FLAGS` =
+`-c "adapter serial <serial>"` for stlink and `--upload-port PORT` for esptool; physical state `unknown` from the
+start of the upload.
 When VERA asks the run to stop, the upload step's process tree ends at once (`taskkill /T /F` on Windows, SIGTERM to
 the helper's process group on Linux) and the run is `stopped` (`stop-requested`).
 Every uploader package the platform declares must be installed (`packages-missing` otherwise): PlatformIO's
@@ -235,3 +242,17 @@ extraction) and the LAB-06 Renode 1.17.0:
 - Known limit (accepted in review): the uploader check keeps tool-jlink only for a jlink protocol, while ststm32's
   platform code also keeps it for `debug_tool = jlink` or a board whose debug tools name J-Link; then PlatformIO's
   install attempt fails behind the closed proxy (exit 1, nothing opened) instead of `packages-missing`.
+- espressif32 6.13.0 (2026-12-01): `esp32dev.json` declares no upload protocol; platform.py `_add_dynamic_options`
+  sets `esptool`. Any `upload_protocol` in platformio.ini, `esptool` included, makes `tool-openocd-esp32` required
+  (platform.py `configure_default_packages`); an offline build then fails with `Tool Manager: Installing ...` and
+  `HTTPClientError`, reported as `packages-missing`. Of the six toolchains only `toolchain-xtensa-esp32` is not optional.
+- PlatformIO 6.2.0 `clean_build_dir` deletes the build folder when the project checksum changes, and the checksum
+  (`config.to_json()`) includes options set through environment variables (`PLATFORMIO_UPLOAD_PORT`,
+  `PLATFORMIO_UPLOAD_FLAGS`): an upload must pass the port as `--upload-port`. The stlink upload's
+  PLATFORMIO_UPLOAD_FLAGS is expected to delete the build the same way; open until a real STM32 upload.
+- Unity 2.6.1 from the registry ships `platformio-build.py` with SHA-256
+  `64758324d5cbdac27ab01fc3b0b639de165977fc1f608467274641ae0216a3d4`; the preflight recognizes this file
+  (`KNOWN_LIBRARY_SCRIPTS`, finding `known`) without a hook in the request; any other library script still needs one.
+- An ESP32 suite cannot get a HIL verdict: the HIL plan's firmware must equal the suite's ELF by SHA-256 and
+  `esptool.flash` takes only a `bin`. `test-device --port` (esptool boards only) runs PlatformIO's runner; on
+  2026-12-01 it uploaded a 4-case suite to an ESP32 over COM14 and read 4 passes in 12 s.

@@ -179,8 +179,10 @@ export interface SessionHost {
   parts?: PartsSearcher;
   /** VERA's own help; absent hosts never offer the help tool. */
   help?: HelpHost;
-  /** Writing kicad-layout candidates over their boards; only hosts that enable it (with the official plugin) offer apply_candidate. */
+  /** Writing kicad-layout and FreeCAD candidates; only hosts that enable it (with an official plugin) offer apply_candidate. */
   applyCandidate?: boolean;
+  /** IDs of the loaded official candidate plugins (kicad-layout, freecad); apply_candidate accepts only their kinds. */
+  candidatePlugins?: readonly string[];
   /** IDs of the loaded electrical/automation plugins: the model tools need one, each plugin tool its own plugin. */
   electricalPlugins?: readonly string[];
   downloads?: WebDownloads;
@@ -1831,6 +1833,7 @@ export class SessionService {
         ctx.programs = { host: this.host.programs, session: programSession, sessionId: id };
       } else delete ctx.programs;
       delete ctx.wiresharkPackage;
+      if (this.host.candidatePlugins) ctx.candidatePlugins = this.host.candidatePlugins;
       const capturePackage = this.host.wiresharkPackage;
       if (!delegated && ctx.programs && capturePackage) ctx.wiresharkPackage = capturePackage;
       delete ctx.liveCapture;

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-425e7067"
+
+title = "Solve a linear static analysis and report displacement, stress and reactions per mesh level"
+
+status = "active"
+
+requirement = """
+When the agent runs `freecad-tool fea` with a static analysis, the helper shall mesh the solid at each refinement level, solve it with CalculiX and report per level the node and element counts, the maximum displacement and von Mises stress with their locations, the support reactions and the probed displacements in mm, MPa and N.
+"""
+
+verification = "The steel cantilever 100 x 10 x 10 mm fixed at x = 0 with 100 N towards -z at x = 100 gives a maximum displacement within 1 % of F L^3 / (3 E I) = 0.1905 mm on every level and reactions of 100 N."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

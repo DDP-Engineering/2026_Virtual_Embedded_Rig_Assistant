@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-TEST-f6d2b58d"
+
+title = "Prove static analysis on planted defects and a real embedded project"
+
+status = "active"
+
+requirement = """
+The firmware-static-analysis tests shall carry a fixture C/C++ project with planted memory, API and configuration defects and shall run the real pinned clang-tidy on it on Windows x64 and Linux x64 when VERA_TEST_CLANG_TIDY names the pinned clang-tidy executable, reporting a skip marker otherwise.
+"""
+
+verification = "Run `tests/plugins/firmware-static-analysis.test.ts` on Windows and in WSL2 Ubuntu with VERA_TEST_CLANG_TIDY set: the planted checks appear at the planted lines in both configurations; without the variable the engine block reports a skip marker. Manual: one real ESP-IDF project analysis on Windows with `--query-driver` is recorded in the journal with its unit counts, versions and verdict."
+
+affected_paths = ["05_Software/tests/plugins/firmware-static-analysis.test.ts", "05_Software/tests/fixtures/static-analysis/README.md", "05_Software/tests/support/fake-clang-tidy.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

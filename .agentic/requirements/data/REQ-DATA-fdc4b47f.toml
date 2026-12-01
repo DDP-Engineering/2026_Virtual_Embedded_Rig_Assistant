@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-fdc4b47f"
+
+title = "Define the supply-chain operations, SBOM handling, scan results, comparisons and exit codes"
+
+status = "active"
+
+requirement = """
+The `supply-chain` helper shall implement the operations, option syntax, SBOM outputs and enrichment, SBOM validation, database operations, scan results, comparison, run states, verdicts and exit codes that the linked specification defines.
+"""
+
+verification = "Plugin tests run every operation with fake Syft and Grype programs and with the real ones when available, and check each document's kind, format, fields, coverage lists, match fields, states, verdicts and exit codes against the spec; an unknown option is refused with exit 2 and no run folder."
+
+affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/__init__.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/sbom.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/scan.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/report.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/errors.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/workspace.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/exportyaml.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-supply-chain.test.ts"]
+
+
+spec = "specs/REQ-DATA-fdc4b47f.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-dd58f0c1"
+
+title = "Publish the official firmware-fuzzing plugin package"
+
+status = "active"
+
+requirement = """
+VERA shall ship an official `firmware-fuzzing` plugin package (format 1, windows-x64 and linux-x64) whose program `clang` is found on Linux (user-installed clang with its compiler runtime) and is the SHA-256-pinned llvm-mingw 20261117 download on Windows, is blocked for direct use, and whose script program `fuzz` uses it, with rules that classify `inspect`, `build` and `report` as safe and `run`, `reproduce` and `minimize` as device-write, plus the `fuzz-portable-module` skill, help in en, ro, de and fr, a README, a catalog entry and a pack group.
+"""
+
+verification = "Plugin test: the manifest validates; the llvm-mingw download entry carries its SHA-256, size and clang.exe path; classifyCommand gives blocked for `clang -c x.c`, safe for inspect, build and report and device-write for run, reproduce and minimize; catalog and pack list the plugin; help pages and the skill exist. `vera catalog check --source plugins` reports nothing."
+
+affected_paths = ["05_Software/plugins/firmware-fuzzing/plugin.yaml", "05_Software/plugins/firmware-fuzzing/README.md", "05_Software/plugins/firmware-fuzzing/help/en.md", "05_Software/plugins/firmware-fuzzing/help/ro.md", "05_Software/plugins/firmware-fuzzing/help/de.md", "05_Software/plugins/firmware-fuzzing/help/fr.md", "05_Software/plugins/firmware-fuzzing/skills/fuzz-portable-module/SKILL.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-fuzzing.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

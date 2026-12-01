@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e494fe88"
+
+title = "Report a refinement study that is not converged or a stress singularity as unknown"
+
+status = "active"
+
+requirement = """
+If the relative change between the two finest meshes of the maximum displacement (static) or of the temperature range and fixed-face heat flow (thermal) exceeds the convergence tolerance, or that of the maximum von Mises stress exceeds the stress tolerance, then the helper shall report convergence or stress-convergence as unknown with the location, and a limit check below its bound shall be unknown, never pass.
+"""
+
+verification = "The cantilever's peak stress at the clamped corner changes by more than 10 % between the finest meshes: stress-convergence is unknown at x = 0 and the run verdict is unknown; a single mesh reports convergence unknown; a displacement limit of 0.1 mm fails."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

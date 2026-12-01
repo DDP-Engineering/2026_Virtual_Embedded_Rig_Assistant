@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { constants, createReadStream } from "node:fs";
+import { constants, createReadStream, existsSync } from "node:fs";
 import {
   access,
   chmod,
@@ -22,6 +22,7 @@ import { createContext, Script } from "node:vm";
 import {
   downloadForm,
   downloadName,
+  kitFolders,
   type PluginPlatform,
   type PluginProgram,
   type PluginProgramProblem,
@@ -264,14 +265,16 @@ export class Provisioner implements ProgramResolver {
     );
   }
   /**
-   * The uv variables of every call (spec REQ-FUNC-714e26bc.md): nothing outside the runtime folder. With a
-   * dependency kit, uv resolves only from its wheels and installs CPython only from its mirror folder, whose
-   * archive uv checks against the SHA-256 built into it.
+   * The uv variables of every call (spec REQ-FUNC-714e26bc.md): nothing outside the runtime folder. With
+   * dependency kits, uv resolves only from their wheels (every kit, comma-separated) and installs CPython only from
+   * the mirror folder of the first kit that has one, whose archive uv checks against the SHA-256 built into it.
    */
   uvEnvironment(plugin: LoadedPlugin): Record<string, string> {
     const { root } = this.options;
     const tools = this.tools(plugin);
     const settings = this.options.settings() ?? {};
+    const kits = kitFolders(settings);
+    const python = kits.find((kit) => existsSync(join(kit, "python"))) ?? kits[0];
     return {
       UV_CACHE_DIR: join(root, "cache"),
       UV_PYTHON_INSTALL_DIR: join(root, "python"),
@@ -284,11 +287,11 @@ export class Provisioner implements ProgramResolver {
       UV_PYTHON_INSTALL_REGISTRY: "0",
       UV_NO_CONFIG: "1",
       UV_NO_PROGRESS: "1",
-      ...(settings.kit
+      ...(python
         ? {
             UV_OFFLINE: "1",
-            UV_FIND_LINKS: join(settings.kit, "wheels"),
-            UV_PYTHON_INSTALL_MIRROR: pathToFileURL(join(settings.kit, "python")).href,
+            UV_FIND_LINKS: kits.map((kit) => join(kit, "wheels")).join(","),
+            UV_PYTHON_INSTALL_MIRROR: pathToFileURL(join(python, "python")).href,
           }
         : settings.index
           ? { UV_DEFAULT_INDEX: settings.index }
@@ -1104,10 +1107,11 @@ export class Provisioner implements ProgramResolver {
     const installMs = this.options.timeouts?.installMs ?? INSTALL_MS;
     if ("pip" in install || "script" in install) {
       const uv = this.options.uv as ResolvedProgram;
-      const kit = this.options.settings()?.kit;
-      if (kit) {
-        // uv trusts every wheel in the kit folder, so a wheel that no longer is the one the kit build stored stops here.
-        const changed = await changedKitWheel(kit);
+      const kits = kitFolders(this.options.settings());
+      if (kits.length) {
+        // uv trusts every wheel in the kit folders, so a wheel that no longer is the one a kit build stored stops here.
+        let changed: string | undefined;
+        for (const kit of kits) changed ??= await changedKitWheel(kit);
         if (changed)
           return failed(
             "install",
@@ -1167,9 +1171,11 @@ export class Provisioner implements ProgramResolver {
       const folder = join(this.downloads, entry.sha256);
       if ((repair && !fetched?.has(folder)) || !(await exists(folder))) {
         // The dependency kit's file goes through the same verification as a selected dependency archive.
-        const kit = this.options.settings()?.kit;
-        const local = kit ? join(kit, ...dependencyKitFile(entry).split("/")) : undefined;
-        const fromKit = local !== undefined && (await exists(local)) ? local : undefined;
+        let fromKit: string | undefined;
+        for (const kit of kitFolders(this.options.settings())) {
+          const local = join(kit, ...dependencyKitFile(entry).split("/"));
+          if (!fromKit && (await exists(local))) fromKit = local;
+        }
         const problem = await this.download(entry, file, folder, signal, fromKit, undefined, repair);
         if (problem)
           return failed(

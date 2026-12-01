@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-f1c81d16"
+
+title = "Mark a cppcheck unit not analysed when a project header is missing or the parser fails"
+
+status = "active"
+
+requirement = """
+When cppcheck reports a missing project header (`missingInclude`), a syntax, preprocessor or internal error, or no result for a unit, the `static-analysis` helper shall mark that unit `failed` for cppcheck with the reason and make the run `incomplete`; missing system headers do not count.
+"""
+
+verification = "Plugin test: the fixture's board.c without boards/a gives a cppcheck unit `failed` with reason `missing-include` and the run `incomplete`; with boards/a it is analysed; a missingIncludeSystem message alone leaves the unit analysed."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cppcheck.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

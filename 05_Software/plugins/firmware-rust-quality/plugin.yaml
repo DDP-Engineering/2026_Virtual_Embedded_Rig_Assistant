@@ -1,0 +1,58 @@
+format: 1
+id: firmware-rust-quality
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Rust firmware quality (clippy, cargo-fuzz)
+summary: Check embedded Rust with clippy lint profiles on the locked project offline, and fuzz no_std crates with cargo-fuzz on Linux.
+description: Runs cargo clippy with --locked and offline on the project's Cargo.lock, with a default, an embedded (indexing, unwrap, panics, arithmetic, unsafe documentation) or a pedantic lint profile. Each run lists every package as analysed or failed and writes findings with source hashes, SARIF 2.1.0, a report, baselines, visible suppressions and clippy's machine-applicable suggestions, which VERA's edit tool applies only after your approval. On Linux it runs cargo-fuzz targets within a time and memory budget and keeps each panic with its location and input. Building runs the project's build scripts and macros on this computer, so clippy, fetch and fuzzing need your approval. No findings is never a claim that the firmware is free of defects.
+translations:
+  ro:
+    summary: "Verifică Rust embedded cu profiluri de lint clippy pe proiectul blocat, offline, și fuzzing pe crate-uri no_std cu cargo-fuzz pe Linux."
+    description: "Rulează cargo clippy cu --locked și offline pe Cargo.lock-ul proiectului, cu profilul de lint implicit, embedded (indexare, unwrap, panic, aritmetică, documentarea codului unsafe) sau pedantic. Fiecare rulare listează fiecare pachet ca analizat sau eșuat și scrie finding-uri cu hash-ul surselor, SARIF 2.1.0, un raport, baseline, suprimări vizibile și sugestiile aplicabile automat ale clippy, pe care unealta de editare VERA le aplică doar după aprobarea ta. Pe Linux rulează ținte cargo-fuzz într-un buget de timp și memorie și păstrează fiecare panic cu locul și intrarea lui. Build-ul rulează scripturile de build și macro-urile proiectului pe acest calculator, deci clippy, fetch și fuzzing-ul cer aprobarea ta. Lipsa finding-urilor nu înseamnă niciodată că firmware-ul nu are defecte."
+  de:
+    summary: "Embedded-Rust mit clippy-Lint-Profilen am gesperrten Projekt offline prüfen und no_std-Crates unter Linux mit cargo-fuzz fuzzen."
+    description: "Führt cargo clippy mit --locked und offline auf der Cargo.lock des Projekts aus, mit einem Standard-, einem Embedded- (Indizierung, unwrap, Panics, Arithmetik, Dokumentation von unsafe) oder einem pedantischen Lint-Profil. Jeder Lauf führt jedes Paket als analysiert oder fehlgeschlagen auf und schreibt Befunde mit Quell-Hashes, SARIF 2.1.0, einen Bericht, Baselines, sichtbare Unterdrückungen und die maschinell anwendbaren Vorschläge von clippy, die das Bearbeitungswerkzeug von VERA erst nach Ihrer Zustimmung anwendet. Unter Linux führt es cargo-fuzz-Ziele innerhalb eines Zeit- und Speicherbudgets aus und behält jeden Panic mit Ort und Eingabe. Der Build führt Build-Skripte und Makros des Projekts auf diesem Computer aus; clippy, fetch und Fuzzing brauchen daher Ihre Freigabe. Keine Befunde bedeuten nie, dass die Firmware fehlerfrei ist."
+  fr:
+    summary: "Vérifiez du Rust embarqué avec des profils de lint clippy sur le projet verrouillé hors ligne, et fuzzez des crates no_std avec cargo-fuzz sous Linux."
+    description: "Exécute cargo clippy avec --locked et hors ligne sur le Cargo.lock du projet, avec un profil de lint par défaut, embarqué (indexation, unwrap, panics, arithmétique, documentation du code unsafe) ou pédant. Chaque exécution liste chaque paquet comme analysé ou en échec et écrit les constats avec l’empreinte des sources, du SARIF 2.1.0, un rapport, des références, des suppressions visibles et les suggestions applicables automatiquement de clippy, que l’outil d’édition de VERA n’applique qu’après votre accord. Sous Linux, exécute des cibles cargo-fuzz dans un budget de temps et de mémoire et conserve chaque panic avec son emplacement et son entrée. La compilation exécute les scripts de build et les macros du projet sur cet ordinateur ; clippy, fetch et le fuzzing demandent donc votre accord. L’absence de constats ne signifie jamais que le firmware est exempt de défauts."
+ecosystem: general
+platforms: [windows-x64, linux-x64]
+programs:
+  cargo:
+    install:
+      find:
+        windows: ["$PATH", "%USERPROFILE%/.cargo/bin/cargo.exe"]
+        linux: ["$PATH", "~/.cargo/bin/cargo"]
+      hint: "Install Rust with rustup (https://rustup.rs), then run rustup component add clippy and rustup target add <your target>. For fuzzing on Linux also run rustup toolchain install nightly and cargo install cargo-fuzz."
+    version: { args: [--version], match: 'cargo (\d+\.\d+\.\d+)', range: ">=1.80" }
+    timeout: 120
+  rust-quality:
+    install: { script: scripts/rust_quality.py }
+    version: { args: [--version], match: '^rust-quality (\d+\.\d+\.\d+)' }
+    timeout: 3600
+    uses: [cargo]
+# The agent never runs cargo directly: rust-quality passes --locked, offline and its own target folder.
+rules:
+  - match: "cargo *"
+    risk: blocked
+    note: "Use rust-quality: it runs cargo locked and offline, with the target folder in the results directory."
+  - { match: "rust-quality {--version,--help,-h}", risk: safe }
+  - match: "rust-quality {inspect,fixes,compare,report} *"
+    risk: safe
+    note: Reads Cargo.toml, Cargo.lock and the toolchain versions, or a run folder; builds nothing (report rewrites the run's report.md, compare writes a new run folder).
+  - match: "rust-quality clippy *"
+    risk: device-write
+    note: Host execution. Builds the project with clippy, which runs its build scripts and procedural macros on this computer; locked and offline, the target folder in the results directory, never a change to a project file.
+    timeout: 3600
+  - match: "rust-quality fetch *"
+    risk: device-write
+    note: Network. Downloads the dependencies Cargo.lock names into cargo's cache (crates.io or the project's registries); changes no project file.
+    timeout: 1800
+  - match: "rust-quality {fuzz,reproduce} *"
+    risk: device-write
+    note: Host execution. Builds the fuzz target with the nightly toolchain and runs the project's code on this computer within the declared budget (Linux only).
+    timeout: 3600
+docs:
+  - README.md
+  - https://doc.rust-lang.org/clippy/
+  - https://rust-fuzz.github.io/book/cargo-fuzz.html

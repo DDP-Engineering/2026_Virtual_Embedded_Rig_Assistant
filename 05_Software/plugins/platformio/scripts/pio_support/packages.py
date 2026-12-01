@@ -129,9 +129,15 @@ def needed(core: Path, libdeps: Path, environment: str, platform: str, framework
                 missing.append(f"framework {framework} (not offered by {found_platform.name})")
                 continue
             names.append(str(entry["package"]))
+        toolchains = [name for name, entry in declared.items() if isinstance(entry, dict) and entry.get("type") == "toolchain"]
         for name, entry in declared.items():
-            if isinstance(entry, dict) and (entry.get("type") == "toolchain" or not entry.get("optional", False)):
+            if isinstance(entry, dict) and entry.get("type") != "toolchain" and not entry.get("optional", False):
                 names.append(name)
+        # A platform for several chips (espressif32) declares a toolchain per family and its own code picks the
+        # board's, so one installed toolchain is needed, not each declared one; the default (non-optional) one first.
+        if toolchains:
+            ordered = sorted(toolchains, key=lambda name: bool(declared[name].get("optional", False)))
+            names.append(next((name for name in ordered if name in by_name), ordered[0]))
         for name in dict.fromkeys(names):
             if name in by_name:
                 chosen.append(by_name[name])
