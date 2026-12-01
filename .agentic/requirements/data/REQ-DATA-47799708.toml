@@ -4,7 +4,7 @@ id = "REQ-DATA-47799708"
 
 title = "Define the rust-quality operations, findings, run documents, states and exit codes"
 
-status = "draft"
+status = "active"
 
 requirement = """
 The `rust-quality` helper shall implement the operations, option syntax, lint profiles, finding identity, run documents, fix candidates, comparison, fuzzing results, states, verdicts and exit codes that the linked specification defines.
@@ -14,7 +14,7 @@ verification = "Plugin tests run inspect, clippy, fixes, compare and report with
 
 affected_paths = ["05_Software/plugins/firmware-rust-quality/scripts/rust_quality.py", "05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cli.py"]
 
-linked_tests = []
+linked_tests = ["05_Software/tests/plugins/firmware-rust-quality.test.ts"]
 
 
 spec = "specs/REQ-DATA-47799708.md"

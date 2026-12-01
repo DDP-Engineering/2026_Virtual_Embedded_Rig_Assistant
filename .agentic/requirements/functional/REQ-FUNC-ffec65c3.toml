@@ -4,7 +4,7 @@ id = "REQ-FUNC-ffec65c3"
 
 title = "Publish the official firmware-rust-quality plugin package"
 
-status = "draft"
+status = "active"
 
 requirement = """
 VERA shall ship an official `firmware-rust-quality` plugin package (format 1, windows-x64 and linux-x64) whose program `cargo` is found in the user's Rust installation and blocked for direct use, and whose script program `rust-quality` uses it, with rules that classify `inspect`, `fixes`, `compare` and `report` as safe and `clippy`, `fetch`, `fuzz` and `reproduce` as device-write, plus the `rust-embedded-quality` skill, help in en, ro, de and fr, a README, a catalog entry and a pack group.
@@ -14,7 +14,7 @@ verification = "Plugin test: the manifest validates; cargo is a find program wit
 
 affected_paths = ["05_Software/plugins/firmware-rust-quality/plugin.yaml", "05_Software/plugins/firmware-rust-quality/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
 
-linked_tests = []
+linked_tests = ["05_Software/tests/plugins/firmware-rust-quality.test.ts"]
 
 
 spec = ""

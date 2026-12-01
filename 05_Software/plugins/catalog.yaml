@@ -1,7 +1,7 @@
 # Maintainers' file of the catalog (spec REQ-DATA-b40d3f9b §1.2). Only maintainers change it.
 format: 1
 # Plugins maintained by the VERA maintainers; every other catalog plugin is community.
-official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing]
+official: [serial-monitor, esp32-esptool, esp32-idf, esp32-efuse, binutils, probe-rs, sigrok, git, analysis-skills, wireshark-tshark, wireshark-dumpcap, can-python, can-dbc, microchip-pymcuprog, stm32-cubeprog, electronics-calc, kicad, parts-search, ngspice, ltspice, kicad-layout, freerouting, scpi-instruments, arduino-cli, micropython, circuitpython, bus-tools, mqtt-tools, ble-tools, wokwi, raspberry-pi-linux, lab-validation, hil-testing, gdb-debug, power-profiler, renode, zephyr, platformio, industrial-catalog, electrical-network, protection-coordination, motor-drives, power-quality-pfc, lighting-design, firmware-static-analysis, firmware-supply-chain, firmware-fuzzing, firmware-rust-quality]
 # Discovery facts are maintained separately from package manifests. Publication dates are genuinely
 # unknown until a catalog release record establishes them; do not infer them from commits/builds.
 metadata:
@@ -80,6 +80,9 @@ metadata:
   firmware-fuzzing:
     activities: [testing, security, firmware-analysis]
     keywords: [fuzzing, libFuzzer, AddressSanitizer, UndefinedBehaviorSanitizer, sanitizer, parser, crash, minimize, robustness, llvm-mingw, clang]
+  firmware-rust-quality:
+    activities: [firmware-analysis, testing, security]
+    keywords: [Rust, embedded Rust, clippy, lint, no_std, cargo, cargo-fuzz, fuzzing, panic, unwrap, SARIF, baseline, Cortex-M, embassy]
   firmware-supply-chain:
     activities: [security, firmware-analysis]
     keywords: [SBOM, CycloneDX, SPDX, Syft, Grype, vulnerability, CVE, supply chain, ESP-IDF components, Conan, offline scan, license]

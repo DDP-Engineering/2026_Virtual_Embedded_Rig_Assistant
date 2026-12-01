@@ -4,7 +4,7 @@ id = "REQ-TEST-8e31a6bf"
 
 title = "Prove clippy on Windows and Linux and cargo-fuzz on Linux with a planted embedded crate"
 
-status = "draft"
+status = "active"
 
 requirement = """
 The firmware-rust-quality tests shall carry a no_std embedded crate with planted lint findings and a planted panic plus its cargo-fuzz target, run clippy with the real cargo on Windows x64 and Linux x64 when VERA_TEST_CARGO names it, and run cargo-fuzz on Linux when the nightly toolchain and cargo-fuzz are present, reporting skip markers otherwise.
@@ -14,7 +14,7 @@ verification = "Run tests/plugins/firmware-rust-quality.test.ts on Windows (isol
 
 affected_paths = ["05_Software/tests/plugins/firmware-rust-quality.test.ts", "05_Software/tests/fixtures/rust/"]
 
-linked_tests = []
+linked_tests = ["05_Software/tests/plugins/firmware-rust-quality.test.ts"]
 
 
 spec = ""

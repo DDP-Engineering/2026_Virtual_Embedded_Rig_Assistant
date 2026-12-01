@@ -7,12 +7,15 @@ Select for `firmware-static-analysis` (clang-tidy and the Clang Static Analyzer 
 `firmware-quality-results/`, SARIF, baselines, suppressions, `--query-driver`) and `firmware-supply-chain` (Syft and
 Grype through `supply-chain inspect|generate|validate|db-status|db-update|db-import|scan|compare|report`, CycloneDX/SPDX
 SBOMs, ESP-IDF `dependencies.lock` components, the Grype database home) and `firmware-fuzzing` (libFuzzer through
-`fuzz inspect|build|run|reproduce|minimize|report`, harness and MCU checks, budgets, finding classes). Start at
+`fuzz inspect|build|run|reproduce|minimize|report`, harness and MCU checks, budgets, finding classes) and `firmware-rust-quality` (cargo clippy and cargo-fuzz through `rust-quality
+inspect|fetch|clippy|fixes|compare|report|fuzz|reproduce`, lint profiles, Cargo.lock, panics). Start at
 `05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py`; focused tests in
 `05_Software/tests/plugins/firmware-static-analysis.test.ts`, or at
 `05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py` and
 `05_Software/tests/plugins/firmware-supply-chain.test.ts`, or at
-`05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py` and `05_Software/tests/plugins/firmware-fuzzing.test.ts`.
+`05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py` and `05_Software/tests/plugins/firmware-fuzzing.test.ts`, or at
+`05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cli.py` and
+`05_Software/tests/plugins/firmware-rust-quality.test.ts`.
 ELF size, symbols and crash addresses belong to
 `binutils` ([Firmware analysis](official-plugins-analysis.md)); building a project belongs to the build plugins
 ([Firmware build](official-plugins-firmware-build.md)). Shared plugin conventions: [Official plugins](official-plugins.md).
@@ -31,6 +34,10 @@ a vulnerability database. Its script program `supply-chain` (standard library) `
 `firmware-fuzzing` 0.1.0 (same pack, off by default, windows-x64 and linux-x64) fuzzes host-portable modules. Its
 script program `fuzz` (standard library) `uses` `clang`: the user's clang on Linux (find), the pinned llvm-mingw
 20261117 download on Windows; `clang` is blocked for direct runs.
+
+`firmware-rust-quality` 0.1.0 (same pack, off by default, windows-x64 and linux-x64) checks Rust projects. Its script
+program `rust-quality` (standard library, `tomllib`) `uses` `cargo`, a find program (the user's rustup install; `PATH`,
+`~/.cargo/bin`) blocked for direct runs. clippy runs on both platforms; cargo-fuzz (nightly) only on Linux.
 
 ## Public interface
 
@@ -63,6 +70,14 @@ script program `fuzz` (standard library) `uses` `clang`: the user's clang on Lin
   `report`. Rules: inspect/build/report safe, run/reproduce/minimize device-write (they run project code). Exit codes: 0
   completed without a finding (minimize: preserved), 1 a finding, 2 refused (also `build-stale`), 3 limit, interrupted
   or error.
+
+- `rust-quality` (spec `.agentic/specs/REQ-DATA-47799708.md`): `inspect` (`vera-rust-inspection` with `problems`),
+  `fetch [--fuzz]` (device-write, network), `clippy` (run folder: `manifest.json` kind `vera-rust-clippy-run`,
+  `results.sarif`, `report.md`, `clippy.jsonl`, `clippy.log`, `fixes.json`; `--profile default|embedded|pedantic`,
+  `--lint warn|deny|allow:<lint>`, `--target`, `--package`, `--features`, `--baseline`, `--suppressions` kind
+  `vera-rust-clippy-suppressions`), `fixes`, `compare`, `report`, `fuzz` (`fuzz.json` kind `vera-rust-fuzz-run`) and
+  `reproduce` (`reproduce.json`). Rules: inspect/fixes/compare/report safe; clippy/fetch/fuzz/reproduce device-write.
+  `VERA_PROGRAM_CARGO` may be a JSON argv (tests: `tests/support/fake-cargo.py`).
 
 ## Invariants
 
@@ -99,6 +114,21 @@ script program `fuzz` (standard library) `uses` `clang`: the user's clang on Lin
   oom, leak with class application, harness, resource or unknown; no crash gives verdict `unknown`, never pass.
 - run, reproduce and minimize refuse `build-stale` when the harness, a source or the target changed since the build.
 
+- cargo runs only with argument lists `rust-quality` builds: `--locked`, `--offline` and `CARGO_NET_OFFLINE=true` (all
+  but `fetch`), `--manifest-path`, `--target-dir <results>/rust-target-cache` (shared by runs), the project folder as
+  working directory; a missing `Cargo.lock` (or `fuzz/Cargo.lock`) is refused `lock-missing`; the helper never writes a
+  project file. Build scripts, proc macros and `.cargo/config.toml` are project code: hence device-write. An alias for
+  the subcommand run is refused `alias`; `inspect` probes the toolchain from the temporary folder; offline runs set
+  `RUSTUP_AUTO_INSTALL=0`. cargo-fuzz has no `--locked`: `cargo +nightly metadata --locked --offline` checks
+  `fuzz/Cargo.lock` first (`lock-stale`), a lock changed by the run is state `error`, and the empty folders cargo-fuzz
+  creates in `fuzz/` are removed. A timed-out clippy run is `interrupted`, its process tree killed (`/proc` on Linux).
+- Packages are the units: `analyzed` after an artifact or a lint, `failed` with `compile-error` (a rustc error without a
+  lint code) or `not-built`; any failed package makes the run `incomplete`. Fix candidates come only from
+  `MachineApplicable` suggestions. A baseline finding is `fixed` only when its packages were analysed again with the
+  same target, package and features, every reported lint still reported and no new lint allowed.
+- `fuzz`/`reproduce` are refused `unsupported-platform` on Windows; a panic is a `crash` of class `application`
+  (project file), `harness` (fuzz folder) or `unknown`; timeout and out-of-memory are `resource`.
+
 ## Key behaviors
 
 - `REQ-FUNC-d96e60f8` — official package, pinned engine, rules, skill, help, catalog and pack.
@@ -124,6 +154,12 @@ script program `fuzz` (standard library) `uses` `clang`: the user's clang on Lin
 - `REQ-REL-c3ebe790` — stale builds refused; minimization preserved.
 - `REQ-TEST-97d56160` — planted-defect fixtures and real clang on Windows and Linux.
 
+- `REQ-FUNC-ffec65c3` — official Rust package, blocked cargo, device-write building operations, skill, help, catalog and pack.
+- `REQ-DATA-47799708` — rust-quality operations and documents (spec).
+- `REQ-SEC-e53aaec1` — locked, offline cargo; lock-missing refusal; the project is never written.
+- `REQ-FUNC-8900483a` — cargo-fuzz on Linux, refused on Windows.
+- `REQ-TEST-8e31a6bf` — planted-lint fixture with a fuzz target; real cargo on Windows and Linux.
+
 ## Files
 
 - `05_Software/plugins/firmware-static-analysis/` — manifest, README (engine source, licence, rules), help in four
@@ -134,3 +170,5 @@ script program `fuzz` (standard library) `uses` `clang`: the user's clang on Lin
   `tests/fixtures/supply-chain/` (README lists the expected matches), `tests/support/fake-supply-chain-tool.py`.
 - `05_Software/plugins/firmware-fuzzing/`, `05_Software/tests/plugins/firmware-fuzzing.test.ts`, `tests/fixtures/fuzzing/`
   (README lists the expected endings), `tests/support/fuzz-units.py`.
+- `05_Software/plugins/firmware-rust-quality/`, `05_Software/tests/plugins/firmware-rust-quality.test.ts`,
+  `tests/fixtures/rust/` (README lists the expected lints and the planted panic), `tests/support/fake-cargo.py`.
