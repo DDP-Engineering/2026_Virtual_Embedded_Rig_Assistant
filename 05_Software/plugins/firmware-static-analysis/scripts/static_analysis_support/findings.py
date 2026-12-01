@@ -53,6 +53,13 @@ class Sources:
         line_text = data[start: end if end >= 0 else len(data)].decode("utf-8", errors="replace").rstrip("\r")
         return data.count(b"\n", 0, offset) + 1, offset - start + 1, line_text
 
+    def line(self, path: Path, number: int) -> str:
+        data = self.data(path)
+        if data is None or number < 1:
+            return ""
+        lines = data.split(b"\n")
+        return lines[number - 1].decode("utf-8", errors="replace").rstrip("\r") if number <= len(lines) else ""
+
     def sha256(self, path: Path) -> str | None:
         data = self.data(path)
         return hashlib.sha256(data).hexdigest() if data is not None else None
@@ -122,7 +129,7 @@ class Collector:
             notes.append({"file": shown_note, "line": n_line, "column": n_column, "message": note_message})
             if len(notes) >= NOTES_LIMIT:
                 break
-        finding = {"fingerprint": "", "check": check, "severity": severity(check), "level": str(diagnostic.get("Level") or "Warning").lower(),
+        finding = {"fingerprint": "", "engine": "clang-tidy", "check": check, "severity": severity(check), "level": str(diagnostic.get("Level") or "Warning").lower(),
                    "message": text, "file": shown, "line": line, "column": column, "sourceSha256": self.sources.sha256(path),
                    "snippet": line_text.strip()[:SNIPPET_LIMIT], "notes": notes, "units": [unit_file], "fix": False,
                    "_path": str(path), "_line_text": line_text.strip()}
@@ -136,6 +143,39 @@ class Collector:
         if replacements:
             finding["fix"] = True
             self.replacements[key] = replacements
+        self.by_key[key] = finding
+
+    def add_located(self, engine: str, check: str, level: str, severity_: str, message: str, locations: list[tuple[str, int, int, Any]],
+                    directory: str, unit_file: str, cwe: int | None = None) -> None:
+        """A finding an engine reports by file, line and column (cppcheck); the first location is the finding, the
+        others are its notes."""
+        path = _path(locations[0][0], directory)
+        if path is None or not self.inside(path):
+            self.outside += 1
+            return
+        line, column = locations[0][1], locations[0][2]
+        shown = workspace.relative(self.project, path)
+        text = message[:MESSAGE_LIMIT]
+        key = (check, shown, line, column, text)
+        existing = self.by_key.get(key)
+        if existing is not None:
+            if unit_file not in existing["units"]:
+                existing["units"].append(unit_file)
+            return
+        if len(self.by_key) >= FINDINGS_LIMIT:
+            self.truncated = True
+            return
+        notes = []
+        for file, n_line, n_column, info in locations[1:NOTES_LIMIT + 1]:
+            note_path = _path(file, directory)
+            if note_path is not None:
+                notes.append({"file": workspace.relative(self.project, note_path), "line": n_line, "column": n_column, "message": str(info or text)[:MESSAGE_LIMIT]})
+        line_text = self.sources.line(path, line)
+        finding = {"fingerprint": "", "engine": engine, "check": check, "severity": severity_, "level": level, "message": text, "file": shown,
+                   "line": line, "column": column, "sourceSha256": self.sources.sha256(path), "snippet": line_text.strip()[:SNIPPET_LIMIT],
+                   "notes": notes, "units": [unit_file], "fix": False, "_path": str(path), "_line_text": line_text.strip()}
+        if cwe is not None:
+            finding["cwe"] = cwe
         self.by_key[key] = finding
 
     def findings(self) -> list[dict[str, Any]]:
@@ -244,12 +284,23 @@ def apply_baseline(findings: list[dict[str, Any]], baseline: dict[str, Any], ana
             continue
         units = old.get("units") or []
         check = str(old.get("check") or "")
-        if check not in enabled and not check.startswith("clang-diagnostic-"):
+        if not check_enabled(check, enabled):
             continue
-        if units and all(u in analyzed_files for u in units):
+        # "*" is a finding in a header cppcheck reported without its unit: every unit must have been analysed.
+        if units and all(u in analyzed_files or (u == "*" and "*" in analyzed_files) for u in units):
             fixed.append({"fingerprint": fingerprint, "check": old.get("check"), "file": old.get("file"), "line": old.get("line"),
                           "message": old.get("message")})
     return fixed
+
+
+def check_enabled(check: str, enabled: set[str]) -> bool:
+    """Whether a finding's check ran: clang-tidy checks by name, compiler diagnostics always, cppcheck ids whenever
+    cppcheck ran (its checkers report names checkers, not the ids its findings carry)."""
+    if check.startswith("clang-diagnostic-"):
+        return True
+    if check.startswith("cppcheck:"):
+        return "cppcheck:*" in enabled
+    return check in enabled
 
 
 def state_and_verdict(units: list[dict[str, Any]], active: int, interrupted: bool = False) -> tuple[str, str]:

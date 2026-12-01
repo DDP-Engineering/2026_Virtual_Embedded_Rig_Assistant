@@ -10,9 +10,10 @@ pinned clang-tidy 23.1.6 (the Clang Static Analyzer included) once per unit. The
 | Item | Value |
 |---|---|
 | Engine | clang-tidy 23.1.6 (LLVM), from the PyPI wheel `clang-tidy==23.1.6` (project ssciwr/clang-tidy-wheel), in the helper's PEP 723 environment |
+| Second engine | cppcheck 2.22.0, from the PyPI wheel `cppcheck==1.5.3` (project msclock/cppcheck-wheel; GPL-3.0-or-later, run as a separate program); `analyze --engine clang-tidy|cppcheck|both` |
 | Licence | LLVM: Apache-2.0 WITH LLVM-exception; the wheel packaging: Apache-2.0 |
 | Platforms | windows-x64 and linux-x64 wheels; the helper itself is standard-library Python 3.11+ |
-| Other override | `STATIC_ANALYSIS_CLANG_TIDY` names another clang-tidy executable (tests) |
+| Other override | `STATIC_ANALYSIS_CLANG_TIDY` and `STATIC_ANALYSIS_CPPCHECK` name other executables (tests) |
 
 clang-tidy's `--export-fixes` YAML is read by the helper's own reader (`exportyaml.py`) for the subset LLVM's YAML
 writer emits; a document outside it marks the unit failed.
@@ -36,6 +37,18 @@ listed), `--baseline <run>`, `--suppressions <file>`, `--jobs`, `--unit-timeout`
 
 Exit codes: 0 pass, 1 findings in a completed run, 2 refused before anything was written, 3 incomplete,
 interrupted or error (also `fixes` with a conflict, `compare` with a run that is not completed).
+
+## cppcheck
+
+`--engine cppcheck` or `both` runs cppcheck once over the queued units through `cppcheck-project.json`, a compile
+database the helper writes from the rebuilt (allow-listed) arguments, with `--platform` from the most frequent compiler
+family (arm32-wchar_t4, arm64-wchar_t4, riscv32/64, avr8, unix32 for Xtensa and other cross targets, native for the
+host) and the classes `warning,performance,portability,missingInclude` (`security` and `strict` add `style`). Its
+findings are `cppcheck:<id>` with CWE numbers and their location chain as notes; its active checkers are listed as
+`cppcheck:<checker>` in `enabledChecks`; SARIF holds one run per engine. A missing project header, a syntax or
+preprocessor error makes the unit `failed` for cppcheck and the run `incomplete` (missing system headers do not: cppcheck
+models the C library through its `cfg` files). cppcheck needs no toolchain headers, so it also covers a cross project
+whose headers clang-tidy cannot find. Inline `cppcheck-suppress` comments and the addons (MISRA) are not used.
 
 ## Compile database rules
 
@@ -76,5 +89,6 @@ reported per unit.
 ## Evidence
 
 - Fixture: `tests/fixtures/static-analysis` (planted memory, API and configuration defects; README lists the
-  expected checks). Tests: `tests/plugins/firmware-static-analysis.test.ts`; the real-engine block runs with
+  expected checks). cppcheck finds the planted defects at parser.c 14, 20, 30 and protocol.cpp 17; on the real ESP-IDF
+  6.1.1 project both engines report the deliberate NULL write at main/blink_counter.c:33 (cppcheck CWE-476). Tests: `tests/plugins/firmware-static-analysis.test.ts`; the real-engine block runs with
   `VERA_TEST_CLANG_TIDY` set to the pinned executable.

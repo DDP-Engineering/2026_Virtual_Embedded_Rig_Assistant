@@ -8,7 +8,7 @@ REQ-REL-74f8a330 and REQ-REL-448053cb.
 
 | Program | Install | Role |
 |---|---|---|
-| `static-analysis` | script `scripts/static_analysis.py`, PEP 723, Python >= 3.11, `clang-tidy==23.1.6`; otherwise standard library | `inspect`, `checks`, `analyze`, `fixes`, `compare`, `report` |
+| `static-analysis` | script `scripts/static_analysis.py`, PEP 723, Python >= 3.11, `clang-tidy==23.1.6`, `cppcheck==1.5.3` (cppcheck 2.22.0); otherwise standard library | `inspect`, `checks`, `analyze`, `fixes`, `compare`, `report` |
 
 The support package is `scripts/static_analysis_support/`; `workspace.py` is a byte-identical copy of the ELEC/lab path
 module. The engine is the clang-tidy executable of the installed `clang_tidy` package
@@ -203,3 +203,37 @@ every unit that saw the finding with its check enabled; otherwise `unknown`); `d
 checks (added, removed), defines, and units whose status changed; `warnings` when either run is not completed or the
 engines or checks differ. Exit 0 with no new finding and no newly failed unit, 1 with either, 3 when a run is not
 completed.
+
+## 9 Second engine: cppcheck
+
+`analyze --engine clang-tidy|cppcheck|both` (default `clang-tidy`) selects the engines; `checks --engine` lists the
+selected engines' checks (cppcheck's from `--errorlist`, as `cppcheck:<id>`). cppcheck is the executable of the installed `cppcheck` package (`cppcheck/Cppcheck/cppcheck[.exe]`) or
+`STATIC_ANALYSIS_CPPCHECK` (a path or a JSON argv). It runs once per run on `<run>/cppcheck-project.json`, a compile
+database the helper writes with the queued units and their rebuilt arguments (section 3.3, toolchain include folders
+included), as `[cppcheck, --project=<file>, --enable=<classes>, --platform=<p>, --xml, --xml-version=2,
+--checkers-report=<run>/cppcheck-checkers.txt, --cppcheck-build-dir=<run>/cppcheck-build, -j <jobs>, --quiet]` with a
+deadline of `--unit-timeout` times the number of queued units, at least 60 s (start-up and the whole-program pass) and
+at most 3600 s; output above 200 MiB is not read (`engine-output`); inline `cppcheck-suppress` comments are
+not honoured (VERA's suppressions file applies).
+
+Classes per profile: `default` `warning,performance,portability,missingInclude`; `security` and `strict` add `style`.
+Platform per unit family: arm `arm32-wchar_t4`, aarch64 `arm64-wchar_t4`, riscv32 `riscv32`, riscv64 `riscv64`, avr
+`avr8`, xtensa `unix32`, host `native`; one run uses the platform of the most frequent family (units of another family
+are listed under `platformMismatch`).
+
+Each `error` element becomes a finding with `engine: cppcheck`, check `cppcheck:<id>`, severity (`error` high,
+`warning` medium, `style`/`performance`/`portability` low), `cwe`, the first location as the finding and the other
+locations as notes. `missingInclude`, `syntaxError`, `internalError`, `preprocessorErrorDirective`, `cppcheckError` and
+`unknownMacro` are not findings: they mark their unit `failed` for cppcheck (reasons `missing-include`, `parse-error`,
+`engine-error`); one reported in a header or without a location marks every queued unit failed, since any unit may
+depend on it. A queued unit missing from the build folder's `files.txt` is `failed` with reason `not-processed`;
+unreadable XML or an unusable value fails every unit with `engine-output`; `missingIncludeSystem`, `checkersReport`, `toomanyconfigs`, `normalCheckLevelMaxBranches` are notes
+counted under `configuration.cppcheck.notes` (with the platform, `platformMismatch`, classes and project file). A queued unit is `analyzed` only when every selected engine analysed it; each unit
+holds `engines {<name>: {status, reason?}}`.
+
+The manifest's `engines` lists `{name, version}` per selected engine (and `engine` keeps clang-tidy's when it ran);
+`configuration.enabledChecks` holds clang-tidy's checks and `cppcheck:<checker>` for each active cppcheck checker of the
+report. SARIF holds one run per engine. Every finding carries `engine`; fingerprints include the check, so two engines'
+findings at one line stay apart. A cppcheck finding in a header lists the unit `*` (every unit); with a baseline it is
+`fixed` only when every queued unit was analysed. cppcheck findings count as enabled whenever cppcheck ran (its
+checkers report names checkers, not the ids findings carry); `compare` warns when the engines or their versions differ.

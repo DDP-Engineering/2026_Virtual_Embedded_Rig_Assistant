@@ -25,7 +25,8 @@ def run_markdown(m: dict[str, Any]) -> str:
     lines = [f"# Static analysis {m.get('runId')}", "",
              f"- State: **{m.get('state')}** ({STATE_TEXT.get(str(m.get('state')), '')})",
              f"- Verdict: **{m.get('verdict')}** ({s.get('active', 0)} active findings, {s.get('suppressed', 0)} suppressed)",
-             f"- Engine: clang-tidy {e.get('version')} (helper {e.get('helper')}, {e.get('platform')})",
+             "- Engines: " + ", ".join(f"{x['name']} {x['version']}" for x in (m.get("engines") or [{"name": "clang-tidy", "version": e.get("version")}]))
+             + f" (helper {e.get('helper')}, {e.get('platform')})",
              f"- Profile: {c.get('profile')}{' + ' + c['checks'] if c.get('checks') else ''}; {len(c.get('enabledChecks') or [])} checks enabled",
              f"- Configuration: {c.get('label') or 'unnamed'}; defines {', '.join(c.get('defines') or []) or 'none'}",
              f"- Units: {s.get('inScope', 0)} in scope of {s.get('entries', 0)} entries; {s.get('analyzed', 0)} analysed, "

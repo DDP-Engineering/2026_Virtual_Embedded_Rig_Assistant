@@ -20,6 +20,12 @@ const source = fileURLToPath(new URL("firmware-static-analysis/", plugins));
 const script = join(source, "scripts", "static_analysis.py");
 const fixtures = fileURLToPath(new URL("../fixtures/static-analysis/", import.meta.url));
 const fakeEngine = fileURLToPath(new URL("../support/fake-clang-tidy.py", import.meta.url));
+const fakeCppcheck = JSON.stringify([
+  process.env.VERA_TEST_PYTHON ?? (process.platform === "win32" ? "python" : "python3"),
+  "-I",
+  fileURLToPath(new URL("../support/fake-cppcheck.py", import.meta.url)),
+]);
+const realCppcheck = process.env.VERA_TEST_CPPCHECK;
 const unitChecks = fileURLToPath(new URL("../support/static-analysis-units.py", import.meta.url));
 const windows = process.platform === "win32";
 const realEngine = process.env.VERA_TEST_CLANG_TIDY;
@@ -33,6 +39,7 @@ const python = (() => {
 const fake = JSON.stringify([python, "-I", fakeEngine]);
 
 interface Unit {
+  findings: number;
   id: string;
   file: string;
   status: string;
@@ -160,6 +167,7 @@ describe("package", () => {
     expect(m.programs["static-analysis"]?.install).toEqual({ script: "scripts/static_analysis.py" });
     const header = (await readFile(script, "utf8")).split("# ///")[1] ?? "";
     expect(header).toContain('"clang-tidy==23.1.6"');
+    expect(header).toContain('"cppcheck==1.5.3"');
     const risk = (args: string[]) => classifyCommand(m.rules ?? [], "static-analysis", args).risk;
     for (const op of ["inspect", "checks", "analyze", "fixes", "compare", "report"])
       expect(risk([op, "--compile-db", "build"])).toBe("safe");
@@ -855,5 +863,326 @@ describe.skipIf(!realEngine)("real clang-tidy (REQ-TEST-f6d2b58d)", () => {
     expect((fixes.doc as { candidates: { check: string; status: string }[] }).candidates).toEqual([
       expect.objectContaining({ check: "bugprone-suspicious-semicolon", status: "ready" }),
     ]);
+  });
+});
+
+describe("cppcheck engine (REQ-FUNC-76515f2b, REQ-REL-f1c81d16)", () => {
+  const withFake = { STATIC_ANALYSIS_CPPCHECK: fakeCppcheck };
+
+  it("runs cppcheck on the same allow-listed units and records engine, CWE, checkers and version", async () => {
+    const dir = await bench();
+    const db = await database(dir, [
+      {
+        file: "src/parser.c",
+        args: [...board, "-fplugin=evil.so", "-Xclang", "-load", "-Xclang", "evil.so"],
+      },
+      { file: "src/board.c", args: board },
+      { file: "../sdk/sdk.c", args: board },
+    ]);
+    const result = run(
+      dir,
+      ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "c"],
+      fake,
+      withFake,
+    );
+    expect(result.code).toBe(1);
+    const m = (await manifestOf(dir, "c")) as Manifest & { engines: { name: string; version: string }[] };
+    expect(m.engines).toEqual([{ name: "cppcheck", version: "2.22.0" }]);
+    expect(m.state).toBe("completed");
+    const finding = m.findings.find((f) => f.check === "cppcheck:deallocret") as Finding & {
+      engine: string;
+      cwe: number;
+    };
+    expect(finding).toMatchObject({
+      engine: "cppcheck",
+      cwe: 672,
+      file: "src/parser.c",
+      line: 14,
+      severity: "high",
+    });
+    expect(finding.notes).toEqual([expect.objectContaining({ line: 13 })]);
+    expect(m.findings.some((f) => f.check === "cppcheck:missingIncludeSystem")).toBe(false);
+    expect(m.configuration.enabledChecks).toEqual(
+      expect.arrayContaining([
+        "cppcheck:CheckNullPointer::nullPointer",
+        "cppcheck:CheckMemoryLeakInFunction::checkReallocUsage",
+      ]),
+    );
+    expect(m.configuration.enabledChecks).not.toContain("cppcheck:CheckOther::checkMisra");
+    expect(unit(m, "src/parser.c")).toMatchObject({
+      status: "analyzed",
+      engines: { cppcheck: { status: "analyzed" } },
+    });
+    const seen = JSON.parse(
+      await readFile(join(dir, "firmware-quality-results", "c", "cppcheck-project.seen.json"), "utf8"),
+    );
+    expect(seen.entries.map((e: { file: string }) => e.file.replace(/\\/g, "/").split("/").pop())).toEqual([
+      "parser.c",
+      "board.c",
+    ]);
+    for (const entry of seen.entries)
+      for (const bad of ["-fplugin=evil.so", "-Xclang", "-load"]) expect(entry.arguments).not.toContain(bad);
+    expect(seen.argv).toEqual(
+      expect.arrayContaining(["--platform=arm32-wchar_t4", "--xml", "--xml-version=2"]),
+    );
+    expect(seen.argv.find((a: string) => a.startsWith("--enable="))).toBe(
+      "--enable=warning,performance,portability,missingInclude",
+    );
+    const sarif = JSON.parse(
+      await readFile(join(dir, "firmware-quality-results", "c", "results.sarif"), "utf8"),
+    );
+    expect(sarif.runs.map((r: { tool: { driver: { name: string } } }) => r.tool.driver.name)).toEqual([
+      "cppcheck",
+    ]);
+  });
+
+  it("marks a unit with a missing project header failed for cppcheck and the run incomplete", async () => {
+    const dir = await bench();
+    const db = await database(dir, [
+      { file: "src/parser.c", args: ["-Iinclude"] },
+      { file: "src/board.c", args: ["-Iinclude"] },
+    ]);
+    expect(
+      run(
+        dir,
+        ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "m"],
+        fake,
+        withFake,
+      ).code,
+    ).toBe(3);
+    const m = await manifestOf(dir, "m");
+    expect(m.state).toBe("incomplete");
+    expect(unit(m, "src/board.c")).toMatchObject({
+      status: "failed",
+      engines: { cppcheck: { status: "failed", reason: "missing-include" } },
+    });
+    expect(unit(m, "src/parser.c").status).toBe("analyzed");
+  });
+
+  it("fails every unit for a failure cppcheck reports in a header, and a unit it never processed", async () => {
+    const dir = await bench();
+    const db = await database(dir, configA());
+    const header = run(
+      dir,
+      ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "h"],
+      fake,
+      {
+        ...withFake,
+        FAKE_CPPCHECK_HEADER: "1",
+      },
+    );
+    expect(header.code).toBe(3);
+    const h = await manifestOf(dir, "h");
+    expect([h.state, unit(h, "src/parser.c").status, unit(h, "src/protocol.cpp").status]).toEqual([
+      "incomplete",
+      "failed",
+      "failed",
+    ]);
+    expect(unit(h, "src/parser.c").errors[0]?.message).toContain("missing_cfg.h");
+    expect(
+      run(
+        dir,
+        ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "s"],
+        fake,
+        {
+          ...withFake,
+          FAKE_CPPCHECK_SKIP: "protocol.cpp",
+        },
+      ).code,
+    ).toBe(3);
+    expect(unit(await manifestOf(dir, "s"), "src/protocol.cpp")).toMatchObject({
+      status: "failed",
+      reason: "not-processed",
+    });
+    const garbage = run(
+      dir,
+      ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "g"],
+      fake,
+      {
+        ...withFake,
+        FAKE_CPPCHECK_GARBAGE: "1",
+      },
+    );
+    expect(garbage.code).toBe(3);
+    const g = await manifestOf(dir, "g");
+    expect([g.state, unit(g, "src/parser.c").reason]).toEqual(["incomplete", "engine-output"]);
+  });
+
+  it("keeps cppcheck findings in the baseline, comparison, check list and configuration flows", async () => {
+    const dir = await bench();
+    const db = await database(dir, configA());
+    expect(
+      run(
+        dir,
+        [
+          "analyze",
+          "--compile-db",
+          db,
+          "--project",
+          "project",
+          "--engine",
+          "cppcheck",
+          "--profile",
+          "security",
+          "--run-id",
+          "a",
+        ],
+        fake,
+        withFake,
+      ).code,
+    ).toBe(1);
+    const a = (await manifestOf(dir, "a")) as Manifest & {
+      configuration: { cppcheck: Record<string, unknown> };
+    };
+    expect(a.configuration.cppcheck).toMatchObject({
+      platform: "arm32-wchar_t4",
+      platformMismatch: [],
+      project: "cppcheck-project.json",
+      notes: 1,
+    });
+    const seen = JSON.parse(
+      await readFile(join(dir, "firmware-quality-results", "a", "cppcheck-project.seen.json"), "utf8"),
+    );
+    expect(seen.argv.find((x: string) => x.startsWith("--enable="))).toBe(
+      "--enable=warning,style,performance,portability,missingInclude",
+    );
+    expect(seen.argv).toContain("--quiet");
+    for (const prefix of ["--checkers-report=", "--cppcheck-build-dir=", "-j"])
+      expect(seen.argv.some((x: string) => x.startsWith(prefix))).toBe(true);
+    expect(a.findings.find((f) => f.check === "cppcheck:nullPointerRedundantCheck")?.severity).toBe("medium");
+    expect(unit(a, "src/parser.c").findings).toBe(2);
+    expect(
+      run(
+        dir,
+        [
+          "analyze",
+          "--compile-db",
+          db,
+          "--project",
+          "project",
+          "--engine",
+          "cppcheck",
+          "--run-id",
+          "b",
+          "--baseline",
+          "a",
+        ],
+        fake,
+        {
+          ...withFake,
+          FAKE_CPPCHECK_PLANT: "0",
+        },
+      ).code,
+    ).toBe(1);
+    expect((await manifestOf(dir, "b")).fixed?.map((f) => f.check)).toEqual(["cppcheck:deallocret"]);
+    const compared = run(dir, ["compare", "--base", "a", "--head", "b", "--run-id", "ab"]);
+    const c = JSON.parse(
+      await readFile(join(dir, "firmware-quality-results", "ab", "comparison.json"), "utf8"),
+    );
+    expect([compared.code, c.findings.fixed.map((f: { check: string }) => f.check)]).toEqual([
+      0,
+      ["cppcheck:deallocret"],
+    ]);
+    const listed = run(dir, ["checks", "--engine", "cppcheck"], fake, withFake);
+    expect((listed.doc as { enabled: string[] }).enabled).toEqual([
+      "cppcheck:deallocret",
+      "cppcheck:nullPointer",
+    ]);
+  });
+
+  it("runs both engines into one manifest and one SARIF with a run per engine", async () => {
+    const dir = await bench();
+    const db = await database(dir, configA());
+    expect(
+      run(
+        dir,
+        ["analyze", "--compile-db", db, "--project", "project", "--engine", "both", "--run-id", "b"],
+        fake,
+        withFake,
+      ).code,
+    ).toBe(1);
+    const m = (await manifestOf(dir, "b")) as Manifest & { engines: { name: string; version: string }[] };
+    expect(m.engines).toEqual([
+      { name: "clang-tidy", version: "23.1.6" },
+      { name: "cppcheck", version: "2.22.0" },
+    ]);
+    expect(at(m, "src/parser.c", 14).sort()).toEqual(["cppcheck:deallocret"]);
+    expect(at(m, "src/parser.c", 24).sort()).toEqual([
+      "clang-analyzer-core.NullDereference",
+      "cppcheck:nullPointerRedundantCheck",
+    ]);
+    expect(unit(m, "src/parser.c")).toMatchObject({
+      engines: { "clang-tidy": { status: "analyzed" }, cppcheck: { status: "analyzed" } },
+    });
+    const sarif = JSON.parse(
+      await readFile(join(dir, "firmware-quality-results", "b", "results.sarif"), "utf8"),
+    );
+    expect(sarif.runs.map((r: { tool: { driver: { name: string } } }) => r.tool.driver.name)).toEqual([
+      "clang-tidy",
+      "cppcheck",
+    ]);
+    expect(await readFile(join(dir, "firmware-quality-results", "b", "report.md"), "utf8")).toContain(
+      "cppcheck 2.22.0",
+    );
+  });
+});
+
+reportSkip(
+  !realCppcheck,
+  "the real cppcheck block",
+  "set VERA_TEST_CPPCHECK to the pinned cppcheck 2.22.0 executable",
+);
+describe.skipIf(!realCppcheck)("real cppcheck (REQ-TEST-70883bfc)", () => {
+  it("finds the planted defects with CWE numbers in both configurations", async () => {
+    const dir = await bench();
+    const real = { STATIC_ANALYSIS_CPPCHECK: realCppcheck as string };
+    let db = await database(dir, configA());
+    expect(
+      run(
+        dir,
+        ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "a"],
+        fake,
+        real,
+      ).code,
+    ).toBe(1);
+    const a = await manifestOf(dir, "a");
+    expect(a.state).toBe("completed");
+    expect(at(a, "src/parser.c", 14)).toContain("cppcheck:deallocret");
+    expect(at(a, "src/parser.c", 20)).toContain("cppcheck:memleak");
+    expect(at(a, "src/parser.c", 30)).toContain("cppcheck:doubleFree");
+    expect(at(a, "src/protocol.cpp", 17)).toContain("cppcheck:mismatchAllocDealloc");
+    const cwe = (check: string) =>
+      (a.findings.find((f) => f.check === check) as Finding & { cwe: number }).cwe;
+    expect([
+      cwe("cppcheck:doubleFree"),
+      cwe("cppcheck:deallocret"),
+      cwe("cppcheck:memleak"),
+      cwe("cppcheck:mismatchAllocDealloc"),
+    ]).toEqual([415, 672, 401, 762]);
+    db = await database(
+      dir,
+      configA().map((e) => ({ ...e, args: (e.args ?? []).filter((x) => x !== "-DCONFIG_RX_DOUBLE_FREE") })),
+    );
+    expect(
+      run(
+        dir,
+        ["analyze", "--compile-db", db, "--project", "project", "--engine", "cppcheck", "--run-id", "b"],
+        fake,
+        real,
+      ).code,
+    ).toBe(1);
+    expect(at(await manifestOf(dir, "b"), "src/parser.c", 30)).toEqual([]);
+    const broken = await database(dir, [{ file: "src/board.c", args: ["-Iinclude"] }]);
+    expect(
+      run(
+        dir,
+        ["analyze", "--compile-db", broken, "--project", "project", "--engine", "cppcheck", "--run-id", "c"],
+        fake,
+        real,
+      ).code,
+    ).toBe(3);
+    expect(unit(await manifestOf(dir, "c"), "src/board.c")).toMatchObject({
+      engines: { cppcheck: { status: "failed", reason: "missing-include" } },
+    });
   });
 });

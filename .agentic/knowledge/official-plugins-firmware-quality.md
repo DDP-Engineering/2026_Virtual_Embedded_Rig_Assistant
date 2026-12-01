@@ -19,9 +19,9 @@ ELF size, symbols and crash addresses belong to
 
 ## Purpose and boundaries
 
-`firmware-static-analysis` 0.1.0 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
+`firmware-static-analysis` 0.2.0 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
 in the configuration a compile database records. Its script program `static-analysis` (PEP 723, `clang-tidy==23.1.6`,
-otherwise standard library) treats the database as data: it never runs the recorded command, never builds, and never
+`cppcheck==1.5.3` for cppcheck 2.22.0, otherwise standard library; `analyze --engine clang-tidy|cppcheck|both`) treats the database as data: it never runs the recorded command, never builds, and never
 writes a source file. Fix candidates are applied by the agent through VERA's edit tool.
 
 `firmware-supply-chain` 0.1.0 (same pack, windows-x64 and linux-x64) inventories dependencies and matches them against
@@ -75,6 +75,9 @@ script program `fuzz` (standard library) `uses` `clang`: the user's clang on Lin
 - Units outside the project, excluded or not C/C++ are `skipped`; an in-scope unit that is `failed`, `timeout`,
   `unsupported` (MSVC, unknown compiler) or `limit` makes the run `incomplete`, whose verdict is never `pass`.
 - `manifest.json` is written with state `interrupted` before the first unit and after every unit, then replaced.
+- cppcheck runs once over `cppcheck-project.json`, written from the queued units' rebuilt arguments, with one platform
+  per run; its findings are `cppcheck:<id>` with CWE; a missing project header or parser error makes its unit `failed`;
+  a unit is analysed only when every selected engine analysed it; SARIF has one run per engine.
 - Findings are deduplicated across units and fingerprinted on check, file, trimmed line and message; diagnostics
   outside the project are counted only; suppressed findings stay listed; a baseline finding is `fixed` only when every
   unit that saw it was analysed again.
@@ -105,6 +108,7 @@ script program `fuzz` (standard library) `uses` `clang`: the user's clang on Lin
 - `REQ-REL-74f8a330` — an unanalysed in-scope unit makes the run incomplete.
 - `REQ-REL-448053cb` — Stop or timeout leaves an interrupted manifest.
 - `REQ-TEST-f6d2b58d` — planted-defect fixture and the real engine on Windows and Linux.
+- `REQ-FUNC-76515f2b` / `REQ-REL-f1c81d16` / `REQ-TEST-70883bfc` — the cppcheck engine, its incomplete units and its proofs.
 
 - `REQ-FUNC-2cbd294c` — official supply-chain package, pinned blocked tools, rules, skill, help, catalog and pack.
 - `REQ-DATA-fdc4b47f` — supply-chain operations and documents (spec).

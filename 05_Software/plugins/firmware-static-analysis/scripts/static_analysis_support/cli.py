@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import FORMAT, TOOL, VERSION, compdb, driver, engine, exportyaml, findings, report, sarif, workspace
+from . import FORMAT, TOOL, VERSION, compdb, cppcheck, driver, engine, exportyaml, findings, report, sarif, workspace
 from .errors import Problem, Refused, refuse
 
 OUTPUT_LIMIT = 11000
@@ -77,6 +77,7 @@ def _parser() -> argparse.ArgumentParser:
             c.add_argument("--profile", action=_Once, default="default", choices=sorted(engine.PROFILES))
             c.add_argument("--checks", action=_Once, metavar="LIST")
             c.add_argument("--project-config", action="store_true")
+            c.add_argument("--engine", action=_Once, choices=["clang-tidy", "cppcheck", "both"], default="clang-tidy")
         if name == "analyze":
             c.add_argument("--define", action="append", default=[], metavar="NAME[=VALUE]")
             c.add_argument("--undefine", action="append", default=[], metavar="NAME")
@@ -262,10 +263,18 @@ def _checks(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
     project = _project(cwd, spelled, args.project)
     extra, options, _ = _project_config(project) if args.project_config else ("", [], {})
     checks = _checks_text(args, extra)
-    argv = engine.locate()
-    version = engine.version(argv)
-    enabled = _enabled(argv, checks, engine.header_filter(project), options)
-    _emit({"format": FORMAT, "kind": "vera-static-analysis-checks", "engine": {"name": "clang-tidy", "version": version}, "profile": args.profile,
+    engines: list[dict[str, str]] = []
+    enabled: list[str] = []
+    if args.engine in ("clang-tidy", "both"):
+        argv = engine.locate()
+        engines.append({"name": "clang-tidy", "version": engine.version(argv)})
+        enabled += _enabled(argv, checks, engine.header_filter(project), options)
+    if args.engine in ("cppcheck", "both"):
+        cpp = cppcheck.locate()
+        engines.append({"name": "cppcheck", "version": cppcheck.version(cpp)})
+        enabled += cppcheck.checks(cpp)
+    _emit({"format": FORMAT, "kind": "vera-static-analysis-checks", "engine": engines[0], "engines": engines, "profile": args.profile,
+           **({"cppcheckClasses": cppcheck.CLASSES[args.profile]} if args.engine != "clang-tidy" else {}),
            "checks": checks, "count": len(enabled), "enabled": enabled}, ("enabled",))
     return 0
 
@@ -341,10 +350,20 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     if (base / run_id).exists():
         raise refuse("run-id", f"The run folder {run_id} already exists; choose another --run-id.")
     # Only now, with every refusal behind, the engine package is imported and started.
-    engine_argv = engine.locate()
-    engine_version = engine.version(engine_argv)
+    use_clang = args.engine in ("clang-tidy", "both")
+    use_cppcheck = args.engine in ("cppcheck", "both")
     header = engine.header_filter(Path(os.path.realpath(project)))
-    enabled = _enabled(engine_argv, checks, header, options)
+    engine_argv: list[str] = []
+    engines: list[dict[str, str]] = []
+    enabled: list[str] = []
+    if use_clang:
+        engine_argv = engine.locate()
+        engines.append({"name": "clang-tidy", "version": engine.version(engine_argv)})
+        enabled = _enabled(engine_argv, checks, header, options)
+    cppcheck_argv: list[str] = []
+    if use_cppcheck:
+        cppcheck_argv = cppcheck.locate()
+        engines.append({"name": "cppcheck", "version": cppcheck.version(cppcheck_argv)})
     units = compdb.units(entries, project, Path(os.path.realpath(db_path.parent)), includes, excludes)
     folder = _new_folder(cwd, spelled, args.results_dir, run_id)
 
@@ -352,12 +371,12 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     manifest: dict[str, Any] = {
         "format": FORMAT, "kind": "vera-static-analysis-run", "runId": run_id, "operation": "analyze", "createdAt": _stamp(started), "finishedAt": None,
         "state": "interrupted", "verdict": "unknown",
-        "engine": {"name": "clang-tidy", "version": engine_version, "helper": VERSION, "python": sys.version.split()[0], "platform": engine.platform_text()},
+        "engine": {**engines[0], "helper": VERSION, "python": sys.version.split()[0], "platform": engine.platform_text()}, "engines": engines,
         "inputs": {"compileDb": {"path": workspace.relative(cwd, db_path), "sha256": hashlib.sha256(data).hexdigest(), "entries": len(entries)},
                    "project": workspace.relative(cwd, project), "include": includes, "exclude": excludes,
                    **({"suppressions": suppressions_info} if suppressions_info else {}), **({"baseline": baseline_info} if baseline_info else {}),
                    **({"projectConfig": config_info} if config_info else {})},
-        "configuration": {"label": args.label, "profile": args.profile, "checks": args.checks, "enabledChecks": enabled, "defines": [],
+        "configuration": {"label": args.label, "engine": args.engine, "profile": args.profile, "checks": args.checks, "enabledChecks": enabled, "defines": [],
                           "undefines": args.undefine, "includeDirs": [workspace.relative(cwd, d) for d in include_dirs], "queryDriver": globs,
                           "drivers": [], "jobs": args.jobs, "unitTimeout": args.unit_timeout, "maxUnits": args.max_units,
                           "headerFilter": header, "externalIncludeRoots": compdb.external_roots(units, project)},
@@ -366,7 +385,7 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     }
     try:
         return _analyze_units(cwd, project, folder, args, manifest, units, entries, enabled, engine_argv, checks, header, options, include_dirs, globs,
-                              db_path, rules, baseline)
+                              db_path, rules, baseline, cppcheck_argv)
     except Exception as error:  # noqa: BLE001 - the run folder must end with a manifest that says what happened
         manifest["state"], manifest["verdict"], manifest["finishedAt"] = "error", "not-evaluated", _stamp()
         manifest["error"] = (str(error) if isinstance(error, (OSError, Refused)) else f"{type(error).__name__}: {error}")[:600]
@@ -382,7 +401,8 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
 
 def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namespace, manifest: dict[str, Any], units: list[compdb.Unit],
                    entries: list[Any], enabled: list[str], engine_argv: list[str], checks: str, header: str, options: list[tuple[str, str]],
-                   include_dirs: list[Path], globs: list[str], db_path: Path, rules: list[dict[str, Any]], baseline: dict[str, Any] | None) -> int:
+                   include_dirs: list[Path], globs: list[str], db_path: Path, rules: list[dict[str, Any]], baseline: dict[str, Any] | None,
+                   cppcheck_argv: list[str]) -> int:
     (folder / "units").mkdir()
     config = folder / "clang-tidy.yaml"
     config.write_text(engine.config_text(checks, header, options), encoding="utf-8", newline="\n")
@@ -407,13 +427,17 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
     manifest["configuration"]["drivers"] = drivers.records
     collector = findings.Collector(project)
     results: dict[str, dict[str, Any]] = {}
-    enabled_set = set(enabled)
 
     def snapshot(final: bool) -> list[dict[str, Any]]:
         listed = collector.findings()
         findings.suppress(listed, rules)
         if final and baseline is not None:
             analyzed_files = {u.shown for u in units if u.status == "analyzed"}
+            if queued and all(u.status == "analyzed" for u in units if u.id in queued):
+                analyzed_files.add("*")
+            enabled_set = set(manifest["configuration"]["enabledChecks"])
+            if any(e["name"] == "cppcheck" for e in manifest.get("engines") or []):
+                enabled_set.add("cppcheck:*")
             manifest["fixed"] = findings.apply_baseline(listed, baseline, analyzed_files, enabled_set)
         unit_docs = [_unit_json(u, results.get(u.id), u.id in queued) for u in units]
         manifest["units"] = unit_docs
@@ -444,7 +468,7 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
 
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs)
     try:
-        futures = {pool.submit(work, u): u for u in queue}
+        futures = {pool.submit(work, u): u for u in queue} if engine_argv else {}
         for future in concurrent.futures.as_completed(futures):
             u = futures[future]
             outcome = future.result()
@@ -467,7 +491,8 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
                 u.status, u.reason = "failed", "engine-output"
                 errors = [{"message": f"The engine's output for this unit could not be used: {type(error).__name__}: {error}"[:500]}]
             results[u.id] = {"status": u.status, **({"reason": u.reason} if u.reason else {}), "durationMs": outcome.duration_ms,
-                             "findings": len(collector.by_key) - count_before, "nolint": outcome.nolint, "errors": errors}
+                             "findings": len(collector.by_key) - count_before, "nolint": outcome.nolint, "errors": errors,
+                             "engines": {"clang-tidy": {"status": u.status, **({"reason": u.reason} if u.reason else {})}}}
             # Every finished unit is on disk before the next one, so a Stop keeps it (runs above 200 units: once a second).
             if len(queue) <= 200 or time.monotonic() - last_write > 1.0 or len(results) == len(queue):
                 interim()
@@ -476,6 +501,8 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
         pool.shutdown(wait=False, cancel_futures=True)
         raise
     pool.shutdown(wait=True)
+    if cppcheck_argv and queue:
+        _run_cppcheck(cppcheck_argv, folder, queue, args, collector, results, manifest)
 
     listed = snapshot(True)
     candidates = collector.candidates(listed)
@@ -501,6 +528,44 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
     _write_json(folder / "manifest.json", manifest)
     _print_run(manifest, workspace.relative(cwd, folder))
     return findings.exit_code(manifest["state"], manifest["verdict"])
+
+
+def _run_cppcheck(argv: list[str], folder: Path, queue: list[compdb.Unit], args: argparse.Namespace, collector: findings.Collector,
+                  results: dict[str, dict[str, Any]], manifest: dict[str, Any]) -> None:
+    """cppcheck over the queued units; a unit is analysed only when every selected engine analysed it."""
+    outcome = cppcheck.run(argv, folder, queue, args.profile, args.jobs, args.unit_timeout)
+    by_source = {os.path.normcase(os.path.normpath(str(u.source))): u for u in queue}
+    for d in outcome["diagnostics"]:
+        target = by_source.get(os.path.normcase(os.path.normpath(d["locations"][0][0])))
+        # A finding in a header cppcheck does not tie to one unit: "*" (all units) in the finding's units.
+        unit_file = target.shown if target is not None else "*"
+        directory = target.directory if target is not None else str(folder)
+        before = len(collector.by_key)
+        collector.add_located("cppcheck", f"cppcheck:{d['id']}", d["severity"], cppcheck.SEVERITY.get(d["severity"], "low"), d["message"],
+                              d["locations"], directory, unit_file, d["cwe"])
+        if target is not None and len(collector.by_key) > before:
+            entry = results.setdefault(target.id, {"status": "pending", "findings": 0, "nolint": 0, "errors": [], "engines": {}})
+            entry["findings"] = entry.get("findings", 0) + 1
+    for u in queue:
+        mine = outcome["units"].get(u.id, {"status": "failed", "reason": "engine-output"})
+        entry = results.setdefault(u.id, {"status": "pending", "findings": 0, "nolint": 0, "errors": [], "engines": {}})
+        entry["engines"]["cppcheck"] = {k: v for k, v in mine.items() if k in ("status", "reason")}
+        entry["errors"] = [*entry.get("errors", []), *mine.get("errors", [])][:20]
+        statuses = [e["status"] for e in entry["engines"].values()]
+        if all(s == "analyzed" for s in statuses):
+            u.status, u.reason = "analyzed", ""
+        else:
+            failing = next(e for e in entry["engines"].values() if e["status"] != "analyzed")
+            u.status, u.reason = ("timeout" if "timeout" in statuses else "failed"), failing.get("reason", "")
+        entry["status"] = u.status
+        if u.reason:
+            entry["reason"] = u.reason
+        else:
+            entry.pop("reason", None)
+    manifest["configuration"]["enabledChecks"] = [*manifest["configuration"]["enabledChecks"], *[f"cppcheck:{c}" for c in outcome["checkers"]]]
+    manifest["configuration"]["cppcheck"] = {"platform": outcome["platform"], "platformMismatch": outcome["platformMismatch"],
+                                             "classes": cppcheck.CLASSES[args.profile], "project": "cppcheck-project.json",
+                                             "notes": outcome["notes"]}
 
 
 def _print_run(m: dict[str, Any], folder: str) -> None:
@@ -571,14 +636,17 @@ def _compare(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
         """Absent from head while head analysed every unit that saw it with the check still enabled."""
         check = str(f.get("check") or "")
         units_seen = f.get("units") or []
-        return bool(units_seen) and all(u in analysed for u in units_seen) and (check in h_checks or check.startswith("clang-diagnostic-"))
+        head_ran = h_checks | ({"cppcheck:*"} if any(e.get("name") == "cppcheck" for e in head.get("engines") or []) else set())
+        every = "*" in units_seen and all(u["status"] in ("analyzed", "skipped") for u in head["units"])
+        return bool(units_seen) and all(u in analysed or (u == "*" and every) for u in units_seen) and findings.check_enabled(check, head_ran)
     b_def, h_def = set(base["configuration"].get("defines") or []), set(head["configuration"].get("defines") or [])
     warnings = []
     for name, m in (("base", base), ("head", head)):
         if m["state"] != "completed":
             warnings.append(f"The {name} run is {m['state']}: findings of units it did not analyse are unknown.")
-    if base["engine"]["version"] != head["engine"]["version"]:
-        warnings.append("The engines differ: a finding may appear or vanish because of the engine.")
+    engines_of = lambda m: [(e.get("name"), e.get("version")) for e in m.get("engines") or [m["engine"]]]  # noqa: E731
+    if engines_of(base) != engines_of(head):
+        warnings.append("The engines or their versions differ: a finding may appear or vanish because of the engine.")
     if b_checks != h_checks:
         warnings.append("The enabled checks differ: a finding of a removed check is not fixed.")
     document = {

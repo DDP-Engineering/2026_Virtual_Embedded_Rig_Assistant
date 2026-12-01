@@ -29,6 +29,9 @@ static-analysis analyze --compile-db build/compile_commands.json --project . --l
 
 - A cross toolchain whose headers the layout does not give (ESP-IDF 6 picolibc, vendor IDEs) needs
   `--query-driver "<glob of the compiler path>"`. That runs the compiler once as `-E -v` and needs approval; say so.
+- `--engine both` adds cppcheck, an independent analyzer that finds other defect classes and needs no toolchain
+  headers (`--engine cppcheck` alone when clang-tidy cannot get the toolchain's headers). A finding both engines report
+  at one line is strong evidence; say which engine found what.
 - `--profile security` adds the CERT checks and the insecure buffer API checker; `strict` adds style and
   performance checks. `--checks` appends globs. Name a configuration with `--label`, and use `--define` only to
   analyse a variant the build does not produce.

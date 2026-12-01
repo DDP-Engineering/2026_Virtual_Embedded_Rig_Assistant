@@ -9,6 +9,8 @@ LEVEL = {"high": "error", "medium": "warning", "low": "note"}
 
 
 def help_uri(check: str) -> str:
+    if check.startswith("cppcheck:"):
+        return "https://cppcheck.sourceforge.io/manual.html"
     if check.startswith("clang-analyzer-"):
         return "https://clang.llvm.org/docs/analyzer/checkers.html"
     if check.startswith("clang-diagnostic-"):
@@ -25,7 +27,14 @@ def _location(file: str, line: int, column: int, snippet: str | None = None) -> 
 
 
 def document(manifest: dict[str, Any], project: Path) -> dict[str, Any]:
-    findings = manifest.get("findings") or []
+    """One SARIF run per engine of the analysis."""
+    engines = manifest.get("engines") or [{"name": "clang-tidy", "version": (manifest.get("engine") or {}).get("version")}]
+    runs = [_run(manifest, project, e["name"], e.get("version"), [f for f in manifest.get("findings") or [] if f.get("engine", "clang-tidy") == e["name"]])
+            for e in engines]
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": runs}
+
+
+def _run(manifest: dict[str, Any], project: Path, name: str, version: str | None, findings: list[dict[str, Any]]) -> dict[str, Any]:
     rules = sorted({f["check"] for f in findings})
     results = []
     for f in findings:
@@ -47,12 +56,9 @@ def document(manifest: dict[str, Any], project: Path) -> dict[str, Any]:
     notifications = [{"level": "error", "message": {"text": f"{u['file']}: {u['status']}" + (f" ({u['reason']})" if u.get("reason") else "")},
                       "locations": [_location(u["file"], 1, 1)]}
                      for u in manifest.get("units") or [] if u["status"] not in ("analyzed", "skipped")]
-    engine = manifest.get("engine") or {}
+    uri = "https://clang.llvm.org/extra/clang-tidy/" if name == "clang-tidy" else "https://cppcheck.sourceforge.io/"
     return {
-        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-        "version": "2.1.0",
-        "runs": [{
-            "tool": {"driver": {"name": "clang-tidy", "version": engine.get("version"), "informationUri": "https://clang.llvm.org/extra/clang-tidy/",
+            "tool": {"driver": {"name": name, "version": version, "informationUri": uri,
                                 "rules": [{"id": r, "helpUri": help_uri(r)} for r in rules]}},
             "originalUriBaseIds": {"PROJECTROOT": {"uri": project.as_uri() + "/"}},
             "artifacts": [{"location": {"uri": s["file"], "uriBaseId": "PROJECTROOT"}, "hashes": {"sha-256": s["sha256"]}}
@@ -60,5 +66,4 @@ def document(manifest: dict[str, Any], project: Path) -> dict[str, Any]:
             "invocations": [{"executionSuccessful": manifest.get("state") == "completed", "toolExecutionNotifications": notifications}],
             "results": results,
             "properties": {"state": manifest.get("state"), "verdict": manifest.get("verdict"), "runId": manifest.get("runId")},
-        }],
     }

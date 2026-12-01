@@ -1,7 +1,7 @@
 # Analyse statique du firmware
 
-Ce plugin permet à l’agent d’analyser statiquement votre firmware C/C++ avec clang-tidy et le Clang Static Analyzer,
-dans la configuration avec laquelle le projet est réellement compilé. Il lit le `compile_commands.json` du projet,
+Ce plugin permet à l’agent d’analyser statiquement votre firmware C/C++ avec clang-tidy et le Clang Static Analyzer et, sur
+demande, cppcheck comme second moteur indépendant, dans la configuration avec laquelle le projet est réellement compilé. Il lit le `compile_commands.json` du projet,
 analyse chaque fichier source du projet et écrit un dossier d’exécution dans `firmware-quality-results/` avec les
 constats (check, emplacement, chemin de l’analyseur dans le code, empreinte du fichier source), un fichier SARIF pour
 d’autres outils, un rapport et des correctifs proposés par le moteur. Il liste chaque fichier qu’il n’a pas pu
@@ -11,7 +11,8 @@ analyser et la raison, de sorte que « aucun constat » ne cache jamais un fichi
 
 - **Une base de compilation** (`compile_commands.json`) issue du build du projet : CMake avec
   `CMAKE_EXPORT_COMPILE_COMMANDS`, ESP-IDF, Zephyr ou PlatformIO (`pio run -t compiledb`). Le plugin ne compile jamais.
-- **clang-tidy 23.1.6**, que VERA installe avec le script du plugin (**Installer les dépendances**). Aucun autre programme.
+- **clang-tidy 23.1.6 et cppcheck 2.22.0**, que VERA installe avec le script du plugin (**Installer les dépendances**).
+  Aucun autre programme.
 - Pour les compilateurs croisés, la chaîne d’outils sur le disque ; pour certains (ESP-IDF 6), l’agent demande à interroger une fois le compilateur.
 
 ## Comment l’utiliser

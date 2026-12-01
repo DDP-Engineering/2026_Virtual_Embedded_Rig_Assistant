@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-76515f2b"
+
+title = "Run cppcheck as a second static analysis engine on the same units"
+
+status = "active"
+
+requirement = """
+When `analyze` runs with `--engine cppcheck` or `--engine both`, the `static-analysis` helper shall run the pinned cppcheck 2.22.0 on the same in-scope units with the same allow-listed arguments, the platform of each unit's compiler family and the profile's check classes, and record its findings with the engine, check `cppcheck:<id>`, severity, CWE and location chain, its active checkers and its version, in the same manifest, SARIF and report as clang-tidy's.
+"""
+
+verification = "Plugin test with the real cppcheck: `--engine cppcheck` on the planted fixture lists cppcheck:deallocret (parser.c 14), cppcheck:memleak (20), cppcheck:doubleFree (30, only with the define), cppcheck:mismatchAllocDealloc (protocol.cpp 17) with CWE numbers and the engine `cppcheck`; `--engine both` lists clang-tidy and cppcheck findings in one SARIF with one run per engine; the manifest names both engine versions and cppcheck's active checkers; a fake cppcheck shows the project file holds only the allow-listed arguments."
+
+affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cppcheck.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/findings.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/sarif.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/report.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis.py"]
+
+linked_tests = ["05_Software/tests/plugins/firmware-static-analysis.test.ts"]
+
+
+spec = "specs/REQ-DATA-4dccfd8a.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

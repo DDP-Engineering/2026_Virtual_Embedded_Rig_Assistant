@@ -1,7 +1,7 @@
 # Analiză statică a firmware-ului
 
-Acest plugin îi permite agentului să analizeze static firmware-ul tău C/C++ cu clang-tidy și Clang Static Analyzer,
-în configurația în care proiectul este construit efectiv. Citește `compile_commands.json` al proiectului, analizează
+Acest plugin îi permite agentului să analizeze static firmware-ul tău C/C++ cu clang-tidy și Clang Static Analyzer și, la cerere,
+cu cppcheck ca al doilea motor independent, în configurația în care proiectul este construit efectiv. Citește `compile_commands.json` al proiectului, analizează
 fiecare fișier sursă al proiectului și scrie un folder de rulare în `firmware-quality-results/` cu finding-urile
 (check, locație, traseul analizorului prin cod, hash-ul fișierului sursă), un fișier SARIF pentru alte unelte, un
 raport și propuneri de fix ale motorului. Listează fiecare fișier pe care nu l-a putut analiza și motivul, astfel că
@@ -11,7 +11,8 @@ raport și propuneri de fix ale motorului. Listează fiecare fișier pe care nu 
 
 - **O bază de compilare** (`compile_commands.json`) din build-ul propriu al proiectului: CMake cu
   `CMAKE_EXPORT_COMPILE_COMMANDS`, ESP-IDF, Zephyr sau PlatformIO (`pio run -t compiledb`). Pluginul nu face build.
-- **clang-tidy 23.1.6**, pe care VERA îl instalează cu scriptul pluginului (**Instalează dependențele**). Niciun alt program.
+- **clang-tidy 23.1.6 și cppcheck 2.22.0**, pe care VERA le instalează cu scriptul pluginului (**Instalează dependențele**).
+  Niciun alt program.
 - Pentru compilatoare încrucișate, toolchain-ul pe disc; pentru unele (ESP-IDF 6) agentul cere să interogheze o dată compilatorul.
 
 ## Cum îl folosești

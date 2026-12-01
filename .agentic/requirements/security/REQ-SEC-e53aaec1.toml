@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-e53aaec1"
+
+title = "Run cargo offline on a locked project and never write the project's files"
+
+status = "draft"
+
+requirement = """
+The `rust-quality` helper shall run cargo only with argument lists it builds itself, with `--locked`, `--offline` (except `fetch`) and the target directory inside the run or results folder, refuse a project without `Cargo.lock` (`lock-missing`) and never write a file of the project.
+"""
+
+verification = "Plugin test with a fake cargo that logs its argv and environment: clippy passes --locked, --offline, --manifest-path, --target-dir inside the run folder and --message-format=json, and CARGO_NET_OFFLINE=true; a project without Cargo.lock is refused lock-missing with exit 2 and nothing written; the hashes of every fixture file are unchanged after clippy, fixes and fuzz."
+
+affected_paths = ["05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cargo.py", "05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cli.py"]
+
+linked_tests = []
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Cargo writes Cargo.lock and target/ into a project by default and fetches crates from the network; a quality run must leave the project as it was and run offline."
+
+created = 2026-12-01
+updated = 2026-12-01
