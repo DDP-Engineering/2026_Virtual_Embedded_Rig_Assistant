@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-DATA-6cd3e1ec"
 
-title = "Plugin setting kit folder"
+title = "Plugin setting kit folders"
 
 status = "active"
 
 requirement = """
-The settings schema shall accept `plugins.kit` as an absolute local folder path (a Windows drive path or a POSIX path, at most 1024 characters) and reject a relative path, a network share path or a path with control characters.
+The settings schema shall accept `plugins.kit` as one absolute local folder path or a list of 1 to 8 distinct ones (each a Windows drive path or a POSIX path, at most 1024 characters, without a comma) and reject a relative path, a network share path, a path with control characters or a comma, an empty list and a list of more than 8.
 """
 
-verification = "Shared settings test: a drive path (D: then a separator) and /opt/vera-kit parse; a relative name, a UNC share path in both separator styles, a path with a NUL and a 1025-character path are rejected."
+verification = "Shared settings test: a drive path (D: then a separator), /opt/vera-kit and a list of both parse; a relative name, a UNC share path in both separator styles, a path with a NUL, a path with a comma, a 1025-character path, an empty list, a repeated folder and a list of 9 folders are rejected."
 
 affected_paths = ["05_Software/src/libraries/shared/src/settings.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-01

@@ -8,6 +8,7 @@ PlatformIO always gets `-e <environment>` and explicit targets (REQ-SEC-82cb079b
 from __future__ import annotations
 
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,12 @@ from .workspace import inside
 VERIFIED = [
     {"platform": "platformio/ststm32@20.0.0", "board": "disco_f407vg", "frameworks": ["cmsis"]},
     {"platform": "platformio/native@1.2.1", "board": None, "frameworks": []},
+    {"platform": "platformio/espressif32@6.13.0", "board": "esp32dev", "frameworks": ["arduino"]},
 ]
+# Upload protocols a platform's own code gives boards that declare none (the helper never runs platform code):
+# platform-espressif32 6.x `_add_dynamic_options` and platform-espressif8266 set esptool.
+DEFAULT_PROTOCOLS = {"espressif32": "esptool", "espressif8266": "esptool"}
+INSTALLING = re.compile(r"(?:Tool|Platform|Library) Manager: Installing (\S+)")
 HASH_LIMIT_FILES = 4096
 SKIPPED_FOLDERS = {".pio", ".git", ".vscode"}
 
@@ -68,7 +74,8 @@ def summary(ctx: Context, name: str) -> dict[str, Any]:
     found = packages.needed(ctx.request.core, ctx.request.libdeps, name, platform, frameworks,
                             cfg.listed(name, "lib_deps"), False, "")
     board_json = packages.board(found, str(board or ""))
-    protocol = cfg.value(name, "upload_protocol") or ((board_json or {}).get("upload") or {}).get("protocol")
+    protocol = (cfg.value(name, "upload_protocol") or ((board_json or {}).get("upload") or {}).get("protocol")
+                or (DEFAULT_PROTOCOLS.get(packages.split_spec(platform)[1]) if board else None))
     verified = any(item["platform"] == platform and item["board"] == board and item["frameworks"] == frameworks
                    for item in VERIFIED)
     return {"name": name, "platform": platform, "board": board, "framework": frameworks,
@@ -176,7 +183,13 @@ def build(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str | Non
     argv = [*command, "run", "-d", str(request.project), "-e", name, "-t", "buildprog"]
     code, log = run.step("build", argv, request.project, run_env(ctx, "build", toolchain, run.folder))
     run["diagnostics"] = diagnostics.analyse(log)
-    if code != 0:
+    wanted = sorted({m.group(1) for d in run["diagnostics"] if (m := INSTALLING.search(d["text"]))})
+    if code != 0 and wanted:
+        # The platform's own code asked for a package the installed set lacks (espressif32 adds OpenOCD once
+        # upload_protocol is set); the build is offline, so the download failed.
+        run.set_status("fail", "packages-missing", f"PlatformIO wanted to download {', '.join(wanted[:4])}, which the "
+                       "platform's own code requires for this configuration; run prepare-packages again.")
+    elif code != 0:
         run.set_status("fail", "build-failed", f"PlatformIO exited {code}; {len(run['diagnostics'])} diagnostic(s) "
                        "cite build.log.")
     after = project_files(request.project)

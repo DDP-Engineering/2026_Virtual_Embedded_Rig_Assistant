@@ -1,6 +1,6 @@
 ---
 name: platformio-projects
-description: Build, test and upload existing PlatformIO projects through checked operations - write the explicit request (project folder, environment, core folder, owned build folder), inspect platformio.ini and the effective environments offline, prepare packages once as a network step, build offline with hashed artifacts and versions, run native Unity tests on the host, build device tests only and take their verdict from a real Renode or HIL run of the same ELF, and upload through the verified ST-Link protocol with a reserved probe. Use for any PlatformIO project in the workbench.
+description: Build, test and upload existing PlatformIO projects through checked operations - write the explicit request (project folder, environment, core folder, owned build folder), inspect platformio.ini and the effective environments offline, prepare packages once as a network step, build offline with hashed artifacts and versions, run native Unity tests on the host, build device tests only and take their verdict from a real Renode or HIL run of the same ELF, and upload through the verified ST-Link protocol with a reserved probe or with esptool over a serial port (ESP32). Use for any PlatformIO project in the workbench.
 ---
 
 Use `run_program` with programs `platformio` and `platformio-upload`. Never ask for `pio` or `platformio` directly:
@@ -58,5 +58,17 @@ such a project); show it to the user and ask for that approval too.
 
 `platformio-upload upload --request R --build <build run> --probe <alias> --firmware-effect none|actuates` uploads
 the owned build (protocol `stlink`) through the probe declared in `lab/resources.json`; VERA reserves the probe, so a
-serial monitor, GDB session or HIL plan using it is BUSY. Ask the user for `--firmware-effect` and the probe; never
-guess a port or probe. After an upload the target's state is `unknown` until something checks it.
+serial monitor, GDB session or HIL plan using it is BUSY.
+
+An ESP32 environment (`upload_protocol` esptool, the espressif32 default) uploads over its serial port instead:
+`platformio-upload upload --request R --build <build run> --port COM5 --firmware-effect none|actuates`. PlatformIO's
+esptool writes the bootloader, partition table and firmware at the board's offsets; stop a capture holding the port
+first (BUSY otherwise). Take the port from `serial list` (serial-monitor) and capture the boot log afterwards.
+Leave `upload_protocol` unset for an ESP32: esptool is the platform's default, and setting it (even to esptool) makes
+the platform require its OpenOCD package too. After any change to platformio.ini run prepare-packages again: a build
+that needs a package it lacks ends with `packages-missing` naming it.
+
+Ask the user for `--firmware-effect` and the probe or port; never guess one. Run prepare-packages once with
+`"upload": true` before the first upload. After an upload the target's state is `unknown` until something checks it.
+PlatformIO needs an exact platform release in platformio.ini (`platform = platformio/espressif32@6.13.0`, not
+`espressif32`): inspect-project reports a bare name.

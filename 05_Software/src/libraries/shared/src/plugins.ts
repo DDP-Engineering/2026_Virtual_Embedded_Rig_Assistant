@@ -269,6 +269,16 @@ export const programSchema = z
           .refine(unique, "List each subcommand once."),
       })
       .optional(),
+    /**
+     * Options whose value is a path on the connected device (a MicroPython board's `/` or `/lib`), never on this
+     * computer: VERA neither reads nor binds that value, so a board path that also exists here is not refused.
+     */
+    deviceOptions: z
+      .array(z.string().regex(/^--[a-z][a-z0-9-]{0,63}$/))
+      .min(1)
+      .max(16)
+      .refine(unique, "List each option once.")
+      .optional(),
     /** `hil`: VERA core compiles and runs this program's `check` and `run` operations (spec REQ-DATA-5f714098 §1). */
     plan: z.literal("hil").optional(),
     prefix: z

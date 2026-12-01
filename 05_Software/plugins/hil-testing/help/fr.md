@@ -7,7 +7,7 @@ Tests HIL exécute des plans de test hardware-in-the-loop finis sur une vraie ca
 - **hil** : un script du plugin, installé automatiquement par **Installer les dépendances** sur la page du plugin.
 - Les plugins dont le plan utilise les opérations, activés dans le banc de travail : probe-rs, esp32-esptool, serial-monitor, scpi-instruments et lab-validation.
 - La carte avec sa sonde ou son port série, et les instruments déclarés dans `lab/resources.json` quand le plan les désigne par alias.
-- Le fichier de firmware à tester ; le plan enregistre son SHA-256.
+- Le fichier de firmware à tester ; le plan enregistre son SHA-256. Un plan qui ne fait qu’exécuter des scripts ou des vérifications (MicroPython, série, instruments) n’en a pas besoin.
 
 ## Utilisation
 

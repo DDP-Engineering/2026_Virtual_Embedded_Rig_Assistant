@@ -23,6 +23,8 @@ approval is a device-write: state what the script does to the hardware.
 
 - `--timeout` (1-3500 s): past it the helper sends Ctrl-C and reports `incomplete` / `timeout` with the application
   `interrupted`.
+- The board's output also comes line by line on the run's output while it runs: start a long test with
+  `background: true` and follow it with `program_output`; the final JSON document has the verdict.
 - `--max-output` caps the kept output; `outputTruncated` counts the rest. The full kept text is in the run folder.
 - After the run the board's program is `stopped`; add `--restart` to start main.py again.
 - program_stop ends the helper on this computer only: code already running on the board keeps running until it
@@ -31,4 +33,11 @@ approval is a device-write: state what the script does to the hardware.
 ## Console
 
 `micropython-tool capture-output --port ... --identity ... --duration 10` reads the console without sending anything;
-`--restart` first restarts the board's program so its start-up output is captured.
+`--restart` first restarts the board's program so its start-up output is captured. Its output streams like run-file's.
+
+## In a HIL plan
+
+The hil-testing step `micropython.run` runs the same: `{"use": "micropython.run", "with": {"port": "COM5",
+"identity": "usb:2e8a:0005:E661", "script": "tests/i2c_scan.py", "timeout": 30}}`. The script's verdict is the
+step's: pass, fail (an exception), incomplete (the timeout), error (the board was lost). `expect` may check its output.
+A plan of such steps leaves `firmware` out: nothing is flashed.

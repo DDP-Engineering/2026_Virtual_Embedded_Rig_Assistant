@@ -6,8 +6,8 @@ Select for `zephyr` (programs `zephyr` for inspect, prepare-workspace, build, ar
 differences and clean of Zephyr applications from an explicit request, and `zephyr-flash` for the verified
 stm32cubeprogrammer runner on a reserved probe; skill zephyr-builds); and `platformio` (programs `platformio` for
 tools, inspections, prepare-packages, build, artifacts, test-host, test-device, test-run and clean of PlatformIO
-projects from an explicit request, and `platformio-upload` for the verified stlink upload on a reserved probe; skill
-platformio-projects).
+projects from an explicit request, and `platformio-upload` for the verified stlink upload on a reserved probe and the esptool upload over a reserved
+serial port; skill platformio-projects).
 
 For zephyr, start at plugins/zephyr/plugin.yaml (programs `zephyr`, `zephyr-flash` with `uses: [stm32_programmer_cli]`
 and the probe lease, and the find-only, blocked `stm32_programmer_cli`), scripts/zephyr_tool.py, scripts/zephyr_flash.py

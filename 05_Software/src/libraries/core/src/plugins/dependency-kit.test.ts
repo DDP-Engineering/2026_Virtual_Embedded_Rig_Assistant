@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { stringify } from "yaml";
-import { buildDependencyKit, type DependencyKitTools, dependencyKitFile } from "./dependency-kit.js";
+import {
+  buildDependencyKit,
+  DependencyKitError,
+  type DependencyKitTools,
+  dependencyKitFile,
+} from "./dependency-kit.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -41,7 +46,7 @@ const windowsZip = {
   "windows-x64": { url: urls.zip, sha256: sha(zip), bytes: zip.length, path: "tool.exe" },
 };
 
-async function source(plugins: Record<string, unknown>, official: string[]) {
+async function source(plugins: Record<string, unknown>, official: string[], packs: unknown[] = []) {
   const root = await mkdtemp(join(tmpdir(), "vera-kit-source-"));
   roots.push(root);
   for (const [id, manifest] of Object.entries(plugins)) {
@@ -53,7 +58,7 @@ async function source(plugins: Record<string, unknown>, official: string[]) {
       '# /// script\n# dependencies = ["pyserial==3.5"]\n# ///\n',
     );
   }
-  await writeFile(join(root, "packs.yaml"), stringify([]));
+  await writeFile(join(root, "packs.yaml"), stringify(packs));
   await writeFile(join(root, "catalog.yaml"), stringify({ format: 1, official }));
   return root;
 }
@@ -254,4 +259,89 @@ it("leaves skipped official plugins out, lists them, and refuses an unknown skip
   ).rejects.toThrow(/gamma/);
   expect(second.fetched).toEqual([]);
   expect(existsSync(other)).toBe(false);
+});
+
+const otherZip = "other zip bytes";
+const otherUrl = "https://h.test/r/other_1.0_Windows_64bit.zip";
+served[otherUrl] = otherZip;
+
+// REQ-FUNC-e2fd9600, REQ-REL-1f8cd6d9
+it("builds a kit for chosen packs with the plugins they require and refuses an unknown pack", async () => {
+  const pip = (requirement: string) => ({ install: { pip: requirement }, version });
+  const root = await source(
+    {
+      alpha: plugin("alpha", { tool: tool(windowsZip) }),
+      beta: plugin("beta", { cantools: pip("cantools") }, { requires: ["base"] }),
+      base: plugin("base", { pyserial: pip("pyserial") }, { requires: ["core"] }),
+      core: plugin("core", { intelhex: pip("intelhex") }),
+      winonly: plugin(
+        "winonly",
+        { pywin: pip("pywin") },
+        { platforms: ["windows-x64"], requires: ["linuxdep"] },
+      ),
+      linuxdep: plugin("linuxdep", { ply: pip("ply") }),
+      community: plugin("community", { click: pip("click") }, { requires: ["offdep"] }),
+      offdep: plugin("offdep", { tqdm: pip("tqdm") }),
+      other: plugin("other", {
+        other: tool({
+          "windows-x64": { url: otherUrl, sha256: sha(otherZip), bytes: otherZip.length, path: "o.exe" },
+        }),
+      }),
+    },
+    ["alpha", "beta", "base", "core", "winonly", "linuxdep", "offdep", "other"],
+    [
+      {
+        id: "one",
+        name: "One",
+        groups: [
+          { name: "Core", plugins: ["alpha", "winonly", "community"], default: true },
+          { name: "Extra", plugins: ["beta"] },
+        ],
+      },
+      { id: "two", name: "Two", groups: [{ name: "Core", plugins: ["other"], default: true }] },
+    ],
+  );
+  const ids = (kit: { plugins: { id: string }[] } | undefined) => kit?.plugins.map((entry) => entry.id);
+
+  // One pack: its groups, a required plugin and that plugin's own requirement; not the other pack's download, not a
+  // community member or what it requires.
+  const out = await output();
+  const one = tools();
+  const { kit } = await buildDependencyKit(root, "windows-x64", out, one.fake, { packs: ["one"] });
+  expect(ids(kit)).toEqual(["alpha", "base", "beta", "core", "linuxdep", "winonly"]);
+  expect(one.fetched.sort()).toEqual([urls.python, urls.zip].sort());
+  expect(kit?.packs).toEqual(["one"]);
+  expect(await readFile(join(out, "README.md"), "utf8")).toContain("Packs: one.");
+
+  // A plugin the platform leaves out brings none of its requirements.
+  const linux = await buildDependencyKit(root, "linux-x64", await output(), tools().fake, { packs: ["one"] });
+  expect(ids(linux.kit)).toEqual(["alpha", "base", "beta", "core"]);
+
+  // Both packs hold both downloads; --skip applies after the selection.
+  const both = tools();
+  const all = await buildDependencyKit(root, "windows-x64", await output(), both.fake, {
+    packs: ["two", "one"],
+  });
+  expect(all.kit?.packs).toEqual(["one", "two"]);
+  expect(both.fetched.sort()).toEqual([urls.python, urls.zip, otherUrl].sort());
+  const skipped = tools();
+  const less = await buildDependencyKit(root, "windows-x64", await output(), skipped.fake, {
+    packs: ["one"],
+    skip: ["alpha"],
+  });
+  expect(ids(less.kit)).toEqual(["base", "beta", "core", "linuxdep", "winonly"]);
+  expect(skipped.fetched).toEqual([urls.python]);
+
+  const whole = await buildDependencyKit(root, "windows-x64", await output(), tools().fake);
+  expect(whole.kit?.plugins).toHaveLength(8);
+  expect(whole.kit && "packs" in whole.kit).toBe(false);
+
+  const unknown = tools();
+  const missing = await output();
+  const refused = buildDependencyKit(root, "windows-x64", missing, unknown.fake, { packs: ["nope"] });
+  await expect(refused).rejects.toBeInstanceOf(DependencyKitError);
+  await expect(refused).rejects.toThrow(/nope/);
+  expect(unknown.fetched).toEqual([]);
+  expect(unknown.resolved).toEqual([]);
+  expect(existsSync(missing)).toBe(false);
 });

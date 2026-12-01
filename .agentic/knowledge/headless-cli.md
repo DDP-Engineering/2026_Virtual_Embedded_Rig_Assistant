@@ -43,8 +43,8 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
   `index.json`) only without issues into a missing or empty folder and prints `<n> plugins written to <out>`
   (`src/apps/cli/src/catalog.ts`; spec `.agentic/specs/REQ-DATA-b40d3f9b.md`). `vera catalog keygen --private <file>
   --public <file>` and `vera catalog sign --release <dir> --key <file> [--public <file>]` create the index signing key
-  pair and sign a release; `vera catalog kit --source <dir> --platform windows-x64|linux-x64 --out <dir> [--skip
-  <id>,...]` builds the offline dependency kit ([provisioning](plugins-provisioning.md)). Usage errors exit 2.
+  pair and sign a release; `vera catalog kit --source <dir> --platform windows-x64|linux-x64 --out <dir> [--pack
+  <id>,...] [--skip <id>,...]` builds the offline dependency kit of a platform or of chosen packs ([provisioning](plugins-provisioning.md)). Usage errors exit 2.
 - `vera index --workbench <dir>` rebuilds documents through owned local extraction/embedding and reports statuses; `vera search --workbench <dir> --query <text>` supplies hybrid/k8 with mode/k/path-glob options. Indexing and semantic ranking resolve the configured local model. Search uses the current protected snapshot; index requires writable ownership. Both close all owned resources on exits. [Document search](document-search.md) owns retrieval/read contracts and the eval gate.
 
 - `npm run vera -- run --workbench <dir> --prompt <text>` with explicit provider options. OpenAI(default) requires model; custom requires base-url/model; replay requires script. Optional --approve all|none supplies explicit user decisions for ask/protected requests. Without it, stdin+stderr TTY opens an abortable A/D prompt on stderr; non-TTY denies safely. A run_program approval shows risk, command, notes and file hashes; one that needs the typed word approves only after the prompt receives it, and flags or a non-TTY deny it (REQ-FUNC-7cf311ae). Ordinary auto-edit uses mode decisions. Optional session/data/key-file/format follow the [CLI spec](../specs/REQ-FUNC-1ed659ec.md). Unknown/duplicate/missing/incompatible flags return usage and 2.

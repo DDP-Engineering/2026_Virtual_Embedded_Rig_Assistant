@@ -15,7 +15,8 @@ result the report does not show.
   outputs). That is `setup.firmwareEffect`: `device-read` (only LEDs/UART), `device-write`
   (changes stored state of other devices) or `irreversible` (actuates anything physical). When
   unsure, ask; never pick the lower one.
-- The plan names the firmware by path and SHA-256. Run `hil check` with any 64-hex placeholder:
+- A plan whose steps never flash, verify or measure an image (only `micropython.run`, `serial.*` or `scpi.*`)
+  leaves `firmware` out. Otherwise the plan names the firmware by path and SHA-256. Run `hil check` with any 64-hex placeholder:
   the refusal names the file's actual SHA-256. Confirm with the user that this file is the build
   to test, put its hash in the plan, and rebuild nothing afterwards: a changed image needs a new
   hash and a new approval.
@@ -57,18 +58,20 @@ A JSON file in the workbench, for example `hil/blinky.json` (format 1, every key
   `with` takes exactly: `probe-rs.list` nothing; `probe-rs.flash|verify|reset` `probe`, `chip`;
   `esptool.identify` `port` only; `esptool.flash|verify` `port`, `chip` (a `bin` firmware, `address` default
   `0x0`, a merged image at `0x0`); `serial.capture` `port`, `baud`, `duration`, optional `until`, `reset`;
-  `serial.send` `port`, `baud`, `duration`, `text`, optional `eol` (default `crlf`), `until`.
+  `serial.send` `port`, `baud`, `duration`, `text`, optional `eol` (default `crlf`), `until`; `micropython.run`
+  `port`, `identity` (from `micropython-tool ports`), `script` (a workbench file), optional `timeout` (default 60).
 - After a reset an ESP32 (and other boards whose UART restarts) often sends one stray byte before its first line,
   shown as `�`: match a boot banner without anchoring it to the line start (`READY`, not `^READY`).
 - `phase: setup` steps are preconditions: if one does not pass, the plan is `blocked` and nothing
   after it runs. Test steps are the assertions; `expect` adds an output check.
 - Step kinds (`use`): `probe-rs.list|flash|verify|reset`, `esptool.identify|flash|verify` (a `bin`
-  firmware with `address`), `serial.capture|send`, `scpi.identify|status|read|capture|configure|
+  firmware with `address`), `serial.capture|send`, `micropython.run` (a workbench test script on a MicroPython board: its
+  exception fails the step; skill `micropython-test-script`), `scpi.identify|status|read|capture|configure|
   output|close`, `lab-validate.compare` (a validation request whose sources name an earlier
   `scpi.capture` step by `step`, or a workbench file by `path`; skill `validation-planning`) and
-  `await` (waits for a `background` step). Nothing else exists: no shell, no script, no loop.
-- `retries`/`repeat` only for repeatable kinds (list, verify, capture without reset, send, scpi
-  reads and captures). Flash, reset, output and configure run once; never try to hide a failure
+  `await` (waits for a `background` step). Nothing else exists: no shell, no loop.
+- `retries`/`repeat` only for repeatable kinds (list, verify, capture without reset, send, micropython.run,
+  scpi reads and captures). Flash, reset, output and configure run once; never try to hide a failure
   by retrying them.
 - A `background` step (a UART capture, a `scpi.output` power hold) owns its port or instrument
   until its `await`; using that resource earlier is refused. Unawaited background steps are
