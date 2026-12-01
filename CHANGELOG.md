@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- micropython 0.4.0: `flash-uf2` puts MicroPython, CircuitPython or any UF2 firmware on a Raspberry Pi Pico (RP2040/RP2350) without the BOOTSEL button, checks the image is for the board's chip and reports the new port; circuitpython 0.2.3 points to it for installing CircuitPython.
 - platformio 0.3.0: uploads to an ESP32 over its serial port with esptool (`platformio-upload upload --port COM5`); espressif32 6.13.0 with the Arduino framework is verified on a real board.
 - platformio 0.3.0: `test-device --port` runs a Unity suite on an ESP32 and gives the verdict per case; `size` shows a build's flash and RAM per library and what changed against another build; `boards` lists the installed platforms' boards; Unity's own build script no longer needs an approval.
 - micropython 0.3.0: the agent puts MicroPython on an ESP32 with esptool (skill `micropython-install`, with recovery of a board that no longer answers).
@@ -203,6 +204,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- circuitpython 0.2.3: deploying to a CIRCUITPY drive (G:\, /media/...) is no longer refused as a path outside the workbench.
 - platformio: an ESP32 project builds after prepare-packages (one toolchain of a multi-chip platform is enough), a board without a declared upload protocol uses the platform's default, and a build that needs a package it lacks says which instead of a bare HTTP error.
 - A MicroPython board path such as `/` or `/lib` is no longer refused as a path outside the workbench: a plugin names the options that take device paths (`deviceOptions`).
 - A model provider that cannot be reached (for example an OAuth token refresh while offline) says so, "The model provider cannot be reached. Check your internet connection, then retry.", instead of "An internal application error occurred".

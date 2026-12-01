@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, deploy, operations, packages, ports, remote, report, workspace
+from . import TOOL, VERSION, deploy, operations, packages, ports, remote, report, uf2, workspace
 from .device import BoardError, BoardOSError, Session
 from .report import Ended, Refused, problem
 
@@ -30,6 +30,7 @@ OPERATIONS = (
     "capture-output",
     "reset",
     "report",
+    "flash-uf2",
 )
 DEVICE = OPERATIONS[1:11]
 RESTARTABLE = ("identify", "files", "read-file", "deploy-file", "deploy-files", "remove-file", "install-package", "run-file", "capture-output")
@@ -99,10 +100,17 @@ def _parser() -> Parser:
     commands["run-file"].add_argument("--max-output", type=int, default=65536)
     commands["capture-output"].add_argument("--duration", type=int, required=True)
     commands["reset"].add_argument("--mode", choices=("soft", "hard"), required=True)
+    flash = sub.add_parser("flash-uf2", help="put a UF2 firmware on an RP2040/RP2350 board through its BOOTSEL drive", allow_abbrev=False)
+    flash.add_argument("--source", required=True)
+    flash.add_argument("--port")
+    flash.add_argument("--identity")
+    flash.add_argument("--baud", type=int, default=115200)
+    flash.add_argument("--timeout", type=int, default=60)
+    commands["flash-uf2"] = flash
     summary = sub.add_parser("report", help="summarize run folders", allow_abbrev=False)
     summary.add_argument("--run", action="append", required=True, metavar="DIR")
     summary.add_argument("--title")
-    for name in (*DEVICE, "report"):
+    for name in (*DEVICE, "report", "flash-uf2"):
         command = commands.get(name) or summary
         command.add_argument("--run-id", metavar="ID")
         command.add_argument("--results-dir", default=report.DEFAULT_RESULTS, metavar="DIR")
@@ -147,6 +155,11 @@ def _check(args: Any) -> None:
         args.index = packages.index_url(args.index)
         for value in args.package:
             packages.spec(value)
+    if args.operation == "flash-uf2":
+        if (args.port is None) != (args.identity is None):
+            raise Refused([problem("arguments", "flash-uf2 takes --port and --identity together, or neither for a board already in BOOTSEL.")])
+        _range(args.timeout, 5, 300, "--timeout")
+        _range(args.baud, 9600, 2_000_000, "--baud")
     if args.operation == "run-file":
         _range(args.timeout, 1, 3500, "--timeout")
         _range(args.max_output, 1024, 1024 * 1024, "--max-output")
@@ -265,6 +278,25 @@ def _device(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> in
     return 0
 
 
+def _flash(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> int:
+    _, data = _source(cwd, spelled, args.source, uf2.LIMIT)
+    entry = ports.find(args.port, args.identity) if args.port is not None else None
+    run_id = args.run_id or report.new_run_id(args.operation)
+    folder = report.run_folder(cwd, spelled, args.results_dir, run_id)
+    document["runId"] = run_id
+    document["resultPath"] = workspace.relative(cwd, folder / "result.json")
+    if entry is not None:
+        document["port"] = {"address": entry["address"], "identity": entry["identity"], "stable": entry["stable"]}
+    try:
+        uf2.run(document, data, entry, args.baud, args.timeout)
+    except (Refused, Ended) as stop:
+        stop.folder = folder  # type: ignore[attr-defined]
+        raise
+    document["finishedAt"] = report.stamp()
+    report.write(folder, document)
+    return 0
+
+
 def _report(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> int:
     runs = []
     for raw in args.run:
@@ -296,6 +328,8 @@ def main(argv: list[str]) -> int:
             code = 0
         elif args.operation == "report":
             code = _report(cwd, spelled, args, document)
+        elif args.operation == "flash-uf2":
+            code = _flash(cwd, spelled, args, document)
         else:
             code = _device(cwd, spelled, args, document)
     except Refused as refusal:

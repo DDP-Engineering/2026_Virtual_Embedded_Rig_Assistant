@@ -44,7 +44,7 @@ const audited: Record<string, Record<string, string[]>> = {
     esptool: ["write-flash", "erase-flash", "erase-region", "load-ram", "write-mem", "write-flash-status"],
   },
   micropython: {
-    "micropython-tool": ["deploy-file", "deploy-files", "remove-file", "install-package", "run-file"],
+    "micropython-tool": ["deploy-file", "deploy-files", "remove-file", "install-package", "run-file", "flash-uf2"],
   },
   "mqtt-tools": {
     "mqtt-tool": ["publish", "request"],

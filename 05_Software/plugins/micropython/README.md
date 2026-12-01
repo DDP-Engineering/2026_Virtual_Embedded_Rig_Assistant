@@ -1,5 +1,5 @@
 MicroPython: finite file, package and run operations on a board that runs MicroPython 1.22 or newer. Skills:
-`micropython-install` (MicroPython on an ESP32 with esptool, and recovery), `micropython-deploy`,
+`micropython-install` (MicroPython on an ESP32 with esptool or on a Raspberry Pi Pico with flash-uf2, and recovery), `micropython-deploy`,
 `micropython-test-script`.
 
 Program:
@@ -35,6 +35,11 @@ source and read files, and the captured output. Exit codes: 0 pass, 1 fail, 2 re
 were touched, 3 incomplete or error (`disconnected`, `device-reset`, `no-response`, `timeout`, `port-lost`).
 
 VERA reserves the named serial port for the run, across the desktop app and the CLI: another VERA run on that port is
-BUSY. Stop ends the helper; code already running on the board keeps running. Firmware is never installed or backed up
-by micropython-tool; the `micropython-install` skill does it on an ESP32 with esptool, other boards use their
-vendor's tool.
+BUSY. Stop ends the helper; code already running on the board keeps running.
+
+`flash-uf2 --source FILE [--port P --identity K]` puts a UF2 firmware (MicroPython, CircuitPython, a Pico SDK program)
+on an RP2040/RP2350 board: it checks the UF2 blocks and that their family matches the bootloader's INFO_UF2.TXT,
+restarts the board into BOOTSEL without its button (`machine.bootloader()` under MicroPython, the 1200-baud touch
+otherwise; a board already in BOOTSEL is used as it is), finds the bootloader drive itself, copies the file and
+waits for the new port (`after`, `firmwareKind`). An ESP32 gets MicroPython through esptool (skill
+micropython-install); micropython-tool never backs up firmware.
