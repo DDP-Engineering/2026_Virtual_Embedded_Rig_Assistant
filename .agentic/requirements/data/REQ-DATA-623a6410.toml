@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-623a6410"
+
+title = "Define the fea request, refinement study, checks and outputs of freecad-tool"
+
+status = "active"
+
+requirement = """
+The freecad plugin's fea operation shall follow the request, face selection, refinement study, checks, verdicts and outputs of its specification.
+"""
+
+verification = "The fixture requests produce the result the specification describes; an unknown key, a selector of another shape, a mesh size outside 0.05..1000 mm, a refinement outside 1..4 or a material name with a line break is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/fea.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,53 @@
+format: 1
+id: freecad
+version: 0.3.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: FreeCAD mechanical design
+summary: Parametric enclosures and brackets, model checks, parameter changes, STEP/STL export and drawings with FreeCAD 1.1, never changing the source.
+description: Mechanical models with FreeCAD 1.1 - inspect and validate FCStd, STEP or BREP models; generate a parametric board enclosure (standoffs, cutouts, lid) or an L bracket with independent dimension checks; change parameters on a copy with a parameter, geometry and identity diff; export STEP, STL, BREP or an A3 SVG drawing; compare models; check a KiCad board from kicad-tool's STEP export in an enclosure (collisions, clearances, holes, connector access, unmodelled parts); linear static and steady thermal FEM with CalculiX and Gmsh over a mesh refinement study, with force and energy balances and singularity warnings; report stale inputs. FreeCAD runs in safe mode on a copy with the adaptor's own scripts - documents carrying Python code from outside FreeCAD are refused - and a candidate replaces the source only through apply_candidate after your approval. Uses your FreeCAD or, on Windows, installs the pinned official FreeCAD 1.1.4.
+translations:
+  ro:
+    summary: "Carcase și suporturi parametrice, verificări de model, modificări de parametri, export STEP/STL și desene cu FreeCAD 1.1, fără a schimba sursa."
+    description: "Modele mecanice cu FreeCAD 1.1 - inspectează și validează modele FCStd, STEP sau BREP; generează o carcasă parametrică pentru placă (distanțiere, decupaje, capac) sau un suport în L, cu verificări independente; schimbă parametri pe o copie, cu diferențe de parametri, geometrie și identitate; exportă STEP, STL, BREP sau desen SVG A3; compară modele; verifică o placă KiCad din exportul STEP al kicad-tool într-o carcasă (coliziuni, distanțe, găuri, acces la conectori, piese fără model); FEM static liniar și termic staționar cu CalculiX și Gmsh pe un studiu de rafinare, cu bilanț de forțe și energie și avertismente de singularitate; raportează intrări schimbate. FreeCAD rulează în safe mode pe o copie, cu scripturile adaptorului - documentele cu cod Python din afara FreeCAD sunt refuzate - iar un candidat înlocuiește sursa doar prin apply_candidate, după aprobarea ta. Folosește FreeCAD-ul tău sau, pe Windows, instalează FreeCAD 1.1.4 oficial."
+  de:
+    summary: "Parametrische Gehäuse und Halter, Modellprüfungen, Parameteränderungen, STEP/STL-Export und Zeichnungen mit FreeCAD 1.1, ohne die Quelle zu ändern."
+    description: "Mechanische Modelle mit FreeCAD 1.1 - FCStd-, STEP- oder BREP-Modelle untersuchen und prüfen; ein parametrisches Platinengehäuse (Abstandshalter, Ausschnitte, Deckel) oder einen L-Winkel mit unabhängigen Maßprüfungen erzeugen; Parameter an einer Kopie ändern, mit Parameter-, Geometrie- und Identitätsvergleich; STEP, STL, BREP oder eine A3-SVG-Zeichnung exportieren; Modelle vergleichen; eine KiCad-Platine aus dem STEP-Export von kicad-tool im Gehäuse prüfen (Kollisionen, Abstände, Löcher, Steckerzugang, Teile ohne Modell); lineare Statik und stationäre Wärmeleitung mit CalculiX und Gmsh über eine Netzverfeinerung, mit Kräfte- und Energiebilanz und Singularitätswarnung; geänderte Eingaben melden. FreeCAD läuft abgesichert auf einer Kopie mit den Skripten des Adapters - fremder Python-Code wird abgelehnt -, ein Kandidat ersetzt die Quelle nur über apply_candidate nach Ihrer Freigabe. Nutzt Ihr FreeCAD oder installiert unter Windows FreeCAD 1.1.4."
+  fr:
+    summary: "Boîtiers et équerres paramétriques, contrôles de modèle, changements de paramètres, export STEP/STL et dessins avec FreeCAD 1.1, sans modifier la source."
+    description: "Modèles mécaniques avec FreeCAD 1.1 - inspecter et valider des modèles FCStd, STEP ou BREP ; générer un boîtier de carte paramétrique (entretoises, découpes, couvercle) ou une équerre en L avec contrôles de cotes ; changer des paramètres sur une copie avec différences de paramètres, géométrie et identité ; exporter en STEP, STL, BREP ou dessin SVG A3 ; comparer des modèles ; vérifier une carte KiCad issue de l’export STEP de kicad-tool dans un boîtier (collisions, distances, trous, accès connecteurs, pièces sans modèle) ; MEF statique linéaire et thermique stationnaire avec CalculiX et Gmsh sur une étude de raffinement, avec bilans de forces et d’énergie et alertes de singularité ; signaler les entrées modifiées. FreeCAD s’exécute en mode sans échec sur une copie avec les scripts de l’adaptateur - le code Python étranger est refusé - et un candidat ne remplace la source que par apply_candidate après votre approbation. Utilise votre FreeCAD ou, sous Windows, installe FreeCAD 1.1.4."
+ecosystem: mechanical
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://wiki.freecad.org/FreeCAD_Scripting_Basics"]
+programs:
+  freecadcmd:
+    install:
+      find:
+        windows: ["%PATH%", "%ProgramFiles%/FreeCAD */bin/freecadcmd.exe", "%LOCALAPPDATA%/Programs/FreeCAD */bin/freecadcmd.exe"]
+        linux: ["$PATH", "/usr/bin/freecadcmd", "/usr/local/bin/freecadcmd"]
+      hint: "On Windows choose Install programs for the pinned official FreeCAD 1.1.4, or install FreeCAD 1.1 from https://www.freecad.org/downloads.php. On Ubuntu install FreeCAD 1.1 (the FreeCAD PPA, or the official AppImage extracted with --appimage-extract and its usr/bin on PATH), then check again."
+      download:
+        windows-x64:
+          url: https://github.com/FreeCAD/FreeCAD/releases/download/1.1.4/FreeCAD_1.1.4-Windows-x86_64-py311.7z
+          sha256: 4828741fc91ee37fafcdb97a1abacb18b04ba451ac4372d9ff7a7349b36f4d6d
+          bytes: 418088341
+          path: FreeCAD_1.1.4-Windows-x86_64-py311/bin/freecadcmd.exe
+    version: { args: [--version], match: '^FreeCAD (\d+\.\d+\.\d+)', range: '>=1.1,<27' }
+    timeout: 60
+  freecad-tool:
+    install: { script: scripts/freecad_tool.py }
+    version: { args: [--version], match: '^freecad-tool (\d+\.\d+\.\d+)' }
+    timeout: 1800
+    uses: [freecadcmd]
+# FreeCAD's console program runs any Python script it is given, and a document can name Python modules FreeCAD imports
+# while loading it, so the agent reaches FreeCAD only through freecad-tool.
+rules:
+  # Every direct FreeCAD command is blocked (the highest risk of overlapping rules wins, so no exception is possible);
+  # freecad-tool reports FreeCAD's version and VERA's provisioner probes it without these rules.
+  - match: "freecadcmd *"
+    risk: blocked
+    note: "freecadcmd runs any Python script or macro it is given. Use freecad-tool, which runs FreeCAD in safe mode with its own scripts on a copy and writes a new run folder."
+  - { match: "freecad-tool {--version,--help,-h}", risk: safe }
+  - match: "freecad-tool {inspect,validate,generate,modify,export,compare,fit,freshness,fea} *"
+    risk: safe
+    note: Host analysis. FreeCAD runs in safe mode with the adaptor's scripts on a copy of the model in a staging folder; the run creates a new run folder under the results directory in the workbench and never changes the model. A candidate replaces the source only through apply_candidate.
+    timeout: 1800

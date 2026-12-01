@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-71bc1f46"
+
+title = "Check force equilibrium and energy balance of a solved analysis"
+
+status = "active"
+
+requirement = """
+When an analysis is solved, the helper shall check that the support reactions balance the applied loads (static) or that the heat entering and leaving through fixed-temperature faces balances (thermal), failing an imbalance above 0.1 % and reporting unknown when CalculiX printed no totals.
+"""
+
+verification = "The cantilever passes force-balance with reactions (0, 0, 100) N; the bar passes energy-balance with 5 and -5 W."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -22,6 +22,7 @@ invariants, change map, requirements and files are on the page the table names. 
 | `esp32-efuse` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
 | `esp32-esptool` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
 | `esp32-idf` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
+| `freecad` | [Mechanical design (FreeCAD)](official-plugins-mechanical.md) |
 | `freerouting` | [KiCad review, PCB layout and autorouting](official-plugins-pcb.md) |
 | `gdb-debug` | [Flashing and debug](official-plugins-flash-debug.md) |
 | `git` | [Firmware analysis, Git and analysis skills](official-plugins-analysis.md) |
@@ -61,7 +62,7 @@ serial-port guard, run_program) is [Plugins](plugins.md); plugin skill discovery
 
 Each folder is an ordinary plugin package in format 1 that the user installs from the folder (`vera plugin
 install --path`, IPC `plugins.install`) or from the catalog, and enables per workbench. The folder is also a catalog
-source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design and Embedded lab groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
+source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab and Mechanical design groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
 `official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
 catalog check --source 05_Software/plugins` finds no issue. `npm run prepare:plugins` builds it into the bundled
 catalog release `07_Delivery/plugins/` (git-ignored), which packaging ships as `<resources>/plugins/` for
@@ -105,6 +106,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `binutils` | 0.3.0 | real xPack toolchains and genuine fixture ELFs on Windows; no hardware |
 | `can-dbc` | 0.3.1 | real cantools decoding on Windows; no hardware |
 | `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; no hardware |
+| `freecad` | 0.3.0 | real FreeCAD 1.1.4 on Windows 11 and the 1.1.4 AppImage (extracted) on Ubuntu 24.04 WSL2: generate, inspect, validate, modify, export, compare, board fit, FEM (CalculiX 2.22/2.23, Gmsh 4.15: cantilever and conduction benchmarks), time limit; the pinned 7z installed through the VERA CLI provisioner; board fit with a KiCad 10.0.8 export (live on Windows); native Ubuntu open |
 | `freerouting` | 0.3.1 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; no hardware |
 | `git` | 0.3.0 | real Git for Windows (and WSL2) fixture receipts; no hardware |
 | `kicad` | 0.4.0 | real KiCad 10.0.8 on Windows 11 and 11 copied KiCad demos; Linux clone without KiCad; native Ubuntu, Flatpak and no hardware |

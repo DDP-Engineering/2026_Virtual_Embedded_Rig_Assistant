@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-dddb0e60"
+
+title = "Bind the results to the model, material, mesh and solver versions"
+
+status = "active"
+
+requirement = """
+A fea result shall record the model's sha256, the material values and their source, each level's mesh size, order, node and element counts, the selected faces with centre and area, and the FreeCAD, CalculiX and Gmsh versions, and keep each level's inp, dat and frd files.
+"""
+
+verification = "The cantilever run records the beam's sha256, the material source text, three levels with sizes 4, 2.6667 and 1.7778 mm, Face1/Face2 fingerprints, versions of FreeCAD 1.1.4, CalculiX and Gmsh 4.15.0, and fea/level-N/*.inp|dat|frd."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py", "05_Software/plugins/freecad/scripts/freecad_support/fea.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

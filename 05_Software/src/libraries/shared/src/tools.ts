@@ -72,7 +72,7 @@ export const electricalPluginTools = {
 
 export const pluginToolProviders = {
   ...electricalPluginTools,
-  apply_candidate: "kicad-layout",
+  apply_candidate: ["kicad-layout", "freecad"],
   parts_search: "parts-search",
   wireshark_capture: "wireshark-tshark",
   wireshark_derive: "wireshark-tshark",
@@ -81,6 +81,11 @@ export const pluginToolProviders = {
   wireshark_dumpcap_start: "wireshark-dumpcap",
 } as const;
 export type PluginToolName = keyof typeof pluginToolProviders;
+/** Whether a plugin provides a specialized tool; apply_candidate has one provider per candidate kind. */
+export function providesPluginTool(name: PluginToolName, pluginId: string): boolean {
+  const provider: string | readonly string[] = pluginToolProviders[name];
+  return typeof provider === "string" ? provider === pluginId : provider.includes(pluginId);
+}
 export const pluginToolNames = Object.keys(pluginToolProviders) as PluginToolName[];
 export const officialPluginToolNames: readonly PluginToolName[] = [
   "apply_candidate",

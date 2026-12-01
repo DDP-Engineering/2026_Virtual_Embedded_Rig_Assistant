@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-793a40cb"
+
+title = "Refuse an analysis without material values, without supports or with a face that moved"
+
+status = "active"
+
+requirement = """
+If a request lacks a material value its analysis needs or a material source, has no support (static) or no fixed temperature or convection (thermal), or names a face whose centre or area moved, then the helper shall refuse it with exit 2 (`material`, `under-constrained`, `remap`) before CalculiX runs.
+"""
+
+verification = "A static request without youngsModulus, one without supports and one naming Face2 with the centre of Face1 are each refused with their code; the correct Face2 fingerprint is accepted."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/fea.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-623a6410.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

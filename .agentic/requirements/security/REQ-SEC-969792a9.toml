@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-969792a9"
+
+title = "Never change the KiCad project or the enclosure during a fit"
+
+status = "active"
+
+requirement = """
+The fit operation shall read the KiCad files and the enclosure only through copies and shall leave the KiCad project, its runs and the enclosure unchanged.
+"""
+
+verification = "After fit runs the SHA-256 of the board, project, both kicad-tool run folders and the enclosure are unchanged."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

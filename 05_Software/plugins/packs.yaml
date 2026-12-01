@@ -74,3 +74,7 @@
     - { name: "Motor starting and drives", plugins: [motor-drives], default: true }
     - { name: "Power quality and reactive compensation", plugins: [power-quality-pfc], default: true }
     - { name: "Lighting design", plugins: [lighting-design], default: true }
+- id: mechanical
+  name: Mechanical design
+  groups:
+    - { name: Parametric CAD (FreeCAD), plugins: [freecad], default: true }

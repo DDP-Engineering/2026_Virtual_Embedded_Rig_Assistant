@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-223a2de8"
+
+title = "Report connectors whose access path the enclosure blocks"
+
+status = "active"
+
+requirement = """
+For each declared connector, the helper shall sweep the connector's cross-section in its declared direction through the enclosure and fail access when an enclosure solid lies in that path, with the blocking object and volume.
+"""
+
+verification = "J1 towards -y passes through the fixture's USB cutout; an enclosure without the cutout fails access-J1 naming Base."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-e160bb28.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

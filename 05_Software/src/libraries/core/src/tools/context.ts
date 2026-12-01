@@ -62,6 +62,8 @@ export interface ToolContext {
   /** Verified Dumpcap provider and publication authority owned by this workbench. */
   liveCapture?: { packageSha256: string; sessions: LiveCaptureSessions; access: CaptureWriteAccess };
   pluginBuilder?: PluginStore;
+  /** IDs of the loaded official plugins whose candidates apply_candidate writes (kicad-layout, freecad); absent means unchecked. */
+  candidatePlugins?: readonly string[];
   /** Host-owned application data: never accessible through agent file paths, even in bypass. */
   managedRoots?: readonly string[];
 }

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-6b5ff17a"
+
+title = "Draw a candidate on an SVG sheet with views, scale, units and title block"
+
+status = "active"
+
+requirement = """
+When a generate or modify run completes, the helper shall write drawing.svg: an A3 sheet with front, top, right and isometric views of the candidate in first-angle projection, a standard scale that fits the sheet, the unit mm, overall dimensions and a title block naming the model, run, scale and FreeCAD version.
+"""
+
+verification = "Manual: open drawing.svg of the generated enclosure and bracket and confirm the views, scale text and dimensions match result.json; the test asserts the scale text, unit and the four view groups are present."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_drawing.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01
