@@ -208,6 +208,21 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140, REQ-FUNC-b76fb22a)", 
         [{ ...request, template: "gearbox" }, "template"],
         [{ ...request, wall: "2 mm" }, "wall"],
         [{ ...request, holes: [{ x: 3.5 }] }, "holes[0].y"],
+        // A lid cutout is placed by board x and y; a wall cutout by position along the wall and elevation.
+        [
+          {
+            ...request,
+            cutouts: [
+              request.cutouts[0],
+              { ...request.cutouts[1], x: undefined, y: undefined, position: 50, elevation: 30 },
+            ],
+          },
+          "cutouts[1].x",
+        ],
+        [
+          { ...request, cutouts: [{ ...request.cutouts[0], position: undefined, x: 30 }] },
+          "cutouts[0].position",
+        ],
       ];
       for (const [body, path] of cases) {
         const r = run(dir, ["generate", "--json", JSON.stringify(body)], offline());
@@ -354,6 +369,8 @@ describe.runIf(freecad)("with FreeCAD", () => {
       "cutout-led",
     ])
       expect(check(enclosure, id), id).toBeDefined();
+    // The lid LED hole sits at board (50, 30): enclosure (53, 33), in the middle of the 2 mm lid.
+    expect(check(enclosure, "cutout-led")?.detail).toContain("centred at [53.0, 33.0, 21.6]");
     const objects = enclosure.objects as { name: string; volume: number; bbox: number[] }[];
     const base = objects.find((o) => o.name === "Base");
     const lid = objects.find((o) => o.name === "Lid");
@@ -496,6 +513,7 @@ describe.runIf(freecad)("with FreeCAD", () => {
       ['{"changes":[{"target":"Parameters.wall","value":3}]}', "unit-required"],
       ['{"changes":[{"target":"Parameters.wall","value":"3"}]}', "unit-required"],
       ['{"changes":[{"target":"Parameters.hole1X","value":"70 mm"}]}', "template"],
+      ['{"changes":[{"target":"Parameters.ledX","value":"70 mm"}]}', "template"],
     ];
     for (const [body, code] of cases) {
       const r = run(dir, ["modify", "--model", fcstd, "--json", body]);
@@ -692,7 +710,9 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
       status: "fail",
       measured: [expect.objectContaining({ object: "Lid" })],
     });
-    expect((check(collided, "collision-C1")?.measured as { volume: number }[])[0]?.volume).toBeGreaterThan(0);
+    expect(
+      (check(collided, "collision-C1")?.measured as { volume: number }[] | undefined)?.[0]?.volume,
+    ).toBeGreaterThan(0);
     const moved = await enclosure("enc-moved", (r) => {
       r.holes[0].x = 4.5;
     });

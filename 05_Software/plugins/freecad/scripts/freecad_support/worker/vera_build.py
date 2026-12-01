@@ -129,7 +129,7 @@ def _enclosure(b, p, shape):
         span = f"{P}{i}Width" if rect else f"{P}{i}Diameter"
         rise = f"{P}{i}Height" if rect else f"{P}{i}Diameter"
         if cut["wall"] == "lid":
-            cx, cy = f"{P}boardX + {P}{i}Position", f"{P}boardY + {P}{i}Elevation"
+            cx, cy = f"{P}boardX + {P}{i}X", f"{P}boardY + {P}{i}Y"
             z = f"{P}baseHeight - 1 mm"
             depth = f"{P}lidThickness + 2 mm"
             if rect:

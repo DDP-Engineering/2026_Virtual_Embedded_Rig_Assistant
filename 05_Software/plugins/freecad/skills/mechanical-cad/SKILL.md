@@ -16,9 +16,14 @@ never invent a dimension. Always set `units` (`mm` or `in`) to what the user gav
 ## 2. Generate
 
 ```text
-freecad-tool generate --json "{\"template\": \"enclosure\", \"units\": \"mm\", \"name\": \"sensor-box\", \"board\": {\"length\": 60, \"width\": 40, \"thickness\": 1.6}, \"clearance\": 1, \"wall\": 2, \"floor\": 2, \"lid\": 2, \"standoffHeight\": 5, \"standoffDiameter\": 6, \"screwHole\": 2.5, \"componentHeight\": 12, \"cornerRadius\": 3, \"holes\": [{\"x\": 3.5, \"y\": 3.5}], \"cutouts\": [{\"id\": \"usb\", \"wall\": \"front\", \"shape\": \"rect\", \"position\": 30, \"elevation\": 2, \"width\": 9.5, \"height\": 3.5}]}"
+freecad-tool generate --json "{\"template\": \"enclosure\", \"units\": \"mm\", \"name\": \"sensor-box\", \"board\": {\"length\": 60, \"width\": 40, \"thickness\": 1.6}, \"clearance\": 1, \"wall\": 2, \"floor\": 2, \"lid\": 2, \"standoffHeight\": 5, \"standoffDiameter\": 6, \"screwHole\": 2.5, \"componentHeight\": 12, \"cornerRadius\": 3, \"holes\": [{\"x\": 3.5, \"y\": 3.5}], \"cutouts\": [{\"id\": \"usb\", \"wall\": \"front\", \"shape\": \"rect\", \"position\": 30, \"elevation\": 2, \"width\": 9.5, \"height\": 3.5}, {\"id\": \"led\", \"wall\": \"lid\", \"shape\": \"round\", \"x\": 50, \"y\": 30, \"diameter\": 3}]}"
 freecad-tool generate --input mech/bracket.json
 ```
+
+Enclosure cutouts: on a wall (`front`, `back`, `left`, `right`) give `position` along the wall in board coordinates (x
+for front/back, y for left/right) and `elevation`, the centre's height above the board's top face; on the `lid` give the
+centre's board `x` and `y` (rect: `width` along x, `height` along y). Spreadsheet aliases: `<id>Position`/`<id>Elevation`
+or `<id>X`/`<id>Y`.
 
 Bracket fields: `legA`, `legB`, `width`, `thickness`, `bendRadius` (inner, 0 = sharp), `holes` [{`id`, `leg` A|B,
 `position` from the outer corner, `offset` from the centre line, `diameter`}]. A broken template rule (hole off the

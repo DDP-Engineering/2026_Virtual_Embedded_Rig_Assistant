@@ -116,7 +116,9 @@ def _read_enclosure(d: dict[str, Any], r: _Reader) -> dict[str, Any]:
             continue
         shape = cut.get("shape")
         size = {"width", "height"} if shape == "rect" else {"diameter"}
-        r.keys(cut, {"id", "wall", "shape", "position", "elevation", *size}, {"id", "wall", "shape", "position", "elevation", *size}, f"{path}.")
+        # A lid cutout sits in the board's plane: its centre is board x and y, like a mounting hole.
+        place = ("x", "y") if cut.get("wall") == "lid" else ("position", "elevation")
+        r.keys(cut, {"id", "wall", "shape", *place, *size}, {"id", "wall", "shape", *place, *size}, f"{path}.")
         ident = cut.get("id")
         if not isinstance(ident, str) or not ID.fullmatch(ident) or ident in seen:
             r.issues.append(("request", f"{path}.id", f"{path}.id must be a unique name of 1..32 letters and digits starting with a letter."))
@@ -126,9 +128,9 @@ def _read_enclosure(d: dict[str, Any], r: _Reader) -> dict[str, Any]:
             r.issues.append(("request", f"{path}.wall", f"{path}.wall must be one of {', '.join(WALLS)}."))
         if shape not in SHAPES:
             r.issues.append(("request", f"{path}.shape", f"{path}.shape must be rect or round."))
-        item: dict[str, Any] = {"id": ident if isinstance(ident, str) else "", "wall": cut.get("wall"), "shape": shape,
-                                "position": r.length(cut, "position", f"{path}.position"),
-                                "elevation": r.length(cut, "elevation", f"{path}.elevation")}
+        item: dict[str, Any] = {"id": ident if isinstance(ident, str) else "", "wall": cut.get("wall"), "shape": shape}
+        for key in place:
+            item[key] = r.length(cut, key, f"{path}.{key}")
         for key in sorted(size):
             item[key] = r.length(cut, key, f"{path}.{key}")
         p["cutouts"].append(item)
@@ -193,7 +195,7 @@ def _cutout_box(p: dict[str, Any], f: dict[str, float], cut: dict[str, Any]) -> 
     size_a = cut.get("width", cut.get("diameter", 0.0))
     size_b = cut.get("height", cut.get("diameter", 0.0))
     if cut["wall"] == "lid":
-        cx, cy = f["boardX"] + cut["position"], f["boardY"] + cut["elevation"]
+        cx, cy = f["boardX"] + cut["x"], f["boardY"] + cut["y"]
         return cx - size_a / 2, cx + size_a / 2, cy - size_b / 2, cy + size_b / 2
     along = (f["boardX"] if cut["wall"] in ("front", "back") else f["boardY"]) + cut["position"]
     cz = f["boardZ"] + p["board"]["thickness"] + cut["elevation"]
@@ -334,6 +336,11 @@ def structure(template: str, p: dict[str, Any]) -> dict[str, Any]:
     return {"bend": "round" if p["bendRadius"] > 0 else "sharp", "holes": [{"id": h["id"], "leg": h["leg"]} for h in p["holes"]]}
 
 
+def _place(cut: dict[str, Any]) -> tuple[str, str]:
+    """The keys that place a cutout: board x/y for the lid, position along the wall and elevation for a wall."""
+    return ("x", "y") if cut["wall"] == "lid" else ("position", "elevation")
+
+
 def aliases(template: str, p: dict[str, Any]) -> list[tuple[str, float]]:
     """The input aliases of the Parameters spreadsheet and their values in mm."""
     if template == "enclosure":
@@ -342,7 +349,7 @@ def aliases(template: str, p: dict[str, Any]) -> list[tuple[str, float]]:
         for index, hole in enumerate(p["holes"], 1):
             out += [(f"hole{index}X", hole["x"]), (f"hole{index}Y", hole["y"])]
         for cut in p["cutouts"]:
-            out += [(f"{cut['id']}Position", cut["position"]), (f"{cut['id']}Elevation", cut["elevation"])]
+            out += [(f"{cut['id']}{key.capitalize()}", cut[key]) for key in _place(cut)]
             out += [(f"{cut['id']}Width", cut["width"]), (f"{cut['id']}Height", cut["height"])] if cut["shape"] == "rect" else [(f"{cut['id']}Diameter", cut["diameter"])]
         return out
     out = [(k, p[k]) for k in BRACKET_SCALARS if not (k == "bendRadius" and p[k] == 0)]
@@ -376,7 +383,7 @@ def from_aliases(template: str, shape: dict[str, Any], values: dict[str, float])
         p["holes"] = [{"x": v(f"hole{i}X", 0.0), "y": v(f"hole{i}Y", 0.0)} for i in range(1, shape["holes"] + 1)]
         p["cutouts"] = []
         for cut in shape["cutouts"]:
-            item = {**cut, "position": v(f"{cut['id']}Position", 0.0), "elevation": v(f"{cut['id']}Elevation", 0.0)}
+            item = {**cut, **{key: v(f"{cut['id']}{key.capitalize()}", 0.0) for key in _place(cut)}}
             if cut["shape"] == "rect":
                 item.update(width=v(f"{cut['id']}Width", 0.0), height=v(f"{cut['id']}Height", 0.0))
             else:

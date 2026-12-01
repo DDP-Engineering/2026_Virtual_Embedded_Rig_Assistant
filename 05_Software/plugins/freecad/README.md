@@ -43,7 +43,8 @@ writes the candidate over the source (modify) or to a new `.FCStd` path (generat
 ## Templates
 
 `enclosure` - a base (floor, walls with optional rounded vertical corners, standoffs with pilot holes at the board's
-mounting holes, wall cutouts) and a flat lid (lid cutouts) for a rectangular board. `bracket` - an L bracket bent
+mounting holes, wall cutouts placed by `position` along the wall and `elevation` above the board) and a flat lid
+(lid cutouts placed by the centre's board `x` and `y`) for a rectangular board. `bracket` - an L bracket bent
 with an inner radius (or sharp), holes on both legs. Every dimension is a `Parameters` spreadsheet alias that drives
 Part primitives and booleans through expressions; rounded corners are box and cylinder unions, so no feature refers
 to an edge number. Checks measure FreeCAD's geometry (ray sections through walls and floor, cylindrical faces of
@@ -86,6 +87,11 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
   from KiCad 10.0.8.
 - FEM: `tests/fixtures/freecad/beam.FCStd` - cantilever within 1 % of F L^3 / (3 E I), reactions 100 N, the clamped corner
   reported as a singularity; steady bar conduction 5 W and 50 degC mid-length - on Windows and Ubuntu.
+- Real VERA session (desktop app, ChatGPT gpt-6.2-sol, Ask mode, FreeCAD 1.1.4 and KiCad 10.0.8 on Windows 11,
+  2026-12-01), three prompts: an enclosure generated and written by `apply_candidate` after approval (the model's first
+  request placed the lid cutout by `x`/`y`, which led to lid cutouts taking board `x`/`y`); the fit chain kicad-tool
+  inspect, STEP export, `fit` first time (13 pass, R1 unknown); a bracket and a static `fea` with a valid first request
+  (pass: reactions 50 N, deflection 0.27 % and peak stress 1.75 % apart on the two finest meshes).
 
 Not proven: FreeCAD 26.x, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).
