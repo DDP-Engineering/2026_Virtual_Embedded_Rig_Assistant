@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- platformio 0.3.0: uploads to an ESP32 over its serial port with esptool (`platformio-upload upload --port COM5`); espressif32 6.13.0 with the Arduino framework is verified on a real board.
 - micropython 0.3.0: the agent puts MicroPython on an ESP32 with esptool (skill `micropython-install`, with recovery of a board that no longer answers).
 - micropython 0.3.0: `deploy-files` puts a whole project on the board with one approval and leaves identical files alone; `install-package` installs a micropython-lib package and its dependencies, checked against the package index before the board is touched; `remove-file` removes a file or an empty folder.
 - micropython 0.3.0: `run-file` and `capture-output` show the board's output while they run, and `identify` reports CPU frequency, flash size and heap; the ESP32 pack offers MicroPython.
@@ -201,6 +202,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- platformio: an ESP32 project builds after prepare-packages (one toolchain of a multi-chip platform is enough), a board without a declared upload protocol uses the platform's default, and a build that needs a package it lacks says which instead of a bare HTTP error.
 - A MicroPython board path such as `/` or `/lib` is no longer refused as a path outside the workbench: a plugin names the options that take device paths (`deviceOptions`).
 - A model provider that cannot be reached (for example an OAuth token refresh while offline) says so, "The model provider cannot be reached. Check your internet connection, then retry.", instead of "An internal application error occurred".
 - A plugin program run through EIM on Windows (ESP-IDF's idf.py) reports the command's failure; before, a failed build ended with exit code 0.

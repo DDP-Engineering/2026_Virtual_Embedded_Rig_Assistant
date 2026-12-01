@@ -1,0 +1,14 @@
+[
+  {
+    "name": "platformio",
+    "kind": "script",
+    "state": "ready",
+    "version": "0.3.0"
+  },
+  {
+    "name": "platformio-upload",
+    "kind": "script",
+    "state": "ready",
+    "version": "0.3.0"
+  }
+]
