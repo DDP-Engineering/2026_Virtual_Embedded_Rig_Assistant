@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-677cb811"
+
+title = "Make every criterion unknown for an unfit image"
+
+status = "active"
+
+requirement = """
+If an image's mean grey level, clipped fraction or declared minimum sharpness is outside the recipe's quality limits, then the vision-inspection helper shall make every criterion unknown with reason image-quality and the image verdict unknown.
+"""
+
+verification = "Tests evaluate a blurred and a dark rendering of a good plate: every criterion unknown image-quality, verdict unknown, exit 3."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/evaluate.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

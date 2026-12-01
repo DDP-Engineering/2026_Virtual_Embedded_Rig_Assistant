@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-1cf0ac3e"
+
+title = "Keep a watch measurement when the camera changes its frame size"
+
+status = "active"
+
+requirement = """
+If the camera delivers a frame of another size than the first frame of a camera watch, then the vision-camera helper shall end the window before that frame, measure the frames read before it and mark the run incomplete with problem code frame-size-changed naming both sizes.
+"""
+
+verification = "A scripted camera whose frames shrink from 320x240 to 160x120 at read 100 ends incomplete, exit 3, with frame-size-changed, 95 frames measured and light A still blinking."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

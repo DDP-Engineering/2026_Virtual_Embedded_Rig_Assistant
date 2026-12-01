@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-27acb8ac"
+
+title = "Measure in millimetres on the fixture plane"
+
+status = "active"
+
+requirement = """
+Where a recipe declares a plane, the helper shall undistort each measured pixel coordinate with the recipe's calibration, map it to millimetres through the plane homography of a chessboard frame fixed on the board, and report diameters and areas from pixel counts times the local area scale, positions and distances from centroids and angles from outlines, in mm, mm2 and degrees.
+"""
+
+verification = "A test renders plates with 8 mm holes through a known camera model and pose; on three good plates every diameter is within 0.1 mm of 8, hole 1's position within 0.15 mm of the truth, the pitch within 0.05 mm and the angle within 0.1 deg; the same recipe without its calibration misses the pitch by more than 0.3 mm; a reference and a part image both turned by 180 deg give hole 1 within 0.5 mm of the unturned result."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/plane.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/measure.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

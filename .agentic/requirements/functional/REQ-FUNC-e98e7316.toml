@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e98e7316"
+
+title = "Refuse an image the recipe does not apply to"
+
+status = "active"
+
+requirement = """
+If an image's size differs from the recipe's image size or its calibration does not apply to it, then the vision-inspection helper shall refuse the evaluation with size-mismatch or the calibration's refusal code and write no run folder.
+"""
+
+verification = "A test evaluates a resized image (size-mismatch, exit 2, no run folder); the recipe test refuses a calibration of another resolution at load."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/evaluate.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/calib.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

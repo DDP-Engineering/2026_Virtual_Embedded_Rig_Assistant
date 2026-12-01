@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-021cc051"
+
+title = "End a long inference within its time budget"
+
+status = "active"
+
+requirement = """
+If infer-dataset, benchmark or quantize reaches --max-seconds, then the edge-inference helper shall stop before the next image or run, keep the results so far - quantize comparing both models on the images the candidate reached - and end the run incomplete with time-limit.
+"""
+
+verification = "A test runs infer-dataset with --max-seconds 0.000001: incomplete, time-limit, fewer images than the set, exit 3."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/infer.py", "05_Software/plugins/edge-inference/scripts/edge_inference/benchmark.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

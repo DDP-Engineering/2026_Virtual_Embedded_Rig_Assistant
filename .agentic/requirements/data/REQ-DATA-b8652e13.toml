@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-b8652e13"
+
+title = "Flag a test split already evaluated with another recipe"
+
+status = "active"
+
+requirement = """
+When vision-inspect evaluate-dataset evaluates the test split and an earlier run in the same results directory evaluated the same test images with another recipe hash, the helper shall note test-reused with those run ids in the result and the report.
+"""
+
+verification = "A test evaluates the test split with a recipe twice (no note), then with a changed tolerance: that run notes test-reused naming the first run, in result.json and report.md."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/labelled.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

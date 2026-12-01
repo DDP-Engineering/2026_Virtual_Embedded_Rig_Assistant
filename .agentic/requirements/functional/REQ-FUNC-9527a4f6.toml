@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-9527a4f6"
+
+title = "Validate a calibration on independent images"
+
+status = "active"
+
+requirement = """
+When camera validate runs with a usable calibration on independent images of the declared chessboard, the helper shall report per view the reprojection RMS with the calibration fixed and the planar error of the corners a plane homography fitted on every other undistorted corner predicts, and give verdict pass when all are within --max-rms and the tolerance (--tolerance-mm when given, else --tolerance-px), fail otherwise and unknown when no view is detected.
+"""
+
+verification = "A test validates the known-model calibration on 5 other rendered views (pass, planar maximum below 1 px and 0.5 mm for 20 mm squares) and the same calibration with zero distortion (fail, exit 1); a folder without the board gives unknown (exit 3)."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/calibration.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

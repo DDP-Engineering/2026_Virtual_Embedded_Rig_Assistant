@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-b55a5b4e"
+
+title = "Keep camera frames local and bounded"
+
+status = "active"
+
+requirement = """
+The vision-camera helper shall keep every frame it reads inside its run folder, open no network connection, read no more frames than the warm-up and --frames allow (capture) or than arrive within --seconds after the warm-up (watch), plus the failed reads that end the run (three in a row), record the number of reads, and save from a watch no frame but its peak image and overlay.
+"""
+
+verification = "A test checks that the support package imports no network module; capture tests assert reads equal warm-up plus frames for a clean capture and frames plus three for a source that ends; a watch test asserts reads equal warm-up plus the frames measured and that its run folder holds only result.json, report.md, peak.png, overlay.png and levels.csv."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py", "05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

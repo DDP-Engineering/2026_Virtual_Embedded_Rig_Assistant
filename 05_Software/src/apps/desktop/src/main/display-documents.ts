@@ -135,7 +135,7 @@ export class DisplayDocuments {
         .replace(/\p{Cc}/gu, " ")
         .trim();
       if (text.length <= limit) return text;
-      return text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "") + "…";
+      return `${text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
     };
     return {
       displayPath: label.length > 8192 ? "[REDACTED]" : label,

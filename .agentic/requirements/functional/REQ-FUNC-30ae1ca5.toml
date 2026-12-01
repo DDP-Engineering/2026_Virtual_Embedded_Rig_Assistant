@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-30ae1ca5"
+
+title = "Mark a light that blinks faster than the camera can resolve"
+
+status = "active"
+
+requirement = """
+When a watched region's on runs and its off runs each last a median of 1.5 frames or less, the vision-camera helper shall give it state too-fast with a lower bound of one third of the measured frame rate instead of a frequency, and every watch shall report the measured frame rate and half of it as the highest blink frequency it can resolve.
+"""
+
+verification = "The scripted scene with an LED blinking at 12 Hz at 30 fps gives too-fast, no frequency, atLeastHz 10 and maxBlinkHz 15; the 2 Hz LED of the same run is still blinking 2 Hz, and an LED flashing for one frame once a second is blinking at 1 Hz with a duty cycle below 0.05, not too-fast."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

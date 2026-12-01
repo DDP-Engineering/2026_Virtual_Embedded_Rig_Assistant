@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f28f2d8e"
+
+title = "Refuse a declared camera that is not connected"
+
+status = "active"
+
+requirement = """
+If no enumerated video device matches a camera alias, then the vision-camera helper shall refuse the operation with problem code camera-missing and exit code 2, open no device and write no run folder.
+"""
+
+verification = "Tests enumerate devices whose identities differ from the alias (including a device at index 0) and run inspect and capture; each prints a camera-refusal with camera-missing and 'never chosen by index', exits 2 and creates no results folder."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/devices.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

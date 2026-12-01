@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-a0e33f99"
+
+title = "Stop a capture with its frames kept and the camera released"
+
+status = "active"
+
+requirement = """
+When VERA requests a stop during camera capture or watch, the helper shall stop before the next frame, keep the frames already saved or the measurement of the frames already read, restore the controls it changed, report phase released to the run control folder and end the run interrupted with exit code 5.
+"""
+
+verification = "A test starts a slow capture with VERA_RUN_CONTROL and creates the stop file after the first frames: the run ends interrupted with the saved frames listed and hashed, state.json reports phase released, and the process exits before the requested frame count. A scripted watch whose camera creates the stop file at its 60th read ends interrupted, exit 5, with the regions measured over the frames read and state.json at released."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py", "05_Software/plugins/vision-camera/scripts/vision_camera/lifecycle.py", "05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

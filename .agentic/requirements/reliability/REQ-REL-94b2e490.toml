@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-94b2e490"
+
+title = "Make objects outside the reference region unknown"
+
+status = "active"
+
+requirement = """
+If an object a criterion measures - counted objects included - lies outside the plane's reference region, then the vision-inspection helper shall make that criterion unknown with reason outside-reference instead of measuring it.
+"""
+
+verification = "A test places a ROI and hole outside the convex hull of the reference chessboard: its diameter criterion is unknown outside-reference and the image verdict is not pass."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/plane.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/measure.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

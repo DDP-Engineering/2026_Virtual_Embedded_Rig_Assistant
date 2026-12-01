@@ -42,10 +42,10 @@ async function headCommit(run: GitCommand, head: string) {
 
 async function selectPath(repo: GitRepository, path: string, run: GitCommand, signal: AbortSignal) {
   if (!path || scoped(path, "") !== path) throw new GitReadError("unsupported");
-  const literal = repo.prefix ? repo.prefix + "/" + path : path;
+  const literal = repo.prefix ? `${repo.prefix}/${path}` : path;
   const names = [literal];
   for (let parent = parentOf(path); parent; parent = parentOf(parent))
-    names.push(repo.prefix ? repo.prefix + "/" + parent : parent);
+    names.push(repo.prefix ? `${repo.prefix}/${parent}` : parent);
   const output = await run(
     ["ls-files", "--cached", "--stage", "-z", "--", ...names.map(exactFilePathspec)],
     256 * 1024,
@@ -178,7 +178,7 @@ function selectCandidates(groups: ChangeGroup[], literal: string, prefix: string
 async function fullRenames(candidates: Candidate[], run: GitCommand): Promise<Map<string, Change>> {
   const possible = candidates.filter(({ checkRename }) => checkRename);
   if (!possible.length) return new Map();
-  const input = Buffer.from(possible.map(({ hash }) => hash + "\n").join(""));
+  const input = Buffer.from(possible.map(({ hash }) => `${hash}\n`).join(""));
   const output = await run(
     ["diff-tree", "-r", "--root", "--stdin", ...rawOptions, "--diff-filter=ADR"],
     1024 * 1024,
@@ -283,7 +283,7 @@ export async function readPathHistory(
           "--no-decorate",
           "--no-use-mailmap",
           ...rawOptions,
-          "--max-count=" + remaining,
+          `--max-count=${remaining}`,
           revision,
           "--",
           pathspec,
@@ -303,14 +303,14 @@ export async function readPathHistory(
       break;
     }
     // Resume from the actual parent of the verified in-scope rename.
-    const parent = (await run(["rev-parse", "--verify", admitted.resume.hash + "^1"], 64)).toString().trim();
+    const parent = (await run(["rev-parse", "--verify", `${admitted.resume.hash}^1`], 64)).toString().trim();
     if (!oid.test(parent)) throw new MalformedHistory();
     revision = parent;
     pathspec = admitted.resume.path;
   }
   if (!hashes.size) return capped ? { state: "read-limit" } : { state: "empty", scopeBoundary };
   const page = [...hashes].slice(0, GIT_HISTORY_PAGE_SIZE);
-  const input = Buffer.from(page.join("\n") + "\n");
+  const input = Buffer.from(`${page.join("\n")}\n`);
   const output = await run(
     [
       "log",

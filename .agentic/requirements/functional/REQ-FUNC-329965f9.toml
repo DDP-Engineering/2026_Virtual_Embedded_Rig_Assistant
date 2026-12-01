@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-329965f9"
+
+title = "Check a model against its spec"
+
+status = "active"
+
+requirement = """
+If the model has not exactly one input of the spec's name, its input is not rank 4 float32 with the spec's fixed channel and spatial sizes, its output's last dimension differs from the number of labels, one run would feed more than 50 000 000 input values (the model's fixed batch or benchmark's --batch), or the decision's pass list is not labels of the output, then the edge-inference helper shall refuse with io-mismatch, input-too-large or spec-invalid naming the difference.
+"""
+
+verification = "Tests use specs with a wrong input name, 3 channels for a 1-channel model, another width and three labels (io-mismatch naming the field), a model whose real output width differs (io-mismatch before any run), a 2048x2048 RGB spec benchmarked with --batch 4 (input-too-large) and a pass list holding a list (spec-invalid)."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/spec.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

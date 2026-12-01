@@ -27,7 +27,7 @@ One registry lookup at `lab/resources.json` relative to the approved program inp
 ```
 
 - `resources`: 1...64 entries; `alias` `^[a-z][a-z0-9-]{0,31}$`, unique.
-- `kind` is the identity kind, `visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device` or `linux-board`. Kind `visa`: `resource` (VISA resource name, 1...256
+- `kind` is the identity kind, `visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board` or `camera`. Kind `visa`: `resource` (VISA resource name, 1...256
   printable ASCII), optional `serial` (1...64 printable ASCII, the instrument's serial number as `*IDN?` reports it),
   `profile` (`^[a-z0-9][a-z0-9-]{0,63}$`), optional `backend` `py` (pyvisa-py, default) or `ivi` (a VISA library the user
   installed), optional `limits` (channel name -> quantity -> positive finite number, at most 16 channels and 8
@@ -46,7 +46,12 @@ One registry lookup at `lab/resources.json` relative to the approved program inp
   `root`), and optionally `port` 1...65535 (22 when absent), `hostKeys` (0...4 `SHA256:<43 base64>` fingerprints),
   `agentKey` (one such fingerprint), `identity` `{serial? 8...32 hex, machineId? 32 lower-case hex, model? 1...128
   printable ASCII}`, `root` (an absolute POSIX path of 2...16 segments `[A-Za-z0-9._-]`, never `.` or `..`, at most
-  256 characters) and `note`. Unknown keys are refused. Later identity kinds (NIC,
+  256 characters) and `note`. Kind `camera` (REQ-DATA-68b6d598, the vision-camera plugin): `resource` `usb:VVVV:PPPP`
+  (USB vendor and product id, four hex digits each) or `name:<device name>` (1...128 printable ASCII, the name the
+  operating system gives a camera without a USB identity), optional `match` (1...128 printable ASCII, a text the
+  device path must contain, to tell two cameras of one model apart) and `note`; keys `camera:usb:<vvvv>:<pppp>` or
+  `camera:name:<lower-case name>`, so two cameras of one model are one reservation; the approval shows `resource`.
+  Unknown keys are refused. Later identity kinds (NIC,
   endpoint, lab host) add a schema branch and a key function; they never add a second registry or lease folder.
 - The host reads only alias, kind and identity fields for leases; the whole entry is validated so a plugin never reads
   an entry the host refused.

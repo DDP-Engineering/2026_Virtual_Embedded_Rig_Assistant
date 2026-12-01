@@ -233,6 +233,34 @@ describe("declared resources in run_program", () => {
     expect(host.programs).toHaveLength(0);
   });
 
+  it("claims a camera by its USB model key only for a program that declares kind camera (REQ-DATA-68b6d598)", async () => {
+    await writeRegistry({
+      format: 1,
+      resources: [
+        ...registry.resources,
+        { alias: "cam1", kind: "camera", resource: "usb:1D6C:0103", match: "6&22" },
+      ],
+    });
+    await expect(
+      runProgramTool.prepare?.(
+        ctx,
+        { program: "scpi", args: ["identify", "--instrument", "cam1"] },
+        signal(),
+      ),
+    ).rejects.toThrow(/cam1 is a camera resource, which this program does not use/);
+    const declared = scpi.manifest.programs.scpi?.resources as { kinds: string[] };
+    declared.kinds.push("camera");
+    try {
+      const prepared = await prepare({ program: "scpi", args: ["identify", "--instrument", "cam1"] });
+      expect((prepared.request as ProgramChangeRequest).resources).toEqual([
+        { alias: "cam1", kind: "camera", resource: "usb:1D6C:0103", keys: ["camera:usb:1d6c:0103"] },
+      ]);
+    } finally {
+      declared.kinds.pop();
+    }
+    expect(host.programs).toHaveLength(0);
+  });
+
   it("ends the call when the registry changes after approval", async () => {
     const prepared = await prepare({ program: "scpi", args: ["identify", "--instrument", "psu"] });
     await writeRegistry({

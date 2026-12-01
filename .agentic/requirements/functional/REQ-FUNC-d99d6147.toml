@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d99d6147"
+
+title = "Measure LED regions over a bounded camera watch"
+
+status = "active"
+
+requirement = """
+When camera watch runs with --region, the vision-camera helper shall read the declared camera for --seconds and report for each region its level range, its state (steady when the range is below --min-contrast, changed for one or two transitions, blinking when its periods vary by at most 20 percent, irregular otherwise), its blink frequency, period jitter and duty cycle, its timestamped on/off transitions and, for a region that changed, its approximate colour, and write the per-pixel peak image, an overlay of the named regions and a CSV of the levels.
+"""
+
+verification = "A scripted camera with a controlled clock at 30 fps renders a dark board with a red LED blinking at 2 Hz with duty 0.3, a steady green LED, a white LED flashing three short and one long, a blue 12 Hz LED, a yellow LED switching on once and an orange LED flashing one frame per second; watch --seconds 6 with six regions reports blinking 2 Hz within 0.05 Hz, duty within 0.04 and colour red for the first, steady with no colour for the second, irregular with transitions matching the rendered pattern within one frame period for the third, colours blue, yellow and orange for the others, the switching LED changed at 2 s within one frame period, and peak.png, overlay.png and levels.csv with one row per frame."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py", "05_Software/plugins/vision-camera/scripts/vision_camera/cli.py", "05_Software/plugins/vision-camera/scripts/vision_camera/report.py", "05_Software/plugins/vision-camera/scripts/vision_camera/result.py", "05_Software/tests/support/vision-camera-stub.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

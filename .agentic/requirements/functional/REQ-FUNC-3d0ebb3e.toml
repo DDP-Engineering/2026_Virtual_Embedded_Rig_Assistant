@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-3d0ebb3e"
+
+title = "Refuse a calibration without target dimensions"
+
+status = "active"
+
+requirement = """
+If camera calibrate or camera validate is run without --chessboard or --square-mm, then the vision-camera helper shall refuse it with problem code target-undefined and write no run folder.
+"""
+
+verification = "Tests run calibrate without --square-mm and validate without --chessboard: each exits 2 with target-undefined and no results folder."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

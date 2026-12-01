@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-6677fff5"
+
+title = "Find changing light spots when no region is given"
+
+status = "active"
+
+requirement = """
+When camera watch runs without --region, the vision-camera helper shall measure as regions the spots of 4 pixels to 1 percent of the frame whose pixels changed by at least --min-contrast and whose region level both changed by at least --min-contrast and reached 128, at most 16 of them by largest change, named spot-1 onwards from left to right, and note no-change when no spot qualifies.
+"""
+
+verification = "The scripted LED scene without --region finds exactly the blinking, flashing, too-fast and switching LEDs, not the steady LED, not a rectangle covering 5 percent of the frame that switches every second and not a small dim patch that changes between levels 30 and 90, and measures them as with regions; a scene without any change ends completed with no regions and the note no-change. Manual: on the bench webcam a 5 s watch of a room without lights first found 61 spots from edges and motion; with the region-level and brightness conditions it finds none of them."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

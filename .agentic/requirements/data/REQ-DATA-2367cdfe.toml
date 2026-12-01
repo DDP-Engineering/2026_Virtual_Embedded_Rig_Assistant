@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-2367cdfe"
+
+title = "Check a dataset before evaluating it"
+
+status = "active"
+
+requirement = """
+If a dataset is not format 1, lists no image or more than 2000, names a file twice, names the same image content twice, names a file that is missing, larger than 64 MiB or outside the allowed paths, or has a label or split outside good/defect and tune/test, then the vision-inspection helper shall refuse it with dataset-invalid naming the entry.
+"""
+
+verification = "Tests evaluate datasets with a missing file, a repeated path, a copy of an image under another name, an unknown label and an unknown split: each refused dataset-invalid naming the entry, exit 2, no run folder."
+
+affected_paths = ["05_Software/plugins/vision-inspection/scripts/vision_inspection/dataset.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/labelled.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-784212e1"
+
+title = "Restore automatic camera modes in the cleanup release"
+
+status = "active"
+
+requirement = """
+When VERA runs camera release after an interrupted capture, the helper shall open the declared camera, switch each automatic exposure and focus mode the camera has back on, report the physical state confirmed when they read back on and unknown otherwise (also when the camera has none), and close the camera.
+"""
+
+verification = "Tests run release against an image-sequence device whose backend refuses the modes (state.json released/unknown, exit 3) and a scripted camera reporting both modes absent (physical unknown, absent lists both); the manifest declares release as the cleanup of the camera resource."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py", "05_Software/plugins/vision-camera/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

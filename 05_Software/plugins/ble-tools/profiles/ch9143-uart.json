@@ -32,7 +32,13 @@
           "sideEffects": "none",
           "payload": { "type": "utf8", "minLength": 1, "maxLength": 244, "unit": "none" },
           "writes": [
-            { "name": "hello", "class": "actuate", "value": "fixed", "data": "564552412d424c450a", "response": true }
+            {
+              "name": "hello",
+              "class": "actuate",
+              "value": "fixed",
+              "data": "564552412d424c450a",
+              "response": true
+            }
           ]
         }
       ]

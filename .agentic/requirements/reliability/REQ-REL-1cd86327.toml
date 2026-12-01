@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-1cd86327"
+
+title = "Mark a watch whose frame timing has gaps"
+
+status = "active"
+
+requirement = """
+If a frame interval of camera watch exceeds 2.5 times the median interval, then the vision-camera helper shall keep the measurement and mark the run incomplete with problem code frame-gaps naming the number of gaps and the longest one.
+"""
+
+verification = "A scripted camera whose clock skips 0.5 s once at 30 fps ends incomplete, exit 3, with frame-gaps naming 1 gap of about 533 ms; the 2 Hz LED stays blinking at 2 Hz within 0.05 Hz because the period across the gap is left out; the regular run (exit 0) has no frame-gaps."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

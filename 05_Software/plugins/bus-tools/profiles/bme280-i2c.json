@@ -13,7 +13,11 @@
         { "name": "chip_id", "write": "d0", "expect": "60" },
         { "name": "status", "write": "f3" },
         { "name": "ctrl_hum", "write": "f2" },
-        { "name": "ctrl_meas", "write": "f4", "note": "write 25 for one forced measurement, 1x oversampling" },
+        {
+          "name": "ctrl_meas",
+          "write": "f4",
+          "note": "write 25 for one forced measurement, 1x oversampling"
+        },
         { "name": "data", "write": "f7", "read": 8, "note": "pressure, temperature and humidity, raw" },
         { "name": "calibration", "write": "88", "read": 26 }
       ]

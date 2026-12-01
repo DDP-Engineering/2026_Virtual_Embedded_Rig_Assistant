@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-be5169e2"
+
+title = "Compare model runs with recipe runs"
+
+status = "active"
+
+requirement = """
+When compare runs on two dataset runs, the vision plugins shall accept vision-inspection evaluate-dataset runs and edge-inference infer-dataset runs in any pairing and report the common images, their verdicts and the rate differences.
+"""
+
+verification = "A test compares a vision-inspection evaluate-dataset run with an infer-dataset run from edge-infer (kinds and method kinds recorded, 18 common images) and the reverse pairing from vision-inspect."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/labelled.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/compare.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-442b717f"
+
+title = "Block a watch region outside the camera frame"
+
+status = "active"
+
+requirement = """
+If a --region of camera watch does not lie inside the camera's frame, then the vision-camera helper shall end the run blocked with problem code region-outside naming the region and the frame size, after restoring the controls it changed and closing the camera.
+"""
+
+verification = "watch --region X=300,200,50,50 on the 320x240 scripted camera ends blocked, exit 2, region-outside naming X and 320x240, with the camera released and no levels written."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
