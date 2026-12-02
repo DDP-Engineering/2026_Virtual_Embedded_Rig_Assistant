@@ -79,7 +79,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `uv run --offline --script` and the opt-in `VERA_ELEC_UV` run (provisioner with a real uv and a managed
   CPython); native Ubuntu has not been run.
 
-- `parts-search` 0.4.0, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
+- `parts-search` 0.4.2, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
   activity `design`), Windows x64/Linux x64. Program `parts-compare` = `scripts/parts_compare.py` (PEP 723, standard
   library only, no network module imported), timeout 120 s; `parts-compare {--version,--help,-h}` and
   `parts-compare {compare,scaffold,bom-import,bom-merge} *` are safe. `scaffold` turns saved parts_search results

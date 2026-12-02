@@ -50,7 +50,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `industrial-catalog` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
+- `industrial-catalog` 0.2.2, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
   catalog and selection, default on; activity `design`), Windows x64/Linux x64, no program. Skill
   `industrial-selection`: firm requirements with conditions, selection through VERA's `industrial_catalog` tool,
   eliminations and unknowns explained, coordination only for the exact products and voltage, and a proposal
