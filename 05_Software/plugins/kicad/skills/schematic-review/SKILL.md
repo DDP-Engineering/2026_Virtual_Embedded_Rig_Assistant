@@ -65,7 +65,8 @@ type. Report each mismatch as a fact with the datasheet page.
 - `kicad-tool bom --project <folder>` gives `bom.csv` with Manufacturer and MPN columns that the parts-search
   plugin imports as it is; `--fields LCSC` adds a column; `--variant NAME` applies a KiCad 10 design variant.
 - `kicad-tool diff --project <folder> --against <other folder>` (or `--against-rev HEAD~1` in a git repository)
-  lists parts, values and nets that changed between revisions.
+  lists parts, values and nets that changed between revisions, the project files that differ (by SHA-256) and warns
+  when the schematic changed but the board did not; do not compare the files with a shell command.
 - `kicad-tool export --project <folder> --kind sch-pdf --per-sheet` gives one PDF per sheet for read_doc.
 
 Cite the run folder (`result.json`, `report.md`) of every run you rely on.

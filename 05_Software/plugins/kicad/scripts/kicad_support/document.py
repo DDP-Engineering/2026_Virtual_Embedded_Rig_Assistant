@@ -218,7 +218,7 @@ def brief_summary(operation: str, summary: dict[str, Any]) -> dict[str, Any]:
             "pins": [f"{p['reference']}.{p['pin']} {p['name']} {p['type']} -> {p['net']}" for p in summary.get("pins", [])[:40]],
         }
     if operation == "diff":
-        return {"counts": summary["counts"], "against": summary.get("against"), "changes": [f"{c['change']} {c['item']}: {clipped(c.get('detail', ''), TEXT_LIMIT)}" for c in summary.get("changes", [])[:30]]}
+        return {"counts": summary["counts"], "against": summary.get("against"), "fileChanges": summary.get("fileChanges", [])[:30], "changes": [f"{c['change']} {c['item']}: {clipped(c.get('detail', ''), TEXT_LIMIT)}" for c in summary.get("changes", [])[:30]]}
     if operation == "jobset":
         return {key: summary[key] for key in ("jobset", "counts", "rewritten", "jobs") if key in summary} | {"files": [item["path"] for item in summary.get("files", [])[:20]]}
     return summary

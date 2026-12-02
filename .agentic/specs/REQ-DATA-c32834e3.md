@@ -252,8 +252,11 @@ types), Project files.
 Needs a schematic. From the netlist, per part (`--ref`, else the IC with the most pins): every pin with `reference`,
 `pin`, `name` (`pinName`), `type`, `net` (empty on KiCad's `unconnected-(...)` nets) and `unconnected`;
 `pinmap.json`, `pinmap.csv` (`Reference,Pin,Name,Type,Net`) and, unless `--no-header`, `pinmap_<ref>.h` with one
-`#define <NET>_PIN "<pin name>"  /* pin <n>, net <net> */` per signal pin (no power, ground or unconnected pins; a
-repeated macro gets `_2`, …). An unknown reference is a warning.
+`#define <NAME>_PORT <port>` and `#define <NAME>_PIN <pin>  /* <gpio>, pin <n>, net <net> */` per signal pin whose
+name holds a GPIO among its `/`-separated functions - nRF `P<port>.<pin>`, STM32 or AVR `P<letter><pin>` (port A = 0),
+RP2040 or ESP32 `GPIO<n>` or `IO<n>` (port 0) - and the other signal pins (reset, SWD) listed in a comment; no power,
+ground or unconnected pins. `<NAME>` is the net's last label segment, for an unnamed net (`Net-(...)`) the pin's
+function that is not the GPIO (`XL1`); a repeated name gets `_2`, …. An unknown reference is a warning.
 
 ### 6.9 diff
 
@@ -262,7 +265,9 @@ folder; sheets outside the project folder are not in that archive), runs each ne
 boards. Changes `{change, item, detail}`: parts added, removed or changed (value, footprint, MPN, DNP, BOM flag); nets
 added, removed or whose pins changed (`connections`); footprints added, removed, moved, turned, flipped or changed;
 `boardTotals` gives copper layers, footprints, track segments and length, vias and zones that differ. Items match by
-reference and net name.
+reference and net name. `fileChanges` lists the project files added, removed or changed between the revisions by their
+path in the project folder and SHA-256; when the schematic changed and every board file is the same, a warning says
+the PCB does not have the changes yet.
 
 ### 6.10 jobset
 

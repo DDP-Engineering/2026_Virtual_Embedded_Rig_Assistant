@@ -245,6 +245,8 @@ def markdown(document: dict[str, Any]) -> str:
         lines += ["| File | Check |", "|---|---|"]
         lines += [f"| `{_escape(item['path'])}` | {item['check']}{(': ' + _escape(item['reason'])) if 'reason' in item else ''} |" for item in summary["files"][:SHOWN]]
         lines.append("")
+    if "fileChanges" in summary:
+        lines += ["| File | Role | Change |", "|---|---|---|", *[f"| `{_escape(item['file'])}` | {item['role']} | {item['change']} |" for item in summary["fileChanges"][:SHOWN]], ""]
     if "changes" in summary:
         lines += ["| Change | Item | Detail |", "|---|---|---|", *[f"| {item['change']} | {_escape(item['item'])} | {_escape(item.get('detail', ''))} |" for item in summary["changes"][:SHOWN]], ""]
     if "pins" in summary:
