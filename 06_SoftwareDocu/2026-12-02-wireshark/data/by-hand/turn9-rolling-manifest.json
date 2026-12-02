@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "kind": "wireshark_live_capture",
+  "captureId": "2b6697c2-45b5-4d80-97d2-f8805c790003",
+  "sessionId": "ses_01M8TTZKZKEZG95DFDWAT950QZ",
+  "tool": "dumpcap",
+  "version": "4.6.10",
+  "observation": {
+    "id": "\\Device\\NPF_Loopback",
+    "label": "Adapter for loopback traffic capture",
+    "loopback": true
+  },
+  "filter": "udp port 5683",
+  "promiscuous": false,
+  "startedAt": "2026-12-02T07:37:38.334Z",
+  "endedAt": "2026-12-02T07:38:07.213Z",
+  "limits": {
+    "durationSeconds": 600,
+    "totalBytes": 67108864,
+    "maxSegmentBytes": 559240,
+    "maxSegments": 120,
+    "snapshotBytes": 4096,
+    "packetsPerSegment": 50000,
+    "rotation": {
+      "segmentSeconds": 5,
+      "segmentBytes": 559240,
+      "retain": 3
+    }
+  },
+  "status": "stopped",
+  "reason": "stopped",
+  "rotatedOut": 3,
+  "incompleteSegments": 0,
+  "lastSegmentPartial": true,
+  "partial": true,
+  "stats": {
+    "captured": null,
+    "received": null,
+    "dropped": null,
+    "interfaceDropped": null
+  },
+  "segments": [
+    {
+      "sequence": 4,
+      "reference": {
+        "format": 1,
+        "source": {
+          "kind": "managed"
+        },
+        "fileFormat": "pcapng",
+        "bytes": 1184,
+        "sha256": "9769be83266c8e38a224b445971b1e7cc747659662325d09c5b8080ae5602fe7"
+      },
+      "packets": 10,
+      "truncatedPackets": 0,
+      "firstPacketEpoch": "1796197074.194816200",
+      "lastPacketEpoch": "1796197078.198472100"
+    },
+    {
+      "sequence": 5,
+      "reference": {
+        "format": 1,
+        "source": {
+          "kind": "managed"
+        },
+        "fileFormat": "pcapng",
+        "bytes": 1260,
+        "sha256": "eb520579de284b369f0e2034c0248ec9a53d1f8d65a428e03e53688d2251170a"
+      },
+      "packets": 11,
+      "truncatedPackets": 0,
+      "firstPacketEpoch": "1796197079.198924400",
+      "lastPacketEpoch": "1796197084.202222700"
+    },
+    {
+      "sequence": 6,
+      "reference": {
+        "format": 1,
+        "source": {
+          "kind": "managed"
+        },
+        "fileFormat": "pcapng",
+        "bytes": 764,
+        "sha256": "b62f27968cda1c1622bed50ef9d2804c30210dc2710f567de0264279b6c562b1"
+      },
+      "packets": 5,
+      "truncatedPackets": 0,
+      "firstPacketEpoch": "1796197084.202375600",
+      "lastPacketEpoch": "1796197086.203595900"
+    }
+  ]
+}

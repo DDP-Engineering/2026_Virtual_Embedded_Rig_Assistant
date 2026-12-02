@@ -34,7 +34,41 @@ import { publishCapture, snapshotCapture, snapshotKeyLog } from "./storage.js";
 import { analyzeTraffic, trafficCapabilities } from "./traffic-analysis.js";
 
 type Query = Extract<WiresharkCaptureArgs, { operation: "query" }>;
-const installations = new WeakMap<ProgramHost["runner"], number>();
+const installations = new WeakMap<ProgramHost["runner"], { active: number; waiting: (() => void)[] }>();
+const analysisSlots = 3;
+
+/**
+ * Wait for one of the offline analysis slots of this runner. A model asks for several readings of one capture
+ * at once; the fourth waits for a slot instead of failing, so no call has to be repeated.
+ */
+async function acquireAnalysisSlot(runner: ProgramHost["runner"], signal: AbortSignal) {
+  const queue = installations.get(runner) ?? { active: 0, waiting: [] };
+  installations.set(runner, queue);
+  while (queue.active >= analysisSlots) {
+    signal.throwIfAborted();
+    await new Promise<void>((resolve, reject) => {
+      const wake = () => {
+        signal.removeEventListener("abort", abort);
+        resolve();
+      };
+      const abort = () => {
+        const at = queue.waiting.indexOf(wake);
+        if (at >= 0) queue.waiting.splice(at, 1);
+        reject(signal.reason);
+      };
+      queue.waiting.push(wake);
+      signal.addEventListener("abort", abort, { once: true });
+    });
+  }
+  queue.active++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    queue.active--;
+    queue.waiting.shift()?.();
+  };
+}
 
 export function officialCapturePlugin({ manifest, record }: Pick<LoadedPlugin, "manifest" | "record">) {
   return manifest.id === wiresharkPluginId && record.tier === "official";
@@ -367,6 +401,7 @@ export async function inspectWireshark(
 ) {
   const host = ctx.programs?.host;
   if (!host) throw unauthorized();
+  const release = await acquireAnalysisSlot(host.runner, signal);
   const deadline = AbortSignal.timeout(captureLimits.deadlineMs);
   const bounded = AbortSignal.any([deadline, signal]);
   const authorize = async () => {
@@ -377,13 +412,6 @@ export async function inspectWireshark(
     bounded.throwIfAborted();
     return plugin;
   };
-  const active = installations.get(host.runner) ?? 0;
-  if (active >= 3)
-    throw new CaptureError(
-      "capture_busy",
-      "Offline analysis is busy. Retry after a current capture finishes.",
-    );
-  installations.set(host.runner, active + 1);
   let folder: string | undefined;
   try {
     const plugin = await authorize();
@@ -519,8 +547,6 @@ export async function inspectWireshark(
     );
   } finally {
     if (folder) await rm(folder, { recursive: true, force: true }).catch(() => {});
-    const count = installations.get(host.runner) ?? 1;
-    if (count <= 1) installations.delete(host.runner);
-    else installations.set(host.runner, count - 1);
+    release();
   }
 }

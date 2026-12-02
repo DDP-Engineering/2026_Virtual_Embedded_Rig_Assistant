@@ -25,7 +25,8 @@ tshark -n -i Ethernet -a duration:3 -q -z conv,ip
 ## Capture
 
 Give `-i` the number or the name, bound the capture with a duration or a packet count, and write into
-`captures/` under an unused name:
+`captures/` under an unused name. tshark creates no folders: when `captures/` is missing, create it first by
+writing `captures/README.md` (one line saying what the folder holds) with the write tool, not with a shell.
 
 ```text
 tshark -n -i Ethernet -a duration:30 -w captures/board.pcapng
@@ -49,9 +50,10 @@ tshark -n -i 3 -f "udp port 5683" -c 200 -w captures/coap.pcapng
 When the Wireshark Dumpcap plugin is enabled, prefer its tools for a network interface:
 `wireshark_dumpcap` with `activity` shows which interface the board is on, and `wireshark_dumpcap_start`
 captures by interface name for a set time, in the background around an action or as a rolling capture, and
-keeps the result as a verified capture with a manifest of losses (skill wireshark-rolling-capture). tshark
-remains the way for sniffer interfaces such as USBPcap or an nRF Sniffer and for captures written straight
-into a workbench file.
+keeps the result as a verified capture with a manifest of losses (skill wireshark-rolling-capture). Its
+captures stay in VERA's managed storage, which no program can read or copy. tshark remains the way for sniffer
+interfaces such as USBPcap or an nRF Sniffer and whenever the user wants a capture file in the workbench (to
+keep, share, cut or filter into another file): choose it before capturing, so the traffic is captured once.
 
 ## Capture on the board itself
 

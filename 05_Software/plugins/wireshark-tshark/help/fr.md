@@ -1,5 +1,7 @@
 # Wireshark (TShark)
 
+Ce plugin permet à l’agent d’analyser des fichiers de capture réseau avec TShark et de capturer du trafic en direct sur une interface de votre ordinateur. Il répond aux questions sur des captures `.pcap` et `.pcapng` du trafic Ethernet, Wi-Fi ou USB d’une carte à l’aide de filtres d’affichage, d’exports de champs, de statistiques de protocoles et du détail des paquets, et enregistre des captures en direct limitées dans le banc de travail.
+
 Interrogez l’agent sur le trafic Wi-Fi, BLE, USB ou VoIP dans une capture enregistrée. Le résultat indique les limites de la capture, les liens vers les trames et les statistiques RTP disponibles. Ouvrez une trame citée dans Wireshark Desktop pour les vues spécialisées ou la lecture RTP. Gardez les clés et les données décodées dans Wireshark Desktop.
 
 Pour comparer hors ligne deux captures enregistrées, indiquez la référence, le candidat, les points d’observation et les fenêtres temporelles. Le rapport indique les différences TCP et UDP, les temps DNS et HTTP disponibles, les preuves manquantes et les liens vers les trames originales. Demandez à l’agent d’enregistrer le rapport localement.
@@ -15,8 +17,6 @@ Pour le trafic Ethernet automobile enregistré, demandez à l’agent une analys
 L’outil hors ligne répertorie les conversations et les terminaux, mesure le trafic et les temps de réponse DNS ou HTTP et affiche les informations d’expert par trame. Il peut aussi montrer ce que chaque côté d’un flux TCP ou UDP a envoyé, en texte ou en hexadécimal.
 
 Utilisez l’outil hors ligne pour sélectionner n’importe quel champ et appliquer n’importe quel filtre d’affichage connus de TShark, afficher le décodage complet et les octets d’une trame, et citer des trames d’une capture vérifiée. Il lit des captures jusqu’à 512 Mio, 50 000 trames à la fois. Importez une capture pour conserver le fichier vérifié dans l’espace de travail.
-
-Ce plugin permet à l’agent d’analyser des fichiers de capture réseau avec TShark et de capturer du trafic en direct sur une interface de votre ordinateur. Il répond aux questions sur des captures `.pcap` et `.pcapng` du trafic Ethernet, Wi-Fi ou USB d’une carte à l’aide de filtres d’affichage, d’exports de champs, de statistiques de protocoles et du détail des paquets, et enregistre des captures en direct limitées dans le banc de travail.
 
 ## Prérequis
 

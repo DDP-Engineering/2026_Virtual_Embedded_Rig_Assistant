@@ -92,6 +92,40 @@ async function verifySegment(input: string, sequence: number, limit: number, sig
   return { segment, input, reference };
 }
 
+/** The length of the leading complete PCAPNG blocks: what a stopped dumpcap had written in full. */
+export function completePcapngLength(bytes: Buffer) {
+  if (bytes.length < 12) return 0;
+  const little = bytes.readUInt32LE(8) === 0x1a2b3c4d;
+  const u32 = (offset: number) => (little ? bytes.readUInt32LE(offset) : bytes.readUInt32BE(offset));
+  let offset = 0;
+  while (offset + 12 <= bytes.length) {
+    const length = u32(offset + 4);
+    if (length < 12 || length % 4 || offset + length > bytes.length || u32(offset + length - 4) !== length)
+      break;
+    offset += length;
+  }
+  return offset;
+}
+
+/**
+ * The segment dumpcap was writing when VERA stopped it. Dumpcap writes each packet as it captures it, but a stop
+ * on Windows ends the process without a close, so the file keeps its complete blocks and loses a torn last one.
+ */
+async function salvageSegment(input: string, sequence: number, limit: number, signal: AbortSignal) {
+  const bytes = await readNative(input, limit);
+  const length = completePcapngLength(bytes);
+  if (!length) throw liveFailure("capture_failed");
+  if (length < bytes.length) {
+    const fd = await open(input, constants.O_RDWR | (constants.O_NOFOLLOW ?? 0));
+    try {
+      await fd.truncate(length);
+    } finally {
+      await fd.close();
+    }
+  }
+  return verifySegment(input, sequence, limit, signal);
+}
+
 function captureCounters(output: string, interfaceId: string): LiveCaptureManifest["stats"] {
   const capturedText = [...output.matchAll(/(?:^|[\r\n])Packets captured: (\d+)(?=\r?\n|$)/g)].at(-1)?.[1];
   const dropLine = [
@@ -198,6 +232,16 @@ export async function finalizeLiveCapture(
     if (closed && (!final || result.exitCode === 0)) {
       try {
         verified.push(await verifySegment(input, sequence, limits.maxSegmentBytes, signal));
+        continue;
+      } catch {
+        signal.throwIfAborted();
+      }
+    }
+    // A stopped or timed-out run never closes its last segment; keep its complete packets as a partial segment.
+    if (final && (result.stopped || result.timedOut)) {
+      try {
+        verified.push(await salvageSegment(input, sequence, limits.maxSegmentBytes, signal));
+        lastSegmentPartial = true;
         continue;
       } catch {
         signal.throwIfAborted();

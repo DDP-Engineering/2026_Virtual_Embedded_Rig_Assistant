@@ -23,11 +23,20 @@ Auto-edit or Bypass.
    whether it still runs. One capture runs per session.
 4. `rotation: { segmentSeconds, segmentBytes, retain }` rolls: the newest `retain` segments (8 at most) are
    kept while waiting for a rare event. Stop when the event has happened, so its segment is still retained.
+   `totalBytes` counts every segment written, rotated out or kept, so the capture ends after
+   `totalBytes / segmentBytes` segments (120 at most) even before `durationSeconds`. Size a segment for the
+   watch: for 10 minutes of 5-second segments (120) with the 16 MiB default, `segmentBytes: 139000`; a
+   segment of 4 MiB would end the capture after 4 segments, 20 seconds.
 5. Read the manifest: `segments` with their `reference`, packet counts and first and last packet times,
    `rotatedOut`, `lastSegmentPartial` and `stats` (captured, received, dropped; null means dumpcap did not
    report it). Say what was lost.
 6. Pass a segment's exact `reference` as `source: { reference }` to `wireshark_capture` to read it (the
    wireshark-analyze skill of the Wireshark TShark plugin).
+
+A segment stays in VERA's managed capture storage: `wireshark_capture` and `wireshark_derive` read it and its
+cited frames open in Wireshark Desktop, but it is not a workbench file and no other program can read or copy it.
+When the user wants a `.pcapng` in the workbench - to keep, share or cut with editcap - capture with `tshark -w`
+instead (the wireshark-capture skill), so the traffic is captured once.
 
 Sniffer interfaces that Wireshark reaches through extcap (USBPcap, an nRF Sniffer, sshdump) are not listed here;
 capture on those with `tshark -i` (the wireshark-capture skill).

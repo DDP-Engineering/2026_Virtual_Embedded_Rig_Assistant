@@ -414,6 +414,32 @@ it("stops only the owner, keeps completed members and explicitly reports an inte
   await unrelated.stop();
 });
 
+it("keeps the complete packets of a single capture stopped before dumpcap closed it", async () => {
+  const t = await rig();
+  const candidate = await t.prepare({ ...input, background: true }).prepared;
+  const started = await candidate?.apply(signal);
+  const [child] = t.captureProcesses();
+  if (!child) throw Error("Missing capture process");
+  // A stop on Windows ends dumpcap without a close: whole packets, then a torn last block.
+  await writeFile(filename(child.args), Buffer.concat([packet, packet.subarray(0, 20)]));
+  const final = await t.control({ operation: "stop", captureId: started?.captureId });
+  expect(final).toMatchObject({
+    status: "stopped",
+    manifest: {
+      lastSegmentPartial: true,
+      incompleteSegments: 0,
+      partial: true,
+      segments: [{ sequence: 1, packets: 1 }],
+    },
+  });
+  const [segment] = liveCaptureManifestSchema.parse(final.manifest).segments;
+  if (!segment) throw Error("Missing segment");
+  expect(segment.reference.bytes).toBe(packet.length);
+  await expect(
+    snapshotCapture(t.ctx(), { reference: segment.reference }, undefined, signal),
+  ).resolves.toEqual(segment.reference);
+});
+
 it("records short expiry and native counters in a durable manifest bound to exact retained bytes", async () => {
   const t = await rig();
   const candidate = await t.prepare(input).prepared;
