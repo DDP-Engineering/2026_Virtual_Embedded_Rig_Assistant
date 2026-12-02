@@ -100,7 +100,7 @@ Pour les modèles qui le prennent en charge, **Niveau de raisonnement** propose 
 
 L’indicateur de contexte affiche **Contexte utilisé** en pourcentage de la fenêtre de contexte du modèle ; sélectionnez-le pour voir l’utilisation et les limites. Lorsqu’une session devient trop longue pour le modèle, VERA résume l’historique ancien (**Résumé de l’historique…**). Pendant ce temps, l’indicateur tourne et garde le dernier pourcentage, mis à jour dès que la requête suivante est prête. La transcription complète reste enregistrée et visible.
 
-Si le dernier tour échoue à cause d’une erreur temporaire du fournisseur, sélectionnez **Réessayer** pour renvoyer son message. En cas de dépassement du contexte, utilisez **Compacter maintenant** si le bouton est proposé. Quand le tour atteint la limite de sortie ou d’appels d’outils, **Continuer** lance un nouveau tour.
+Si le dernier tour échoue à cause d’une erreur temporaire du fournisseur, sélectionnez **Réessayer** pour renvoyer son message. En cas de dépassement du contexte, utilisez **Compacter maintenant** si le bouton est proposé. Une réponse coupée à la limite de sortie du modèle se poursuit d’elle-même jusqu’à deux fois. Si le tour atteint encore la limite de sortie, ou la limite d’appels d’outils, **Continuer** lance un nouveau tour.
 
 Si le fournisseur refuse la requête à cause de sa taille, choisissez **Modifier les images et réessayer**. Décochez les pièces jointes à retirer et choisissez **Renvoyer le message**. Les pièces jointes initiales restent visibles dans la conversation.
 

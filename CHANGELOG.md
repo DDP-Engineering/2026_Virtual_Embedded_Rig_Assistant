@@ -10,6 +10,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- A reply cut at the model's output limit goes on by itself up to two times before the turn offers Continue.
 - battery-simulation 0.2.0: a duty cycle that repeats (wake, burst, sleep for weeks) is written once as a group `{repeat, steps}` after its lead-in steps, up to 2000 steps in all.
 - photovoltaic-design 0.2.0: the AC and DC energy per calendar month, with their daily means, so "how much in December" is read from the result.
 - motor-drives 0.3.0: a request may name the starting `method` the user chose (for example a VFD); that method is proposed and its assembly sized, while every method is still compared.

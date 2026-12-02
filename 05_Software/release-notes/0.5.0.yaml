@@ -190,3 +190,10 @@ entries:
       ro: Energia solară pe luni, cicluri de baterie care se repetă și pornirea de motor aleasă de tine.
       de: Solarertrag pro Monat, sich wiederholende Batteriezyklen und der gewählte Motorstart.
       fr: Énergie solaire par mois, cycles de batterie répétés et le démarrage moteur de votre choix.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: A long reply cut at the model's output limit goes on by itself, without pressing Continue.
+      ro: Un răspuns lung tăiat la limita modelului continuă singur, fără să apeși Continuă.
+      de: Eine lange Antwort, die am Ausgabelimit abbricht, geht von selbst weiter, ohne Fortsetzen.
+      fr: Une longue réponse coupée à la limite de sortie se poursuit seule, sans appuyer sur Continuer.

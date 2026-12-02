@@ -100,7 +100,7 @@ Bei Modellen, die es unterstützen, bietet **Reasoning-Stufe** die Option **Stan
 
 Die Kontextanzeige zeigt **Kontextnutzung** als Prozentsatz des Kontextfensters des Modells; wählen Sie sie aus, um Nutzung und Limits zu sehen. Wird eine Sitzung für das Modell zu lang, fasst VERA den älteren Verlauf zusammen (**Verlauf wird zusammengefasst…**). Währenddessen dreht sich die Anzeige und behält den letzten Prozentsatz, der sich aktualisiert, sobald die nächste Anfrage bereit ist. Das vollständige Transkript bleibt gespeichert und sichtbar.
 
-Schlägt der letzte Durchlauf wegen eines vorübergehenden Anbieterfehlers fehl, senden Sie seine Nachricht mit **Erneut versuchen** noch einmal. Bei einem Kontextlimit wählen Sie, sofern verfügbar, **Jetzt kompaktieren**. Bei Erreichen des Ausgabe- oder Werkzeugaufruflimits startet **Fortsetzen** einen weiteren Durchlauf.
+Schlägt der letzte Durchlauf wegen eines vorübergehenden Anbieterfehlers fehl, senden Sie seine Nachricht mit **Erneut versuchen** noch einmal. Bei einem Kontextlimit wählen Sie, sofern verfügbar, **Jetzt kompaktieren**. Eine Antwort, die am Ausgabelimit des Modells abbricht, wird bis zu zweimal von selbst fortgesetzt. Erreicht der Durchlauf danach noch das Ausgabelimit oder das Werkzeugaufruflimit, startet **Fortsetzen** einen weiteren Durchlauf.
 
 Lehnt der Anbieter die Anfrage wegen ihrer Größe ab, wählen Sie **Bilder ändern und erneut versuchen**. Entfernen Sie die Häkchen bei den gewünschten Anhängen und wählen Sie **Nachricht erneut senden**. Die ursprünglichen Anhänge bleiben im Chat sichtbar.
 
