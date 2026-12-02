@@ -3,6 +3,87 @@
 Releases older than the latest one, moved here by `02_Tools/release/set-version.mjs`, newest first.
 The current changelog is `CHANGELOG.md` in the repository root.
 
+## [0.4.0] - 2026-11-26
+
+### Added
+
+- Filter the plugin library by requirements and show the same requirements on each plugin card.
+- Show delegated sessions under their parent with their latest outcome and keep the tree together when moving rows (#407).
+- Open cited frames from verified saved captures in Wireshark Desktop.
+- Evaluate synthetic Wireshark workflows with deterministic replay, exact frame checks and guarded model probes.
+
+- wireshark-tshark 0.3.2: Inspect saved captures offline with typed packet queries and verified capture references.
+- wireshark-tshark 0.4.0: Analyze saved traffic, timing, diagnostics and streams with frame evidence.
+- wireshark-tshark 0.5.0: Analyze saved DoIP, SOME/IP and Service Discovery traffic with PDU and frame evidence.
+- wireshark-tshark 0.6.0: Query saved networking observations and export compact, redacted frame evidence.
+- wireshark-tshark 0.7.0: Inspect, select, split, merge, convert, reorder, deduplicate and clean saved captures.
+- wireshark-tshark 0.8.0: Import firmware and UART hexdumps as verified PCAPNG with provenance.
+- wireshark-tshark 0.9.0: Compare saved captures offline with directional metrics, coverage and frame references.
+- wireshark-tshark 0.10.0: Profile saved Wi-Fi, BLE, USB and VoIP captures with RTP statistics and frame links.
+- wireshark-dumpcap 0.1.0: Capture bounded local traffic and retain verified PCAPNG segments.
+
+### Changed
+
+- Raise default tool calls per turn to 200 and concurrent turns to 4 (#406).
+- End turns that reach the tool-call limit with a summary of the work and offer Continue (#406).
+- Group completed program and shell operations in chat and clarify approval details.
+- Replace in-chat parent and child navigation with the sidebar tree and keep the child's outcome visible in chat (#407).
+- Start delegated turns from Bypass in Auto-edit by default and use Bypass when delegated Full Access is enabled (#405).
+- Update in-app help for chat, indexing, providers, and startup in all four languages.
+
+### Fixed
+
+- Bound compaction prefix selection and skip failed automatic summary retries within a turn.
+- Keep successful index rows on retry and support legacy text encodings in document extraction.
+- Scope program log reads, preserve approval rules, and reclaim stale workbench locks safely.
+- Preserve chat drafts, paginate sessions, and improve transcript and terminal navigation.
+- Keep open documents during unrelated settings changes and reuse bounded results in log search.
+- Allow changing reasoning during delegated work without changing its admitted first request.
+- Verify update metadata against the installer files and blockmaps in each delivery.
+- Set the first API-key or local provider's model as the default and explain when no model is selected.
+- Show a dialog naming the file and keys when `settings.json` is invalid, instead of exiting silently.
+- Offer Retry after a provider error, only while the failed message is still the latest one.
+- Stop refusing messages, session names and settings that contain a stored secret; masking still applies.
+- Search file paths directly in `grep`, report skipped files, and match bare `grep` and `glob` patterns at any depth.
+- Keep the other bytes of a file that is not UTF-8 when `edit` changes it.
+- Report real Windows PowerShell 5.1 exit codes and tell the model which shell runs commands.
+- Let the agent read the full log of a command it ran, in `.vera/runs`.
+- Keep subscripts, superscripts and font changes on their line in PDF text. Delete `.vera/cache/extract` and reindex.
+- Render a PDF that is not indexed instead of showing it as hex.
+- Accept a citation of one page inside a page range the agent read.
+- Ignore a click on the indexing progress indicator instead of queuing a full reindex.
+- Keep text typed in the message box when another session, Settings, Help or Plugins is opened.
+- Answer a waiting question from the message box or press Enter in the question's text field to submit.
+- Show a notice with Continue when the model stops at its output limit.
+- Open web links from answers directly; the dialog appears only when a link cannot be opened.
+- Focus Stop in the stop confirmation, so Esc then Enter stops the turn.
+- Allow renaming a session while its turn runs.
+- Allow saving command prefixes for `idf.py`, `pio run -e`, `make -C`, `ninja -C` and `git -C`.
+- Accept absolute paths inside the workbench in file tools, and apply Windows file-name rules only on Windows.
+- Stop refusing an embedding model change because a document finished indexing meanwhile.
+- Keep the message box locked in an archived session, and show Bypass by name in the workbench overview.
+- Open files without known extensions and logs with ANSI colour codes as text.
+- Treat a log with a few stray NUL bytes as text in `read`, `grep` and the viewer.
+- Find register names by an all-capital fragment, such as MODER in GPIOx_MODER.
+- Compute embeddings on up to four threads.
+- Describe the parameters of `read`, `grep`, `glob` and `edit` for the model.
+- Title the secret masking switches in Data & privacy.
+- Log the error type and code location when an internal request fails.
+- Search sessions by title and message text from the sidebar.
+- Scroll to the end of the conversation when a message is sent.
+- Render PDF pages at display density, zoom up to 400 %, and render oversized pages at a lower resolution.
+- Add Cancel to the ChatGPT branch of the Add provider dialog.
+- Say what to do when a PDF is not indexed, instead of pointing `read` and `read_doc` at each other.
+- Offer Open Providers for missing models and refused credentials, and show the missing-model hint on the start screen.
+- Open a new session right after a workbench is created.
+- Say that a session's model or provider was removed, instead of reporting an internal error.
+- Let a parent session wait up to 10 minutes for a delegated session in one call.
+- Offer Compact now on a context-limit error in chat.
+- Step through transcript search matches with Enter and Shift+Enter.
+- Keep Save off in Edit workbench while chunk size, overlap, results per search or the default model is invalid.
+- Go to a page in a PDF with Ctrl+G or the document menu, and start Find at the page in view.
+- Accept a compaction summary with text around its JSON object, a missing list or non-text list items.
+
 ## [0.3.0] - 2026-11-25
 
 ### Added
