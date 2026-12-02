@@ -47,7 +47,9 @@ A JSON file in the workbench, for example `validation/rc-step.json`:
   unit}}; `uniform: false` for an export with simulator time steps such as
   LTspice's text export with `"delimiter": "\t"`), `sigrok-csv` (what
   `sigrok-cli -i capture.sr -O csv -o capture.csv` writes; the sample rate comes
-  from its `; Samplerate:` line). Add `sha256` to pin a file; state
+  from its `; Samplerate:` line; without `columns` its channels are the ones its `; Channels` line names - D0, D2 -
+  and a logic channel holds the states 0 and 1, so only time metrics such as `frequency`, `duty-cycle` and `delay`
+  mean something). Add `sha256` to pin a file; state
   `bandwidth` (the instrument or probe band, needed for rise and fall times)
   and each source's `conditions`.
 - **Signals**: one channel of one source. `sign: -1` and `scale` are

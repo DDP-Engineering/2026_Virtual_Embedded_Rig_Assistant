@@ -175,7 +175,7 @@ def _conditions(value: Any, where: str) -> dict[str, str]:
         raise bad(where, "holds more than 32 conditions")
     for key, text in entries.items():
         _text(key, f"{where} name", 64)
-        _text(text, f"{where}.{key}", 120)
+        _text(text, f"{where}.{key}", 400)
     return dict(entries)
 
 
@@ -199,11 +199,11 @@ def _source(key: str, value: Any) -> dict[str, Any]:
         _text(spec["probe"], f"{where}.probe", 120)
     spec["conditions"] = _conditions(spec.get("conditions"), f"{where}.conditions")
     if name in ("csv", "sigrok-csv"):
-        _csv_fields(spec, where)
+        _csv_fields(spec, where, sigrok=name == "sigrok-csv")
     return spec
 
 
-def _csv_fields(spec: dict[str, Any], where: str) -> None:
+def _csv_fields(spec: dict[str, Any], where: str, sigrok: bool = False) -> None:
     if not isinstance(spec.get("delimiter", ","), str) or spec.get("delimiter", ",") not in importers.DELIMITERS:
         raise bad(f"{where}.delimiter", "must be ',', ';', tab or space")
     if "comment" in spec:
@@ -226,6 +226,9 @@ def _csv_fields(spec: dict[str, Any], where: str) -> None:
         spec["start"] = _quantity(spec.get("start", "0 s"), "s", f"{where}.start")
     elif "start" in spec:
         raise bad(f"{where}.start", "goes with sampleRate only")
+    if sigrok and "columns" not in spec:
+        spec["columns"] = None  # every channel the file's '; Channels' comment names (importers.sigrok_columns)
+        return
     columns = _object(spec.get("columns"), f"{where}.columns", set(spec.get("columns") or {}) if isinstance(spec.get("columns"), dict) else set())
     if not 1 <= len(columns) <= 32:
         raise bad(f"{where}.columns", "must map 1-32 channels")
