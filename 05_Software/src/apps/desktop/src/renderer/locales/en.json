@@ -534,6 +534,9 @@
     "message": "Message",
     "send": "Send",
     "invalidCitation": "Citation could not be verified",
+    "fileLinkReveal": "Show in folder: {{path}}",
+    "fileLinkFailed": "{{path}} could not be opened: it is not in this workbench or no longer exists.",
+    "fileLinkActions": "Actions for {{path}}",
     "transcript": "Transcript",
     "scrollConversation": "Scroll conversation",
     "navigator": {

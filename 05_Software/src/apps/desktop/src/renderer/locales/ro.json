@@ -534,6 +534,9 @@
     "message": "Mesaj",
     "send": "Trimite",
     "invalidCitation": "Citarea nu a putut fi verificată",
+    "fileLinkReveal": "Arată în folder: {{path}}",
+    "fileLinkFailed": "{{path}} nu a putut fi deschis: nu este în acest workbench sau nu mai există.",
+    "fileLinkActions": "Acțiuni pentru {{path}}",
     "transcript": "Transcript",
     "scrollConversation": "Derulează conversația",
     "navigator": {

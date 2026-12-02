@@ -534,6 +534,9 @@
     "message": "Nachricht",
     "send": "Senden",
     "invalidCitation": "Quellenverweis konnte nicht überprüft werden",
+    "fileLinkReveal": "Im Ordner anzeigen: {{path}}",
+    "fileLinkFailed": "{{path}} konnte nicht geöffnet werden: Die Datei liegt nicht in dieser Workbench oder existiert nicht mehr.",
+    "fileLinkActions": "Aktionen für {{path}}",
     "transcript": "Transkript",
     "scrollConversation": "Unterhaltung scrollen",
     "navigator": {

@@ -556,6 +556,7 @@ const MessageRow = memo(function MessageRow({
               onCitation={onCitation}
               captureSessionId={sessionId}
               captureMessageId={id}
+              workbenchId={workbenchId}
               assistantActions
             />
           )}

@@ -568,6 +568,28 @@ main {
 .markdown-link {
   text-decoration: underline;
 }
+/* A link in a message is a button (it opens through VERA, never by navigation) but reads as text. */
+button.markdown-link,
+button.markdown-link:hover {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--primary);
+  text-align: inherit;
+}
+button.markdown-link:hover {
+  text-decoration-thickness: 0.15em;
+}
+.markdown-link[data-failed] {
+  text-decoration-style: wavy;
+}
+.file-link-status {
+  margin-left: 0.4em;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
 .citation {
   display: inline-block;
   font:
