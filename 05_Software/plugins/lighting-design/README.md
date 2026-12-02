@@ -24,7 +24,8 @@ and the verification of a photometric engine's report (target DIALux evo) for th
   (horizontal, vertical, cylindrical), energy inputs for LENI, and emergency routes and areas.
 - **Requirement table** `<id>.json` (kind `vera-lighting-requirements`): your own rows from the standard and edition
   that apply, each with a reference; VERA ships no table of a standard.
-- **Photometry**: IES LM-63 (no header, 1991, 1995, 2002, 2019; type C; TILT=NONE, INCLUDE or a tilt file) and
+- **Photometry**: files in `electrical-automation-photometry/`, or any workbench file named by its relative path
+  (read where it is, with a message). IES LM-63 (no header, 1991, 1995, 2002, 2019; type C; TILT=NONE, INCLUDE or a tilt file) and
   EULUMDAT (symmetry 0 to 4, any number of lamp sets, set 1 used). File names as shipped (spaces, brackets,
   sub-folders, any case). Horizontal ranges that stop short of 360 or start at 90, and CR, LF or CRLF line ends are
   read with a message. A type without a file but with a flux (project or catalog) is a Lambertian stand-in.

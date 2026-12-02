@@ -1,0 +1,5 @@
+{
+  "room": {"length": 8.4, "width": 6, "height": 2.8},
+  "types": [{"id": "panel", "photometry": "panel-3600.ies", "flux": 3600, "watts": 30, "ra": 80}],
+  "requirements": {"Em": 500, "U0": 0.60, "UGR": 19, "Ra": 80, "source": "User-provided EN 12464-1 criteria for writing and typing"}
+}

@@ -1,0 +1,284 @@
+{
+  "kind": "vera-electrical-model",
+  "format": 1,
+  "project": {
+    "id": "prj-98a29236",
+    "name": "Belt conveyor – preliminary drive sizing",
+    "profile": {
+      "jurisdiction": null,
+      "domain": null,
+      "standards": [],
+      "limits": []
+    }
+  },
+  "sources": [
+    {
+      "id": "src-conveyor-brief",
+      "kind": "user",
+      "title": "Conveyor application requirements supplied by user"
+    },
+    {
+      "id": "src-sew-motor",
+      "kind": "datasheet",
+      "title": "SEW DRN motors technical information, edition 07/2025",
+      "publisher": "SEW-EURODRIVE",
+      "uri": "https://download.sew-eurodrive.com/download/pdf/33089094.pdf"
+    },
+    {
+      "id": "src-motor-example",
+      "kind": "datasheet",
+      "title": "R77 DRN132M4 example motor ratings",
+      "publisher": "VAIT (distributor)",
+      "uri": "https://vait.com.vn/en/gear-motor-sew-r77-drn132m4.html"
+    },
+    {
+      "id": "src-m2-brief",
+      "kind": "user",
+      "title": "M2 pump motor and starting limits supplied by user"
+    }
+  ],
+  "objects": [
+    {
+      "id": "src-plant",
+      "type": "source",
+      "name": "Plant supply",
+      "attributes": {
+        "earthingSystem": "TN-S"
+      },
+      "properties": {
+        "frequency": {
+          "value": 50,
+          "unit": "Hz",
+          "basis": "input",
+          "source": {
+            "id": "src-conveyor-brief"
+          }
+        },
+        "ratedVoltage": {
+          "value": 400,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-conveyor-brief"
+          }
+        }
+      }
+    },
+    {
+      "id": "mot-conveyor",
+      "type": "motor",
+      "ref": "M1",
+      "name": "SEW DRN132M4 – preliminary conveyor motor",
+      "attributes": {
+        "connection": "delta at 400 V",
+        "loadCharacteristic": "constant",
+        "manufacturer": "SEW-EURODRIVE",
+        "orderCode": "DRN132M4"
+      },
+      "properties": {
+        "frequency": {
+          "value": 50,
+          "unit": "Hz",
+          "basis": "proposal",
+          "source": {
+            "id": "src-sew-motor",
+            "page": "§3.3.4"
+          }
+        },
+        "loadInertia": {
+          "value": 0.122,
+          "unit": "kg·m²",
+          "basis": "assumption",
+          "note": "Only translating mass, reflected as m*r^2/i^2. Drum, idlers and gearbox inertias excluded."
+        },
+        "loadTorque": {
+          "value": 26.3,
+          "unit": "Nm",
+          "basis": "assumption",
+          "note": "640 Nm at drum reflected through proposed 25.6 ratio and assumed 0.95 transmission efficiency."
+        },
+        "ratedCurrent": {
+          "value": 15.2,
+          "unit": "A",
+          "basis": "proposal",
+          "source": {
+            "id": "src-motor-example"
+          }
+        },
+        "ratedPower": {
+          "value": 7.5,
+          "unit": "kW",
+          "basis": "proposal",
+          "source": {
+            "id": "src-sew-motor",
+            "page": "§3.3.4"
+          }
+        },
+        "ratedVoltage": {
+          "value": 400,
+          "unit": "V",
+          "basis": "proposal",
+          "source": {
+            "id": "src-motor-example"
+          }
+        },
+        "speed": {
+          "value": 1468,
+          "unit": "rpm",
+          "basis": "proposal",
+          "source": {
+            "id": "src-sew-motor",
+            "page": "§3.3.4"
+          }
+        },
+        "startsPerHour": {
+          "value": 30,
+          "unit": "1/h",
+          "basis": "requirement",
+          "source": {
+            "id": "src-conveyor-brief"
+          }
+        }
+      }
+    },
+    {
+      "id": "cir-conveyor",
+      "type": "circuit",
+      "ref": "C1",
+      "name": "Conveyor VFD branch circuit"
+    },
+    {
+      "id": "mot-pump-m2",
+      "type": "motor",
+      "ref": "M2",
+      "name": "Pump motor M2",
+      "attributes": {
+        "connection": "delta",
+        "loadCharacteristic": "quadratic"
+      },
+      "properties": {
+        "breakawayTorque": {
+          "value": 8,
+          "unit": "Nm",
+          "basis": "input"
+        },
+        "breakdownTorqueRatio": {
+          "value": 3.1,
+          "unit": "1",
+          "basis": "input"
+        },
+        "frequency": {
+          "value": 50,
+          "unit": "Hz",
+          "basis": "input"
+        },
+        "inertia": {
+          "value": 0.09,
+          "unit": "kg·m²",
+          "basis": "input"
+        },
+        "loadInertia": {
+          "value": 0.35,
+          "unit": "kg·m²",
+          "basis": "input"
+        },
+        "loadTorque": {
+          "value": 97,
+          "unit": "Nm",
+          "basis": "input"
+        },
+        "lockedRotorTime": {
+          "value": 15,
+          "unit": "s",
+          "basis": "input"
+        },
+        "pullUpTorqueRatio": {
+          "value": 2,
+          "unit": "1",
+          "basis": "input"
+        },
+        "ratedCurrent": {
+          "value": 28.5,
+          "unit": "A",
+          "basis": "input"
+        },
+        "ratedPower": {
+          "value": 15,
+          "unit": "kW",
+          "basis": "input",
+          "source": {
+            "id": "src-m2-brief"
+          }
+        },
+        "ratedVoltage": {
+          "value": 400,
+          "unit": "V",
+          "basis": "input"
+        },
+        "speed": {
+          "value": 1465,
+          "unit": "rpm",
+          "basis": "input"
+        },
+        "startingCurrentRatio": {
+          "value": 7.5,
+          "unit": "1",
+          "basis": "input"
+        },
+        "startingTorqueRatio": {
+          "value": 2.4,
+          "unit": "1",
+          "basis": "input"
+        },
+        "startsPerHour": {
+          "value": 6,
+          "unit": "1/h",
+          "basis": "input"
+        },
+        "startsPerHourMax": {
+          "value": 10,
+          "unit": "1/h",
+          "basis": "input"
+        },
+        "terminals": {
+          "value": 6,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "cir-pump-m2",
+      "type": "circuit",
+      "name": "M2 pump branch",
+      "note": "Logical branch only; cable and protection not specified."
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-4f0ca0c6",
+      "type": "feeds",
+      "from": "src-plant",
+      "to": "cir-conveyor"
+    },
+    {
+      "id": "rel-e6a1e73c",
+      "type": "feeds",
+      "from": "cir-conveyor",
+      "to": "mot-conveyor",
+      "note": "Logical feed through proposed VFD."
+    },
+    {
+      "id": "rel-source-pump-branch",
+      "type": "feeds",
+      "from": "src-plant",
+      "to": "cir-pump-m2"
+    },
+    {
+      "id": "rel-pump-branch-motor",
+      "type": "feeds",
+      "from": "cir-pump-m2",
+      "to": "mot-pump-m2"
+    }
+  ]
+}

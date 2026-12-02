@@ -1,0 +1,830 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-071456-316d",
+  "producer": {
+    "plugin": "motor-drives",
+    "operation": "motor-starting",
+    "engine": {
+      "name": "vera-motor-drives",
+      "version": "1.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-motor-drives-1",
+    "title": "Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme",
+    "reference": "Motor starting as implemented; catalog cat-vera-starter 2026-11-29.1"
+  },
+  "status": "incomplete",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:14:56Z",
+  "finishedAt": "2026-12-02T07:14:56Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "b6d50bce8d4fcaae23761d74f13cf8e0e56c8febacc787ddd6849f6e956ef1cc"
+  },
+  "catalog": {
+    "id": "cat-vera-starter",
+    "version": "2026-11-29.1"
+  },
+  "inputs": [
+    {
+      "id": "prj-98a29236",
+      "snapshot": {
+        "id": "prj-98a29236",
+        "name": "Belt conveyor – preliminary drive sizing",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    },
+    {
+      "id": "src-plant",
+      "snapshot": {
+        "id": "src-plant",
+        "type": "source",
+        "name": "Plant supply",
+        "attributes": {
+          "earthingSystem": "TN-S"
+        },
+        "properties": {
+          "frequency": {
+            "value": 50,
+            "unit": "Hz",
+            "basis": "input",
+            "source": {
+              "id": "src-conveyor-brief"
+            }
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input",
+            "source": {
+              "id": "src-conveyor-brief"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mot-pump-m2",
+      "snapshot": {
+        "id": "mot-pump-m2",
+        "type": "motor",
+        "ref": "M2",
+        "name": "Pump motor M2",
+        "attributes": {
+          "connection": "delta",
+          "loadCharacteristic": "quadratic"
+        },
+        "properties": {
+          "breakawayTorque": {
+            "value": 8,
+            "unit": "Nm",
+            "basis": "input"
+          },
+          "breakdownTorqueRatio": {
+            "value": 3.1,
+            "unit": "1",
+            "basis": "input"
+          },
+          "frequency": {
+            "value": 50,
+            "unit": "Hz",
+            "basis": "input"
+          },
+          "inertia": {
+            "value": 0.09,
+            "unit": "kg·m²",
+            "basis": "input"
+          },
+          "loadInertia": {
+            "value": 0.35,
+            "unit": "kg·m²",
+            "basis": "input"
+          },
+          "loadTorque": {
+            "value": 97,
+            "unit": "Nm",
+            "basis": "input"
+          },
+          "lockedRotorTime": {
+            "value": 15,
+            "unit": "s",
+            "basis": "input"
+          },
+          "pullUpTorqueRatio": {
+            "value": 2,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedCurrent": {
+            "value": 28.5,
+            "unit": "A",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 15,
+            "unit": "kW",
+            "basis": "input",
+            "source": {
+              "id": "src-m2-brief"
+            }
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input"
+          },
+          "speed": {
+            "value": 1465,
+            "unit": "rpm",
+            "basis": "input"
+          },
+          "startingCurrentRatio": {
+            "value": 7.5,
+            "unit": "1",
+            "basis": "input"
+          },
+          "startingTorqueRatio": {
+            "value": 2.4,
+            "unit": "1",
+            "basis": "input"
+          },
+          "startsPerHour": {
+            "value": 6,
+            "unit": "1/h",
+            "basis": "input"
+          },
+          "startsPerHourMax": {
+            "value": 10,
+            "unit": "1/h",
+            "basis": "input"
+          },
+          "terminals": {
+            "value": 6,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "cir-pump-m2",
+      "snapshot": {
+        "id": "cir-pump-m2",
+        "type": "circuit",
+        "name": "M2 pump branch",
+        "note": "Logical branch only; cable and protection not specified."
+      }
+    },
+    {
+      "id": "rel-pump-branch-motor",
+      "snapshot": {
+        "id": "rel-pump-branch-motor",
+        "type": "feeds",
+        "from": "cir-pump-m2",
+        "to": "mot-pump-m2"
+      }
+    }
+  ],
+  "assumptions": [
+    "Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.",
+    "Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).",
+    "Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.",
+    "Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.",
+    "Softstarter: torque Tm x (current limit / direct-on-line current)².",
+    "Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.",
+    "VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 gives at least k x Tn at rated flux); line current = the drive's cited maximum input current.",
+    "Drive current needed = max(1, (largest load torque + J x rated angular speed / accelerationTimeMax) / Tn) x In.",
+    "Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta (both fed from the protective device) and In/3 star (AC-3), In for an external softstarter bypass (AC-1, it switches after the ramp at rated current).",
+    "Braking: the drive decelerates linearly from rated speed within stopTimeMax; the load torque helps, losses do not.",
+    "Nominal voltage 400 V taken from the model's source src-plant, because no network result states it.",
+    "M2 (mot-pump-m2): star-delta switch-over at 80 % of rated speed assumed, because switchover is not stated."
+  ],
+  "sources": [
+    "VERA starter catalog: Schneider Electric TeSys, Acti9, Altistart, Altivar, VarPlus and Eaton Bussmann C10G (values from public product pages, read 2026-11-15), version 2026-11-29.1"
+  ],
+  "conditions": {
+    "catalog": {
+      "text": "cat-vera-starter 2026-11-29.1 sha256 b85e478c2efd3e8a"
+    },
+    "ambientTemperature": {
+      "value": 35,
+      "unit": "°C"
+    },
+    "altitude": {
+      "value": 200,
+      "unit": "m"
+    },
+    "proposal1": {
+      "text": "mot-pump-m2 vfd"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "ratedTorque",
+      "subject": "mot-pump-m2",
+      "value": 97.7744,
+      "unit": "Nm"
+    },
+    {
+      "name": "synchronousSpeed",
+      "subject": "mot-pump-m2",
+      "value": 1500,
+      "unit": "rpm"
+    },
+    {
+      "name": "totalInertia",
+      "subject": "mot-pump-m2",
+      "value": 0.44,
+      "unit": "kg·m²"
+    },
+    {
+      "name": "startingCurrent:dol",
+      "subject": "mot-pump-m2",
+      "value": 213.75,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:dol",
+      "subject": "mot-pump-m2",
+      "value": 195.549,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:dol",
+      "subject": "mot-pump-m2",
+      "value": 0.408476,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:reversing",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:reversing",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:reversing",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:star-delta",
+      "subject": "mot-pump-m2",
+      "value": 71.25,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:star-delta",
+      "subject": "mot-pump-m2",
+      "value": 65.1829,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:star-delta",
+      "subject": "mot-pump-m2",
+      "value": 3.31436,
+      "unit": "s"
+    },
+    {
+      "name": "switchoverCurrent:star-delta",
+      "subject": "mot-pump-m2",
+      "value": 213.75,
+      "unit": "A"
+    },
+    {
+      "name": "startingCurrent:softstarter",
+      "subject": "mot-pump-m2",
+      "value": 99.75,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:softstarter",
+      "subject": "mot-pump-m2",
+      "value": 42.5862,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:softstarter",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:vfd",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:vfd",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:vfd",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "loadTorque@0",
+      "subject": "mot-pump-m2",
+      "value": 8,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@0",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@25",
+      "subject": "mot-pump-m2",
+      "value": 13.8315,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@25",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@50",
+      "subject": "mot-pump-m2",
+      "value": 31.3258,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@50",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@75",
+      "subject": "mot-pump-m2",
+      "value": 60.4831,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@75",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@90",
+      "subject": "mot-pump-m2",
+      "value": 83.5757,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@90",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@100",
+      "subject": "mot-pump-m2",
+      "value": 101.303,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@100",
+      "subject": "mot-pump-m2",
+      "value": null,
+      "unit": "Nm"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "motor-voltage",
+      "title": "Motor voltage and connection on the network",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 400,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Rated 400 V in delta on a 400 V network."
+    },
+    {
+      "id": "function:dol",
+      "title": "Process function (direct-on-line)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:dol",
+      "title": "Starting current (direct-on-line)",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "measured": {
+        "value": 213.75,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line starting current of the direct-on-line start."
+    },
+    {
+      "id": "starting-torque:dol",
+      "title": "Accelerating torque over the speed range (direct-on-line)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 195.549,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "The motor torque stays above the load torque up to the end speed."
+    },
+    {
+      "id": "acceleration-time:dol",
+      "title": "Acceleration time (direct-on-line)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.408476,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s and locked-rotor time 15 s."
+    },
+    {
+      "id": "starts-per-hour:dol",
+      "title": "Starts per hour (direct-on-line)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "1/h"
+      },
+      "note": "Against the cited limits."
+    },
+    {
+      "id": "method:dol",
+      "title": "Method direct-on-line",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "note": "Fails: starting-current fail."
+    },
+    {
+      "id": "function:reversing",
+      "title": "Process function (reversing direct-on-line)",
+      "subject": "mot-pump-m2",
+      "verdict": "not-evaluated",
+      "note": "Reversing is not required."
+    },
+    {
+      "id": "method:reversing",
+      "title": "Method reversing direct-on-line",
+      "subject": "mot-pump-m2",
+      "verdict": "not-evaluated",
+      "note": "Reversing is not required."
+    },
+    {
+      "id": "function:star-delta",
+      "title": "Process function (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "star-delta-eligibility:star-delta",
+      "title": "Star-delta eligibility (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "note": "6 terminals, delta at 400 V on a 400 V network: the winding runs in delta at the network voltage."
+    },
+    {
+      "id": "starting-current:star-delta",
+      "title": "Starting current (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 71.25,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line starting current of the star-delta start. Switch-over at 1172 rpm (assumed)."
+    },
+    {
+      "id": "switchover-current:star-delta",
+      "title": "Current at the switch-over to delta (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "measured": {
+        "value": 213.75,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1174.58 rpm at most, where this current is 213.75 A. Switch-over at 1172 rpm (assumed)."
+    },
+    {
+      "id": "starting-torque:star-delta",
+      "title": "Accelerating torque over the speed range (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 65.1829,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "The motor torque stays above the load torque up to the end speed. Switch-over at 1172 rpm (assumed)."
+    },
+    {
+      "id": "acceleration-time:star-delta",
+      "title": "Acceleration time (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 3.31436,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s and locked-rotor time 15 s, 44.8309 s for this start by I²t (star stage counted a third, 0.0845679 s in delta in full)."
+    },
+    {
+      "id": "starts-per-hour:star-delta",
+      "title": "Starts per hour (star-delta)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "1/h"
+      },
+      "note": "Against the cited limits."
+    },
+    {
+      "id": "method:star-delta",
+      "title": "Method star-delta",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "note": "Fails: switchover-current fail."
+    },
+    {
+      "id": "function:softstarter",
+      "title": "Process function (softstarter)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:softstarter",
+      "title": "Starting current (softstarter)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 99.75,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line starting current of the softstarter start. Current limit 3.5 x In."
+    },
+    {
+      "id": "starting-torque:softstarter",
+      "title": "Accelerating torque over the speed range (softstarter)",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "measured": {
+        "value": 42.5862,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "The motor torque falls to the load torque at 913.437 rpm: no acceleration. Current limit 3.5 x In."
+    },
+    {
+      "id": "acceleration-time:softstarter",
+      "title": "Acceleration time (softstarter)",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s and locked-rotor time 15 s x (7.5 / 3.5)² = 68.8776 s by I²t."
+    },
+    {
+      "id": "starts-per-hour:softstarter",
+      "title": "Starts per hour (softstarter)",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "1/h"
+      },
+      "note": "Not cited: softstarter startsPerHourMax."
+    },
+    {
+      "id": "method:softstarter",
+      "title": "Method softstarter",
+      "subject": "mot-pump-m2",
+      "verdict": "fail",
+      "note": "Fails: starting-torque fail, acceleration-time fail, starts-per-hour unknown."
+    },
+    {
+      "id": "function:vfd",
+      "title": "Process function (variable-speed drive)",
+      "subject": "mot-pump-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:vfd",
+      "title": "Starting current (variable-speed drive)",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line current unknown. No drive named."
+    },
+    {
+      "id": "starting-torque:vfd",
+      "title": "Accelerating torque over the speed range (variable-speed drive)",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "Not modelled without the method data. No drive named."
+    },
+    {
+      "id": "acceleration-time:vfd",
+      "title": "Acceleration time (variable-speed drive)",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s. Time unknown."
+    },
+    {
+      "id": "starts-per-hour:vfd",
+      "title": "Starts per hour (variable-speed drive)",
+      "subject": "mot-pump-m2",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "note": "The drive limits the current; starts are not limited by this check."
+    },
+    {
+      "id": "method:vfd",
+      "title": "Method variable-speed drive",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "note": "Not established: starting-current unknown, starting-torque unknown, acceleration-time unknown."
+    },
+    {
+      "id": "protection",
+      "title": "Protective device",
+      "subject": "mot-pump-m2",
+      "verdict": "not-evaluated",
+      "note": "No protection result named: the protective device and the starter coordination are not evaluated."
+    },
+    {
+      "id": "drive",
+      "title": "Variable-speed drive",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "note": "No drive named."
+    },
+    {
+      "id": "proposal",
+      "title": "Proposed starting method",
+      "subject": "mot-pump-m2",
+      "verdict": "unknown",
+      "note": "variable-speed drive for cir-pump-m2 (conditional). Method not established: starting-current unknown, starting-torque unknown, acceleration-time unknown. Assembly not established: drive."
+    }
+  ],
+  "limits": [
+    "Starting and drive methods are compared on the stated and the assumed data; the reconnection transient of star-delta, voltage dips during the start, harmonics and motor heating over a duty cycle are not evaluated.",
+    "No drive, softstarter or relay is configured or parameterised; settings in the result are the values checked.",
+    "Product codes and the connection scheme are a preliminary assembly; no safety function (for example STO or emergency stop) is claimed or validated by choosing a product.",
+    "Protective-device verdicts are copied from the protection result when one is named; they are not recomputed here.",
+    "A later change of the catalog file does not mark this result stale; its version and sha256 are in the conditions.",
+    "Preliminary engineering support: no verified design, no conformity statement and no safety certification."
+  ],
+  "messages": [
+    "No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them."
+  ],
+  "assemblies": [
+    {
+      "motor": "mot-pump-m2",
+      "circuit": "cir-pump-m2",
+      "method": "vfd",
+      "conditional": true,
+      "devices": [
+        {
+          "tag": "Q1",
+          "role": "protection",
+          "item": null,
+          "orderCode": null
+        },
+        {
+          "tag": "A1",
+          "role": "drive",
+          "item": null,
+          "orderCode": null
+        }
+      ],
+      "connections": [
+        {
+          "from": "supply",
+          "to": "Q1",
+          "kind": "power"
+        },
+        {
+          "from": "Q1",
+          "to": "A1",
+          "kind": "power"
+        },
+        {
+          "from": "A1",
+          "to": "motor:U1,V1,W1",
+          "kind": "power"
+        },
+        {
+          "from": "control-supply",
+          "to": "A1",
+          "kind": "control"
+        }
+      ],
+      "interlocks": [
+        {
+          "kind": "electrical",
+          "devices": [
+            "A1"
+          ],
+          "note": "Start, stop and speed through the drive's control inputs; no safety function is claimed by this scheme."
+        }
+      ]
+    }
+  ]
+}

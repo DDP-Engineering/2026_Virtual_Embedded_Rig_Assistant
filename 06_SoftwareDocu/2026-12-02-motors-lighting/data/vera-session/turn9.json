@@ -1,0 +1,358 @@
+{
+ "n": 9,
+ "prompt": "Our machining workshop is 24 m x 15 m, roof structure at 7 m; the high-bays hang at 6.5 m. The file is photometry/HB-20k.ldt (20,000 lm, 140 W). We need 300 lx maintained, U0 0.6, UGR 25 and Ra 80 (EN 12464-1, rough machining); the walls are dark (ceiling 0.5, walls 0.3, floor 0.2) and it is a dirty environment, take MF 0.67. How many high-bays and in what grid? Then check the escape route that runs along the long wall, 1 m away from it, end to end: if every high-bay keeps 10 % output on battery, do we meet EN 1838 at floor level?",
+ "sessionId": "ses_01M8TTSCX7FM8EGC9EV2ER8P58",
+ "modelRef": null,
+ "mode": "ask",
+ "startedAt": "2026-12-02T07:34:01.893Z",
+ "endedAt": "2026-12-02T07:35:51.285Z",
+ "wallSeconds": 109.392,
+ "turn": {
+  "turnId": "01M8TTSEG9DTD13YKGJDKSEEM5",
+  "steps": 21,
+  "stopReason": "end"
+ },
+ "finalAnswer": "**Use 12 high-bays in a 4 × 3 grid as the starting layout, but don’t approve it as-is:** it meets the maintained illuminance and uniformity targets in the preliminary calculation, but exceeds the glare limit. **At 10% battery output, the same grid passes the preliminary floor-level escape-route check.** [[electrical-automation-results/20261202-073426-2eee/result.json#L290-L398]] [[electrical-automation-results/20261202-073516-2a34/result.json#L132-L150]]\n\n### Normal lighting\n\nSpace the high-bays **6 m along the 24 m length** and **5 m across the 15 m width**. Measured from a corner, put them at every combination of **x = 3, 9, 15, 21 m** and **y = 2.5, 7.5, 12.5 m**, with the photometric centres **6.5 m above the floor**. Total rated load is **1.68 kW**. [[electrical-automation-lighting/workshop-escape.json#L1-L12]] [[electrical-automation-results/20261202-073426-2eee/result.json#L290-L398]]\n\n| Criterion | Target | Preliminary result |\n|---|---:|---:|\n| Maintained average illuminance | ≥300 lx | 360 lx |\n| Uniformity, U₀ | ≥0.60 | 0.67 |\n| Discomfort glare, UGR | ≤25 | **28.8 — exceeds limit** |\n| Colour rendering, Ra | ≥80 | 80, declared in the LDT |\n\nThe calculation used **MF 0.67**, the supplied reflectances, and an assumed **0.75 m work plane with a 0.5 m perimeter inset**. The glare result is a screening estimate: some luminaire views were outside the formula’s applicability range. The LDT also identifies itself as fictional test data. Before specifying equipment, get the actual manufacturer’s photometry, try a lower-glare optic, and recheck glare at the machining positions in DIALux evo. [[electrical-automation-results/20261202-073426-2eee/result.json#L1-L200]] [[electrical-automation-results/20261202-073426-2eee/result.json#L290-L398]] [[photometry/HB-20k.ldt#L1-L40]]\n\n### Escape route on battery\n\nWith all 12 fittings at **10% light output**, assuming the same beam pattern, the direct-only floor calculation with MF 0.67 gives **12.90 lx minimum on the centreline** and **11.76 lx minimum in the sampled central band**. The calculated centreline max/min ratio is **2.01:1**, below **40:1**. I treated the line 1 m from the wall as the centreline of a provisional **2 m-wide route**. For that width, [EN 1838:2024, §5.1](https://www.lialabcert.org.uk/standards/CKtrdbtx600ZajDX2n5ZKJ4NwJRjN9Xs/BS-EN-18382024.pdf) requires **at least 1 lx at floor level in the central half of the route**, not just on the centreline. [[electrical-automation-lighting/workshop-escape.json#L1-L12]] [[electrical-automation-results/20261202-073516-2a34/result.json#L132-L150]]\n\nThat is a **preliminary photometric pass**, not an EN 1838 sign-off. Confirm the actual clear route width and any machinery shadows, verify the manufacturer’s emergency output through the required battery duration, and check activation time, exit signs and points of emphasis. If you change the optics to solve the normal-mode glare issue, rerun the emergency check with the replacement photometry.",
+ "assistantMessages": [
+  "",
+  "",
+  "I’ll create a lighting calculation file for the workshop, then use the proposed grid to check the escape route separately at floor level.",
+  "",
+  "The 4 × 3 grid meets the preliminary lux target but exceeds UGR 25. I’ll put the same grid into a separate battery-mode calculation, using a provisional 2 m route width because only the centreline was specified.",
+  "",
+  "The emergency tool ignores normal-mode dimming. I’ll set the battery output directly on the luminaire type and apply the 2024 edition’s 1 lx threshold to the central band.",
+  "",
+  "",
+  "",
+  "",
+  "**Use 12 high-bays in a 4 × 3 grid as the starting layout, but don’t approve it as-is:** it meets the maintained illuminance and uniformity targets in the preliminary calculation, but exceeds the glare limit. **At 10% battery output, the same grid passes the preliminary floor-level escape-route check.** [[electrical-automation-results/20261202-073426-2eee/result.json#L290-L398]] [[electrical-automation-results/20261202-073516-2a34/result.json#L132-L150]]\n\n### Normal lighting\n\nSpace the high-bays **6 m along the 24 m length** and **5 m across the 15 m width**. Measured from a corner, put them at every combination of **x = 3, 9, 15, 21 m** and **y = 2.5, 7.5, 12.5 m**, with the photometric centres **6.5 m above the floor**. Total rated load is **1.68 kW**. [[electrical-automation-lighting/workshop-escape.json#L1-L12]] [[electrical-automation-results/20261202-073426-2eee/result.json#L290-L398]]\n\n| Criterion | Target | Preliminary result |\n|---|---:|---:|\n| Maintained average illuminance | ≥300 lx | 360 lx |\n| Uniformity, U₀ | ≥0.60 | 0.67 |\n| Discomfort glare, UGR | ≤25 | **28.8 — exceeds limit** |\n| Colour rendering, Ra | ≥80 | 80, declared in the LDT |\n\nThe calculation used **MF 0.67**, the supplied reflectances, and an assumed **0.75 m work plane with a 0.5 m perimeter inset**. The glare result is a screening estimate: some luminaire views were outside the formula’s applicability range. The LDT also identifies itself as fictional test data. Before specifying equipment, get the actual manufacturer’s photometry, try a lower-glare optic, and recheck glare at the machining positions in DIALux evo. [[electrical-automation-results/20261202-073426-2eee/result.json#L1-L200]] [[electrical-automation-results/20261202-073426-2eee/result.json#L290-L398]] [[photometry/HB-20k.ldt#L1-L40]]\n\n### Escape route on battery\n\nWith all 12 fittings at **10% light output**, assuming the same beam pattern, the direct-only floor calculation with MF 0.67 gives **12.90 lx minimum on the centreline** and **11.76 lx minimum in the sampled central band**. The calculated centreline max/min ratio is **2.01:1**, below **40:1**. I treated the line 1 m from the wall as the centreline of a provisional **2 m-wide route**. For that width, [EN 1838:2024, §5.1](https://www.lialabcert.org.uk/standards/CKtrdbtx600ZajDX2n5ZKJ4NwJRjN9Xs/BS-EN-18382024.pdf) requires **at least 1 lx at floor level in the central half of the route**, not just on the centreline. [[electrical-automation-lighting/workshop-escape.json#L1-L12]] [[electrical-automation-results/20261202-073516-2a34/result.json#L132-L150]]\n\nThat is a **preliminary photometric pass**, not an EN 1838 sign-off. Confirm the actual clear route width and any machinery shadows, verify the manufacturer’s emergency output through the required battery duration, and check activation time, exit signs and points of emphasis. If you change the optics to solve the normal-mode glare issue, rerun the emergency check with the replacement photometry."
+ ],
+ "tools": [
+  {
+   "id": "call_4b4eb0804312431da8767d0128efa0b2|fc_01059e741011f9a5016b0fc9ec144487d2bc68902409e521d3",
+   "name": "load_skill",
+   "args": {
+    "name": "lighting-design"
+   },
+   "status": "ok",
+   "durationMs": 73,
+   "summary": "{\"name\":\"lighting-design\",\"text\":\"\\nThe host tool `lighting_design` evaluates and stores a result (or, with `export: \\\"layout\\\"`, a CSV of positions); it\\nnever changes the electrical model and never starts DIALux or another engine. Keep the user's flow moving: take what\\nthey give, run, and show the summary; every value you did not get takes a default that the result lists under\\nAssumptions, and the user can correct it afterwards.\\n\\n## 1. Write the lighting project\\n\\nWrite `electrical-automation-lighting/<id>.json` (approved write). A room and one luminaire with its photometry file\\nare enough: `{\\\"room\\\": {\\\"length\\\": 8, \\\"width\\\": 6, \\\"height\\\": 3}, \\\"luminaires\\\": [{\\\"x\\\": 4, \\\"y\\\": 3, \\\"photometry\\\":\\n\\\"panel.ldt\\\"}]}`. Add what the user knows, in their words; VERA reads aliases and loose IDs:\\n\\n- lengths in m or mm (`lengthUnit`; a room in the thousands is read as mm), reflectances (default 0.7/0.5/0.2), the\\n  work plane (default 0.75 m, border 0.5 m, EN 12464-1 grid), the maintenance factor (default 0.8, or the CIE 97\\n  factors `llmf`, `lsf`, `lmf`, `rsmf` and VERA multiplies them);\\n- luminaire `types` (photometry file, `orderCode`, model `load`, `flux`/`watts`/`ra` when there is no file,\\n  `mountingHeight` for suspended luminaires) and `luminaires` (x, y, z at the photometric centre, default the type's\\n  `mountingHeight`, else the ceiling; `rotation` turns C0 from +x toward +y;\\n  `tilt` 0 points down). No luminaires: VERA proposes a layout;\\n- `requirements` with the values the user gives from the standard that applies (Em, Em,u with `useModified`, U0, UGR,\\n  Ra, cylindrical, walls, ceiling) and their source, or a `ref` to a row of their requirement table\\n  (`vera-lighting-requirements`, rows they typed). Never copy a standard's table; without a requirement VERA still\\n  estimates and gives no verdict;\\n- optional: `scenarios` (luminaires, dimming), `utilisationFactors` from the manufacturer's table, UGR `observers`,\\n  calculation `points`, `energy` for LENI (defaults tD 2250 h, tN 250 h, factors 1), and for emergency lighting\\n  `profile: emergency` with `emergency.routes` (polyline, width), `areas` (high-risk) and the limits to override.\\n\\n## 2. Collect the photometry\\n\\nThe manufacturer's `.ies` or `.ldt` files, unchanged and with their own names, belong in\\n`electrical-automation-photometry/`; a file the user already has elsewhere in the workbench is named by its relative\\npath (`\\\"photometry\\\": \\\"photometry/panel.ies\\\"`) and read where it is - do not copy it. Ask where they come from; never\\ndownload one without the user's go-ahead. A\\nluminaire without a file but with a catalog or project flux is calculated as a Lambertian downlight, stated.\\n\\n## 3. Run and explain\\n\\n`lighting_design {}` takes the only project; name `project`, `catalog`, `scenarios`, `layout: true`, `select: true`\\n(or order codes) as needed. Let `layout: true` size the grid and compare variants by running the tool again, not with\\nyour own scripts. Read the result's messages: an \\\"unknown key ignored\\\" means a value you wrote was not used - fix the\\nproject and run again. Lead with the summary table, then:\\n\\n- the estimated average against Em, the luminaires needed, the estimated uniformity and UGR, walls, ceiling and\\n  cylindrical values, power, W/m² and LENI; say they are estimates (the inter-reflected part is a room average);\\n- the assumptions the user may want to replace (MF, reflectances, plane, observers, hours);\\n- failed or unknown criteria and the warnings (length unit, misplaced luminaires, light output ratio, case of a file\\n  name, catalog flux and power) and what to fix;\\n- `load-power`: when the model's lighting load differs from N x W the answer carries `next` with the\\n  `electrical_model_change` operations; propose them and apply only after the user approves.\\n\\nFor a proposed layout, `export: \\\"layout\\\"` writes the CSV of positions for DIALux or a drawing.\\n\\n## 4. Verify with DIALux evo (assisted flow)\\n\\nVE"
+  },
+  {
+   "id": "call_e00db210c4c34683941129525b3b9eef|fc_01059e741011f9a5016b0fc9ed28fc87d28f378ecc54c841ed",
+   "name": "read",
+   "args": {
+    "path": "photometry/HB-20k.ldt",
+    "limit": 40
+   },
+   "status": "ok",
+   "durationMs": 30,
+   "summary": "{\"text\":\"1: Fictional Lighting Co.\\n2: 1\\n3: 1\\n4: 1\\n5: 0\\n6: 19\\n7: 5\\n8: FL-TEST-HB\\n9: LED high-bay 20000 lm 140 W (fictional)\\n10: FL-HB-20K\\n11: HB-20k.ldt\\n12: 2026-12-02 VERA review\\n13: 420\\n14: 0\\n15: 160\\n16: 380\\n17: 0\\n18: 0\\n19: 0\\n20: 0\\n21: 0\\n22: 100\\n23: 100\\n24: 1\\n25: 0\\n26: 1\\n27: 1\\n28: LED module\\n29: 20000\\n30: 4000\\n31: 80\\n32: 140\\n33: 0.6\\n34: 0.7\\n35: 0.75\\n36: 0.8\\n37: 0.85\\n38: 0.88\\n39: 0.9\\n40: 0.92\",\"totalLines\":81,\"truncated\":true,\"nextOffset\":41,\"ref\":\"photometry/HB-20k.ldt#L1-L40\",\"sha256\":\"4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\"}"
+  },
+  {
+   "id": "call_6be8c566826e41a7b12be16855348ca2|fc_01059e741011f9a5016b0fc9ed28fc87d2899a4852dc85d96e",
+   "name": "list",
+   "args": {
+    "depth": 3
+   },
+   "status": "ok",
+   "durationMs": 32,
+   "summary": "{\"entries\":[{\"name\":\"photometry\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"photometry/HB-20k.ldt\",\"type\":\"file\",\"bytes\":506},{\"name\":\"photometry/panel-3600.ies\",\"type\":\"file\",\"bytes\":418}]}"
+  },
+  {
+   "id": "call_a49c7f74aa984867bb071f41f3902193|fc_01059e741011f9a5016b0fc9efd34887d2a2a4c5840cf7b790",
+   "name": "help",
+   "args": {
+    "plugin": "electrical-automation"
+   },
+   "status": "error",
+   "durationMs": 51,
+   "summary": "{\"isError\":true,\"error\":\"Plugin electrical-automation is not enabled in this workbench; its help is unavailable.\"}"
+  },
+  {
+   "id": "call_faa1c09a96d84eb5b847c8749f8d7764|fc_01059e741011f9a5016b0fc9f1aa3c87d28d7fe735b8dc8893",
+   "name": "read",
+   "args": {
+    "path": "photometry/HB-20k.ldt",
+    "offset": 41
+   },
+   "status": "ok",
+   "durationMs": 36,
+   "summary": "{\"text\":\"41: 0.94\\n42: 0.95\\n43: 0\\n44: 0\\n45: 5\\n46: 10\\n47: 15\\n48: 20\\n49: 25\\n50: 30\\n51: 35\\n52: 40\\n53: 45\\n54: 50\\n55: 55\\n56: 60\\n57: 65\\n58: 70\\n59: 75\\n60: 80\\n61: 85\\n62: 90\\n63: 477.46\\n64: 473.84\\n65: 463.07\\n66: 445.48\\n67: 421.61\\n68: 392.19\\n69: 358.1\\n70: 320.38\\n71: 280.19\\n72: 238.73\\n73: 197.28\\n74: 157.08\\n75: 119.37\\n76: 85.28\\n77: 55.85\\n78: 31.98\\n79: 14.4\\n80: 3.63\\n81: 0.0\",\"totalLines\":81,\"truncated\":false,\"ref\":\"photometry/HB-20k.ldt#L41-L81\",\"sha256\":\"4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\"}"
+  },
+  {
+   "id": "call_b347a37e0d914d02a60bd5d2ca397420|fc_01059e741011f9a5016b0fc9f1aa3c87d2bac0009d4217ef85",
+   "name": "web_search",
+   "args": {
+    "query": "EN 1838 2024 escape route 1 lux width 2 m 40:1 emergency lighting 50% 5 seconds 60 seconds changes DIALux"
+   },
+   "status": "ok",
+   "durationMs": 1314,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:34:11.155Z\",\"sources\":[{\"title\":\"BS EN 1838:2024\",\"url\":\"https://www.lialabcert.org.uk/standards/CKtrdbtx600ZajDX2n5ZKJ4NwJRjN9Xs/BS-EN-18382024.pdf\",\"content\":\"BSI Standards Publication\\n\\nLighting applications — Emergency lighting for buildings\\n\\n...\\n\\nThis British Standard is the UK implementation of EN 1838:2024. It supersedes BS EN\\n\\n...\\n\\nBS EN 1838:2024 BRITISH STANDARD\\n\\n## EUROPEAN STANDARD NORME EUROPÉENNE EUROPÄISCHE NORM\\n\\nEN 1838\\n\\nDecember 2024 ICS 91.160.10 Supersedes EN 1838:2013\\n\\nEnglish Version Lighting applications - Emergency lighting for buildings Éclairagisme - Éclairage de secours pour les bâtiments Angewandte Lichttechnik - Notbeleuchtung für bauliche Anlagen\\n\\n...\\n\\nCEN shall not be held responsible for identifying any or all such patent rights.This document supersedes EN 1838:2013. EN 1838:2024 includes the following significant technical changes with respect to EN\\n\\n1838:2013: — Requirements for emergency escape route lighting have been amended to cover the width of the escape route;— Greater detail has been included for the requirements for emergency lighting of points of emphasis and specific areas of hazard;— Considerations for emergency lighting systems during and after a premises lockdown or prolonged periods where power is disconnected have been added as Annex C.\\n\\n...\\n\\nLuminaires should be mounted at least 2 m above the floor level unless a mounting height of luminaires for lighting of 2 m is not suitable for special reasons (e.g.\\n\\n...\\n\\n5 Emergency escape lighting 5.1 Escape route lighting 5.1.1\\n\\nThe objective of escape route lighting is to provide appropriate visual conditions on escape routes. The horizontal illuminance on the escape route floor level shall not be less than 1 lx. For escape routes wider than 2 m, borders of 0,5 m of the perimeter of the escape route area are excluded. For escape routes of 2 m and narrower, borders of 1/4 of the escape route width are excluded.NOTE Countries requiring different lighting levels are given in Annex D. 5.1.2 The diversity Ud (ratio of the minimum to the maximum illuminance in accordance with EN 12665) shall not be less than 1:40.5.1.3\\n\\nDisability glare shall be kept low by limiting the luminous intensity of the luminaires within the field of view.NOTE 1 Specific requirements for disability glare limits from LED luminaires are under consideration.\\n\\nFor horizontal escape routes, the luminous intensity of the luminaires shall not exceed the values in Table 3 within the zone 60° to 90° from the downward vertical at all angles of azimuth (see Figure 1).For all other escape routes and areas, the limiting values shall not be exceeded at all angles (see Figure 2).\\n\\nKey 1 area where the maximum luminous intensity shall not exceed the values of Table 3Figure 1 — Horizontal level escape routes\\n\\nKey 1 area where the maximum luminous intensity shall not exceed the values of Table 3Figure 2 — Other escape routes and areas\\n\\nNOTE 2 High contrast between a luminaire and its background can produce glare. In escape route lighting the main problem will be disability glare, in which the brightness of the luminaires can dazzle and prevent obstructions or signs being seen.\\n\\nTable 3 — Disability glare limits\\n\\nMounting height above floor level\\n\\nEscape route and open \\narea (anti-panic) lighting \\nmaximum luminous \\nintensity \\n\\nLocal area lighting and high risk task area lighting maximum luminous intensity\\n\\nh (m) Imax (cd) Imax (cd)h < 2,52,5 ≤ h < 3,03,0 ≤ h < 3,53,5 ≤ h < 4,04,0 ≤ h < 4,5 h > 4,5\\n\\n5009001 6002 5003 5005 000\\n\\n1 0001 8003 2005 0007 00010 0005.1.4 In order to identify safety colours the minimum value for the colour rendering index Ra from \"},{\"title\":\"EN 1838 Explained: BS, NS, NBN and NEN EN 1838 | NOTLUX\",\"url\":\"https://www.notlux.de/en/knowledge/en-1838-emergency-lighting-standard/\",\"content\":\"| Area | Illuminance | Uniformity | Response time |\\n| --- | --- | ---"
+  },
+  {
+   "id": "call_7023080737774cf099834e8dcd3e7192|fc_01059e741011f9a5016b0fc9f811f487d28c744b7f115bcca2",
+   "name": "write",
+   "args": {
+    "path": "electrical-automation-lighting/workshop.json",
+    "content": "{\n  \"room\": {\"length\": 24, \"width\": 15, \"height\": 7, \"reflectances\": {\"ceiling\": 0.5, \"walls\": 0.3, \"floor\": 0.2}},\n  \"workPlane\": {\"height\": 0.75, \"border\": 0.5},\n  \"maintenanceFactor\": 0.67,\n  \"types\": [{\"id\": \"hb\", \"photometry\": \"photometry/HB-20k.ldt\", \"mountingHeight\": 6.5}],\n  \"requirements\": {\"Em\": 300, \"U0\": 0.6, \"UGR\": 25, \"Ra\": 80, \"source\": \"User-supplied EN 12464-1 rough machining criteria\"}\n}\n"
+   },
+   "status": "ok",
+   "durationMs": 2222,
+   "summary": "{\"path\":\"electrical-automation-lighting/workshop.json\",\"bytes\":409,\"created\":true}"
+  },
+  {
+   "id": "call_3d5eaf2d865a44e0a856e6e71759ff1e|fc_01059e741011f9a5016b0fca00793887d2a731c0d50fbf4a48",
+   "name": "lighting_design",
+   "args": {
+    "project": "workshop",
+    "layout": true
+   },
+   "status": "ok",
+   "durationMs": 2457,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-073426-2eee/result.json\",\"runId\":\"20261202-073426-2eee\",\"sha256\":\"4e01633eca359c215c703d0a32184a69961470efb8c3f5a6b653959353ad64cc\",\"bytes\":10397,\"status\":\"completed\",\"criteria\":{\"pass\":5,\"fail\":1},\"report\":\"# Lighting - preliminary estimate (direct component, flux transfer, lumen method)\\n\\nRun 20261202-073426-2eee - lighting-design lighting - status **completed** - 2026-12-02T07:34:26Z\\n\\nCriteria: 5 pass, 1 fail.\\n\\n## Needs attention\\n\\n- fail: scn-all estimated-glare-ugr - The highest UGR of 4 observers, CIE 117 with the Guth position index; background luminance 22.511 cd/m².\\n\\n## Summary\\n\\n| Subject | Em required (lx) | Em estimated (lx) | U0 estimated | UGR estimated | Luminaires | Needed | UF | Direct avg (lx) | Power (W) | W/m² |\\n|---|---|---|---|---|---|---|---|---|---|---|\\n| scn-all | 300 | 360 | 0.67 | 28.8 | 12 | 11 | 0.77 | 324 | 1680 | 4.7 |\\n\\n## Messages\\n\\n- The photometry file photometry/HB-20k.ldt is read from the workbench path photometry/HB-20k.ldt, outside electrical-automation-photometry/.\\n- scn-all: 20 luminaire views are outside the solid angle range of the UGR formula (0.0003..0.1 sr).\\n\\n## Assumptions\\n\\n- Lengths in metres: no lengthUnit given.\\n- One scenario with every luminaire at full output (no scenarios given).\\n- C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.\\n- Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.\\n- Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.\\n- Proposed layout: 4 x 3 = 12 luminaires of typ-hb at 6.5 m, half a spacing from the walls, aiming at 300 lx.\\n- The project has no luminaire positions: the calculation uses the proposed layout.\\n- UGR observers at the middle of each wall, 0.5 m into the room, eye height 1.2 m, looking across the room (CIE 117 standard positions).\\n- LENI (EN 15193-1 quick method) with the published defaults tD 2250 h, tN 250 h, FO 1 (no occupancy control), FD 1 (no daylight control), FC 1 (no constant illuminance control), emergency charging 1 kWh/m² a, control standby 0 kWh/m² a: give energy values for the building.\\n\\n## Criteria\\n\\n| Subject | Criterion | Verdict | Measured | Limit | Note |\\n|---|---|---|---|---|---|\\n| lgt-workshop | geometry | pass |  |  | 24 x 15 x 7 m (declared in m), plane 0.75 m, border 0.5 m. |\\n| typ-hb | photometry | pass |  |  | photometry/HB-20k.ldt: EULUMDAT, rotational symmetry, relative photometry, 20025.7 lm. |\\n| scn-all | estimated-average-illuminance | pass | 360.041 lx | 300 lx | Estimate from the direct component on the grid 323.73 lx + inter-reflected 36.313 lx by flux transfer: not a photometric verification. |\\n| scn-all | estimated-uniformity | pass | 0.668313 1 | 0.6 1 | Direct component on the grid plus the inter-reflected average spread evenly. |\\n| scn-all | colour-rendering | pass | 80 1 | 80 1 | The lowest Ra of the scenario's luminaire types. |\\n| scn-all | estimated-glare-ugr | fail | 28.79 1 | 25 1 | The highest UGR of 4 observers, CIE 117 with the Guth position index; background luminance 22.511 cd/m². |\\n\\n## Values\\n\\n| Subject | Name | Value |\\n|---|---|---|\\n| lgt-workshop | roomArea | 360 m² |\\n| typ-hb | luminaireFlux | 20025.7 lm |\\n| typ-hb | lampFlux | 20000 lm |\\n| typ-hb | inputPower | 140 W |\\n| typ-hb | efficacy | 143.04 lm/W |\\n| typ-hb | lightOutputRatio | 1.00128 1 |\\n| lgt-workshop | proposedLuminaires | 12 1 |\\n| lgt-workshop | proposedSpacing | 6 m |\\n| scn-all | luminaireCount | 12 1 |\\n| scn-all | gridPoints | 104 1 |\\n| scn-all | directIlluminanceMin | 204.307 lx |\\n| scn-all | directIlluminanceAverage | 323.728 lx |\\n| scn-all | directIlluminanceMax | 404.295 lx |\\n| scn-all | indirectIlluminance | 36.3134 lx |\\n| scn-all | computedUtilisationFactor | 0.771901 1 |\\n| scn-all | wallIlluminance | 149.86 lx |\\n| scn-all | ceilingIlluminance | 58.0103 l"
+  },
+  {
+   "id": "call_69b195bf18c74d52a8839a1e79b7c1f6|fc_01059e741011f9a5016b0fca02274487d2ad308dafdb000779",
+   "name": "web_read",
+   "args": {
+    "url": "https://www.lialabcert.org.uk/standards/CKtrdbtx600ZajDX2n5ZKJ4NwJRjN9Xs/BS-EN-18382024.pdf",
+    "maxCharacters": 14500
+   },
+   "status": "ok",
+   "durationMs": 695,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:34:29.510Z\",\"sources\":[{\"title\":\"BS EN 1838:2024\",\"url\":\"https://www.lialabcert.org.uk/standards/CKtrdbtx600ZajDX2n5ZKJ4NwJRjN9Xs/BS-EN-18382024.pdf\",\"content\":\"BSI Standards Publication\\n\\nLighting applications — Emergency lighting for buildings\\n\\nNational foreword\\n\\nThis British Standard is the UK implementation of EN 1838:2024. It supersedes BS EN\\n\\n1838:2013, which is withdrawn.The UK participation in its preparation was entrusted to Technical Committee EL/1/1, Emergency lighting.A list of organizations represented on this committee can be obtained on request to its committee manager.Contractual and legal considerations\\n\\nThis publication has been prepared in good faith, however no representation, warranty, assurance or undertaking (express or implied) is or will be made, and no responsibility or liability is or will be accepted by BSI in relation to the adequacy, accuracy, completeness or reasonableness of this publication. All and any such responsibility and liability is expressly disclaimed to the full extent permitted by the law.This publication is provided as is, and is to be used at the recipient’s own risk.The recipient is advised to consider seeking professional guidance with respect to its use of this publication.This publication is not intended to constitute a contract. Users are responsible for its correct application.© The British Standards Institution 2024 Published by BSI Standards Limited 2024ISBN 978 0 539 18390 0ICS 91.160.10Compliance with a British Standard cannot confer immunity from legal obligations.\\n\\nThis British Standard was published under the authority of the Standards Policy and Strategy Committee on 31 December 2024.Amendments/corrigenda issued since publication\\n\\nDate Text affected\\n\\nBS EN 1838:2024 BRITISH STANDARD\\n\\n## EUROPEAN STANDARD NORME EUROPÉENNE EUROPÄISCHE NORM\\n\\nEN 1838\\n\\nDecember 2024 ICS 91.160.10 Supersedes EN 1838:2013\\n\\nEnglish Version Lighting applications - Emergency lighting for buildings Éclairagisme - Éclairage de secours pour les bâtiments Angewandte Lichttechnik - Notbeleuchtung für bauliche Anlagen\\n\\nThis European Standard was approved by CEN on 19 May 2024. CEN members are bound to comply with the CEN/CENELEC Internal Regulations which stipulate the conditions for giving this European Standard the status of a national standard without any alteration. Up-to-date lists and bibliographical references concerning such national standards may be obtained on application to the CEN-CENELEC Management Centre or to any CEN member. This European Standard exists in three official versions (English, French, German). A version in any other language made by translation under the responsibility of a CEN member into its own language and notified to the CEN-CENELEC Management Centre has the same status as the official versions. CEN members are the national standards bodies of Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech Republic, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Norway, Poland, Portugal, Republic of North Macedonia, Romania, Serbia, Slovakia, Slovenia, Spain, Sweden, Switzerland, Türkiye and United Kingdom.\\n\\nEUROPEAN COMMITTEE FOR STANDARDIZATION C O M I T É E U R O P É E N D E N O R M A L I S A T I O N E U R O P Ä I S C H E S K O M I T E E F Ü R N O R M U N G CEN-CENELEC Management Centre: Rue de la Science 23, B-1040 Brussels © 2024 CEN All rights of exploitation in any form and by any means reserved worldwide for CEN national Members. Ref. No. EN 1838:2024 E\\n\\nContents\\n\\nPageEuropean foreword ... 4 \\nIntroduction ... 5 \\n1 Scope ... 6 \\n2 Normative references ... 6 \\n3 Terms and definitions ... 6 \\n4 Emergency lighting ... 10 \\n4.1 General ... 10 \\n4.2 Points of emphasis ... 12 \\n5 Emergency escape lighting ... 12 \\n5.1 Escape route lighting ... 12 \\n5.2 Open area (anti-panic) lighting ... 14 \\n5.3 High-risk task "
+  },
+  {
+   "id": "call_701dd7e0338e4f87b26304bc452175c6|fc_01059e741011f9a5016b0fca0a474c87d2a1d41436cad6aaed",
+   "name": "write",
+   "args": {
+    "path": "electrical-automation-lighting/workshop-escape.json",
+    "content": "{\n  \"profile\": \"emergency\",\n  \"room\": {\"length\": 24, \"width\": 15, \"height\": 7, \"reflectances\": {\"ceiling\": 0.5, \"walls\": 0.3, \"floor\": 0.2}},\n  \"maintenanceFactor\": 0.67,\n  \"types\": [{\"id\": \"hb\", \"photometry\": \"photometry/HB-20k.ldt\", \"mountingHeight\": 6.5}],\n  \"luminaires\": [\n    {\"type\": \"hb\", \"x\": 3, \"y\": 2.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 9, \"y\": 2.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 15, \"y\": 2.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 21, \"y\": 2.5, \"z\": 6.5},\n    {\"type\": \"hb\", \"x\": 3, \"y\": 7.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 9, \"y\": 7.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 15, \"y\": 7.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 21, \"y\": 7.5, \"z\": 6.5},\n    {\"type\": \"hb\", \"x\": 3, \"y\": 12.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 9, \"y\": 12.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 15, \"y\": 12.5, \"z\": 6.5}, {\"type\": \"hb\", \"x\": 21, \"y\": 12.5, \"z\": 6.5}\n  ],\n  \"scenarios\": [{\"id\": \"battery\", \"dimming\": 0.1}],\n  \"emergency\": {\"routes\": [{\"id\": \"long-wall\", \"width\": 2, \"polyline\": [{\"x\": 0, \"y\": 1}, {\"x\": 24, \"y\": 1}]}]}\n}\n"
+   },
+   "status": "ok",
+   "durationMs": 2109,
+   "summary": "{\"path\":\"electrical-automation-lighting/workshop-escape.json\",\"bytes\":998,\"created\":true}"
+  },
+  {
+   "id": "call_e1bad1b5368f422db49c2315d97fd175|fc_01059e741011f9a5016b0fca1a2df487d2aa6eefea3c57158e",
+   "name": "lighting_design",
+   "args": {
+    "project": "workshop-escape"
+   },
+   "status": "ok",
+   "durationMs": 1720,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-073450-2157/result.json\",\"runId\":\"20261202-073450-2157\",\"sha256\":\"c812d3b0c3f3b161c11d6644fc4e9cc105987e68f38d2001160cf090fb492315\",\"bytes\":5166,\"status\":\"completed\",\"criteria\":{\"pass\":3},\"report\":\"# Lighting - emergency lighting check (direct component, EN 1838 limits)\\n\\nRun 20261202-073450-2157 - lighting-design lighting - status **completed** - 2026-12-02T07:34:50Z\\n\\nCriteria: 3 pass.\\n\\n## Summary\\n\\n| Subject | Check | Minimum (lx) | Required (lx) | Max/min | Limit | Verdict |\\n|---|---|---|---|---|---|---|\\n| long-wall | Escape route centre line | 129.02 | 1 | 2.0 | 40 | pass |\\n\\n## Messages\\n\\n- The photometry file photometry/HB-20k.ldt is read from the workbench path photometry/HB-20k.ldt, outside electrical-automation-photometry/.\\n- Scenario dimming is not used by the emergency check: give the battery output as emergencyFactor on the luminaire type.\\n\\n## Assumptions\\n\\n- Lengths in metres: no lengthUnit given.\\n- Working plane at 0.75 m (no plane height given).\\n- A 0.5 m band at the walls is left out of the calculation area (no border given).\\n- C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.\\n- Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.\\n- Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.\\n- EN 1838 values not given in the project and taken as published: routeMin 1, bandMin 0.5, openAreaMin 0.5, ratioMax 40, highRiskShare 0.1, highRiskMinimum 15, highRiskRatioMax 10 (override them under emergency).\\n- Emergency lighting: direct light only, at floor level, with the project's maintenance factor; the emergency output is the photometry's unless a type gives emergencyFactor.\\n\\n## Criteria\\n\\n| Subject | Criterion | Verdict | Measured | Limit | Note |\\n|---|---|---|---|---|---|\\n| workshop-escape | geometry | pass |  |  | 24 x 15 x 7 m (declared in m), plane 0.75 m, border 0.5 m. |\\n| typ-hb | photometry | pass |  |  | photometry/HB-20k.ldt: EULUMDAT, rotational symmetry, relative photometry, 20025.7 lm. |\\n| long-wall | emergency-route | pass | 129.025 lx | 1 lx | Minimum 129.02 lx (required 1 lx), maximum/minimum 2.0075 (at most 40); central band (half the width) minimum 117.57 lx (required 0.5 lx); 97 points. |\\n\\n## Values\\n\\n| Subject | Name | Value |\\n|---|---|---|\\n| workshop-escape | roomArea | 360 m² |\\n| typ-hb | luminaireFlux | 20025.7 lm |\\n| typ-hb | lampFlux | 20000 lm |\\n| typ-hb | inputPower | 140 W |\\n| typ-hb | efficacy | 143.04 lm/W |\\n| typ-hb | lightOutputRatio | 1.00128 1 |\\n| long-wall | emergencyMinimum | 129.025 lx |\\n\\n## Limits\\n\\n- Emergency check of the direct component at floor level (EN 1838 counts direct light only); duration, response time, luminaire marking, safety signs and the emergency supply are not checked.\\n\\n## Conditions\\n\\n- level: preliminary\\n- profile: emergency\\n- lengthUnit: m\\n- maintenanceFactor: 0.67 1\\n- planeHeight: 0.75 m\\n- gridSpacing: 1.78993 m\\n\\n## Sources\\n\\n- lighting project electrical-automation-lighting/workshop-escape.json sha256 b89242d2b59d9349e2da384dfd143f4ba392ff56b7989a52feb923dab7652b36\\n- maintenance factor 0.67: user-entered (no source given)\\n- photometry typ-hb: photometry/HB-20k.ldt sha256 4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\\n\\n## Provenance\\n\\nMethod: vera-lighting-2. Engine vera-lighting 2.0.0.\\nModel: none read.\\nFiles: electrical-automation-lighting/workshop-escape.json, photometry/HB-20k.ldt.\\nFreshness: current (every input is unchanged in the model and the files read).\\n\\n> Preliminary result: engineering support, not a verified design, no conformity statement and no safety certification.\\n\"}"
+  },
+  {
+   "id": "call_0582fe42be234c6a9b65e6f2a59f37da|fc_01059e741011f9a5016b0fca27a08c87d281d0ecacf77754e6",
+   "name": "edit",
+   "args": {
+    "path": "electrical-automation-lighting/workshop-escape.json",
+    "oldString": "\"mountingHeight\": 6.5}],",
+    "newString": "\"mountingHeight\": 6.5, \"emergencyFactor\": 0.1}],"
+   },
+   "status": "ok",
+   "durationMs": 1901,
+   "summary": "{\"path\":\"electrical-automation-lighting/workshop-escape.json\",\"replacements\":1,\"added\":1,\"removed\":1}"
+  },
+  {
+   "id": "call_a469aaefb4004a83b8eacd7b4b54ec48|fc_01059e741011f9a5016b0fca2df0e087d293fd092aa76d3b5e",
+   "name": "edit",
+   "args": {
+    "path": "electrical-automation-lighting/workshop-escape.json",
+    "oldString": "  \"scenarios\": [{\"id\": \"battery\", \"dimming\": 0.1}],\n  \"emergency\": {\"routes\":",
+    "newString": "  \"emergency\": {\"bandMin\": 1, \"routes\":"
+   },
+   "status": "ok",
+   "durationMs": 1422,
+   "summary": "{\"path\":\"electrical-automation-lighting/workshop-escape.json\",\"replacements\":1,\"added\":1,\"removed\":2}"
+  },
+  {
+   "id": "call_4a77aa045cd14df4ad366d4f5aed9b9d|fc_01059e741011f9a5016b0fca34055887d2a8ae925dd20812a3",
+   "name": "lighting_design",
+   "args": {
+    "project": "workshop-escape"
+   },
+   "status": "ok",
+   "durationMs": 767,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-073516-2a34/result.json\",\"runId\":\"20261202-073516-2a34\",\"sha256\":\"974c436c26ac282e4d756eaaffd3cf42329c8be29e5f21febef9138b2000187d\",\"bytes\":5102,\"status\":\"completed\",\"criteria\":{\"pass\":3},\"report\":\"# Lighting - emergency lighting check (direct component, EN 1838 limits)\\n\\nRun 20261202-073516-2a34 - lighting-design lighting - status **completed** - 2026-12-02T07:35:16Z\\n\\nCriteria: 3 pass.\\n\\n## Summary\\n\\n| Subject | Check | Minimum (lx) | Required (lx) | Max/min | Limit | Verdict |\\n|---|---|---|---|---|---|---|\\n| long-wall | Escape route centre line | 12.90 | 1 | 2.0 | 40 | pass |\\n\\n## Messages\\n\\n- The photometry file photometry/HB-20k.ldt is read from the workbench path photometry/HB-20k.ldt, outside electrical-automation-photometry/.\\n\\n## Assumptions\\n\\n- Lengths in metres: no lengthUnit given.\\n- Working plane at 0.75 m (no plane height given).\\n- A 0.5 m band at the walls is left out of the calculation area (no border given).\\n- One scenario with every luminaire at full output (no scenarios given).\\n- C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.\\n- Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.\\n- Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.\\n- EN 1838 values not given in the project and taken as published: routeMin 1, openAreaMin 0.5, ratioMax 40, highRiskShare 0.1, highRiskMinimum 15, highRiskRatioMax 10 (override them under emergency).\\n- Emergency lighting: direct light only, at floor level, with the project's maintenance factor; the emergency output is the photometry's unless a type gives emergencyFactor.\\n\\n## Criteria\\n\\n| Subject | Criterion | Verdict | Measured | Limit | Note |\\n|---|---|---|---|---|---|\\n| workshop-escape | geometry | pass |  |  | 24 x 15 x 7 m (declared in m), plane 0.75 m, border 0.5 m. |\\n| typ-hb | photometry | pass |  |  | photometry/HB-20k.ldt: EULUMDAT, rotational symmetry, relative photometry, 20025.7 lm. |\\n| long-wall | emergency-route | pass | 12.9025 lx | 1 lx | Minimum 12.902 lx (required 1 lx), maximum/minimum 2.0075 (at most 40); central band (half the width) minimum 11.757 lx (required 1 lx); 97 points. |\\n\\n## Values\\n\\n| Subject | Name | Value |\\n|---|---|---|\\n| workshop-escape | roomArea | 360 m² |\\n| typ-hb | luminaireFlux | 20025.7 lm |\\n| typ-hb | lampFlux | 20000 lm |\\n| typ-hb | inputPower | 140 W |\\n| typ-hb | efficacy | 143.04 lm/W |\\n| typ-hb | lightOutputRatio | 1.00128 1 |\\n| long-wall | emergencyMinimum | 12.9025 lx |\\n\\n## Limits\\n\\n- Emergency check of the direct component at floor level (EN 1838 counts direct light only); duration, response time, luminaire marking, safety signs and the emergency supply are not checked.\\n\\n## Conditions\\n\\n- level: preliminary\\n- profile: emergency\\n- lengthUnit: m\\n- maintenanceFactor: 0.67 1\\n- planeHeight: 0.75 m\\n- gridSpacing: 1.78993 m\\n\\n## Sources\\n\\n- lighting project electrical-automation-lighting/workshop-escape.json sha256 6713a262e9511b187e85097ce9428b81e72598eef0abc37788e3bddcfe0da833\\n- maintenance factor 0.67: user-entered (no source given)\\n- photometry typ-hb: photometry/HB-20k.ldt sha256 4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\\n\\n## Provenance\\n\\nMethod: vera-lighting-2. Engine vera-lighting 2.0.0.\\nModel: none read.\\nFiles: electrical-automation-lighting/workshop-escape.json, photometry/HB-20k.ldt.\\nFreshness: current (every input is unchanged in the model and the files read).\\n\\n> Preliminary result: engineering support, not a verified design, no conformity statement and no safety certification.\\n\"}"
+  },
+  {
+   "id": "call_7fb7aa096ad04fd7af0b7b9bf9cd135c|fc_01059e741011f9a5016b0fca37472c87d29e902de88decb9ed",
+   "name": "list",
+   "args": {
+    "path": "electrical-automation-results",
+    "depth": 3
+   },
+   "status": "ok",
+   "durationMs": 32,
+   "summary": "{\"entries\":[{\"name\":\"electrical-automation-results/20261202-073426-2eee\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electrical-automation-results/20261202-073426-2eee/result.json\",\"type\":\"file\",\"bytes\":10397},{\"name\":\"electrical-automation-results/20261202-073450-2157\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electrical-automation-results/20261202-073450-2157/result.json\",\"type\":\"file\",\"bytes\":5166},{\"name\":\"electrical-automation-results/20261202-073516-2a34\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electrical-automation-results/20261202-073516-2a34/result.json\",\"type\":\"file\",\"bytes\":5102}]}"
+  },
+  {
+   "id": "call_dd2d8228fe0844f7a89e8967c9d5d7fd|fc_01059e741011f9a5016b0fca398ef887d2861d1dd5283b97f2",
+   "name": "read",
+   "args": {
+    "path": "electrical-automation-results/20261202-073426-2eee/result.json",
+    "limit": 200
+   },
+   "status": "ok",
+   "durationMs": 27,
+   "summary": "{\"text\":\"1: {\\n2:   \\\"kind\\\": \\\"vera-electrical-result\\\",\\n3:   \\\"format\\\": 1,\\n4:   \\\"runId\\\": \\\"20261202-073426-2eee\\\",\\n5:   \\\"producer\\\": {\\n6:     \\\"plugin\\\": \\\"lighting-design\\\",\\n7:     \\\"operation\\\": \\\"lighting\\\",\\n8:     \\\"engine\\\": {\\n9:       \\\"name\\\": \\\"vera-lighting\\\",\\n10:       \\\"version\\\": \\\"2.0.0\\\"\\n11:     }\\n12:   },\\n13:   \\\"method\\\": {\\n14:     \\\"id\\\": \\\"vera-lighting-2\\\",\\n15:     \\\"title\\\": \\\"Lighting - preliminary estimate (direct component, flux transfer, lumen method)\\\"\\n16:   },\\n17:   \\\"status\\\": \\\"completed\\\",\\n18:   \\\"preliminary\\\": true,\\n19:   \\\"startedAt\\\": \\\"2026-12-02T07:34:26Z\\\",\\n20:   \\\"finishedAt\\\": \\\"2026-12-02T07:34:26Z\\\",\\n21:   \\\"model\\\": null,\\n22:   \\\"catalog\\\": null,\\n23:   \\\"inputs\\\": [],\\n24:   \\\"files\\\": [\\n25:     {\\n26:       \\\"path\\\": \\\"electrical-automation-lighting/workshop.json\\\",\\n27:       \\\"sha256\\\": \\\"4f07deb0f012802e0fca6a68a9aa4472932233b6b2b0f30354d8082695e32800\\\"\\n28:     },\\n29:     {\\n30:       \\\"path\\\": \\\"photometry/HB-20k.ldt\\\",\\n31:       \\\"sha256\\\": \\\"4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\\\"\\n32:     }\\n33:   ],\\n34:   \\\"assumptions\\\": [\\n35:     \\\"Lengths in metres: no lengthUnit given.\\\",\\n36:     \\\"One scenario with every luminaire at full output (no scenarios given).\\\",\\n37:     \\\"C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.\\\",\\n38:     \\\"Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.\\\",\\n39:     \\\"Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.\\\",\\n40:     \\\"Proposed layout: 4 x 3 = 12 luminaires of typ-hb at 6.5 m, half a spacing from the walls, aiming at 300 lx.\\\",\\n41:     \\\"The project has no luminaire positions: the calculation uses the proposed layout.\\\",\\n42:     \\\"UGR observers at the middle of each wall, 0.5 m into the room, eye height 1.2 m, looking across the room (CIE 117 standard positions).\\\",\\n43:     \\\"LENI (EN 15193-1 quick method) with the published defaults tD 2250 h, tN 250 h, FO 1 (no occupancy control), FD 1 (no daylight control), FC 1 (no constant illuminance control), emergency charging 1 kWh/m² a, control standby 0 kWh/m² a: give energy values for the building.\\\"\\n44:   ],\\n45:   \\\"sources\\\": [\\n46:     \\\"lighting project electrical-automation-lighting/workshop.json sha256 4f07deb0f012802e0fca6a68a9aa4472932233b6b2b0f30354d8082695e32800\\\",\\n47:     \\\"maintenance factor 0.67: user-entered (no source given)\\\",\\n48:     \\\"photometry typ-hb: photometry/HB-20k.ldt sha256 4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\\\",\\n49:     \\\"requirement req-1: User-supplied EN 12464-1 rough machining criteria\\\"\\n50:   ],\\n51:   \\\"conditions\\\": {\\n52:     \\\"level\\\": {\\n53:       \\\"text\\\": \\\"preliminary\\\"\\n54:     },\\n55:     \\\"profile\\\": {\\n56:       \\\"text\\\": \\\"interior\\\"\\n57:     },\\n58:     \\\"lengthUnit\\\": {\\n59:       \\\"text\\\": \\\"m\\\"\\n60:     },\\n61:     \\\"maintenanceFactor\\\": {\\n62:       \\\"value\\\": 0.67,\\n63:       \\\"unit\\\": \\\"1\\\"\\n64:     },\\n65:     \\\"planeHeight\\\": {\\n66:       \\\"value\\\": 0.75,\\n67:       \\\"unit\\\": \\\"m\\\"\\n68:     },\\n69:     \\\"gridSpacing\\\": {\\n70:       \\\"value\\\": 1.78993,\\n71:       \\\"unit\\\": \\\"m\\\"\\n72:     }\\n73:   },\\n74:   \\\"intermediate\\\": [\\n75:     {\\n76:       \\\"name\\\": \\\"roomArea\\\",\\n77:       \\\"subject\\\": \\\"lgt-workshop\\\",\\n78:       \\\"value\\\": 360,\\n79:       \\\"unit\\\": \\\"m²\\\"\\n80:     },\\n81:     {\\n82:       \\\"name\\\": \\\"luminaireFlux\\\",\\n83:       \\\"subject\\\": \\\"typ-hb\\\",\\n84:       \\\"value\\\": 20025.7,\\n85:       \\\"unit\\\": \\\"lm\\\"\\n86:     },\\n87:     {\\n88:       \\\"name\\\": \\\"lampFlux\\\",\\n89:       \\\"subject\\\": \\\"typ-hb\\\",\\n90:       \\\"value\\\": 20000,\\n91:       \\\"unit\\\": \\\"lm\\\"\\n92:     },\\n93:     {\\n94:       \\\"name\\\": \\\"inputPower\\\",\\n95:       \\\"subject\\\": \\\"typ-hb\\\",\\n96:       \\\"value\\\": 140,\\n97:       \\\"unit\\\": \\\"W\\\"\\n98:     },\\n99:     {\\n100:       \\\"name\\\": \\\"efficacy\\\",\\n101:"
+  },
+  {
+   "id": "call_deec233e4e2c4bce99823ca1e9005f08|fc_01059e741011f9a5016b0fca398ef887d2afc653c8ab5aeb96",
+   "name": "read",
+   "args": {
+    "path": "electrical-automation-results/20261202-073516-2a34/result.json",
+    "limit": 155
+   },
+   "status": "ok",
+   "durationMs": 26,
+   "summary": "{\"text\":\"1: {\\n2:   \\\"kind\\\": \\\"vera-electrical-result\\\",\\n3:   \\\"format\\\": 1,\\n4:   \\\"runId\\\": \\\"20261202-073516-2a34\\\",\\n5:   \\\"producer\\\": {\\n6:     \\\"plugin\\\": \\\"lighting-design\\\",\\n7:     \\\"operation\\\": \\\"lighting\\\",\\n8:     \\\"engine\\\": {\\n9:       \\\"name\\\": \\\"vera-lighting\\\",\\n10:       \\\"version\\\": \\\"2.0.0\\\"\\n11:     }\\n12:   },\\n13:   \\\"method\\\": {\\n14:     \\\"id\\\": \\\"vera-lighting-2\\\",\\n15:     \\\"title\\\": \\\"Lighting - emergency lighting check (direct component, EN 1838 limits)\\\"\\n16:   },\\n17:   \\\"status\\\": \\\"completed\\\",\\n18:   \\\"preliminary\\\": true,\\n19:   \\\"startedAt\\\": \\\"2026-12-02T07:35:16Z\\\",\\n20:   \\\"finishedAt\\\": \\\"2026-12-02T07:35:16Z\\\",\\n21:   \\\"model\\\": null,\\n22:   \\\"catalog\\\": null,\\n23:   \\\"inputs\\\": [],\\n24:   \\\"files\\\": [\\n25:     {\\n26:       \\\"path\\\": \\\"electrical-automation-lighting/workshop-escape.json\\\",\\n27:       \\\"sha256\\\": \\\"6713a262e9511b187e85097ce9428b81e72598eef0abc37788e3bddcfe0da833\\\"\\n28:     },\\n29:     {\\n30:       \\\"path\\\": \\\"photometry/HB-20k.ldt\\\",\\n31:       \\\"sha256\\\": \\\"4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\\\"\\n32:     }\\n33:   ],\\n34:   \\\"assumptions\\\": [\\n35:     \\\"Lengths in metres: no lengthUnit given.\\\",\\n36:     \\\"Working plane at 0.75 m (no plane height given).\\\",\\n37:     \\\"A 0.5 m band at the walls is left out of the calculation area (no border given).\\\",\\n38:     \\\"One scenario with every luminaire at full output (no scenarios given).\\\",\\n39:     \\\"C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.\\\",\\n40:     \\\"Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.\\\",\\n41:     \\\"Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.\\\",\\n42:     \\\"EN 1838 values not given in the project and taken as published: routeMin 1, openAreaMin 0.5, ratioMax 40, highRiskShare 0.1, highRiskMinimum 15, highRiskRatioMax 10 (override them under emergency).\\\",\\n43:     \\\"Emergency lighting: direct light only, at floor level, with the project's maintenance factor; the emergency output is the photometry's unless a type gives emergencyFactor.\\\"\\n44:   ],\\n45:   \\\"sources\\\": [\\n46:     \\\"lighting project electrical-automation-lighting/workshop-escape.json sha256 6713a262e9511b187e85097ce9428b81e72598eef0abc37788e3bddcfe0da833\\\",\\n47:     \\\"maintenance factor 0.67: user-entered (no source given)\\\",\\n48:     \\\"photometry typ-hb: photometry/HB-20k.ldt sha256 4dfb0c887a1be698633f5a53a5a8ca64baf2e17d56d42ac37ec8cd3bddedd4d0\\\"\\n49:   ],\\n50:   \\\"conditions\\\": {\\n51:     \\\"level\\\": {\\n52:       \\\"text\\\": \\\"preliminary\\\"\\n53:     },\\n54:     \\\"profile\\\": {\\n55:       \\\"text\\\": \\\"emergency\\\"\\n56:     },\\n57:     \\\"lengthUnit\\\": {\\n58:       \\\"text\\\": \\\"m\\\"\\n59:     },\\n60:     \\\"maintenanceFactor\\\": {\\n61:       \\\"value\\\": 0.67,\\n62:       \\\"unit\\\": \\\"1\\\"\\n63:     },\\n64:     \\\"planeHeight\\\": {\\n65:       \\\"value\\\": 0.75,\\n66:       \\\"unit\\\": \\\"m\\\"\\n67:     },\\n68:     \\\"gridSpacing\\\": {\\n69:       \\\"value\\\": 1.78993,\\n70:       \\\"unit\\\": \\\"m\\\"\\n71:     }\\n72:   },\\n73:   \\\"intermediate\\\": [\\n74:     {\\n75:       \\\"name\\\": \\\"roomArea\\\",\\n76:       \\\"subject\\\": \\\"workshop-escape\\\",\\n77:       \\\"value\\\": 360,\\n78:       \\\"unit\\\": \\\"m²\\\"\\n79:     },\\n80:     {\\n81:       \\\"name\\\": \\\"luminaireFlux\\\",\\n82:       \\\"subject\\\": \\\"typ-hb\\\",\\n83:       \\\"value\\\": 20025.7,\\n84:       \\\"unit\\\": \\\"lm\\\"\\n85:     },\\n86:     {\\n87:       \\\"name\\\": \\\"lampFlux\\\",\\n88:       \\\"subject\\\": \\\"typ-hb\\\",\\n89:       \\\"value\\\": 20000,\\n90:       \\\"unit\\\": \\\"lm\\\"\\n91:     },\\n92:     {\\n93:       \\\"name\\\": \\\"inputPower\\\",\\n94:       \\\"subject\\\": \\\"typ-hb\\\",\\n95:       \\\"value\\\": 140,\\n96:       \\\"unit\\\": \\\"W\\\"\\n97:     },\\n98:     {\\n99:       \\\"name\\\": \\\"efficacy\\\",\\n100:       \\\"subject\\\": \\\"typ-hb\\\",\\n101:       \\\"value\\\": 143.04,\\n102:       \\\"unit\\\": \\\"lm/W\\\"\\n103:     },\\n104:     {\\n105:       \\\"name\\\": \\\"lightOutputRatio\\\",\\n106:     "
+  },
+  {
+   "id": "call_4f0ee9db50af4eb8ae6cc0c0531f84d2|fc_01059e741011f9a5016b0fca398ef887d290d6fa44002a68c4",
+   "name": "read",
+   "args": {
+    "path": "electrical-automation-lighting/workshop-escape.json"
+   },
+   "status": "ok",
+   "durationMs": 25,
+   "summary": "{\"text\":\"1: {\\n2:   \\\"profile\\\": \\\"emergency\\\",\\n3:   \\\"room\\\": {\\\"length\\\": 24, \\\"width\\\": 15, \\\"height\\\": 7, \\\"reflectances\\\": {\\\"ceiling\\\": 0.5, \\\"walls\\\": 0.3, \\\"floor\\\": 0.2}},\\n4:   \\\"maintenanceFactor\\\": 0.67,\\n5:   \\\"types\\\": [{\\\"id\\\": \\\"hb\\\", \\\"photometry\\\": \\\"photometry/HB-20k.ldt\\\", \\\"mountingHeight\\\": 6.5, \\\"emergencyFactor\\\": 0.1}],\\n6:   \\\"luminaires\\\": [\\n7:     {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 3, \\\"y\\\": 2.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 9, \\\"y\\\": 2.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 15, \\\"y\\\": 2.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 21, \\\"y\\\": 2.5, \\\"z\\\": 6.5},\\n8:     {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 3, \\\"y\\\": 7.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 9, \\\"y\\\": 7.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 15, \\\"y\\\": 7.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 21, \\\"y\\\": 7.5, \\\"z\\\": 6.5},\\n9:     {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 3, \\\"y\\\": 12.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 9, \\\"y\\\": 12.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 15, \\\"y\\\": 12.5, \\\"z\\\": 6.5}, {\\\"type\\\": \\\"hb\\\", \\\"x\\\": 21, \\\"y\\\": 12.5, \\\"z\\\": 6.5}\\n10:   ],\\n11:   \\\"emergency\\\": {\\\"bandMin\\\": 1, \\\"routes\\\": [{\\\"id\\\": \\\"long-wall\\\", \\\"width\\\": 2, \\\"polyline\\\": [{\\\"x\\\": 0, \\\"y\\\": 1}, {\\\"x\\\": 24, \\\"y\\\": 1}]}]}\\n12: }\",\"totalLines\":12,\"truncated\":false,\"ref\":\"electrical-automation-lighting/workshop-escape.json#L1-L12\",\"sha256\":\"6713a262e9511b187e85097ce9428b81e72598eef0abc37788e3bddcfe0da833\"}"
+  },
+  {
+   "id": "call_40ea387b4bea4f7b9b554be3b8778271|fc_01059e741011f9a5016b0fca3d18fc87d2bcbf99bf5314431c",
+   "name": "read",
+   "args": {
+    "path": "electrical-automation-results/20261202-073426-2eee/result.json",
+    "offset": 290,
+    "limit": 109
+   },
+   "status": "ok",
+   "durationMs": 25,
+   "summary": "{\"text\":\"290:       \\\"title\\\": \\\"Photometric data\\\",\\n291:       \\\"subject\\\": \\\"typ-hb\\\",\\n292:       \\\"verdict\\\": \\\"pass\\\",\\n293:       \\\"note\\\": \\\"photometry/HB-20k.ldt: EULUMDAT, rotational symmetry, relative photometry, 20025.7 lm.\\\"\\n294:     },\\n295:     {\\n296:       \\\"id\\\": \\\"estimated-average-illuminance\\\",\\n297:       \\\"title\\\": \\\"Estimated average illuminance (preliminary)\\\",\\n298:       \\\"subject\\\": \\\"scn-all\\\",\\n299:       \\\"verdict\\\": \\\"pass\\\",\\n300:       \\\"measured\\\": {\\n301:         \\\"value\\\": 360.041,\\n302:         \\\"unit\\\": \\\"lx\\\"\\n303:       },\\n304:       \\\"limit\\\": {\\n305:         \\\"value\\\": 300,\\n306:         \\\"unit\\\": \\\"lx\\\"\\n307:       },\\n308:       \\\"note\\\": \\\"Estimate from the direct component on the grid 323.73 lx + inter-reflected 36.313 lx by flux transfer: not a photometric verification.\\\"\\n309:     },\\n310:     {\\n311:       \\\"id\\\": \\\"estimated-uniformity\\\",\\n312:       \\\"title\\\": \\\"Estimated uniformity Emin/Eavg (preliminary)\\\",\\n313:       \\\"subject\\\": \\\"scn-all\\\",\\n314:       \\\"verdict\\\": \\\"pass\\\",\\n315:       \\\"measured\\\": {\\n316:         \\\"value\\\": 0.668313,\\n317:         \\\"unit\\\": \\\"1\\\"\\n318:       },\\n319:       \\\"limit\\\": {\\n320:         \\\"value\\\": 0.6,\\n321:         \\\"unit\\\": \\\"1\\\"\\n322:       },\\n323:       \\\"note\\\": \\\"Direct component on the grid plus the inter-reflected average spread evenly.\\\"\\n324:     },\\n325:     {\\n326:       \\\"id\\\": \\\"colour-rendering\\\",\\n327:       \\\"title\\\": \\\"Colour rendering index Ra\\\",\\n328:       \\\"subject\\\": \\\"scn-all\\\",\\n329:       \\\"verdict\\\": \\\"pass\\\",\\n330:       \\\"measured\\\": {\\n331:         \\\"value\\\": 80,\\n332:         \\\"unit\\\": \\\"1\\\"\\n333:       },\\n334:       \\\"limit\\\": {\\n335:         \\\"value\\\": 80,\\n336:         \\\"unit\\\": \\\"1\\\"\\n337:       },\\n338:       \\\"note\\\": \\\"The lowest Ra of the scenario's luminaire types.\\\"\\n339:     },\\n340:     {\\n341:       \\\"id\\\": \\\"estimated-glare-ugr\\\",\\n342:       \\\"title\\\": \\\"Estimated discomfort glare UGR (preliminary)\\\",\\n343:       \\\"subject\\\": \\\"scn-all\\\",\\n344:       \\\"verdict\\\": \\\"fail\\\",\\n345:       \\\"measured\\\": {\\n346:         \\\"value\\\": 28.79,\\n347:         \\\"unit\\\": \\\"1\\\"\\n348:       },\\n349:       \\\"limit\\\": {\\n350:         \\\"value\\\": 25,\\n351:         \\\"unit\\\": \\\"1\\\"\\n352:       },\\n353:       \\\"note\\\": \\\"The highest UGR of 4 observers, CIE 117 with the Guth position index; background luminance 22.511 cd/m².\\\"\\n354:     }\\n355:   ],\\n356:   \\\"limits\\\": [\\n357:     \\\"Preliminary level: estimates from VERA's own calculation (direct component point by point, inter-reflections by three-surface flux transfer); engineering support, not a photometric verification.\\\",\\n358:     \\\"The inter-reflected part is a room average spread evenly over the plane: estimated uniformity and minimum are close to the direct component's and need a photometric engine for a verdict.\\\",\\n359:     \\\"No daylight, furniture, partitions or obstructions; rectangular rooms only.\\\",\\n360:     \\\"UGR by the CIE 117 formula at the observers given or assumed, initial values (no maintenance factor), luminous areas seen from below only; no tabular (CIE 190) UGR.\\\",\\n361:     \\\"Exterior lighting (EN 12464-2, EN 13201) is not supported.\\\"\\n362:   ],\\n363:   \\\"messages\\\": [\\n364:     \\\"The photometry file photometry/HB-20k.ldt is read from the workbench path photometry/HB-20k.ldt, outside electrical-automation-photometry/.\\\",\\n365:     \\\"scn-all: 20 luminaire views are outside the solid angle range of the UGR formula (0.0003..0.1 sr).\\\"\\n366:   ],\\n367:   \\\"summary\\\": {\\n368:     \\\"columns\\\": [\\n369:       \\\"Em required (lx)\\\",\\n370:       \\\"Em estimated (lx)\\\",\\n371:       \\\"U0 estimated\\\",\\n372:       \\\"UGR estimated\\\",\\n373:       \\\"Luminaires\\\",\\n374:       \\\"Needed\\\",\\n375:       \\\"UF\\\",\\n376:       \\\"Direct avg (lx)\\\",\\n377:       \\\"Power (W)\\\",\\n378:       \\\"W/m²\\\"\\n379:     ],\\n380:     \\\"rows\\\": [\\n381:       {\\n382:         \\\"subject\\\": \\\"scn-all\\\",\\n383:         \\\"cells\\\": [\\n384:           \\\"300\\\",\\n385:           \\\"360\\\",\\n386: "
+  },
+  {
+   "id": "call_801edfb3eb9f42d7b5689e8e3127fa27|fc_01059e741011f9a5016b0fca3fd68487d2aa68a1bc868c7725",
+   "name": "read",
+   "args": {
+    "path": "electrical-automation-results/20261202-073516-2a34/result.json",
+    "offset": 132,
+    "limit": 19
+   },
+   "status": "ok",
+   "durationMs": 23,
+   "summary": "{\"text\":\"132:     {\\n133:       \\\"id\\\": \\\"emergency-route\\\",\\n134:       \\\"title\\\": \\\"Escape route centre line\\\",\\n135:       \\\"subject\\\": \\\"long-wall\\\",\\n136:       \\\"verdict\\\": \\\"pass\\\",\\n137:       \\\"measured\\\": {\\n138:         \\\"value\\\": 12.9025,\\n139:         \\\"unit\\\": \\\"lx\\\"\\n140:       },\\n141:       \\\"limit\\\": {\\n142:         \\\"value\\\": 1,\\n143:         \\\"unit\\\": \\\"lx\\\"\\n144:       },\\n145:       \\\"note\\\": \\\"Minimum 12.902 lx (required 1 lx), maximum/minimum 2.0075 (at most 40); central band (half the width) minimum 11.757 lx (required 1 lx); 97 points.\\\"\\n146:     }\\n147:   ],\\n148:   \\\"limits\\\": [\\n149:     \\\"Emergency check of the direct component at floor level (EN 1838 counts direct light only); duration, response time, luminaire marking, safety signs and the emergency supply are not checked.\\\"\\n150:   ],\",\"totalLines\":177,\"truncated\":true,\"nextOffset\":151,\"ref\":\"electrical-automation-results/20261202-073516-2a34/result.json#L132-L150\",\"sha256\":\"974c436c26ac282e4d756eaaffd3cf42329c8be29e5f21febef9138b2000187d\"}"
+  },
+  {
+   "id": "call_f394ae553bbe41aca725571dd1558768|fc_01059e741011f9a5016b0fca3fd68487d2bd04d11d83fae010",
+   "name": "web_search",
+   "args": {
+    "query": "site:lialabcert.org.uk BS EN 1838:2024 \"5.1.5\" \"5.1.6\" \"failure of one luminaire\" emergency 1 h 5 s 60 s"
+   },
+   "status": "ok",
+   "durationMs": 602,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:35:28.981Z\",\"sources\":[{\"title\":\"Emergency Escape Lighting in BS EN 1838:2024 | 299 Lighting\",\"url\":\"https://www.299lighting.co.uk/en/emergency-escape-lighting-in-bs-en-1838\",\"content\":\"- The minimum duration of emergency escape lighting for escape purposes is 1 h. In the UK, BS 5266-1 normally calls for 3 h in most premises, and the 2024 edition's Annex A recommends basing the duration on a risk assessment.\\n- After the normal supply\"},{\"title\":\"BS EN 1838:2024\",\"url\":\"https://webstore.ansi.org/preview-pages/BSI/preview_30440262.pdf\",\"content\":\"National foreword This British Standard is the UK implementation of EN 1838:2024. It supersedes BS EN 1838:2013,\\n\\n...\\n\\nBS EN 1838:2024 BRITISH STANDARD This is a preview of BS EN 1838:2024. Click here to purchase the full version from the ANSI store.\"},{\"title\":\"EN 1838:2024 - Emergency Lighting Standard for Buildings Compliance\",\"url\":\"https://standards.iteh.ai/catalog/standards/cen/b80da699-b1d6-4acd-b964-4a2be92745e8/en-1838-2024\",\"content\":\"5.1.5 The minimum duration of the illumination of the emergency escape lighting allowed for escape purposes shall be 1 h. 5.1.6 After failure of the normal mains lighting the emergency escape route lighting shall reach 50 % of the required illuminance within an activation time of 5 s and full required illuminance within 60 s- 5.1.7 Because of the effect of aging of light sources and batteries, and the effects of pollution, periodic maintenance and measurements shall be carried out to ensure the system remains compliant with 5.1.1. and 5.1.2. Maintenance and measurement shall be in accordance with EN 50172. Recommendation for on-site luminance and illuminance measurements are provided in Annex B 5.1.8 The illumination by the emergency escape lighting system of any area of the escape route shall be from two or more luminaires so that the failure of one luminaire does not suddenly make the route completely dark or render the directional finding effect of the system ineffective. A multi-purpose luminaire that provides direction finding and escape route lighting may be used. For areas with a floor area not greater than 8 m , if a single luminaire provides the required illumination, then an internally illuminated exit sign can meet the system integrity requirements of 5.1.8 for a second luminaire. The requirements for points of emphasis in 4.2 shall be provided.\"},{\"title\":\"Emergency lighting –\",\"url\":\"https://www.lialabcert.org.uk/standards/bUuZNMChHxputbyok6ZpgtdeIRi7fj6j/BS-5266-12016.pdf\",\"content\":\"6.2 Failure of individual normal lamp\\n\\nWherever possible, the condition of individual normal lighting lamps or luminaires or their failure should not prejudice the safety of occupants, so their condition does not need to activate the emergency lighting. If failure of an individual normal luminaire could prejudice safety, maintained emergency luminaires should be used in the area.\\n\\nNOTE This is covered by BS EN 50172:2004, Note to 5.3.\\n\\n6.3 Failure of emergency lighting luminaire\\n\\nThe risk of occupants being in total darkness in the event of failure of individual emergency lighting luminaires should be minimized by ensuring that illumination from at least two luminaires or emergency exit signs with a usable downward light element is visible in: a) each room (open areas) requiring emergency lighting; and b) the escape route. This should be determined on the basis that all doors will be shut; however, glazed panels allowing sufficient illumination from an adjacent part of the escape route might be acceptable. NOTE System integrity is specified in BS EN 50172:2004, 5.3.\"}],\"truncated\":false}"
+  }
+ ],
+ "approvals": [
+  {
+   "tool": "write",
+   "path": "electrical-automation-lighting/workshop.json",
+   "bytes": 409,
+   "at": "2026-12-02T07:34:22.088Z"
+  },
+  {
+   "tool": "lighting_design",
+   "path": "electrical-automation-results/20261202-073426-2eee/result.json",
+   "bytes": 10397,
+   "at": "2026-12-02T07:34:28.768Z"
+  },
+  {
+   "tool": "write",
+   "path": "electrical-automation-lighting/workshop-escape.json",
+   "bytes": 998,
+   "at": "2026-12-02T07:34:48.002Z"
+  },
+  {
+   "tool": "lighting_design",
+   "path": "electrical-automation-results/20261202-073450-2157/result.json",
+   "bytes": 5166,
+   "at": "2026-12-02T07:34:52.166Z"
+  },
+  {
+   "tool": "edit",
+   "path": "electrical-automation-lighting/workshop-escape.json",
+   "bytes": 1022,
+   "at": "2026-12-02T07:35:06.306Z"
+  },
+  {
+   "tool": "edit",
+   "path": "electrical-automation-lighting/workshop-escape.json",
+   "bytes": 984,
+   "at": "2026-12-02T07:35:12.889Z"
+  },
+  {
+   "tool": "lighting_design",
+   "path": "electrical-automation-results/20261202-073516-2a34/result.json",
+   "bytes": 5102,
+   "at": "2026-12-02T07:35:16.972Z"
+  }
+ ],
+ "questions": [],
+ "errors": [],
+ "approvalsInSnapshot": [
+  {
+   "tool": "write",
+   "path": "electrical-automation-lighting/workshop.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "lighting_design",
+   "path": "electrical-automation-results/20261202-073426-2eee/result.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "write",
+   "path": "electrical-automation-lighting/workshop-escape.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "lighting_design",
+   "path": "electrical-automation-results/20261202-073450-2157/result.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "edit",
+   "path": "electrical-automation-lighting/workshop-escape.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "edit",
+   "path": "electrical-automation-lighting/workshop-escape.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "lighting_design",
+   "path": "electrical-automation-results/20261202-073516-2a34/result.json",
+   "decision": "approved",
+   "by": "user"
+  }
+ ],
+ "usage": [
+  {
+   "inputTokens": 244093,
+   "outputTokens": 3009,
+   "contextTokens": 11257,
+   "contextWindow": 500000,
+   "estimated": true
+  }
+ ]
+}

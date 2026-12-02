@@ -111,6 +111,10 @@ describe("layout (N3) and LENI (N7)", () => {
     expect([layout.columns, layout.rows]).toEqual([4, 3]);
     expect(layout.positions[0]).toEqual({ x: 1, y: 1 });
     expect(layout.positions[11]).toEqual({ x: 7, y: 5 });
+    // Squarer 5 x 3 cells would mean 3 luminaires more than needed.
+    const workshop = regularLayout(24, 15, 12);
+    expect([workshop.columns, workshop.rows, workshop.positions.length]).toEqual([4, 3, 12]);
+    expect([regularLayout(24, 15, 14).columns, regularLayout(24, 15, 14).rows]).toEqual([5, 3]);
   });
 
   it("gives LENI by the EN 15193-1 quick method (hand calculation)", () => {

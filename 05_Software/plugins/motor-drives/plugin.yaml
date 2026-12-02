@@ -1,6 +1,6 @@
 format: 1
 id: motor-drives
-version: 0.2.0
+version: 0.3.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Motor starting and drives
 summary: Compare DOL, reversing, star-delta, softstarter and VFD per motor, size the starter or drive and give a logical connection and interlock scheme.

@@ -1,0 +1,13 @@
+{
+  "room": {"length": 24, "width": 15, "height": 7, "ceilingReflectance": 0.5, "wallReflectance": 0.3, "floorReflectance": 0.2},
+  "reflectances": {"ceiling": 0.5, "walls": 0.3, "floor": 0.2},
+  "workPlane": {"height": 0.75, "border": 0.5},
+  "maintenanceFactor": 0.67,
+  "types": [{"id": "hb", "photometry": "HB-20k.ldt", "flux": 20000, "watts": 140, "ra": 80}],
+  "luminaires": [
+    {"type":"hb","x":2,"y":1.5,"z":6.5}, {"type":"hb","x":8.666667,"y":1.5,"z":6.5}, {"type":"hb","x":15.333333,"y":1.5,"z":6.5}, {"type":"hb","x":22,"y":1.5,"z":6.5},
+    {"type":"hb","x":2,"y":7.5,"z":6.5}, {"type":"hb","x":8.666667,"y":7.5,"z":6.5}, {"type":"hb","x":15.333333,"y":7.5,"z":6.5}, {"type":"hb","x":22,"y":7.5,"z":6.5},
+    {"type":"hb","x":2,"y":13.5,"z":6.5}, {"type":"hb","x":8.666667,"y":13.5,"z":6.5}, {"type":"hb","x":15.333333,"y":13.5,"z":6.5}, {"type":"hb","x":22,"y":13.5,"z":6.5}
+  ],
+  "requirements": {"Em": 300, "U0": 0.6, "UGR": 25, "Ra": 80, "source": "User-provided EN 12464-1 rough machining criteria"}
+}

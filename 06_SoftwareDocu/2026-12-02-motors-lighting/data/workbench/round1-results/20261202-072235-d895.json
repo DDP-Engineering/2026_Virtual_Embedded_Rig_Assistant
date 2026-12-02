@@ -1,0 +1,195 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-072235-d895",
+  "producer": {
+    "plugin": "lighting-design",
+    "operation": "lighting",
+    "engine": {
+      "name": "vera-lighting",
+      "version": "2.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-lighting-2",
+    "title": "Lighting - emergency lighting check (direct component, EN 1838 limits)"
+  },
+  "status": "completed",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:22:35Z",
+  "finishedAt": "2026-12-02T07:22:35Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "b6d50bce8d4fcaae23761d74f13cf8e0e56c8febacc787ddd6849f6e956ef1cc"
+  },
+  "catalog": null,
+  "inputs": [
+    {
+      "id": "prj-98a29236",
+      "snapshot": {
+        "id": "prj-98a29236",
+        "name": "Belt conveyor – preliminary drive sizing",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "electrical-automation-lighting/machining-workshop-escape.json",
+      "sha256": "9cbf3eca5c131f7352c7dee34efb9560d466be50485f2cf9272c5f1c189186d6"
+    },
+    {
+      "path": "electrical-automation-photometry/HB-20k.ldt",
+      "sha256": "29649fcd8680452fe60d7e24918212c4a0f63f6937f883701d1f48cc7746dbff"
+    }
+  ],
+  "assumptions": [
+    "Lengths in metres: no lengthUnit given.",
+    "Reflectances ceiling 0.7, walls 0.5, floor 0.2 (common interior values; give the room's).",
+    "Working plane at 0.75 m (no plane height given).",
+    "A 0.5 m band at the walls is left out of the calculation area (no border given).",
+    "One scenario with every luminaire at full output (no scenarios given).",
+    "C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.",
+    "Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.",
+    "Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.",
+    "EN 1838 values not given in the project and taken as published: routeMin 1, openAreaMin 0.5, ratioMax 40, highRiskShare 0.1, highRiskMinimum 15, highRiskRatioMax 10 (override them under emergency).",
+    "Emergency lighting: direct light only, at floor level, with the project's maintenance factor; the emergency output is the photometry's unless a type gives emergencyFactor."
+  ],
+  "sources": [
+    "lighting project electrical-automation-lighting/machining-workshop-escape.json sha256 9cbf3eca5c131f7352c7dee34efb9560d466be50485f2cf9272c5f1c189186d6",
+    "maintenance factor 0.67: user-entered (no source given)",
+    "photometry typ-hb: electrical-automation-photometry/HB-20k.ldt sha256 29649fcd8680452fe60d7e24918212c4a0f63f6937f883701d1f48cc7746dbff"
+  ],
+  "conditions": {
+    "level": {
+      "text": "preliminary"
+    },
+    "profile": {
+      "text": "emergency"
+    },
+    "lengthUnit": {
+      "text": "m"
+    },
+    "maintenanceFactor": {
+      "value": 0.67,
+      "unit": "1"
+    },
+    "planeHeight": {
+      "value": 0.75,
+      "unit": "m"
+    },
+    "gridSpacing": {
+      "value": 1.78993,
+      "unit": "m"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "roomArea",
+      "subject": "machining-workshop-escape",
+      "value": 360,
+      "unit": "m²"
+    },
+    {
+      "name": "luminaireFlux",
+      "subject": "typ-hb",
+      "value": 20025.7,
+      "unit": "lm"
+    },
+    {
+      "name": "lampFlux",
+      "subject": "typ-hb",
+      "value": 20000,
+      "unit": "lm"
+    },
+    {
+      "name": "inputPower",
+      "subject": "typ-hb",
+      "value": 140,
+      "unit": "W"
+    },
+    {
+      "name": "efficacy",
+      "subject": "typ-hb",
+      "value": 143.04,
+      "unit": "lm/W"
+    },
+    {
+      "name": "lightOutputRatio",
+      "subject": "typ-hb",
+      "value": 1.00128,
+      "unit": "1"
+    },
+    {
+      "name": "emergencyMinimum",
+      "subject": "long-wall",
+      "value": 16.7932,
+      "unit": "lx"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "geometry",
+      "title": "Room geometry and scale",
+      "subject": "machining-workshop-escape",
+      "verdict": "pass",
+      "note": "24 x 15 x 7 m (declared in m), plane 0.75 m, border 0.5 m."
+    },
+    {
+      "id": "photometry",
+      "title": "Photometric data",
+      "subject": "typ-hb",
+      "verdict": "pass",
+      "note": "HB-20k.ldt: EULUMDAT, rotational symmetry, relative photometry, 20025.7 lm."
+    },
+    {
+      "id": "emergency-route",
+      "title": "Escape route centre line",
+      "subject": "long-wall",
+      "verdict": "pass",
+      "measured": {
+        "value": 16.7932,
+        "unit": "lx"
+      },
+      "limit": {
+        "value": 1,
+        "unit": "lx"
+      },
+      "note": "Minimum 16.793 lx (required 1 lx), maximum/minimum 1.5251 (at most 40); central band (half the width) minimum 15.792 lx (required 1 lx); 97 points."
+    }
+  ],
+  "limits": [
+    "Emergency check of the direct component at floor level (EN 1838 counts direct light only); duration, response time, luminaire marking, safety signs and the emergency supply are not checked."
+  ],
+  "messages": [
+    "The lighting loads of the model can follow this design: electrical_model_change with 1 operation (add-object load), after the user's approval; then name the new load in the type's load."
+  ],
+  "summary": {
+    "columns": [
+      "Check",
+      "Minimum (lx)",
+      "Required (lx)",
+      "Max/min",
+      "Limit",
+      "Verdict"
+    ],
+    "rows": [
+      {
+        "subject": "long-wall",
+        "cells": [
+          "Escape route centre line",
+          "16.79",
+          "1",
+          "1.5",
+          "40",
+          "pass"
+        ]
+      }
+    ]
+  }
+}

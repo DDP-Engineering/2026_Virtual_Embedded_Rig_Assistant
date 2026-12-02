@@ -1,0 +1,1002 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-073721-2e77",
+  "producer": {
+    "plugin": "motor-drives",
+    "operation": "motor-starting",
+    "engine": {
+      "name": "vera-motor-drives",
+      "version": "1.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-motor-drives-1",
+    "title": "Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme",
+    "reference": "Motor starting as implemented; catalog cat-vera-starter 2026-11-29.1"
+  },
+  "status": "incomplete",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:37:21Z",
+  "finishedAt": "2026-12-02T07:37:21Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "3958c5c19ad7c7386259ffcafb755bcb396d5907c54c2bb9f361d8117079d700"
+  },
+  "catalog": {
+    "id": "cat-vera-starter",
+    "version": "2026-11-29.1"
+  },
+  "inputs": [
+    {
+      "id": "prj-017fd156",
+      "snapshot": {
+        "id": "prj-017fd156",
+        "name": "M2 pump starting",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    },
+    {
+      "id": "src-network",
+      "snapshot": {
+        "id": "src-network",
+        "type": "source",
+        "name": "400 V network",
+        "properties": {
+          "frequency": {
+            "value": 50,
+            "unit": "Hz",
+            "basis": "input",
+            "source": {
+              "id": "src-user"
+            }
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input",
+            "source": {
+              "id": "src-user"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mot-m2",
+      "snapshot": {
+        "id": "mot-m2",
+        "type": "motor",
+        "ref": "M2",
+        "name": "Pump motor",
+        "attributes": {
+          "connection": "delta",
+          "loadCharacteristic": "quadratic"
+        },
+        "properties": {
+          "breakawayTorque": {
+            "value": 8,
+            "unit": "Nm",
+            "basis": "input"
+          },
+          "breakdownTorqueRatio": {
+            "value": 3.1,
+            "unit": "1",
+            "basis": "input"
+          },
+          "frequency": {
+            "value": 50,
+            "unit": "Hz",
+            "basis": "input"
+          },
+          "inertia": {
+            "value": 0.09,
+            "unit": "kg·m²",
+            "basis": "input"
+          },
+          "loadInertia": {
+            "value": 0.35,
+            "unit": "kg·m²",
+            "basis": "input"
+          },
+          "loadTorque": {
+            "value": 97,
+            "unit": "Nm",
+            "basis": "input"
+          },
+          "lockedRotorTime": {
+            "value": 15,
+            "unit": "s",
+            "basis": "input"
+          },
+          "pullUpTorqueRatio": {
+            "value": 2,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedCurrent": {
+            "value": 28.5,
+            "unit": "A",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 15,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input"
+          },
+          "speed": {
+            "value": 1465,
+            "unit": "rpm",
+            "basis": "input"
+          },
+          "startingCurrentRatio": {
+            "value": 7.5,
+            "unit": "1",
+            "basis": "input"
+          },
+          "startingTorqueRatio": {
+            "value": 2.4,
+            "unit": "1",
+            "basis": "input"
+          },
+          "startsPerHour": {
+            "value": 6,
+            "unit": "1/h",
+            "basis": "input"
+          },
+          "startsPerHourMax": {
+            "value": 10,
+            "unit": "1/h",
+            "basis": "input"
+          },
+          "terminals": {
+            "value": 6,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "ckt-m2",
+      "snapshot": {
+        "id": "ckt-m2",
+        "type": "circuit",
+        "name": "M2 pump feeder"
+      }
+    },
+    {
+      "id": "feeds-m2",
+      "snapshot": {
+        "id": "feeds-m2",
+        "type": "feeds",
+        "from": "ckt-m2",
+        "to": "mot-m2"
+      }
+    }
+  ],
+  "assumptions": [
+    "Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.",
+    "Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).",
+    "Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.",
+    "Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.",
+    "Softstarter: torque Tm x (current limit / direct-on-line current)².",
+    "Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.",
+    "VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 gives at least k x Tn at rated flux); line current = the drive's cited maximum input current.",
+    "Drive current needed = max(1, (largest load torque + J x rated angular speed / accelerationTimeMax) / Tn) x In.",
+    "Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta (both fed from the protective device) and In/3 star (AC-3), In for an external softstarter bypass (AC-1, it switches after the ramp at rated current).",
+    "Braking: the drive decelerates linearly from rated speed within stopTimeMax; the load torque helps, losses do not.",
+    "Nominal voltage 400 V taken from the model's source src-network, because no network result states it.",
+    "M2 (mot-m2): star-delta switch-over at 80 % of rated speed assumed, because switchover is not stated."
+  ],
+  "sources": [
+    "VERA starter catalog: Schneider Electric TeSys, Acti9, Altistart, Altivar, VarPlus and Eaton Bussmann C10G (values from public product pages, read 2026-11-15), version 2026-11-29.1",
+    "Schneider Electric (se.com UK): LC1D18P7 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/uk/en/product/LC1D18P7/tesys-d-contactor-3p3-no-ac3-4",
+    "Schneider Electric (se.com UK): LC1D12P7 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/uk/en/product/LC1D12P7/tesys-d-contactor-3p3-no-ac3-4",
+    "Schneider Electric (se.com UK): LRD21 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/uk/en/product/LRD21/thermal-overload-relay-tesys-lrd-12-"
+  ],
+  "conditions": {
+    "catalog": {
+      "text": "cat-vera-starter 2026-11-29.1 sha256 b85e478c2efd3e8a"
+    },
+    "ambientTemperature": {
+      "value": 35,
+      "unit": "°C"
+    },
+    "altitude": {
+      "value": 200,
+      "unit": "m"
+    },
+    "proposal1": {
+      "text": "mot-m2 star-delta"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "ratedTorque",
+      "subject": "mot-m2",
+      "value": 97.7744,
+      "unit": "Nm"
+    },
+    {
+      "name": "synchronousSpeed",
+      "subject": "mot-m2",
+      "value": 1500,
+      "unit": "rpm"
+    },
+    {
+      "name": "totalInertia",
+      "subject": "mot-m2",
+      "value": 0.44,
+      "unit": "kg·m²"
+    },
+    {
+      "name": "startingCurrent:dol",
+      "subject": "mot-m2",
+      "value": 213.75,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:dol",
+      "subject": "mot-m2",
+      "value": 195.549,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:dol",
+      "subject": "mot-m2",
+      "value": 0.408476,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:reversing",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:reversing",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:reversing",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:star-delta",
+      "subject": "mot-m2",
+      "value": 71.25,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:star-delta",
+      "subject": "mot-m2",
+      "value": 65.1829,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:star-delta",
+      "subject": "mot-m2",
+      "value": 3.31436,
+      "unit": "s"
+    },
+    {
+      "name": "switchoverCurrent:star-delta",
+      "subject": "mot-m2",
+      "value": 213.75,
+      "unit": "A"
+    },
+    {
+      "name": "startingCurrent:softstarter",
+      "subject": "mot-m2",
+      "value": 109.725,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:softstarter",
+      "subject": "mot-m2",
+      "value": 51.5293,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:softstarter",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:vfd",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:vfd",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:vfd",
+      "subject": "mot-m2",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "loadTorque@0",
+      "subject": "mot-m2",
+      "value": 8,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:star-delta@0",
+      "subject": "mot-m2",
+      "value": 65.1829,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@25",
+      "subject": "mot-m2",
+      "value": 13.8315,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:star-delta@25",
+      "subject": "mot-m2",
+      "value": 65.1829,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@50",
+      "subject": "mot-m2",
+      "value": 31.3258,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:star-delta@50",
+      "subject": "mot-m2",
+      "value": 65.1829,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@75",
+      "subject": "mot-m2",
+      "value": 60.4831,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:star-delta@75",
+      "subject": "mot-m2",
+      "value": 65.1829,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@90",
+      "subject": "mot-m2",
+      "value": 83.5757,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:star-delta@90",
+      "subject": "mot-m2",
+      "value": 286.183,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@100",
+      "subject": "mot-m2",
+      "value": 101.303,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:star-delta@100",
+      "subject": "mot-m2",
+      "value": 0,
+      "unit": "Nm"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "motor-voltage",
+      "title": "Motor voltage and connection on the network",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 400,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Rated 400 V in delta on a 400 V network."
+    },
+    {
+      "id": "function:dol",
+      "title": "Process function (direct-on-line)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:dol",
+      "title": "Starting current (direct-on-line)",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "measured": {
+        "value": 213.75,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line starting current of the direct-on-line start."
+    },
+    {
+      "id": "starting-torque:dol",
+      "title": "Accelerating torque over the speed range (direct-on-line)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 195.549,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "The motor torque stays above the load torque up to the end speed."
+    },
+    {
+      "id": "acceleration-time:dol",
+      "title": "Acceleration time (direct-on-line)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.408476,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s and locked-rotor time 15 s."
+    },
+    {
+      "id": "starts-per-hour:dol",
+      "title": "Starts per hour (direct-on-line)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "1/h"
+      },
+      "note": "Against the cited limits."
+    },
+    {
+      "id": "method:dol",
+      "title": "Method direct-on-line",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "note": "Fails: starting-current fail."
+    },
+    {
+      "id": "function:reversing",
+      "title": "Process function (reversing direct-on-line)",
+      "subject": "mot-m2",
+      "verdict": "not-evaluated",
+      "note": "Reversing is not required."
+    },
+    {
+      "id": "method:reversing",
+      "title": "Method reversing direct-on-line",
+      "subject": "mot-m2",
+      "verdict": "not-evaluated",
+      "note": "Reversing is not required."
+    },
+    {
+      "id": "function:star-delta",
+      "title": "Process function (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "star-delta-eligibility:star-delta",
+      "title": "Star-delta eligibility (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "note": "6 terminals, delta at 400 V on a 400 V network: the winding runs in delta at the network voltage."
+    },
+    {
+      "id": "starting-current:star-delta",
+      "title": "Starting current (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 71.25,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line starting current of the star-delta start. Switch-over at 1172 rpm (assumed)."
+    },
+    {
+      "id": "switchover-current:star-delta",
+      "title": "Current at the switch-over to delta (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "measured": {
+        "value": 213.75,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1174.58 rpm at most, where this current is 213.75 A. Switch-over at 1172 rpm (assumed)."
+    },
+    {
+      "id": "starting-torque:star-delta",
+      "title": "Accelerating torque over the speed range (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 65.1829,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "The motor torque stays above the load torque up to the end speed. Switch-over at 1172 rpm (assumed)."
+    },
+    {
+      "id": "acceleration-time:star-delta",
+      "title": "Acceleration time (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 3.31436,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s and locked-rotor time 15 s, 44.8309 s for this start by I²t (star stage counted a third, 0.0845679 s in delta in full)."
+    },
+    {
+      "id": "starts-per-hour:star-delta",
+      "title": "Starts per hour (star-delta)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "1/h"
+      },
+      "note": "Against the cited limits."
+    },
+    {
+      "id": "method:star-delta",
+      "title": "Method star-delta",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "note": "Fails: switchover-current fail."
+    },
+    {
+      "id": "function:softstarter",
+      "title": "Process function (softstarter)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:softstarter",
+      "title": "Starting current (softstarter)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 109.725,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line starting current of the softstarter start. Current limit 3.85 x In."
+    },
+    {
+      "id": "starting-torque:softstarter",
+      "title": "Accelerating torque over the speed range (softstarter)",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "measured": {
+        "value": 51.5293,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "The motor torque falls to the load torque at 1024.93 rpm: no acceleration. Current limit 3.85 x In."
+    },
+    {
+      "id": "acceleration-time:softstarter",
+      "title": "Acceleration time (softstarter)",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s and locked-rotor time 15 s x (7.5 / 3.85)² = 56.9236 s by I²t."
+    },
+    {
+      "id": "starts-per-hour:softstarter",
+      "title": "Starts per hour (softstarter)",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "limit": {
+        "value": 10,
+        "unit": "1/h"
+      },
+      "note": "Not cited: softstarter startsPerHourMax."
+    },
+    {
+      "id": "method:softstarter",
+      "title": "Method softstarter",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "note": "Fails: starting-torque fail, acceleration-time fail, starts-per-hour unknown."
+    },
+    {
+      "id": "function:vfd",
+      "title": "Process function (variable-speed drive)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:vfd",
+      "title": "Starting current (variable-speed drive)",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 110,
+        "unit": "A"
+      },
+      "note": "Line current unknown. No drive named."
+    },
+    {
+      "id": "starting-torque:vfd",
+      "title": "Accelerating torque over the speed range (variable-speed drive)",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 8,
+        "unit": "Nm"
+      },
+      "note": "Not modelled without the method data. No drive named."
+    },
+    {
+      "id": "acceleration-time:vfd",
+      "title": "Acceleration time (variable-speed drive)",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 10,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 10 s. Time unknown."
+    },
+    {
+      "id": "starts-per-hour:vfd",
+      "title": "Starts per hour (variable-speed drive)",
+      "subject": "mot-m2",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 6,
+        "unit": "1/h"
+      },
+      "note": "The drive limits the current; starts are not limited by this check."
+    },
+    {
+      "id": "method:vfd",
+      "title": "Method variable-speed drive",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "note": "Not established: starting-current unknown, starting-torque unknown, acceleration-time unknown."
+    },
+    {
+      "id": "protection",
+      "title": "Protective device",
+      "subject": "mot-m2",
+      "verdict": "not-evaluated",
+      "note": "No protection result named: the protective device and the starter coordination are not evaluated."
+    },
+    {
+      "id": "contactor-line:LC1D18P7",
+      "title": "Contactor line (LC1D18P7)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 18,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 16.4545,
+        "unit": "A"
+      },
+      "note": "AC-3 Ie at 400 V against the line current. Source: LC1D18P7 product page, Specifications, Main."
+    },
+    {
+      "id": "contactor-delta:LC1D18P7",
+      "title": "Contactor delta (LC1D18P7)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 18,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 16.4545,
+        "unit": "A"
+      },
+      "note": "AC-3 Ie at 400 V against the delta current. Source: LC1D18P7 product page, Specifications, Main."
+    },
+    {
+      "id": "contactor-star:LC1D12P7",
+      "title": "Contactor star (LC1D12P7)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 12,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 9.5,
+        "unit": "A"
+      },
+      "note": "AC-3 Ie at 400 V against the star current. Source: LC1D12P7 product page, Specifications, Main."
+    },
+    {
+      "id": "mechanical-interlock:LC1D12P7",
+      "title": "Mechanical interlock KM2/KM3",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "note": "No mechanical-interlock accessory listed for LC1D12P7."
+    },
+    {
+      "id": "overload-relay:LRD21",
+      "title": "Overload relay (LRD21)",
+      "subject": "mot-m2",
+      "verdict": "pass",
+      "measured": {
+        "value": 16.4545,
+        "unit": "A"
+      },
+      "note": "Setting 16.4545 A within 12..18 A: yes. Source: LRD21 product page, Specifications, Main."
+    },
+    {
+      "id": "overload-start:LRD21",
+      "title": "Overload relay against the start (LRD21)",
+      "subject": "mot-m2",
+      "verdict": "unknown",
+      "measured": {
+        "value": 3.31436,
+        "unit": "s"
+      },
+      "note": "No cited tripping band (tripTimeMin at a currentMultiple)."
+    },
+    {
+      "id": "proposal",
+      "title": "Proposed starting method",
+      "subject": "mot-m2",
+      "verdict": "fail",
+      "note": "star-delta for ckt-m2, the method chosen in the request (conditional). Method fails: switchover-current fail. Assembly not established: mechanical-interlock:LC1D12P7, overload-start:LRD21."
+    }
+  ],
+  "limits": [
+    "Starting and drive methods are compared on the stated and the assumed data; the reconnection transient of star-delta, voltage dips during the start, harmonics and motor heating over a duty cycle are not evaluated.",
+    "No drive, softstarter or relay is configured or parameterised; settings in the result are the values checked.",
+    "Product codes and the connection scheme are a preliminary assembly; no safety function (for example STO or emergency stop) is claimed or validated by choosing a product.",
+    "Protective-device verdicts are copied from the protection result when one is named; they are not recomputed here.",
+    "A later change of the catalog file does not mark this result stale; its version and sha256 are in the conditions.",
+    "Preliminary engineering support: no verified design, no conformity statement and no safety certification."
+  ],
+  "messages": [
+    "No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them."
+  ],
+  "assemblies": [
+    {
+      "motor": "mot-m2",
+      "circuit": "ckt-m2",
+      "method": "star-delta",
+      "conditional": true,
+      "devices": [
+        {
+          "tag": "Q1",
+          "role": "protection",
+          "item": null,
+          "orderCode": null
+        },
+        {
+          "tag": "KM1",
+          "role": "line-contactor",
+          "item": "itm-lc1d18p7",
+          "orderCode": "LC1D18P7"
+        },
+        {
+          "tag": "KM2",
+          "role": "delta-contactor",
+          "item": "itm-lc1d18p7",
+          "orderCode": "LC1D18P7"
+        },
+        {
+          "tag": "KM3",
+          "role": "star-contactor",
+          "item": "itm-lc1d12p7",
+          "orderCode": "LC1D12P7"
+        },
+        {
+          "tag": "F1",
+          "role": "overload-relay",
+          "item": "itm-lrd21",
+          "orderCode": "LRD21",
+          "setting": {
+            "value": 16.4545,
+            "unit": "A"
+          }
+        },
+        {
+          "tag": "KT1",
+          "role": "timer-relay",
+          "item": null,
+          "orderCode": null,
+          "setting": {
+            "value": 3.22979,
+            "unit": "s"
+          }
+        }
+      ],
+      "connections": [
+        {
+          "from": "supply",
+          "to": "Q1",
+          "kind": "power"
+        },
+        {
+          "from": "Q1",
+          "to": "KM1",
+          "kind": "power"
+        },
+        {
+          "from": "KM1",
+          "to": "F1",
+          "kind": "power"
+        },
+        {
+          "from": "F1",
+          "to": "motor:U1,V1,W1",
+          "kind": "power"
+        },
+        {
+          "from": "Q1",
+          "to": "KM2",
+          "kind": "power"
+        },
+        {
+          "from": "KM2",
+          "to": "motor:W2,U2,V2",
+          "kind": "power"
+        },
+        {
+          "from": "KM3",
+          "to": "motor:U2,V2,W2",
+          "kind": "power"
+        },
+        {
+          "from": "control-supply",
+          "to": "F1",
+          "kind": "control"
+        },
+        {
+          "from": "F1",
+          "to": "KM1",
+          "kind": "control"
+        },
+        {
+          "from": "F1",
+          "to": "KT1",
+          "kind": "control"
+        },
+        {
+          "from": "KT1",
+          "to": "KM3",
+          "kind": "control"
+        },
+        {
+          "from": "KT1",
+          "to": "KM2",
+          "kind": "control"
+        },
+        {
+          "from": "KM3",
+          "to": "KM2",
+          "kind": "control"
+        },
+        {
+          "from": "KM2",
+          "to": "KM3",
+          "kind": "control"
+        }
+      ],
+      "interlocks": [
+        {
+          "kind": "mechanical",
+          "devices": [
+            "KM2",
+            "KM3"
+          ],
+          "note": "Mechanical interlock between KM2 and KM3 (accessory not established)."
+        },
+        {
+          "kind": "electrical",
+          "devices": [
+            "KM2",
+            "KM3"
+          ],
+          "note": "An auxiliary NC contact of each of KM2 and KM3 opens the other's coil circuit."
+        },
+        {
+          "kind": "sequence",
+          "devices": [
+            "KM3",
+            "KM1",
+            "KT1",
+            "KM2"
+          ],
+          "note": "KM3 (star) and KM1 close to start; at the switch-over (80 % of rated speed, assumed) the time relay KT1 opens KM3 before KM2 (delta) closes."
+        },
+        {
+          "kind": "electrical",
+          "devices": [
+            "F1",
+            "KM1"
+          ],
+          "note": "F1 auxiliary NC opens the coil circuits."
+        }
+      ]
+    }
+  ]
+}

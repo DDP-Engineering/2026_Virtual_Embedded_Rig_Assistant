@@ -1,0 +1,7 @@
+{
+  "room": {"length": 24, "width": 15, "height": 7, "reflectances": {"ceiling": 0.5, "walls": 0.3, "floor": 0.2}},
+  "workPlane": {"height": 0.75, "border": 0.5},
+  "maintenanceFactor": 0.67,
+  "types": [{"id": "hb", "photometry": "photometry/HB-20k.ldt", "mountingHeight": 6.5}],
+  "requirements": {"Em": 300, "U0": 0.6, "UGR": 25, "Ra": 80, "source": "User-supplied EN 12464-1 rough machining criteria"}
+}

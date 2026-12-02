@@ -7,6 +7,7 @@ Motorstart und Antriebe lässt den Agenten vergleichen, wie jeder Motor Ihres el
 - **Kein Programm.** Der Agent nutzt das eingebaute VERA-Werkzeug `motor_drives`, das nur angeboten wird, solange dieses Plugin aktiviert ist. Es gibt nichts zu installieren oder herunterzuladen, daher hat **Abhängigkeiten installieren** hier nichts zu tun.
 - Optional ein Ergebnis von Schutz und Koordination (Skill `protection-selection`), wenn Sie die Urteile zu Schutzgerät und Starterkoordination möchten; ein veraltetes wird mit einer Warnung verwendet. Ohne es kommt die Nennspannung aus der Quelle des Modells.
 - Der Industriekatalog mit Schützen, Überlastrelais, Sanftanlassern und Antrieben, mit zitierten Werten und Bedingungen.
+- Ein Versorgungspfad je Motor im Modell: eine Quelle, ein von ihr gespeister Stromkreis und der vom Stromkreis gespeiste Motor. Haben Sie die Methode schon gewählt („nimm einen Umrichter“), gibt der Agent sie mit, und ihre Geräte werden bemessen, auch wenn eine einfachere reichen würde; Katalogartikel können per Bestellnummer genannt werden.
 - Motor- und Lastdaten im Modell (Typenschild, Momentverhältnisse, Trägheiten, Lastmoment, Starts pro Stunde) sowie die Prozessfunktion und Grenzen, die Sie mit dem Agenten vereinbaren. Fehlende Werte bleiben unbekannt; der Agent fragt nach, statt einen Typwert zu verwenden. Der Bemessungsstrom lässt sich aus Leistung, Spannung, Wirkungsgrad und Leistungsfaktor ableiten, und den Umschaltpunkt von Stern-Dreieck (80 % der Bemessungsdrehzahl) sowie die Strombegrenzung des Sanftanlassers (die niedrigste, die die Last beschleunigt) kann das Werkzeug wählen; jeder solche Wert steht als Annahme im Ergebnis.
 
 ## Verwendung
@@ -27,6 +28,7 @@ Das Werkzeug ist ein Schreibwerkzeug: Es speichert ein neues Ergebnis und fragt 
 ## Grenzen
 
 - Geprüft unter Windows x64 und WSL2; unter nativem Ubuntu x64 noch nicht ausgeführt.
+- Nur Drehstrom-Asynchronmotoren an einem Niederspannungsnetz; Schrittmotoren, BLDC- und Servomotoren und ihre Treiber sind nicht abgedeckt, und Motor und Getriebe werden nicht aus der Last gewählt: Der Agent bemisst sie von Hand.
 - Hochlaufzeit und Momentkennlinien sind Modellwerte mit genannten Annahmen, keine garantierte Leistung.
 - Fehlende Daten bleiben unbekannt und bestehen nie; abgeleitete und vorgegebene Werte stehen als Annahmen im Ergebnis. Bremsenergie, EMV-Kategorie, Motorkabellänge und RCD-Typen zählen nur aus zitierten Daten; alles andere ist eine Frage an den Hersteller. Starts pro Stunde von Sanftanlassern sowie EMV-Kategorie und maximale Motorkabellänge eines Antriebs fehlen oft auf öffentlichen Seiten.
 - Urteile zu Schutzgerät und Starterkoordination werden aus dem Schutzergebnis übernommen, nie aus der Überlappung von Kennlinien gelesen; ohne Schutzergebnis werden sie nicht bewertet.

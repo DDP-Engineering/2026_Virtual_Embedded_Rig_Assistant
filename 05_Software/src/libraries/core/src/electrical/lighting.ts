@@ -775,7 +775,10 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
         `The layout aims at ${target} lx maintained: no required illuminance is given (a frequent value for office tasks; give the requirement).`,
       );
     }
-    const mountZ = placedAll.length ? Math.max(...placedAll.map((luminaire) => luminaire.z)) : H;
+    const typeMount = layoutType.mountingHeight === undefined ? undefined : layoutType.mountingHeight * scale;
+    const mountZ = placedAll.length
+      ? Math.max(...placedAll.map((luminaire) => luminaire.z))
+      : Math.min(typeMount ?? H, H);
     const proposal = layoutFor(data, layoutType.id, target, mountZ);
     const hm = mountZ - planeHeight;
     const spacing = Math.max(L / proposal.columns, W / proposal.rows);
@@ -977,6 +980,10 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       limits.length,
       "Emergency check of the direct component at floor level (EN 1838 counts direct light only); duration, response time, luminaire marking, safety signs and the emergency supply are not checked.",
     );
+    if (project.scenarios.some((scenario) => (scenario.dimming ?? 1) < 1))
+      note(
+        "Scenario dimming is not used by the emergency check: give the battery output as emergencyFactor on the luminaire type.",
+      );
     const placed: Placed[] = placedAll.flatMap((luminaire) => {
       const data = typeData.get(luminaire.type);
       const factor = project.types.find((type) => type.id === luminaire.type)?.emergencyFactor;

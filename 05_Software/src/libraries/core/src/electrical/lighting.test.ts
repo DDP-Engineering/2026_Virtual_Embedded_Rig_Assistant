@@ -497,6 +497,14 @@ describe("layout (N3)", () => {
     const csv = layoutCsv(proposal.layout, empty.types);
     expect(csv.split("\n")[0]).toBe("id,type,photometry,x_m,y_m,z_m,rotation_deg,tilt_deg");
     expect(csv.trimEnd().split("\n")).toHaveLength(count + 1);
+    // A type's mounting height places the proposed layout below the ceiling.
+    const hung = runFull({
+      project: variant((p) => {
+        p.luminaires = [];
+        for (const type of p.types) type.mountingHeight = 2.5;
+      }),
+    });
+    expect(new Set(hung.layout.map((entry) => entry.z))).toEqual(new Set([2.5]));
     // With luminaires, layout true proposes without replacing them.
     const asked = runFull({ layout: true });
     expect(asked.proposedLayout).toBe(false);
@@ -543,6 +551,11 @@ describe("emergency profile (N4)", () => {
     });
     expect(criterion(result, "emergency-open-area", "lgt-office-a")?.verdict).toMatch(/pass|fail/);
     expect(result.assumptions.join("\n")).toMatch(/routeMin 1, bandMin 0.5, openAreaMin 0.5, ratioMax 40/);
+    // Scenario dimming does not reach the emergency check; the message names emergencyFactor.
+    const dimmed = run({
+      project: { ...project, scenarios: [{ id: "scn-em", title: "Battery", dimming: 0.1 }] },
+    });
+    expect(dimmed.messages.join(" ")).toMatch(/emergencyFactor/);
     expect(result.summary?.columns[0]).toBe("Check");
     expect(result.method.title).toMatch(/emergency/);
     expect(criterion(run({ project: variant((p) => (p.profile = "exterior")) }), "profile")?.verdict).toBe(

@@ -6,7 +6,7 @@ Proiectarea iluminatului îi oferă agentului instrumentul integrat `lighting_de
 
 - Fără programe: pluginul aduce un skill, iar agentul folosește instrumentul integrat al VERA, oferit doar cât timp pluginul este activat. Nu e nimic de instalat.
 - Un proiect de iluminat, minimum o încăpere și un corp de iluminat. Agentul completează ce știi; restul sunt valori implicite listate la Ipoteze în rezultat.
-- Fișierele `.ies` sau `.ldt` ale producătorului, nemodificate. Un corp fără fișier, dar cu un flux din catalog sau din proiect, se calculează ca downlight lambertian, iar ipoteza este declarată.
+- Fișierele `.ies` sau `.ldt` ale producătorului, nemodificate, în `electrical-automation-photometry/` sau acolo unde sunt deja în workbench. Un corp fără fișier, dar cu un flux din catalog sau din proiect, se calculează ca downlight lambertian, iar ipoteza este declarată.
 - Opțional: un catalog industrial cu corpuri de iluminat, propriul tău tabel de cerințe cu rândurile standardului aplicabil, un model electric cu sarcinile de iluminat.
 - Pentru verificare: DIALux evo pe Windows, unde construiești aceeași încăpere, calculezi și exporți raportul.
 
