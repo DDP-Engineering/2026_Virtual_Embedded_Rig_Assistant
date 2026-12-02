@@ -1,0 +1,438 @@
+{
+  "n": 1,
+  "prompt": "",
+  "sessionId": "ses_01M8TSB7RN5EGX3Y7ENBX043Y5",
+  "title": "Capture about 10 seconds of traffic on this PC's active netw",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-02T07:08:47.766Z",
+  "wallSeconds": 116.686,
+  "finalAnswer": "Captured **2,964 packets on Ethernet** over about **10 seconds** and kept the verified **PCAPNG in the workbench’s managed capture storage**. [Open via the first frame] is available here: [[capture:e784041ddc16be8b7b28eb4b3f7bc9ec39614c0fbc3921d50b38c28a521d3c91#f=1]]\n\nEthernet was the only non-loopback interface that saw traffic during the 3-second check (1,442 packets). The capture used no filter and had promiscuous mode off. I analyzed all saved frames: none were truncated, but Dumpcap did not report a drop count.\n\n### Protocols observed\n\n**TCP dominated: 2,852 of 2,964 frames (96.2%).** All frames were Ethernet; 2,945 carried IPv4 and one carried IPv6. Counts below overlap because a frame can contain several protocol layers.\n\n| Protocol | Frames |\n|---|---:|\n| TCP | 2,852 |\n| TLS over TCP | 688 |\n| UDP | 90 |\n| DNS | 22 (14 UDP, 8 TCP) |\n| ARP | 17 |\n| Multicast DNS (mDNS) | 6 |\n| IGMP | 3 |\n| ICMPv6 | 1 |\n| LLDP | 1 |\n\n### Top talkers\n\nRanked by **bytes sent plus received** per IPv4 endpoint. A frame contributes to both endpoints’ totals.\n\n| Endpoint | Frames | Bytes sent | Bytes received | Total bytes |\n|---|---:|---:|---:|---:|\n| `192.168.1.13` [[capture:e784041ddc16be8b7b28eb4b3f7bc9ec39614c0fbc3921d50b38c28a521d3c91#f=1]] | 2,873 | 591,769 | 576,476 | 1,168,245 |\n| `162.159.140.245` [[capture:74dac68293b8b0160dd366177b4be7a36261e07bc51821628c108a6a1a010c55#f=126]] | 659 | 402,534 | 76,428 | 478,962 |\n| `160.79.104.10` [[capture:43add013c092092a6dc6d8de9e59cb27a197db214e8f67f331c2f73072cce559#f=3]] | 1,563 | 146,384 | 318,918 | 465,302 |\n| `34.149.66.165` [[capture:f1784d05bdec1542065895acc3af46f6208f313387757be80375f4811592901a#f=6]] | 440 | 19,239 | 189,726 | 208,965 |\n\n### DNS queries and answers\n\nAll **11 unicast DNS queries** went from `192.168.1.13` to `192.168.1.1`. Every query had a captured reply: **`NXDOMAIN` (name does not exist), with zero answer records**. Repeated queries are grouped below.\n\n| Name | Query type and count | Example reply |\n|---|---|---|\n| `<corporate-host>.example` | A ×3, HTTPS ×2 | A [[capture:3dd52bfeb0bfc64872afae99288ddcdfa6719389556ebd27fa2e1f3bddefc677#f=40]], HTTPS [[capture:4dd7171b276c30d0024f20603b93db03e94a2e97582c05c9e7658a0bc43890a8#f=30]] |\n| `<corporate-ad-srv>.example` | SRV ×2 | [[capture:d1629057cc49eb6eb24fd2d6c4b24708415429d490e0fe6f39b038228eba4eeb#f=1065]] |\n| `<corporate-ad-srv>.example` | SRV ×2 | [[capture:29bd8e6bda83883f21f5a75b6178eefac3c16ec3bca5e426a7a476f7e5df0522#f=1068]] |\n| `<corporate-ad-srv>.example` | SRV ×2 | [[capture:2a096ed7d0a16849c22ff89c29e7d250eb0ecb796a0522c8674e5474826c68fa#f=1070]] |\n\nSeparately, `192.168.1.87` sent three **mDNS probes** for `Android-2.local`. Its multicast announcements advertised an **A record** for `Android-2.local` → `192.168.1.87` and a **PTR record** for `87.1.168.192.in-addr.arpa` → `Android-2.local`. [[capture:2e340c039049cc9ab43bd663d9ce94414e518a6d8876fc0f3003f7e77e2fe734#f=1708]] [[capture:c3514f84132644b183a7a92bc57d79b27ac5bd73e2c7346d452d322cf1518e72#f=1841]]",
+  "assistantMessages": [
+    "",
+    "",
+    "Ethernet was the only non-loopback interface with traffic during the 3-second check. I’ll capture on it for 10 seconds with promiscuous mode off.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Captured **2,964 packets on Ethernet** over about **10 seconds** and kept the verified **PCAPNG in the workbench’s managed capture storage**. [Open via the first frame] is available here: [[capture:e784041ddc16be8b7b28eb4b3f7bc9ec39614c0fbc3921d50b38c28a521d3c91#f=1]]\n\nEthernet was the only non-loopback interface that saw traffic during the 3-second check (1,442 packets). The capture used no filter and had promiscuous mode off. I analyzed all saved frames: none were truncated, but Dumpcap did not report a drop count.\n\n### Protocols observed\n\n**TCP dominated: 2,852 of 2,964 frames (96.2%).** All frames were Ethernet; 2,945 carried IPv4 and one carried IPv6. Counts below overlap because a frame can contain several protocol layers.\n\n| Protocol | Frames |\n|---|---:|\n| TCP | 2,852 |\n| TLS over TCP | 688 |\n| UDP | 90 |\n| DNS | 22 (14 UDP, 8 TCP) |\n| ARP | 17 |\n| Multicast DNS (mDNS) | 6 |\n| IGMP | 3 |\n| ICMPv6 | 1 |\n| LLDP | 1 |\n\n### Top talkers\n\nRanked by **bytes sent plus received** per IPv4 endpoint. A frame contributes to both endpoints’ totals.\n\n| Endpoint | Frames | Bytes sent | Bytes received | Total bytes |\n|---|---:|---:|---:|---:|\n| `192.168.1.13` [[capture:e784041ddc16be8b7b28eb4b3f7bc9ec39614c0fbc3921d50b38c28a521d3c91#f=1]] | 2,873 | 591,769 | 576,476 | 1,168,245 |\n| `162.159.140.245` [[capture:74dac68293b8b0160dd366177b4be7a36261e07bc51821628c108a6a1a010c55#f=126]] | 659 | 402,534 | 76,428 | 478,962 |\n| `160.79.104.10` [[capture:43add013c092092a6dc6d8de9e59cb27a197db214e8f67f331c2f73072cce559#f=3]] | 1,563 | 146,384 | 318,918 | 465,302 |\n| `34.149.66.165` [[capture:f1784d05bdec1542065895acc3af46f6208f313387757be80375f4811592901a#f=6]] | 440 | 19,239 | 189,726 | 208,965 |\n\n### DNS queries and answers\n\nAll **11 unicast DNS queries** went from `192.168.1.13` to `192.168.1.1`. Every query had a captured reply: **`NXDOMAIN` (name does not exist), with zero answer records**. Repeated queries are grouped below.\n\n| Name | Query type and count | Example reply |\n|---|---|---|\n| `<corporate-host>.example` | A ×3, HTTPS ×2 | A [[capture:3dd52bfeb0bfc64872afae99288ddcdfa6719389556ebd27fa2e1f3bddefc677#f=40]], HTTPS [[capture:4dd7171b276c30d0024f20603b93db03e94a2e97582c05c9e7658a0bc43890a8#f=30]] |\n| `<corporate-ad-srv>.example` | SRV ×2 | [[capture:d1629057cc49eb6eb24fd2d6c4b24708415429d490e0fe6f39b038228eba4eeb#f=1065]] |\n| `<corporate-ad-srv>.example` | SRV ×2 | [[capture:29bd8e6bda83883f21f5a75b6178eefac3c16ec3bca5e426a7a476f7e5df0522#f=1068]] |\n| `<corporate-ad-srv>.example` | SRV ×2 | [[capture:2a096ed7d0a16849c22ff89c29e7d250eb0ecb796a0522c8674e5474826c68fa#f=1070]] |\n\nSeparately, `192.168.1.87` sent three **mDNS probes** for `Android-2.local`. Its multicast announcements advertised an **A record** for `Android-2.local` → `192.168.1.87` and a **PTR record** for `87.1.168.192.in-addr.arpa` → `Android-2.local`. [[capture:2e340c039049cc9ab43bd663d9ce94414e518a6d8876fc0f3003f7e77e2fe734#f=1708]] [[capture:c3514f84132644b183a7a92bc57d79b27ac5bd73e2c7346d452d322cf1518e72#f=1841]]"
+  ],
+  "tools": [
+    {
+      "id": "call_9f918e3f7c4d4c33b1a6c67ea95296ff|fc_0756d6cb4585513b016b0fc405e6d087d2bac59425be69d9cd",
+      "name": "load_skill",
+      "args": {
+        "name": "wireshark-rolling-capture"
+      },
+      "status": "ok",
+      "durationMs": 64,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_9f918e3f7c4d4c33b1a6c67ea95296ff|fc_0756d6cb4585513b016b0fc405e6d087d2bac59425be69d9cd\",\"toolName\":\"load_skill\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"wireshark-rolling-capture\\\",\\\"text\\\":\\\"\\\\n`wireshark_dumpcap_start` keeps what it captures as verified managed captures and reports exactly what was\\\\nretained, rotated out and dropped. It asks for approval as any device read does: in Ask mode, and not in\\\\nAuto-edit or Bypass.\\\\n\\\\n1. `wireshark_dumpcap` with `operation: \\\\\\\"discover\\\\\\\"` lists the local interfaces with their IDs and names.\\\\n   `operation: \\\\\\\"activity\\\\\\\"` counts the packets each one sees during a few seconds (`seconds`, 2 by default)\\\\n   without reading them: the busy interface while the board talks is the one it is on.\\\\n2. `wireshark_dumpcap_start` needs only `interfaceId`: an ID or a listed name such as `Ethernet`.\\\\n   - `filter`: a pcap capture filter - `host 192.168.7.10`, `udp port 5683`, `ether host 02:00:00:00:00:01`.\\\\n     Without one every packet is kept.\\\\n   - `durationSeconds`: 30 by default, 3600 at most. `totalBytes`: 16 MiB by default, 64 MiB at most. Each\\\\n     packet is kept up to 4096 bytes and a file ends at 50,000 packets.\\\\n   - The interface is opened in promiscuous mode, which also sees frames not addressed to this computer (a\\\\n     mirror port, a tap, a hub); `promiscuous: false` keeps to this computer's own traffic.\\\\n3. A capture of up to 60 seconds waits and returns its manifest"
+    },
+    {
+      "id": "call_27228b3697e54b529ee6c6ea72761fa2|fc_0756d6cb4585513b016b0fc4070aa087d28546a176412e9c98",
+      "name": "load_skill",
+      "args": {
+        "name": "wireshark-analyze"
+      },
+      "status": "ok",
+      "durationMs": 66,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_27228b3697e54b529ee6c6ea72761fa2|fc_0756d6cb4585513b016b0fc4070aa087d28546a176412e9c98\",\"toolName\":\"load_skill\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"wireshark-analyze\\\",\\\"text\\\":\\\"\\\\nTwo ways read a capture, and both work on any file in the workbench:\\\\n\\\\n- `wireshark_capture` returns rows the user can open: each frame carries a `ref`, and `[[ref]]` in the answer is a\\\\n  link to that frame in Wireshark Desktop. Use it for whatever the answer cites.\\\\n- `tshark` through `run_program` does everything TShark can (`-z` statistics, `-V`, `-x`, `-T json`,\\\\n  `--export-objects`). Reading a file needs no approval. Use it when the typed tool has no operation for the\\\\n  question.\\\\n\\\\n## Reading a capture with wireshark_capture\\\\n\\\\n1. `inspect` with `source: { path }` counts the frames. `statistics` with `statistic.kind`\\\\n   `protocol_hierarchy` or `conversations` (`layer` `ethernet`, `ipv4`, `ipv6`, `tcp` or `udp`) shows what is in it.\\\\n2. `query` returns one row per frame under `columns`. `fields` takes any field TShark knows (up to 24, such as\\\\n   `mqtt.topic`, `http.host`, `tcp.seq`, `udp.payload`, `frame.time_delta`) and `filter` any display filter\\\\n   (`tcp.analysis.retransmission`, `mqtt.msgtype == 3`, `frame contains \\\\\\\"temp\\\\\\\"`, `ip.addr == 192.168.7.10`).\\\\n   `discover` with `kind: fields` and a `search` word finds field names; `field_unavailable` and `invalid_filter`\\\\n   quote what TShark did not accept. A value i"
+    },
+    {
+      "id": "call_92666e88afd34ff88dc3fd44354eb841|fc_0756d6cb4585513b016b0fc4070aa087d29dbda41e6448815d",
+      "name": "load_skill",
+      "args": {
+        "name": "wireshark-capture"
+      },
+      "status": "ok",
+      "durationMs": 66,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_92666e88afd34ff88dc3fd44354eb841|fc_0756d6cb4585513b016b0fc4070aa087d29dbda41e6448815d\",\"toolName\":\"load_skill\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"wireshark-capture\\\",\\\"text\\\":\\\"\\\\nA live capture listens on an interface of this computer and needs the user's approval in Ask mode. It needs Npcap\\\\non Windows (installed with Wireshark) or dumpcap capture permissions on Linux (the `wireshark` group). VERA\\\\ninstalls neither; when tshark reports no interfaces or a denied permission, tell the user which is missing.\\\\n\\\\n## Choose the interface\\\\n\\\\n```text\\\\ntshark -D\\\\n```\\\\n\\\\nlists the interfaces with their numbers and names (`Ethernet`, `Wi-Fi`, `\\\\\\\\Device\\\\\\\\NPF_Loopback`, and sniffer\\\\ninterfaces such as USBPcap or an nRF Sniffer when installed). The board is usually behind the USB-Ethernet\\\\nadapter or the network card it is cabled to. When it is unclear, capture a few seconds on a candidate and count\\\\nwhat the board's address sent:\\\\n\\\\n```text\\\\ntshark -n -i Ethernet -a duration:3 -q -z conv,ip\\\\n```\\\\n\\\\n## Capture\\\\n\\\\nGive `-i` the number or the name, bound the capture with a duration or a packet count, and write into\\\\n`captures/` under an unused name:\\\\n\\\\n```text\\\\ntshark -n -i Ethernet -a duration:30 -w captures/board.pcapng\\\\ntshark -n -i 3 -f \\\\\\\"host 192.168.7.10\\\\\\\" -a duration:30 -w captures/board.pcapng\\\\ntshark -n -i 3 -f \\\\\\\"udp port 5683\\\\\\\" -c 200 -w captures/coap.pcapng\\\\n```\\\\n\\\\n- A capture filter (`-"
+    },
+    {
+      "id": "call_32bba338afcb4b2d92c6801471ec6a6f|fc_0756d6cb4585513b016b0fc40a2d2c87d28db10638aef46cc9",
+      "name": "wireshark_dumpcap",
+      "args": {
+        "operation": "activity",
+        "seconds": 3
+      },
+      "status": "ok",
+      "durationMs": 6045,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_32bba338afcb4b2d92c6801471ec6a6f|fc_0756d6cb4585513b016b0fc40a2d2c87d28db10638aef46cc9\",\"toolName\":\"wireshark_dumpcap\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"tool\\\":\\\"dumpcap\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"seconds\\\":3,\\\"interfaces\\\":[{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}\\\",\\\"label\\\":\\\"Ethernet\\\",\\\"loopback\\\":false,\\\"packets\\\":1442,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_Loopback\\\",\\\"label\\\":\\\"Adapter for loopback traffic capture\\\",\\\"loopback\\\":true,\\\"packets\\\":24,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{6941E9F2-0A72-4D2C-9BE6-90A013E7846D}\\\",\\\"label\\\":\\\"Local Area Connection* 5\\\",\\\"loopback\\\":false,\\\"packets\\\":0,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{CBE389F1-E685-4020-9818-4D845FE690D7}\\\",\\\"label\\\":\\\"Local Area Connection* 4\\\",\\\"loopback\\\":false,\\\"packets\\\":0,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{49B5D29E-7EA8-4492-9102-828AEDE6778C}\\\",\\\"label\\\":\\\"Local Area Connection* 3\\\",\\\"loopback\\\":false,\\\"packets\\\":0,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{1C040734-15A2-4F71-A462-C46CE1BA056E}\\\",\\\"label\\\":\\\"Bluetooth Network Connection\\\",\\\"loopback\\\":false,\\\"packets\\\":0,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{5BB8AA7A-09E7-4282-BDA0-5EC1651DB38A}\\\",\\\"label\\\":\\\"Wi-Fi\\\",\\\"loopback\\\":false,\\\"packets\\\":0,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{6B9C375F-E64C-42A9-B78E-38F1D9E4BBE9}\\\",\\\"label\\\":\\\"Wi-Fi 5\\\",\\\"loopback\\\":false,\\\"packets\\\":0,\\\"dropped\\\":0},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{60778C2A-BFF6-4083"
+    },
+    {
+      "id": "call_f3b7bb68a3eb44e28c08c5b64c094072|fc_0756d6cb4585513b016b0fc41392d887d2a02117c812e8af52",
+      "name": "wireshark_dumpcap_start",
+      "args": {
+        "interfaceId": "\\Device\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}",
+        "durationSeconds": 10,
+        "promiscuous": false
+      },
+      "status": "ok",
+      "durationMs": 11068,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_f3b7bb68a3eb44e28c08c5b64c094072|fc_0756d6cb4585513b016b0fc41392d887d2a02117c812e8af52\",\"toolName\":\"wireshark_dumpcap_start\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"captureId\\\":\\\"cf0bc07c-3c18-4365-9352-7cd28be2cbbd\\\",\\\"runId\\\":\\\"01M8TSBWT2AW0E78AE7Q5V2RGF\\\",\\\"status\\\":\\\"expired\\\",\\\"manifest\\\":{\\\"format\\\":1,\\\"kind\\\":\\\"wireshark_live_capture\\\",\\\"captureId\\\":\\\"cf0bc07c-3c18-4365-9352-7cd28be2cbbd\\\",\\\"sessionId\\\":\\\"ses_01M8TSB7RN5EGX3Y7ENBX043Y5\\\",\\\"tool\\\":\\\"dumpcap\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"observation\\\":{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}\\\",\\\"label\\\":\\\"Ethernet\\\",\\\"loopback\\\":false},\\\"filter\\\":null,\\\"promiscuous\\\":false,\\\"startedAt\\\":\\\"2026-12-02T07:09:09.346Z\\\",\\\"endedAt\\\":\\\"2026-12-02T07:09:19.586Z\\\",\\\"limits\\\":{\\\"durationSeconds\\\":10,\\\"totalBytes\\\":16777216,\\\"maxSegmentBytes\\\":16777216,\\\"maxSegments\\\":1,\\\"snapshotBytes\\\":4096,\\\"packetsPerSegment\\\":50000,\\\"rotation\\\":null},\\\"status\\\":\\\"expired\\\",\\\"reason\\\":\\\"duration_limit\\\",\\\"rotatedOut\\\":0,\\\"incompleteSegments\\\":0,\\\"lastSegmentPartial\\\":false,\\\"partial\\\":true,\\\"stats\\\":{\\\"captured\\\":2964,\\\"received\\\":null,\\\"dropped\\\":null,\\\"interfaceDropped\\\":null},\\\"segments\\\":[{\\\"sequence\\\":1,\\\"reference\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"packets\\\":2964,\\\"truncatedPackets\\\":0,\\\"firstPacketEpoch\\\":\\\"1796195349.448668900\\\",\\\"lastPac"
+    },
+    {
+      "id": "call_1c2900b20fc84a52889f23ca756470c4|fc_0756d6cb4585513b016b0fc42265c087d295270d3bf9e18790",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "protocol_hierarchy"
+        }
+      },
+      "status": "ok",
+      "durationMs": 425,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_1c2900b20fc84a52889f23ca756470c4|fc_0756d6cb4585513b016b0fc42265c087d295270d3bf9e18790\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":null,\\\"trafficPreferences\\\":{\\\"tcpSequenceAnalysis\\\":true,\\\"tcpDesegmentation\\\":true,\\\"tcpReassembleOutOfOrder\\\":false,\\\"httpDesegmentation\\\":true,\\\"dnsDesegmentation\\\":true,\\\"validateChecksums\\\":false}},\\\"coverage\\\":{\\\"scope\\\":\\\"capture\\\",\\\"scannedThrough\\\":2964,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":2964,\\\"returned\\\":12,\\\"partial\\\":true,\\\"truncated\\\":false},\\\"traffic\\\":{\\\"summary\\\":{\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045,\\\"basis\\\":\\\"frame.protocols\\\",\\\"missingStackFrames\\\":0,\\\"deepStackFrames\\\":0},\\\"summaryFrames\\\":[],\\\"rows\\\":[{\\\"frames\\\":[1],\\\"path\\\":[\\\"eth\\\"],\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045},{\\\"frames\\\":[1],\\\"path\\\":[\\\"eth\\\",\\\"ethertype\\\"],\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045},{\\\"frames\\\":[139],\\\"path\\\":[\\\"eth\\\",\\\"ethertype\\\",\\\"arp\\\"],\\\"packets\\\":17,\\\"wireBytes\\\":1002,\\\"capturedBytes\\\":1002},{\\\"frames\\\":[1],\\\"path\\\":[\\\"eth\\\",\\\"ethertype\\\",\\\"ip\\\"],\\\"packets\\\":2945,\\\"wireBytes\\\":1"
+    },
+    {
+      "id": "call_8b41be2b80e5464d9a3133a0faf4303f|fc_0756d6cb4585513b016b0fc42c569487d2b0742a864a72325e",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "endpoints",
+          "layer": "ipv4"
+        },
+        "limit": 10
+      },
+      "status": "ok",
+      "durationMs": 426,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_8b41be2b80e5464d9a3133a0faf4303f|fc_0756d6cb4585513b016b0fc42c569487d2b0742a864a72325e\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":null,\\\"trafficPreferences\\\":{\\\"tcpSequenceAnalysis\\\":true,\\\"tcpDesegmentation\\\":true,\\\"tcpReassembleOutOfOrder\\\":false,\\\"httpDesegmentation\\\":true,\\\"dnsDesegmentation\\\":true,\\\"validateChecksums\\\":false}},\\\"coverage\\\":{\\\"scope\\\":\\\"capture\\\",\\\"scannedThrough\\\":2964,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":2964,\\\"returned\\\":10,\\\"partial\\\":true,\\\"truncated\\\":false},\\\"traffic\\\":{\\\"summary\\\":{\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045,\\\"layer\\\":\\\"ipv4\\\",\\\"excludedFrames\\\":19,\\\"ambiguousFrames\\\":0,\\\"byteBasis\\\":\\\"frame_length\\\"},\\\"summaryFrames\\\":[],\\\"rows\\\":[{\\\"frames\\\":[1,2],\\\"endpoint\\\":{\\\"address\\\":\\\"192.168.1.13\\\",\\\"port\\\":null},\\\"tx\\\":{\\\"packets\\\":1384,\\\"wireBytes\\\":591769,\\\"capturedBytes\\\":591769,\\\"representativeFrame\\\":1},\\\"rx\\\":{\\\"packets\\\":1489,\\\"wireBytes\\\":576476,\\\"capturedBytes\\\":576476,\\\"representativeFrame\\\":2},\\\"packets\\\":2873,\\\"wireBytes\\\":1168245,\\\"capturedBytes\\\":1168245},{\\\"frames\\\":[6,1],\\\"endpoint\\\":{\\\"address\\\":\\\"34.149.66.165\\\",\\\"po"
+    },
+    {
+      "id": "call_d5572ebe06c34a9386b111e6b1a87a44|fc_0756d6cb4585513b016b0fc42c569487d286b9272acd70b42d",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "endpoints",
+          "layer": "ipv6"
+        },
+        "limit": 10
+      },
+      "status": "ok",
+      "durationMs": 421,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_d5572ebe06c34a9386b111e6b1a87a44|fc_0756d6cb4585513b016b0fc42c569487d286b9272acd70b42d\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":null,\\\"trafficPreferences\\\":{\\\"tcpSequenceAnalysis\\\":true,\\\"tcpDesegmentation\\\":true,\\\"tcpReassembleOutOfOrder\\\":false,\\\"httpDesegmentation\\\":true,\\\"dnsDesegmentation\\\":true,\\\"validateChecksums\\\":false}},\\\"coverage\\\":{\\\"scope\\\":\\\"capture\\\",\\\"scannedThrough\\\":2964,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":2964,\\\"returned\\\":2,\\\"partial\\\":false,\\\"truncated\\\":false},\\\"traffic\\\":{\\\"summary\\\":{\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045,\\\"layer\\\":\\\"ipv6\\\",\\\"excludedFrames\\\":2963,\\\"ambiguousFrames\\\":0,\\\"byteBasis\\\":\\\"frame_length\\\"},\\\"summaryFrames\\\":[],\\\"rows\\\":[{\\\"frames\\\":[1411],\\\"endpoint\\\":{\\\"address\\\":\\\"::\\\",\\\"port\\\":null},\\\"tx\\\":{\\\"packets\\\":1,\\\"wireBytes\\\":78,\\\"capturedBytes\\\":78,\\\"representativeFrame\\\":1411},\\\"rx\\\":{\\\"packets\\\":0,\\\"wireBytes\\\":0,\\\"capturedBytes\\\":0,\\\"representativeFrame\\\":null},\\\"packets\\\":1,\\\"wireBytes\\\":78,\\\"capturedBytes\\\":78},{\\\"frames\\\":[1411],\\\"endpoint\\\":{\\\"address\\\":\\\"ff02::1:ff00:1\\\",\\\"port\\\":null},\\\"tx\\\":{\\\"packets\\\":0,\\\"w"
+    },
+    {
+      "id": "call_f584de40a89b411a88311eb1a470a1f4|fc_0756d6cb4585513b016b0fc42c569487d284d5644cfd2315da",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "query",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "preset": "dns",
+        "fields": [
+          "frame.number",
+          "dns.id",
+          "dns.flags.response",
+          "dns.qry.name",
+          "dns.qry.type",
+          "dns.flags.rcode",
+          "dns.count.answers",
+          "dns.resp.name",
+          "dns.a",
+          "dns.aaaa",
+          "dns.cname",
+          "dns.ptr.domain_name",
+          "dns.txt",
+          "dns.srv.target",
+          "dns.response_to",
+          "dns.response_in"
+        ],
+        "limit": 50
+      },
+      "status": "error",
+      "durationMs": 5,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_f584de40a89b411a88311eb1a470a1f4|fc_0756d6cb4585513b016b0fc42c569487d284d5644cfd2315da\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"isError\\\":true,\\\"reason\\\":\\\"capture_busy\\\",\\\"error\\\":\\\"Offline analysis is busy. Retry after a current capture finishes.\\\"}\"}],\"isError\":true,\"timestamp\":1796195372569}"
+    },
+    {
+      "id": "call_7ed34fc8c54b4adfbbf3f821f08b33cb|fc_0756d6cb4585513b016b0fc430067087d2b6b9e8472180ebcf",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "query",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "filter": "dns || mdns || llmnr",
+        "fields": [
+          "frame.number",
+          "tcp.stream",
+          "ip.src",
+          "ip.dst",
+          "dns.id",
+          "dns.flags.response",
+          "dns.qry.name",
+          "dns.qry.type",
+          "dns.flags.rcode",
+          "dns.count.answers",
+          "dns.resp.name",
+          "dns.a",
+          "dns.aaaa",
+          "dns.cname",
+          "dns.ptr.domain_name",
+          "dns.response_to",
+          "dns.response_in"
+        ],
+        "limit": 30
+      },
+      "status": "ok",
+      "durationMs": 1016,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_7ed34fc8c54b4adfbbf3f821f08b33cb|fc_0756d6cb4585513b016b0fc430067087d2b6b9e8472180ebcf\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":\\\"dns || mdns || llmnr\\\"},\\\"coverage\\\":{\\\"scope\\\":\\\"display_filter\\\",\\\"scannedThrough\\\":2964,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":28,\\\"returned\\\":28,\\\"partial\\\":false,\\\"truncated\\\":false},\\\"page\\\":{\\\"querySha256\\\":\\\"f09c8ee4ef21ea888294db24267a1d729110fc7f89fe080557bb488a3c6a1aad\\\",\\\"limit\\\":30,\\\"afterFrame\\\":0,\\\"next\\\":null},\\\"packetData\\\":\\\"untrusted_capture_data\\\",\\\"columns\\\":[\\\"frame\\\",\\\"time\\\",\\\"bytes\\\",\\\"ref\\\",\\\"frame.number\\\",\\\"tcp.stream\\\",\\\"ip.src\\\",\\\"ip.dst\\\",\\\"dns.id\\\",\\\"dns.flags.response\\\",\\\"dns.qry.name\\\",\\\"dns.qry.type\\\",\\\"dns.flags.rcode\\\",\\\"dns.count.answers\\\",\\\"dns.resp.name\\\",\\\"dns.a\\\",\\\"dns.aaaa\\\",\\\"dns.cname\\\",\\\"dns.ptr.domain_name\\\",\\\"dns.response_to\\\",\\\"dns.response_in\\\"],\\\"rows\\\":[[19,\\\"1796195349.500664400\\\",107,\\\"capture:6148ad439af918ed94341b4644a80393de2aed13425b2a8f168903a45b0362a4#f=19\\\",\\\"19\\\",\\\"7\\\",\\\"192.168.1.13\\\",\\\"192.168.1.1\\\",\\\"0x4d88\\\",\\\"False\\\",\\\"<corporate-host>.example\\\",\\\"65\\\",null,\\\"0\\\",null,null,null,null,null,nu"
+    },
+    {
+      "id": "call_5541e14f569d490096695deabd4283f9|fc_0756d6cb4585513b016b0fc436eb0c87d287dd9ccfcb239bca",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "protocol_hierarchy"
+        },
+        "limit": 25,
+        "offset": 12
+      },
+      "status": "error",
+      "durationMs": 1,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_5541e14f569d490096695deabd4283f9|fc_0756d6cb4585513b016b0fc436eb0c87d287dd9ccfcb239bca\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"[\\n  {\\n    \\\"code\\\": \\\"custom\\\",\\n    \\\"path\\\": [],\\n    \\\"message\\\": \\\"Supply only the inputs for the selected capture operation.\\\"\\n  }\\n]\"}],\"isError\":true,\"timestamp\":1796195384984}"
+    },
+    {
+      "id": "call_2ca9d94d88694dddbc2006abe4b71fbf|fc_0756d6cb4585513b016b0fc43bf28887d28b99f142d3165b60",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "protocol_hierarchy"
+        },
+        "limit": 25,
+        "trafficCursor": {
+          "querySha256": "945080c4f3c15d62413675ac132802282bbe8696fac1851a056fae10a6ae230c",
+          "offset": 12
+        }
+      },
+      "status": "error",
+      "durationMs": 30,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_2ca9d94d88694dddbc2006abe4b71fbf|fc_0756d6cb4585513b016b0fc43bf28887d28b99f142d3165b60\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"isError\\\":true,\\\"reason\\\":\\\"cursor_mismatch\\\",\\\"error\\\":\\\"This cursor belongs to a different capture or traffic query.\\\"}\"}],\"isError\":true,\"timestamp\":1796195391333}"
+    },
+    {
+      "id": "call_dc24699ed78b49dcac9cef3345b479c0|fc_0756d6cb4585513b016b0fc4422fac87d28b010f7d10299338",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "protocol_hierarchy"
+        },
+        "trafficCursor": {
+          "querySha256": "945080c4f3c15d62413675ac132802282bbe8696fac1851a056fae10a6ae230c",
+          "offset": 12
+        }
+      },
+      "status": "ok",
+      "durationMs": 316,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_dc24699ed78b49dcac9cef3345b479c0|fc_0756d6cb4585513b016b0fc4422fac87d28b010f7d10299338\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":null,\\\"trafficPreferences\\\":{\\\"tcpSequenceAnalysis\\\":true,\\\"tcpDesegmentation\\\":true,\\\"tcpReassembleOutOfOrder\\\":false,\\\"httpDesegmentation\\\":true,\\\"dnsDesegmentation\\\":true,\\\"validateChecksums\\\":false}},\\\"coverage\\\":{\\\"scope\\\":\\\"capture\\\",\\\"scannedThrough\\\":2964,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":2964,\\\"returned\\\":6,\\\"partial\\\":true,\\\"truncated\\\":false},\\\"traffic\\\":{\\\"summary\\\":{\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045,\\\"basis\\\":\\\"frame.protocols\\\",\\\"missingStackFrames\\\":0,\\\"deepStackFrames\\\":0},\\\"summaryFrames\\\":[],\\\"rows\\\":[{\\\"frames\\\":[8],\\\"path\\\":[\\\"eth\\\",\\\"ethertype\\\",\\\"ip\\\",\\\"udp\\\",\\\"data\\\"],\\\"packets\\\":70,\\\"wireBytes\\\":15979,\\\"capturedBytes\\\":15979},{\\\"frames\\\":[39],\\\"path\\\":[\\\"eth\\\",\\\"ethertype\\\",\\\"ip\\\",\\\"udp\\\",\\\"dns\\\"],\\\"packets\\\":14,\\\"wireBytes\\\":2009,\\\"capturedBytes\\\":2009},{\\\"frames\\\":[1050],\\\"path\\\":[\\\"eth\\\",\\\"ethertype\\\",\\\"ip\\\",\\\"udp\\\",\\\"mdns\\\"],\\\"packets\\\":6,\\\"wireBytes\\\":750,\\\"capturedBytes\\\":750},{\\\"frames\\\":[1411],\\\"path\\\""
+    },
+    {
+      "id": "call_97216f2c3b164a27aed3613ce0f71c9d|fc_0756d6cb4585513b016b0fc44b8f6087d2b9268c1fd3d59a74",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "endpoints",
+          "layer": "ipv4"
+        },
+        "limit": 50,
+        "evidenceMode": "compact"
+      },
+      "status": "error",
+      "durationMs": 1,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_97216f2c3b164a27aed3613ce0f71c9d|fc_0756d6cb4585513b016b0fc44b8f6087d2b9268c1fd3d59a74\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"[\\n  {\\n    \\\"code\\\": \\\"custom\\\",\\n    \\\"path\\\": [],\\n    \\\"message\\\": \\\"Supply only the inputs for the selected capture operation.\\\"\\n  }\\n]\"}],\"isError\":true,\"timestamp\":1796195405911}"
+    },
+    {
+      "id": "call_adaaef164b624c4b8c65daf9a7982fcb|fc_0756d6cb4585513b016b0fc4507a2487d29115352046179228",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "statistics",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 1286064,
+            "sha256": "f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4"
+          }
+        },
+        "statistic": {
+          "kind": "endpoints",
+          "layer": "ipv4"
+        },
+        "limit": 50
+      },
+      "status": "ok",
+      "durationMs": 326,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_adaaef164b624c4b8c65daf9a7982fcb|fc_0756d6cb4585513b016b0fc4507a2487d29115352046179228\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":1286064,\\\"sha256\\\":\\\"f97245a9fcd2396f2d531d6e2d6de647c2d570ff8e5ce1f01a5a6373c80fbeb4\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":null,\\\"trafficPreferences\\\":{\\\"tcpSequenceAnalysis\\\":true,\\\"tcpDesegmentation\\\":true,\\\"tcpReassembleOutOfOrder\\\":false,\\\"httpDesegmentation\\\":true,\\\"dnsDesegmentation\\\":true,\\\"validateChecksums\\\":false}},\\\"coverage\\\":{\\\"scope\\\":\\\"capture\\\",\\\"scannedThrough\\\":2964,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":2964,\\\"returned\\\":50,\\\"partial\\\":false,\\\"truncated\\\":false},\\\"traffic\\\":{\\\"summary\\\":{\\\"packets\\\":2964,\\\"wireBytes\\\":1186045,\\\"capturedBytes\\\":1186045,\\\"layer\\\":\\\"ipv4\\\",\\\"excludedFrames\\\":19,\\\"ambiguousFrames\\\":0,\\\"byteBasis\\\":\\\"frame_length\\\"},\\\"summaryFrames\\\":[],\\\"rows\\\":[{\\\"frames\\\":[1,2],\\\"endpoint\\\":{\\\"address\\\":\\\"192.168.1.13\\\",\\\"port\\\":null},\\\"tx\\\":{\\\"packets\\\":1384,\\\"wireBytes\\\":591769,\\\"capturedBytes\\\":591769,\\\"representativeFrame\\\":1},\\\"rx\\\":{\\\"packets\\\":1489,\\\"wireBytes\\\":576476,\\\"capturedBytes\\\":576476,\\\"representativeFrame\\\":2},\\\"packets\\\":2873,\\\"wireBytes\\\":1168245,\\\"capturedBytes\\\":1168245},{\\\"frames\\\":[6,1],\\\"endpoint\\\":{\\\"address\\\":\\\"34.149.66.165\\\",\\\"p"
+    }
+  ],
+  "approvals": [
+    {
+      "toolCallId": "call_f3b7bb68a3eb44e28c08c5b64c094072|fc_0756d6cb4585513b016b0fc41392d887d2a02117c812e8af52",
+      "decision": "approved",
+      "decidedBy": "user",
+      "request": {
+        "args": [
+          "-q",
+          "-p",
+          "-s",
+          "4096",
+          "-i",
+          "\\Device\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}",
+          "-a",
+          "duration:10",
+          "-w",
+          "segment.pcapng",
+          "-a",
+          "filesize:16769",
+          "-c",
+          "50000"
+        ],
+        "callId": "call_f3b7bb68a3eb44e28c08c5b64c094072|fc_0756d6cb4585513b016b0fc41392d887d2a02117c812e8af52",
+        "confirm": null,
+        "cwd": ".",
+        "executable": "C:\\Program Files\\Wireshark\\dumpcap.exe",
+        "executableArgs": [],
+        "files": [],
+        "notes": [
+          "Captures on Ethernet, every packet.",
+          "Maximum 10 s and 16777216 bytes across 1 segment(s).",
+          "Keep up to 1 finalized segment(s) in the workbench."
+        ],
+        "plan": {
+          "limits": {
+            "durationSeconds": 10,
+            "maxSegmentBytes": 16777216,
+            "maxSegments": 1,
+            "packetsPerSegment": 50000,
+            "rotation": null,
+            "snapshotBytes": 4096,
+            "totalBytes": 16777216
+          },
+          "observationId": "\\Device\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}"
+        },
+        "pluginId": "wireshark-dumpcap",
+        "pluginSha256": "24b2e9343f5d8592e6f555f5a0a4d0cd2d236b154de45e868c9080715d35eb0a",
+        "program": "dumpcap",
+        "programVersion": "4.6.10",
+        "risk": "device-read",
+        "sessionId": "ses_01M8TSB7RN5EGX3Y7ENBX043Y5",
+        "tool": "run_program",
+        "trial": false,
+        "turnId": "01M8TSBBGECK3FF4C2QVZR0XCA",
+        "workbench": "D:\\TEMP\\vera-rv-wireshark\\wb"
+      }
+    }
+  ],
+  "driverApprovals": [
+    {
+      "atS": 21.281,
+      "text": "run_program · dumpcap 4.6.10\n\nDevice read\n\nPlugin\nwireshark-dumpcap\n\nCommand line\n\ndumpcap -q -p -s 4096 -i \"\\\\Device\\\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}\" -a duration:10 -w segment.pcapng -a filesize:16769 -c 50000\nWorking directory\n.\nExecutable\nC:\\Program Files\\Wireshark\\dumpcap.exe\nCaptures on Ethernet, every packet.\nMaximum 10 s and 16777216 bytes across 1 segment(s).\nKeep up to 1 finalized segment(s) in the workbench.\nApprove\nDeny\nApprove and switch to auto-edit\n\nFocus this card: A approves, D denies."
+    }
+  ]
+}

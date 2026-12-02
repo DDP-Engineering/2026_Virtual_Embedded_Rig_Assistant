@@ -6,6 +6,7 @@ import {
   captureLimits,
   capturePathSchema,
   captureSourceSchema,
+  operationInputMessage,
 } from "./wireshark.js";
 
 export const captureFileLimits = {
@@ -126,6 +127,11 @@ export const deriveCaptureToolSchema = z
     path: capturePathSchema.optional(),
     hexdumpProfile: hexdumpProfile.optional(),
   })
-  .refine((args) => deriveCaptureSchema.safeParse(args).success, {
-    message: "Supply only the inputs for the selected capture-file operation.",
+  .superRefine((args, ctx) => {
+    const parsed = deriveCaptureSchema.safeParse(args);
+    if (!parsed.success)
+      ctx.addIssue({
+        code: "custom",
+        message: operationInputMessage("capture-file", args.operation, parsed.error),
+      });
   });

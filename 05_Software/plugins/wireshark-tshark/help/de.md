@@ -1,5 +1,7 @@
 # Wireshark (TShark)
 
+Dieses Plugin ermöglicht dem Agenten, Netzwerk-Aufzeichnungsdateien mit TShark zu analysieren und Live-Verkehr von einer Schnittstelle Ihres Computers aufzuzeichnen. Es beantwortet Fragen zu `.pcap`- und `.pcapng`-Aufzeichnungen des Ethernet-, WLAN- oder USB-Verkehrs eines Boards mit Anzeigefiltern, Feldexport, Protokollstatistiken und Paketdetails und speichert begrenzte Live-Aufzeichnungen in der Workbench.
+
 Frage den Agenten nach WLAN-, BLE-, USB- oder VoIP-Verkehr in gespeicherten Mitschnitten. Das Ergebnis enthält Erfassungsgrenzen, Paketverweise und verfügbare RTP-Statistiken. Öffne ein zitiertes Paket in Wireshark Desktop für Detailansichten oder RTP-Wiedergabe. Schlüssel und dekodierte Daten bleiben in Wireshark Desktop.
 
 Für den Offlinevergleich zweier gespeicherter Mitschnitte nenne Referenz, Kandidat, Messpunkte und Zeitfenster. Der Bericht zeigt TCP- und UDP-Unterschiede, verfügbare DNS- und HTTP-Zeiten, fehlende Belege und Verweise auf die Originalpakete. Der Agent kann den Bericht lokal speichern.
@@ -15,8 +17,6 @@ Für gespeicherten Automotive-Ethernet-Verkehr kann der Agent DoIP, SOME/IP oder
 Das Offline-Werkzeug listet Verbindungen und Endpunkte auf, misst den Datenverkehr und DNS- oder HTTP-Antwortzeiten und zeigt Experteninformationen zu einzelnen Paketen. Es kann auch zeigen, was jede Seite eines TCP- oder UDP-Datenstroms gesendet hat, als Text oder Hex.
 
 Mit dem Offline-Werkzeug jedes Feld auswählen und jeden Anzeigefilter anwenden, den TShark kennt, die vollständige Dekodierung und die Bytes eines Frames anzeigen und Frames aus einem geprüften Mitschnitt belegen. Es liest Mitschnitte bis 512 MiB, jeweils 50.000 Frames. Beim Import bleibt die geprüfte Datei im Arbeitsbereich erhalten.
-
-Dieses Plugin ermöglicht dem Agenten, Netzwerk-Aufzeichnungsdateien mit TShark zu analysieren und Live-Verkehr von einer Schnittstelle Ihres Computers aufzuzeichnen. Es beantwortet Fragen zu `.pcap`- und `.pcapng`-Aufzeichnungen des Ethernet-, WLAN- oder USB-Verkehrs eines Boards mit Anzeigefiltern, Feldexport, Protokollstatistiken und Paketdetails und speichert begrenzte Live-Aufzeichnungen in der Workbench.
 
 ## Voraussetzungen
 

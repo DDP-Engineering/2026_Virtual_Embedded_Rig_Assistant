@@ -1,5 +1,7 @@
 # Wireshark (TShark)
 
+Acest plugin îi permite agentului să analizeze fișiere de captură de rețea cu TShark și să captureze trafic live de pe o interfață a computerului tău. Răspunde la întrebări despre capturi `.pcap` și `.pcapng` ale traficului Ethernet, Wi-Fi sau USB al unei plăci, cu filtre de afișare, export de câmpuri, statistici de protocol și detalii de pachete, și salvează în workbench capturi live limitate.
+
 Întreabă agentul despre trafic Wi-Fi, BLE, USB sau VoIP din capturi salvate. Rezultatul include limitele capturii, legături la cadre și statisticile RTP disponibile. Deschide un cadru citat în Wireshark Desktop pentru vizualizări specializate sau redare RTP. Păstrează cheile și datele decodate în Wireshark Desktop.
 
 Pentru a compara offline două capturi salvate, indică o referință, un candidat, punctele de observare și ferestrele de timp. Raportul arată diferențele TCP și UDP, timpii DNS și HTTP disponibili, dovezile lipsă și legăturile la cadrele originale. Poți cere salvarea locală a raportului.
@@ -15,8 +17,6 @@ Pentru trafic Automotive Ethernet salvat, cere agentului o analiză DoIP, SOME/I
 Instrumentul offline listează conversațiile și endpointurile, măsoară traficul și timpii de răspuns DNS sau HTTP și afișează diagnosticele pe cadre. Poate arăta și ce a trimis fiecare parte a unui flux TCP sau UDP, ca text sau hex.
 
 Folosește instrumentul offline pentru a selecta orice câmp și a aplica orice filtru de afișare pe care TShark le cunoaște, a arăta decodarea completă și octeții unui cadru și a cita cadre dintr-o captură verificată. Citește capturi de până la 512 MiB, câte 50.000 de cadre o dată. Importă o captură pentru a păstra fișierul verificat în spațiul de lucru.
-
-Acest plugin îi permite agentului să analizeze fișiere de captură de rețea cu TShark și să captureze trafic live de pe o interfață a computerului tău. Răspunde la întrebări despre capturi `.pcap` și `.pcapng` ale traficului Ethernet, Wi-Fi sau USB al unei plăci, cu filtre de afișare, export de câmpuri, statistici de protocol și detalii de pachete, și salvează în workbench capturi live limitate.
 
 ## Ce necesită
 

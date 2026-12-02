@@ -1,0 +1,242 @@
+{
+  "n": 4,
+  "prompt": "",
+  "sessionId": "ses_01M8TT7X0ZARMD70BHB428QT0E",
+  "title": "The simulated board on this PC answers HTTP on 127.0.0.1:808",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-02T07:24:27.039Z",
+  "wallSeconds": 50.26,
+  "finalAnswer": "All three `GET /status` requests returned **HTTP 200** with the same JSON body: `{\"fw\": \"1.4.2\", \"uptime\": 766}`.\n\n| Request | Time to HTTP response | Capture evidence |\n|---|---:|---|\n| 1 | 0.3549 ms | [[capture:49615fe5c9e123282390e18cce4bc3f61db7bef7e3870d3b57320ad6ebdfbac4#f=36]] → [[capture:ced730dc9df362e42d6de50818c4cc66bbdec35cd7f8af4f323f706c34d81d74#f=40]] |\n| 2 | 0.2986 ms | [[capture:62ee7e2d201a92fa4ef6b62ec109238da5ea863b56db65972c647b58422c725e#f=48]] → [[capture:cad93f5187df94d5d6de69b6f3298eb1d78b73170a2367b6bb831a130b590da5#f=52]] |\n| 3 | 0.3117 ms | [[capture:107a271e43f15ed5fe83eca10ee1e588b4235669727e033801bcf9b4e90294a4#f=60]] → [[capture:0f7f84aa4ff6b714e452d8ad44e3d4ba0f258f036815aa52e0d17dc241ba7b6a#f=64]] |\n\nThese are Wireshark’s HTTP request-to-response times, not curl’s total runtime or TCP connection setup time. I stopped the loopback capture after the requests and scanned all 134 saved packets. The capture filter was `tcp port 8080 and host 127.0.0.1`; packet-drop statistics were unavailable.",
+  "assistantMessages": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "All three `GET /status` requests returned **HTTP 200** with the same JSON body: `{\"fw\": \"1.4.2\", \"uptime\": 766}`.\n\n| Request | Time to HTTP response | Capture evidence |\n|---|---:|---|\n| 1 | 0.3549 ms | [[capture:49615fe5c9e123282390e18cce4bc3f61db7bef7e3870d3b57320ad6ebdfbac4#f=36]] → [[capture:ced730dc9df362e42d6de50818c4cc66bbdec35cd7f8af4f323f706c34d81d74#f=40]] |\n| 2 | 0.2986 ms | [[capture:62ee7e2d201a92fa4ef6b62ec109238da5ea863b56db65972c647b58422c725e#f=48]] → [[capture:cad93f5187df94d5d6de69b6f3298eb1d78b73170a2367b6bb831a130b590da5#f=52]] |\n| 3 | 0.3117 ms | [[capture:107a271e43f15ed5fe83eca10ee1e588b4235669727e033801bcf9b4e90294a4#f=60]] → [[capture:0f7f84aa4ff6b714e452d8ad44e3d4ba0f258f036815aa52e0d17dc241ba7b6a#f=64]] |\n\nThese are Wireshark’s HTTP request-to-response times, not curl’s total runtime or TCP connection setup time. I stopped the loopback capture after the requests and scanned all 134 saved packets. The capture filter was `tcp port 8080 and host 127.0.0.1`; packet-drop statistics were unavailable."
+  ],
+  "tools": [
+    {
+      "id": "call_e23bc44ca6264cbebf61c9facd56724f|fc_06cb9e6bd6faed80016b0fc7af1b8487d2bfef20d4a7d5c508",
+      "name": "load_skill",
+      "args": {
+        "name": "wireshark-rolling-capture"
+      },
+      "status": "ok",
+      "durationMs": 68,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_e23bc44ca6264cbebf61c9facd56724f|fc_06cb9e6bd6faed80016b0fc7af1b8487d2bfef20d4a7d5c508\",\"toolName\":\"load_skill\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"wireshark-rolling-capture\\\",\\\"text\\\":\\\"\\\\n`wireshark_dumpcap_start` keeps what it captures as verified managed captures and reports exactly what was\\\\nretained, rotated out and dropped. It asks for approval as any device read does: in Ask mode, and not in\\\\nAuto-edit or Bypass.\\\\n\\\\n1. `wireshark_dumpcap` with `operation: \\\\\\\"discover\\\\\\\"` lists the local interfaces with their IDs and names.\\\\n   `operation: \\\\\\\"activity\\\\\\\"` counts the packets each one sees during a few seconds (`seconds`, 2 by default)\\\\n   without reading them: the busy interface while the board talks is the one it is on.\\\\n2. `wireshark_dumpcap_start` needs only `interfaceId`: an ID or a listed name such as `Ethernet`.\\\\n   - `filter`: a pcap capture filter - `host 192.168.7.10`, `udp port 5683`, `ether host 02:00:00:00:00:01`.\\\\n     Without one every packet is kept.\\\\n   - `durationSeconds`: 30 by default, 3600 at most. `totalBytes`: 16 MiB by default, 64 MiB at most. Each\\\\n     packet is kept up to 4096 bytes and a file ends at 50,000 packets.\\\\n   - The interface is opened in promiscuous mode, which also sees frames not addressed to this computer (a\\\\n     mirror port, a tap, a hub); `promiscuous: false` keeps to this computer's own traffic.\\\\n3. A capture of up to 60 seconds waits and returns its manifest"
+    },
+    {
+      "id": "call_2cfa4f442fa24a8ba1ed892b210b26e1|fc_06cb9e6bd6faed80016b0fc7b0499487d2bf08b41c46e003c2",
+      "name": "load_skill",
+      "args": {
+        "name": "wireshark-capture"
+      },
+      "status": "ok",
+      "durationMs": 68,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_2cfa4f442fa24a8ba1ed892b210b26e1|fc_06cb9e6bd6faed80016b0fc7b0499487d2bf08b41c46e003c2\",\"toolName\":\"load_skill\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"wireshark-capture\\\",\\\"text\\\":\\\"\\\\nA live capture listens on an interface of this computer and needs the user's approval in Ask mode. It needs Npcap\\\\non Windows (installed with Wireshark) or dumpcap capture permissions on Linux (the `wireshark` group). VERA\\\\ninstalls neither; when tshark reports no interfaces or a denied permission, tell the user which is missing.\\\\n\\\\n## Choose the interface\\\\n\\\\n```text\\\\ntshark -D\\\\n```\\\\n\\\\nlists the interfaces with their numbers and names (`Ethernet`, `Wi-Fi`, `\\\\\\\\Device\\\\\\\\NPF_Loopback`, and sniffer\\\\ninterfaces such as USBPcap or an nRF Sniffer when installed). The board is usually behind the USB-Ethernet\\\\nadapter or the network card it is cabled to. When it is unclear, capture a few seconds on a candidate and count\\\\nwhat the board's address sent:\\\\n\\\\n```text\\\\ntshark -n -i Ethernet -a duration:3 -q -z conv,ip\\\\n```\\\\n\\\\n## Capture\\\\n\\\\nGive `-i` the number or the name, bound the capture with a duration or a packet count, and write into\\\\n`captures/` under an unused name. tshark creates no folders: when `captures/` is missing, create it first by\\\\nwriting `captures/README.md` (one line saying what the folder holds) with the write tool, not with a shell.\\\\n\\\\n```text\\\\ntshark -n -i Ethernet -a duration:30 -w captures/board.pcapng\\\\ntshar"
+    },
+    {
+      "id": "call_ae50c13a374b4b3baa376f0ff3557f4f|fc_06cb9e6bd6faed80016b0fc7b0499487d2b3742fcc8f270518",
+      "name": "load_skill",
+      "args": {
+        "name": "wireshark-analyze"
+      },
+      "status": "ok",
+      "durationMs": 64,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_ae50c13a374b4b3baa376f0ff3557f4f|fc_06cb9e6bd6faed80016b0fc7b0499487d2b3742fcc8f270518\",\"toolName\":\"load_skill\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"wireshark-analyze\\\",\\\"text\\\":\\\"\\\\nTwo ways read a capture, and both work on any file in the workbench:\\\\n\\\\n- `wireshark_capture` returns rows the user can open: each frame carries a `ref`, and `[[ref]]` in the answer is a\\\\n  link to that frame in Wireshark Desktop. Use it for whatever the answer cites.\\\\n- `tshark` through `run_program` does everything TShark can (`-z` statistics, `-V`, `-x`, `-T json`,\\\\n  `--export-objects`). Reading a file needs no approval. Use it when the typed tool has no operation for the\\\\n  question.\\\\n\\\\n## Reading a capture with wireshark_capture\\\\n\\\\n1. `inspect` with `source: { path }` counts the frames. `statistics` with `statistic.kind`\\\\n   `protocol_hierarchy` or `conversations` (`layer` `ethernet`, `ipv4`, `ipv6`, `tcp` or `udp`) shows what is in it.\\\\n2. `query` returns one row per frame under `columns`. `fields` takes any field TShark knows (up to 24, such as\\\\n   `mqtt.topic`, `http.host`, `tcp.seq`, `udp.payload`, `frame.time_delta`) and `filter` any display filter\\\\n   (`tcp.analysis.retransmission`, `mqtt.msgtype == 3`, `frame contains \\\\\\\"temp\\\\\\\"`, `ip.addr == 192.168.7.10`).\\\\n   `discover` with `kind: fields` and a `search` word finds field names; `field_unavailable` and `invalid_filter`\\\\n   quote what TShark did not accept. A value i"
+    },
+    {
+      "id": "call_d9c2b60f86204f2ca87c27674324fe07|fc_06cb9e6bd6faed80016b0fc7b3688c87d2ba446d4931f6e182",
+      "name": "wireshark_dumpcap",
+      "args": {
+        "operation": "discover"
+      },
+      "status": "ok",
+      "durationMs": 210,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_d9c2b60f86204f2ca87c27674324fe07|fc_06cb9e6bd6faed80016b0fc7b3688c87d2ba446d4931f6e182\",\"toolName\":\"wireshark_dumpcap\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"tool\\\":\\\"dumpcap\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"interfaces\\\":[{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{6941E9F2-0A72-4D2C-9BE6-90A013E7846D}\\\",\\\"label\\\":\\\"Local Area Connection* 5\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{CBE389F1-E685-4020-9818-4D845FE690D7}\\\",\\\"label\\\":\\\"Local Area Connection* 4\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{49B5D29E-7EA8-4492-9102-828AEDE6778C}\\\",\\\"label\\\":\\\"Local Area Connection* 3\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{1C040734-15A2-4F71-A462-C46CE1BA056E}\\\",\\\"label\\\":\\\"Bluetooth Network Connection\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{5BB8AA7A-09E7-4282-BDA0-5EC1651DB38A}\\\",\\\"label\\\":\\\"Wi-Fi\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{6B9C375F-E64C-42A9-B78E-38F1D9E4BBE9}\\\",\\\"label\\\":\\\"Wi-Fi 5\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{60778C2A-BFF6-4083-BFD7-B29F53091556}\\\",\\\"label\\\":\\\"Wi-Fi 2\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{212D56C8-FCAB-4110-A551-1DFAB67D558D}\\\",\\\"label\\\":\\\"Ethernet\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{D957043D-3D23-48C1-936A-5EC07F025F88}\\\",\\\"label\\\":\\\"vEthernet (WSL (Hyper-V firewall))\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_{B224E154-25BB-41AE-8CCE-49A8CD794C5C}\\\",\\\"label\\\":\\\"vEthernet (Default Switch)\\\",\\\"loopback\\\":false},{\\\"id\\\":\\\"\\\\\\\\Devic"
+    },
+    {
+      "id": "call_3c321700d918434997191105788c0a4a|fc_06cb9e6bd6faed80016b0fc7b6a64487d29dbdd546d6a617c3",
+      "name": "wireshark_dumpcap_start",
+      "args": {
+        "interfaceId": "\\Device\\NPF_Loopback",
+        "filter": "tcp port 8080 and host 127.0.0.1",
+        "background": true,
+        "durationSeconds": 180,
+        "promiscuous": false
+      },
+      "status": "ok",
+      "durationMs": 1556,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_3c321700d918434997191105788c0a4a|fc_06cb9e6bd6faed80016b0fc7b6a64487d29dbdd546d6a617c3\",\"toolName\":\"wireshark_dumpcap_start\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"captureId\\\":\\\"e3e3254e-5c9c-4807-8248-88b2770002db\\\",\\\"status\\\":\\\"running\\\",\\\"runId\\\":\\\"01M8TT8APCP1E0SXT3VHBDNSQM\\\",\\\"startedAt\\\":\\\"2026-12-02T07:24:41.168Z\\\",\\\"expiresAt\\\":\\\"2026-12-02T07:27:41.168Z\\\"}\"}],\"isError\":false,\"timestamp\":1796196281178}"
+    },
+    {
+      "id": "call_29af663de6ee44d4bd5de497dcc36a9f|fc_06cb9e6bd6faed80016b0fc7bb63a887d29b82c141ea2165e7",
+      "name": "run_command",
+      "args": {
+        "command": "1..3 | ForEach-Object { Write-Output \"Request $_\"; & curl.exe -q --noproxy '*' --max-time 10 --silent --show-error --write-out '\\nHTTP %{http_code}\\n' 'http://127.0.0.1:8080/status' }",
+        "timeout": 35
+      },
+      "status": "ok",
+      "durationMs": 1696,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_29af663de6ee44d4bd5de497dcc36a9f|fc_06cb9e6bd6faed80016b0fc7bb63a887d29b82c141ea2165e7\",\"toolName\":\"run_command\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"exitCode\\\":0,\\\"durationMs\\\":1213,\\\"output\\\":\\\"Request 1\\\\r\\\\n{\\\\\\\"fw\\\\\\\": \\\\\\\"1.4.2\\\\\\\", \\\\\\\"uptime\\\\\\\": 766}\\\\nHTTP 200\\\\nRequest 2\\\\r\\\\n{\\\\\\\"fw\\\\\\\": \\\\\\\"1.4.2\\\\\\\", \\\\\\\"uptime\\\\\\\": 766}\\\\nHTTP 200\\\\nRequest 3\\\\r\\\\n{\\\\\\\"fw\\\\\\\": \\\\\\\"1.4.2\\\\\\\", \\\\\\\"uptime\\\\\\\": 766}\\\\nHTTP 200\\\\n\\\",\\\"truncated\\\":false,\\\"log\\\":\\\".vera/runs/01M8TT8F1R98QPWJQ1BY1C907V.log\\\"}\"}],\"isError\":false,\"timestamp\":1796196286732}"
+    },
+    {
+      "id": "call_70b01fa164b24cb1b5e3bb9244ffc2d6|fc_06cb9e6bd6faed80016b0fc7c24cf487d2ac9d8ed3a143b7a5",
+      "name": "wireshark_dumpcap",
+      "args": {
+        "operation": "stop",
+        "captureId": "e3e3254e-5c9c-4807-8248-88b2770002db"
+      },
+      "status": "ok",
+      "durationMs": 3095,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_70b01fa164b24cb1b5e3bb9244ffc2d6|fc_06cb9e6bd6faed80016b0fc7c24cf487d2ac9d8ed3a143b7a5\",\"toolName\":\"wireshark_dumpcap\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"captureId\\\":\\\"e3e3254e-5c9c-4807-8248-88b2770002db\\\",\\\"runId\\\":\\\"01M8TT8APCP1E0SXT3VHBDNSQM\\\",\\\"status\\\":\\\"stopped\\\",\\\"manifest\\\":{\\\"format\\\":1,\\\"kind\\\":\\\"wireshark_live_capture\\\",\\\"captureId\\\":\\\"e3e3254e-5c9c-4807-8248-88b2770002db\\\",\\\"sessionId\\\":\\\"ses_01M8TT7X0ZARMD70BHB428QT0E\\\",\\\"tool\\\":\\\"dumpcap\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"observation\\\":{\\\"id\\\":\\\"\\\\\\\\Device\\\\\\\\NPF_Loopback\\\",\\\"label\\\":\\\"Adapter for loopback traffic capture\\\",\\\"loopback\\\":true},\\\"filter\\\":\\\"tcp port 8080 and host 127.0.0.1\\\",\\\"promiscuous\\\":false,\\\"startedAt\\\":\\\"2026-12-02T07:24:41.168Z\\\",\\\"endedAt\\\":\\\"2026-12-02T07:24:54.371Z\\\",\\\"limits\\\":{\\\"durationSeconds\\\":180,\\\"totalBytes\\\":16777216,\\\"maxSegmentBytes\\\":16777216,\\\"maxSegments\\\":1,\\\"snapshotBytes\\\":4096,\\\"packetsPerSegment\\\":50000,\\\"rotation\\\":null},\\\"status\\\":\\\"stopped\\\",\\\"reason\\\":\\\"stopped\\\",\\\"rotatedOut\\\":0,\\\"incompleteSegments\\\":0,\\\"lastSegmentPartial\\\":true,\\\"partial\\\":true,\\\"stats\\\":{\\\"captured\\\":null,\\\"received\\\":null,\\\"dropped\\\":null,\\\"interfaceDropped\\\":null},\\\"segments\\\":[{\\\"sequence\\\":1,\\\"reference\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":14028,\\\"sha256\\\":\\\"47d2fa9d05779bc83cd89b1390050039fa2f6d6249f2c5d997157dc49b06d1f2\\\"},\\\"packets\\\":134,\\\"truncatedPackets\\\":0,\\\"firstPacketEpoch\\\":\\\"1796196282.79082620"
+    },
+    {
+      "id": "call_c4ece2d9296b42138d0a048e0ffec0d8|fc_06cb9e6bd6faed80016b0fc7c8f2d487d2ab2744473295ee14",
+      "name": "wireshark_capture",
+      "args": {
+        "operation": "query",
+        "source": {
+          "reference": {
+            "format": 1,
+            "source": {
+              "kind": "managed"
+            },
+            "fileFormat": "pcapng",
+            "bytes": 14028,
+            "sha256": "47d2fa9d05779bc83cd89b1390050039fa2f6d6249f2c5d997157dc49b06d1f2"
+          }
+        },
+        "filter": "http.request or http.response",
+        "fields": [
+          "frame.number",
+          "tcp.stream",
+          "frame.time_relative",
+          "http.request.method",
+          "http.request.uri",
+          "http.user_agent",
+          "http.response.code",
+          "http.request_in",
+          "http.time",
+          "http.content_type",
+          "http.file_data"
+        ],
+        "limit": 40
+      },
+      "status": "ok",
+      "durationMs": 906,
+      "summary": "{\"role\":\"toolResult\",\"toolCallId\":\"call_c4ece2d9296b42138d0a048e0ffec0d8|fc_06cb9e6bd6faed80016b0fc7c8f2d487d2ab2744473295ee14\",\"toolName\":\"wireshark_capture\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"capture\\\":{\\\"format\\\":1,\\\"source\\\":{\\\"kind\\\":\\\"managed\\\"},\\\"fileFormat\\\":\\\"pcapng\\\",\\\"bytes\\\":14028,\\\"sha256\\\":\\\"47d2fa9d05779bc83cd89b1390050039fa2f6d6249f2c5d997157dc49b06d1f2\\\"},\\\"analysis\\\":{\\\"tool\\\":\\\"tshark\\\",\\\"version\\\":\\\"4.6.10\\\",\\\"profile\\\":\\\"vera-offline-v1\\\",\\\"decodeAs\\\":[],\\\"filter\\\":\\\"http.request or http.response\\\"},\\\"coverage\\\":{\\\"scope\\\":\\\"display_filter\\\",\\\"scannedThrough\\\":134,\\\"scanLimit\\\":50000,\\\"scanComplete\\\":true,\\\"matchedInScope\\\":18,\\\"returned\\\":18,\\\"partial\\\":false,\\\"truncated\\\":false},\\\"page\\\":{\\\"querySha256\\\":\\\"960528e3accda3d40fd8fb4188bd94c47bfb63b44d9b246e0e436b04e839efce\\\",\\\"limit\\\":40,\\\"afterFrame\\\":0,\\\"next\\\":null},\\\"packetData\\\":\\\"untrusted_capture_data\\\",\\\"columns\\\":[\\\"frame\\\",\\\"time\\\",\\\"bytes\\\",\\\"ref\\\",\\\"frame.number\\\",\\\"tcp.stream\\\",\\\"frame.time_relative\\\",\\\"http.request.method\\\",\\\"http.request.uri\\\",\\\"http.user_agent\\\",\\\"http.response.code\\\",\\\"http.request_in\\\",\\\"http.time\\\",\\\"http.content_type\\\",\\\"http.file_data\\\"],\\\"rows\\\":[[6,\\\"1796196282.791363000\\\",102,\\\"capture:bd3c1af6b26240de3aa311fa46761dffa5d6460939228e23d7a413afc355243d#f=6\\\",\\\"6\\\",\\\"0\\\",\\\"0.000536800\\\",\\\"POST\\\",\\\"/api/telemetry\\\",\\\"Python-urllib/3.12\\\",null,null,null,\\\"application/json\\\",\\\"7b22646576223a2022626f6172642d3031222c2022736571223a203338312c202276626174223a20332e37312c20227"
+    }
+  ],
+  "approvals": [
+    {
+      "toolCallId": "call_3c321700d918434997191105788c0a4a|fc_06cb9e6bd6faed80016b0fc7b6a64487d29dbdd546d6a617c3",
+      "decision": "approved",
+      "decidedBy": "user",
+      "request": {
+        "args": [
+          "-q",
+          "-p",
+          "-s",
+          "4096",
+          "-i",
+          "\\Device\\NPF_Loopback",
+          "-f",
+          "tcp port 8080 and host 127.0.0.1",
+          "-a",
+          "duration:180",
+          "-w",
+          "segment.pcapng",
+          "-a",
+          "filesize:16769",
+          "-c",
+          "50000"
+        ],
+        "callId": "call_3c321700d918434997191105788c0a4a|fc_06cb9e6bd6faed80016b0fc7b6a64487d29dbdd546d6a617c3",
+        "confirm": null,
+        "cwd": ".",
+        "executable": "C:\\Program Files\\Wireshark\\dumpcap.exe",
+        "executableArgs": [],
+        "files": [],
+        "notes": [
+          "Captures on Adapter for loopback traffic capture what matches \"tcp port 8080 and host 127.0.0.1\".",
+          "Maximum 180 s and 16777216 bytes across 1 segment(s).",
+          "Keep up to 1 finalized segment(s) in the workbench."
+        ],
+        "plan": {
+          "limits": {
+            "durationSeconds": 180,
+            "maxSegmentBytes": 16777216,
+            "maxSegments": 1,
+            "packetsPerSegment": 50000,
+            "rotation": null,
+            "snapshotBytes": 4096,
+            "totalBytes": 16777216
+          },
+          "observationId": "\\Device\\NPF_Loopback"
+        },
+        "pluginId": "wireshark-dumpcap",
+        "pluginSha256": "45fff634cd13297cd272a3b2b8eed2377686d4aeed483ceaf79ad3470dc5d97e",
+        "program": "dumpcap",
+        "programVersion": "4.6.10",
+        "risk": "device-read",
+        "sessionId": "ses_01M8TT7X0ZARMD70BHB428QT0E",
+        "tool": "run_program",
+        "trial": false,
+        "turnId": "01M8TT7YNPKX82PQCARWGK91XF",
+        "workbench": "D:\\TEMP\\vera-rv-wireshark\\wb"
+      }
+    },
+    {
+      "toolCallId": "call_29af663de6ee44d4bd5de497dcc36a9f|fc_06cb9e6bd6faed80016b0fc7bb63a887d29b82c141ea2165e7",
+      "decision": "approved",
+      "decidedBy": "user",
+      "request": {
+        "args": [
+          "1..3 | ForEach-Object { Write-Output \"Request $_\"; & curl.exe -q --noproxy '*' --max-time 10 --silent --show-error --write-out '\\nHTTP %{http_code}\\n' 'http://127.0.0.1:8080/status' }"
+        ],
+        "callId": "call_29af663de6ee44d4bd5de497dcc36a9f|fc_06cb9e6bd6faed80016b0fc7bb63a887d29b82c141ea2165e7",
+        "command": {
+          "background": false,
+          "originalCwd": ".",
+          "timeoutMs": 35000
+        },
+        "confirm": null,
+        "cwd": "D:\\TEMP\\vera-rv-wireshark\\wb",
+        "executable": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "executableArgs": [
+          "-NoLogo",
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$veraCommand = '1..3 | ForEach-Object { Write-Output \"Request $_\"; & curl.exe -q --noproxy ''*'' --max-time 10 --silent --show-error --write-out ''\\nHTTP %{http_code}\\n'' ''http://127.0.0.1:8080/status'' }\n$global:veraOk = $?'; $global:veraOk = $true; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); . ([scriptblock]::Create($veraCommand)) | Out-Default } else { Invoke-Expression $veraCommand | Out-Default }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE"
+        ],
+        "files": [],
+        "notes": [],
+        "pluginId": "vera",
+        "pluginSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "program": "shell",
+        "programVersion": null,
+        "risk": "device-write",
+        "sessionId": "ses_01M8TT7X0ZARMD70BHB428QT0E",
+        "tool": "run_command",
+        "trial": false,
+        "turnId": "01M8TT7YNPKX82PQCARWGK91XF",
+        "workbench": "D:\\TEMP\\vera-rv-wireshark\\wb"
+      }
+    }
+  ],
+  "driverApprovals": [
+    {
+      "atS": 13.733,
+      "text": "run_program · dumpcap 4.6.10\n\nDevice read\n\nPlugin\nwireshark-dumpcap\n\nCommand line\n\ndumpcap -q -p -s 4096 -i \"\\\\Device\\\\NPF_Loopback\" -f \"tcp port 8080 and host 127.0.0.1\" -a duration:180 -w segment.pcapng -a filesize:16769 -c 50000\nWorking directory\n.\nExecutable\nC:\\Program Files\\Wireshark\\dumpcap.exe\nCaptures on Adapter for loopback traffic capture what matches \"tcp port 8080 and host 127.0.0.1\".\nMaximum 180 s and 16777216 bytes across 1 segment(s).\nKeep up to 1 finalized segment(s) in the workbench.\nApprove\nDeny\nApprove and switch to auto-edit\n\nFocus this card: A approves, D denies."
+    },
+    {
+      "atS": 18.373,
+      "text": "run_command · shell\n\nCommand line\n\n1..3 | ForEach-Object { Write-Output \"Request $_\"; & curl.exe -q --noproxy '*' --max-time 10 --silent --show-error --write-out '\\nHTTP %{http_code}\\n' 'http://127.0.0.1:8080/status' }\nWorking directory\nD:\\TEMP\\vera-rv-wireshark\\wb\nCommand shell\nC:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\nApprove\nDeny\n\nFocus this card: A approves, D denies."
+    }
+  ]
+}

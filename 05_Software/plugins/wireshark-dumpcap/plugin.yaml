@@ -1,6 +1,6 @@
 format: 1
 id: wireshark-dumpcap
-version: 0.3.0
+version: 0.3.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Wireshark (Dumpcap)
 summary: Capture traffic on a local interface for a set time, around an action or as a rolling capture.

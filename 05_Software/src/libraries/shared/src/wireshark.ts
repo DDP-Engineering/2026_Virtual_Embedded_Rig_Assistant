@@ -263,6 +263,21 @@ export type WiresharkCaptureArgs = z.infer<typeof wiresharkCaptureArgsSchema>;
 export type CaptureSource = z.infer<typeof source>;
 export type CaptureDecodeAs = z.infer<typeof decodeAs>;
 
+/**
+ * Why a call does not fit its operation, naming the inputs: an input the operation does not take, or the path and
+ * message of a wrong one, so the model corrects the call instead of guessing.
+ */
+export function operationInputMessage(kind: string, operation: unknown, error: z.ZodError) {
+  const details = error.issues
+    .slice(0, 4)
+    .map((issue) =>
+      issue.code === "unrecognized_keys"
+        ? `${String(operation)} does not take ${issue.keys.join(", ")}`
+        : `${issue.path.join(".") || "input"}: ${issue.message}`,
+    );
+  return `Supply only the inputs for the selected ${kind} operation: ${details.join("; ")}.`;
+}
+
 /** Object-shaped model schema with strict operation-specific validation at dispatch. */
 export const wiresharkCaptureToolSchema = z
   .strictObject({
@@ -319,8 +334,13 @@ export const wiresharkCaptureToolSchema = z
     mediaProfile: mediaProfileSchema.optional(),
     rtpPort: decodeAs.shape.port.optional(),
   })
-  .refine((args) => wiresharkCaptureArgsSchema.safeParse(args).success, {
-    message: "Supply only the inputs for the selected capture operation.",
+  .superRefine((args, ctx) => {
+    const parsed = wiresharkCaptureArgsSchema.safeParse(args);
+    if (!parsed.success)
+      ctx.addIssue({
+        code: "custom",
+        message: operationInputMessage("capture", args.operation, parsed.error),
+      });
   });
 export const wiresharkImportSchema = z.strictObject({ path });
 

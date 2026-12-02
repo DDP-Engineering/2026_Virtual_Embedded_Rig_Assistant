@@ -1,5 +1,7 @@
 # Wireshark (TShark)
 
+This plugin lets the agent analyse network capture files with TShark and capture live traffic from an interface of your computer. It answers questions about `.pcap` and `.pcapng` captures of a board's Ethernet, Wi-Fi or USB traffic with display filters, field export, protocol statistics and packet details, and saves bounded live captures in the workbench.
+
 Ask the agent about saved Wi-Fi, BLE, USB or VoIP traffic. The result shows capture limits and links to frames, and includes RTP stream statistics when available. Open a cited frame in Wireshark Desktop for specialized views or RTP playback. Keep keys and decoded data in Wireshark Desktop.
 
 To compare two saved captures offline, give the agent a baseline, a candidate, the observation point and matching time window for each. The report shows TCP and UDP differences, available DNS and HTTP timing, missing evidence and links to the original frames. Ask the agent to save the report locally.
@@ -15,8 +17,6 @@ For saved Automotive Ethernet traffic, ask the agent for DoIP, SOME/IP or Servic
 The offline capture tool lists conversations and endpoints, measures traffic and DNS or HTTP response times, and shows Expert Info by frame. It can also show what each side of a TCP or UDP stream sent, as text or hex.
 
 Use the offline capture tool to select any field and apply any display filter TShark knows, show one frame's whole decode and its bytes, and cite frames from a verified capture. It reads captures of up to 512 MiB, 50,000 frames at a time. Import a capture to keep its verified bytes in the workbench.
-
-This plugin lets the agent analyse network capture files with TShark and capture live traffic from an interface of your computer. It answers questions about `.pcap` and `.pcapng` captures of a board's Ethernet, Wi-Fi or USB traffic with display filters, field export, protocol statistics and packet details, and saves bounded live captures in the workbench.
 
 ## What it needs
 

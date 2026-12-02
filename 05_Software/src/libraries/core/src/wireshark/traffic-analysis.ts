@@ -178,11 +178,15 @@ export async function analyzeTraffic(
           ...(args.payload ? { payload: args.payload } : {}),
         };
   const limit = args.limit ?? 12;
+  // The page size is not part of the query: the next page may ask for more or fewer rows.
   const querySha256 = createHash("sha256")
-    .update(JSON.stringify({ capture, analysis, selection, window, scanLimit, limit }))
+    .update(JSON.stringify({ capture, analysis, selection, window, scanLimit }))
     .digest("hex");
   if (args.trafficCursor && args.trafficCursor.querySha256 !== querySha256)
-    throw new CaptureError("cursor_mismatch", "This cursor belongs to a different capture or traffic query.");
+    throw new CaptureError(
+      "cursor_mismatch",
+      "This cursor belongs to a different capture or traffic query. Repeat the call that returned it with the same source, statistic or stream, filter and window, and add only the cursor.",
+    );
   if (analysis.filter || analysis.decodeAs.length) await native.validate(analysis);
   const fields =
     args.operation === "statistics"
