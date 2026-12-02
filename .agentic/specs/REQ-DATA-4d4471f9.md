@@ -111,7 +111,7 @@ non-regular entries of a source folder are refused with DENIED; every other defe
   `<uuid>.previous` and put back when the swap fails).
 - Before its first operation, once per process and root, the store restores a `.previous` folder whose plugin
   folder is missing and removes other `.previous` folders and staging entries older than one hour.
-- A package read from a folder leaves out `.git`, `__pycache__`, `.venv`, `.DS_Store` and `Thumbs.db`
+- A package read from a folder leaves out `.git`, `__pycache__`, `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `.venv`, `.DS_Store` and `Thumbs.db`
   entries; an installed folder is read whole.
 - `list()` → summaries sorted by id: `{id, issues[], version?, name?, description?, ecosystem?,
   platforms?, tier?, source? (folder|zip|catalog|workbench), sha256?, installedAt?, irreversible?, manifest?,
