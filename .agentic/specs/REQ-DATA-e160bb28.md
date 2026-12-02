@@ -48,8 +48,8 @@ rotated body's lower-left-bottom bounding-box corner to the datum; result `place
   result solid; fail above 1e-6 mm^3, naming the object and volume.
 - `clearance-<ref>` per component without a collision: the minimum distance d to the enclosure solids; fail when
   d < clearance, unknown when clearance <= d < clearance + tolerance, else pass.
-- `hole-<ref>` per mounting-hole footprint (lib id containing `MountingHole`, or excluded from the BOM and without an
-  instance): the distance between its placed axis and the nearest vertical cylindrical enclosure face's axis; fail
+- `hole-<ref>` per mounting-hole footprint (lib id containing `MountingHole`, or a reference `H<n>` or `MH<n>`; a part
+  left out of the BOM is not one): the distance between its placed axis and the nearest vertical cylindrical enclosure face's axis; fail
   above `holeTolerance`.
 - `access-<ref>` per declared connector: a box with the connector's cross-section normal to `direction`, from its
   face in that direction to `depth` (default: past the enclosure's bounding box by 1 mm); fail when it meets an

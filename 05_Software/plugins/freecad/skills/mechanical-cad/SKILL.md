@@ -99,6 +99,11 @@ freecad-tool export --model mech/case.FCStd --format step|stl|brep|svg [--object
 freecad-tool compare --model mech/case.FCStd --model mechanical-results/<run>/candidate/case.FCStd
 ```
 
+Export each printed part on its own (`--object Base`, then `--object Lid`): the file is named after the object. An STL
+export checks the mesh a slicer needs (closed, manifold, consistently oriented, the solid's volume) and its verdict
+says whether it is printable; give the user the file in the run folder and its checks, and do not check, rename or
+copy the mesh with a shell command.
+
 ## Limits
 
 Results are FreeCAD's geometry of the model, not a measured part and no mechanical certification. Documents with

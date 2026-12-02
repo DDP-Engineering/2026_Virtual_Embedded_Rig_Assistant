@@ -360,7 +360,10 @@ def export(req):
         drawn, scale = vera_drawing.write(doc, objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "template": "", "bbox": facts.bbox(compound)})
         return {**_base(req, doc), "export": {**info, "scale": scale}, "files": drawn, "diagnostics": diagnostics}
-    path = os.path.join(out, "export", f"{req['name']}.{fmt}")
+    # One file per object set: an export of --object Base and one of --object Lid do not share a name.
+    stem = "-".join([req["name"], *req["objects"]]) if req.get("objects") else req["name"]
+    path = os.path.join(out, "export", f"{stem}.{fmt}")
+    checks = []
     if fmt == "step":
         Import.export(objs, path)
     elif fmt == "brep":
@@ -371,13 +374,28 @@ def export(req):
         mesh = MeshPart.meshFromShape(Shape=compound, LinearDeflection=0.05, AngularDeflection=0.3, Relative=False)
         mesh.write(path)
         info.update(triangles=mesh.CountFacets, linearDeflection=0.05, angularDeflection=0.3)
+        # What a slicer needs: a closed, manifold mesh with consistently oriented facets enclosing the solid's volume.
+        import Mesh
+
+        printed = Mesh.Mesh(path)
+        solid_volume = sum(o.Shape.Volume for o in objs)
+        closed, manifold, oriented = printed.isSolid(), not printed.hasNonManifolds(), not printed.hasNonUniformOrientedFacets()
+        volume_error = abs(printed.Volume - solid_volume) / solid_volume if solid_volume > 0 else None
+        checks += [
+            {"id": "stl-closed", "status": "pass" if closed else "fail", "detail": "every edge of the mesh is shared by two facets" if closed else "the mesh has open edges: a slicer may not print it"},
+            {"id": "stl-manifold", "status": "pass" if manifold else "fail", "detail": "no edge is shared by more than two facets" if manifold else "the mesh has non-manifold edges"},
+            {"id": "stl-oriented", "status": "pass" if oriented else "fail", "detail": "all facets face outward consistently" if oriented else "facet orientation is not uniform"},
+            {"id": "stl-volume", "status": "unknown" if volume_error is None else "pass" if volume_error <= 0.01 else "fail",
+             "expected": round(solid_volume, 3), "measured": round(printed.Volume, 3),
+             "detail": "the mesh encloses the solid's volume within 1 %" if volume_error is not None and volume_error <= 0.01 else "the mesh volume differs from the solid's"},
+        ]
     if fmt in ("step", "brep"):
         reread = Part.Shape()
         reread.read(path)
         info["rereadVolume"] = round(reread.Volume, 6)
         info["rereadSolids"] = len(reread.Solids)
-    files.append((f"export/{req['name']}.{fmt}", f"export-{fmt}"))
-    return {**_base(req, doc), "export": info, "files": files, "diagnostics": diagnostics}
+    files.append((f"export/{stem}.{fmt}", f"export-{fmt}"))
+    return {**_base(req, doc), "export": info, "files": files, "diagnostics": diagnostics, **({"checks": checks} if checks else {})}
 
 
 def compare(req):

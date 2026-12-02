@@ -1,6 +1,6 @@
 format: 1
 id: freecad
-version: 0.3.0
+version: 0.3.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: FreeCAD mechanical design
 summary: Parametric enclosures and brackets, model checks, parameter changes, STEP/STL export and drawings with FreeCAD 1.1, never changing the source.
