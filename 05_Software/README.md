@@ -542,7 +542,7 @@ uses support/large-text-fixture.ts and original evidence under test-outputs/larg
 Verified large text uses core/knowledge/viewer.ts with tools/read-window.ts and workbench/file-revision.ts
 for compact snapshot metadata. main/display-documents.ts seals revisions, verifies current byte reads
 and supplies original newline ends before Display masking. Shared documents.ts guards the compact
-contract; native large-text-citations.spec.ts and support/large-text-source-probe.ts cover provenance,
+contract; core knowledge/viewer.test.ts and native large-text-citations.spec.ts cover provenance,
 range, restored-mtime replacement, focus, wrapping counts and window Retry.
 
 The renderer document viewer includes `hex-source.ts` (bounded masked bytes, streaming Find and copy),

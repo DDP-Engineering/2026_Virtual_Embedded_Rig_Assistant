@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c91df30b"
+
+title = "Refuse malformed watch regions and limits"
+
+status = "active"
+
+requirement = """
+If camera watch is given --seconds outside 1-60, --min-contrast outside 5-200, a --region that is not NAME=X,Y,W,H with a name of 1-32 letters, digits, dots, underscores or hyphens and sizes of 2-4096, two regions of one name or more than 16 regions, then the vision-camera helper shall refuse with problem code request, exit code 2 and no run folder.
+"""
+
+verification = "Tests run watch with --seconds 0 and 61, --min-contrast 2, --region LED=1,2,3, a region named 'a b', a region of width 1, two regions named A and 17 regions: each prints a camera-refusal with code request, exits 2 and creates no results folder."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

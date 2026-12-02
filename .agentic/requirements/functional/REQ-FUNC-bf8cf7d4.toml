@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-bf8cf7d4"
+
+title = "Result freshness from model snapshots and file hashes"
+
+status = "active"
+
+requirement = """
+When a run reads the electrical model or a catalog, the helper shall record the model hash, a snapshot of every load, supply and feeds relation it read and the SHA-256 of the project and catalog files, so that VERA lists the result stale after any of them changes, without writing the model, the catalog or the project.
+"""
+
+verification = "A test lists a run through the core result listing as current, changes a load's activePower in the model and lists it stale naming the load; changing the project file makes the run stale; changing the catalog makes a size-candidates run stale; the model, catalog and project bytes are unchanged after validate-profile, estimate-autonomy, check-constraints, compare and size-candidates. A model with more than 1000 entities under the supply is refused with exit 2 and no run folder."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/loads.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

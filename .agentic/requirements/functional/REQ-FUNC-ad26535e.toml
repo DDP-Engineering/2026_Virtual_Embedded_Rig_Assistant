@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ad26535e"
+
+title = "Inspect a camera's format, resolutions and controls"
+
+status = "active"
+
+requirement = """
+When camera inspect runs for a declared camera, the helper shall record the negotiated width, height, frame rate and FourCC, each requested resolution as supported or not by its readback and one grabbed frame, and the backend-reported values of the exposure, gain, brightness and focus controls and their automatic modes.
+"""
+
+verification = "A test inspects an image-sequence device and checks width, height, fps, FourCC and frame keys, a resolution that reads back differently marked unsupported and the controls section. Manual: inspect on the USB webcam 1d6c:0103 (DirectShow) listed 640x480, 1280x720 and 1920x1080 as supported, larger sizes reading back 2048x1536, FourCC YUY2."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/capture.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

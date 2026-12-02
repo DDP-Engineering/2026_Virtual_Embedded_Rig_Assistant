@@ -238,7 +238,9 @@ Per category, the parameters an engine reads (`categoryParameters`; units from `
 breaker, fuse-link, overload-relay, softstarter, variable-speed-drive, residual-current-device, capacitor,
 detuned-reactor, capacitor-contactor, surge-protective-device (`protectionLevel`, `maxContinuousVoltage`,
 `nominalDischargeCurrent`, `maxDischargeCurrent`), terminal (`conductorCrossSectionMin/Max`), enclosure
-(`heatDissipation`), plc-io-module (`channels`, `inputVoltage`), luminaire. The skill file `catalog-format.md` lists
+(`heatDissipation`), plc-io-module (`channels`, `inputVoltage`), luminaire, battery (`nominalVoltage`, `ratedCapacity` in Ah,
+`dischargePower` per block with conditions `duration`, `endVoltagePerCell` and `temperature`, `maxDischargeCurrent`:
+battery-ups-sizing). The skill file `catalog-format.md` lists
 them with units.
 
 ### Tool `industrial_catalog_import` (write)

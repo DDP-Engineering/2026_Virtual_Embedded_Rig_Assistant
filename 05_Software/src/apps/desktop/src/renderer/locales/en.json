@@ -449,6 +449,7 @@
     "context": "The provider rejected the context size. Reduce input or check the configured window.",
     "requestTooLarge": "The provider rejected the request because it was too large. Try less text or fewer, smaller images.",
     "failure": "Provider error: {{message}}",
+    "failureNoDetail": "The model provider returned an error without details. Retry the turn.",
     "timeout": "The model did not respond within {{seconds}} s.",
     "discoveryTimeout": "Model discovery did not finish within {{seconds}} s."
   },

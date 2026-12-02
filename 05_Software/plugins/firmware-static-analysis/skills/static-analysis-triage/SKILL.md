@@ -28,7 +28,9 @@ static-analysis analyze --compile-db build/compile_commands.json --project . --l
 ```
 
 - A cross toolchain whose headers the layout does not give (ESP-IDF 6 picolibc, vendor IDEs) needs
-  `--query-driver "<glob of the compiler path>"`. That runs the compiler once as `-E -v` and needs approval; say so.
+  `--query-driver "<glob of the compiler path>"`, a pattern with `*`, such as
+  `C:/Espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp32-elf-gcc*` (VERA refuses an exact compiler path
+  outside the workbench as a file argument). That runs the compiler once as `-E -v` and needs approval; say so.
 - `--engine both` adds cppcheck, an independent analyzer that finds other defect classes and needs no toolchain
   headers (`--engine cppcheck` alone when clang-tidy cannot get the toolchain's headers). A finding both engines report
   at one line is strong evidence; say which engine found what.

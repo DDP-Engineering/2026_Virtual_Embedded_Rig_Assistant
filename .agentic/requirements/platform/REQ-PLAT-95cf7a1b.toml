@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-95cf7a1b"
+
+title = "Run the vision-camera helper on Windows x64 and Linux x64"
+
+status = "active"
+
+requirement = """
+The vision-camera plugin shall declare windows-x64 and linux-x64, select DirectShow (or Media Foundation on request, refused when the OpenCV build lacks it) on Windows and Video4Linux2 on Linux, and on a Linux host without video devices list none with a note that names the missing driver when the host is WSL.
+"""
+
+verification = "Tests run the offline operations; Manual: the same views give identical calibration, validation and target.svg on Windows 11 and WSL2 Ubuntu 24.04, list in WSL shows the missing-driver note, and list, inspect and capture ran on the USB webcam 1d6c:0103 on Windows; native Ubuntu live capture is open."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/devices.py", "05_Software/plugins/vision-camera/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

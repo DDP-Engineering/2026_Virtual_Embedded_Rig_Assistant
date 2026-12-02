@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ad7139bc"
+
+title = "Keep energy over weather gaps unknown and mark the run incomplete"
+
+status = "active"
+
+requirement = """
+If the weather series has missing intervals or missing values, then the helper shall leave the energy of those intervals out of every total, list the gaps with their start, end and count, set the run status incomplete with the totals marked as covering only the available intervals, and never interpolate weather or fabricate energy.
+"""
+
+verification = "A test removes 2 daylight hours and blanks one temperature value: the run is incomplete, the gaps are listed with start, end and count, and the AC energy equals the complete run's energy minus the series energy of exactly those intervals (within 0.002 kWh)."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/weather.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

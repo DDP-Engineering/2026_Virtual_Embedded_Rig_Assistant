@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-a0153105"
+
+title = "Battery quantities in the electrical unit table and the catalog vocabulary"
+
+status = "active"
+
+requirement = """
+The electrical unit table shall accept Ah and mAh as units of the charge dimension, and the industrial catalog vocabulary shall list a battery category whose parameters battery-ups-sizing reads, so that a model quantity, a catalog parameter or a result value can state a battery capacity.
+"""
+
+verification = "Core unit tests: unitProblem accepts Ah and mAh, toBaseUnit converts 1 Ah to 3600 and 1 mAh to 3.6, ratedCapacity in Wh is refused as the wrong dimension; a catalog with a battery item whose ratedCapacity is 100 Ah passes the catalog check and the check view lists the battery category with its parameters."
+
+affected_paths = ["05_Software/src/libraries/core/src/electrical/units.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", ".agentic/specs/REQ-DATA-06c0bd54.md", ".agentic/specs/REQ-DATA-d7e27def.md", "05_Software/plugins/industrial-catalog/skills/industrial-selection/catalog-format.md"]
+
+linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog-rules.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

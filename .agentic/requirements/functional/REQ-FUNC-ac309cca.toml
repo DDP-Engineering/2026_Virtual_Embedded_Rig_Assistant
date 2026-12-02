@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ac309cca"
+
+title = "Prove the preprocessing on independent examples"
+
+status = "active"
+
+requirement = """
+When edge-infer validate-io runs, the helper shall run the model on each example after the spec's preprocessing, compare its output with the expected output given with the example, and give verdict pass when every output is within tolerance and fail otherwise.
+"""
+
+verification = "A test validates the classifier on tune-split examples whose outputs a numpy forward pass of the trained weights computed (pass); the same examples with a spec whose scale is wrong fail, exit 1; a direct check of tensor() gives the RGB channel order, per-channel mean/std and the nchw and nhwc shapes computed by hand."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/validate.py", "05_Software/plugins/edge-inference/scripts/edge_inference/spec.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,6 +1,6 @@
 format: 1
 id: circuitpython
-version: 0.2.2
+version: 0.2.4
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: CircuitPython
 summary: Deploy code and pinned libraries to a CircuitPython board and capture its console run.
@@ -21,6 +21,8 @@ docs: [README.md, "https://pypi.org/project/circup/3.1.0/", "https://circuitpyth
 programs:
   circuitpython-tool:
     subcommandHelp: { flag: --help, commands: [capture-output, prepare-libraries, deploy] }
+    # The CIRCUITPY drive and the paths on it are the board's file system: VERA must not refuse them as outside paths.
+    deviceOptions: [--volume, --target]
     install: { script: scripts/circuitpython_tool.py }
     version: { args: [--version], match: '^circuitpython-tool (\d+\.\d+\.\d+)' }
     timeout: 300

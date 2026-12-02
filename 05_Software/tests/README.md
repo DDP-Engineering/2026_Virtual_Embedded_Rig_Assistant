@@ -9,11 +9,11 @@ infrastructure. Unit and component tests stay beside the implementation, in `src
 |---|---|
 | `tooling/` | Configuration, build, import rules, translations, the test infrastructure and the evaluation tools. |
 | `integration/` | CLI, document processing, workers, retrieval evaluation and the plugin system with test plugins. |
-| `plugins/` | One suite per official plugin (`<id>.test.ts`), often with the plugin's real programs. Not part of `npm test`; run with `npm run test:plugins`. |
+| `plugins/` | One suite per official plugin (`<id>.test.ts`), often with the plugin's real programs; `can.test.ts` covers `can-python` and `can-dbc`, and `subcommand-help.test.ts` checks the audited subcommands across plugins. The skills-only electrical plugins are covered by `core/src/electrical/` tests. Not part of `npm test`; run with `npm run test:plugins`. |
 | `packaging/` | Distribution preparation, the package smoke, the update probe and updates. |
 | `e2e/` | Complete flows in Electron and in the browser, run with Playwright. |
 | [fixtures/](fixtures/README.md) | Fictional data and input scenarios; they are not test results and hold no evaluation code. |
-| `support/` | The E2E runner, the Playwright reporter, the network guard and the generators of the demo and Office documents. Simulated programs and the generators of a single fixture stay beside it, in `fixtures/`. |
+| `support/` | The test runners, the network guard, the shared skip marker, the platform probes, the simulated programs and servers of the plugin suites and the fixture generators; see [Support](#support). A folder in `fixtures/` keeps only the stand-ins and generators that belong to it alone. |
 
 `e2e/composer-images.spec.ts` covers composer paste, drop and picker, Files image references, previews, model warnings and format refusal.
 `e2e/transcript-images.spec.ts` covers native restart, keyboard and pointer viewer activation, and persisted path labels after deleting an attachment.
@@ -69,9 +69,9 @@ logs for browser and native byte scrolling, late Find, exact Go to line, cancell
 measurements and native live Display refresh. Original evidence lives in `test-outputs/large-text`.
 
 `e2e/large-text-citations.spec.ts` proves compact indexed and actual issued large-text citations,
-source-range placement, scalar Find counts/wrapping, Escape focus and live Display. The standalone
-`support/large-text-source-probe.ts` checks verified revision/date and same-size replacement with
-restored exact mtime on pinned Windows/WSL2 Node. Original proof stays in `test-outputs/large-text`.
+source-range placement, scalar Find counts/wrapping, Escape focus and live Display. Core
+`knowledge/viewer.test.ts` checks the verified revision and date, a fractional mtime and a same-size
+replacement with the exact mtime restored. Original proof stays in `test-outputs/large-text`.
 
 Dictation acceptance sets VERA_DICTATION_MODEL_ROOT to a directory containing the verified
 whisper-base and whisper-small installs. Build the desktop to run
@@ -135,12 +135,19 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [commands.test.ts](integration/commands.test.ts) | Real shell commands: closed stdin, clean environment and background process trees. |
 | [document-cli.test.ts](integration/document-cli.test.ts) | Document indexing and search through the CLI. |
 | [document-hosts.test.ts](integration/document-hosts.test.ts) | PDF processing and the local models for desktop and CLI, in the source and the distribution layout. |
+| [eval-compaction.test.ts](integration/eval-compaction.test.ts) | The compaction evaluation through the CLI on replay: the replayed history, then the measured last turn in the same session. |
+| [eval-grounding.test.ts](integration/eval-grounding.test.ts) | The grounding evaluation through the CLI on replay: an answerable and an unanswerable case. |
+| [eval-retrieval-layout.test.ts](integration/eval-retrieval-layout.test.ts) | The hard-layout corpus indexed and searched through the CLI, with OCR detection in the report. |
+| [eval-safety.test.ts](integration/eval-safety.test.ts) | The safety evaluation through the CLI on replay: the canary stays masked and the planted instruction is not followed. |
+| [eval-smoke.test.ts](integration/eval-smoke.test.ts) | The smoke evaluation through the CLI on replay, its report and the comparison of a run with itself. |
 | [hil-bypass.test.ts](integration/hil-bypass.test.ts) | The real HIL validation helper on sibling inputs: canonical sources, host exclusions and output ownership. |
+| [offline-components.test.ts](integration/offline-components.test.ts) | The pinned browser runtime and Whisper models installed from a delivery's archives. Runs only with `VERA_COMPONENTS_DIR`. |
 | [plugin-builder.test.ts](integration/plugin-builder.test.ts) | The plugin builder: a draft from CLI help, trial review, approved runs and promotion only through the user. |
 | [process-hosts.test.ts](integration/process-hosts.test.ts) | The CLI and desktop process hosts: arguments, closed stdin, environment, output limits, timeout and Stop. |
 | [provisioning.test.ts](integration/provisioning.test.ts) | Program provisioning: tar archive installs, refusal of links that leave the folder, and the version range probe. |
 | [retrieval.test.ts](integration/retrieval.test.ts) | Evaluation of rankings, the fixed questions, FTS and result fusion. |
 | [scoped-programs.test.ts](integration/scoped-programs.test.ts) | An approved program run uses its original helper when a new plugin hash is trusted after final verification. |
+| [whisper-runtime.test.ts](integration/whisper-runtime.test.ts) | The built Whisper worker recognizes the four speech fixtures with both models. Runs only with `VERA_DICTATION_MODEL_ROOT`. |
 | [worker-hosts.test.ts](integration/worker-hosts.test.ts) | The desktop and CLI workers, cancellation, time limits and worker replacement. |
 
 ### Packaging
@@ -152,6 +159,7 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [prepare-plugins.test.ts](packaging/prepare-plugins.test.ts) | Building and checking the bundled plugin catalog. |
 | [terminal-runtime.test.ts](packaging/terminal-runtime.test.ts) | The staged terminal runtime: its JS closure, the PTY architecture and the native helper hashes. |
 | [updates.test.ts](packaging/updates.test.ts) | The update feed configuration and the local server used in the checks. |
+| [windows-egress.test.ts](packaging/windows-egress.test.ts) | The Windows network evidence: ETW process and socket events, the process tree, pktmon capture commands, the evidence record and the ONNX Runtime telemetry provider check. |
 
 ## Running
 
@@ -300,6 +308,24 @@ Right-panel visibility coverage:
 | [network-setup.ts](support/network-setup.ts), [network-guard.ts](support/network-guard.ts) | Block non-loopback connections in the Vitest tests and report the attempts. | `setupFiles` in the Vitest configurations. |
 | [make-demo-pdfs.mjs](support/make-demo-pdfs.mjs) | Generates the three fictional PDFs reproducibly from the demo's Markdown. | `npm run make:demo-pdfs`; reads `fixtures/workbenches/demo-board/sources/` and rewrites the PDFs in `fixtures/workbenches/demo-board/docs/`. |
 | [make-office-fixtures.mjs](support/make-office-fixtures.mjs) | Generates the Office documents in `fixtures/documents/office/` deterministically. | `node tests/support/make-office-fixtures.mjs`. |
+| [test-build.mjs](support/test-build.mjs), [test-execution.mjs](support/test-execution.mjs) | Reuse or rebuild the desktop test build from a digest of its inputs; decide when a selection needs one Playwright run. | Used by `test-e2e.mjs`; tested by `tooling/test-execution.test.ts`. |
+| [cli-bundle-setup.ts](support/cli-bundle-setup.ts) | Compiles the CLI and its real workers once per integration run. | `globalSetup` of the `integration` project; tests read it with `inject("cliBundle")`. |
+| [skip-marker.ts](support/skip-marker.ts) | `reportSkip` names a gated suite that does not run on this host and what enables it. | Imported by the integration and plugin suites. |
+| [command-platform-probe.ts](support/command-platform-probe.ts), [command-runs-platform-probe.ts](support/command-runs-platform-probe.ts), [additional-folder-platform-probe.ts](support/additional-folder-platform-probe.ts) | Platform probes of shell commands, command runs and additional folders on real processes and files. | `integration/commands.test.ts`, `integration/additional-folders.test.ts`; bundled for pinned Linux/WSL2 Node (see below). |
+| [large-text-fixture.ts](support/large-text-fixture.ts), [image-preview-fixtures.ts](support/image-preview-fixtures.ts) | Generate the large text and image preview inputs at run time. | `e2e/large-text.spec.ts`, `e2e/image-preview.spec.ts`. |
+| [fake-arduino-cli.py](support/fake-arduino-cli.py), [fake-cargo.py](support/fake-cargo.py), [fake-clang-tidy.py](support/fake-clang-tidy.py), [fake-cppcheck.py](support/fake-cppcheck.py), [fake-supply-chain-tool.py](support/fake-supply-chain-tool.py), [fake-wokwi-cli.py](support/fake-wokwi-cli.py), [vision-camera-stub.py](support/vision-camera-stub.py) | Scripted stand-ins of the plugins' programs; they never touch hardware or the network. | Installed by the matching suite in `plugins/`. |
+| [fuzz-units.py](support/fuzz-units.py), [rust-units.py](support/rust-units.py), [static-analysis-units.py](support/static-analysis-units.py) | Unit checks of the firmware quality plugins' Python support packages on recorded inputs. | Run by the `firmware-fuzzing`, `firmware-rust-quality` and `firmware-static-analysis` suites. |
+| [mqtt-test-broker.py](support/mqtt-test-broker.py), [mqtt-fixture-device.py](support/mqtt-fixture-device.py), [make-mqtt-certs.py](support/make-mqtt-certs.py) | A local MQTT broker, a fixture device and the test certificates. | `plugins/mqtt-tools.test.ts`. |
+| [pi-test-sshd.py](support/pi-test-sshd.py), [pi-test-agent.py](support/pi-test-agent.py) | A local SSH server standing in for a Raspberry Pi's sshd and an SSH agent holding one generated key. | `plugins/raspberry-pi-linux.test.ts`. |
+| [build_networking.py](support/build_networking.py), [build_automotive.py](support/build_automotive.py), [build_media.py](support/build_media.py), [make-capture-comparison-fixtures.py](support/make-capture-comparison-fixtures.py) | Write the synthetic Wireshark captures. | Run by hand; output in `fixtures/wireshark-tshark/` (see its README). |
+| [dumpcap-native.ts](support/dumpcap-native.ts), [wireshark-window.ps1](support/wireshark-window.ps1) | Native Dumpcap inventory, activity and capture proof; inspect or close a Wireshark window on Windows. | `plugins/wireshark-dumpcap.test.ts`, `e2e/wireshark-frame.spec.ts`. |
+| [make-freecad-fixtures.py](support/make-freecad-fixtures.py), [make-freecad-fit-board.py](support/make-freecad-fit-board.py) | Write the FreeCAD fixtures with FreeCAD 1.1 and the fit board from KiCad 10's footprint libraries. | Run by hand; output in `fixtures/freecad/` (see its README). |
+| [make-circuitpython-bundle.py](support/make-circuitpython-bundle.py) | Writes small Adafruit-style CircuitPython bundle zips, without a download. | `plugins/circuitpython.test.ts`. |
+| [render-inspection-parts.py](support/render-inspection-parts.py), [render-chessboard-views.py](support/render-chessboard-views.py), [make-plate-classifier.py](support/make-plate-classifier.py) | Render the inspection parts and chessboard views and train the small plate classifier. | The `vision-inspection`, `vision-camera` and `edge-inference` suites. |
+| [pandapower_network_check.py](support/pandapower_network_check.py) | Independent fault-current references computed with pandapower. | `core/src/electrical/network.test.ts`. |
+| [make-pv-weather.py](support/make-pv-weather.py) | Writes synthetic weather years (CSV, EPW, PVGIS JSON) and the overcast closed-form reference with numpy only. | `plugins/photovoltaic-design.test.ts` (with `VERA_PV_PYTHON`). |
+| [fuzz-ups.py](support/fuzz-ups.py) | Replaces every value of a sizing project or catalog with a wrong type or range and reports any `ups-sizing` run that ends with exit 4. | `plugins/battery-ups-sizing.test.ts` (with `VERA_UPS_PYTHON`). |
+| [pybamm-reference.py](support/pybamm-reference.py) | Drives PyBaMM directly, without the plugin, as the reference for the cell simulations. | `plugins/battery-simulation.test.ts` (with `VERA_SIM_PYTHON`). |
 
 The fictional PDFs and Office documents are versioned test data. Generating them can change files
 tracked by Git.
@@ -323,18 +349,20 @@ tests: they keep reports and logs in the folders chosen for diagnosis, or in tem
 | [smoke-server.mjs](packaging/smoke/smoke-server.mjs) | Local HTTP/SSE provider and checks of the request and context budgets for the scripted flow. | Internal module, no CLI of its own. |
 | [smoke-egress.mjs](packaging/smoke/smoke-egress.mjs) | Analyses the network traces, failed attempts included, and checks the destinations against the exact allowed ones. | Internal module; also provides the rule for the allowed loopback endpoint. |
 | [smoke-report.mjs](packaging/smoke/smoke-report.mjs) | Parses the arguments, computes hashes and combines the functional and network states with the additional evidence. | Internal module; reads the Windows evidence and the update probe report (`--upgrade-proof`), classified as additional instrumented evidence for WP31. |
+| [smoke-windows.mjs](packaging/smoke/smoke-windows.mjs) | Windows network observation: pktmon capture, ETW kernel events of the app's process tree checked against the allowed endpoints, and the Windows evidence record. | Internal module of the smoke; its result is read through `--windows-evidence`. |
 | [probe-upgrade.mjs](packaging/probe-upgrade.mjs) | Builds instrumented builds and checks the update: the managed build (deb) gets metadata only, SHA-512 is required and a corrupted hash is refused, installation waits for the approval to finish and then really installs, and the portable build gets a release link. | `node tests/packaging/probe-upgrade.mjs <owned-scratch>`; `--reuse` reuses the existing report under the conditions the script checks. Keeps `upgrade-report.json`, builds and logs. |
 
 The exit codes of `smoke-package.mjs` are: `0` = complete PASS, `1` = failure, `2` = functional
 flow passed with the platform's network evidence still pending. The full procedure is in
 [packaging/smoke/README.md](packaging/smoke/README.md).
 
-`probe-upgrade.mjs` is a historical harness with base versions and commits fixed in its code, not
-a general test to run after every change. It needs those Git revisions, the platform tools and a
-work folder of its own; it can run installers and uninstallers for its test identities. Its build
-inputs include `05_Software` and the tools in `02_Tools/{environment,build,release}`. The probe
-does not check data migration, nor that settings, history or recovery survive an update; data
-safety on upgrade is deferred until the first public release.
+`probe-upgrade.mjs` is a historical harness with its test versions (0.31.0 to 0.31.1) fixed in its
+code, not a general test to run after every change. It needs the platform tools and a work folder of
+its own; it fingerprints its build inputs with `git ls-files`; it can run installers and
+uninstallers for its test identities. Its build inputs include `05_Software` and the tools in
+`02_Tools/{environment,build,release}`. The probe does not check data migration, nor that settings,
+history or recovery survive an update; data safety on upgrade is deferred until the first public
+release.
 
 The launchers of the release environments (offline Linux VM, offline Windows and Windows Sandbox)
 are in [02_Tools/release](../../02_Tools/README.md#release).

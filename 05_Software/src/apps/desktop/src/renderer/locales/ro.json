@@ -449,6 +449,7 @@
     "context": "Furnizorul a respins dimensiunea contextului. Redu intrarea sau verifică fereastra configurată.",
     "requestTooLarge": "Furnizorul a refuzat cererea fiindcă este prea mare. Încearcă mai puțin text sau imagini mai puține și mai mici.",
     "failure": "Eroare furnizor: {{message}}",
+    "failureNoDetail": "Furnizorul modelului a returnat o eroare fără detalii. Reia tura.",
     "timeout": "Modelul nu a răspuns în {{seconds}} s.",
     "discoveryTimeout": "Detectarea modelelor nu s-a încheiat în {{seconds}} s."
   },

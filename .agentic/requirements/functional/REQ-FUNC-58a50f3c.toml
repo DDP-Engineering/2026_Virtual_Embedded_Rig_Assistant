@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-58a50f3c"
+
+title = "Benchmark a model on this computer"
+
+status = "active"
+
+requirement = """
+When edge-infer benchmark runs, the helper shall record the warm-up, runs, threads, batch and the provider ONNX Runtime used, report engine and end-to-end latency (mean, p50, p90, p99, min, max), throughput and peak memory, and note that the numbers describe this host, not a target device.
+"""
+
+verification = "A test benchmarks 20 runs after 3 warm-up runs with 1 thread: settings recorded with provider CPUExecutionProvider, end-to-end p50 >= engine p50 > 0, host cpu and cores present, note host-only; batch 2 on the dynamic-batch model is accepted and on a fixed-batch model refused."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/benchmark.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -22,7 +22,7 @@ import {
   voltagesAbove,
 } from "./catalog.js";
 import { camelName, sameText, textKey } from "./text.js";
-import { normalizeUnit, unitProblem } from "./units.js";
+import { normalizeUnit, toBaseUnit, unitProblem } from "./units.js";
 
 const fixtures = new URL("../../../../../tests/fixtures/", import.meta.url);
 const text = (path: string) => readFile(new URL(path, fixtures), "utf8");
@@ -459,6 +459,67 @@ describe("coverage and equivalents (N6, N12)", () => {
       measured: { value: 0.36, unit: "W" },
     });
     expect(selection.items.map((item) => item.orderCode)).not.toContain("LC1D09P7");
+  });
+});
+
+describe("battery capacities and the battery vocabulary (REQ-DATA-a0153105)", () => {
+  it("states charge in Ah or mAh and lists the parameters battery-ups-sizing reads", () => {
+    expect(unitProblem("Ah", "ratedCapacity")).toBeUndefined();
+    expect(unitProblem("mAh", "ratedCapacity")).toBeUndefined();
+    expect(toBaseUnit(1, "Ah")).toBe(3600);
+    expect(toBaseUnit(1, "mAh")).toBeCloseTo(3.6, 12);
+    expect(unitProblem("Wh", "ratedCapacity")).toMatch(/not a unit of charge/);
+    expect(unitProblem("W", "dischargePower")).toBeUndefined();
+    expect(vocabularyOf("Battery")).toMatchObject({
+      category: "battery",
+      parameters: ["nominalVoltage", "ratedCapacity", "dischargePower", "maxDischargeCurrent"],
+      readBy: "battery-ups-sizing",
+    });
+  });
+
+  it("accepts a battery item with a capacity in Ah and a discharge table, and reports its coverage", () => {
+    const source = { id: "src-np", page: "2" };
+    const quantity = (name: string, value: number, unit: string, conditions = {}) => ({
+      name,
+      value,
+      unit,
+      basis: "input",
+      conditions,
+      source,
+      status: "confirmed",
+    });
+    const reading = checkCatalog({
+      kind: "vera-industrial-catalog",
+      format: 1,
+      id: "cat-batteries",
+      version: "1",
+      title: "Batteries",
+      sources: [{ id: "src-np", kind: "datasheet", title: "NP datasheet", license: "public datasheet" }],
+      families: [{ id: "fam-np", manufacturer: "Test", name: "NP", category: "battery" }],
+      items: [
+        {
+          id: "itm-np100",
+          family: "fam-np",
+          orderCode: "NP100-12",
+          attributes: { chemistry: "lead-acid" },
+          parameters: [
+            quantity("nominalVoltage", 12, "V"),
+            quantity("ratedCapacity", 100, "Ah", { duration: { value: 10, unit: "h" } }),
+            quantity("dischargePower", 300, "W", {
+              duration: { value: 30, unit: "min" },
+              endVoltagePerCell: { value: 1.75, unit: "V" },
+              temperature: { value: 25, unit: "°C" },
+            }),
+          ],
+        },
+      ],
+      coordination: [],
+    });
+    expect("problems" in reading ? reading.problems : []).toEqual([]);
+    if ("problems" in reading) return;
+    expect(catalogCoverage(reading.catalog).categories).toContainEqual(
+      expect.objectContaining({ category: "battery", items: 1 }),
+    );
   });
 });
 

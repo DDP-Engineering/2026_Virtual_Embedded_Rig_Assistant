@@ -217,11 +217,13 @@ describe("package", () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "circuitpython",
-      version: "0.2.2",
+      version: "0.2.4",
       platforms: ["windows-x64", "linux-x64"],
     });
     expect(Object.keys(m.programs)).toEqual(["circuitpython-tool"]);
     expect(m.programs["circuitpython-tool"]?.install).toEqual({ script: "scripts/circuitpython_tool.py" });
+    // The CIRCUITPY drive (G:\, /media/...) and paths on it are the board's: VERA never refuses them as outside paths.
+    expect(m.programs["circuitpython-tool"]?.deviceOptions).toEqual(["--volume", "--target"]);
     expect(readFileSync(script, "utf8")).toContain('dependencies = ["circup==3.1.0", "pyserial==3.5"]');
     const catalog = parse(readFileSync(join(software, "plugins", "catalog.yaml"), "utf8"));
     expect(catalog.official).toContain("circuitpython");
@@ -316,7 +318,7 @@ describe("package", () => {
     expect(
       cpy(vol("deploy", "--source", "a.py", "--target", "/a.py", "--port", "COM7")).json.errors[0].code,
     ).toBe("arguments");
-    expect(cpy(["--version"]).stdout.trim()).toBe("circuitpython-tool 0.2.2");
+    expect(cpy(["--version"]).stdout.trim()).toBe("circuitpython-tool 0.2.4");
     expect(cpy(vol("identify", "--run-id", "same")).json.status).toBe("pass");
     const again = cpy(vol("identify", "--run-id", "same"));
     expect(again.code).toBe(2);

@@ -1,0 +1,7 @@
+* Two-stage RC anti-alias filter: 0 to 3.3 V step test
+Vin in 0 PWL(0 0 1u 0 1.001u 3.3)
+R1 in mid 1MEG
+C1 mid 0 1n
+R2 mid out 1MEG
+C2 out 0 1n
+.end

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-ebcfd128"
+
+title = "Rate camera operations by their effect on the device"
+
+status = "active"
+
+requirement = """
+The vision-camera plugin shall rate camera target, calibrate, validate and undistort safe, camera list, inspect, and capture and watch without manual settings device-read, and camera capture or watch with --exposure, --gain or --focus and camera release device-write.
+"""
+
+verification = "A test classifies each command form with the manifest's rules, watch with and without --exposure included, and checks the risk and that the camera resource option, kind and release cleanup are declared."
+
+affected_paths = ["05_Software/plugins/vision-camera/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-12-01

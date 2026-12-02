@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-bbc6f47c"
+
+title = "Check string and inverter limits from datasheet values and leave unknown limits not-evaluated"
+
+status = "active"
+
+requirement = """
+When a simulation runs, the helper shall evaluate per array the string open-circuit voltage at the design minimum temperature against the inverter maximum DC voltage, the maximum-power voltage at the hottest simulated cell temperature and at the design minimum temperature against the MPPT window, and the short-circuit current of all strings on its inverter input (each with its own module and cell temperature) against the inverter maximum DC input current, with verdict pass or fail, and set a criterion not-evaluated naming the missing datum when a needed datasheet value is absent.
+"""
+
+verification = "A test with 11 modules (Voc 49.5 V, -0.27 %/K) at -15 degrees C on a 600 V inverter fails string-voc-max with 603.3 V; 10 modules pass with 548.5 V; removing the inverter's maximum DC current makes that criterion not-evaluated and the run still completes; a 420-455 V MPPT window fails both Vmp criteria (399.25 V, 459.82 V); two arrays with different modules on one input give 20.77 A."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/limits.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,5 @@
+Pico ADC RC low-pass (ideal source, unloaded output)
+Vin in 0 DC 0 AC 1
+R1 in adc 10k
+C1 adc 0 10n
+.end

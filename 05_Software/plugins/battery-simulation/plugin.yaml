@@ -1,0 +1,35 @@
+format: 1
+id: battery-simulation
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Battery cell simulation (PyBaMM)
+summary: Lithium-ion cell simulation with PyBaMM - voltage, SOC and temperature over a profile, limit events, bounded sweeps, comparison with measured data.
+description: Simulate one lithium-ion cell offline with PyBaMM (SPM, SPMe or DFN, isothermal or lumped thermal) and an identified parameter set with its citation and declared domain - validate the parameters, their origins and the initial state; simulate current, power or C-rate steps, a drive-cycle CSV or the per-cell profile exported by battery-ups-sizing, with voltage, SOC and temperature limits that stop the run and are reported; sweep ambient, initial SOC, profile scale or one parameter within case and time budgets; compare with a measured discharge against declared tolerances. Results are electrical results with model, parameter and profile hashes that turn stale when their inputs change. Telemetry is off and nothing is downloaded; it predicts no ageing or lifetime and commands no cell or BMS.
+translations:
+  ro:
+    summary: "Simularea unei celule litiu-ion cu PyBaMM - tensiune, SOC și temperatură pe un profil, evenimente de limită, baleiaje limitate, comparație cu măsurători."
+    description: "Simulează offline o celulă litiu-ion cu PyBaMM (SPM, SPMe sau DFN, izoterm sau termic concentrat) și un set de parametri identificat, cu citarea și domeniul declarat - validează parametrii, originea lor și starea inițială; simulează trepte de curent, putere sau rată C, un CSV de ciclu de conducere sau profilul pe celulă exportat de battery-ups-sizing, cu limite de tensiune, SOC și temperatură care opresc rularea și sunt raportate; baleiază temperatura ambiantă, SOC-ul inițial, scara profilului sau un parametru în bugete de cazuri și timp; compară cu o descărcare măsurată față de toleranțe declarate. Rezultatele sunt rezultate electrice cu hash-uri de model, parametri și profil care devin învechite când intrările se schimbă. Telemetria este oprită și nu se descarcă nimic; nu prezice îmbătrânirea sau durata de viață și nu comandă nicio celulă sau BMS."
+  de:
+    summary: "Simulation einer Lithium-Ionen-Zelle mit PyBaMM - Spannung, SOC und Temperatur über ein Profil, Grenzereignisse, begrenzte Variationen, Vergleich mit Messungen."
+    description: "Eine Lithium-Ionen-Zelle offline mit PyBaMM (SPM, SPMe oder DFN, isotherm oder konzentriert thermisch) und einem identifizierten Parametersatz mit Quelle und erklärtem Gültigkeitsbereich simulieren - Parameter, ihre Herkunft und den Anfangszustand prüfen; Strom-, Leistungs- oder C-Raten-Schritte, eine Fahrzyklus-CSV oder das von battery-ups-sizing exportierte Profil je Zelle simulieren, mit Spannungs-, SOC- und Temperaturgrenzen, die den Lauf beenden und gemeldet werden; Umgebungstemperatur, Anfangs-SOC, Profilskalierung oder einen Parameter innerhalb von Fall- und Zeitbudgets variieren; mit einer gemessenen Entladung gegen erklärte Toleranzen vergleichen. Die Ergebnisse sind elektrische Ergebnisse mit Modell-, Parameter- und Profil-Hashes, die veralten, wenn sich die Eingaben ändern. Telemetrie ist aus und es wird nichts heruntergeladen; es sagt keine Alterung oder Lebensdauer voraus und steuert keine Zelle und kein BMS."
+  fr:
+    summary: "Simulation d’une cellule lithium-ion avec PyBaMM - tension, SOC et température sur un profil, événements de limite, balayages bornés, comparaison mesurée."
+    description: "Simulez hors ligne une cellule lithium-ion avec PyBaMM (SPM, SPMe ou DFN, isotherme ou thermique concentré) et un jeu de paramètres identifié, avec sa citation et son domaine déclaré - valider les paramètres, leur origine et l’état initial ; simuler des paliers de courant, de puissance ou de régime C, un CSV de cycle de conduite ou le profil par cellule exporté par battery-ups-sizing, avec des limites de tension, de SOC et de température qui arrêtent le calcul et sont signalées ; balayer la température ambiante, le SOC initial, l’échelle du profil ou un paramètre dans des budgets de cas et de temps ; comparer à une décharge mesurée selon des tolérances déclarées. Les résultats sont des résultats électriques avec des empreintes du modèle, des paramètres et du profil qui deviennent obsolètes lorsque les entrées changent. La télémétrie est coupée et rien n’est téléchargé ; il ne prédit ni vieillissement ni durée de vie et ne commande aucune cellule ni BMS."
+ecosystem: electrical
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://docs.pybamm.org/en/v26.11.0/"]
+programs:
+  cell-sim:
+    subcommandHelp: { flag: --help, commands: [inspect-model, validate-parameters, simulate-profile, sweep-bounded, compare-measured, report] }
+    install: { script: scripts/cell_sim.py }
+    version: { args: [--version], match: '^battery-simulation (\d+\.\d+\.\d+)' }
+    timeout: 1800
+rules:
+  - { match: "cell-sim {--version,--help,-h}", risk: safe }
+  - match: "cell-sim {inspect-model,validate-parameters,report} *"
+    risk: safe
+    note: Offline. Reads the simulation project and the files it names, or a stored run folder, and prints the matrix, the parameter checks or the report; writes nothing.
+  - { match: "cell-sim inspect-model", risk: safe }
+  - match: "cell-sim {simulate-profile,sweep-bounded,compare-measured} *"
+    risk: safe
+    note: Offline, PyBaMM telemetry off, no download. Reads the simulation project, its profile or sizing export and measured data, never changes them, and creates a new run folder under the results directory (default electrical-automation-results); no cell, BMS, network or other program.

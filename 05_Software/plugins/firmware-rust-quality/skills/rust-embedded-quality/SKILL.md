@@ -12,7 +12,8 @@ rust-quality inspect --manifest .
 ```
 
 Report the packages (`noStd`, `buildScript`), the configured target and the installed targets. Act on `problems`:
-`lock-missing` (ask the user to run `cargo generate-lockfile` and commit the lock; never create it yourself),
+`lock-missing` (run `rust-quality fetch --manifest <crate>`: it creates the lock and downloads the dependencies;
+never ask the user to run cargo; tell them to commit the new `Cargo.lock`),
 `clippy-missing`, `target-missing` (give the `rustup` command). If dependencies are not in cargo's cache, a clippy run
 fails offline: propose `rust-quality fetch --manifest .` (network, needs approval).
 

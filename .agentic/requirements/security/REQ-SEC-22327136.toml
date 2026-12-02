@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-22327136"
+
+title = "battery-ups-sizing runs offline, read-only on inputs, inside the working directory"
+
+status = "active"
+
+requirement = """
+The battery-ups-sizing helper shall use no network and command no device, declare its program with risk safe, read only the project, the model and catalog files inside the working directory, refuse any path or results directory outside it (anywhere a file tool reaches in Bypass, never .vera), and write only a new run folder.
+"""
+
+verification = "Tests check the manifest (every rule risk safe), that the scripts import no network module, that a project path, a model path or a --results-dir outside the working directory is refused with exit 2, and that an existing run ID is refused without touching its folder."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/plugin.yaml", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/workspace.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

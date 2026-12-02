@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-bf6685d6"
+
+title = "Reproduce model results on Windows and Linux"
+
+status = "active"
+
+requirement = """
+The edge-inference plugin shall declare windows-x64 and linux-x64 and give the same classes and verdicts for the same model, spec and images on both.
+"""
+
+verification = "Manual: the generated classifier run on the rendered set on Windows 11 and WSL2 Ubuntu 24.04 gives identical classes and verdicts and confidences equal within 1e-5; benchmarks are host-specific and not compared."
+
+affected_paths = ["05_Software/plugins/edge-inference/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

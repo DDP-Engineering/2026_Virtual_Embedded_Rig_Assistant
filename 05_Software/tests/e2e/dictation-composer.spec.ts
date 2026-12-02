@@ -189,7 +189,18 @@ test("toggle mode supports the mic and shortcut, and Escape owns an active dicta
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeVisible();
+  // The Stop dialog returns focus to its opener in its close event, which fires after the dialog hides.
+  await page.evaluate(() =>
+    document.querySelector("dialog[open]")?.addEventListener(
+      "close",
+      () => {
+        document.body.dataset.stopDialogClosed = "true";
+      },
+      { once: true },
+    ),
+  );
   await page.keyboard.press("Escape");
+  await expect(page.locator("body")).toHaveAttribute("data-stop-dialog-closed", "true");
   await microphone(page).focus();
   await page.keyboard.press("Space");
   await expect(status(page)).toHaveText(en.dictation.recording);

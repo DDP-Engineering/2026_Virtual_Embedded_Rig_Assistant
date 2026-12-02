@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0e104ac0"
+
+title = "Validate site and weather data and report the time and range checks"
+
+status = "active"
+
+requirement = """
+When pv-design validate-site-data runs on a valid project, the helper shall print the weather source, its time step, interval label, time zone, period, gap count, the checks on value ranges and on the timing of irradiance against the computed sun position, and a verdict pass or fail (unknown, exit code 3, when no day holds daylight data), and write nothing.
+"""
+
+verification = "A test validates a consistent synthetic year (verdict pass, step 60 min, 0 gaps, site time zone printed) and a copy whose time stamps are shifted by 3 hours (verdict fail with the sun-timing check failed); neither run creates a results folder."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/weather.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

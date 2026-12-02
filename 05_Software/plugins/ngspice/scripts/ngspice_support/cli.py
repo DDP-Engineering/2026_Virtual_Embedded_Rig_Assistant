@@ -24,13 +24,15 @@ request: {"netlist": FILE, "analysis": {"kind": op | dc {source, start, stop, st
   points, start, stop} | tran {step, stop, start?, maxStep?} | noise {output, source, sweep, points, start, stop}},
   "vectors": [v(n) | v(n,m) | i(Vname) | vdb(n) | vm(n) | vp(n) | vr(n) | vi(n)], "temperature"?: "27 °C",
   "parameters"?: {NAME: value}, "measurements"?: [{"id", "kind": min|max|average|rms|peak-to-peak|ripple|
-  overshoot|settling {band}|value-at {at}|final|ripple (window required), "vector", "window"?: {"from", "to"}} | {"id", "kind":
+  overshoot|settling {band}|value-at {at}|final|ripple (window required)|crossing {level, direction?: rising|falling|either,
+  occurrence?}, "vector", "window"?: {"from", "to"}} | {"id", "kind":
   "average-power", "voltage": v(a,b), "current": i(Vsense), "window"?}], "criteria"?: [{"measurement", "op": <=|>=|==,
   "value", "tolerance"?}], "profile"?: standard|long, "timeLimit"?: "120 s"}
 sweep adds exactly one of "sweep": {"parameter": NAME|temperature, "values": [...]} and "monteCarlo": {"seed",
   "runs", "tolerances": {NAME: {"nominal", "percent", "distribution": uniform|gaussian}}}.
 measure takes {"measurements", "criteria"?} for an existing --run folder.
-Quantities: a number with an optional prefix (p n u µ m k M G) and unit (s Hz V A °C K Ω W %).
+Ids: lower-case letters, digits, - and _. Quantities: a number with an optional prefix (p n u µ m k M G) and unit
+(s Hz V A °C K Ω W % dB).
 The netlist and its includes are checked before the engine runs: no .control block, no unknown card, no code loading,
 includes inside the working directory, every model, subcircuit and pin count defined.
 """

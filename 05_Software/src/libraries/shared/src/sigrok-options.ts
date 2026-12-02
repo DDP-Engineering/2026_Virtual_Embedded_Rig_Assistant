@@ -46,6 +46,13 @@ const valueOptions = new Set([
 ]);
 const reservedSelector = /^sigrok_key(?:=|$)/i;
 const pwmGroupName = /^pwm[012]$/i;
+const offlineShowTargets = new Set([
+  "--input-file",
+  "--protocol-decoders",
+  "--input-format",
+  "--output-format",
+  "--transform-module",
+]);
 
 /** Project the fork's option names for rules only. The original argv is executed unchanged. */
 export function sigrokRuleArguments(args: readonly string[]): string[] {
@@ -53,6 +60,7 @@ export function sigrokRuleArguments(args: readonly string[]): string[] {
   const configs: string[] = [];
   let driver = "<auto>";
   let pwmGroup = false;
+  let explicitDriver = false;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index] as string;
     if (arg === "--") break;
@@ -71,6 +79,7 @@ export function sigrokRuleArguments(args: readonly string[]): string[] {
           : arg.slice(equals + 1)
         : undefined;
       if (name === "driver") {
+        explicitDriver = true;
         const [id, ...options] = value?.split(":") ?? [];
         // The fork uses the same hash key for the driver id and an explicit sigrok_key option.
         if (
@@ -89,7 +98,12 @@ export function sigrokRuleArguments(args: readonly string[]): string[] {
       }
     }
   }
-  const result = ["--driver", driver, ...flags];
+  // `--show` of a saved file, a decoder or a format describes it and opens no device. With no driver
+  // and no scan it is projected as `--show-offline`, so only a device's `--show` is a device read.
+  const offline =
+    !explicitDriver && !flags.includes("--scan") && flags.some((flag) => offlineShowTargets.has(flag));
+  const shown = offline ? flags.map((flag) => (flag === "--show" ? "--show-offline" : flag)) : flags;
+  const result = ["--driver", driver, ...shown];
   for (const config of configs) {
     const pwm =
       pwmGroup ||

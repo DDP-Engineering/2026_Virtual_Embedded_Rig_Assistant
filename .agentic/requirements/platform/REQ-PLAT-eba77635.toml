@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-eba77635"
+
+title = "Reproduce inspection results on Windows and Linux"
+
+status = "active"
+
+requirement = """
+The vision-inspection plugin shall declare windows-x64 and linux-x64 and give the same verdicts and metrics, and measurements equal to within floating-point rounding, for the same recipe and images on both.
+"""
+
+verification = "Manual: the rendered plate set evaluated on Windows 11 and WSL2 Ubuntu 24.04 gives identical verdicts and metrics and identical criterion values except the last printed digit of an area (relative 1e-8); tests run on Windows."
+
+affected_paths = ["05_Software/plugins/vision-inspection/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

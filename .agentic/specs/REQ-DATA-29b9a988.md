@@ -110,7 +110,8 @@ limits - nothing ran), 3 failed (the engine failed or timed out, an input change
   `ngspice -b -n effective.cir` (batch, no `.spiceinit`) with the run folder as working directory and its log captured.
 - Profiles: `standard` - at most 1 000 000 transient points (stop/step), 100 000 DC or AC points, 32 vectors,
   `timeLimit` default 120 s, at most 600 s; `long` - 5 000 000 points, `timeLimit` at most 1700 s. Beyond a limit the
-  request is refused before the engine runs.
+  request is refused before the engine runs; a transient refusal says that points count from 0 and names a larger
+  step, a shorter stop or the long profile.
 
 ## 6 Results
 
@@ -127,12 +128,16 @@ limits - nothing ran), 3 failed (the engine failed or timed out, an input change
   with values interpolated at the window's edges),
   `peak-to-peak`, `ripple` (peak-to-peak within its required window, which the request starts after settling), `overshoot` (percent
   of the step from the window's first to its final value), `settling` (first time after which the vector stays within
-  ±band of its final value), `value-at` (linear interpolation at a point), `final`, `average-power` (time average of
+  ±band of its final value), `value-at` (linear interpolation at a point), `final`, `crossing` (the x - time,
+  frequency or swept source value - where the vector passes `level` (V, A or dB) for the `occurrence`-th time, default 1,
+  in `direction` rising | falling | either, default either, inside the optional window; interpolated linearly, on a
+  logarithmic axis for frequency; fewer crossings give `unknown` with their count), `average-power` (time average of
   `voltage × current` over the window; positive means the element absorbs power when `current` flows into the node
   that `voltage` names first, which the result states). A window outside the series, fewer than 2 points or a vector
   not in the series gives `unknown` with a reason.
 - Units of measurements: `V` for voltages and `vm`/`vr`/`vi`, `dB` for `vdb`, `rad` for `vp`, `A` for currents,
-  `V/sqrt(Hz)` for noise spectra, `W` for average power, `%` for overshoot and `s` for settling.
+  `V/sqrt(Hz)` for noise spectra, `W` for average power, `%` for overshoot, `s` for settling and the axis unit (`s`, `Hz`,
+  `V` or `A`) for crossing.
 - The log line `Circuit: <name>` echoes the circuit's name and is not classified.
 - Criteria: {measurement, op <=|>=|==, value with tolerance?} -> `pass`, `fail` or `unknown` (measurement unknown).
 - `result.json`: `format: 1`, `kind: "ngspice-tool-result"`, tool, ngspice {executable, version}, operation, runId,

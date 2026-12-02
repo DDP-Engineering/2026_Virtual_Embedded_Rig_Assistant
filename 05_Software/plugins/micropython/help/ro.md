@@ -1,11 +1,11 @@
 # MicroPython
 
-Acest plugin îi permite agentului să lucreze cu o placă ce rulează MicroPython 1.22 sau mai nou. Listează porturile seriale, identifică firmware-ul plăcii, îi listează, citește și șterge fișierele, implementează fișiere din workbench prin copii temporare verificate (un proiect întreg într-o singură rulare), instalează pachete micropython-lib, rulează din RAM un script din workbench cu un termen limită și un verdict de trecere/picare, capturează consola și resetează placa. Pe un ESP32, agentul poate instala mai întâi și MicroPython pe placă. Nu există REPL interactiv. Rezultatele ajung în `arduino-iot-results/`.
+Acest plugin îi permite agentului să lucreze cu o placă ce rulează MicroPython 1.22 sau mai nou. Listează porturile seriale, identifică firmware-ul plăcii, îi listează, citește și șterge fișierele, implementează fișiere din workbench prin copii temporare verificate (un proiect întreg într-o singură rulare), instalează pachete micropython-lib, rulează din RAM un script din workbench cu un termen limită și un verdict de trecere/picare, capturează consola și resetează placa. Pe un ESP32 sau pe un Raspberry Pi Pico, agentul poate instala mai întâi și MicroPython pe placă. Nu există REPL interactiv. Rezultatele ajung în `arduino-iot-results/`.
 
 ## Ce necesită
 
 - **micropython-tool**, un script Python din plugin cu un mpremote fixat, pe care VERA îl instalează singură cu **Instalează dependențele**.
-- O placă conectată prin USB serial care rulează deja MicroPython 1.22 sau mai nou. Alt firmware, inclusiv CircuitPython, este refuzat. Pe un ESP32, agentul instalează MicroPython cu pluginul **ESP32 esptool** (skill-ul `micropython-install`), care șterge memoria flash a plăcii; pe alte plăci folosește instrumentul producătorului.
+- O placă conectată prin USB serial care rulează deja MicroPython 1.22 sau mai nou. Alt firmware, inclusiv CircuitPython, este refuzat. Pe un ESP32, agentul instalează MicroPython cu pluginul **ESP32 esptool** (skill-ul `micropython-install`), care șterge memoria flash a plăcii; pe un Raspberry Pi Pico copiază singur firmware-ul, fără butonul BOOTSEL; pe alte plăci folosește instrumentul producătorului.
 - Fără configurare. Instalarea pachetelor necesită acces la internet pe acest computer.
 
 ## Cum se folosește
@@ -17,6 +17,7 @@ Agentul folosește skill-urile `micropython-install`, `micropython-deploy` și `
 - „Implementează app/sensor.py în /lib/sensor.py pe placă, apoi repornește-o.”
 - „Implementează pe placă toate fișierele din folderul app și instalează pachetul aioble.”
 - „Instalează MicroPython pe ESP32-ul de pe COM14.”
+- „Instalează ultimul MicroPython pe Raspberry Pi Pico-ul de pe COM20.”
 - „Scrie un script care scanează magistrala I2C, rulează-l pe placă cu un timeout de 30 de secunde și spune-mi verdictul.”
 - „Capturează consola plăcii timp de 10 secunde după o repornire.”
 

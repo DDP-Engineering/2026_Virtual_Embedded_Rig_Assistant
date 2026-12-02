@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-f8ace924"
+
+title = "Ship the PV plugin for Windows x64 and Linux x64 with pinned packages"
+
+status = "active"
+
+requirement = """
+The photovoltaic-design plugin shall declare windows-x64 and linux-x64, install its program from a script with exact pins of pvlib, pandas and numpy, join the electrical pack, and pass its helper tests on both platforms.
+"""
+
+verification = "The package test validates the manifest, the pins and the pack entry; the helper suite passes on Windows and on Linux (WSL)."
+
+affected_paths = ["05_Software/plugins/photovoltaic-design/plugin.yaml", "05_Software/plugins/photovoltaic-design/scripts/pv_design.py"]
+
+linked_tests = ["05_Software/tests/plugins/photovoltaic-design.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

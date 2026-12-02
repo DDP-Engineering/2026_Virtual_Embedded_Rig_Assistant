@@ -1,0 +1,11 @@
+{
+  "netlist": "sim/pico-battery-divider.cir",
+  "analysis": {"kind": "op"},
+  "vectors": ["v(adc)"],
+  "measurements": [{"id": "adc", "kind": "final", "vector": "v(adc)"}],
+  "criteria": [{"measurement": "adc", "op": "<=", "value": "3.3 V"}],
+  "monteCarlo": {"seed": 42, "runs": 200, "tolerances": {
+    "RTOP": {"nominal": "100k", "percent": 1, "distribution": "uniform"},
+    "RBOT": {"nominal": "47k", "percent": 1, "distribution": "uniform"}
+  }}
+}

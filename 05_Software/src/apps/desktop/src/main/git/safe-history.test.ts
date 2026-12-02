@@ -242,10 +242,10 @@ it("reports malformed framing without exposing any metadata", async () => {
   const hash = git("rev-parse", "HEAD").toString().trim();
   const fileId = git("rev-parse", "HEAD:bench/file").toString().trim();
   const outputs = [
-    Buffer.from("100644 " + fileId + " 0\tbench/file\0"),
-    Buffer.from(hash + "\n"),
-    Buffer.from(hash + "\0\n:000000 100644 " + "0".repeat(40) + " " + fileId + " A\0bench/file\0"),
-    Buffer.from(hash + "\0partial metadata\0"),
+    Buffer.from(`100644 ${fileId} 0\tbench/file\0`),
+    Buffer.from(`${hash}\n`),
+    Buffer.from(`${hash}\0\n:000000 100644 ${"0".repeat(40)} ${fileId} A\0bench/file\0`),
+    Buffer.from(`${hash}\0partial metadata\0`),
   ];
   await expect(
     readPathHistory(repo, "file", async () => outputs.shift() ?? Buffer.alloc(0), hash, requestSignal).catch(
@@ -258,7 +258,7 @@ it("does not publish a partial result when commit metadata exceeds the subproces
   await file("bench/file", "file");
   git("add", "bench/file");
   const message = join(temporary, "message.txt");
-  await writeFile(message, "Subject " + "a".repeat(2 * 1024 * 1024) + "\n");
+  await writeFile(message, `Subject ${"a".repeat(2 * 1024 * 1024)}\n`);
   git("commit", "-q", "-F", message);
   expect(await (await selected("file")).history()).toEqual({ state: "read-limit" });
 });

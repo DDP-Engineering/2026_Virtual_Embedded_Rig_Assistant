@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-8c467cb5"
+
+title = "Infer a labelled image set with the rates of the inspection"
+
+status = "active"
+
+requirement = """
+When edge-infer infer-dataset runs, the helper shall give each image its predicted class, confidence and verdict - unknown with reason invalid-output when an output value is not finite, unknown with reason low-confidence below the spec's minimum confidence, pass for a class the spec passes, fail otherwise - and report per split the confusion matrix and false-accept and false-reject rates with Wilson 95 percent intervals as vision-inspection does.
+"""
+
+verification = "A test infers the rendered set: classes equal the numpy forward pass's, confidences within 1e-5, verdicts from minConfidence 0.6, test confusion equal to the predictions'; minConfidence 0.999 makes every image below it unknown and notes test-reused; a model with a NaN weight gives every image unknown invalid-output, never pass (exit 3); decide() returns unknown invalid-output for NaN and infinite logits and raises io-mismatch for a row of another length."
+
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/infer.py", "05_Software/plugins/edge-inference/scripts/edge_inference/labelled.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -11,7 +11,7 @@ raw-paste (0x05 'A' 0x01) is refused with "R\\x00", or with `rawPaste` accepted 
 control 0x01, end 0x04 acknowledged with 0x04). Code runs in CPython with small fakes of os, sys, machine, gc,
 hashlib and time over the host folder `fs`. Faults (`faults`): disconnectAfterChunks, resetAfterChunks, silentAfterChunks,
 noSpaceAfterBytes, corruptWrites, renameErrno, concurrentWrite {path, afterChunks, content}, slowChunks (seconds), hardResetPort,
-hardResetLost. Firmware `freq`, `flashSize` (an `esp` module) and `memAlloc` feed identify. A "chunk" is a code submission starting with `w(b` (the helper's write snippet).
+hardResetLost. A `uf2` bench block {drive, info?, after} simulates BOOTSEL. Firmware `freq`, `flashSize` (an `esp` module) and `memAlloc` feed identify. A "chunk" is a code submission starting with `w(b` (the helper's write snippet).
 """
 
 from __future__ import annotations
@@ -47,8 +47,27 @@ def ports() -> list[dict]:
     state = os.environ.get("FAKE_MPY_STATE")
     if state and os.path.exists(state):
         with open(state, encoding="utf-8") as handle:
-            return json.load(handle)["ports"]
-    return bench()["ports"]
+            entries = json.load(handle)["ports"]
+    else:
+        entries = bench()["ports"]
+    uf2 = bench().get("uf2")
+    if uf2 and os.path.isdir(uf2["drive"]) and any(name.upper().endswith(".UF2") for name in os.listdir(uf2["drive"])):
+        # The bootloader flashed the copied file and restarted the chip: the drive leaves, the new firmware's port comes.
+        log("uf2-flashed")
+        shutil.rmtree(uf2["drive"])
+        entries = entries + uf2.get("after", [])
+        save_ports(entries)
+    return entries
+
+
+def enter_bootsel(port: str) -> None:
+    """The board restarts into its UF2 bootloader: its port leaves and the bootloader's drive appears."""
+    uf2 = bench()["uf2"]
+    log("bootsel")
+    save_ports([entry for entry in ports() if not same(entry["device"], port)])
+    os.makedirs(uf2["drive"], exist_ok=True)
+    with open(os.path.join(uf2["drive"], "INFO_UF2.TXT"), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(uf2.get("info", "UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n"))
 
 
 def save_ports(entries: list[dict]) -> None:
@@ -430,7 +449,12 @@ class Board:
                 board.lost = True
                 raise _Reset()
 
-            return SimpleNamespace(unique_id=lambda: bytes.fromhex(firmware.get("uniqueId", "e6614c311b7e1234")), reset=reset, freq=lambda: firmware.get("freq", 125000000))
+            def bootloader():
+                enter_bootsel(board.port)
+                board.lost = True
+                raise _Reset()
+
+            return SimpleNamespace(unique_id=lambda: bytes.fromhex(firmware.get("uniqueId", "e6614c311b7e1234")), reset=reset, freq=lambda: firmware.get("freq", 125000000), bootloader=bootloader)
         if name in ("hashlib", "uhashlib"):
             return SimpleNamespace(sha256=_hashlib.sha256) if self.config.get("hashlib", True) else None
         if name in ("binascii", "ubinascii"):

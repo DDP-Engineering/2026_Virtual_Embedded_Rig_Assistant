@@ -6,7 +6,8 @@ import { z } from "zod";
  * kinds are data: `visa` (instruments, LAB-01), `probe` (debug probes, LAB-04, spec REQ-DATA-d7da2a71 §4),
  * `power-monitor` (Joulescope energy analyzers, LAB-05, spec REQ-DATA-dd3e4fe1 §4), `bus-adapter`, `ble-device` and
  * `linux-board` (IoT plugins), `modbus-device` (the modbus plugin), `opcua-server` (the opcua plugin), `codesys-runtime`
- * (the codesys plugin); later kinds (NIC, endpoint, lab host) add a branch here and a key function below.
+ * (the codesys plugin) and `camera` (vision-camera, spec REQ-DATA-2be517ef §2); later kinds (NIC, endpoint, lab host) add
+ * a branch here and a key function below.
  */
 export const LAB_REGISTRY_PATH = "lab/resources.json";
 export const LAB_REGISTRY_BYTES = 256 * 1024;
@@ -294,6 +295,19 @@ const codesysRuntimeEntrySchema = z.strictObject({
   injection: z.literal("simulated-io").optional(),
   note: z.string().max(256).optional(),
 });
+/**
+ * Kind `camera` (spec REQ-DATA-f2cbfc23 §1): a video device the vision-camera plugin selects by identity, never by
+ * index - `usb:VVVV:PPPP` (USB vendor and product id) or `name:<device name>` for a camera without a USB identity (a
+ * virtual camera). `match` is a text the operating system's device path must contain, to tell identical models apart.
+ */
+const CAMERA = /^(?:usb:([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4})|name:([ -~]{1,128}))$/;
+const cameraEntrySchema = z.strictObject({
+  alias: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+  kind: z.literal("camera"),
+  resource: z.string().regex(CAMERA, "Use usb:VVVV:PPPP (four hex digits each) or name:<device name>."),
+  match: printable(128).optional(),
+  note: z.string().max(256).optional(),
+});
 export const labResourceSchema = z.union([
   visaEntrySchema,
   probeEntrySchema,
@@ -304,6 +318,7 @@ export const labResourceSchema = z.union([
   modbusDeviceEntrySchema,
   opcuaServerEntrySchema,
   codesysRuntimeEntrySchema,
+  cameraEntrySchema,
 ]);
 export type LabResource = z.infer<typeof labResourceSchema>;
 export const labResourceKindSchema = z.enum([
@@ -316,6 +331,7 @@ export const labResourceKindSchema = z.enum([
   "modbus-device",
   "opcua-server",
   "codesys-runtime",
+  "camera",
 ]);
 export type LabResourceKind = z.infer<typeof labResourceKindSchema>;
 
@@ -422,6 +438,17 @@ export function powerMonitorResourceKeys(resource: string): string[] {
   return [`power-monitor:${found[1] as string}:${(found[2] as string).toLowerCase()}`];
 }
 
+/**
+ * The identity key of a camera: `camera:usb:<vvvv>:<pppp>` or `camera:name:<lower-case name>`. A `match` text does not
+ * enter the key, so two cameras of one model are one reservation (as two probes of one model are).
+ */
+export function cameraResourceKeys(resource: string): string[] {
+  const found = CAMERA.exec(resource);
+  if (!found) throw Error("Use a camera resource usb:VVVV:PPPP or name:<device name>.");
+  if (found[3] !== undefined) return [`camera:name:${found[3].toLowerCase()}`];
+  return [`camera:usb:${(found[1] as string).toLowerCase()}:${(found[2] as string).toLowerCase()}`];
+}
+
 /** The identity keys of a registry entry. */
 export function labResourceKeys(entry: LabResource): string[] {
   if (entry.kind === "probe") return probeResourceKeys(entry.resource);
@@ -429,6 +456,7 @@ export function labResourceKeys(entry: LabResource): string[] {
   if (entry.kind === "bus-adapter")
     return [serialPortKey(entry.resource), serialPortKey(entry.terminal), entry.identity.toLowerCase()];
   if (entry.kind === "ble-device") return [`ble:${entry.address.toLowerCase()}`];
+  if (entry.kind === "camera") return cameraResourceKeys(entry.resource);
   if (entry.kind === "linux-board") return [`ssh:${entry.host.toLowerCase()}:${entry.port ?? 22}`];
   if (entry.kind === "opcua-server") {
     const { host, port } = opcuaEndpointAddress(entry.endpoint);

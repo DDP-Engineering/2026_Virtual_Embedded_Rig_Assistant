@@ -118,7 +118,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `ngspice -b -n effective.cir` on a copy in `<results-dir>/<run-id>/` with its own control block (`alterparam`,
   `option temp`, the analysis, `wrdata`), sets no solver option, classifies the log (singular, convergence,
   model, vector, engine -> failed, exit 3, criteria not-evaluated), measures in Python (min, max, average, rms,
-  peak-to-peak, ripple, overshoot, settling, value-at, final, average-power with its sign convention), writes
+  peak-to-peak, ripple, overshoot, settling, value-at, final, crossing (where a vector passes a level: corner
+  frequency on a log axis, threshold or rise time), average-power with its sign convention), writes
   series.csv, plot.svg, result.json, report.md; a noise run without noise generators is `not-applicable`; `report`
   writes report.json; timeout kills the engine (exit 3) and a sweep has a 1700 s budget; any failure after the run
   folder exists removes it. Evidence: ngspice-47 on

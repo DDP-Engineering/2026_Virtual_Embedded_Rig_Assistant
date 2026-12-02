@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-506bad75"
+
+title = "size-candidates computes required strings, eliminates with reasons and ranks"
+
+status = "active"
+
+requirement = """
+When ups-sizing size-candidates runs, the helper shall compute for each project battery and each catalog item of category battery the series count and the required strings for the required autonomy, mark each candidate eligible, conditional or eliminated with the first failed criterion as reason (a bus voltage that is not a whole number of blocks fails series-voltage, a requirement beyond the table makes it conditional, the string limit is the smaller of the candidates' and the UPS's), rank them as specified and write a run folder.
+"""
+
+verification = "A test sizes three project batteries and a catalog holding two battery items and one capacitor item: the required strings equal the test's independent ceiling, the capacitor is not a candidate, a 10 V block is eliminated by series-voltage, a battery needing more than maxStrings by strings-max, an extracted catalog value makes its candidate conditional; the summary order matches the rule; the result names the catalog and its file hash. A second test eliminates a 12.01 V block by series-voltage, keeps an energy-basis battery and one whose table ends before the requirement conditional (sized for the longest tabulated duration) and applies the UPS maxStrings below candidates.maxStrings; a mutation probe over every catalog value ends with no exit 4. A catalog parameter whose source is not a source of the catalog is set aside with a message."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/candidates.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/catalog.py", "05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts", "05_Software/tests/support/fuzz-ups.py"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

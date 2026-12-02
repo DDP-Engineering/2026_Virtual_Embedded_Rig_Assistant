@@ -147,14 +147,17 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   from PyPI without a meter, and synthetic current-only exports (semicolon or tab, decimal comma, preamble) checked
   against closed form; no JS220, board, real instrument export or native Ubuntu run yet.
 
-- `sigrok` 0.2.0, general, Windows x64/Linux x64/Linux arm64: provision the
-  SHA-256-pinned DDP PulseView 66540df asset or use a local sigrok-cli fallback.
+- `sigrok` 0.2.2, general, Windows x64/Linux x64/Linux arm64: provision the
+  SHA-256-pinned DDP PulseView 66540df asset (public GitHub release
+  DDP-Engineering/PulseView v0.5.0) or use a local sigrok-cli fallback.
   An installed pinned executable takes precedence. AppImage arguments apply
-  to managed downloads only and force extraction before CLI launch. The LAN HTTPS
-  release is a proposed endpoint. Check the full `-L` log or the driver's
+  to managed downloads only and force extraction before CLI launch. Check the full `-L` log or the driver's
   `--show` output for fork-only drivers before a hardware
   workflow. Skills cover bounded srzip capture, background streaming, offline
-  decoding, instrument reads and approved changes, and the Hantek/ATK drivers.
+  decoding, measurement with the `pwm`, `timing`, `jitter` and `counter` decoders
+  (never a script over an exported file), instrument reads and approved changes, and
+  the Hantek/ATK drivers. sigrok-cli creates no folders: a missing `captures/` is made
+  by writing `captures/README.md`.
 
 ## Invariants
 
@@ -173,4 +176,5 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   on reads and captures, so the manifest protects output-driving drivers and PWM
   groups in these forms as well as `--set`. An implicit driver with configuration is
   irreversible. Ask uses the typed approval gate. Exact raw argv is retained for
-  the approval and launch.
+  the approval and launch. `--show` with no driver and no scan, of a saved file,
+  a decoder or a format, is projected as `--show-offline` (safe): it opens no device.

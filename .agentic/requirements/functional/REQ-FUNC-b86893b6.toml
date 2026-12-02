@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-b86893b6"
+
+title = "Generate an exact-scale printable chessboard target"
+
+status = "active"
+
+requirement = """
+When camera target runs with --chessboard CxR and --square-mm s, the helper shall write an SVG whose width and height are given in millimetres, holding (C+1) x (R+1) squares of s millimetres, and a target.json with the inner-corner count and square size, and refuse a board that does not fit the chosen page.
+"""
+
+verification = "A test writes a 9x6 board of 20 mm on A4 and checks the SVG's mm size, the number and size of its squares and target.json; a 9x6 board of 40 mm on A4 is refused; an 8x6 board (two even counts) is refused."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/target.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

@@ -158,6 +158,8 @@ describe("environment", () => {
       TMPDIR: "/tmp/x",
       LANGUAGE: "de",
       LC_CTYPE: "C.UTF-8",
+      RUSTUP_HOME: "/data/rustup",
+      CARGO_HOME: "/data/cargo",
       AWS_SECRET_ACCESS_KEY: "x",
       ANTHROPIC_API_KEY: "y",
     });
@@ -170,6 +172,8 @@ describe("environment", () => {
       HOME: "/home/me",
       TMPDIR: "/tmp/x",
       LANGUAGE: "de",
+      RUSTUP_HOME: "/data/rustup",
+      CARGO_HOME: "/data/cargo",
       LC_CTYPE: "C.UTF-8",
       PYTHONUTF8: "1",
       NO_COLOR: "1",

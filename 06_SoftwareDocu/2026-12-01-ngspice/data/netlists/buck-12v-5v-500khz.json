@@ -1,0 +1,14 @@
+{
+  "netlist": "circuits/buck-12v-5v-500khz.cir",
+  "analysis": {"kind": "tran", "step": "10 ns", "start": "5.92 ms", "stop": "6 ms", "maxStep": "10 ns"},
+  "vectors": ["v(out)", "i(Vsense)", "v(rd,out)"],
+  "measurements": [
+    {"id": "output-ripple", "kind": "ripple", "vector": "v(out)", "window": {"from": "5.96 ms", "to": "6 ms"}},
+    {"id": "inductor-ripple", "kind": "ripple", "vector": "i(Vsense)", "window": {"from": "5.96 ms", "to": "6 ms"}},
+    {"id": "dcr-loss", "kind": "average-power", "voltage": "v(rd,out)", "current": "i(Vsense)", "window": {"from": "5.96 ms", "to": "6 ms"}},
+    {"id": "output-average", "kind": "average", "vector": "v(out)", "window": {"from": "5.96 ms", "to": "6 ms"}},
+    {"id": "previous-output-ripple", "kind": "ripple", "vector": "v(out)", "window": {"from": "5.94 ms", "to": "5.96 ms"}},
+    {"id": "previous-output-average", "kind": "average", "vector": "v(out)", "window": {"from": "5.94 ms", "to": "5.96 ms"}}
+  ],
+  "criteria": [{"measurement": "output-ripple", "op": "<=", "value": "20 mV"}]
+}

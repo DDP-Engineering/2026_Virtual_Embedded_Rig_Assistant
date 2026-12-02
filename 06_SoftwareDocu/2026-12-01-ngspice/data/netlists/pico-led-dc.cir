@@ -1,0 +1,13 @@
+Pico GPIO red LED - two independent DC cases
+* Fixed 1.9 V forward-drop approximation from the supplied 10 mA point.
+Vgpio100 src100 0 DC 3.3
+Rgpio100 src100 pin100 40
+Rseries100 pin100 sense100 100
+Vsense100 sense100 led100 DC 0
+Vled100 led100 0 DC 1.9
+Vgpio135 src135 0 DC 3.3
+Rgpio135 src135 pin135 40
+Rseries135 pin135 sense135 135
+Vsense135 sense135 led135 DC 0
+Vled135 led135 0 DC 1.9
+.end

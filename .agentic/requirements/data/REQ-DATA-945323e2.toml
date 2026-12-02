@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-945323e2"
+
+title = "Define the vision-inspection recipe, dataset and result formats"
+
+status = "active"
+
+requirement = """
+The vision-inspection plugin shall implement the operations, recipe, dataset and result documents, verdicts, refusals and exit codes that the linked specification defines, with calib.py, images.py, workspace.py and errors.py byte-identical to vision-camera's.
+"""
+
+verification = "Plugin tests run every operation on rendered plates and check the result document (format, kind, operation, status, tool with the OpenCV version, host, times, input SHA-256 values, artifacts), the refusal document and exit codes against the spec; a test checks the four shared modules are byte-identical in both plugins."
+
+affected_paths = ["05_Software/plugins/vision-inspection/plugin.yaml", "05_Software/plugins/vision-inspection/scripts/vision_inspect.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/cli.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/result.py", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/plugins/vision-inspection/README.md", "05_Software/plugins/vision-inspection/help/en.md", "05_Software/plugins/vision-inspection/help/ro.md", "05_Software/plugins/vision-inspection/help/de.md", "05_Software/plugins/vision-inspection/help/fr.md", "05_Software/plugins/vision-inspection/skills/visual-inspection/SKILL.md", "05_Software/plugins/vision-inspection/scripts/vision_inspection/__init__.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/errors.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/images.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/workspace.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/calib.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/report.py", "05_Software/plugins/vision-inspection/scripts/vision_inspection/overlay.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-inspection.test.ts"]
+
+
+spec = "specs/REQ-DATA-945323e2.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

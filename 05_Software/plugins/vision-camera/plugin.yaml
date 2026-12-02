@@ -1,0 +1,63 @@
+format: 1
+id: vision-camera
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Camera capture and calibration
+summary: Capture identified frames from a declared USB camera, print a chessboard target, calibrate and validate the camera.
+description: Use a camera on the bench through OpenCV - list video devices without opening them; open only the camera a lab/resources.json alias identifies by USB id or device name (never by index, refused when missing or ambiguous); inspect its format, resolutions and controls; capture a bounded number of lossless PNG frames with identity, settings read back and restored, and dark, bright, clipped or blurred frames flagged; watch a board's LEDs for up to 60 seconds and report each as steady, blinking (rate, duty cycle), a blink pattern or too fast for the camera; print an exact-scale chessboard target; calibrate (camera matrix, distortion, per-view error, coverage, uncertainty) and validate the calibration on independent views, with resolution, camera and focus checks before a calibration is applied, and undistort images. Frames stay in the workbench; nothing streams or uploads.
+translations:
+  ro:
+    summary: "Capturează cadre identificate de la o cameră USB declarată, tipărește o țintă de șah, calibrează și validează camera."
+    description: "Folosește o cameră pe bancul de lucru prin OpenCV - listează dispozitivele video fără să le deschidă; deschide doar camera pe care un alias din lab/resources.json o identifică după ID-ul USB sau numele dispozitivului (niciodată după index, refuzată când lipsește sau este ambiguă); inspectează formatul, rezoluțiile și controalele; capturează un număr limitat de cadre PNG fără pierderi, cu identitate, setări citite înapoi și restaurate și cadre întunecate, supraexpuse, saturate sau neclare marcate; urmărește LED-urile unei plăci până la 60 s: continuu, intermitent (frecvență, umplere), model de clipire sau prea rapid; tipărește o țintă de șah la scară exactă; calibrează (matricea camerei, distorsiunea, eroarea pe vedere, acoperirea, incertitudinea) și validează calibrarea pe vederi independente, cu verificarea rezoluției, camerei și focalizării înainte de aplicarea unei calibrări, și corectează distorsiunea imaginilor. Cadrele rămân în workbench; nimic nu este transmis în flux sau încărcat."
+  de:
+    summary: "Identifizierte Bilder einer deklarierten USB-Kamera aufnehmen, ein Schachbrett-Ziel drucken, die Kamera kalibrieren und prüfen."
+    description: "Eine Kamera am Messplatz über OpenCV nutzen - Videogeräte auflisten, ohne sie zu öffnen; nur die Kamera öffnen, die ein Alias in lab/resources.json über USB-ID oder Gerätenamen identifiziert (nie über einen Index, abgelehnt, wenn sie fehlt oder mehrdeutig ist); Format, Auflösungen und Regler prüfen; eine begrenzte Zahl verlustfreier PNG-Bilder mit Identität, zurückgelesenen und wiederhergestellten Einstellungen aufnehmen, dunkle, helle, übersteuerte oder unscharfe Bilder markiert; die LEDs einer Platine bis zu 60 Sekunden beobachten und jede als dauernd an, blinkend (Frequenz, Tastgrad), Blinkmuster oder zu schnell für die Kamera melden; ein maßstabsgetreues Schachbrett-Ziel drucken; kalibrieren (Kameramatrix, Verzeichnung, Fehler pro Ansicht, Abdeckung, Unsicherheit) und die Kalibrierung an unabhängigen Ansichten prüfen, mit Prüfung von Auflösung, Kamera und Fokus, bevor eine Kalibrierung angewendet wird, und Bilder entzerren. Die Bilder bleiben in der Workbench; nichts wird gestreamt oder hochgeladen."
+  fr:
+    summary: "Capturez des images identifiées d’une caméra USB déclarée, imprimez une mire en damier, calibrez et validez la caméra."
+    description: "Utilisez une caméra sur le banc avec OpenCV - lister les périphériques vidéo sans les ouvrir ; n’ouvrir que la caméra qu’un alias de lab/resources.json identifie par son identifiant USB ou son nom (jamais par un index, refusée si elle manque ou est ambiguë) ; inspecter son format, ses résolutions et ses réglages ; capturer un nombre limité d’images PNG sans perte avec identité, réglages relus et restaurés, et images sombres, claires, écrêtées ou floues signalées ; observer les LED d’une carte jusqu’à 60 s : continue, clignotante (fréquence, rapport cyclique), motif ou trop rapide ; imprimer une mire en damier à l’échelle exacte ; calibrer (matrice de la caméra, distorsion, erreur par vue, couverture, incertitude) et valider la calibration sur des vues indépendantes, avec contrôle de la résolution, de la caméra et de la mise au point avant d’appliquer une calibration, et corriger la distorsion des images. Les images restent dans le workbench ; rien n’est diffusé ni téléversé."
+ecosystem: vision
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://docs.opencv.org/5.x/dc/dbb/tutorial_py_calibration.html", "https://pypi.org/project/cv2-enumerate-cameras/1.4.0/"]
+settings:
+  lab-resources:
+    kind: workbench-file
+    path: lab/resources.json
+    format: lab-resources
+    description: The bench registry; declares each camera (kind camera) by usb:VVVV:PPPP or name:<device name>, with an optional match text for two cameras of one model.
+programs:
+  camera:
+    subcommandHelp: { flag: --help, commands: [list, inspect, capture, watch, release, target, calibrate, validate, undistort] }
+    install: { script: scripts/camera_tool.py }
+    version: { args: [--version], match: '^vision-camera (\d+\.\d+\.\d+)' }
+    timeout: 300
+    env:
+      VISION_CAMERA_REGISTRY: "${workbench}/lab/resources.json"
+    resources: { option: --camera, kinds: [camera], grace: 5, cleanup: [release], cleanupTimeout: 30 }
+# The highest risk of all matching rules wins. A capture or watch that sets exposure, gain or focus changes the camera's
+# controls (which some cameras keep until unplugged), so it is device-write; the helper restores them.
+rules:
+  - { match: "camera {--version,--help,-h}", risk: safe }
+  - match: "camera {target,calibrate,validate,undistort} *"
+    risk: safe
+    note: Offline. Reads the named images and calibration files in the workbench (capture frames hash-checked), never changes them, and creates a new run folder under the results directory (default vision-results); no camera, network or other program.
+  - match: "camera list *"
+    risk: device-read
+    note: Lists the operating system's video devices and the registry aliases they match; opens no camera.
+  - match: "camera inspect *"
+    risk: device-read
+    note: Opens the declared camera, reads its format and controls and tries the listed resolutions with one frame each; saves no frame and changes no control.
+  - match: "camera capture *"
+    risk: device-read
+    note: Opens the declared camera and saves a bounded number of frames as PNG in a new run folder of the workbench; images may show people or the room. Nothing streams or uploads.
+  - match: "camera capture * {--exposure,--gain,--focus} *"
+    risk: device-write
+    note: Switches the camera's automatic exposure or focus off and sets the value for the capture, then restores the earlier values and reads them back; some cameras keep a setting until unplugged when that fails.
+  - match: "camera watch *"
+    risk: device-read
+    note: Opens the declared camera and reads it for at most 60 s to time its lights (steady, blinking, pattern); writes the peak image, an overlay and the levels to a new run folder, no other frame. Nothing streams or uploads.
+  - match: "camera watch * {--exposure,--gain,--focus} *"
+    risk: device-write
+    note: Switches the camera's automatic exposure or focus off and sets the value for the watch, then restores the earlier values and reads them back.
+  - match: "camera release *"
+    risk: device-write
+    note: VERA's cleanup after an interrupted capture - switches automatic exposure and focus back on and reads them back.

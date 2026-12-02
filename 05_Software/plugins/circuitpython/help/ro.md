@@ -5,8 +5,8 @@ CircuitPython pune cod și biblioteci compatibile pe o placă ce rulează deja C
 ## Ce necesită
 
 - **circuitpython-tool**: un script instalat automat de **Instalează dependențele** de pe pagina pluginului.
-- O placă ce rulează CircuitPython 9, 10 sau 11, conectată prin USB, cu unitatea CIRCUITPY montată. Instalarea firmware-ului (UF2) este pasul tău; acest plugin nu o face niciodată.
-- Tag-ul bundle-ului Adafruit de fixat, adică data unei versiuni a Adafruit CircuitPython Bundle (vezi https://circuitpython.org/libraries). Agentul te întreabă dacă workbenchul nu folosește deja unul.
+- O placă ce rulează CircuitPython 9, 10 sau 11, conectată prin USB, cu unitatea CIRCUITPY montată. Acest plugin nu instalează niciodată firmware-ul (UF2); pe un Raspberry Pi Pico agentul îl poate instala cu pluginul MicroPython.
+- Tag-ul bundle-ului Adafruit de fixat, adică data unei versiuni a Adafruit CircuitPython Bundle (vezi https://circuitpython.org/libraries). Agentul îl refolosește pe cel din workbench, altfel ia cea mai nouă versiune, și îți spune care.
 - Fără pluginuri necesare și fără parametri de configurare.
 
 ## Cum se folosește

@@ -1520,6 +1520,10 @@ export const categoryParameters: Readonly<Record<string, { parameters: readonly 
     "plc-io-module": { parameters: ["channels", "supplyCurrent"], readBy: "plc-tool" },
     "plc-power-supply": { parameters: ["outputVoltage", "outputCurrent"], readBy: "plc-tool" },
     luminaire: { parameters: ["luminousFlux"], readBy: "lighting_design" },
+    battery: {
+      parameters: ["nominalVoltage", "ratedCapacity", "dischargePower", "maxDischargeCurrent"],
+      readBy: "battery-ups-sizing",
+    },
   };
 /** The vocabulary entry of a category written loosely. */
 export function vocabularyOf(

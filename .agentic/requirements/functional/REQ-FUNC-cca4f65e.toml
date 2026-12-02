@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-cca4f65e"
+
+title = "Refuse an ambiguous camera identity"
+
+status = "active"
+
+requirement = """
+If more than one enumerated video device matches a camera alias, then the vision-camera helper shall refuse the operation with problem code camera-ambiguous, naming the matching device paths and the registry field match, and open no device.
+"""
+
+verification = "Tests enumerate two devices with the same USB id: capture is refused camera-ambiguous listing both paths; adding a match text that only one path contains selects that device."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/devices.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

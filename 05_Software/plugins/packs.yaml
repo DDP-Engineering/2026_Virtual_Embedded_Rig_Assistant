@@ -81,6 +81,15 @@
     - { name: "Motor starting and drives", plugins: [motor-drives], default: true }
     - { name: "Power quality and reactive compensation", plugins: [power-quality-pfc], default: true }
     - { name: "Lighting design", plugins: [lighting-design], default: true }
+    - { name: "Photovoltaic yield", plugins: [photovoltaic-design], default: false }
+    - { name: "UPS and battery sizing", plugins: [battery-ups-sizing], default: false }
+    - { name: "Battery cell simulation", plugins: [battery-simulation], default: false }
+- id: vision
+  name: Industrial vision
+  groups:
+    - { name: Camera capture and calibration, plugins: [vision-camera], default: true }
+    - { name: Visual inspection, plugins: [vision-inspection], default: true }
+    - { name: Model evaluation (ONNX), plugins: [edge-inference], default: false }
 - id: mechanical
   name: Mechanical design
   groups:

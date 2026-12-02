@@ -78,6 +78,7 @@ One table (`core/src/electrical/units.ts`), spelled like electronics-calc (`Ω` 
 | apparent-power | VA, kVA, MVA |
 | reactive-power | var, kvar, Mvar |
 | energy | J, Wh, kWh, MWh |
+| charge | Ah, mAh |
 | frequency | Hz |
 | resistance | Ω, mΩ, kΩ |
 | capacitance | F, mF, µF |

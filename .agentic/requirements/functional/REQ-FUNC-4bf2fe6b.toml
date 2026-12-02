@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4bf2fe6b"
+
+title = "Hashes of model, parameters and profile make the result stale after a change"
+
+status = "active"
+
+requirement = """
+When a simulation run writes its result, the helper shall record the model, parameter and profile hashes and the SHA-256 of every file it read, so that VERA lists the result stale after the project, the profile or the measured data change, without writing any of them.
+"""
+
+verification = "A test lists a simulate-profile run through the core result listing as current, changes the profile CSV and lists it stale naming the file; changing an override changes the parameter hash; the project bytes are unchanged by the run."
+
+affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/hashes.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-simulation.test.ts"]
+
+
+spec = "specs/REQ-DATA-d91d48ca.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

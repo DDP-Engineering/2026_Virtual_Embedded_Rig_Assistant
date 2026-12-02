@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-b423f4c6"
+
+title = "Define the edge-inference model spec, operations and result formats"
+
+status = "active"
+
+requirement = """
+The edge-inference plugin shall implement the operations, model checks, model spec, result documents, verdicts, refusals and exit codes that the linked specification defines, with labelled.py, compare.py, images.py, workspace.py and errors.py byte-identical to vision-inspection's.
+"""
+
+verification = "Plugin tests run every operation on a generated classifier and rendered plates and check the documents' kinds, fields and exit codes against the spec; a test checks the shared modules are byte-identical."
+
+affected_paths = ["05_Software/plugins/edge-inference/plugin.yaml", "05_Software/plugins/edge-inference/scripts/edge_infer.py", "05_Software/plugins/edge-inference/scripts/edge_inference/cli.py", "05_Software/plugins/edge-inference/scripts/edge_inference/result.py", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/plugins/edge-inference/README.md", "05_Software/plugins/edge-inference/help/en.md", "05_Software/plugins/edge-inference/help/ro.md", "05_Software/plugins/edge-inference/help/de.md", "05_Software/plugins/edge-inference/help/fr.md", "05_Software/plugins/edge-inference/skills/model-evaluation/SKILL.md", "05_Software/plugins/edge-inference/scripts/edge_inference/__init__.py", "05_Software/plugins/edge-inference/scripts/edge_inference/errors.py", "05_Software/plugins/edge-inference/scripts/edge_inference/images.py", "05_Software/plugins/edge-inference/scripts/edge_inference/workspace.py", "05_Software/plugins/edge-inference/scripts/edge_inference/labelled.py", "05_Software/plugins/edge-inference/scripts/edge_inference/compare.py", "05_Software/plugins/edge-inference/scripts/edge_inference/report.py", "05_Software/plugins/edge-inference/scripts/edge_inference/host.py"]
+
+linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
+
+
+spec = "specs/REQ-DATA-b423f4c6.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

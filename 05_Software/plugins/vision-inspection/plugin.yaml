@@ -1,0 +1,34 @@
+format: 1
+id: vision-inspection
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Visual inspection
+summary: Inspect parts in images with declarative recipes - measurements in mm, a verdict per criterion and error rates on labelled sets.
+description: Inspect parts in camera images offline with a declarative JSON recipe - ROIs, segmentation and a closed list of measures (area, count, diameter, angle, position, distance, mean grey level) with a rule each; measurements in millimetres on the fixture plane from a chessboard reference image or declared points, after lens correction with a vision-camera calibration; a verdict per criterion, unknown (never pass) for unfit images, missing or cut objects and objects outside the reference region; an overlay per image; and on a labelled image set split into tune and test the confusion matrix, false accept and false reject rates with 95 % intervals, a flag when the test split was already evaluated with another recipe, and a comparison of two runs. It drives no camera, machine or actuator.
+translations:
+  ro:
+    summary: "Inspectează piese în imagini cu rețete declarative - măsurători în mm, un verdict pe criteriu și rate de eroare pe seturi etichetate."
+    description: "Inspectează offline piese în imagini de cameră cu o rețetă JSON declarativă - ROI-uri, segmentare și o listă închisă de măsurători (arie, număr, diametru, unghi, poziție, distanță, nivel mediu de gri) cu câte o regulă; măsurători în milimetri pe planul fixture-ului, dintr-o imagine de referință cu tablă de șah sau din puncte declarate, după corecția obiectivului cu o calibrare vision-camera; un verdict pe criteriu, necunoscut (niciodată trecut) pentru imagini nepotrivite, obiecte lipsă sau tăiate și obiecte din afara zonei de referință; o imagine overlay pentru fiecare imagine; iar pe un set de imagini etichetat, împărțit în tune și test, matricea de confuzie, ratele de acceptare și respingere falsă cu intervale de 95 %, un semnal când setul de test a fost deja evaluat cu altă rețetă și compararea a două rulări. Nu comandă nicio cameră, mașină sau actuator."
+  de:
+    summary: "Teile in Bildern mit deklarativen Rezepten prüfen - Messungen in mm, ein Urteil pro Kriterium und Fehlerraten auf gelabelten Sätzen."
+    description: "Teile offline in Kamerabildern mit einem deklarativen JSON-Rezept prüfen - ROIs, Segmentierung und eine geschlossene Liste von Messgrößen (Fläche, Anzahl, Durchmesser, Winkel, Position, Abstand, mittlerer Grauwert) mit je einer Regel; Messungen in Millimetern auf der Ebene der Vorrichtung aus einem Schachbrett-Referenzbild oder deklarierten Punkten, nach Objektivkorrektur mit einer vision-camera-Kalibrierung; ein Urteil pro Kriterium, unbekannt (nie bestanden) bei ungeeigneten Bildern, fehlenden oder angeschnittenen Objekten und Objekten außerhalb des Referenzbereichs; ein Overlay pro Bild; und auf einem gelabelten, in tune und test geteilten Bildsatz die Konfusionsmatrix, Falschannahme- und Falschrückweisungsraten mit 95-%-Intervallen, ein Hinweis, wenn der Testsatz bereits mit einem anderen Rezept ausgewertet wurde, und ein Vergleich zweier Läufe. Es steuert keine Kamera, Maschine oder Aktorik."
+  fr:
+    summary: "Inspectez des pièces dans des images avec des recettes déclaratives - mesures en mm, un verdict par critère et des taux d’erreur sur des jeux étiquetés."
+    description: "Inspectez hors ligne des pièces dans des images de caméra avec une recette JSON déclarative - ROI, segmentation et une liste fermée de mesures (aire, nombre, diamètre, angle, position, distance, niveau de gris moyen) avec une règle chacune ; mesures en millimètres sur le plan du montage à partir d’une image de référence en damier ou de points déclarés, après correction de l’objectif avec une calibration vision-camera ; un verdict par critère, inconnu (jamais réussi) pour les images inadaptées, les objets absents ou coupés et les objets hors de la zone de référence ; une image annotée par image ; et sur un jeu d’images étiqueté, divisé en tune et test, la matrice de confusion, les taux de fausse acceptation et de faux rejet avec intervalles à 95 %, un signal lorsque le jeu de test a déjà été évalué avec une autre recette et la comparaison de deux exécutions. Il ne commande aucune caméra, machine ni actionneur."
+ecosystem: vision
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://docs.opencv.org/5.x/d3/dc0/group__imgproc__shape.html"]
+programs:
+  vision-inspect:
+    subcommandHelp: { flag: --help, commands: [validate-recipe, evaluate-image, evaluate-dataset, compare] }
+    install: { script: scripts/vision_inspect.py }
+    version: { args: [--version], match: '^vision-inspection (\d+\.\d+\.\d+)' }
+    timeout: 900
+rules:
+  - { match: "vision-inspect {--version,--help,-h}", risk: safe }
+  - match: "vision-inspect validate-recipe *"
+    risk: safe
+    note: Offline. Reads the recipe and the calibration and reference image it names; writes nothing.
+  - match: "vision-inspect {evaluate-image,evaluate-dataset,compare} *"
+    risk: safe
+    note: Offline analysis. Reads the recipe, its calibration and reference, the images or dataset (hashed) or two run folders, never changes them, and creates a new run folder under the results directory (default vision-results); no camera, machine, network or other program.

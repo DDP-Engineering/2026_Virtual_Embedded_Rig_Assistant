@@ -1,6 +1,6 @@
 format: 1
 id: micropython
-version: 0.3.0
+version: 0.4.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: MicroPython
 summary: Copy files, deploy and run scripts, install packages on a MicroPython board and capture its console.
@@ -20,7 +20,7 @@ platforms: [windows-x64, linux-x64]
 docs: [README.md, "https://pypi.org/project/mpremote/1.29.0/", "https://docs.micropython.org/en/latest/reference/mpremote.html"]
 programs:
   micropython-tool:
-    subcommandHelp: { flag: --help, commands: [deploy-file, deploy-files, remove-file, install-package, run-file] }
+    subcommandHelp: { flag: --help, commands: [deploy-file, deploy-files, remove-file, install-package, run-file, flash-uf2] }
     # Board paths (/, /lib) also exist on this computer; VERA must not read them as host files.
     deviceOptions: [--remote, --path, --target]
     install: { script: scripts/micropython_tool.py }
@@ -65,6 +65,9 @@ rules:
     risk: irreversible
     note: Replaces boot.py or main.py, which run at every start of the board; a faulty one can lock out the REPL until the firmware is reinstalled.
     timeout: 900
+  - match: "micropython-tool flash-uf2 *"
+    risk: device-write
+    note: Puts the named UF2 firmware on an RP2040/RP2350 board, replacing the program it runs - restarting it into BOOTSEL (1200-baud touch, or machine.bootloader() under MicroPython) when --port names it - and waits for its new port. Files kept in the board's file system stay unless the UF2 overwrites them.
   - match: "micropython-tool run-file *"
     risk: device-write
     note: Soft-resets the board and runs the named workbench script from RAM (approval binds its hash); the code may drive the board's pins and anything wired to them. Stop ends the helper, not code already running on the board.

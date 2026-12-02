@@ -449,6 +449,7 @@
     "context": "Le fournisseur a refusé la taille du contexte. Réduisez l’entrée ou vérifiez la fenêtre configurée.",
     "requestTooLarge": "Le fournisseur a refusé la requête car elle est trop volumineuse. Essayez avec moins de texte ou des images moins nombreuses et plus petites.",
     "failure": "Erreur du fournisseur : {{message}}",
+    "failureNoDetail": "Le fournisseur du modèle a renvoyé une erreur sans détails. Relancez le tour.",
     "timeout": "Le modèle n’a pas répondu dans un délai de {{seconds}} s.",
     "discoveryTimeout": "La détection des modèles ne s’est pas terminée en {{seconds}} s."
   },

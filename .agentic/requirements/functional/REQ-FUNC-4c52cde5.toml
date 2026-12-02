@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4c52cde5"
+
+title = "Refuse a Peukert exponent for a chemistry that does not support it"
+
+status = "active"
+
+requirement = """
+If a battery states a Peukert exponent while its chemistry is not lead-acid or nickel-cadmium, or without a rated capacity and rated hours, then the helper shall refuse the project with exit code 2 and the battery's path.
+"""
+
+verification = "A test sets peukertExponent on a lithium-ion battery (exit 2, path batteries[i].peukertExponent) and on a lead-acid battery without ratedHours (exit 2); the lead-acid battery with both runs."
+
+affected_paths = ["05_Software/plugins/battery-ups-sizing/scripts/ups_sizing_support/project.py"]
+
+linked_tests = ["05_Software/tests/plugins/battery-ups-sizing.test.ts"]
+
+
+spec = "specs/REQ-DATA-1f9962ef.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -5,8 +5,8 @@ CircuitPython bringt Code und kompatible Bibliotheken auf ein Board, auf dem ber
 ## Voraussetzungen
 
 - **circuitpython-tool**: ein Skript, das **Abhängigkeiten installieren** auf der Plugin-Seite automatisch installiert.
-- Ein Board mit CircuitPython 9, 10 oder 11, per USB angeschlossen und mit eingehängtem CIRCUITPY-Laufwerk. Das Installieren der Firmware (UF2) ist Ihr Schritt; dieses Plugin tut das nie.
-- Das festzulegende Tag des Adafruit-Bundles, ein Veröffentlichungsdatum des Adafruit CircuitPython Bundle (siehe https://circuitpython.org/libraries). Der Agent fragt Sie, wenn die Workbench noch keines verwendet.
+- Ein Board mit CircuitPython 9, 10 oder 11, per USB angeschlossen und mit eingehängtem CIRCUITPY-Laufwerk. Dieses Plugin installiert die Firmware (UF2) nie; auf einem Raspberry Pi Pico kann der Agent sie mit dem MicroPython-Plugin installieren.
+- Das festzulegende Tag des Adafruit-Bundles, ein Veröffentlichungsdatum des Adafruit CircuitPython Bundle (siehe https://circuitpython.org/libraries). Der Agent verwendet das Tag, das die Workbench schon nutzt, sonst die neueste Version, und nennt es Ihnen.
 - Keine benötigten Plugins und keine Konfigurationsparameter.
 
 ## Verwendung

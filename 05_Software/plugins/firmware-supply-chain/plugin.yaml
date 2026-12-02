@@ -1,6 +1,6 @@
 format: 1
 id: firmware-supply-chain
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Firmware SBOM and vulnerabilities (Syft, Grype)
 summary: Inventory a firmware project's dependencies as CycloneDX and SPDX SBOMs and match them offline against an identified vulnerability database.

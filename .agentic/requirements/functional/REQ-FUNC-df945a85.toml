@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-df945a85"
+
+title = "Calibrate a camera from chessboard images"
+
+status = "active"
+
+requirement = """
+When camera calibrate runs on images of a declared chessboard, the helper shall write calibration.json with the camera matrix, distortion coefficients, RMS reprojection error, per-view errors, standard deviations of the intrinsics, image coverage, rejected images with their reason and the camera, resolution and settings of the source capture.
+"""
+
+verification = "A test renders 15 views of a 9x6 board through a known camera matrix and distortion; calibration recovers fx, fy, cx and cy within 1 percent and k1 within 0.02, RMS below 0.5 px, coverage reported; an image without the board is listed as rejected."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/calibration.py", "05_Software/plugins/vision-camera/scripts/vision_camera/images.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

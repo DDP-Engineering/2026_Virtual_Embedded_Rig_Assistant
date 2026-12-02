@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c8452d63"
+
+title = "Undistort images with a usable calibration"
+
+status = "active"
+
+requirement = """
+When camera undistort runs with a usable calibration, the helper shall write each image corrected for lens distortion as a PNG together with the new camera matrix and the --alpha used.
+"""
+
+verification = "A test undistorts rendered distorted views: the board's corner rows and columns of the output deviate from a straight line by less than 0.5 px, while the input deviates by more than 1 px."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/calibration.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-11-30
+updated = 2026-11-30

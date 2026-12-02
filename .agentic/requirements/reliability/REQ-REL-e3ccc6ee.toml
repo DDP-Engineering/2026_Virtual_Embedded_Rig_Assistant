@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-e3ccc6ee"
+
+title = "End an automatic watch at its frame memory limit"
+
+status = "active"
+
+requirement = """
+If camera watch without --region would hold more than 512 MiB of frames, then the vision-camera helper shall end the window before that frame, measure the frames it holds and mark the run incomplete with problem code memory-limit stating the watched duration.
+"""
+
+verification = "The scripted LED scene with the frame budget lowered to 40 frames ends incomplete, exit 3, with memory-limit whose message states the watched seconds of the 6 requested, 40 frames and the spots measured over them; a run with --region keeps no frames and is not limited."
+
+affected_paths = ["05_Software/plugins/vision-camera/scripts/vision_camera/watch.py"]
+
+linked_tests = ["05_Software/tests/plugins/vision-camera.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01
