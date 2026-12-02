@@ -216,6 +216,30 @@ describe.skipIf(!router)(`freerouting-tool with Freerouting ${routerReason}`, ()
     expect(new Set(only.operations.map((o: { net: string }) => o.net))).toEqual(new Set(["VIN"]));
   }, 300_000);
 
+  it("gives kicad-layout KiCad's layer names when the board names its copper layers itself", async () => {
+    const { run } = await handRun(dir, "named");
+    // A board whose copper layers carry user names, as KiCad's interf_u demo does: the DSN and SES use them.
+    const path = join(run, "candidate/layout.kicad_pcb");
+    const named = (await readFile(path, "utf8"))
+      .replace('(0 "F.Cu" signal)', '(0 "F.Cu" signal "top_copper")')
+      .replace('(2 "B.Cu" signal)', '(2 "B.Cu" signal "bottom_copper")');
+    await writeFile(path, named);
+    const state = await json(join(run, "state.json"));
+    state.candidate.sha256 = sha256(named);
+    await writeFile(join(run, "state.json"), JSON.stringify(state));
+    const done = route(["--run", "electronics-results/named"], dir);
+    expect(done.code, done.stdout).toBe(0);
+    expect(await readFile(join(run, "freerouting/001/board.dsn"), "utf8")).toContain("top_copper");
+    const request = await json(join(run, "freerouting/001/request.json"));
+    const layers = new Set(
+      request.operations
+        .filter((o: { op: string }) => o.op === "track")
+        .map((o: { layer: string }) => o.layer),
+    );
+    expect(layers.size).toBeGreaterThan(0);
+    for (const layer of layers) expect(["F.Cu", "B.Cu"]).toContain(layer);
+  }, 300_000);
+
   // REQ-REL-558ec184
   it("fails without a request on an exhausted budget and on an unreadable session file", async () => {
     const { run, sha } = await handRun(dir, "failing");

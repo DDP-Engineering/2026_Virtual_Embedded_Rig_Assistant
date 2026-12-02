@@ -28,6 +28,10 @@ and degrees everywhere; KiCad's nanometres are converted at the API boundary. Fo
   established within 60 s of starting pcbnew (`open`) or 10 s (`edit`, `close`). At `open`, while the API answers
   with no PCB document (the editor still loading the copy), the binding waits up to 60 s more; an API that answers
   with another document is a `binding` refusal at once.
+- Before `open` refuses because a KiCad API already answers, it closes the PCB editors that earlier runs in the
+  results directory opened on their candidates and left open (the 50 newest run folders whose `state.json` names a
+  running editor showing that candidate with no edits the tool did not make), as `close` does; a window the user
+  opened is never closed.
 - The binding is checked when an operation connects and again right before an edit saves.
 - One operation is one client: the token learned from KiCad's first reply is sent with every later request, so a
   KiCad restart during the operation is refused by KiCad ("token did not match") and reported as `connection`.

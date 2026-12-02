@@ -1,6 +1,6 @@
 format: 1
 id: freerouting
-version: 0.3.1
+version: 0.3.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Freerouting autorouter (local)
 summary: Autoroute a KiCad board candidate locally with Freerouting and check the result with DRC.

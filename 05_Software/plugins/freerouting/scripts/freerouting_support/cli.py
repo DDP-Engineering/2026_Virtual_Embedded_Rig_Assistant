@@ -224,6 +224,10 @@ def _route_operation(args: argparse.Namespace, cwd: Path, started: str) -> dict[
         ses, elapsed, log_text = _route(java, jar, dsn, work, args.max_passes, args.max_seconds)
         try:
             operations, routed = specctra.routes(ses.read_text(encoding="utf-8", errors="replace"), nets)
+            renamed = specctra.layer_names(candidate.read_text(encoding="utf-8", errors="replace"))
+            for operation in operations:
+                if operation["op"] == "track":
+                    operation["layer"] = renamed.get(operation["layer"], operation["layer"])
         except specctra.SesError as error:
             raise fail("ses", "board.ses", f"Freerouting's session file cannot be read: {error}") from error
         if len(operations) > MAX_OPERATIONS:
