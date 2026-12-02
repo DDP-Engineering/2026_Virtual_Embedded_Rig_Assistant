@@ -51,7 +51,7 @@ Numbers carry fixed units; bounds are refinements.
   board (stated by the engineer).
 - `shortCircuitPower` {value > 0, unit VA|kVA|MVA}: the fault level at the board, stated instead of (and used before)
   the network result's.
-- `steps` (1..4 when given): step candidates `{capacitor, reactor?, units? 1..8}` (catalog items; `units` capacitors or pairs in
+- `steps` (1..4 when given): step candidates `{capacitor, reactor?, units? 1..8}` (catalog items by item ID or order code, an ID first; `units` capacitors or pairs in
   parallel per step, default 1).
 - `contactor`, `protection`: catalog items for every step.
 - Strict: an unknown key, a board that is not a board or busbar, an item missing from the catalog, a catalog item
@@ -86,13 +86,15 @@ Numbers carry fixed units; bounds are refinements.
   generator convention flips it to the load convention). Unstated conventions and origin are recorded as assumptions.
 - `nominalVoltage` (voltage unit), `frequency` (Hz, optional; else the source's `frequency` property, else 50 Hz,
   an assumption).
-- `columns` 2..64, unique names (no comma, quote or control character). The first is the only `time` column.
+- `columns` 2..64, unique names (no comma, quote or control character). The first is the only `time` column, or,
+  for an export that splits the date and the time of day, the first is a `date` column and the second the only `time`
+  column; their cells are read joined as `<date> <time>`. Neither takes a unit.
   Quantities and units: `activePower` (power, or energy per interval Wh|kWh|MWh), `reactivePower` (reactive-power, or
   varh|kvarh|Mvarh), `apparentPower` (apparent-power, or VAh|kVAh|MVAh), `voltage` (voltage, line-to-line rms),
   `current` (current), `powerFactor`, `displacementFactor` (unit `1`), `thdCurrent`, `thdVoltage` (unit `%` or `1`),
   `harmonicCurrent`, `harmonicVoltage` (unit `%` or `1` of the fundamental, `order` integer 2..50). One column per
   quantity (per order for harmonics). Energy per interval is converted to the average power with `interval`.
-- Rows: either `rows` (1..200000 arrays, one cell per column: the time string, then numbers or null) or `csv` (a
+- Rows: either `rows` (1..200000 arrays, one cell per column: the time string (or the date and the time strings), then numbers or null) or `csv` (a
   file name `<id>.csv` in the same folder, as the analyser or meter exports it). Each file <= 64 MiB.
 - CSV reading: the header is the first of the first 50 non-empty lines that holds every column name (exact, else
   case-insensitive, trimmed, quotes removed); lines above it are skipped with a note. The delimiter `;`, tab or `,` is

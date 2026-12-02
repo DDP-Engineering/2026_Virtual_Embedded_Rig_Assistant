@@ -10,6 +10,7 @@ export const powerMeasurementsDir = "electrical-automation-measurements";
 // One year of 1-minute data does not fit; one year of 5-minute data and several years of 15-minute data do.
 export const powerMeasurementLimits = { columns: 64, rows: 200000, fileBytes: 64 * 1024 * 1024 } as const;
 export const measurementQuantities = [
+  "date",
   "time",
   "activePower",
   "reactivePower",

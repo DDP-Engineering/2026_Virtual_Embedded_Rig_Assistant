@@ -13,8 +13,8 @@ network results, imported measurements and an industrial catalog.
   the nominal voltage and typed columns (P, Q, S, U, I, PF, DPF, THD, harmonic orders; P, Q, S also as kWh, kvarh,
   kVAh per interval); origin, licence, frequency and the sign and reactive-power conventions are optional with stated
   defaults. The rows are inline or in `<id>.csv` as the analyser or meter exports it: the header line is found by the
-  column names, `;`, tab or `,` is detected, decimal commas, quoted or padded cells, ISO or local times and missing-value
-  cells are read, undeclared columns and repeated timestamps are skipped, each with a message. Up to 200000 rows.
+  column names, `;`, tab or `,` is detected, decimal commas, quoted or padded cells, ISO or local times (also date and time in two
+  columns) and missing-value cells are read, undeclared columns and repeated timestamps are skipped, each with a message. Up to 200000 rows.
 - **Per scenario and interval**: P, fundamental Q, displacement factor (lagging or leading) and total power factor
   P/S; the kvar need to the stated displacement target; the values after compensation with the distortion kept. A Q
   not declared fundamental is read as Q1 with a warning.

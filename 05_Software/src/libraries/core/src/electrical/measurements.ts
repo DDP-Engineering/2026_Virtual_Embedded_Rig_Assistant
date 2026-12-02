@@ -29,7 +29,7 @@ const ISO_TIME =
 const LOCAL_TIME =
   /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?\s*([AaPp][Mm])?$/;
 const TIME_FORMS =
-  "ISO 8601 with or without an offset (2026-11-02T00:15:00+01:00, 2026-11-02 00:15), 02.11.2026 00:15 or 02/11/2026 00:15:00";
+  "ISO 8601 with or without an offset (2026-11-02T00:15:00+01:00, 2026-11-02 00:15), 02.11.2026 00:15 or 02/11/2026 00:15:00, also split over a date column and a time column";
 
 /** The dimension, the allowed units and the fixed unit (with its base-unit factor) of each value quantity. */
 const QUANTITY_UNITS: Readonly<Record<string, { dimension: string; to: number } | { ratio: true }>> = {
@@ -305,12 +305,21 @@ export function checkMeasurements(
     add("csv", `the CSV file must be named ${file.id}.csv`);
   const seen = new Set<string>();
   const names = new Set<string>();
+  // An export with the date and the time of day in two columns declares a date column first, then the time.
+  const timeIndex = file.columns[0]?.quantity === "date" ? 1 : 0;
   file.columns.forEach((column, index) => {
     const path = `columns[${index}]`;
     if (names.has(column.name)) add(`${path}.name`, `the column name ${column.name} is used twice`);
     names.add(column.name);
-    if ((column.quantity === "time") !== (index === 0))
-      add(`${path}.quantity`, "the first column and only the first is the time column");
+    if (column.quantity === "date" && index !== 0)
+      add(`${path}.quantity`, "only the first column can be a date column, followed by the time column");
+    else if ((column.quantity === "time") !== (index === timeIndex))
+      add(
+        `${path}.quantity`,
+        timeIndex
+          ? "after a date column the second column and only the second is the time column"
+          : "the first column and only the first is the time column",
+      );
     const key = columnKey(column);
     if (seen.has(key)) add(`${path}.quantity`, `${key} is given twice`);
     seen.add(key);
@@ -320,8 +329,8 @@ export function checkMeasurements(
         `${path}.order`,
         harmonic ? "a harmonic column needs its order 2..50" : "only harmonic columns take an order",
       );
-    if (column.quantity === "time") {
-      if (column.unit !== undefined) add(`${path}.unit`, "the time column takes no unit");
+    if (column.quantity === "time" || column.quantity === "date") {
+      if (column.unit !== undefined) add(`${path}.unit`, `the ${column.quantity} column takes no unit`);
       return;
     }
     const rule = QUANTITY_UNITS[column.quantity];
@@ -378,12 +387,16 @@ export function checkMeasurements(
       return { problems: [{ path: "csv", message: `more than ${powerMeasurementLimits.rows} rows` }] };
   }
   const intervalSeconds = toBaseUnit(file.interval.value, file.interval.unit);
-  const dates = monthFirstDates(cells.map((row) => row[0] ?? null));
+  const timeText = (row: readonly Cell[]): Cell =>
+    timeIndex && typeof row[0] === "string" && typeof row[1] === "string"
+      ? `${row[0]} ${row[1]}`
+      : (row[timeIndex] ?? null);
+  const dates = monthFirstDates(cells.map(timeText));
   if (dates.ambiguous)
     notes.push("Dates like 03/04/2026 are read day first (no date in the file decides it).");
 
   // Each readable row with its instant; value problems become missing values with a note, never a refusal.
-  const valueColumns = file.columns.slice(1);
+  const valueColumns = file.columns.slice(timeIndex + 1);
   const flaws = new Map<string, { count: number; first: string }>();
   const flaw = (what: string, row: number, cell?: string) => {
     const entry = flaws.get(what);
@@ -399,15 +412,16 @@ export function checkMeasurements(
       add(`rows[${index}]`, `${at} has ${row.length} cells, expected ${file.columns.length} cells`);
       return;
     }
-    const time = typeof row[0] === "string" ? readTime(row[0].trim(), dates.monthFirst) : null;
+    const text = timeText(row);
+    const time = typeof text === "string" ? readTime(text.trim(), dates.monthFirst) : null;
     if (!time) {
       if (unreadable) unreadable.count += 1;
-      else unreadable = { count: 1, first: `${at}: ${shown(String(row[0] ?? ""))}` };
+      else unreadable = { count: 1, first: `${at}: ${shown(String(text ?? ""))}` };
       return;
     }
     if (time.local) localTimes += 1;
     const values = valueColumns.map((column, offset) => {
-      const cell = row[offset + 1];
+      const cell = row[offset + timeIndex + 1];
       let value: number | null;
       if (cell === null || cell === undefined) value = null;
       else if (typeof cell === "number") value = Number.isFinite(cell) ? cell : null;

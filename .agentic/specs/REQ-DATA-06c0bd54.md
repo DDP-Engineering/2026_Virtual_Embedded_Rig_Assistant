@@ -68,7 +68,8 @@ Limits: 1000 sources, 5000 objects, 20000 relations; the file at most 8 MiB.
 ### Units
 
 One table (`core/src/electrical/units.ts`), spelled like electronics-calc (`Ω` is U+03A9, `°C`,
-`µ` U+00B5). No aliases: one spelling per unit.
+`µ` U+00B5). No aliases in a stored model: one spelling per unit. `electrical_model_change` stores a unit
+written another way (`degC`, `mm2`, `kVAr`, `Celsius`) in the table's spelling before it validates the model.
 
 | Dimension | Units |
 |---|---|

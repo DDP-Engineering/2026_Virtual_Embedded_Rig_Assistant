@@ -1,0 +1,463 @@
+{
+  "kind": "vera-cable-table",
+  "format": 1,
+  "id": "tbl-faber-nyy-j",
+  "title": "Faber NYY-J 0.6/1 kV copper PVC power cable, 4-core",
+  "version": "issue 2026-11-27",
+  "source": {
+    "title": "NYY-J/-O data sheet dbl_nyy.pdf",
+    "publisher": "Klaus Faber AG",
+    "revision": "Issue 11/27/2026",
+    "readAt": "2026-12-02",
+    "uri": "https://shop.faberkabel.de/out/downloads/uploads/EN/dbl_nyy.pdf",
+    "pages": "pages 2-3, NYY-J 4-core rows: Rl, Ibl (air 30 C), Ibe (ground 20 C), Ik (1 s), Lb (mH/km)",
+    "license": "public manufacturer data sheet; values typed with attribution for an evaluation, no document copied"
+  },
+  "cable": {
+    "designation": "NYY-J 0.6/1 kV (VDE 0276-603)",
+    "material": "copper",
+    "insulation": "PVC",
+    "maxConductorTemperature": 70,
+    "shortCircuitTemperature": 160,
+    "k": 115,
+    "note": "k = Ik(1 s) / S: 27.6 kA / 240 mm2 = 115 (data sheet). Reactance X = 2 pi 50 Hz x Lb."
+  },
+  "conductors": [
+    {
+      "crossSection": 1.5,
+      "resistance20": 12.1,
+      "reactance": 0.115,
+      "note": "Faber part 010028: Rl 12.1 Ohm/km, Lb 0.366 mH/km"
+    },
+    {
+      "crossSection": 2.5,
+      "resistance20": 7.41,
+      "reactance": 0.1068,
+      "note": "Faber part 010034: Rl 7.41 Ohm/km, Lb 0.34 mH/km"
+    },
+    {
+      "crossSection": 4,
+      "resistance20": 4.61,
+      "reactance": 0.1065,
+      "note": "Faber part 010038: Rl 4.61 Ohm/km, Lb 0.339 mH/km"
+    },
+    {
+      "crossSection": 6,
+      "resistance20": 3.08,
+      "reactance": 0.1008,
+      "note": "Faber part 010040: Rl 3.08 Ohm/km, Lb 0.321 mH/km"
+    },
+    {
+      "crossSection": 10,
+      "resistance20": 1.83,
+      "reactance": 0.0946,
+      "note": "Faber part 010029: Rl 1.83 Ohm/km, Lb 0.301 mH/km"
+    },
+    {
+      "crossSection": 16,
+      "resistance20": 1.15,
+      "reactance": 0.0895,
+      "note": "Faber part 010032: Rl 1.15 Ohm/km, Lb 0.285 mH/km"
+    },
+    {
+      "crossSection": 25,
+      "resistance20": 0.727,
+      "reactance": 0.088,
+      "note": "Faber part 010036: Rl 0.727 Ohm/km, Lb 0.28 mH/km"
+    },
+    {
+      "crossSection": 35,
+      "resistance20": 0.524,
+      "reactance": 0.0851,
+      "note": "Faber part 010037: Rl 0.524 Ohm/km, Lb 0.271 mH/km"
+    },
+    {
+      "crossSection": 50,
+      "resistance20": 0.387,
+      "reactance": 0.0848,
+      "note": "Faber part 010039: Rl 0.387 Ohm/km, Lb 0.27 mH/km"
+    },
+    {
+      "crossSection": 70,
+      "resistance20": 0.268,
+      "reactance": 0.0823,
+      "note": "Faber part 010041: Rl 0.268 Ohm/km, Lb 0.262 mH/km"
+    },
+    {
+      "crossSection": 95,
+      "resistance20": 0.193,
+      "reactance": 0.082,
+      "note": "Faber part 010042: Rl 0.193 Ohm/km, Lb 0.261 mH/km"
+    },
+    {
+      "crossSection": 120,
+      "resistance20": 0.153,
+      "reactance": 0.0804,
+      "note": "Faber part 010030: Rl 0.153 Ohm/km, Lb 0.256 mH/km"
+    },
+    {
+      "crossSection": 150,
+      "resistance20": 0.124,
+      "reactance": 0.0804,
+      "note": "Faber part 010031: Rl 0.124 Ohm/km, Lb 0.256 mH/km"
+    },
+    {
+      "crossSection": 185,
+      "resistance20": 0.0991,
+      "reactance": 0.0804,
+      "note": "Faber part 010033: Rl 0.0991 Ohm/km, Lb 0.256 mH/km"
+    },
+    {
+      "crossSection": 240,
+      "resistance20": 0.0754,
+      "reactance": 0.0798,
+      "note": "Faber part 010035: Rl 0.0754 Ohm/km, Lb 0.254 mH/km"
+    },
+    {
+      "crossSection": 300,
+      "resistance20": 0.0601,
+      "reactance": 0.0798,
+      "note": "Faber part 013150: Rl 0.0601 Ohm/km, Lb 0.254 mH/km"
+    }
+  ],
+  "methods": [
+    {
+      "id": "air",
+      "title": "In air, 30 C (data sheet Ibl)",
+      "referenceTemperature": 30,
+      "note": "The data sheet gives one ampacity per cross-section for the 4-core cable (three loaded conductors, VDE 0276-603); the same value is filed under 2 loaded conductors as a conservative reading.",
+      "ratings": [
+        {
+          "crossSection": 1.5,
+          "loadedConductors": 3,
+          "current": 19
+        },
+        {
+          "crossSection": 1.5,
+          "loadedConductors": 2,
+          "current": 19
+        },
+        {
+          "crossSection": 2.5,
+          "loadedConductors": 3,
+          "current": 25
+        },
+        {
+          "crossSection": 2.5,
+          "loadedConductors": 2,
+          "current": 25
+        },
+        {
+          "crossSection": 4,
+          "loadedConductors": 3,
+          "current": 34
+        },
+        {
+          "crossSection": 4,
+          "loadedConductors": 2,
+          "current": 34
+        },
+        {
+          "crossSection": 6,
+          "loadedConductors": 3,
+          "current": 43
+        },
+        {
+          "crossSection": 6,
+          "loadedConductors": 2,
+          "current": 43
+        },
+        {
+          "crossSection": 10,
+          "loadedConductors": 3,
+          "current": 59
+        },
+        {
+          "crossSection": 10,
+          "loadedConductors": 2,
+          "current": 59
+        },
+        {
+          "crossSection": 16,
+          "loadedConductors": 3,
+          "current": 79
+        },
+        {
+          "crossSection": 16,
+          "loadedConductors": 2,
+          "current": 79
+        },
+        {
+          "crossSection": 25,
+          "loadedConductors": 3,
+          "current": 106
+        },
+        {
+          "crossSection": 25,
+          "loadedConductors": 2,
+          "current": 106
+        },
+        {
+          "crossSection": 35,
+          "loadedConductors": 3,
+          "current": 129
+        },
+        {
+          "crossSection": 35,
+          "loadedConductors": 2,
+          "current": 129
+        },
+        {
+          "crossSection": 50,
+          "loadedConductors": 3,
+          "current": 157
+        },
+        {
+          "crossSection": 50,
+          "loadedConductors": 2,
+          "current": 157
+        },
+        {
+          "crossSection": 70,
+          "loadedConductors": 3,
+          "current": 199
+        },
+        {
+          "crossSection": 70,
+          "loadedConductors": 2,
+          "current": 199
+        },
+        {
+          "crossSection": 95,
+          "loadedConductors": 3,
+          "current": 246
+        },
+        {
+          "crossSection": 95,
+          "loadedConductors": 2,
+          "current": 246
+        },
+        {
+          "crossSection": 120,
+          "loadedConductors": 3,
+          "current": 285
+        },
+        {
+          "crossSection": 120,
+          "loadedConductors": 2,
+          "current": 285
+        },
+        {
+          "crossSection": 150,
+          "loadedConductors": 3,
+          "current": 326
+        },
+        {
+          "crossSection": 150,
+          "loadedConductors": 2,
+          "current": 326
+        },
+        {
+          "crossSection": 185,
+          "loadedConductors": 3,
+          "current": 374
+        },
+        {
+          "crossSection": 185,
+          "loadedConductors": 2,
+          "current": 374
+        },
+        {
+          "crossSection": 240,
+          "loadedConductors": 3,
+          "current": 445
+        },
+        {
+          "crossSection": 240,
+          "loadedConductors": 2,
+          "current": 445
+        },
+        {
+          "crossSection": 300,
+          "loadedConductors": 3,
+          "current": 511
+        },
+        {
+          "crossSection": 300,
+          "loadedConductors": 2,
+          "current": 511
+        }
+      ]
+    },
+    {
+      "id": "ground",
+      "title": "In ground, 20 C (data sheet Ibe)",
+      "referenceTemperature": 20,
+      "note": "VDE 0276-603 ground conditions of the data sheet; same filing as in air.",
+      "ratings": [
+        {
+          "crossSection": 1.5,
+          "loadedConductors": 3,
+          "current": 27
+        },
+        {
+          "crossSection": 1.5,
+          "loadedConductors": 2,
+          "current": 27
+        },
+        {
+          "crossSection": 2.5,
+          "loadedConductors": 3,
+          "current": 36
+        },
+        {
+          "crossSection": 2.5,
+          "loadedConductors": 2,
+          "current": 36
+        },
+        {
+          "crossSection": 4,
+          "loadedConductors": 3,
+          "current": 47
+        },
+        {
+          "crossSection": 4,
+          "loadedConductors": 2,
+          "current": 47
+        },
+        {
+          "crossSection": 6,
+          "loadedConductors": 3,
+          "current": 59
+        },
+        {
+          "crossSection": 6,
+          "loadedConductors": 2,
+          "current": 59
+        },
+        {
+          "crossSection": 10,
+          "loadedConductors": 3,
+          "current": 79
+        },
+        {
+          "crossSection": 10,
+          "loadedConductors": 2,
+          "current": 79
+        },
+        {
+          "crossSection": 16,
+          "loadedConductors": 3,
+          "current": 103
+        },
+        {
+          "crossSection": 16,
+          "loadedConductors": 2,
+          "current": 103
+        },
+        {
+          "crossSection": 25,
+          "loadedConductors": 3,
+          "current": 133
+        },
+        {
+          "crossSection": 25,
+          "loadedConductors": 2,
+          "current": 133
+        },
+        {
+          "crossSection": 35,
+          "loadedConductors": 3,
+          "current": 159
+        },
+        {
+          "crossSection": 35,
+          "loadedConductors": 2,
+          "current": 159
+        },
+        {
+          "crossSection": 50,
+          "loadedConductors": 3,
+          "current": 188
+        },
+        {
+          "crossSection": 50,
+          "loadedConductors": 2,
+          "current": 188
+        },
+        {
+          "crossSection": 70,
+          "loadedConductors": 3,
+          "current": 232
+        },
+        {
+          "crossSection": 70,
+          "loadedConductors": 2,
+          "current": 232
+        },
+        {
+          "crossSection": 95,
+          "loadedConductors": 3,
+          "current": 280
+        },
+        {
+          "crossSection": 95,
+          "loadedConductors": 2,
+          "current": 280
+        },
+        {
+          "crossSection": 120,
+          "loadedConductors": 3,
+          "current": 318
+        },
+        {
+          "crossSection": 120,
+          "loadedConductors": 2,
+          "current": 318
+        },
+        {
+          "crossSection": 150,
+          "loadedConductors": 3,
+          "current": 359
+        },
+        {
+          "crossSection": 150,
+          "loadedConductors": 2,
+          "current": 359
+        },
+        {
+          "crossSection": 185,
+          "loadedConductors": 3,
+          "current": 406
+        },
+        {
+          "crossSection": 185,
+          "loadedConductors": 2,
+          "current": 406
+        },
+        {
+          "crossSection": 240,
+          "loadedConductors": 3,
+          "current": 473
+        },
+        {
+          "crossSection": 240,
+          "loadedConductors": 2,
+          "current": 473
+        },
+        {
+          "crossSection": 300,
+          "loadedConductors": 3,
+          "current": 535
+        },
+        {
+          "crossSection": 300,
+          "loadedConductors": 2,
+          "current": 535
+        }
+      ]
+    }
+  ],
+  "temperatureFactors": [],
+  "groupingFactors": []
+}

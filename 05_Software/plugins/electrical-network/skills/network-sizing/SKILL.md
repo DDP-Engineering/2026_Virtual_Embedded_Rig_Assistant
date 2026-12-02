@@ -60,7 +60,8 @@ device rating, section or PE the engine chose; "2 x 35" cables in parallel:
 
 - per scenario the boards' P, Q, S, phase and neutral currents;
 - per circuit the design current, the checked or proposed cross-section and the governing criterion
-  (current-capacity, voltage-drop or short-circuit-withstand) with its scenario, the corrected rating Iz with the
+  (current-capacity, voltage-drop, short-circuit-withstand, or disconnection: in TN a final circuit up to 32 A
+  keeps Ik1min at its end above the device's instantaneous trip for the 0.4 s disconnection) with its scenario, the corrected rating Iz with the
   temperature and grouping factors, and the cumulative voltage drop against its limit;
 - the fault currents Ik3 max and peak at boards and circuit origins (for breaking capacity) and Ik3 min / Ik1 min
   at circuit ends (for disconnection, checked by protection coordination);

@@ -385,6 +385,18 @@ describe("the fixture plant", () => {
     );
   });
 
+  it("takes step items by order code as well as by item ID", () => {
+    const byCode = run({
+      ...FULL,
+      steps: [{ capacitor: "BLRCH125A150B48", units: 3 }],
+      protection: "C10G20",
+    });
+    expect(amountOf(byCode, `stepOutput:${PLAIN}x3`)).toBeCloseTo(26.04, 2);
+    expect(() => run({ ...FULL, steps: [{ capacitor: "BLRCH999" }] })).toThrow(
+      "The item BLRCH999 does not exist in catalog cat-pfc.",
+    );
+  });
+
   it("fails a step that is too coarse, too many steps, an undersized contactor and fuse", () => {
     const coarse = run({
       ...FULL,

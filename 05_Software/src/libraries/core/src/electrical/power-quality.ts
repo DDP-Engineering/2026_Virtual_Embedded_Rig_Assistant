@@ -199,7 +199,11 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     ...(request.protection ? [request.protection] : []),
   ];
   if (itemIds.length && (!catalog || !catalogStamp)) throw Error("Name the catalog of the step items.");
-  const items = new Map((catalog?.items ?? []).map((item) => [item.id, item]));
+  // Step items by item ID or order code, as protection_coordination takes its candidates; an ID wins.
+  const items = new Map(
+    (catalog?.items ?? []).flatMap((item) => [[item.orderCode, item] as const, [item.id, item] as const]),
+  );
+  for (const item of catalog?.items ?? []) items.set(item.id, item);
   for (const itemId of itemIds)
     if (!items.has(itemId)) throw Error(`The item ${itemId} does not exist in catalog ${catalog?.id}.`);
   const familyCategory = (item: CatalogItem) =>
@@ -1313,7 +1317,10 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
         : `${bankType === "fixed" ? "Fixed" : "Automatic"} bank for ${fmt(governing)} kvar${chosen ? ` with ${chosen.key} (${steps} x ${qs === null ? "?" : fmt(qs)} kvar)` : ""}${proposalVerdict === "pass" ? "." : proposalVerdict === "fail" ? ": every step candidate fails." : !candidates.length ? ": name step candidates from a catalog." : ": conditional, open checks remain."}`,
   });
 
-  if (!chosen && bankType !== "none")
+  // Without a chosen step product the values after compensation are those of the exact need, not of a bank.
+  const exactNeed =
+    !chosen && bankType !== "none" ? " with the exact need, not with a step product (none is chosen)" : "";
+  if (exactNeed)
     messages.push("The values after compensation assume the exact need (no step product chosen).");
   for (const { entry, measured, before, later } of namedResults) {
     value(`activePower:${entry.label}`, entry.p, "kW");
@@ -1344,7 +1351,7 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       verdict: !miss || tolerated ? "pass" : "fail",
       measured: { value: sig(later.displacement), unit: "1" },
       limit: { value: request.targetPowerFactor, unit: "1" },
-      note: `${later.character} after compensation (before: ${fmt(before.displacement)} ${before.character}).${tolerated ? ` This interval misses the target; it is one of the ${rowMisses.length} of ${rows.length} (${percent(missShare)} %) that do, within ${allowance}.` : ""}`,
+      note: `${later.character} after compensation${exactNeed} (before: ${fmt(before.displacement)} ${before.character}).${tolerated ? ` This interval misses the target; it is one of the ${rowMisses.length} of ${rows.length} (${percent(missShare)} %) that do, within ${allowance}.` : ""}`,
     });
     // A network scenario has no harmonics: its total power factor is not a criterion, the value stays unknown.
     if (request.totalPowerFactorMin !== undefined && (measured || later.total !== null))
@@ -1374,7 +1381,7 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       limit: { value: UNREACHED_SHARE * 100, unit: "%" },
       note: rowMisses.length
         ? `${rowMisses.length} of ${rows.length} intervals (${percent(missShare)} %) miss the target or run leading, first ${rowMisses[0]?.entry.time}: ${measuredMet ? "within" : "above"} ${allowance}.`
-        : `All ${rows.length} evaluated intervals reach the target without leading operation.`,
+        : `All ${rows.length} evaluated intervals reach the target without leading operation${exactNeed}.`,
     });
     if (request.totalPowerFactorMin !== undefined) {
       const known = rowResults.filter(({ later }) => later.total !== null);

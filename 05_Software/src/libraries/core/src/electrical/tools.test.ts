@@ -220,6 +220,36 @@ describe("electrical_model_change (REQ-FUNC-46374a53)", () => {
     expect(created.objects).toEqual([{ id: ids[1], type: "motor", ref: "M1" }]);
   });
 
+  it("stores a unit written another way in the unit table's spelling", async () => {
+    const change = await prepare([
+      { op: "set-project", name: "Workshop" },
+      {
+        op: "add-object",
+        object: {
+          type: "cable",
+          ref: "W1",
+          properties: {
+            ambientTemperature: { value: 35, unit: "degC", basis: "input" },
+            crossSection: { value: 10, unit: "mm2", basis: "input" },
+            length: {
+              value: 60,
+              unit: "m",
+              basis: "input",
+              conditions: { at: { value: 20, unit: "Celsius" } },
+            },
+          },
+        },
+      },
+    ]);
+    await change.apply(signal());
+    const [cable] = api.parseModel(await model()).objects;
+    expect(cable?.properties).toMatchObject({
+      ambientTemperature: { value: 35, unit: "°C" },
+      crossSection: { value: 10, unit: "mm²" },
+      length: { conditions: { at: { value: 20, unit: "°C" } } },
+    });
+  });
+
   it("refuses operations that give an invalid model or no change, before any write", async () => {
     await install();
     await expect(prepare([{ op: "remove-object", id: "mot-p1" }])).rejects.toThrow(

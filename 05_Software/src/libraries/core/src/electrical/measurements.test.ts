@@ -70,6 +70,28 @@ it("reads inline rows and a CSV file to the same series in fixed units, empty ce
   expect(inline.assumed).toEqual([]);
 });
 
+it("reads an export with the date and the time of day in two columns", () => {
+  const columns = [
+    { name: "Datum", quantity: "date" },
+    ...base().columns.map((column, index) => (index === 0 ? { name: "Uhrzeit", quantity: "time" } : column)),
+  ];
+  const split = read(
+    [
+      "Datum;Uhrzeit;P;Q;U5",
+      "02.11.2026;00:00;20;15000;1,5",
+      "02.11.2026;00:15;22,5;;2",
+      "02.11.2026;01:00;30;20000;2,5",
+    ].join("\n"),
+    { ...csvFile(), columns },
+  );
+  expect(split.times).toEqual(["2026-11-02T00:00:00", "2026-11-02T00:15:00", "2026-11-02T01:00:00"]);
+  expect(split.values.get("activePower")).toEqual([20, 22.5, 30]);
+  expect(split.values.get("reactivePower")).toEqual([15, null, 20]);
+  expect(problem({ ...csvFile(), columns: [columns[1], columns[0], ...columns.slice(2)] }, "")).toMatch(
+    "only the first column can be a date column",
+  );
+});
+
 it("reads a CSV as an analyser exports it: ; or tab, decimal comma, quotes, padding and local times", () => {
   const semicolon = read(
     [

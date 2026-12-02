@@ -1,0 +1,1289 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-072230-860e",
+  "producer": {
+    "plugin": "power-quality-pfc",
+    "operation": "pfc",
+    "engine": {
+      "name": "vera-pfc",
+      "version": "1.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-pfc-1",
+    "title": "Power factor correction: displacement and total power factor, compensation need, capacitor bank and resonance",
+    "reference": "Schneider Electric Electrical Installation Guide, chapter L (cited rules)"
+  },
+  "status": "incomplete",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:22:30Z",
+  "finishedAt": "2026-12-02T07:22:30Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "5938b02a4de07166fa879351a605c345c58fba60ddef89e188f9a7a86f423753"
+  },
+  "catalog": {
+    "id": "cat-pfc",
+    "version": "2026-11-15.1"
+  },
+  "inputs": [
+    {
+      "id": "prj-37044610",
+      "snapshot": {
+        "id": "prj-37044610",
+        "name": "Workshop LV distribution",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    },
+    {
+      "id": "src-transformer",
+      "snapshot": {
+        "id": "src-transformer",
+        "type": "source",
+        "ref": "T1",
+        "note": "20/0.4 kV; no transformer-to-MDB impedance provided.",
+        "attributes": {
+          "kind": "transformer",
+          "system": "TN-S",
+          "vectorGroup": "Dyn11"
+        },
+        "properties": {
+          "apparentPower": {
+            "value": 400,
+            "unit": "kVA",
+            "basis": "input"
+          },
+          "impedanceVoltage": {
+            "value": 4,
+            "unit": "%",
+            "basis": "input"
+          },
+          "loadLosses": {
+            "value": 3.25,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "networkShortCircuitPower": {
+            "value": 250,
+            "unit": "MVA",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-aa90ecab",
+      "snapshot": {
+        "id": "rel-aa90ecab",
+        "type": "feeds",
+        "from": "src-transformer",
+        "to": "brd-mdb"
+      }
+    },
+    {
+      "id": "brd-mdb",
+      "snapshot": {
+        "id": "brd-mdb",
+        "type": "board",
+        "ref": "MDB"
+      }
+    },
+    {
+      "id": "rel-2a62e3e8",
+      "snapshot": {
+        "id": "rel-2a62e3e8",
+        "type": "feeds",
+        "from": "brd-mdb",
+        "to": "ckt-f1"
+      }
+    },
+    {
+      "id": "ckt-f1",
+      "snapshot": {
+        "id": "ckt-f1",
+        "type": "circuit",
+        "ref": "F1",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-db047e62",
+      "snapshot": {
+        "id": "rel-db047e62",
+        "type": "feeds",
+        "from": "ckt-f1",
+        "to": "brd-sdb"
+      }
+    },
+    {
+      "id": "brd-sdb",
+      "snapshot": {
+        "id": "brd-sdb",
+        "type": "board",
+        "ref": "SDB1"
+      }
+    },
+    {
+      "id": "rel-26a6955d",
+      "snapshot": {
+        "id": "rel-26a6955d",
+        "type": "feeds",
+        "from": "brd-sdb",
+        "to": "ckt-compressor"
+      }
+    },
+    {
+      "id": "ckt-compressor",
+      "snapshot": {
+        "id": "ckt-compressor",
+        "type": "circuit",
+        "ref": "SDB1-COMP",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-79346b3c",
+      "snapshot": {
+        "id": "rel-79346b3c",
+        "type": "feeds",
+        "from": "ckt-compressor",
+        "to": "mot-compressor"
+      }
+    },
+    {
+      "id": "mot-compressor",
+      "snapshot": {
+        "id": "mot-compressor",
+        "type": "motor",
+        "ref": "M-COMP",
+        "name": "Compressor",
+        "attributes": {
+          "startingMethod": "direct on line"
+        },
+        "properties": {
+          "efficiency": {
+            "value": 90,
+            "unit": "%",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.85,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 7.5,
+            "unit": "kW",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-ac4ca906",
+      "snapshot": {
+        "id": "rel-ac4ca906",
+        "type": "feeds",
+        "from": "brd-sdb",
+        "to": "ckt-heater"
+      }
+    },
+    {
+      "id": "ckt-heater",
+      "snapshot": {
+        "id": "ckt-heater",
+        "type": "circuit",
+        "ref": "SDB1-HEAT",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-f8624a4c",
+      "snapshot": {
+        "id": "rel-f8624a4c",
+        "type": "feeds",
+        "from": "ckt-heater",
+        "to": "lod-heater"
+      }
+    },
+    {
+      "id": "lod-heater",
+      "snapshot": {
+        "id": "lod-heater",
+        "type": "load",
+        "ref": "H1",
+        "name": "Heater",
+        "attributes": {
+          "category": "heating"
+        },
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "power": {
+            "value": 10,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 1,
+            "unit": "1",
+            "basis": "assumption"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-53aac801",
+      "snapshot": {
+        "id": "rel-53aac801",
+        "type": "feeds",
+        "from": "brd-mdb",
+        "to": "ckt-f2"
+      }
+    },
+    {
+      "id": "ckt-f2",
+      "snapshot": {
+        "id": "ckt-f2",
+        "type": "circuit",
+        "ref": "F2",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-328fc8b7",
+      "snapshot": {
+        "id": "rel-328fc8b7",
+        "type": "feeds",
+        "from": "ckt-f2",
+        "to": "mot-pump"
+      }
+    },
+    {
+      "id": "mot-pump",
+      "snapshot": {
+        "id": "mot-pump",
+        "type": "motor",
+        "ref": "M-PUMP",
+        "name": "Pump",
+        "attributes": {
+          "startingMethod": "direct on line"
+        },
+        "properties": {
+          "efficiency": {
+            "value": 92,
+            "unit": "%",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.84,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 18.5,
+            "unit": "kW",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-d851a449",
+      "snapshot": {
+        "id": "rel-d851a449",
+        "type": "feeds",
+        "from": "brd-mdb",
+        "to": "ckt-f3"
+      }
+    },
+    {
+      "id": "ckt-f3",
+      "snapshot": {
+        "id": "ckt-f3",
+        "type": "circuit",
+        "ref": "F3",
+        "attributes": {
+          "phase": "L1"
+        },
+        "properties": {
+          "phases": {
+            "value": 1,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-c7b9a162",
+      "snapshot": {
+        "id": "rel-c7b9a162",
+        "type": "feeds",
+        "from": "ckt-f3",
+        "to": "lod-lighting"
+      }
+    },
+    {
+      "id": "lod-lighting",
+      "snapshot": {
+        "id": "lod-lighting",
+        "type": "load",
+        "ref": "LGT1",
+        "name": "Lighting",
+        "attributes": {
+          "category": "lighting",
+          "phase": "L1"
+        },
+        "properties": {
+          "phases": {
+            "value": 1,
+            "unit": "1",
+            "basis": "input"
+          },
+          "power": {
+            "value": 2.5,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.95,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-9b32a8c7",
+      "snapshot": {
+        "id": "rel-9b32a8c7",
+        "type": "routes",
+        "from": "cab-f1",
+        "to": "ckt-f1"
+      }
+    },
+    {
+      "id": "cab-f1",
+      "snapshot": {
+        "id": "cab-f1",
+        "type": "cable",
+        "ref": "W-F1",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "crossSection": {
+            "value": 10,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 60,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-92137a8f",
+      "snapshot": {
+        "id": "rel-92137a8f",
+        "type": "routes",
+        "from": "cab-compressor",
+        "to": "ckt-compressor"
+      }
+    },
+    {
+      "id": "cab-compressor",
+      "snapshot": {
+        "id": "cab-compressor",
+        "type": "cable",
+        "ref": "W-COMP",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "assumption"
+          },
+          "crossSection": {
+            "value": 1.5,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 20,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-2564e7d8",
+      "snapshot": {
+        "id": "rel-2564e7d8",
+        "type": "routes",
+        "from": "cab-heater",
+        "to": "ckt-heater"
+      }
+    },
+    {
+      "id": "cab-heater",
+      "snapshot": {
+        "id": "cab-heater",
+        "type": "cable",
+        "ref": "W-HEAT",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "assumption"
+          },
+          "crossSection": {
+            "value": 2.5,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 30,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-ed9add05",
+      "snapshot": {
+        "id": "rel-ed9add05",
+        "type": "routes",
+        "from": "cab-f2",
+        "to": "ckt-f2"
+      }
+    },
+    {
+      "id": "cab-f2",
+      "snapshot": {
+        "id": "cab-f2",
+        "type": "cable",
+        "ref": "W-F2",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "crossSection": {
+            "value": 10,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 90,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-15b53834",
+      "snapshot": {
+        "id": "rel-15b53834",
+        "type": "routes",
+        "from": "cab-f3",
+        "to": "ckt-f3"
+      }
+    },
+    {
+      "id": "cab-f3",
+      "snapshot": {
+        "id": "cab-f3",
+        "type": "cable",
+        "ref": "W-F3",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "crossSection": {
+            "value": 4,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 45,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    }
+  ],
+  "assumptions": [
+    "Load convention: P > 0 is drawn from the supply and inductive reactive power is positive; declared generator or capacitive-positive data are converted.",
+    "Network-result scenarios use the board's P and Q from the loads' power factors (fundamental reactive power); their total power factor is unknown because the network model has no harmonics.",
+    "Harmonic currents and the distortion power are kept unchanged by the compensation (a plain bank may amplify them, a detuned bank absorbs part of them).",
+    "The fault level at the board is the stated shortCircuitPower, else the network result's (maximum, cmax, and when stored the minimum, cmin), else derived from the supplying transformer. The resonance orders are evaluated at every known level, the configuration rule (Gh/Ssc) at the maximum; a lower fault level lowers the resonance orders.",
+    "Each measured interval is evaluated on its own; the regulator model connects the fewest equal steps that reach the target without leading operation. A step size and the measured target pass when at most 1 % of the measured intervals miss the target; a network scenario must reach it.",
+    "The measurement file mdb-analyser-2026-11-23-timestamped does not state every convention; taken by default - power: load (P > 0 is drawn from the supply); reactive sign: inductive Q is positive; power factor: unsigned (the sign of Q gives lagging or leading).",
+    "The reactive power of mdb-analyser-2026-11-23-timestamped is not declared fundamental and is read as fundamental reactive power Q1 in 192 intervals; the displacement factor and the need rest on that.",
+    "voltageTolerance is not stated: the steady voltage is taken up to 10 % above Un.",
+    "resonanceMargin is not stated: a resonance order within 10 % of a harmonic order counts as a hit.",
+    "harmonicThreshold is not stated: a harmonic order counts when its measured maximum reaches 0.5 % of the fundamental."
+  ],
+  "sources": [
+    "Measurements mdb-analyser-2026-11-23-timestamped (fictional): MDB PQ-Analysator export",
+    "Schneider Electric: Electrical Installation Guide (electrical-installation.org), web pages read 2026-11-15: The choice between a fixed or automatically-regulated bank of capacitors (15 % rule)",
+    "Schneider Electric (se.com UK): BLRCH125A150B48 product page (VarPlus Can HDuty Capacitor - 12.5/15 kvar - 480 V - 50/60Hz), Specifications, web page as read 2026-11-15; no document revision shown, ht",
+    "Schneider Electric: Electrical Installation Guide (electrical-installation.org), web pages read 2026-11-15: Possible solutions for power-system harmonics, Fig. L34 (Gh/Ssc rule)",
+    "Schneider Electric: Electrical Installation Guide (electrical-installation.org), web pages read 2026-11-15: Risk of resonance due to power-system harmonics (h0 = sqrt(Ssc/Q))",
+    "Schneider Electric (se.com UK): LC1DFKP7 product page (Capacitor contactor, TeSys D, 12.5 kVAR at 400 V/50 Hz, coil 230 V AC 50/60 Hz), Specifications, web page as read 2026-11-15; no document revisio",
+    "Schneider Electric: Electrical Installation Guide (electrical-installation.org), web pages read 2026-11-15: Implementation of capacitor banks, Figs. L37/L38 (IMP/IN, 10 x IN short-time, 75 V in 3 min)",
+    "Eaton (eaton.com UK): C10G32 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.eaton.com/gb/en-gb/skuPage.C10G32.html"
+  ],
+  "conditions": {
+    "board": {
+      "text": "MDB (brd-mdb)"
+    },
+    "targetPowerFactor": {
+      "value": 0.95,
+      "unit": "1"
+    },
+    "networkRun": {
+      "text": "20261202-071620-350f"
+    },
+    "nominalVoltage": {
+      "value": 400,
+      "unit": "V"
+    },
+    "frequency": {
+      "value": 50,
+      "unit": "Hz"
+    },
+    "measurements": {
+      "text": "mdb-analyser-2026-11-23-timestamped sha256 d7504509ef234e62 origin fictional rows 192"
+    },
+    "bankType": {
+      "text": "automatic"
+    },
+    "controlLogic": {
+      "text": "Proposal, not a setting: DPF 0.95 lag; N x q kvar equal steps, circular; add one while Q1 - P tan phi_t >= step, drop one if leading; reconnect only after discharge time."
+    }
+  },
+  "intermediate": [
+    {
+      "name": "transformerRating",
+      "subject": "brd-mdb",
+      "value": 400,
+      "unit": "kVA"
+    },
+    {
+      "name": "shortCircuitPower",
+      "subject": "brd-mdb",
+      "value": 10330.9,
+      "unit": "kVA"
+    },
+    {
+      "name": "shortCircuitPowerMin",
+      "subject": "brd-mdb",
+      "value": 8955.53,
+      "unit": "kVA"
+    },
+    {
+      "name": "measuredIntervals",
+      "subject": "brd-mdb",
+      "value": 192,
+      "unit": "1"
+    },
+    {
+      "name": "measuredEvaluated",
+      "subject": "brd-mdb",
+      "value": 192,
+      "unit": "1"
+    },
+    {
+      "name": "measuredSkipped",
+      "subject": "brd-mdb",
+      "value": 0,
+      "unit": "1"
+    },
+    {
+      "name": "measuredGaps",
+      "subject": "brd-mdb",
+      "value": 0,
+      "unit": "1"
+    },
+    {
+      "name": "thdCurrentMax",
+      "subject": "brd-mdb",
+      "value": 23,
+      "unit": "%"
+    },
+    {
+      "name": "thdVoltageMax",
+      "subject": "brd-mdb",
+      "value": 3.96,
+      "unit": "%"
+    },
+    {
+      "name": "harmonicVoltageMax@5",
+      "subject": "brd-mdb",
+      "value": 3.1,
+      "unit": "%"
+    },
+    {
+      "name": "harmonicVoltageMax@7",
+      "subject": "brd-mdb",
+      "value": 2,
+      "unit": "%"
+    },
+    {
+      "name": "harmonicVoltageMax@11",
+      "subject": "brd-mdb",
+      "value": 1.1,
+      "unit": "%"
+    },
+    {
+      "name": "harmonicVoltageMax@13",
+      "subject": "brd-mdb",
+      "value": 0.8,
+      "unit": "%"
+    },
+    {
+      "name": "harmonicVoltageMax@17",
+      "subject": "brd-mdb",
+      "value": 0.35,
+      "unit": "%"
+    },
+    {
+      "name": "harmonicVoltageMax@19",
+      "subject": "brd-mdb",
+      "value": 0.3,
+      "unit": "%"
+    },
+    {
+      "name": "compensationNeed",
+      "subject": "brd-mdb",
+      "value": 30.162,
+      "unit": "kvar"
+    },
+    {
+      "name": "stepOutput:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 8.68056,
+      "unit": "kvar"
+    },
+    {
+      "name": "stepCurrent:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 12.5293,
+      "unit": "A"
+    },
+    {
+      "name": "permissibleCurrent:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 22.5527,
+      "unit": "A"
+    },
+    {
+      "name": "steps:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 4,
+      "unit": "1"
+    },
+    {
+      "name": "unreachedIntervals:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 38.5417,
+      "unit": "%"
+    },
+    {
+      "name": "unreachedReactiveEnergy:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 14.3393,
+      "unit": "%"
+    },
+    {
+      "name": "capacitorCurrentRatio:BLRCH125A150B48",
+      "subject": "brd-mdb",
+      "value": 0.975764,
+      "unit": "1"
+    },
+    {
+      "name": "resonanceOrder:BLRCH125A150B48@1",
+      "subject": "brd-mdb",
+      "value": 34.498,
+      "unit": "1"
+    },
+    {
+      "name": "resonanceOrder:BLRCH125A150B48@2",
+      "subject": "brd-mdb",
+      "value": 24.3938,
+      "unit": "1"
+    },
+    {
+      "name": "resonanceOrder:BLRCH125A150B48@3",
+      "subject": "brd-mdb",
+      "value": 19.9174,
+      "unit": "1"
+    },
+    {
+      "name": "resonanceOrder:BLRCH125A150B48@4",
+      "subject": "brd-mdb",
+      "value": 17.249,
+      "unit": "1"
+    },
+    {
+      "name": "stepOutput:BLRCH125A150B48+LVR07125A40T",
+      "subject": "brd-mdb",
+      "value": null,
+      "unit": "kvar"
+    },
+    {
+      "name": "stepCurrent:BLRCH125A150B48+LVR07125A40T",
+      "subject": "brd-mdb",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "permissibleCurrent:BLRCH125A150B48+LVR07125A40T",
+      "subject": "brd-mdb",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "steps:BLRCH125A150B48+LVR07125A40T",
+      "subject": "brd-mdb",
+      "value": null,
+      "unit": "1"
+    },
+    {
+      "name": "stepOutputMax",
+      "subject": "brd-mdb",
+      "value": 2.63276,
+      "unit": "kvar"
+    },
+    {
+      "name": "activePower:normal",
+      "subject": "brd-mdb",
+      "value": 40.942,
+      "unit": "kW"
+    },
+    {
+      "name": "reactivePower:normal",
+      "subject": "brd-mdb",
+      "value": 18.9752,
+      "unit": "kvar"
+    },
+    {
+      "name": "displacementFactor:normal",
+      "subject": "brd-mdb",
+      "value": 0.907293,
+      "unit": "1"
+    },
+    {
+      "name": "totalPowerFactor:normal",
+      "subject": "brd-mdb",
+      "value": null,
+      "unit": "1"
+    },
+    {
+      "name": "compensationNeed:normal",
+      "subject": "brd-mdb",
+      "value": 5.51822,
+      "unit": "kvar"
+    },
+    {
+      "name": "displacementFactorAfter:normal",
+      "subject": "brd-mdb",
+      "value": 0.95,
+      "unit": "1"
+    },
+    {
+      "name": "totalPowerFactorAfter:normal",
+      "subject": "brd-mdb",
+      "value": null,
+      "unit": "1"
+    },
+    {
+      "name": "activePower:measured-peak",
+      "subject": "brd-mdb",
+      "value": 60.66,
+      "unit": "kW"
+    },
+    {
+      "name": "reactivePower:measured-peak",
+      "subject": "brd-mdb",
+      "value": 50.1,
+      "unit": "kvar"
+    },
+    {
+      "name": "displacementFactor:measured-peak",
+      "subject": "brd-mdb",
+      "value": 0.771027,
+      "unit": "1"
+    },
+    {
+      "name": "totalPowerFactor:measured-peak",
+      "subject": "brd-mdb",
+      "value": 0.753166,
+      "unit": "1"
+    },
+    {
+      "name": "compensationNeed:measured-peak",
+      "subject": "brd-mdb",
+      "value": 30.162,
+      "unit": "kvar"
+    },
+    {
+      "name": "displacementFactorAfter:measured-peak",
+      "subject": "brd-mdb",
+      "value": 0.95,
+      "unit": "1"
+    },
+    {
+      "name": "totalPowerFactorAfter:measured-peak",
+      "subject": "brd-mdb",
+      "value": 0.917176,
+      "unit": "1"
+    },
+    {
+      "name": "activePower:measured-light",
+      "subject": "brd-mdb",
+      "value": 8.14,
+      "unit": "kW"
+    },
+    {
+      "name": "reactivePower:measured-light",
+      "subject": "brd-mdb",
+      "value": 7.65,
+      "unit": "kvar"
+    },
+    {
+      "name": "displacementFactor:measured-light",
+      "subject": "brd-mdb",
+      "value": 0.728699,
+      "unit": "1"
+    },
+    {
+      "name": "totalPowerFactor:measured-light",
+      "subject": "brd-mdb",
+      "value": 0.722913,
+      "unit": "1"
+    },
+    {
+      "name": "compensationNeed:measured-light",
+      "subject": "brd-mdb",
+      "value": 4.97451,
+      "unit": "kvar"
+    },
+    {
+      "name": "displacementFactorAfter:measured-light",
+      "subject": "brd-mdb",
+      "value": 0.95,
+      "unit": "1"
+    },
+    {
+      "name": "totalPowerFactorAfter:measured-light",
+      "subject": "brd-mdb",
+      "value": 0.937285,
+      "unit": "1"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "fixed-bank",
+      "title": "Fixed bank without overcompensation",
+      "verdict": "fail",
+      "measured": {
+        "value": 30.162,
+        "unit": "kvar"
+      },
+      "limit": {
+        "value": 7.65,
+        "unit": "kvar"
+      },
+      "note": "A fixed 30.2 kvar bank exceeds Q1 in 113 of 193 scenarios/intervals (lowest Q1 7.65 kvar at 2026-11-23T21:45:00): the installation would run capacitive (overcompensation).",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "fixed-share",
+      "title": "Fixed bank at most 15 % of the transformer rating",
+      "verdict": "pass",
+      "measured": {
+        "value": 30.162,
+        "unit": "kvar"
+      },
+      "limit": {
+        "value": 60,
+        "unit": "kvar"
+      },
+      "note": "Commonly applied rule of the guide: fixed compensation up to 15 % of the 400 kVA transformer rating, automatic above.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "step-size:BLRCH125A150B48",
+      "title": "Step size reaches the target without overcompensation",
+      "verdict": "fail",
+      "measured": {
+        "value": 8.68056,
+        "unit": "kvar"
+      },
+      "note": "A 8.68 kvar step cannot reach the target without leading operation in 74 of 192 measured intervals (38.5 %, 14.3 % of the reactive energy above the target); first 2026-11-23T00:00:00 (need 5.66 kvar, Q1 8.5 kvar): above the 1 % allowance, choose a smaller step.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "capacitor-voltage:BLRCH125A150B48",
+      "title": "Capacitor rated voltage",
+      "verdict": "pass",
+      "measured": {
+        "value": 480,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 440,
+        "unit": "V"
+      },
+      "note": "Needs max(Un x (1 + 10 %), measured max 411 V). The IEC 60831-1 allowance of 1.1 Un for 8 h per day is not applied. Source: BLRCH125A150B48 product page (VarPlus Can HDuty Capacitor - 12.5/15 kvar - 480 V - 50/60Hz), Specifications, Main.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "harmonic-duty:BLRCH125A150B48",
+      "title": "Capacitor current with the measured harmonic voltages",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.975764,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 1.8,
+        "unit": "1"
+      },
+      "note": "Irms/In = (U/Ur)(1 + tolerance) sqrt(1 + sum (h uh)²) with U the larger of Un and the measured maximum 411 V and the measured maximum per order. Source: BLRCH125A150B48 product page (VarPlus Can HDuty Capacitor - 12.5/15 kvar - 480 V - 50/60Hz), Specifications, Complementary.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "non-linear-share:BLRCH125A150B48",
+      "title": "Non-linear load share within the capacitor's limit",
+      "verdict": "pass",
+      "measured": {
+        "value": 6.25,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 20,
+        "unit": "%"
+      },
+      "note": "Gh / Sn = 25 / 400 kVA. Source: BLRCH125A150B48 product page (VarPlus Can HDuty Capacitor - 12.5/15 kvar - 480 V - 50/60Hz), Specifications, Main.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "configuration:BLRCH125A150B48",
+      "title": "Configuration for the harmonic level (guide Fig. L34)",
+      "verdict": "pass",
+      "note": "Gh/Ssc needs standard; the step is heavy-duty.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "resonance:BLRCH125A150B48",
+      "title": "Parallel resonance against the measured harmonic orders",
+      "verdict": "pass",
+      "note": "No bank state resonates within the margin of a significant measured order; not judged: 4 state(s) lie near the unmeasured orders 15, 16, 18, 20, 21, 22; not judged: resonance orders up to 34.5 lie above the highest measured order 19 (Ssc 10300 kVA maximum and 8960 kVA minimum, margin 0.1, threshold 0.5 %).",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "contactor:BLRCH125A150B48",
+      "title": "Capacitor contactor LC1DFKP7",
+      "verdict": "pass",
+      "measured": {
+        "value": 8.68056,
+        "unit": "kvar"
+      },
+      "limit": {
+        "value": 12.5,
+        "unit": "kvar"
+      },
+      "note": "Switches 12.5 kvar at 400 V. Source: LC1DFKP7 product page (Capacitor contactor, TeSys D, 12.5 kVAR at 400 V/50 Hz, coil 230 V AC 50/60 Hz), Specifications, Main.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "protection:BLRCH125A150B48",
+      "title": "Step protection C10G32",
+      "verdict": "pass",
+      "measured": {
+        "value": 32,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 22.5527,
+        "unit": "A"
+      },
+      "note": "The device must carry the permissible current IMP = 1.8 x 12.5 A (long-time setting rule of the guide). A fuse's inrush withstand needs its time-current data and is not checked. Source: C10G32 product page, Specifications, Electrical data.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "step:BLRCH125A150B48",
+      "title": "Step candidate",
+      "verdict": "fail",
+      "note": "7 of 8 checks pass.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "step-combination:BLRCH125A150B48+LVR07125A40T",
+      "title": "Cited capacitor/reactor combination",
+      "verdict": "unknown",
+      "note": "Unknown: no applicable cited \"detuned step\" table entry for exactly BLRCH125A150B48 + LVR07125A40T at 400 V 50 Hz with reactivePower and tuningFactor; a pair is never derived from its inductance and capacitance.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "step-size:BLRCH125A150B48+LVR07125A40T",
+      "title": "Step size without overcompensation",
+      "verdict": "unknown",
+      "note": "Unknown: the step output is unknown.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "capacitor-voltage:BLRCH125A150B48+LVR07125A40T",
+      "title": "Capacitor rated voltage",
+      "verdict": "pass",
+      "measured": {
+        "value": 480,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 473.118,
+        "unit": "V"
+      },
+      "note": "Needs max(Un x (1 + 10 %), measured max 411 V) / (1 - 0.07) with the reactor's own tuningFactor. The IEC 60831-1 allowance of 1.1 Un for 8 h per day is not applied. Source: BLRCH125A150B48 product page (VarPlus Can HDuty Capacitor - 12.5/15 kvar - 480 V - 50/60Hz), Specifications, Main.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "harmonic-duty:BLRCH125A150B48+LVR07125A40T",
+      "title": "Measured harmonic voltages within the combination's cited limits",
+      "verdict": "unknown",
+      "note": "Unknown: no cited combination.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "non-linear-share:BLRCH125A150B48+LVR07125A40T",
+      "title": "Non-linear load share within the capacitor's limit",
+      "verdict": "pass",
+      "measured": {
+        "value": 6.25,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 20,
+        "unit": "%"
+      },
+      "note": "Gh / Sn = 25 / 400 kVA. Source: BLRCH125A150B48 product page (VarPlus Can HDuty Capacitor - 12.5/15 kvar - 480 V - 50/60Hz), Specifications, Main.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "configuration:BLRCH125A150B48+LVR07125A40T",
+      "title": "Configuration for the harmonic level (guide Fig. L34)",
+      "verdict": "pass",
+      "note": "Gh/Ssc needs standard; the step is detuned.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "resonance:BLRCH125A150B48+LVR07125A40T",
+      "title": "Parallel resonance against the measured harmonic orders",
+      "verdict": "unknown",
+      "note": "Unknown: the step output is unknown.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "contactor:BLRCH125A150B48+LVR07125A40T",
+      "title": "Capacitor contactor LC1DFKP7",
+      "verdict": "unknown",
+      "limit": {
+        "value": 12.5,
+        "unit": "kvar"
+      },
+      "note": "Switches 12.5 kvar at 400 V. Source: LC1DFKP7 product page (Capacitor contactor, TeSys D, 12.5 kVAR at 400 V/50 Hz, coil 230 V AC 50/60 Hz), Specifications, Main.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "protection:BLRCH125A150B48+LVR07125A40T",
+      "title": "Step protection C10G32",
+      "verdict": "unknown",
+      "measured": {
+        "value": 32,
+        "unit": "A"
+      },
+      "note": "Unknown: the step current or the permissible overcurrent ratio is unknown.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "step:BLRCH125A150B48+LVR07125A40T",
+      "title": "Step candidate",
+      "verdict": "unknown",
+      "note": "3 of 9 checks pass.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "proposal",
+      "title": "Bank proposal",
+      "verdict": "unknown",
+      "note": "Automatic bank for 30.2 kvar: conditional, open checks remain.",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "target:normal",
+      "title": "Displacement factor after compensation",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.95,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 0.95,
+        "unit": "1"
+      },
+      "note": "lagging after compensation (before: 0.907 lagging).",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "target:measured-peak",
+      "title": "Displacement factor after compensation",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.95,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 0.95,
+        "unit": "1"
+      },
+      "note": "lagging after compensation (before: 0.771 lagging).",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "target:measured-light",
+      "title": "Displacement factor after compensation",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.95,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 0.95,
+        "unit": "1"
+      },
+      "note": "lagging after compensation (before: 0.729 lagging).",
+      "subject": "brd-mdb"
+    },
+    {
+      "id": "target:measured",
+      "title": "Displacement factor after compensation in the measured intervals",
+      "verdict": "pass",
+      "measured": {
+        "value": 0,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 1,
+        "unit": "%"
+      },
+      "note": "All 192 evaluated intervals reach the target without leading operation.",
+      "subject": "brd-mdb"
+    }
+  ],
+  "limits": [
+    "Fundamental-frequency compensation of one board with equal steps; no active filter, no tuned filter design, no EMT or switching-transient model and no voltage-distortion limit check (no full power-quality report: flicker, unbalance and EN 50160 are not evaluated).",
+    "Capacitor/reactor combinations come only from a cited manufacturer table; resonance uses sqrt-type estimates of the network and bank reactances only.",
+    "No step is switched and no regulator parameter is set: the control logic is a proposal for the engineer; a step reconnects only after its discharge time (IEC 60831-1: discharge to 75 V within 3 min, per the guide).",
+    "Capacitor banks for reactive compensation are not batteries or UPS; electrochemical storage is not evaluated.",
+    "The measurement file is identified by its SHA-256 in the conditions; a later change to it does not mark this result stale - run again after new measurements.",
+    "The bank's feeder cable is not sized here: size it with electrical_network for the permissible current.",
+    "A capacitor's rated voltage must cover the steady maximum voltage; the IEC 60831-1 allowance of 1.1 Un for 8 h in 24 h is not used. A fuse's inrush withstand needs its time-current data and is not checked.",
+    "Preliminary engineering support: no verified design, no conformity statement and no safety certification.",
+    "The measurement set mdb-analyser-2026-11-23-timestamped is fictional: no real installation is assessed."
+  ],
+  "messages": [
+    "The measurement set mdb-analyser-2026-11-23-timestamped is FICTIONAL (declared origin): the measured verdicts show the method, not a real installation.",
+    "Measurement source (attribution): MDB PQ-Analysator export.",
+    "Measurement import: 2 lines above the CSV header skipped.",
+    "Measurement import: 2 CSV columns not declared in the file and skipped: Datum, Uhrzeit.",
+    "Measurement import: 192 times without a UTC offset: taken as local time as written (no daylight-saving correction).",
+    "Warning: the reactive power of mdb-analyser-2026-11-23-timestamped is not declared fundamental. It is read as fundamental Q1; with harmonics a non-active Q is larger than Q1, so the need is then an upper estimate. A displacement-factor column, or conventions.reactive \"fundamental\" when the meter measures Q1, settles it.",
+    "measured-peak is the interval 2026-11-24T12:15:00; measured-light is 2026-11-23T21:45:00.",
+    "BLRCH125A150B48: 4 steps; maxSteps is not stated, so the count is not checked against a regulator.",
+    "The values after compensation assume the exact need (no step product chosen)."
+  ]
+}
