@@ -1,0 +1,12 @@
+{
+  "profile": "emergency",
+  "room": {"length":24,"width":15,"height":7},
+  "maintenanceFactor":0.67,
+  "types":[{"id":"hb","photometry":"HB-20k.ldt","flux":20000,"watts":140,"ra":80,"emergencyFactor":0.1}],
+  "luminaires":[
+    {"type":"hb","x":2,"y":1.5,"z":6.5}, {"type":"hb","x":8.666667,"y":1.5,"z":6.5}, {"type":"hb","x":15.333333,"y":1.5,"z":6.5}, {"type":"hb","x":22,"y":1.5,"z":6.5},
+    {"type":"hb","x":2,"y":7.5,"z":6.5}, {"type":"hb","x":8.666667,"y":7.5,"z":6.5}, {"type":"hb","x":15.333333,"y":7.5,"z":6.5}, {"type":"hb","x":22,"y":7.5,"z":6.5},
+    {"type":"hb","x":2,"y":13.5,"z":6.5}, {"type":"hb","x":8.666667,"y":13.5,"z":6.5}, {"type":"hb","x":15.333333,"y":13.5,"z":6.5}, {"type":"hb","x":22,"y":13.5,"z":6.5}
+  ],
+  "emergency":{"bandMin":1,"routes":[{"id":"long-wall","width":2,"points":[[0,1],[24,1]]}]}
+}

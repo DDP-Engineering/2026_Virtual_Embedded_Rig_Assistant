@@ -6,7 +6,7 @@ Lighting design gives the agent VERA's built-in `lighting_design` tool for the i
 
 - No programs: the plugin brings a skill, and the agent uses VERA's built-in tool, which is offered only while the plugin is enabled. There is nothing to install.
 - A lighting project, as little as a room and a luminaire. The agent fills in what you know; everything else is a default listed under Assumptions in the result.
-- The manufacturer's `.ies` or `.ldt` files, unchanged. A luminaire without a file but with a flux from the catalog or the project is calculated as a Lambertian downlight, with that assumption stated.
+- The manufacturer's `.ies` or `.ldt` files, unchanged, in `electrical-automation-photometry/` or wherever they already are in the workbench. A luminaire without a file but with a flux from the catalog or the project is calculated as a Lambertian downlight, with that assumption stated.
 - Optional: an industrial catalog with luminaires, your own requirement table with the rows of the standard that applies to you, an electrical model with the lighting loads.
 - For verification: DIALux evo on Windows, where you build the same room, calculate and export the report.
 

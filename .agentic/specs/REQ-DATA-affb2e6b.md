@@ -2,7 +2,7 @@
 
 ## Behavior
 
-The plugin `lighting-design` (ecosystem `electrical`, version 0.2.0) brings the skill; VERA brings the engine and the
+The plugin `lighting-design` (ecosystem `electrical`, version 0.2.1) brings the skill; VERA brings the engine and the
 write tool `lighting_design`, offered only while the plugin `lighting-design` is loaded (never read-only). One run
 reads the electrical model when there is one (REQ-DATA-06c0bd54), ONE lighting project file, the photometry files its
 luminaire types name, optionally ONE industrial catalog (REQ-DATA-d7e27def), a requirement table and, at level
@@ -37,7 +37,9 @@ Lighting projects, report records and requirement tables live in `electrical-aut
 files live in `electrical-automation-photometry/<name>`, names as manufacturers ship them: any characters but control
 characters and `<>:"|?*`, at most 200, extension `.ies` or `.ldt` in any case, sub-folders allowed, no `..` and no
 absolute path; at most 1 MiB, read as Latin-1. A name that differs only in case from a file of the folder reads that
-file with a warning (Linux is case-sensitive). Files are read through the workbench path guard. VERA never writes the
+file with a warning (Linux is case-sensitive). A name found in neither way but naming a workbench file by its relative
+path (`photometry/panel.ies`, where the user keeps the manufacturer's files) reads that file where it is, with a
+warning; nothing is copied. Files are read through the workbench path guard. VERA never writes the
 project, record, table or photometry files.
 
 ### Tolerant reading
@@ -48,8 +50,8 @@ another way):
 
 - unknown keys are ignored with a warning (`notes`, `description`, `comment`, `$schema` silently); `kind` may be
   absent; another `kind` refuses; `format` other than 1 is read as 1 with a warning;
-- aliases: `room` as an object (`length|l|x`, `width|w|y|depth`, `height|h`) or `[L, W, H]`; `reflectances` as an
-  object (`ceiling|c`, `walls|wall`, `floor`) or a list; `plane` as an object or a number (height); `maintenanceFactor`
+- aliases: `room` as an object (`length|l|x`, `width|w|y|depth`, `height|h`, and `reflectances` or `mountingHeight`
+  written inside it) or `[L, W, H]`; `reflectances` as an object (`ceiling|c`, `walls|wall`, `floor`) or a list; `plane` as an object or a number (height); `maintenanceFactor`
   as `mf`, a number or `{value, source, llmf, lsf, lmf, rsmf}`; `types[].photometry` as `file`; a luminaire may name
   its `photometry` directly; requirements `em`, `u0`, `ugr`, `ra`, `ez`; numbers as text ("8,5"); shares above 1 read
   as percentages with a warning;
@@ -89,7 +91,12 @@ another way):
  "requirementTable": "rqt-office"}
 ```
 
-- `types` 1..20 `{id, photometry?, orderCode?, load?, flux? (lm), watts? (W), ra?, emergencyFactor? (0 < f <= 1)}`.
+- `types` 1..20 `{id, photometry?, orderCode?, load?, flux? (lm), watts? (W), ra?, emergencyFactor? (0 < f <= 1),
+  mountingHeight? (length unit)}`. `mountingHeight` (also read at project level for every type) is the z of the type's
+  luminaires without a z and of a proposed layout; luminaires without either are at the ceiling.
+- `emergency.routes[].points` is also read as `path`, `line` or `polyline`, each point `[x, y]` or `{x, y}`; a route
+  without two points is a warning, and when no route of a given list can be read, `openArea` is false (no open-area
+  check stands in for the routes asked for).
 - `luminaires` 0..500; none: VERA proposes a layout and calculates with it.
 - `requirements` 0..16 `{id, title, maintainedIlluminance?, modifiedIlluminance?, useModified?, uniformityMin?,
   ugrMax? (5..40), raMin?, cylindricalMin?, wallsMin?, ceilingMin?, ref?, source}`: values the engineer enters from
@@ -216,8 +223,9 @@ parameters `luminousFlux` (lm), `activePower` (W) and optionally `colourRenderin
 6. Requirements: a `ref` fills the missing values from the requirement table row (assumption); a row not found is a
    message. The target illuminance is Em,u when `useModified` and Em,u are given, else Em.
 7. Layout (N3), when the project has no luminaires or `layout: true`: for the first type with photometry or flux, a
-   regular grid (columns x rows with the squarest cells, half a spacing from the walls) at the ceiling or the highest
-   given luminaire, sized for the first scenario's target (500 lx stated when none) by N = ceil(Em A / (Phi UF MF))
+   regular grid (columns x rows holding N with the squarest cells, each spare place weighing its share of N like a
+   stretch of the cells, half a spacing from the walls) at the highest given
+   luminaire, else the type's `mountingHeight`, else the ceiling, sized for the first scenario's target (500 lx stated when none) by N = ceil(Em A / (Phi UF MF))
    with the UF from flux transfer of the layout itself, iterated until the count settles. A spacing above 1.5 x the
    mounting height above the plane is a message. Without luminaires the calculation uses the proposed layout.
 8. Placement, criterion `placement` (fail only): x or y outside the room, z above the ceiling, z at or below the plane;

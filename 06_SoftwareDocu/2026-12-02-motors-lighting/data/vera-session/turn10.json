@@ -1,0 +1,647 @@
+{
+ "n": 10,
+ "prompt": "Pump motor M2 on our 400 V 50 Hz network: 15 kW, 400 V delta, 28.5 A, 1465 rpm, 6 terminals, Ist/In 7.5, Tst/Tn 2.4, Tu/Tn 2.0, Tk/Tn 3.1, rotor inertia 0.09 kg·m², the pump adds 0.35 kg·m² at the motor shaft, quadratic load torque 97 Nm at rated speed with 8 Nm breakaway, locked-rotor time 15 s, 6 starts per hour (the motor allows 10). The utility allows at most 110 A starting current and the pump must be up to speed within 10 s. Compare DOL, star-delta and a softstarter, size the parts from the starter catalog and give me the connection and interlock scheme. Panel 35 °C, 200 m.",
+ "sessionId": "ses_01M8TTX2R2D951NN9Q0P6VZTCN",
+ "modelRef": null,
+ "mode": "ask",
+ "startedAt": "2026-12-02T07:36:02.555Z",
+ "endedAt": "2026-12-02T07:38:07.660Z",
+ "wallSeconds": 125.105,
+ "turn": {
+  "turnId": "01M8TTX4AQHR2G8H6MRJZCHPKC",
+  "steps": 30,
+  "stopReason": "end"
+ },
+ "finalAnswer": "**None of the three requested starters can be selected for M2 under both the 110 A utility limit and the 10 s run-up requirement.** DOL exceeds 110 A at standstill, open-transition star–delta is predicted to exceed it at changeover, and a softstarter limited to 110 A is predicted to run out of accelerating torque. A VFD is the next option I’d evaluate; the one in the starter catalog is too small.\n\n### Starting comparison\n\nI treated 110 A as a supply-line limit that also applies during star–delta changeover. M2’s rated torque is **97.8 N·m** and the total shaft inertia is **0.44 kg·m²**, calculated from your inputs.\n\n| Method | Supply-line current | Run-up and verdict |\n|---|---:|---|\n| **DOL** | **213.75 A** at standstill, from \\(7.5 \\times 28.5\\) A | About **0.41 s** in the screening model. Fast enough, but **fails the current limit**. [[electrical-automation-results/20261202-073632-f3b7/result.json#L255-L255]] |\n| **Open-transition star–delta** | **71.25 A** initially in star; about **214 A** on transfer to delta at the assumed **80% speed** | About **3.3 s** in the screening model. The six leads and 400 V delta rating suit the connection, but **the predicted transfer current fails**. The model does not include the reconnection transient, which can be higher. [[electrical-automation-results/20261202-073632-f3b7/result.json#L291-L291]] [[electrical-automation-results/20261202-073632-f3b7/result.json#L555-L555]] |\n| **Current-limited softstarter** | **109.7 A** at \\(3.85 \\times I_n\\) | Breaks away, but **does not reach speed** in the model. At 75% speed, the current-limited torque estimate is **51.5 N·m**, below the pump’s **54.6 N·m** even with the 8 N·m breakaway torque applied only at standstill. [[electrical-automation-results/20261202-073632-f3b7/result.json#L644-L644]] |\n\nThe run-up times are screening estimates to about **98% of modeled steady speed**, not guaranteed times to 1465 rpm or timer settings. The star–delta result uses an assumed motor current-versus-speed curve; a measured curve would refine the transfer estimate. Six starts per hour is below the motor’s stated limit of ten, but neither that count nor the 15 s locked-rotor rating establishes repeated-start thermal duty for the assembled starter.\n\n### Starter-catalog sizing and interlocks\n\nCatalog: **`cat-vera-starter`, version `2026-11-29.1`**. The following is preliminary sizing, **not a build recommendation** for the rejected methods.\n\n| Method | Parts and logical connection |\n|---|---|\n| **DOL** | `400 V → upstream short-circuit protection → line contactor → overload → M2, fixed Δ`. Use a Start seal-in circuit with Stop and overload NC contacts in series with the coil, and require a fresh Start after a trip or power loss. The catalog has **no fit**: its largest listed AC-3 contactor is **18 A**, and its only overload, **LRD21**, is **12–18 A**. Both line-side devices need to cover **28.5 A**. [[electrical-automation-catalogs/cat-vera-starter.json#L185-L185]] [[electrical-automation-catalogs/cat-vera-starter.json#L205-L205]] |\n| **Star–delta** | For the **split-feed** scheme, provisionally size **2 × LC1D18P7** for main and delta (**18 A AC-3** each, versus **16.45 A** required), **1 × LC1D12P7** for star (**12 A AC-3**, versus **9.50 A**), and **LRD21** in the winding branch at **16.45 A**. The P7 coils need **230 V AC control**; confirm that supply. Use **LAD9V2** between the star and delta contactors, plus a break-before-make star–delta timer. No timer setting or overload trip-band check has been established. [Schneider star–delta sizing guide](https://download.se.com/files?amp%3Bp_enDocType=White+Paper&p_Doc_Ref=998-22750422_LMA-US) · [[electrical-automation-catalogs/cat-vera-starter.json#L135-L135]] |\n| **Softstarter** | **ATS22D32Q**, **32 A**, with integrated bypass and motor overload, fits the continuous-current screen at **35 °C / 200 m**, but fails the acceleration screen. `400 V → upstream short-circuit protection → line isolation contactor → ATS22 → M2, fixed Δ`. The catalog has no suitable full-line AC-3 contactor. Prove the line contactor closed before issuing Run; on an ATS22 fault, remove Run and drop the contactor. No external bypass is needed. The catalog’s **3.5×** figure should not be read as a hard **99.75 A** ceiling: the manual specifies an adjustable limit capped at **3.5 × starter rating**, or **112 A** here. That does not change the result at the utility’s 110 A ceiling. [ATS22 product data](https://shop.se.com/pro/ae/en/product/ats22d32q-soft-starter-for-asynchronous-motor-altistart-22-control-230v-230-to-440v-7-5-to-15kw/) · [ATS22 user manual](https://download.se.com/files?p_Doc_Ref=BBV51330&p_File_Name=ATS22_user_manual_EN_BBV51330_04.pdf&p_enDocType=User+guide) |\n\nFor the **star–delta power wiring**, split the protected supply into two branches. The main contactor feeds `U1 / V1 / W1` through the overload; the delta contactor feeds `W2 / U2 / V2` in that phase order. The star contactor shorts `U2 / V2 / W2` together during start. Start with **main + star** closed; keep main closed, open star, verify it has opened, then close delta after the timer’s open interval. Put each contactor’s NC auxiliary in the other’s coil circuit in addition to the mechanical interlock. Stop or overload drops all coils and resets the timer. [Schneider star–delta assembly guide](https://download.se.com/files?amp%3Bp_enDocType=Catalog&p_Doc_Ref=CPTG011_EN)\n\n### Recommended next step\n\nEvaluate the **ATV930D15N4 in normal duty**, outside the starter catalog. A linear 10 s shaft ramp needs about **104 N·m** at rated speed, including **6.75 N·m** to accelerate the inertia. The drive is rated **31.7 A continuous** and **38 A for 60 s**; Schneider lists **27 A maximum input current at 380 V** and **74.5 A peak at power-up**. The input RMS and power-up peak are separate figures: confirm which measurement and time window the utility uses, then verify both line current and time to **1465 rpm** on the loaded pump. [Schneider ATV930 installation manual](https://download.se.com/files?p_Doc_Ref=NHA80932)\n\nThe VFD power path is `400 V → coordinated upstream protection → VFD → M2, fixed Δ`, with normal starts and stops commanded through the drive, not by switching the motor leads. Before release, select the upstream protection from the manufacturer’s tables using the **available fault current and cable data**. No short-circuit coordination or safety function has been validated here.",
+ "assistantMessages": [
+  "",
+  "I’ll add M2 and its 400 V supply path to the workbench model, then import the starter catalog so I can check the starting methods and size the parts.",
+  "",
+  "",
+  "",
+  "",
+  "The first calculation rules out DOL on current and flags star–delta at changeover; the softstarter model predicts a stall even near 110 A. I’ll check the catalog parts separately so the sizing doesn’t imply that any of those starts is acceptable.",
+  "**None of the three requested starters can be selected for M2 under both the 110 A utility limit and the 10 s run-up requirement.** DOL exceeds 110 A at standstill, open-transition star–delta is predicted to exceed it at changeover, and a softstarter limited to 110 A is predicted to run out of accelerating torque. A VFD is the next option I’d evaluate; the one in the starter catalog is too small.\n\n### Starting comparison\n\nI treated 110 A as a supply-line limit that also applies during star–delta changeover. M2’s rated torque is **97.8 N·m** and the total shaft inertia is **0.44 kg·m²**, calculated from your inputs.\n\n| Method | Supply-line current | Run-up and verdict |\n|---|---:|---|\n| **DOL** | **213.75 A** at standstill, from \\(7.5 \\times 28.5\\) A | About **0.41 s** in the screening model. Fast enough, but **fails the current limit**. [[electrical-automation-results/20261202-073632-f3b7/result.json#L255-L255]] |\n| **Open-transition star–delta** | **71.25 A** initially in star; about **214 A** on transfer to delta at the assumed **80% speed** | About **3.3 s** in the screening model. The six leads and 400 V delta rating suit the connection, but **the predicted transfer current fails**. The model does not include the reconnection transient, which can be higher. [[electrical-automation-results/20261202-073632-f3b7/result.json#L291-L291]] [[electrical-automation-results/20261202-073632-f3b7/result.json#L555-L555]] |\n| **Current-limited softstarter** | **109.7 A** at \\(3.85 \\times I_n\\) | Breaks away, but **does not reach speed** in the model. At 75% speed, the current-limited torque estimate is **51.5 N·m**, below the pump’s **54.6 N·m** even with the 8 N·m breakaway torque applied only at standstill. [[electrical-automation-results/20261202-073632-f3b7/result.json#L644-L644]] |\n\nThe run-up times are screening estimates to about **98% of modeled steady speed**, not guaranteed times to 1465 rpm or timer settings. The star–delta result uses an assumed motor current-versus-speed curve; a measured curve would refine the transfer estimate. Six starts per hour is below the motor’s stated limit of ten, but neither that count nor the 15 s locked-rotor rating establishes repeated-start thermal duty for the assembled starter.\n\n### Starter-catalog sizing and interlocks\n\nCatalog: **`cat-vera-starter`, version `2026-11-29.1`**. The following is preliminary sizing, **not a build recommendation** for the rejected methods.\n\n| Method | Parts and logical connection |\n|---|---|\n| **DOL** | `400 V → upstream short-circuit protection → line contactor → overload → M2, fixed Δ`. Use a Start seal-in circuit with Stop and overload NC contacts in series with the coil, and require a fresh Start after a trip or power loss. The catalog has **no fit**: its largest listed AC-3 contactor is **18 A**, and its only overload, **LRD21**, is **12–18 A**. Both line-side devices need to cover **28.5 A**. [[electrical-automation-catalogs/cat-vera-starter.json#L185-L185]] [[electrical-automation-catalogs/cat-vera-starter.json#L205-L205]] |\n| **Star–delta** | For the **split-feed** scheme, provisionally size **2 × LC1D18P7** for main and delta (**18 A AC-3** each, versus **16.45 A** required), **1 × LC1D12P7** for star (**12 A AC-3**, versus **9.50 A**), and **LRD21** in the winding branch at **16.45 A**. The P7 coils need **230 V AC control**; confirm that supply. Use **LAD9V2** between the star and delta contactors, plus a break-before-make star–delta timer. No timer setting or overload trip-band check has been established. [Schneider star–delta sizing guide](https://download.se.com/files?amp%3Bp_enDocType=White+Paper&p_Doc_Ref=998-22750422_LMA-US) · [[electrical-automation-catalogs/cat-vera-starter.json#L135-L135]] |\n| **Softstarter** | **ATS22D32Q**, **32 A**, with integrated bypass and motor overload, fits the continuous-current screen at **35 °C / 200 m**, but fails the acceleration screen. `400 V → upstream short-circuit protection → line isolation contactor → ATS22 → M2, fixed Δ`. The catalog has no suitable full-line AC-3 contactor. Prove the line contactor closed before issuing Run; on an ATS22 fault, remove Run and drop the contactor. No external bypass is needed. The catalog’s **3.5×** figure should not be read as a hard **99.75 A** ceiling: the manual specifies an adjustable limit capped at **3.5 × starter rating**, or **112 A** here. That does not change the result at the utility’s 110 A ceiling. [ATS22 product data](https://shop.se.com/pro/ae/en/product/ats22d32q-soft-starter-for-asynchronous-motor-altistart-22-control-230v-230-to-440v-7-5-to-15kw/) · [ATS22 user manual](https://download.se.com/files?p_Doc_Ref=BBV51330&p_File_Name=ATS22_user_manual_EN_BBV51330_04.pdf&p_enDocType=User+guide) |\n\nFor the **star–delta power wiring**, split the protected supply into two branches. The main contactor feeds `U1 / V1 / W1` through the overload; the delta contactor feeds `W2 / U2 / V2` in that phase order. The star contactor shorts `U2 / V2 / W2` together during start. Start with **main + star** closed; keep main closed, open star, verify it has opened, then close delta after the timer’s open interval. Put each contactor’s NC auxiliary in the other’s coil circuit in addition to the mechanical interlock. Stop or overload drops all coils and resets the timer. [Schneider star–delta assembly guide](https://download.se.com/files?amp%3Bp_enDocType=Catalog&p_Doc_Ref=CPTG011_EN)\n\n### Recommended next step\n\nEvaluate the **ATV930D15N4 in normal duty**, outside the starter catalog. A linear 10 s shaft ramp needs about **104 N·m** at rated speed, including **6.75 N·m** to accelerate the inertia. The drive is rated **31.7 A continuous** and **38 A for 60 s**; Schneider lists **27 A maximum input current at 380 V** and **74.5 A peak at power-up**. The input RMS and power-up peak are separate figures: confirm which measurement and time window the utility uses, then verify both line current and time to **1465 rpm** on the loaded pump. [Schneider ATV930 installation manual](https://download.se.com/files?p_Doc_Ref=NHA80932)\n\nThe VFD power path is `400 V → coordinated upstream protection → VFD → M2, fixed Δ`, with normal starts and stops commanded through the drive, not by switching the motor leads. Before release, select the upstream protection from the manufacturer’s tables using the **available fault current and cable data**. No short-circuit coordination or safety function has been validated here."
+ ],
+ "tools": [
+  {
+   "id": "call_12e9d561854d44b8a1eab800b790f0b9|fc_03c89be859de705d016b0fca65249c87d285ad5b742e681e71",
+   "name": "load_skill",
+   "args": {
+    "name": "motor-starting"
+   },
+   "status": "ok",
+   "durationMs": 93,
+   "summary": "{\"name\":\"motor-starting\",\"text\":\"\\nThe host tool `motor_drives` evaluates and stores a result; it never changes the model and never configures or\\nparameterises a device. It needs the electrical model and an industrial catalog. A `protection_coordination` result\\nis optional: named in `protection`, its protective-device and starter-coordination verdicts are copied; without it\\nthose stay not evaluated and the nominal voltage comes from the model's source.\\n\\n## 1. Protection verdicts, when wanted\\n\\n`electrical_model {\\\"view\\\": \\\"results\\\"}`: take the newest `protection-coordination` result. A stale one is used with a\\nwarning in the result; offer to run `electrical_network` and `protection_coordination` again (skills\\n`network-sizing`, `protection-selection`). Name the motor circuit's protective device as a candidate there, and the\\nstarter pair (protection + contactor, type 1 or 2) when the user wants coordination. Skip this step when the user\\nonly wants the method comparison.\\n\\n## 2. Agree the process function and limits with the user\\n\\nNever choose these yourself: `reversing`, `speedControl`, `inching`, the network or utility `startingCurrentMax`\\n(A, line), `accelerationTimeMax` and `stopTimeMax` (s), and the panel `ambientTemperature` (°C) and `altitude` (m).\\nWhen the user has already chosen the method (\\\"use a VFD\\\", \\\"size a star-delta starter\\\"), pass it as `method`: its\\nassembly is sized even when a simpler method passes, and the comparison still lists every method.\\nThe star-delta `switchover` (share of rated speed) and the softstarter `currentLimit` (x In) may stay unstated: the\\ntool then assumes 80 % and the lowest limit that accelerates the load, and lists both as assumptions.\\n\\n## 3. Complete the motor data\\n\\nThe motor needs a supply path in the model: a `source` (with `ratedVoltage`), a `circuit` fed by it and a `feeds`\\nrelation from the circuit to the motor (a `cable` that `routes` the circuit gives the motor cable length). Then,\\nfrom the motor and machine datasheets, through `electrical_model_change` approved by the user: nameplate\\n(`ratedPower`, `ratedVoltage` with attribute `connection`, `ratedCurrent` or `efficiency` and `powerFactor`, `speed`,\\n`frequency`, `terminals`), the torque and current ratios (`startingCurrentRatio`, `startingTorqueRatio`,\\n`pullUpTorqueRatio`, `breakdownTorqueRatio`), `inertia`, `loadInertia`, `loadTorque`, `breakawayTorque`, attribute\\n`loadCharacteristic`, `lockedRotorTime`, `startsPerHour` and `startsPerHourMax`. A missing value stays unknown and\\nkeeps the dependent checks open - never fill it with a typical value. A VFD start needs only the nameplate, the\\ninertias (`inertia` from the motor datasheet, `loadInertia` referred to the motor shaft) and the load torque; the\\nDOL, star-delta and softstarter starts also need the torque and current ratios.\\n\\n## 4. Pick catalog items and run\\n\\n`industrial_catalog` items of categories `contactor`, `overload-relay`, `softstarter` and `variable-speed-drive`\\n(drives with `ratedCurrent` and `overloadCurrent` per `dutyClass`); name them by order code or item ID. Call\\n`motor_drives` with 1..4 motors (ID, reference or name), then explain:\\n\\n- per motor the voltage check and the method table: function, eligibility, starting current (star-delta: also the\\n  current at the switch-over to delta), accelerating torque (stall), acceleration time against the limit and the\\n  locked-rotor time, starts per hour, and why each method passes, fails or stays open;\\n- the assumptions the tool made (derived rated current, switch-over, current limit, nominal voltage from the model);\\n- the proposal and whether it is conditional, with the open or failing assembly checks (contactor per position and\\n  utilisation category, interlock accessory, overload relay setting and band, softstarter or drive current and\\n  overload, protective device and starter coordination from the protection result);\\n- the curve points (`motorTorque:<method>@<pct>`, `lo"
+  },
+  {
+   "id": "call_957a866bb9ed48358b7fcd85728f95a4|fc_03c89be859de705d016b0fca66716487d2955b33ea2125c6e5",
+   "name": "load_skill",
+   "args": {
+    "name": "industrial-selection"
+   },
+   "status": "ok",
+   "durationMs": 92,
+   "summary": "{\"name\":\"industrial-selection\",\"text\":\"\\nThe host tool `industrial_catalog` reads the catalogs in `electrical-automation-catalogs/`;\\n`industrial_catalog_import` writes a new one after approval. Neither looks anything up live, orders or changes a\\nschematic. Live supplier offers come from `parts_search` (parts-search plugin) and are commercial information only.\\n\\n## 1. Have a catalog\\n\\n`industrial_catalog {\\\"view\\\": \\\"list\\\"}` lists the catalogs. With none:\\n\\n- `industrial_catalog_import {\\\"starter\\\": true}` writes the starter catalog: TeSys D contactors, GV2ME breakers,\\n  LRD relay, Acti9 iC60N, Bussmann C10G fuses, Altistart 22, Altivar 930 and VarPlus PFC parts, values typed from\\n  public product pages with their source and licence terms. It is a sample, not a range.\\n- `industrial_catalog_import {\\\"path\\\": \\\"<table>.csv|xlsx|ods\\\", \\\"manufacturer\\\": \\\"...\\\", \\\"category\\\": \\\"...\\\"}` imports a\\n  table in the header convention of [catalog-format.md](catalog-format.md) (load it with\\n  `load_skill {\\\"name\\\": \\\"industrial-selection\\\", \\\"file\\\": \\\"catalog-format.md\\\"}`). Imported values are `extracted`: they\\n  never decide until the user has checked them against the source and you ran\\n  `industrial_catalog_import {\\\"confirm\\\": \\\"<catalog id>\\\", \\\"source\\\": \\\"<source id>\\\"}`.\\n- Writing the JSON by hand also works; catalog-format.md has the format and the parameter names per device class.\\n\\n`industrial_catalog {\\\"view\\\": \\\"check\\\"}` shows what a catalog read with a warning (an unknown key, a unit of another\\ndimension, a missing reference: set aside, the rest stays usable) and which parameters each device class lacks for\\nprotection_coordination, motor_drives and power_quality.\\n\\n## 2. Select\\n\\nRun the tool first with what the request gives; do not stop to ask. Every argument is optional and read tolerantly\\n(`\\\"9 A\\\"`, `a`, `kVAr`, `degC`, `>`, an order code for an item ID, \\\"Contactors\\\" for the category). Where a value depends\\non a condition the request does not name, the tool takes a stated default and lists it under `assumed`: the voltage\\n(the model's source rated voltage, else 400 V), AC-3 for a contactor's current or power, the circuit a coordination\\ntable states. Report the assumptions; ask the user only when two readings are equally plausible.\\n\\n```text\\nindustrial_catalog {\\\"view\\\": \\\"select\\\", \\\"category\\\": \\\"contactor\\\", \\\"conditions\\\": {\\\"voltage\\\": \\\"400 V\\\"},\\n  \\\"requirements\\\": [{\\\"parameter\\\": \\\"ratedCurrent\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"9 A\\\"},\\n                   {\\\"parameter\\\": \\\"controlVoltage\\\", \\\"op\\\": \\\"==\\\", \\\"value\\\": \\\"230 V\\\"}]}\\nindustrial_catalog {\\\"view\\\": \\\"select\\\", \\\"category\\\": \\\"motor circuit breaker\\\", \\\"requirements\\\": [\\n  {\\\"parameter\\\": \\\"ultimateBreakingCapacity\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"20 kA\\\"},\\n  {\\\"parameter\\\": \\\"settingCurrent\\\", \\\"op\\\": \\\"covers\\\", \\\"value\\\": \\\"8.5 A\\\"}]}\\n```\\n\\n`conditions` applies to every requirement; a requirement's own conditions win. `covers` holds when the item's\\n`<parameter>Min`..`Max` range (a setting range, a coil voltage range) contains the value.\\n\\nRead `counts` and `summary` first, then the items. An answer is cut to fit the tool result: when it has `next`, call\\nagain with `offset` set to it. Sources are listed once under `sources`; a criterion names its source id with page or\\ntable. Report every item with its outcome:\\n\\n- **eligible** - every requirement passed on confirmed values; quote each value with its conditions and source.\\n- **unknown** - name the reason: `absent` (no such value), `conditions` (values exist only under other conditions;\\n  `available` shows them, `silentOn` the conditions no value names), `unconfirmed` (an extracted value: ask the user\\n  to confirm it in the source) or `unit` (values in a unit of another dimension). Unknown is never a pass and never\\n  zero.\\n- **eliminated** - name the failing requirement with the value and the limit.\\n\\nA criterion may carry `unevaluated` (a condition the value "
+  },
+  {
+   "id": "call_aa538eaa63f44314b8ba9f71dc7714b2|fc_03c89be859de705d016b0fca66716487d28740547170f55f92",
+   "name": "electrical_model",
+   "args": {
+    "view": "summary"
+   },
+   "status": "ok",
+   "durationMs": 30,
+   "summary": "{\"exists\":false,\"path\":\"electrical-automation-model.json\"}"
+  },
+  {
+   "id": "call_e8e53e8dfa9c446f84802c3a2b319a98|fc_03c89be859de705d016b0fca66716487d282d12356cfba222d",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "list"
+   },
+   "status": "ok",
+   "durationMs": 30,
+   "summary": "{\"path\":\"electrical-automation-catalogs\",\"catalogs\":[],\"note\":\"No catalog yet: import a CSV, XLSX or ODS table or the starter catalog with industrial_catalog_import, or write one (skill industrial-selection, file catalog-format.md).\"}"
+  },
+  {
+   "id": "call_0c95df7b308a42f4917ea2ab0a6a8a87|fc_03c89be859de705d016b0fca6a100087d28f96243593ed7991",
+   "name": "industrial_catalog_import",
+   "args": {
+    "starter": true
+   },
+   "status": "ok",
+   "durationMs": 893,
+   "summary": "{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"bytes\":119924,\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\"},\"items\":21,\"families\":12,\"next\":\"Values are extracted: check them against their source, then confirm them with industrial_catalog_import {confirm, source}.\"}"
+  },
+  {
+   "id": "call_faa5afaf6dc846b697c1f5c043883a6e|fc_03c89be859de705d016b0fca75b93087d2a726f5b267f1f066",
+   "name": "electrical_model_change",
+   "args": {
+    "operations": [
+     {
+      "op": "set-project",
+      "name": "M2 pump starting"
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-user",
+       "kind": "user",
+       "title": "M2 nameplate, pump load and supply limits supplied by user"
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "src-network",
+       "type": "source",
+       "name": "400 V network",
+       "properties": {
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "input",
+         "source": {
+          "id": "src-user"
+         }
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "input",
+         "source": {
+          "id": "src-user"
+         }
+        }
+       }
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "ckt-m2",
+       "type": "circuit",
+       "name": "M2 pump feeder"
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "mot-m2",
+       "type": "motor",
+       "ref": "M2",
+       "name": "Pump motor",
+       "attributes": {
+        "connection": "delta",
+        "loadCharacteristic": "quadratic"
+       },
+       "properties": {
+        "ratedPower": {
+         "value": 15,
+         "unit": "kW",
+         "basis": "input"
+        },
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "input"
+        },
+        "ratedCurrent": {
+         "value": 28.5,
+         "unit": "A",
+         "basis": "input"
+        },
+        "speed": {
+         "value": 1465,
+         "unit": "rpm",
+         "basis": "input"
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "input"
+        },
+        "terminals": {
+         "value": 6,
+         "unit": "1",
+         "basis": "input"
+        },
+        "startingCurrentRatio": {
+         "value": 7.5,
+         "unit": "1",
+         "basis": "input"
+        },
+        "startingTorqueRatio": {
+         "value": 2.4,
+         "unit": "1",
+         "basis": "input"
+        },
+        "pullUpTorqueRatio": {
+         "value": 2,
+         "unit": "1",
+         "basis": "input"
+        },
+        "breakdownTorqueRatio": {
+         "value": 3.1,
+         "unit": "1",
+         "basis": "input"
+        },
+        "inertia": {
+         "value": 0.09,
+         "unit": "kg·m²",
+         "basis": "input"
+        },
+        "loadInertia": {
+         "value": 0.35,
+         "unit": "kg·m²",
+         "basis": "input"
+        },
+        "loadTorque": {
+         "value": 97,
+         "unit": "Nm",
+         "basis": "input"
+        },
+        "breakawayTorque": {
+         "value": 8,
+         "unit": "Nm",
+         "basis": "input"
+        },
+        "lockedRotorTime": {
+         "value": 15,
+         "unit": "s",
+         "basis": "input"
+        },
+        "startsPerHour": {
+         "value": 6,
+         "unit": "1/h",
+         "basis": "input"
+        },
+        "startsPerHourMax": {
+         "value": 10,
+         "unit": "1/h",
+         "basis": "input"
+        }
+       }
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "id": "feeds-ckt",
+       "type": "feeds",
+       "from": "src-network",
+       "to": "ckt-m2"
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "id": "feeds-m2",
+       "type": "feeds",
+       "from": "ckt-m2",
+       "to": "mot-m2"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 4148,
+   "summary": "{\"path\":\"electrical-automation-model.json\",\"sha256\":\"3958c5c19ad7c7386259ffcafb755bcb396d5907c54c2bb9f361d8117079d700\",\"bytes\":3372,\"ids\":[\"prj-017fd156\"]}"
+  },
+  {
+   "id": "call_a5029e650cc94fb59dcde185ae0a55e4|fc_03c89be859de705d016b0fca7e280c87d2abc832d9be3ff028",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "category": "softstarter"
+   },
+   "status": "ok",
+   "durationMs": 32,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"total\":1,\"offset\":0,\"sources\":{\"src-se-ats22d32q\":{\"id\":\"src-se-ats22d32q\",\"kind\":\"datasheet\",\"title\":\"ATS22D32Q product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/ATS22D32Q/soft-starterats22control-220vpower-230v7-5kw-400-440v15kw/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-ats22d32q\",\"orderCode\":\"ATS22D32Q\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-altistart-22\",\"category\":\"softstarter\",\"name\":\"Altistart 22 soft starter, 32 A, 230 V control, 230...440 V supply\",\"attributes\":{\"bypass\":\"internal\",\"motorThermalProtection\":\"integrated\",\"utilisationCategory\":\"AC-53a\",\"productSpecificApplication\":\"Pumps and fans\"},\"parameters\":[{\"name\":\"ratedCurrent\",\"value\":32,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"standard\"},\"ambientTemperatureMax\":{\"value\":40,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Main\"},{\"name\":\"currentLimitMax\",\"value\":3.5,\"unit\":\"1\",\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Main\"},{\"name\":\"supplyVoltageMin\",\"value\":195,\"unit\":\"V\",\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Complementary\"},{\"name\":\"supplyVoltageMax\",\"value\":484,\"unit\":\"V\",\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Complementary\"},{\"name\":\"ambientDeratingPerKelvin\",\"value\":2.2,\"unit\":\"%\",\"conditions\":{\"ambientTemperatureMin\":{\"value\":40,\"unit\":\"°C\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"}},\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Environment\"},{\"name\":\"altitudeDeratingPer100m\",\"value\":2.2,\"unit\":\"%\",\"conditions\":{\"altitudeMin\":{\"value\":1000,\"unit\":\"m\"},\"altitudeMax\":{\"value\":2000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Environment\"},{\"name\":\"ambientTemperatureMin\",\"value\":-10,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-ats22d32q\",\"table\":\"Environment\"}]}]}"
+  },
+  {
+   "id": "call_8eee59f0793c4171961f334dc6a68e8a|fc_03c89be859de705d016b0fca80a2e487d2af2b85a3041ff5bb",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "category": "contactor"
+   },
+   "status": "ok",
+   "durationMs": 31,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"total\":4,\"offset\":0,\"sources\":{\"src-se-lc1d09b7\":{\"id\":\"src-se-lc1d09b7\",\"kind\":\"datasheet\",\"title\":\"LC1D09B7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D09B7/tesys-d-contactor-3p3-no-ac3-440-v-9-a-24-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-lc1d09p7\":{\"id\":\"src-se-lc1d09p7\",\"kind\":\"datasheet\",\"title\":\"LC1D09P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D09P7/tesys-d-contactor-3p3-no-ac3-440-v-9-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-lc1d12p7\":{\"id\":\"src-se-lc1d12p7\",\"kind\":\"datasheet\",\"title\":\"LC1D12P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D12P7/tesys-d-contactor-3p3-no-ac3-440-v-12-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-lc1d18p7\":{\"id\":\"src-se-lc1d18p7\",\"kind\":\"datasheet\",\"title\":\"LC1D18P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D18P7/tesys-d-contactor-3p3-no-ac3-440-v-18-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lc1d09b7\",\"orderCode\":\"LC1D09B7\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-deca-lc1d\",\"category\":\"contactor\",\"name\":\"TeSys D contactor 3P (3 NO), AC-3 <= 440 V 9 A, 24 V AC 50/60 Hz coil\",\"variant\":{\"base\":\"LC1D09\",\"label\":\"24 V AC 50/60 Hz coil\"},\"attributes\":{\"poles\":\"3P\",\"auxiliaryContacts\":\"1 NO + 1 NC\",\"deviceShortName\":\"LC1D\"},\"accessories\":[{\"item\":\"itm-ladn11\",\"orderCode\":\"LADN11\",\"role\":\"front-mounted auxiliary contact block\"}],\"parameters\":[{\"name\":\"ratedVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d09b7\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":9,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d09b7\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":25,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-1\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d09b7\",\"table\":\"Main\"},{\"name\":\"controlVoltage\",\"value\":24,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"frequency\":{\"text\":\"50/60 Hz\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d09b7\",\"table\":\"Main\"},{\"name\":\"ratedPower\",\"value\":2.2,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":220,\"unit\":\"V\"},\"voltageMax\":{\"value\":230,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d09b7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":4,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":380,\"unit\":\"V\"},\"voltageMax\":{\"value\":400,\"unit\":\"V\"}},\"stat"
+  },
+  {
+   "id": "call_f88fb6f4918947b1bf7dddb3776a6dd5|fc_03c89be859de705d016b0fca80a2e487d292b591903c56bb6e",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "category": "overload-relay"
+   },
+   "status": "ok",
+   "durationMs": 34,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"total\":1,\"offset\":0,\"sources\":{\"src-se-lrd21\":{\"id\":\"src-se-lrd21\",\"kind\":\"datasheet\",\"title\":\"LRD21 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LRD21/thermal-overload-relay-tesys-lrd-12-18-a-class-10a/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lrd21\",\"orderCode\":\"LRD21\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-lrd\",\"category\":\"overload-relay\",\"name\":\"TeSys LRD thermal overload relay 12...18 A, class 10A\",\"attributes\":{\"thermalOverloadClass\":\"Class 10A conforming to IEC 60947-4-1\",\"productCompatibility\":\"LC1D18, LC1D25, LC1D32, LC1D38\",\"deviceShortName\":\"LRD\"},\"parameters\":[{\"name\":\"settingCurrentMin\",\"value\":12,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Main\"},{\"name\":\"settingCurrentMax\",\"value\":18,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Main\"},{\"name\":\"ratedVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Complementary\"},{\"name\":\"ambientTemperatureMin\",\"value\":-20,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Environment\"},{\"name\":\"ambientTemperatureMax\",\"value\":60,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Environment\"}]}]}"
+  },
+  {
+   "id": "call_8206f40fe8c545eb94eec3d93afd33ef|fc_03c89be859de705d016b0fca80a2e487d2af4f29e3ce965d7e",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 35,
+    "altitude": 200,
+    "motors": [
+     {
+      "motor": "M2",
+      "startingCurrentMax": 110,
+      "accelerationTimeMax": 10,
+      "currentLimit": 3.85
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 796,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"runId\":\"20261202-073632-f3b7\",\"sha256\":\"473f2ddaeb9ac63914ebcdbc67def5b6047c10fa8e8279c602fbe3ab52fd22da\",\"bytes\":22715,\"status\":\"incomplete\",\"criteria\":{\"pass\":14,\"fail\":7,\"not-evaluated\":4,\"unknown\":7},\"report\":\"# Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme\\n\\nRun 20261202-073632-f3b7 - motor-drives motor-starting - status **incomplete** - 2026-12-02T07:36:32Z\\n\\nCriteria: 14 pass, 7 fail, 4 not-evaluated, 7 unknown.\\n\\n## Needs attention\\n\\n- fail: M2 (mot-m2) starting-current:dol - Line starting current of the direct-on-line start.\\n- fail: M2 (mot-m2) method:dol - Fails: starting-current fail.\\n- fail: M2 (mot-m2) switchover-current:star-delta - Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1174.58 rpm at most, where this current is 21…\\n- fail: M2 (mot-m2) method:star-delta - Fails: switchover-current fail.\\n- fail: M2 (mot-m2) starting-torque:softstarter - The motor torque falls to the load torque at 1024.93 rpm: no acceleration. Current limit 3.85 x In.\\n- fail: M2 (mot-m2) acceleration-time:softstarter - Against accelerationTimeMax 10 s and locked-rotor time 15 s x (7.5 / 3.85)² = 56.9236 s by I²t.\\n- fail: M2 (mot-m2) method:softstarter - Fails: starting-torque fail, acceleration-time fail, starts-per-hour unknown.\\n- unknown: M2 (mot-m2) starts-per-hour:softstarter - Not cited: softstarter startsPerHourMax.\\n- unknown: M2 (mot-m2) starting-current:vfd - Line current unknown. No drive named.\\n- unknown: M2 (mot-m2) starting-torque:vfd - Not modelled without the method data. No drive named.\\n- unknown: M2 (mot-m2) acceleration-time:vfd - Against accelerationTimeMax 10 s. Time unknown.\\n- unknown: M2 (mot-m2) method:vfd - Not established: starting-current unknown, starting-torque unknown, acceleration-time unknown.\\n- unknown: M2 (mot-m2) drive - No drive named.\\n- unknown: M2 (mot-m2) proposal - variable-speed drive for ckt-m2 (conditional). Method not established: starting-current unknown, starting-torque unknown, acceleration-time unknown. Assembly n…\\n- not-evaluated: M2 (mot-m2) function:reversing - Reversing is not required.\\n- not-evaluated: M2 (mot-m2) method:reversing - Reversing is not required.\\n- not-evaluated: M2 (mot-m2) starts-per-hour:vfd - The drive limits the current; starts are not limited by this check.\\n- not-evaluated: M2 (mot-m2) protection - No protection result named: the protective device and the starter coordination are not evaluated.\\n\\n## Messages\\n\\n- No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.\\n\\n## Assumptions\\n\\n- Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.\\n- Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).\\n- Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.\\n- Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.\\n- Softstarter: torque Tm x (current limit / direct-on-line current)².\\n- Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.\\n- VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 giv"
+  },
+  {
+   "id": "call_0ae788ebc9a1499f82684e1688d94a9d|fc_03c89be859de705d016b0fca864ea887d29c8cb17140c20536",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "category": "variable-speed-drive"
+   },
+   "status": "ok",
+   "durationMs": 46,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"total\":1,\"offset\":0,\"sources\":{\"src-se-atv930u75n4\":{\"id\":\"src-se-atv930u75n4\",\"kind\":\"datasheet\",\"title\":\"ATV930U75N4 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv930-75kw-400-480v-with-braking-unit-ip21/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-atv930u75n4\",\"orderCode\":\"ATV930U75N4\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-altivar-process-atv900\",\"category\":\"variable-speed-drive\",\"name\":\"Altivar Process ATV930 variable speed drive, 7.5 kW normal duty, 400/480 V, braking unit, IP21\",\"attributes\":{\"brakingChopper\":\"integrated\",\"emcFilter\":\"integrated\",\"motorThermalProtection\":\"integrated\"},\"parameters\":[{\"name\":\"ratedCurrent\",\"value\":16.5,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"},\"ambientTemperatureMax\":{\"value\":50,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":12.7,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"},\"ambientTemperatureMax\":{\"value\":50,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"overloadCurrent\",\"value\":19.8,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"},\"overloadTime\":{\"value\":60,\"unit\":\"s\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Complementary\"},{\"name\":\"overloadCurrent\",\"value\":19.1,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"},\"overloadTime\":{\"value\":60,\"unit\":\"s\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Complementary\"},{\"name\":\"supplyVoltageMin\",\"value\":380,\"unit\":\"V\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"supplyVoltageMax\",\"value\":480,\"unit\":\"V\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"inputCurrentMax\",\"value\":13.8,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":7.5,\"unit\":\"kW\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"ratedPower\",\"value\":5.5,\"unit\":\"kW\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"altitudeDeratingPer100m\",\"value\":1,\"unit\":\"%\",\"conditions\":{\"altitudeMin\":{\"value\":1000,\"unit\":\"m\"},\"altitudeMax\":{\"value\":4800,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Environment\"},{\"name\":\"ambientTemperatureMin\",\"value\":-15,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Environment\"}]}]}"
+  },
+  {
+   "id": "call_00d1e9d7943a430aa2a07d790be6e7eb|fc_03c89be859de705d016b0fca8b06ec87d2949f2e10980e74f8",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "partners",
+    "orderCode": "ATS22D32Q"
+   },
+   "status": "ok",
+   "durationMs": 45,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"item\":\"itm-ats22d32q\",\"conditions\":{},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\",\"ATS22D32Q read as item itm-ats22d32q (ATS22D32Q).\"],\"total\":0,\"offset\":0,\"items\":[]}"
+  },
+  {
+   "id": "call_40ed23133c7f48c79f440c73316ff5ad|fc_03c89be859de705d016b0fca8b06ec87d29921dfc69451e10f",
+   "name": "web_search",
+   "args": {
+    "query": "Schneider ATS22 user manual BBV51330 ILt 350% In IcL 6 starts per hour 10 seconds line contactor R2 fault"
+   },
+   "status": "ok",
+   "durationMs": 1225,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:36:44.437Z\",\"sources\":[{\"title\":\"ATS22_User Manual_EN_BBV51330_04\",\"url\":\"https://download.se.com/files?p_Doc_Ref=BBV51330&p_File_Name=ATS22_user_manual_EN_BBV51330_04.pdf&p_enDocType=User+guide\",\"content\":\"BBV51330\\n\\nwww.schneider-electric.com\\n\\n2354235 11/2008\\n\\n## Altistart 22\\n\\n### Soft start - soft stop unit\\n\\n### User manual\\n\\n09/2015\\n\\n...\\n\\n| Soft starter FLA | Soft starter Full Load Amps This value is on the soft starter nameplate IcL. IcL: Soft starter rated current |\\n\\n...\\n\\nSoft starter in line connection: In = rated current of the motor FLA. Soft starter inside delta connection: In = rated current of the motor FLA / 3.\\n\\n...\\n\\n##### Selection\\n\\n...\\n\\nlimiting current ILt, page 51. \\nThe\\n\\n...\\n\\nSoft starter selection\\n\\nS1 motor duty corresponds to starting followed by operation at constant load enabling the thermal stability to be reached. \\nS4 motor duty corresponds to a cycle comprising starting, operation at constant load, and an idle period. This cycle is characterized by a \\nload factor. \\nThe Altistart 22 must be selected depending on the type of application (\\\"standard\\\" or \\\"severe\\\") and the nominal power of the motor. \\n\\\"Standard\\\" or \\\"severe\\\" applications define the limiting values of the current and the cycle for motor duties S1 and S4. These duties are \\ndescribed in the IEC 60034-1. \\n\\nStandard application\\n\\nExample: centrifugal pump In standard application, the Altistart 22 is designed to provide:\\n\\n• in S1 duty: starting at 3.5 In for 40 seconds from a cold state. \\n• in S4 duty: a load factor of 90% and n starts per hour (see table below), with 3.5 In for 20 seconds or an equivalent thermal cycle. \\n\\nIn this case, the motor thermal protection must conform to protection class 10. :\\n\\n| Framesize | In S4 duty, number of starts (1) per hour Standard | With fan |\\n| --- | --- | --- |\\n| A | 6 | 10 |\\n| B | 6 | 10 |\\n| C | 4 | 10 |\\n| D | NA | 4 |\\n| E | NA | 4 |\\n\\n(1) Note: in case of both soft starts and soft stops, the number of starts has to be divided by 2.\\n\\nSevere application\\n\\nThe Altistart 22 rated current is limited to 3.5 IcL, see table page 19.IcL is the nominal current of the Altistart 22. If the application requires a higher rated starting current (> 3.5 IcL), the soft starter must be oversized. See soft starter selection table, page 11.\\n\\nSoft starter sizing according to thermal protection class\\n\\n| Starting current | Protection class Class 10 | Class 20 | Class 30 |\\n| --- | --- | --- | --- |\\n| y 3.5In max starting time | Nominal* 16 s | Nominal + 1** 32 s | Nominal + 2*** 48 s |\\n\\n* Nominal = nominal size of the soft starter according to the nominal motor current (Motor FLA). \\n** Nominal + 1 = oversize the soft starter by one rating compared to the nominal motor current (Motor FLA). \\n*** Nominal + 2 = oversize the soft starter by 2 ratings compared to the nominal motor current (Motor FLA).\\n\\n...\\n\\n• When using an isolation contactor, the contactor must close before or at the same time as the application of the soft starter run command. If line power is not detected at the L1, L2, and L3 terminals of the soft starter within 500 ms of this run command, a Phase Failure trip will occur. \\n• External overcurrent protection devices (OCPD), either fuses or a circuit breaker, must be installed on the line-side connections of the ATS22 soft starter. The maximum recommended OCPD rating, along with the associated soft starter short circuit withstand rating, is listed on the Quickstart S1A14738.\\n\\n...\\n\\n• The ATS22 contains electronic circuitry to detect and signal when the solid-state switches have become inoperable. \\n• Since the solid-state switches may be incapable of completely blocking the motor power should the soft starter detect a fault, auxiliary isola\"},{\"title\":\"Quick start guide - Altistart 22\",\"url\":\"https://download.se.com/files?p_Doc_Ref=S1A10388\",\"content\":\"| | Menu | Code | Description | Factory "
+  },
+  {
+   "id": "call_0367b554c6a147a1be4acd0661a0fe52|fc_03c89be859de705d016b0fca8b06ec87d2aa9a53dde81ecdb8",
+   "name": "web_search",
+   "args": {
+    "query": "Schneider Electric star delta contactor sizing 0.58 0.33 overload mounting mechanical electrical interlock star delta starter 15 kW"
+   },
+   "status": "ok",
+   "durationMs": 1140,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:36:44.351Z\",\"sources\":[{\"title\":\"Benefits and Sizing\",\"url\":\"https://download.se.com/files?amp%3Bp_enDocType=White+Paper&p_Doc_Ref=998-22750422_LMA-US\",\"content\":\"## Wye-Delta Starter\\n\\n## Benefits and Sizing\\n\\n#### by Son Dinh\\n\\n...\\n\\nThe Wye-Delta starter is an across-the-line contactor control scheme that reduces the motor’s inrush and starting current by configuring a motor’s 3-phase Delta windings into a Wye (star) configuration at motor startup and then transitioning the windings to a Delta configuration once the motor acceleration is essentially complete and at full speed. The motor must be a 6-lead Wye-Delta motor to allow the motor windings to be configured in a Wye at startup and Delta at full-speed (run) mode verses a fixed winding motor.\\n\\nStarting a motor in a Wye winding configuration reduces the voltage applied across each winding to 58% compared to a Delta winding. Note the full-line voltage is still being applied to the motor leads, only the phase winding voltage is reduced because of the electrical characteristics of a Wye winding connection. The reduced winding voltage results in a lower starting current — 33% compared to a Delta winding. When starting a motor at a reduced voltage, the ... With a starting voltage of 58% of the line voltage, the torque is reduced to 33% (0.577 2) of the normal starting torque.\\n\\n...\\n\\n### Wye-Delta contactor sizing\\n\\nAn open-transition Wye-Delta starter configuration consists of three contactors:\\n\\n● 1M = Main contactor \\n● 2M = Delta contactor \\n● S = Wye contactor The Wye-Delta contactor sequence of operation at startup is when the S and 1M contactors are closed in the order shown in the table and the 2M contactor is opened. This configures the motor windings in a Wye configuration. After a prescribed start time, the timer de-energizes the S contactor and energizes the 2M contactor, reconfiguring the motor windings into a Delta configuration. The length of time that the motor can be connected in the Wye configuration is limited by the motor characteristics. The 1M contactor is kept energized the entire cycle from Wye to Delta transition. \\n\\n| Time  | Wye-Delta Contactor Sequence | | | |\\n| --- | --- | --- | --- | --- |\\n| Contactor | Start | | Transition | Run |\\n| 1M | | X | X | X |\\n| 2M | | | | X |\\n| S | X | X | | |\\n\\nThe contactors are controlling the motor winding currents, not the line current. Therefore, they can be sized smaller than a traditional across-the-line, main-only motor contactor. Figure 3 is an illustration of the contactor locations within the motor winding.\\n\\nFigure 3\\n\\nTo size the 1M and 2M contactors, they must have a minimum current rating of 58% of the motor’s FLA rating. This is because the Delta winding phase current (IPh) is 58% (24 A / 41.56 A) of the motor’s FLA (Line current).\\n\\nTo size the S contactor, it must have a minimum current rating of 33% of the motor’s FLA rating. This is because the Wye winding phase current (IPh) is 33% (13.85 A / 41.56 A) of the motor’s FLA (Line current).\\n\\nIf compliance with UL standard is desired, UL508A, 3rd Edition – Standard for Industrial Control Panels, the following additional sizing requirements are mandated. The locked rotor and full-load current rating for the contactor shall not be less than the “Make” and “Break” currents shown in Table 1.\\n\\nTable 1\\n\\n| UL508A Required Contactor Ampere Rating | | |\\n| --- | --- | --- |\\n| Contactor | \\\"Make\\\" current, LRA | \\\"Break\\\" current, FLA |\\n| 1M | 0.33 multiplied by LRA | 0.33 multiplied by FLA |\\n| 2M | 0.577 multiplied by LRA | 0.577 multiplied by FLA |\\n| S | No current | 0.33 multiplied by FLA |\\n| FLA = Full Load Amps | | LRA = Locked Rotor Amps |\\n\\nFinal\"},{\"title\":\"What are the separate parts required to build up star delta starters for motors 7.5kW through to 132kW suitable for mounting on DIN rail? | Schneider Electric UK\",\"url\":\"https://www.se.com/uk/en/faqs/FA136856/\",\"content\":\"# "
+  },
+  {
+   "id": "call_78edcd421f7643bf98984ffb6b5f44d2|fc_03c89be859de705d016b0fca8b06ec87d2b7bd1ccb11685549",
+   "name": "grep",
+   "args": {
+    "path": "electrical-automation-results/20261202-073632-f3b7/result.json",
+    "pattern": "213.75|1024.93",
+    "maxResults": 12
+   },
+   "status": "ok",
+   "durationMs": 110,
+   "summary": "{\"matches\":[{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":243,\"text\":\"      \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L243-L243\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":297,\"text\":\"      \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L297-L297\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":438,\"text\":\"        \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L438-L438\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":548,\"text\":\"        \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L548-L548\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":555,\"text\":\"      \\\"note\\\": \\\"Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1174.58 rpm at most, where this current is 213.75 A. Switch-over at 1172 rpm (assumed).\\\"\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L555-L555\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":644,\"text\":\"      \\\"note\\\": \\\"The motor torque falls to the load torque at 1024.93 rpm: no acceleration. Current limit 3.85 x In.\\\"\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L644-L644\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_b90db7441751454a896922eb4888857f|fc_03c89be859de705d016b0fca8b06ec87d2a859f10df515df0e",
+   "name": "grep",
+   "args": {
+    "path": "electrical-automation-catalogs/cat-vera-starter.json",
+    "pattern": "ATS22D32Q|LC1D18P7|LC1D12P7|LRD21|LAD9",
+    "maxResults": 40
+   },
+   "status": "ok",
+   "durationMs": 108,
+   "summary": "{\"matches\":[{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":71,\"text\":\"      \\\"title\\\": \\\"ATS22D32Q product page, Specifications\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L71-L71\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":75,\"text\":\"      \\\"uri\\\": \\\"https://www.se.com/uk/en/product/ATS22D32Q/soft-starterats22control-220vpower-230v7-5kw-400-440v15kw/\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L75-L75\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":131,\"text\":\"      \\\"title\\\": \\\"LAD9V2 product page, Specifications\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L131-L131\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":135,\"text\":\"      \\\"uri\\\": \\\"https://www.se.com/uk/en/product/LAD9V2/mechanical-interlock-tesys-d-contactors-lc1d09d38-lc1dt20dt40/\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L135-L135\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":171,\"text\":\"      \\\"title\\\": \\\"LC1D12P7 product page, Specifications\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L171-L171\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":175,\"text\":\"      \\\"uri\\\": \\\"https://www.se.com/uk/en/product/LC1D12P7/tesys-d-contactor-3p3-no-ac3-440-v-12-a-230-v-ac-coil/\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L175-L175\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":181,\"text\":\"      \\\"title\\\": \\\"LC1D18P7 product page, Specifications\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L181-L181\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":185,\"text\":\"      \\\"uri\\\": \\\"https://www.se.com/uk/en/product/LC1D18P7/tesys-d-contactor-3p3-no-ac3-440-v-18-a-230-v-ac-coil/\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L185-L185\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":201,\"text\":\"      \\\"title\\\": \\\"LRD21 product page, Specifications\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L201-L201\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":205,\"text\":\"      \\\"uri\\\": \\\"https://www.se.com/uk/en/product/LRD21/thermal-overload-relay-tesys-lrd-12-18-a-class-10a/\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L205-L205\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":261,\"text\":\"      \\\"name\\\": \\\"TeSys Deca mechanical interlocks LAD9\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L261-L261\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1199,\"text\":\"      \\\"orderCode\\\": \\\"ATS22D32Q\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1199-L1199\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":2711,\"text\":\"      \\\"orderCode\\\": \\\"LAD9V2\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L2711-L2711\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":3383,\"text\":\"      \\\"orderCode\\\": \\\"LC1D12P7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L3383-L3383\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":3660,\"text\":\"      \\\"orderCode\\\": \\\"LC1D18P7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L3660-L3660\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":4078,\"text\":\"      \\\"orderCode\\\": \\\"LRD21\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L4078-L4078\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_60f48a3035e84d62b2c2125b8d86f16f|fc_03c89be859de705d016b0fca905cf487d28e0c52452027633f",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com ATV930D18N4 400 V heavy duty 15 kW nominal output current 31.7 34.8 max input current Schneider"
+   },
+   "status": "ok",
+   "durationMs": 514,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:36:54.506Z\",\"sources\":[{\"title\":\"ATV930D18N4\",\"url\":\"https://iportal.se.com/Contents/docs/SQD-ATV930D18N4_DATASHEET.PDF\",\"content\":\"Product datasheet \\nCharacteristics ATV930D18N4 \\nvariable speed drive, ATV930, 18,5kW, 400/480V, \\nwith braking unit, IP21 \\n\\nDisclaimer: This documentation is not intended as a substitute for and is not to be used for determining suitability or reliability of these products for specific user applications\\n\\n| Main | |\\n| --- | --- |\\n| Range of product | Altivar Process ATV900 |\\n| Product or component type | Variable speed drive |\\n| Device application | Industrial application |\\n| Device short name | ATV930 |\\n| Variant | With braking chopper Standard version |\\n| Product destination | Asynchronous motors Synchronous motors |\\n| EMC filter | Integrated with 50 m conforming to EN/IEC 61800-3 category C2 Integrated with 150 m conforming to EN/IEC 61800-3 category C3 |\\n| IP degree of protection | IP21 conforming to IEC 61800-5-1 IP21 conforming to IEC 60529 |\\n| Degree of protection | UL type 1 conforming to UL 508C |\\n| Type of cooling | Forced convection |\\n| Supply frequency | 50...60 Hz +/- 5 % |\\n| Network number of phases | 3 phases |\\n| [Us] rated supply voltage | 380...480 V - 15...10 % |\\n| Motor power kW | 18.5 kW (normal duty) 15 kW (heavy duty) |\\n| Motor power hp | 25 hp normal duty 20 hp heavy duty |\\n| Line current | 33.4 A at 380 V (normal duty) 28.9 A at 480 V (normal duty) 27.7 A at 380 V (heavy duty) 24.4 A at 480 V (heavy duty) |\\n| Prospective line Isc | 50 kA |\\n| Apparent power | 24 kVA at 480 V (normal duty) 20.3 kVA at 480 V (heavy duty) |\\n| Continuous output current | 39.2 A at 4 kHz for normal duty 31.7 A at 4 kHz for heavy duty |\\n| | |\\n\\n10 Sep, 2020\\n\\n| Maximum transient current | 47 A during 60 s (normal duty) 47.6 A during 60 s (heavy duty) |\\n| --- | --- |\\n| Asynchronous motor control profile | Constant torque standard Variable torque standard Optimized torque mode |\\n| Synchronous motor control profile | Permanent magnet motor Synchronous reluctance motor |\\n| Speed drive output frequency | 0.1…599 Hz |\\n| Nominal switching frequency | 4 kHz |\\n| Switching frequency | 2...16 kHz adjustable 4...16 kHz with derating factor |\\n\\n...\\n\\n| Maximum switching current | Relay output R1 on resistive load, cos phi = 1: 3 A at 250 V AC Relay output R1 on resistive load, cos phi = 1: 3 A at 30 V DC Relay output R1 on inductive load, cos phi = 0.4 and L/R = 7 ms: 2 A at 250 V AC Relay output R1 on inductive load, cos phi = 0.4 and L/R = 7 ms: 2 A at 30 V DC Relay output R2, R3 on resistive load, cos phi = 1: 5 ... 0. ... 0 ... ms: 2 A at 30 V DC |\\n\\n...\\n\\n| Power range | 15…25 kW at 380…440 V 3 phases 15…25 kW at 480…500 V 3 phases |\"},{\"title\":\"variable speed drive, Altivar Process ATV900, ATV930, 18.5kW, 400 to 480V, with braking unit, IP21 | Schneider Electric Marketplace UAE-EN\",\"url\":\"https://shop.se.com/pro/ae/en/product/atv930d18n4-variable-speed-drive-altivar-process-atv900-atv930-18-5kw-400-to-480v-with-braking-unit-ip21/\",\"content\":\"This Altivar Process ATV900 variable speed drive can feed 3-phase synchronous and asynchronous power motors. It is suitable for motors with power rating up to 18.5kW/25hp for applications requiring slight overload (up to 120%). It is suitable for motors with power rating up to 15kW/20hp for applications requiring significant overload (up to 150%). It works at a rated supply voltage from 380V to 480V AC.\\n\\n...\\n\\nAltivar Process ATV900\\n\\n...\\n\\nProduct destination\\n\\n...\\n\\nWall mount\\n\\nContinuous output current\\n\\nCommunication port protocol\\n\\noption module\\n\\n[Us] rated supply voltage\\n\\n380...480 V - 15...10 %\\n\\n[Us] rated supply voltage\\n\\n380...480 V\\n\\nRelative symmetric mains voltage tolerance\\n\\n10 %\\n\\nRelative symmetric network frequency tolerance\\n\\n5 %\\n\\nnominal output current\\n\\n39.2 A\\n\\nMotor power kW\\n\\n...\\n\\nLine current\\n\\nMaximum input current\\n\\n33.4 A\\n\\nMa"
+  },
+  {
+   "id": "call_58ceb20659594450a6b9e9035f53df64|fc_03c89be859de705d016b0fca95d7f087d2b3c15b890de08259",
+   "name": "web_search",
+   "args": {
+    "query": "site:download.se.com BBV51330 ILt 200 to 700% In cannot exceed 350% IcL ATS22 parameter"
+   },
+   "status": "ok",
+   "durationMs": 997,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:36:54.990Z\",\"sources\":[{\"title\":\"Altivar Soft Starter ATS430  ATS22 to ATS430 Modernization Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=BQT74917\",\"content\":\"(1): About [Current Limit] ILT : The factory setting is set to 400%. On ATS22 the \\n[Current Limit] setting was 350%. Verify that the setting will be compliant with \\nyour application. \\nDepending on the application, set the [Current Limit] parameter to allow the \\nstarting process in good condition.\"},{\"title\":\"Altistart 22\",\"url\":\"https://download.se.com/files?p_Doc_Ref=BBV51332&p_File_Name=ATS22_user_manual_SP_BBV51332_04.pdf&p_enDocType=User+guide\",\"content\":\"BBV51332\\n\\nwww.schneider-electric.com\\n\\n...\\n\\n| IcL dLtA | M Intensidad nominal arrancador Corriente nominal permanente máxima del arrancador progresivo (véanse las páginas 13 a 15 y el Guía de inicio rápido anexo S1A14738). El valor de IcL está en la placa de características del arrancador progresivo (IPC del arrancador progresivo).\\n\\n...\\n\\nIn M Intensidad nominal motor L/E* 0,4 IcL hasta IcL\\n\\nSegún la capacidad del arrancador progresivo (páginas 13 a 24)\\n\\n• Arrancador progresivo conectado a la línea de alimentación del motor:In = intensidad nominal del motor. \\n• Arrancador progresivo dentro del acoplamiento triángulo del motor:In = intensidad nominal del motor/√3.\\n\\n...\\n\\nMenú Ajustes (SEt)\\n\\n| SEt Menú Ajustes | | | | | | | |\\n| --- | --- | --- | --- | --- | --- | --- | --- |\\n\\n...\\n\\n| | | | |\\n| ILt | M Limitación de intensidad | | | L/E | 200 a 700% de In con un máx. de 350% de IcL | 350% | |\\n| | Ajusta el límite de intensidad del motor aplicada durante el arranque progresivo. Con la carga máxima, ILt se debe ajustar a un valor lo suficientemente alto para permitir el arranque del motor. La limitación de intensidad no funciona durante la marcha y la parada progresiva. | | | | | | |\\n| | ILt | Tiempo (s) | Si la aplicación requiere más de un 350% de IcL, se deberá sobredimensionar el arrancador progresivo. | | | | |\\n| | | | AVISO | | | | |\\n| | RIESGO DE DAÑOS EN EL ARRANCADOR PROGRESIVO No ajuste ILt por encima del 350% de IcL a través de la red de comunicación. Si no se respetan estas instrucciones, pueden producirse daños en el equipo. | | | | | | |\\n| | | | | | | | |\\n\\n...\\n\\nMenú 2do juego de ajustes (SEt2)\\n\\n| SEt2 (1) Menú 2do juego de ajustes | | | | |\\n| --- | --- | --- | --- | --- |\\n| | SEt2 permite tener un segundo conjunto de los 5 parámetros que se muestran a continuación. Estos parámetros tienen la misma definición que SEt. Se pueden validar de dos formas distintas: • Remotamente mediante comunicación • Con entrada lógica | | | |\\n\\n...\\n\\n| ILt2 | M 2do límite de intensidad | L/E | De 200 a 700% de In2 con un máx. de 350% de IcL | 350% |\\n| | La misma descripción que en Limitación de intensidad | ILt, página 54. | | |\"},{\"title\":\"ATS22_User Manual_EN_BBV51330_04\",\"url\":\"https://download.se.com/files?p_Doc_Ref=BBV51330&p_File_Name=ATS22_user_manual_EN_BBV51330_04.pdf&p_enDocType=User+guide\",\"content\":\"BBV51330\\n\\nwww.schneider-electric.com\\n\\n2354235 11/2008\\n\\n## Altistart 22\\n\\n### Soft start - soft stop unit\\n\\n### User manual\\n\\n09/2015\\n\\n...\\n\\nTerminology\\n\\nSome of the terms and acronyms used in this manual are defined in the table below:\\n\\n| Term | Definition |\\n| --- | --- |\\n| Soft starter FLA | Soft starter Full Load Amps This value is on the soft starter nameplate IcL. IcL: Soft starter rated current |\\n| Motor FLA | Motor Full Load Amps This value is on the motor nameplate. The rated current of an induction motor at rated speed and load. Soft starter in line connection: In = rated current of the motor FLA. Soft starter inside delta connection: In = rated current of the motor FLA / 3. |\\n\\n...\\n\\n|\\n\\n...\\n\\nSevere application\\n\\nThe Altistart 22 rated current is limited to 3.5 IcL, see table page 19.IcL is the nominal current of the Altistart 22. If the application requires a higher rated starting current"
+  },
+  {
+   "id": "call_e62a1a81a8524a25a71b83f0bc78bea1|fc_03c89be859de705d016b0fca95d7f487d280e6f6e05d8e3354",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "coordination",
+    "items": [
+     "LC1D18P7",
+     "LC1D12P7",
+     "LAD9V2",
+     "LRD21"
+    ],
+    "conditions": {
+     "voltage": {
+      "value": 400,
+      "unit": "V"
+     }
+    }
+   },
+   "status": "ok",
+   "durationMs": 38,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"items\":[\"itm-lad9v2\",\"itm-lc1d12p7\",\"itm-lc1d18p7\",\"itm-lrd21\"],\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"circuit\":{\"text\":\"power\"}},\"applicable\":[],\"notApplicable\":[{\"table\":\"tbl-lc1d-fuse-type1\",\"items\":[\"itm-lc1d12p7\"],\"reason\":\"other-products\"},{\"table\":\"tbl-lc1d-fuse-type1\",\"items\":[\"itm-lc1d18p7\"],\"reason\":\"other-products\"},{\"table\":\"tbl-lc1d-fuse-type2\",\"items\":[\"itm-lc1d12p7\"],\"reason\":\"other-products\"},{\"table\":\"tbl-lc1d-fuse-type2\",\"items\":[\"itm-lc1d18p7\"],\"reason\":\"other-products\"}],\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\",\"LC1D18P7 read as item itm-lc1d18p7 (LC1D18P7).\",\"LC1D12P7 read as item itm-lc1d12p7 (LC1D12P7).\",\"LAD9V2 read as item itm-lad9v2 (LAD9V2).\",\"LRD21 read as item itm-lrd21 (LRD21).\",\"circuit power, as table tbl-lc1d-fuse-type1 states it: the request names none.\"]}"
+  },
+  {
+   "id": "call_e10a056a74344674ae981c82bc606bf7|fc_03c89be859de705d016b0fca95d7f487d285759434da320c5b",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "orderCode": "LAD9V2"
+   },
+   "status": "ok",
+   "durationMs": 39,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"total\":1,\"offset\":0,\"items\":[{\"id\":\"itm-lad9v2\",\"orderCode\":\"LAD9V2\",\"match\":\"order-code\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-lad9\",\"category\":\"mechanical-interlock\",\"name\":\"Mechanical interlock for TeSys D contactors LC1D09...D38\",\"attributes\":{\"interlockingType\":\"Mechanical\",\"electricalCircuitType\":\"Reversing, changeover\",\"productCompatibility\":\"LC1D09, LC1D12, LC1D18, LC1D25, LC1D32, LC1D38, LC1DT20, LC1DT25, LC1DT32, LC1DT40\"},\"parameters\":[]}]}"
+  },
+  {
+   "id": "call_c18c4e1f7de949d1af3eccc79d56b149|fc_03c89be859de705d016b0fca95d7f487d287e81eb929a64329",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "select",
+    "category": "contactor",
+    "requirements": [
+     {
+      "id": "line",
+      "parameter": "ratedCurrent",
+      "op": ">=",
+      "value": {
+       "value": 28.5,
+       "unit": "A"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 45,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"counts\":{\"eligible\":0,\"unknown\":0,\"eliminated\":4},\"summary\":{\"eligible\":[]},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\",\"Voltage 400 V (the rated voltage of the model's source src-network) for line: the values depend on the voltage and the request names none; give conditions.voltage to change it.\",\"Utilisation category AC-3 (squirrel-cage motors, IEC 60947-4-1) for line: the request names none; give conditions.utilisationCategory to change it.\"],\"requirements\":[{\"id\":\"line\",\"parameter\":\"ratedCurrent\",\"op\":\">=\",\"value\":{\"value\":28.5,\"unit\":\"A\"},\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"utilisationCategory\":{\"text\":\"AC-3\"}}}],\"total\":4,\"offset\":0,\"sources\":{\"src-se-lc1d09b7\":{\"id\":\"src-se-lc1d09b7\",\"kind\":\"datasheet\",\"title\":\"LC1D09B7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D09B7/tesys-d-contactor-3p3-no-ac3-440-v-9-a-24-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-lc1d09p7\":{\"id\":\"src-se-lc1d09p7\",\"kind\":\"datasheet\",\"title\":\"LC1D09P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D09P7/tesys-d-contactor-3p3-no-ac3-440-v-9-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-lc1d12p7\":{\"id\":\"src-se-lc1d12p7\",\"kind\":\"datasheet\",\"title\":\"LC1D12P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D12P7/tesys-d-contactor-3p3-no-ac3-440-v-12-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-lc1d18p7\":{\"id\":\"src-se-lc1d18p7\",\"kind\":\"datasheet\",\"title\":\"LC1D18P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D18P7/tesys-d-contactor-3p3-no-ac3-440-v-18-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lc1d09b7\",\"orderCode\":\"LC1D09B7\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-deca-lc1d\",\"category\":\"contactor\",\"name\":\"TeSys D contactor 3P (3 NO), AC-3 <= 440 V 9 A, 24 V AC 50/60 Hz coil\",\"variant\":\"24 V AC 50/60 Hz coil\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"line\",\"verdict\":\"fail\",\"measured\":{\"value\":9,\"unit\":\"A\"},\"evidence\":{\"value\":9,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d09b7\",\"table\":\"Main\"}}],\"accessories\":[\"LADN11\"]},{\"id\":\"itm-lc1d09p7\",\"orderCode\":\"LC1D09P7\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-deca-lc1d\",\"category\":\"contactor\",\"name\":\"TeSys D contactor 3P (3 NO), AC-3 <= 440 V 9 A, 230 V AC 50/60 Hz coil\",\"variant\":\"230 V AC 50/60 Hz coil\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"line\",\"verdict\":\"fail\",\"measured\":{\"value\":9,\"unit\":\"A\"},\"evidence\":{\"value\":9,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\","
+  },
+  {
+   "id": "call_3e702d7d6988434eb3832a8d0c5e27fb|fc_03c89be859de705d016b0fca95d7f487d292498697497a9561",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "select",
+    "category": "overload-relay",
+    "requirements": [
+     {
+      "id": "line",
+      "parameter": "settingCurrent",
+      "op": "covers",
+      "value": {
+       "value": 28.5,
+       "unit": "A"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 41,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"counts\":{\"eligible\":0,\"unknown\":0,\"eliminated\":1},\"summary\":{\"eligible\":[]},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"requirements\":[{\"id\":\"line\",\"parameter\":\"settingCurrent\",\"op\":\"covers\",\"value\":{\"value\":28.5,\"unit\":\"A\"}}],\"total\":1,\"offset\":0,\"sources\":{\"src-se-lrd21\":{\"id\":\"src-se-lrd21\",\"kind\":\"datasheet\",\"title\":\"LRD21 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LRD21/thermal-overload-relay-tesys-lrd-12-18-a-class-10a/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lrd21\",\"orderCode\":\"LRD21\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-lrd\",\"category\":\"overload-relay\",\"name\":\"TeSys LRD thermal overload relay 12...18 A, class 10A\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"line\",\"verdict\":\"fail\",\"measured\":{\"min\":12,\"max\":18,\"unit\":\"A\"},\"evidence\":{\"value\":18,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Main\"}}]}],\"commercial\":\"Distributor SKUs and capture times are as recorded in the catalog; nothing was looked up live. Price, stock and similar names are not evidence of equivalence.\"}"
+  },
+  {
+   "id": "call_4356c363fb4f4d9e88234dce9109fd8a|fc_03c89be859de705d016b0fcaa1922c87d294283b618a2b220a",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "category": "motor-protection-circuit-breaker",
+    "parameters": [
+     "settingCurrentMin",
+     "settingCurrentMax"
+    ]
+   },
+   "status": "ok",
+   "durationMs": 33,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"total\":0,\"items\":[],\"note\":\"No category motor-protection-circuit-breaker in catalog cat-vera-starter.\",\"categories\":[\"auxiliary-contact-block\",\"capacitor\",\"capacitor-contactor\",\"contactor\",\"detuned-reactor\",\"fuse-link\",\"mechanical-interlock\",\"miniature-circuit-breaker\",\"motor-circuit-breaker\",\"overload-relay\",\"softstarter\",\"variable-speed-drive\"],\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"]}"
+  },
+  {
+   "id": "call_78af9d7e8ae8456987526908af17d8a6|fc_03c89be859de705d016b0fcaa6ca9087d2b8b4ff996f8eb564",
+   "name": "grep",
+   "args": {
+    "path": "electrical-automation-catalogs/cat-vera-starter.json",
+    "pattern": "orderCode",
+    "maxResults": 30
+   },
+   "status": "ok",
+   "durationMs": 100,
+   "summary": "{\"matches\":[{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":302,\"text\":\"      \\\"orderCode\\\": \\\"A9F74216\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L302-L302\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":601,\"text\":\"      \\\"orderCode\\\": \\\"A9F74316\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L601-L601\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":900,\"text\":\"      \\\"orderCode\\\": \\\"A9F74340\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L900-L900\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1199,\"text\":\"      \\\"orderCode\\\": \\\"ATS22D32Q\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1199-L1199\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1323,\"text\":\"      \\\"orderCode\\\": \\\"ATV930U75N4\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1323-L1323\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1529,\"text\":\"      \\\"orderCode\\\": \\\"BLRCH125A150B48\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1529-L1529\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1657,\"text\":\"      \\\"orderCode\\\": \\\"C10G16\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1657-L1657\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1719,\"text\":\"      \\\"orderCode\\\": \\\"C10G20\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1719-L1719\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1781,\"text\":\"      \\\"orderCode\\\": \\\"C10G32\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1781-L1781\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":1843,\"text\":\"      \\\"orderCode\\\": \\\"GV2ME08\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L1843-L1843\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":2119,\"text\":\"      \\\"orderCode\\\": \\\"GV2ME10\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L2119-L2119\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":2395,\"text\":\"      \\\"orderCode\\\": \\\"GV2ME14\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L2395-L2395\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":2711,\"text\":\"      \\\"orderCode\\\": \\\"LAD9V2\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L2711-L2711\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":2723,\"text\":\"      \\\"orderCode\\\": \\\"LADN11\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L2723-L2723\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":2829,\"text\":\"      \\\"orderCode\\\": \\\"LC1D09B7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L2829-L2829\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":3106,\"text\":\"      \\\"orderCode\\\": \\\"LC1D09P7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L3106-L3106\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":3383,\"text\":\"      \\\"orderCode\\\": \\\"LC1D12P7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L3383-L3383\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":3660,\"text\":\"      \\\"orderCode\\\": \\\"LC1D18P7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L3660-L3660\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":3937,\"text\":\"      \\\"orderCode\\\": \\\"LC1DFKP7\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L3937-L3937\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":4078,\"text\":\"      \\\"orderCode\\\": \\\"LRD21\\\",\",\"ref\":\"electrical-automation-catalogs/cat-vera-starter.json#L4078-L4078\"},{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"line\":4154,\"text\":\"      \\\"orderCode\\\": \\\"LVR07125A40T\\\",\",\"ref\":\"electrical-a"
+  },
+  {
+   "id": "call_02dffae3d76d4543b54c54e9659c02d5|fc_03c89be859de705d016b0fcaa6ca9087d280cfc979f8f9bdc1",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com ATV930D15N4 31.7 38 A 50 °C 1000 m Schneider Electric variable speed drive 15 kW"
+   },
+   "status": "ok",
+   "durationMs": 519,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:37:11.487Z\",\"sources\":[{\"title\":\"AltivarTM Process 930/950 - Schneider Electric Digest Plus\",\"url\":\"https://productinfo.se.com/nadigest/5c51d645347bdf0001f1f280/Master/17726_MAIN%20(bookmap)_0000049666.xml/$/AltivarTMProcess930950-6613F6F0\",\"content\":\"# Altivar TM Process 930/950\\n\\n### Altivar™ Process 930/950\\n\\n| Altivar Process 930 |\\n| --- |\\n\\n#### Altivar Process 930/950 Selection\\n\\n| Input Line Voltage | Normal Duty [1] | | | Heavy Duty [2] | | | Catalog Number |\\n| --- | --- | --- | --- | --- | --- | --- | --- |\\n| | Three-phase Motor Power [3] | | Continuous Output Current [4] | Three-phase Motor Power [3] | | Continuous Output Current [4] | |\\n| | HP | kW | A | HP | kW | A | |\\n\\n...\\n\\n| 400/480 Vac Three Phase | 1 | 0.75 | 2.2 | 0.5 | 0.37 | 1.5 | ATV930U07N4 ATV950U07N4U |\\n| | 2 | 1.5 | 4 | 1 | 0.75 | 2.2 | ATV930U15N4 ATV950U15N4U |\\n| | 3 | 2.2 | 5.6 | 2 | 1.5 | 4 | ATV930U22N4 ATV950U22N4U |\\n\\n...\\n\\n| | 10 | 7.5 | 16.5 | 7.5 | 5.5 | 12.7 | ATV930U75N4 ATV950U75N4U |\\n| | 15 | 11 | 23.5 | 10 | 7.5 | 16.5 | ATV930D11N4 ATV950D11N4U |\\n| | 20 | 15 | 31.7 | 15 | 11 | 23.5 | ATV930D15N4 ATV950D15N4U |\\n| | 25 | 18.5 | 39.2 | 20 | 15 | 31.7 | ATV930D18N4 ATV950D18N4U |\\n\\n...\\n\\n#### Footnotes\\n\\n1. Normal duty applications requiring an overload up to 120% for 60 seconds. Typical for variable torque loads.\\n2. Heavy duty applications requiring an overload up to 150% for 60 seconds. Typical for constant torque loads.\\n3. These values are given for a nominal switching frequency of 4 kHz up to ATV930D45N4, or 2.5 kHz for ATV930D55N4...D90N4 for use in continuous operation. The switching frequency is adjustable from 1...16 kHz for all ratings. Above 2.5 or 4 kHz (depending on the rating), the drive will automatically reduce the switching frequency in the event of an excessive temperature rise. For continuous operation above the nominal switching frequency, derate the nominal drive current (see the derating curves on our website www.schneider- electric.com).\\n4. Typical value for the indicated motor power and for the maximum prospective line Isc.\"},{\"title\":\"ATV930D15N4 - Variable Speed Drive, Altivar Process ATV900, ATV930, 15kW, 400 to 480V, with braking unit, IP21 | Schneider Electric USA\",\"url\":\"https://www.se.com/us/en/product/ATV930D15N4/variable-speed-drive-altivar-process-atv900-atv930-15kw-400-to-480v-with-braking-unit-ip21/\",\"content\":\"ATV930D15N4 - Variable Speed Drive, Altivar Process ATV900, ATV930, 15kW, 400 to 480V, with braking unit, IP21 | Schneider Electric USA\\n\\n \\n\\n# Variable Speed Drive, Altivar Process ATV900, ATV930, 15kW, 400 to 480V, with braking unit, IP21\\n\\n## ATV930D15N4\\n\\nProduct availability: Stock - Normally stocked in distribution facility\\n\\nEmbedded power measurement and energy dashboard \\n\\nEmbedded process monitoring and control \\n\\nStop and Go function to reduce energy consumption \\n\\nAsset monitoring\"},{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"## Altivar Process ATV930 ATV950\\n\\nVariable Speed Drives for Asynchronous and \\nSynchronous Motors \\nInstallation Manual \\n\\nNHA80932.11 \\n06/2025 \\n\\nwww.se.com\\n\\n...\\n\\n#### Temperature Conditions\\n\\nClimatic Environmental Conditions for Transportation and Storage\\n\\nThe environment during transportation and storage must be dry and free from dust.\\n\\n| Storage | Temperature | All drives other than frame | size 7 and floor °C | -40...70 |\\n| --- | --- | --- | --- | --- |\\n\\n...\\n\\n| | | | °F | -40...158 |\\n\\n...\\n\\n| Temperature | | standing products | | |\\n| | | | °F | -40...158 |\\n| | | Frame size 7 and floor standing | drives °C | -25...70 |\\n| | | | °F | -13...158 |\\n| Relative | humidity | | % | 5...95 |\\n| Climatic Environmental The mounting pertinent | Conditions maximum distances instructions The NOTE: | for Operation permissible amb"
+  },
+  {
+   "id": "call_c1a1a5957b1c42f680e369b904982ee5|fc_03c89be859de705d016b0fcaa6ca9087d2857f63f63c11b8c6",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com ATS22D32Q Schneider 32 A 3.5 IcL frame A starting max starts hour internal bypass"
+   },
+   "status": "ok",
+   "durationMs": 984,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:37:11.953Z\",\"sources\":[{\"title\":\"soft starter for asynchronous motor, Altistart 22, control 230V, 230 to  440V, 7.5 to 15kW | Schneider Electric Marketplace UAE-EN\",\"url\":\"https://shop.se.com/pro/ae/en/product/ats22d32q-soft-starter-for-asynchronous-motor-altistart-22-control-230v-230-to-440v-7-5-to-15kw/\",\"content\":\"# soft starter for asynchronous motor, Altistart 22, control 230V, 230 to 440V, 7.5 to 15kW\\n\\n...\\n\\n#### Altistart 22\\n\\n...\\n\\nOvercome difficult or high-torque starts\\n\\nThis soft starter can feed 3-phase asynchronous motors in supply line or delta connection. It has a rating of 32A and 230V to 440V, a rated power up to 15kW (400V to 440V in supply line) and up to 22kW (400V to 440V in motor delta connection). It is designed for simple and complex machines such as centrifugal and piston pumps, fans, screw compressors and material handling equipment. Slim form factor improves versatility; allows mounting in frames of any kind of machines. It features an Integrated bypass, this reduces noise and decreases heat dissipation. Compatibility with SoMove software allows configurations and settings to be easily transferred, meaning spares can be quickly installed. It provides smooth starting for your machinery, avoiding mechanical stresses and extending their service life.\\n\\n## Main\\n\\nRange of product\\n\\nAltistart 22\\n\\nProduct or component type\\n\\nSoft starter\\n\\nProduct destination\\n\\nAsynchronous motors\\n\\nProduct specific application\\n\\nComponent name\\n\\nATS22\\n\\nNetwork number of phases\\n\\n3 phases\\n\\n[Us] rated supply voltage\\n\\n230...440 V - 15...10 %\\n\\nMotor power kW\\n\\nFactory setting current\\n\\n28.5 A\\n\\nPower dissipation in W\\n\\n44 W for standard applications\\n\\nUtilisation category\\n\\nAC-53a\\n\\nType of start\\n\\nStart with torque control (current limited to 3.5 In)\\n\\nIcL starter rating\\n\\n32 A for connection in the motor supply line for standard applications\\n\\nIP degree of protection\\n\\nIP20\\n\\n## Complementary\\n\\nAssembly style\\n\\nWith heat sink\\n\\nFunction available\\n\\nInternal bypass\\n\\nSupply voltage limits\\n\\n195…484 V\\n\\nSupply frequency\\n\\n50...60 Hz - 10...10 %\\n\\nNetwork frequency\\n\\n45...66 Hz\\n\\nDevice connection\\n\\n[Uc] control circuit voltage\\n\\n230 V - 15...10 % 50/60 Hz\\n\\nControl circuit consumption\\n\\n20 W\\n\\nDiscrete output number\\n\\n2\\n\\nDiscrete output type\\n\\nMinimum switching current\\n\\n100 mA at 12 V DC (relay outputs)\\n\\nMaximum switching current\\n\\nDiscrete input number\\n\\n...\\n\\nOutput current\\n\\n0.4...1 Icl adjustable\\n\\n...\\n\\nOperating position\\n\\nVertical +/- 10 degree\\n\\n...\\n\\n265 mm\\n\\nWidth\\n\\n130 mm\\n\\nDepth\"},{\"title\":\"ATS22D32Q - soft starter for asynchronous motor, Altistart 22, control 230V, 230 to  440V, 7.5 to 15kW | Schneider Electric USA\",\"url\":\"https://www.se.com/us/en/product/ATS22D32Q/soft-starter-for-asynchronous-motor-altistart-22-control-230v-230-to-440v-7-5-to-15kw/\",\"content\":\"# soft starter for asynchronous motor, Altistart 22, control 230V, 230 to 440V, 7.5 to 15kW\\n\\n## ATS22D32Q\\n\\nTo be discontinued on: Mar 31, 2027\\n\\n- What does the end of commercialization mean ? \\n\\nEnd of commercialization is the last date Schneider Electric will accept an offer for this reference. However, after Sales Services (repair, spare parts, etc.) will continue until its end of life.\\n\\n...\\n\\nTo be end-of-service on: Jun 29, 2035\\n\\n...\\n\\nATS430D32S6\\n\\n...\\n\\nProvide smooth starting, avoiding mechanical stresses and extending their service life \\n\\nReduce hearing discomfort for operators on the workfloor \\n\\nSlim form factor improves versatility \\n\\nLess cost to stock spares \\n\\nOvercome difficult or high-torque starts\"},{\"title\":\"Altistart Soft Starters - Schneider Electric Digest Plus\",\"url\":\"https://productinfo.se.com/nadigest/5c51d645347bdf0001f1f280/Master/17726_MAIN%20(bookmap)_0000049666.xml/$/_17726017_Heading2_3\",\"content\":\"# Altistart™ Soft Starters\\n\\n### Altistart™ 22 Soft Starters\\n\\n| |\\n| --- |\\n\\nThe Alt"
+  },
+  {
+   "id": "call_cda0bce136b04d838f96736971a0fe66|fc_03c89be859de705d016b0fcaa6ca9087d299619c85c64e571b",
+   "name": "grep",
+   "args": {
+    "path": "electrical-automation-results/20261202-073632-f3b7/result.json",
+    "pattern": "3.31436|0.408476|0.40847|3.3143|loadTorque@75",
+    "maxResults": 15
+   },
+   "status": "ok",
+   "durationMs": 98,
+   "summary": "{\"matches\":[{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":255,\"text\":\"      \\\"value\\\": 0.408476,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L255-L255\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":291,\"text\":\"      \\\"value\\\": 3.31436,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L291-L291\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":373,\"text\":\"      \\\"name\\\": \\\"loadTorque@75\\\",\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L373-L373\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":468,\"text\":\"        \\\"value\\\": 0.408476,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L468-L468\"},{\"path\":\"electrical-automation-results/20261202-073632-f3b7/result.json\",\"line\":578,\"text\":\"        \\\"value\\\": 3.31436,\",\"ref\":\"electrical-automation-results/20261202-073632-f3b7/result.json#L578-L578\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_ff70c25de2034900803e1089da5f141f|fc_03c89be859de705d016b0fcaadab5c87d294bb43fe121c0a0e",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 35,
+    "altitude": 200,
+    "motors": [
+     {
+      "motor": "M2",
+      "method": "star-delta",
+      "contactor": "LC1D18P7",
+      "starContactor": "LC1D12P7",
+      "overloadRelay": "LRD21",
+      "startingCurrentMax": 110,
+      "accelerationTimeMax": 10,
+      "currentLimit": 3.85
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 1645,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-073721-2e77/result.json\",\"runId\":\"20261202-073721-2e77\",\"sha256\":\"8694cfdf1a43c8c9d72a033a9ac33912e251b5ac50bfc39bdffcfbf4f3658abe\",\"bytes\":27801,\"status\":\"incomplete\",\"criteria\":{\"pass\":18,\"fail\":8,\"not-evaluated\":4,\"unknown\":7},\"report\":\"# Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme\\n\\nRun 20261202-073721-2e77 - motor-drives motor-starting - status **incomplete** - 2026-12-02T07:37:21Z\\n\\nCriteria: 18 pass, 8 fail, 4 not-evaluated, 7 unknown.\\n\\n## Needs attention\\n\\n- fail: M2 (mot-m2) starting-current:dol - Line starting current of the direct-on-line start.\\n- fail: M2 (mot-m2) method:dol - Fails: starting-current fail.\\n- fail: M2 (mot-m2) switchover-current:star-delta - Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1174.58 rpm at most, where this current is 21…\\n- fail: M2 (mot-m2) method:star-delta - Fails: switchover-current fail.\\n- fail: M2 (mot-m2) starting-torque:softstarter - The motor torque falls to the load torque at 1024.93 rpm: no acceleration. Current limit 3.85 x In.\\n- fail: M2 (mot-m2) acceleration-time:softstarter - Against accelerationTimeMax 10 s and locked-rotor time 15 s x (7.5 / 3.85)² = 56.9236 s by I²t.\\n- fail: M2 (mot-m2) method:softstarter - Fails: starting-torque fail, acceleration-time fail, starts-per-hour unknown.\\n- fail: M2 (mot-m2) proposal - star-delta for ckt-m2, the method chosen in the request (conditional). Method fails: switchover-current fail. Assembly not established: mechanical-interlock:LC…\\n- unknown: M2 (mot-m2) starts-per-hour:softstarter - Not cited: softstarter startsPerHourMax.\\n- unknown: M2 (mot-m2) starting-current:vfd - Line current unknown. No drive named.\\n- unknown: M2 (mot-m2) starting-torque:vfd - Not modelled without the method data. No drive named.\\n- unknown: M2 (mot-m2) acceleration-time:vfd - Against accelerationTimeMax 10 s. Time unknown.\\n- unknown: M2 (mot-m2) method:vfd - Not established: starting-current unknown, starting-torque unknown, acceleration-time unknown.\\n- unknown: M2 (mot-m2) mechanical-interlock:LC1D12P7 - No mechanical-interlock accessory listed for LC1D12P7.\\n- unknown: M2 (mot-m2) overload-start:LRD21 - No cited tripping band (tripTimeMin at a currentMultiple).\\n- not-evaluated: M2 (mot-m2) function:reversing - Reversing is not required.\\n- not-evaluated: M2 (mot-m2) method:reversing - Reversing is not required.\\n- not-evaluated: M2 (mot-m2) starts-per-hour:vfd - The drive limits the current; starts are not limited by this check.\\n- not-evaluated: M2 (mot-m2) protection - No protection result named: the protective device and the starter coordination are not evaluated.\\n\\n## Messages\\n\\n- No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.\\n\\n## Assumptions\\n\\n- Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.\\n- Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).\\n- Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.\\n- Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.\\n- Softstarter: torque Tm x (current limit / direct-on-line current)².\\n- Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the d"
+  },
+  {
+   "id": "call_132b8521838642cb9a7405a19c622efd|fc_03c89be859de705d016b0fcab157d887d29989799f143d57d7",
+   "name": "web_search",
+   "args": {
+    "query": "ATS22D32Q Schneider \"200 to 700%\" \"350% of IcL\" 32 frame A current limit ILt"
+   },
+   "status": "ok",
+   "durationMs": 405,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:37:23.632Z\",\"sources\":[{\"title\":\"Command channel\",\"url\":\"https://ckm-content.se.com/ckmContent/sfc/servlet.shepherd/document/download/0691H00000EFXOKQA5\",\"content\":\"| bit 8 bit 9 bit 10 bit 11 bit 12 bit 13 | (Motor current in %) | The motor current is expressed as a percentage of the motor rated current. Range is 0-200%. 6 bits code 200% = 63 (decimal) = 111111 (binary) |\\n\\n...\\n\\n| StF | Starting time detected fault | • Too long start time | • Check the mechanism (wear, mechanical play, lubrication, blockages, etc.) Check that tLS (Max start time) is bigger than ACC (Acceleration time). See • SEt menu page 51. • Check the sizing of the soft starter motor in relation to the mechanical requirement • Check ILt value : if the value is too low, the motor may not reach acceleration and full speed. |\\n| tbS | Too many starts | | • Wait 5 minutes for frame size A. • Wait 15 minutes for frame sizes B, C, D and E. tbS appears after SnbF trip message, when trying to reset the soft starter before end of the timer. |\\n\\n...\\n\\n| | | | | | | | |\\n| --- | --- | --- | --- | --- | --- | --- | --- |\\n| Code | Page | Name | Unit | Modbus code and Adjustment Range (1) | Description | Modbus address | Factory User setting setting |\\n\\n...\\n\\n| | | | | | | | |\\n| --- | --- | --- | --- | --- | --- | --- | --- |\\n| Code | Page | Name | Unit | Modbus code and Adjustment Range (1) | Description | Modbus address | Factory User setting setting |\\n| | | | | 0 = 8o1 | 8 bit, odd parity, 1 stop bit | | |\\n| For | 62 | Modbus format | - | 1 = 8E1 | 8 bit, even parity, 1 stop bit | 82 | 8E1 |\\n| | | | | 2 = 8n1 | 8 bit, no parity, 1 stop bit | | |\\n| | | | | 3 = 8n2 | 8 bit, no parity, 2 stop bit | | |\\n| Freq* | | Frequency | Hz | - | - | 265 | - |\\n| | | Ground leakage | | | | | 25 for S6 |\\n| | | | % | 10 to 100 | | | |\\n| Grdd | 57 | current | ofIn | 101 = oFF | - | 54 | and S6U |\\n| | | threshold | | | Off | | OFF for Q |\\n| Grdt | 57 | Ground leakage current time delay | s | 1 to 60 | - | 55 | 5 |\\n| IcL | 50 | Soft starter rated current | A | - | - | 0 | Read from the power card’s serial EEPROM |\\n| IG* | | Integral gain | % | 0 to 100% | This parameter is reserved for expert mode. Active when SSC = On | 38 | 20 |\\n| ILt | 51 | Current limit | % ofIn | 200 to 700% max. value: 350% of IcL | - | 17 | 350 |\\n| ILt2 | 55 | 2nd current limit | % ofIn | 200 to 700% max. value: 350% of IcL | - | 41 | 350 |\\n| In | 50 | Motor rated current | A | 0.4 IcL to IcL | - | 3 | According to the soft starter rating |\\n| In2 | 55 | 2nd motor rated Current | A | 0.4 IcL to IcL | - | 44 | According to the soft starter rating |\\n| ItH | 59 | Overload protection | - | 0 = oFF 1 = rUn 2 = On | off run on | 63 | On |\\n| LAC | 50 | Advanced mode | - | 0 = oFF 1 = On | off on | 5 | oFF |\\n\\n...\\n\\n### ATS22•••Q or ATS22•••S6: 230 V, 2-wire control, freewheel stop\\n\\n...\\n\\nATS22_User Manual_EN_BBV51330_02\\n\\nBBV51330 08/2012\"},{\"title\":\"Altistart 22 Soft Starter User Manual | Manualzz\",\"url\":\"https://www.manualzz.com/doc/9781051/schneider-electric-altistart-22-soft-starter-user-manual\",\"content\":\"• Check the sizing of the soft starter motor in relation to the mechanical requirement\\n\\n• Check ILt value : if the value is too low, the motor may not reach acceleration and full speed.\\n\\n• Wait 5 minutes for frame size A.\\n\\n• Wait 15 minutes for frame sizes B, C, D and E.\\n\\n...\\n\\n82\\n\\n265\\n\\n54\\n\\n55\\n\\nFactory setting\\n\\n8E1\\n\\n25 for S6 and S6U \\n\\nOFF for Q\\n\\n5\\n\\nIcL\\n\\nIG*\\n\\nILt\\n\\nILt2\\n\\n50\\n\\n51\\n\\n55\\n\\nSoft starter rated current\\n\\nCurrent limit\\n\\n2nd current limit\\n\\n200 to 700% max. value:\\n\\n350% of \\n\\nIcL\\n\\n200 to 700% max. value:\\n\\n350% of IcL\\n\\n0.4 IcL to IcL\\n\\nThis parameter is reserved for expert mode.\\n\\nActive when \\n\\nSSC\\n\\n38\\n\\n17\\n\\n41\\n\\nRead from the power card’s serial \\n\\nEEPROM\\n\\n20\\n\\n350\\n\\n350\\n\\nIn 50\\n\\nIn2\\n\\n55\\n\\n2nd motor rated \\n\\n0.4 \\n\\nIcL\\n\\nIcL\\n\\n44\"},{\"title\":\"Command chann"
+  },
+  {
+   "id": "call_44fcd2e9018b487e83556ff9fe2f0dd6|fc_03c89be859de705d016b0fcab157dc87d2840a6a1cc9a0ce72",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "select",
+    "category": "motor-circuit-breaker",
+    "requirements": [
+     {
+      "id": "line",
+      "parameter": "settingCurrent",
+      "op": "covers",
+      "value": {
+       "value": 28.5,
+       "unit": "A"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 9,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"counts\":{\"eligible\":0,\"unknown\":0,\"eliminated\":3},\"summary\":{\"eligible\":[]},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"requirements\":[{\"id\":\"line\",\"parameter\":\"settingCurrent\",\"op\":\"covers\",\"value\":{\"value\":28.5,\"unit\":\"A\"}}],\"total\":3,\"offset\":0,\"sources\":{\"src-se-gv2me08\":{\"id\":\"src-se-gv2me08\",\"kind\":\"datasheet\",\"title\":\"GV2ME08 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/GV2ME08/motor-circuit-breaker-tesys-gv2-3p-2-54-a-thermal-magnetic-screw-clamp-terminals/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-gv2me10\":{\"id\":\"src-se-gv2me10\",\"kind\":\"datasheet\",\"title\":\"GV2ME10 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/GV2ME10/motor-circuit-breaker-tesys-gv2-3p-46-3-a-thermal-magnetic-screw-clamp-terminals/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-gv2me14\":{\"id\":\"src-se-gv2me14\",\"kind\":\"datasheet\",\"title\":\"GV2ME14 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/GV2ME14/motor-circuit-breaker-tesys-gv2-3p-610-a-thermal-magnetic-screw-clamp-terminals/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-gv2me08\",\"orderCode\":\"GV2ME08\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-gv2me\",\"category\":\"motor-circuit-breaker\",\"name\":\"TeSys GV2 motor circuit breaker 3P, 2.5...4 A, thermal-magnetic\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"line\",\"verdict\":\"fail\",\"measured\":{\"min\":2.5,\"max\":4,\"unit\":\"A\"},\"evidence\":{\"value\":4,\"unit\":\"A\",\"conditions\":{\"standard\":{\"text\":\"IEC 60947-2\"}},\"status\":\"confirmed\",\"source\":\"src-se-gv2me08\",\"table\":\"Complementary\"}}]},{\"id\":\"itm-gv2me10\",\"orderCode\":\"GV2ME10\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-gv2me\",\"category\":\"motor-circuit-breaker\",\"name\":\"TeSys GV2 motor circuit breaker 3P, 4...6.3 A, thermal-magnetic\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"line\",\"verdict\":\"fail\",\"measured\":{\"min\":4,\"max\":6.3,\"unit\":\"A\"},\"evidence\":{\"value\":6.3,\"unit\":\"A\",\"conditions\":{\"standard\":{\"text\":\"IEC 60947-2\"}},\"status\":\"confirmed\",\"source\":\"src-se-gv2me10\",\"table\":\"Complementary\"}}]},{\"id\":\"itm-gv2me14\",\"orderCode\":\"GV2ME14\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-gv2me\",\"category\":\"motor-circuit-breaker\",\"name\":\"TeSys GV2 motor circuit breaker 3P, 6...10 A, thermal-magnetic\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"line\",\"verdict\":\"fail\",\"measured\":{\"min\":6,\"max\":10,\"unit\":\"A\"},\"evidence\":{\"value\":10,\"unit\":\"A\",\"conditions\":{\"standard\":{\"text\":\"IEC 60947-2\"}},\"status\":\"confirmed\",\"source\":\"src-se-gv2me14\",\"table\":\"Complementary\"}}]}],\"commercial\":\"Distributor SKUs and capture times are as recorded in the catalog; nothing was looked up live. Price, stock and similar names are not evidence of equivalence.\"}"
+  }
+ ],
+ "approvals": [
+  {
+   "tool": "industrial_catalog_import",
+   "path": "electrical-automation-catalogs/cat-vera-starter.json",
+   "bytes": 119924,
+   "at": "2026-12-02T07:36:22.760Z"
+  },
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "bytes": 3372,
+   "at": "2026-12-02T07:36:26.918Z"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-073632-f3b7/result.json",
+   "bytes": 22715,
+   "at": "2026-12-02T07:36:33.593Z"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-073721-2e77/result.json",
+   "bytes": 27801,
+   "at": "2026-12-02T07:37:23.162Z"
+  }
+ ],
+ "questions": [],
+ "errors": [],
+ "approvalsInSnapshot": [
+  {
+   "tool": "industrial_catalog_import",
+   "path": "electrical-automation-catalogs/cat-vera-starter.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-073632-f3b7/result.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-073721-2e77/result.json",
+   "decision": "approved",
+   "by": "user"
+  }
+ ],
+ "usage": [
+  {
+   "inputTokens": 243976,
+   "outputTokens": 4052,
+   "contextTokens": 11625,
+   "contextWindow": 500000,
+   "estimated": true
+  }
+ ]
+}

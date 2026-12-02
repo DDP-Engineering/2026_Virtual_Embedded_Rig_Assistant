@@ -1,0 +1,418 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-072110-e8dc",
+  "producer": {
+    "plugin": "lighting-design",
+    "operation": "lighting",
+    "engine": {
+      "name": "vera-lighting",
+      "version": "2.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-lighting-2",
+    "title": "Lighting - preliminary estimate (direct component, flux transfer, lumen method)"
+  },
+  "status": "completed",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:21:10Z",
+  "finishedAt": "2026-12-02T07:21:10Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "b6d50bce8d4fcaae23761d74f13cf8e0e56c8febacc787ddd6849f6e956ef1cc"
+  },
+  "catalog": null,
+  "inputs": [
+    {
+      "id": "prj-98a29236",
+      "snapshot": {
+        "id": "prj-98a29236",
+        "name": "Belt conveyor – preliminary drive sizing",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "electrical-automation-lighting/machining-workshop.json",
+      "sha256": "217205fc888aa3763b115feb5071e4898e21704feeee30a17fa66066408493d6"
+    },
+    {
+      "path": "electrical-automation-photometry/HB-20k.ldt",
+      "sha256": "29649fcd8680452fe60d7e24918212c4a0f63f6937f883701d1f48cc7746dbff"
+    }
+  ],
+  "assumptions": [
+    "Lengths in metres: no lengthUnit given.",
+    "Reflectances ceiling 0.7, walls 0.5, floor 0.2 (common interior values; give the room's).",
+    "One scenario with every luminaire at full output (no scenarios given).",
+    "C angles count counter-clockwise seen from above; rotation turns C0 from the room's +x toward +y; tilt tips the nadir toward C0.",
+    "Rectangular room with the origin at a floor corner; the calculation plane is horizontal and faces up.",
+    "Grid spacing 1.7899 m from EN 12464-1 (p = 0.2 x 5^log10 d, d = 23 m): no spacing given.",
+    "Proposed layout: 4 x 3 = 12 luminaires of typ-hb at 7 m, half a spacing from the walls, aiming at 300 lx.",
+    "The project has no luminaire positions: the calculation uses the proposed layout.",
+    "UGR observers at the middle of each wall, 0.5 m into the room, eye height 1.2 m, looking across the room (CIE 117 standard positions).",
+    "LENI (EN 15193-1 quick method) with the published defaults tD 2250 h, tN 250 h, FO 1 (no occupancy control), FD 1 (no daylight control), FC 1 (no constant illuminance control), emergency charging 1 kWh/m² a, control standby 0 kWh/m² a: give energy values for the building."
+  ],
+  "sources": [
+    "lighting project electrical-automation-lighting/machining-workshop.json sha256 217205fc888aa3763b115feb5071e4898e21704feeee30a17fa66066408493d6",
+    "maintenance factor 0.67: user-entered (no source given)",
+    "photometry typ-hb: electrical-automation-photometry/HB-20k.ldt sha256 29649fcd8680452fe60d7e24918212c4a0f63f6937f883701d1f48cc7746dbff",
+    "requirement req-1: User-provided EN 12464-1 rough machining criteria"
+  ],
+  "conditions": {
+    "level": {
+      "text": "preliminary"
+    },
+    "profile": {
+      "text": "interior"
+    },
+    "lengthUnit": {
+      "text": "m"
+    },
+    "maintenanceFactor": {
+      "value": 0.67,
+      "unit": "1"
+    },
+    "planeHeight": {
+      "value": 0.75,
+      "unit": "m"
+    },
+    "gridSpacing": {
+      "value": 1.78993,
+      "unit": "m"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "roomArea",
+      "subject": "machining-workshop",
+      "value": 360,
+      "unit": "m²"
+    },
+    {
+      "name": "luminaireFlux",
+      "subject": "typ-hb",
+      "value": 20025.7,
+      "unit": "lm"
+    },
+    {
+      "name": "lampFlux",
+      "subject": "typ-hb",
+      "value": 20000,
+      "unit": "lm"
+    },
+    {
+      "name": "inputPower",
+      "subject": "typ-hb",
+      "value": 140,
+      "unit": "W"
+    },
+    {
+      "name": "efficacy",
+      "subject": "typ-hb",
+      "value": 143.04,
+      "unit": "lm/W"
+    },
+    {
+      "name": "lightOutputRatio",
+      "subject": "typ-hb",
+      "value": 1.00128,
+      "unit": "1"
+    },
+    {
+      "name": "proposedLuminaires",
+      "subject": "machining-workshop",
+      "value": 12,
+      "unit": "1"
+    },
+    {
+      "name": "proposedSpacing",
+      "subject": "machining-workshop",
+      "value": 6,
+      "unit": "m"
+    },
+    {
+      "name": "luminaireCount",
+      "subject": "scn-all",
+      "value": 12,
+      "unit": "1"
+    },
+    {
+      "name": "gridPoints",
+      "subject": "scn-all",
+      "value": 104,
+      "unit": "1"
+    },
+    {
+      "name": "directIlluminanceMin",
+      "subject": "scn-all",
+      "value": 192.596,
+      "unit": "lx"
+    },
+    {
+      "name": "directIlluminanceAverage",
+      "subject": "scn-all",
+      "value": 310.484,
+      "unit": "lx"
+    },
+    {
+      "name": "directIlluminanceMax",
+      "subject": "scn-all",
+      "value": 386.796,
+      "unit": "lx"
+    },
+    {
+      "name": "indirectIlluminance",
+      "subject": "scn-all",
+      "value": 73.951,
+      "unit": "lx"
+    },
+    {
+      "name": "computedUtilisationFactor",
+      "subject": "scn-all",
+      "value": 0.828969,
+      "unit": "1"
+    },
+    {
+      "name": "wallIlluminance",
+      "subject": "scn-all",
+      "value": 185.823,
+      "unit": "lx"
+    },
+    {
+      "name": "ceilingIlluminance",
+      "subject": "scn-all",
+      "value": 82.7448,
+      "unit": "lx"
+    },
+    {
+      "name": "mountingHeight",
+      "subject": "scn-all",
+      "value": 6.25,
+      "unit": "m"
+    },
+    {
+      "name": "roomIndex",
+      "subject": "scn-all",
+      "value": 1.47692,
+      "unit": "1"
+    },
+    {
+      "name": "utilisationFactor",
+      "subject": "scn-all",
+      "value": 0.828969,
+      "unit": "1"
+    },
+    {
+      "name": "estimatedAverageIlluminance",
+      "subject": "scn-all",
+      "value": 384.435,
+      "unit": "lx"
+    },
+    {
+      "name": "estimatedMinimumIlluminance",
+      "subject": "scn-all",
+      "value": 266.547,
+      "unit": "lx"
+    },
+    {
+      "name": "estimatedUniformity",
+      "subject": "scn-all",
+      "value": 0.693346,
+      "unit": "1"
+    },
+    {
+      "name": "luminairesNeeded",
+      "subject": "scn-all",
+      "value": 10,
+      "unit": "1"
+    },
+    {
+      "name": "ugr scn-all",
+      "subject": "obs-west",
+      "value": 26.94,
+      "unit": "1"
+    },
+    {
+      "name": "ugr scn-all",
+      "subject": "obs-east",
+      "value": 26.94,
+      "unit": "1"
+    },
+    {
+      "name": "ugr scn-all",
+      "subject": "obs-south",
+      "value": 26.86,
+      "unit": "1"
+    },
+    {
+      "name": "ugr scn-all",
+      "subject": "obs-north",
+      "value": 26.86,
+      "unit": "1"
+    },
+    {
+      "name": "backgroundLuminance",
+      "subject": "scn-all",
+      "value": 36.5278,
+      "unit": "cd/m²"
+    },
+    {
+      "name": "installedPower",
+      "subject": "scn-all",
+      "value": 1680,
+      "unit": "W"
+    },
+    {
+      "name": "powerDensity",
+      "subject": "scn-all",
+      "value": 4.66667,
+      "unit": "W/m²"
+    },
+    {
+      "name": "lightingEnergy",
+      "subject": "machining-workshop",
+      "value": 4200,
+      "unit": "kWh"
+    },
+    {
+      "name": "parasiticEnergy",
+      "subject": "machining-workshop",
+      "value": 360,
+      "unit": "kWh"
+    },
+    {
+      "name": "leni",
+      "subject": "machining-workshop",
+      "value": 12.6667,
+      "unit": "kWh/m²"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "geometry",
+      "title": "Room geometry and scale",
+      "subject": "machining-workshop",
+      "verdict": "pass",
+      "note": "24 x 15 x 7 m (declared in m), plane 0.75 m, border 0.5 m."
+    },
+    {
+      "id": "photometry",
+      "title": "Photometric data",
+      "subject": "typ-hb",
+      "verdict": "pass",
+      "note": "HB-20k.ldt: EULUMDAT, rotational symmetry, relative photometry, 20025.7 lm."
+    },
+    {
+      "id": "estimated-average-illuminance",
+      "title": "Estimated average illuminance (preliminary)",
+      "subject": "scn-all",
+      "verdict": "pass",
+      "measured": {
+        "value": 384.435,
+        "unit": "lx"
+      },
+      "limit": {
+        "value": 300,
+        "unit": "lx"
+      },
+      "note": "Estimate from the direct component on the grid 310.48 lx + inter-reflected 73.951 lx by flux transfer: not a photometric verification."
+    },
+    {
+      "id": "estimated-uniformity",
+      "title": "Estimated uniformity Emin/Eavg (preliminary)",
+      "subject": "scn-all",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.693346,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 0.6,
+        "unit": "1"
+      },
+      "note": "Direct component on the grid plus the inter-reflected average spread evenly."
+    },
+    {
+      "id": "colour-rendering",
+      "title": "Colour rendering index Ra",
+      "subject": "scn-all",
+      "verdict": "pass",
+      "measured": {
+        "value": 80,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 80,
+        "unit": "1"
+      },
+      "note": "The lowest Ra of the scenario's luminaire types."
+    },
+    {
+      "id": "estimated-glare-ugr",
+      "title": "Estimated discomfort glare UGR (preliminary)",
+      "subject": "scn-all",
+      "verdict": "fail",
+      "measured": {
+        "value": 26.94,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 25,
+        "unit": "1"
+      },
+      "note": "The highest UGR of 4 observers, CIE 117 with the Guth position index; background luminance 36.528 cd/m²."
+    }
+  ],
+  "limits": [
+    "Preliminary level: estimates from VERA's own calculation (direct component point by point, inter-reflections by three-surface flux transfer); engineering support, not a photometric verification.",
+    "The inter-reflected part is a room average spread evenly over the plane: estimated uniformity and minimum are close to the direct component's and need a photometric engine for a verdict.",
+    "No daylight, furniture, partitions or obstructions; rectangular rooms only.",
+    "UGR by the CIE 117 formula at the observers given or assumed, initial values (no maintenance factor), luminous areas seen from below only; no tabular (CIE 190) UGR.",
+    "Exterior lighting (EN 12464-2, EN 13201) is not supported."
+  ],
+  "messages": [
+    "room.reflectances: unknown key ignored",
+    "types[0].mountingHeight: unknown key ignored",
+    "The lighting loads of the model can follow this design: electrical_model_change with 1 operation (add-object load), after the user's approval; then name the new load in the type's load.",
+    "scn-all: 20 luminaire views are outside the solid angle range of the UGR formula (0.0003..0.1 sr)."
+  ],
+  "summary": {
+    "columns": [
+      "Em required (lx)",
+      "Em estimated (lx)",
+      "U0 estimated",
+      "UGR estimated",
+      "Luminaires",
+      "Needed",
+      "UF",
+      "Direct avg (lx)",
+      "Power (W)",
+      "W/m²"
+    ],
+    "rows": [
+      {
+        "subject": "scn-all",
+        "cells": [
+          "300",
+          "384",
+          "0.69",
+          "26.9",
+          "12",
+          "10",
+          "0.83",
+          "310",
+          "1680",
+          "4.7"
+        ]
+      }
+    ]
+  }
+}

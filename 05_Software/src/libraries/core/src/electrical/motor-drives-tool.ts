@@ -122,7 +122,7 @@ export const motorDrivesTool: ToolDefinition = {
   name: "motor_drives",
   class: "write",
   description:
-    "Per motor (ID, reference or name), compare DOL, reversing, star-delta, softstarter and VFD against the process function and limits (current A, times s, panel °C/m) from model nameplate, load torque and inertia; propose the simplest feasible method, size its contactors, overload relay, softstarter or drive from a catalog and return a logical power and control connection/interlock scheme. A protection_coordination run is optional: named, its verdicts are copied; without it the voltage comes from the model. Stores a new result after approval; never configures a device; derived or defaulted values are listed as assumptions, missing data is unknown.",
+    "Per motor (ID, reference or name), compare DOL, reversing, star-delta, softstarter and VFD against the process function and limits (current A, times s, panel °C/m) from model nameplate, load torque and inertia; propose the simplest feasible method (or size the one the user chose in method), its contactors, overload relay, softstarter or drive from a catalog (items by ID or order code) and return a logical power and control connection/interlock scheme. A protection_coordination run is optional: named, its verdicts are copied; without it the voltage comes from the model. Stores a new result after approval; never configures a device; derived or defaulted values are listed as assumptions, missing data is unknown.",
   params: motorDrivesRequestSchema,
   prepare: (ctx, args, signal) => prepareMotorDrives(ctx, args, signal),
   execute: async (ctx, args, signal) => (await prepareMotorDrives(ctx, args, signal)).apply(signal),

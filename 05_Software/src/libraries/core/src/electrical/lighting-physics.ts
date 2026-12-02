@@ -273,12 +273,13 @@ export function regularLayout(
   count: number,
 ): { columns: number; rows: number; positions: { x: number; y: number }[] } {
   const n = Math.max(1, Math.ceil(count));
-  // The arrangement with the squarest cells that holds n, then the one with the fewest spare places.
+  // The arrangement that holds n with the squarest cells; every spare place is a luminaire more than needed, so its
+  // share of n weighs like a stretch of the cells (12 in 24 x 15 m: 4 x 3, not 5 x 3 = 15).
   let columns = 1;
   let best = Number.POSITIVE_INFINITY;
   for (let c = 1; c <= n; c += 1) {
     const r = Math.ceil(n / c);
-    const score = Math.abs(Math.log(length / c / (width / r))) + (c * r - n) * 1e-3;
+    const score = Math.abs(Math.log(length / c / (width / r))) + (c * r - n) / n;
     if (score < best - 1e-12) {
       best = score;
       columns = c;

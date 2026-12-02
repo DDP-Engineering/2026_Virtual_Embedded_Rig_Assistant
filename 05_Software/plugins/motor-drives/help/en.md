@@ -7,6 +7,7 @@ Motor starting and drives lets the agent compare how each motor of your electric
 - **No program.** The agent uses VERA's built-in tool `motor_drives`, which is offered only while this plugin is enabled. There is nothing to install or download, so **Install dependencies** has nothing to do here.
 - Optionally a protection-coordination result (skill `protection-selection`) when you want the protective-device and starter-coordination verdicts; a stale one is used with a warning. Without it the nominal voltage comes from the model's source.
 - The industrial-catalog with contactors, overload relays, softstarters and drives, with cited values and conditions.
+- A supply path for each motor in the model: a source, a circuit fed by it and the motor fed by the circuit. When you have already chosen the method ("use a VFD"), the agent passes it and that method's parts are sized even if a simpler one would do; catalog items can be named by order code.
 - Motor and load data in the model (nameplate, torque ratios, inertias, load torque, starts per hour) and the process function and limits you agree with the agent. Missing values stay unknown; the agent asks instead of using a typical value. The rated current can be derived from power, voltage, efficiency and power factor, and the star-delta switch-over (80 % of rated speed) and the softstarter current limit (the lowest that accelerates the load) can be left to the tool; each such value is listed as an assumption in the result.
 
 ## How to use it
@@ -27,6 +28,7 @@ The tool is a write tool: it stores one new result and asks for your approval li
 ## Limits
 
 - Verified on Windows x64 and WSL2; not yet run on native Ubuntu x64.
+- Three-phase induction motors on a low-voltage network only; steppers, BLDC and servo motors and their drivers are not covered, and the motor and gearbox are not chosen from the load: the agent sizes them by hand.
 - Acceleration time and torque curves are model values with stated assumptions, not guaranteed performance.
 - Missing data stays unknown and never passes; derived and defaulted values are listed as assumptions. Braking energy, EMC category, motor cable length and RCD types count only from cited data; anything else is a question for the manufacturer. Softstarter starts per hour, a drive's EMC category and maximum motor cable length are often not on public pages.
 - Protective-device and starter-coordination verdicts are copied from the protection result, never read from curve overlap; without a protection result they are not evaluated.

@@ -147,8 +147,10 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   const format = top.get("format");
   if (format !== undefined && numberOf(format) !== 1) warn(warnings, `format ${String(format)} read as 1`);
   const taken = new Set<string>();
-  const id = idOf(top.get("id") ?? fileId, "lgt", fileId ?? "project", taken);
-  if (fileId !== undefined && id !== fileId)
+  const statedId = top.get("id");
+  const id = idOf(statedId ?? fileId, "lgt", fileId ?? "project", taken);
+  // Only a stated id that differs is worth a warning; without one the file name names the project anyway.
+  if (fileId !== undefined && statedId !== undefined && id !== fileId)
     warn(warnings, `id ${id} differs from the file name ${fileId}; the file name names the project`);
   const projectId = fileId && electricalIdSchema.safeParse(fileId).success ? fileId : id;
 
@@ -164,6 +166,8 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   // Room.
   const rawRoom = top.get("room", "dimensions", "size");
   let room: { length?: number | undefined; width?: number | undefined; height?: number | undefined } = {};
+  let roomReflect: unknown;
+  let roomMounting: number | undefined;
   if (Array.isArray(rawRoom))
     room = { length: positiveOf(rawRoom[0]), width: positiveOf(rawRoom[1]), height: positiveOf(rawRoom[2]) };
   else if (isObject(rawRoom)) {
@@ -173,6 +177,9 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       width: positiveOf(fields.get("width", "w", "y", "b", "depth")),
       height: positiveOf(fields.get("height", "h", "z", "ceilingHeight")),
     };
+    // Room data written inside the room object.
+    roomReflect = fields.get("reflectances", "reflectance", "reflectionFactors");
+    roomMounting = positiveOf(fields.get("mountingHeight", "luminaireHeight", "suspensionHeight"));
     fields.done(["name"]);
   }
   if (room.length === undefined || room.width === undefined) {
@@ -239,7 +246,7 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   }
 
   // Reflectances.
-  const rawReflect = top.get("reflectances", "reflectance", "reflectionFactors");
+  const rawReflect = top.get("reflectances", "reflectance", "reflectionFactors") ?? roomReflect;
   const reflect: Record<"ceiling" | "walls" | "floor", number | undefined> = {
     ceiling: undefined,
     walls: undefined,
@@ -369,6 +376,10 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
         warnings,
       );
       if (blf) type.emergencyFactor = blf;
+      const mounting = positiveOf(
+        fields.get("mountingHeight", "mountingZ", "suspensionHeight", "luminaireHeight", "z"),
+      );
+      if (mounting) type.mountingHeight = mounting;
       fields.done(["name", "title", "manufacturer"]);
     } else if (!photometry)
       warn(warnings, `${path} ${String(entry)} is not a photometry file name; read as a type without one`);
@@ -385,7 +396,11 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     return typeIds.get(textKey(text)) ?? typeIds.get(textKey(slugId(text, "typ")));
   };
 
-  // Luminaires.
+  // Luminaires: without z at their type's (or the project's) mounting height, else at the ceiling.
+  const projectMounting =
+    positiveOf(top.get("mountingHeight", "luminaireHeight", "suspensionHeight")) ?? roomMounting;
+  const mountingOf = (typeId: string) =>
+    types.find((entry) => entry.id === typeId)?.mountingHeight ?? projectMounting;
   const luminaires: LightingProject["luminaires"] = [];
   const luminaireIds = new Map<string, string>();
   const luminaireTaken = new Set<string>([...typeTaken]);
@@ -426,18 +441,28 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     else if (original) luminaireIds.set(textKey(original), luminaireId);
     if (!luminaireIds.has(textKey(luminaireId))) luminaireIds.set(textKey(luminaireId), luminaireId);
     fields.done();
-    luminaires.push({ id: luminaireId, type, x, y, z: z ?? room.height ?? 0, rotation, tilt });
+    luminaires.push({
+      id: luminaireId,
+      type,
+      x,
+      y,
+      z: z ?? mountingOf(type) ?? room.height ?? 0,
+      rotation,
+      tilt,
+    });
   });
-  if (
-    luminaires.some(
-      (_, index) => numberOf(luminaireList[index]?.z ?? luminaireList[index]?.height) === undefined,
-    )
-  )
+  const unplaced = luminaires.filter(
+    (_, index) => numberOf(luminaireList[index]?.z ?? luminaireList[index]?.height) === undefined,
+  );
+  if (unplaced.some((luminaire) => mountingOf(luminaire.type) === undefined))
     assumptions.push("Luminaires without a height are at the ceiling (z = room height).");
+  if (unplaced.some((luminaire) => mountingOf(luminaire.type) !== undefined))
+    assumptions.push("Luminaires without a height are at the mounting height of their type.");
   if (!types.length) {
     addType({ id: "luminaire" }, 0, "types[0]");
     assumptions.push("One luminaire type without a photometry file (no types given).");
   }
+  if (projectMounting !== undefined) for (const type of types) type.mountingHeight ??= projectMounting;
 
   // Requirements.
   const requirements: LightingProject["requirements"] = [];
@@ -685,13 +710,14 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   let emergency: LightingProject["emergency"];
   if (isObject(rawEmergency)) {
     const fields = new Fields(rawEmergency, "emergency", warnings);
+    const rawRoutes = fields.get("routes", "escapeRoutes");
     const routes = listOf(
-      fields.get("routes", "escapeRoutes"),
+      rawRoutes,
       "emergency.routes",
       warnings,
       lightingLimits.routes,
       (route, index, taken) => {
-        const rawPoints = route.get("points", "path", "line");
+        const rawPoints = route.get("points", "path", "line", "polyline", "centreLine", "centerLine");
         const line = Array.isArray(rawPoints)
           ? rawPoints
               .map((point) =>
@@ -703,7 +729,10 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
               )
               .filter((pair): pair is [number, number] => pair[0] !== undefined && pair[1] !== undefined)
           : [];
-        if (line.length < 2) return undefined;
+        if (line.length < 2) {
+          warn(warnings, `emergency.routes[${index}] needs at least two points [x, y] in points`);
+          return undefined;
+        }
         const width = positiveOf(route.get("width"));
         return {
           id: idOf(route.get("id"), "rte", `${index + 1}`, taken),
@@ -733,7 +762,10 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       },
     );
     const scalar = (key: string, ...aliases: string[]) => positiveOf(fields.get(key, ...aliases));
-    const openArea = fields.get("openArea", "antiPanic");
+    // Routes were asked for but none could be read: no open-area check stands in for them.
+    const openArea =
+      fields.get("openArea", "antiPanic") ??
+      (Array.isArray(rawRoutes) && rawRoutes.length && !routes?.length ? false : undefined);
     emergency = {
       ...(routes ? { routes } : {}),
       ...(areas ? { areas } : {}),
@@ -1307,7 +1339,20 @@ export async function readPhotometryFile(
     const match = (await listPhotometryFiles(root, excludedRoots, inputGuard)).find(
       (file) => file.toLowerCase() === clean.toLowerCase(),
     );
-    if (!match) throw error;
+    if (!match) {
+      // A file the user keeps elsewhere in the workbench ("photometry/panel.ies") is read where it is.
+      const elsewhere = await confined(
+        root,
+        clean,
+        "photometry file",
+        lightingLimits.photometryBytes,
+        excludedRoots,
+        inputGuard,
+      ).catch(() => null);
+      if (!elsewhere) throw error;
+      warning = `The photometry file ${clean} is read from the workbench path ${elsewhere.relative}, outside ${photometryDir}/.`;
+      return elsewhere;
+    }
     actual = match;
     warning = `The photometry file ${clean} is read as ${match} (the names differ in case).`;
     return confined(

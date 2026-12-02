@@ -78,6 +78,42 @@ describe("lighting project (R6)", () => {
       expect(all).toMatch(expected);
   });
 
+  it("reads reflectances inside the room, a type's mounting height and a route polyline of {x, y} points", () => {
+    const { value, assumptions, warnings } = parse({
+      room: { length: 24, width: 15, height: 7, reflectances: { ceiling: 0.5, walls: 0.3, floor: 0.2 } },
+      types: [{ id: "hb", photometry: "HB-20k.ldt", mountingHeight: 6.5 }],
+      luminaires: [
+        { x: 2, y: 1.5 },
+        { x: 8, y: 1.5, z: 6 },
+      ],
+      emergency: {
+        routes: [
+          {
+            id: "long-wall",
+            polyline: [
+              { x: 0, y: 1 },
+              { x: 24, y: 1 },
+            ],
+          },
+        ],
+      },
+    });
+    expect(value.reflectances).toEqual({ ceiling: 0.5, walls: 0.3, floor: 0.2 });
+    expect(value.types[0]?.mountingHeight).toBe(6.5);
+    expect(value.luminaires.map((luminaire) => luminaire.z)).toEqual([6.5, 6]);
+    expect(assumptions.join("\n")).toMatch(/mounting height of their type/);
+    expect(assumptions.join("\n")).not.toMatch(/Reflectances/);
+    expect(value.emergency?.routes?.[0]?.points).toEqual([
+      [0, 1],
+      [24, 1],
+    ]);
+    expect(warnings.join("\n")).not.toMatch(/unknown key/);
+    // A route that cannot be read is named, and no open-area check stands in for it.
+    const broken = parse({ room: [8, 6, 3], emergency: { routes: [{ id: "r", points: [[1, 1]] }] } });
+    expect(broken.warnings.join("\n")).toMatch(/needs at least two points/);
+    expect(broken.value.emergency?.openArea).toBe(false);
+  });
+
   it("reads aliases, percentages, loose IDs and references, and ignores unknown keys with a warning", () => {
     const read = parse({
       kind: "vera-lighting-project",
@@ -288,6 +324,13 @@ describe("confined reads", () => {
       expect(other.stamp.name).toBe("Fict Panel (4000K).LDT");
       expect(other.warning).toMatch(/differ in case/);
     }
+    // A file the user keeps elsewhere in the workbench is read where it is, with a message.
+    await mkdir(join(root, "datasheets"), { recursive: true });
+    await writeFile(join(root, "datasheets/panel.ldt"), ldt);
+    const elsewhere = await readPhotometryFile(root, "datasheets/panel.ldt");
+    expect(elsewhere.stamp.path).toBe("datasheets/panel.ldt");
+    expect(elsewhere.photometry.lampFlux).toBe(4800);
+    expect(elsewhere.warning).toMatch(/outside electrical-automation-photometry/);
     await expect(readPhotometryFile(root, "../x.ies")).rejects.toThrow(/not a valid/);
     await expect(readPhotometryFile(root, "absent.ies")).rejects.toThrow(/does not exist/);
     await expect(readLightingProject(root, "../lgt")).rejects.toThrow(/not a valid id/);

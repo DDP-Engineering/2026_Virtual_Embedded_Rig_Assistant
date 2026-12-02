@@ -116,6 +116,8 @@ export const lightingProjectSchema = z.strictObject({
         ra: z.number().min(0).max(100).optional(),
         /** Emergency-mode share of the flux (ballast lumen factor), emergency profile. */
         emergencyFactor: z.number().gt(0).max(1).optional(),
+        /** Height of the photometric centre (length unit) for this type's luminaires without z and a proposed layout. */
+        mountingHeight: positive.optional(),
       }),
     )
     .min(1)

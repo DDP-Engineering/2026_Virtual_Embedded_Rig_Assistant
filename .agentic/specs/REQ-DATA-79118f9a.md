@@ -41,14 +41,18 @@ Numbers carry fixed units; bounds are refinements.
   - `startingCurrentMax` (A, line, > 0): network or utility limit on the starting current.
   - `accelerationTimeMax` (s, 0 < t <= 600), `stopTimeMax` (s, 0 < t <= 600): process limits.
   - `switchover` (ratio of rated speed, 0 < x < 1): star-delta switch-over speed; absent = 0.8 (assumption).
+  - `method` (optional, one of `dol`, `reversing`, `star-delta`, `softstarter`, `vfd`): the method the user chose;
+    its assembly is sized and proposed even when a simpler method passes (the comparison still evaluates every
+    method; the proposal fails when the chosen method fails).
   - `currentLimit` (ratio x In, 1 < x <= 10): softstarter current limit; absent = the lowest multiple from 2 x In in
     steps of 0.5 x In, up to the smaller of the device's `currentLimitMax` and Ist/In, whose start accelerates the
     load within the time limits (else the lowest that accelerates it, else the top of the range; assumption).
-  - items (catalog IDs): `protection` (the circuit's protective device; absent = the protection result's candidate
+  - items (catalog IDs or order codes, an order code compared by the shared text normaliser and only when no ID
+    matches; an order code several items carry is refused): `protection` (the circuit's protective device; absent = the protection result's candidate
     for the circuit, a passing one first, as an assumption), `contactor` (line, reversing, delta or bypass contactor),
     `starContactor` (else `contactor`), `overloadRelay`, `softstarter`, `drive`.
 - Strict: an unknown key, a motor that matches no motor of the model (the error lists the model's motors, at most
-  20) or is not fed by one circuit, an item missing from the catalog, a repeated motor or an invalid number throw
+  20) or is not fed by one circuit (the error says to add a circuit with a `feeds` relation to the motor), an item missing from the catalog, a repeated motor or an invalid number throw
   before anything is prepared.
 
 ## Model data read (motor object; absent or `null` = unknown, never zero)
@@ -115,7 +119,10 @@ direct-on-line current I(switch-over speed) (the reconnection transient is not m
 `softstarter` Tm x (r / I(n))² capped at Tm, line current min(r, Ist/In) x In with r = `currentLimit` or the searched
 limit (see Request; without a load model the device's `currentLimitMax`). `vfd` constant torque min(Iov / In, Tk/Tn)
 x Tn to rated speed (Iov = the selected drive's transient current; a current of k x In with k >= 1 gives at least
-k x Tn at rated flux), line current = the drive's `inputCurrentMax`.
+k x Tn at rated flux), line current = the drive's `inputCurrentMax`. The VFD start needs no motor curve: without a
+stated `breakdownTorqueRatio` the cap is the IEC 60034-1 minimum breakdown torque 1.6 x Tn when Iov / In <= 1.6 (the
+note says so), and the start stays unknown above it; it runs up to rated speed from the nameplate, the load and the
+inertias.
 
 Criteria per motor (subject = motor): `motor-voltage` (pass when |ratedVoltage - Un| <= 10 % Un, fail otherwise with
 the connection the motor would need, not-evaluated when either is unknown; a fail fails every evaluated method), and
@@ -144,7 +151,8 @@ multiple <= the cited `currentMultiple` and t <= `tripTimeMin`, fail when the mu
 star-delta time relay `KT1` set to the modelled time of the star stage; softstarter IcL >= In after cited derating and
 the used limit <= `currentLimitMax`; drive: the first cited duty class (light, normal, heavy, then others by name)
 with continuous current >= In after derating, transient current >= required current (k x In, k = (max Tl + J ω /
-accelerationTimeMax) / Tn) and t <= `overloadTime`. Braking (with `stopTimeMax`): kinetic energy, the coast-down time
+accelerationTimeMax) / Tn; with `accelerationTimeMax` stated but an inertia unknown the need is unknown and the
+duty class unknown, or fail when its continuous current is below In) and t <= `overloadTime`. Braking (with `stopTimeMax`): kinetic energy, the coast-down time
 under the load torque alone, and the mean and peak braking power of a linear ramp, (J ω / stopTimeMax - Tl(n)) x ω(n);
 pass without a braking resistor when the coast-down is within `stopTimeMax`, else unknown with the drive's chopper
 attribute and a braking resistor `R1` when the chopper is integrated; EMC category, motor cable length and RCD types

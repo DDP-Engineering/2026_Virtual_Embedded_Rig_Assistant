@@ -17,7 +17,9 @@ electrical project model, built on the model, an industrial catalog and, when na
   star-delta also the current when it switches to delta), the accelerating torque over the speed range, the
   acceleration time against the stated limit and the locked-rotor time (scaled by the heating of a reduced-current
   start), starts per hour; then a proposal - the simplest method that passes, conditional when a simpler one or the
-  assembly is not established.
+  assembly is not established - or the method the user chose (`method`), whose assembly is then sized. A VFD start
+  needs no torque ratios while the drive's transient current stays within the IEC 60034-1 breakdown minimum of
+  1.6 x In. Catalog items are named by item ID or order code. Three-phase induction motors only.
 - **The model data**: motor `ratedPower`, `ratedVoltage`, `ratedCurrent` (or `efficiency` and `powerFactor` to derive
   it), `speed`, `frequency`, `startingCurrentRatio`, `startingTorqueRatio`, `pullUpTorqueRatio`,
   `breakdownTorqueRatio`, `inertia`, `loadInertia` (kg·m²), `loadTorque`, `breakawayTorque` (Nm), `lockedRotorTime`,

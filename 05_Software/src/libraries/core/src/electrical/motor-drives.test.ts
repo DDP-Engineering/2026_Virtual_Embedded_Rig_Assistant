@@ -703,6 +703,45 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
     expect(find(relayed, "overload-relay:LRD21", "mot-c3").verdict).toBe("fail");
   });
 
+  it("sizes the method chosen in the request and takes order codes for the items", () => {
+    // The fan passes DOL; the user asked for a VFD, so the drive is sized and proposed.
+    const result = run([{ ...FAN, method: "vfd", drive: "ATV930U75N4", protection: "gv2me10" }]);
+    expect(result.conditions.proposal1).toEqual({ text: "mot-f1 vfd" });
+    expect(find(result, "proposal", "mot-f1").note).toContain("the method chosen in the request");
+    expect(find(result, "method:dol", "mot-f1").verdict).toBe("pass");
+    expect(result.assemblies?.[0]?.devices.map((device) => [device.role, device.orderCode])).toContainEqual([
+      "drive",
+      "ATV930U75N4",
+    ]);
+    expect(() => run([{ ...FAN, drive: "ATV999" }])).toThrow("name an item ID or an order code");
+  });
+
+  it("runs a VFD start without the torque ratios while the transient current stays within 1.6 x In", () => {
+    const tn = 5500 / omegaRated(1455);
+    const bare = { startingTorqueRatio: null, pullUpTorqueRatio: null, breakdownTorqueRatio: null } as const;
+    // 19.8 A / 13 A = 1.523 x In <= 1.6 (IEC 60034-1 breakdown minimum): Tv = 1.523 x Tn.
+    const within16 = run([CONVEYOR], { model: edited("mot-c3", { ...bare, ratedCurrent: [13, "A"] }) });
+    const tv = (19.8 / 13) * tn;
+    within(
+      stored(within16, "accelerationTime:vfd", "mot-c3"),
+      (0.522 * omegaRated(1455)) / (tv - 32.5),
+      0.005,
+    );
+    expect(find(within16, "starting-torque:vfd", "mot-c3").verdict).toBe("pass");
+    expect(find(within16, "starting-torque:vfd", "mot-c3").note).toContain("IEC 60034-1");
+    // 19.8 A / 11.2 A = 1.77 x In: the unstated breakdown torque decides.
+    const above = run([CONVEYOR], { model: edited("mot-c3", bare) });
+    expect(find(above, "starting-torque:vfd", "mot-c3").verdict).toBe("unknown");
+    expect(find(above, "starting-torque:vfd", "mot-c3").note).toContain("breakdownTorqueRatio");
+  });
+
+  it("leaves the drive's transient need unknown when the inertia is not stated", () => {
+    const result = run([CONVEYOR], { model: edited("mot-c3", { inertia: null }) });
+    const drive = find(result, "drive-current:ATV930U75N4", "mot-c3");
+    expect(drive.verdict).toBe("unknown");
+    expect(drive.note).toContain("inertia or loadInertia not stated");
+  });
+
   it("fails a 7.5 kW drive for a 7.5 kW motor whose current and overload it does not reach", () => {
     const tn = 7500 / omegaRated(1455);
     const big = edited("mot-c3", {

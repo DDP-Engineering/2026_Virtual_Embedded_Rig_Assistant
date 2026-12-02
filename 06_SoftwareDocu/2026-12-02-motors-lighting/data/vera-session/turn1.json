@@ -1,0 +1,967 @@
+{
+ "n": 1,
+ "prompt": "I need to drive a belt conveyor in our plant: 400 V 50 Hz TN-S supply, belt speed 1.2 m/s, drive drum diameter 400 mm, steady belt pull 3.2 kN at the drum, moving mass (belt plus load) 2000 kg. It must reach full speed in 3 s and starts up to 30 times per hour, two shifts a day. The motor sits 35 m from the panel; the panel runs at 40 °C at 300 m altitude. Pick the motor, the gearbox ratio and a VFD (use the starter catalog), and tell me the motor cable and its protection.",
+ "sessionId": "ses_01M8TSBVDQD5CSAWQ74RMKZYB9",
+ "modelRef": null,
+ "mode": "ask",
+ "startedAt": "2026-12-02T07:10:52.337Z",
+ "endedAt": "2026-12-02T07:13:53.230Z",
+ "wallSeconds": 180.893,
+ "turn": {
+  "turnId": "01M8TSF1H0E8GWQVGEZB8E93P4",
+  "steps": 41,
+  "stopReason": "end"
+ },
+ "finalAnswer": "I’d specify a **7.5 kW, four-pole SEW‑EURODRIVE DRN132M4 motor**, a **helical reducer near 25.6:1**, and the starter-catalog **Schneider Altivar ATV930U75N4 in Normal Duty**. For the 35 m motor run, I’d specify **shielded 0.6/1 kV copper VFD cable, 4G6 mm²**, and use **three 25 A gG fuses on the drive input** as the provisional protection. The two release checks are a loaded 3 s start at the required repetition rate and fault-current verification at the panel.\n\n### Motor, reducer and drive sizing\n\n| Quantity | Calculated from your data |\n|---|---:|\n| Drum speed at 1.2 m/s | 57.3 rpm |\n| Steady drum torque and power | 640 N·m; 3.84 kW |\n| Acceleration for a linear 3 s ramp | 0.40 m/s² |\n| Added belt pull to accelerate 2,000 kg | 800 N |\n| Drum torque during the ramp, before breakaway and rotating inertia | 800 N·m |\n| Motor torque at 25.6:1, assuming 95% reducer efficiency | 26.3 N·m steady; 32.9 N·m during the ramp, before rotating inertia |\n\nThe **DRN132M4** is rated **7.5 kW at 1,468 rpm**, or **48.8 N·m**. The cited **400/690 V winding** is connected in **delta at 400 V** and draws **15.2 A** at nameplate load; confirm those details on the supplied motor. Specify an inverter-duty winding and a winding temperature sensor. The ratio target is \\(1468/57.3 = 25.6\\); ask for the nearest available ratio, preferably at or slightly below that target, and trim the speed under load. Have the gearbox supplier check the actual mounting and shaft loads, the 30-starts/hour service factor, and the maximum torque the drive is allowed to deliver—not just the **640 N·m** running load. [SEW motor data](https://download.sew-eurodrive.com/download/pdf/33089094.pdf) · [Example 400/690 V nameplate data](https://vait.com.vn/en/gear-motor-sew-r77-drn132m4.html)\n\nThe **ATV930U75N4** is the only VFD in starter catalog `cat-vera-starter`, version `2026-11-29.1`. It fits in **Normal Duty: 16.5 A continuous at 4 kHz and 19.8 A for 60 s**. The stated **40 °C and 300 m** are within the catalog conditions, subject to the manual’s mounting and ventilation requirements. It does **not** fit this motor in **Heavy Duty**, where it is rated **12.7 A continuous / 5.5 kW**. The calculated torque makes Normal Duty a reasonable choice, but the 60 s rating is not proof of repetitive overload capacity. Confirm loaded breakaway torque and drum, idler and gearbox inertia, then verify actual belt speed, drive current and motor temperature through the worst expected start sequence. The workbench check leaves acceleration time and protection coordination open. [Schneider drive datasheet](https://media.distrelec.com/Web/Downloads/_t/ds/ATV930U75N4_eng_tds.pdf) · [[electrical-automation-results/20261202-071254-5a86/result.json#L625-L668]]\n\n### Motor cable and protection\n\n- **Drive to motor:** Use **4G6 mm² Cu shielded VFD cable**: three phases plus a dedicated PE, no neutral. The **6 mm²** selection follows Schneider’s rated-output cable table for this drive, rather than sizing from 15.2 A alone. Bond the shield **360° at both ends**, keep it separate from control wiring, and verify ampacity for the actual route, grouping and ambient. For motor-insulation stress, Schneider counts **35 m shielded as 70 m unshielded equivalent**. At that length its guide does not require an output filter for an **IEC 60034‑25 motor**; if the ordered motor cannot be confirmed to meet that requirement, the guide calls for a **sine filter** in this length band. Check the site EMC requirement separately. [Schneider installation manual, NHA80932.11](https://download.se.com/files?p_Doc_Ref=NHA80932)\n- **Drive input:** Use **3 × 25 A IEC gG fuses** as the candidate. Schneider’s enclosed-installation table lists this combination with **1 kA minimum and 50 kA maximum prospective short-circuit current**, and a **47 L minimum enclosure volume**. Before release, verify both fault-current limits at the drive supply, fuse breaking capacity, feeder ampacity and TN‑S earth-fault disconnection. The 25 A fuses go **upstream**, not between the VFD and motor. [Schneider installation manual, IEC upstream protection tables](https://download.se.com/files?p_Doc_Ref=NHA80932)\n- **Motor overload and routine starts:** Set the drive’s motor thermal protection to the **actual nameplate current** and use the winding sensor as additional protection. Start and stop with the VFD’s run command, not by cycling its mains supply or switching the motor cable. No braking resistor is selected: that depends on the required stop time and whether the conveyor can drive the motor, for example on a downhill run. [Schneider installation manual](https://download.se.com/files?p_Doc_Ref=NHA80932)",
+ "assistantMessages": [
+  "",
+  "I’ll add the starter catalog to the workbench, then check the conveyor’s torque and speed requirements against the drive ratings.",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "The starter-catalog drive fits on its normal-duty rating, and Schneider’s manual calls for a larger motor cable than current alone would suggest. I’ll enter the known motor and load data for a preliminary drive check, leaving breakaway torque and rotating inertia unverified.",
+  "",
+  "",
+  "I’ll add the conveyor branch circuit to the model so the drive check can trace its supply.",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "I’d specify a **7.5 kW, four-pole SEW‑EURODRIVE DRN132M4 motor**, a **helical reducer near 25.6:1**, and the starter-catalog **Schneider Altivar ATV930U75N4 in Normal Duty**. For the 35 m motor run, I’d specify **shielded 0.6/1 kV copper VFD cable, 4G6 mm²**, and use **three 25 A gG fuses on the drive input** as the provisional protection. The two release checks are a loaded 3 s start at the required repetition rate and fault-current verification at the panel.\n\n### Motor, reducer and drive sizing\n\n| Quantity | Calculated from your data |\n|---|---:|\n| Drum speed at 1.2 m/s | 57.3 rpm |\n| Steady drum torque and power | 640 N·m; 3.84 kW |\n| Acceleration for a linear 3 s ramp | 0.40 m/s² |\n| Added belt pull to accelerate 2,000 kg | 800 N |\n| Drum torque during the ramp, before breakaway and rotating inertia | 800 N·m |\n| Motor torque at 25.6:1, assuming 95% reducer efficiency | 26.3 N·m steady; 32.9 N·m during the ramp, before rotating inertia |\n\nThe **DRN132M4** is rated **7.5 kW at 1,468 rpm**, or **48.8 N·m**. The cited **400/690 V winding** is connected in **delta at 400 V** and draws **15.2 A** at nameplate load; confirm those details on the supplied motor. Specify an inverter-duty winding and a winding temperature sensor. The ratio target is \\(1468/57.3 = 25.6\\); ask for the nearest available ratio, preferably at or slightly below that target, and trim the speed under load. Have the gearbox supplier check the actual mounting and shaft loads, the 30-starts/hour service factor, and the maximum torque the drive is allowed to deliver—not just the **640 N·m** running load. [SEW motor data](https://download.sew-eurodrive.com/download/pdf/33089094.pdf) · [Example 400/690 V nameplate data](https://vait.com.vn/en/gear-motor-sew-r77-drn132m4.html)\n\nThe **ATV930U75N4** is the only VFD in starter catalog `cat-vera-starter`, version `2026-11-29.1`. It fits in **Normal Duty: 16.5 A continuous at 4 kHz and 19.8 A for 60 s**. The stated **40 °C and 300 m** are within the catalog conditions, subject to the manual’s mounting and ventilation requirements. It does **not** fit this motor in **Heavy Duty**, where it is rated **12.7 A continuous / 5.5 kW**. The calculated torque makes Normal Duty a reasonable choice, but the 60 s rating is not proof of repetitive overload capacity. Confirm loaded breakaway torque and drum, idler and gearbox inertia, then verify actual belt speed, drive current and motor temperature through the worst expected start sequence. The workbench check leaves acceleration time and protection coordination open. [Schneider drive datasheet](https://media.distrelec.com/Web/Downloads/_t/ds/ATV930U75N4_eng_tds.pdf) · [[electrical-automation-results/20261202-071254-5a86/result.json#L625-L668]]\n\n### Motor cable and protection\n\n- **Drive to motor:** Use **4G6 mm² Cu shielded VFD cable**: three phases plus a dedicated PE, no neutral. The **6 mm²** selection follows Schneider’s rated-output cable table for this drive, rather than sizing from 15.2 A alone. Bond the shield **360° at both ends**, keep it separate from control wiring, and verify ampacity for the actual route, grouping and ambient. For motor-insulation stress, Schneider counts **35 m shielded as 70 m unshielded equivalent**. At that length its guide does not require an output filter for an **IEC 60034‑25 motor**; if the ordered motor cannot be confirmed to meet that requirement, the guide calls for a **sine filter** in this length band. Check the site EMC requirement separately. [Schneider installation manual, NHA80932.11](https://download.se.com/files?p_Doc_Ref=NHA80932)\n- **Drive input:** Use **3 × 25 A IEC gG fuses** as the candidate. Schneider’s enclosed-installation table lists this combination with **1 kA minimum and 50 kA maximum prospective short-circuit current**, and a **47 L minimum enclosure volume**. Before release, verify both fault-current limits at the drive supply, fuse breaking capacity, feeder ampacity and TN‑S earth-fault disconnection. The 25 A fuses go **upstream**, not between the VFD and motor. [Schneider installation manual, IEC upstream protection tables](https://download.se.com/files?p_Doc_Ref=NHA80932)\n- **Motor overload and routine starts:** Set the drive’s motor thermal protection to the **actual nameplate current** and use the winding sensor as additional protection. Start and stop with the VFD’s run command, not by cycling its mains supply or switching the motor cable. No braking resistor is selected: that depends on the required stop time and whether the conveyor can drive the motor, for example on a downhill run. [Schneider installation manual](https://download.se.com/files?p_Doc_Ref=NHA80932)"
+ ],
+ "tools": [
+  {
+   "id": "call_bde3d0f4ce6f485cad7430a24c01b4e3|fc_01de9ac335802e51016b0fc47ee78087d29f66813cbead0746",
+   "name": "load_skill",
+   "args": {
+    "name": "motor-starting"
+   },
+   "status": "ok",
+   "durationMs": 110,
+   "summary": "{\"name\":\"motor-starting\",\"text\":\"\\nThe host tool `motor_drives` evaluates and stores a result; it never changes the model and never configures or\\nparameterises a device. It needs the electrical model and an industrial catalog. A `protection_coordination` result\\nis optional: named in `protection`, its protective-device and starter-coordination verdicts are copied; without it\\nthose stay not evaluated and the nominal voltage comes from the model's source.\\n\\n## 1. Protection verdicts, when wanted\\n\\n`electrical_model {\\\"view\\\": \\\"results\\\"}`: take the newest `protection-coordination` result. A stale one is used with a\\nwarning in the result; offer to run `electrical_network` and `protection_coordination` again (skills\\n`network-sizing`, `protection-selection`). Name the motor circuit's protective device as a candidate there, and the\\nstarter pair (protection + contactor, type 1 or 2) when the user wants coordination. Skip this step when the user\\nonly wants the method comparison.\\n\\n## 2. Agree the process function and limits with the user\\n\\nNever choose these yourself: `reversing`, `speedControl`, `inching`, the network or utility `startingCurrentMax`\\n(A, line), `accelerationTimeMax` and `stopTimeMax` (s), and the panel `ambientTemperature` (°C) and `altitude` (m).\\nThe star-delta `switchover` (share of rated speed) and the softstarter `currentLimit` (x In) may stay unstated: the\\ntool then assumes 80 % and the lowest limit that accelerates the load, and lists both as assumptions.\\n\\n## 3. Complete the motor data\\n\\nFrom the motor and machine datasheets, through `electrical_model_change` approved by the user: nameplate\\n(`ratedPower`, `ratedVoltage` with attribute `connection`, `ratedCurrent` or `efficiency` and `powerFactor`, `speed`,\\n`frequency`, `terminals`), the torque and current ratios (`startingCurrentRatio`, `startingTorqueRatio`,\\n`pullUpTorqueRatio`, `breakdownTorqueRatio`), `inertia`, `loadInertia`, `loadTorque`, `breakawayTorque`, attribute\\n`loadCharacteristic`, `lockedRotorTime`, `startsPerHour` and `startsPerHourMax`. A missing value stays unknown and\\nkeeps the dependent checks open - never fill it with a typical value.\\n\\n## 4. Pick catalog items and run\\n\\n`industrial_catalog` items of categories `contactor`, `overload-relay`, `softstarter` and `variable-speed-drive`\\n(drives with `ratedCurrent` and `overloadCurrent` per `dutyClass`). Call `motor_drives` with 1..4 motors (ID,\\nreference or name), then explain:\\n\\n- per motor the voltage check and the method table: function, eligibility, starting current (star-delta: also the\\n  current at the switch-over to delta), accelerating torque (stall), acceleration time against the limit and the\\n  locked-rotor time, starts per hour, and why each method passes, fails or stays open;\\n- the assumptions the tool made (derived rated current, switch-over, current limit, nominal voltage from the model);\\n- the proposal and whether it is conditional, with the open or failing assembly checks (contactor per position and\\n  utilisation category, interlock accessory, overload relay setting and band, softstarter or drive current and\\n  overload, protective device and starter coordination from the protection result);\\n- the curve points (`motorTorque:<method>@<pct>`, `loadTorque@<pct>`) and the acceleration time as model values with\\n  the stated assumptions, not guaranteed performance;\\n- braking (coast-down, mean and peak power), EMC and motor cable only as far as cited data reach; anything else is a\\n  question for the manufacturer.\\n\\nThe scheme in `assemblies` (power and control connections, interlocks, the star-delta time relay) is a logical\\nstarting point for drawings. It is preliminary engineering support: no verified design, no conformity statement and\\nno validated safety function.\\n\"}"
+  },
+  {
+   "id": "call_05095da4a99745f9b902cbf020ecca96|fc_01de9ac335802e51016b0fc480341c87d2afdf2842c834abf1",
+   "name": "load_skill",
+   "args": {
+    "name": "industrial-selection"
+   },
+   "status": "ok",
+   "durationMs": 107,
+   "summary": "{\"name\":\"industrial-selection\",\"text\":\"\\nThe host tool `industrial_catalog` reads the catalogs in `electrical-automation-catalogs/`;\\n`industrial_catalog_import` writes a new one after approval. Neither looks anything up live, orders or changes a\\nschematic. Live supplier offers come from `parts_search` (parts-search plugin) and are commercial information only.\\n\\n## 1. Have a catalog\\n\\n`industrial_catalog {\\\"view\\\": \\\"list\\\"}` lists the catalogs. With none:\\n\\n- `industrial_catalog_import {\\\"starter\\\": true}` writes the starter catalog: TeSys D contactors, GV2ME breakers,\\n  LRD relay, Acti9 iC60N, Bussmann C10G fuses, Altistart 22, Altivar 930 and VarPlus PFC parts, values typed from\\n  public product pages with their source and licence terms. It is a sample, not a range.\\n- `industrial_catalog_import {\\\"path\\\": \\\"<table>.csv|xlsx|ods\\\", \\\"manufacturer\\\": \\\"...\\\", \\\"category\\\": \\\"...\\\"}` imports a\\n  table in the header convention of [catalog-format.md](catalog-format.md) (load it with\\n  `load_skill {\\\"name\\\": \\\"industrial-selection\\\", \\\"file\\\": \\\"catalog-format.md\\\"}`). Imported values are `extracted`: they\\n  never decide until the user has checked them against the source and you ran\\n  `industrial_catalog_import {\\\"confirm\\\": \\\"<catalog id>\\\", \\\"source\\\": \\\"<source id>\\\"}`.\\n- Writing the JSON by hand also works; catalog-format.md has the format and the parameter names per device class.\\n\\n`industrial_catalog {\\\"view\\\": \\\"check\\\"}` shows what a catalog read with a warning (an unknown key, a unit of another\\ndimension, a missing reference: set aside, the rest stays usable) and which parameters each device class lacks for\\nprotection_coordination, motor_drives and power_quality.\\n\\n## 2. Select\\n\\nRun the tool first with what the request gives; do not stop to ask. Every argument is optional and read tolerantly\\n(`\\\"9 A\\\"`, `a`, `kVAr`, `degC`, `>`, an order code for an item ID, \\\"Contactors\\\" for the category). Where a value depends\\non a condition the request does not name, the tool takes a stated default and lists it under `assumed`: the voltage\\n(the model's source rated voltage, else 400 V), AC-3 for a contactor's current or power, the circuit a coordination\\ntable states. Report the assumptions; ask the user only when two readings are equally plausible.\\n\\n```text\\nindustrial_catalog {\\\"view\\\": \\\"select\\\", \\\"category\\\": \\\"contactor\\\", \\\"conditions\\\": {\\\"voltage\\\": \\\"400 V\\\"},\\n  \\\"requirements\\\": [{\\\"parameter\\\": \\\"ratedCurrent\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"9 A\\\"},\\n                   {\\\"parameter\\\": \\\"controlVoltage\\\", \\\"op\\\": \\\"==\\\", \\\"value\\\": \\\"230 V\\\"}]}\\nindustrial_catalog {\\\"view\\\": \\\"select\\\", \\\"category\\\": \\\"motor circuit breaker\\\", \\\"requirements\\\": [\\n  {\\\"parameter\\\": \\\"ultimateBreakingCapacity\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"20 kA\\\"},\\n  {\\\"parameter\\\": \\\"settingCurrent\\\", \\\"op\\\": \\\"covers\\\", \\\"value\\\": \\\"8.5 A\\\"}]}\\n```\\n\\n`conditions` applies to every requirement; a requirement's own conditions win. `covers` holds when the item's\\n`<parameter>Min`..`Max` range (a setting range, a coil voltage range) contains the value.\\n\\nRead `counts` and `summary` first, then the items. An answer is cut to fit the tool result: when it has `next`, call\\nagain with `offset` set to it. Sources are listed once under `sources`; a criterion names its source id with page or\\ntable. Report every item with its outcome:\\n\\n- **eligible** - every requirement passed on confirmed values; quote each value with its conditions and source.\\n- **unknown** - name the reason: `absent` (no such value), `conditions` (values exist only under other conditions;\\n  `available` shows them, `silentOn` the conditions no value names), `unconfirmed` (an extracted value: ask the user\\n  to confirm it in the source) or `unit` (values in a unit of another dimension). Unknown is never a pass and never\\n  zero.\\n- **eliminated** - name the failing requirement with the value and the limit.\\n\\nA criterion may carry `unevaluated` (a condition the value "
+  },
+  {
+   "id": "call_ff8ec67e8a194dc2bbc6584bca104963|fc_01de9ac335802e51016b0fc480341c87d2a4139baeb13e6a13",
+   "name": "electrical_model",
+   "args": {
+    "view": "summary"
+   },
+   "status": "ok",
+   "durationMs": 42,
+   "summary": "{\"exists\":false,\"path\":\"electrical-automation-model.json\"}"
+  },
+  {
+   "id": "call_d7a46ab484ca4654872470d11183aedb|fc_01de9ac335802e51016b0fc480341c87d28d77653649bf7c5b",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "list"
+   },
+   "status": "ok",
+   "durationMs": 40,
+   "summary": "{\"path\":\"electrical-automation-catalogs\",\"catalogs\":[],\"note\":\"No catalog yet: import a CSV, XLSX or ODS table or the starter catalog with industrial_catalog_import, or write one (skill industrial-selection, file catalog-format.md).\"}"
+  },
+  {
+   "id": "call_8ac3fb9ed8574766b502eca45f16fd44|fc_01de9ac335802e51016b0fc4847b5487d2b7fc327864cfd71d",
+   "name": "industrial_catalog_import",
+   "args": {
+    "starter": true
+   },
+   "status": "ok",
+   "durationMs": 1911,
+   "summary": "{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"bytes\":119924,\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\"},\"items\":21,\"families\":12,\"next\":\"Values are extracted: check them against their source, then confirm them with industrial_catalog_import {confirm, source}.\"}"
+  },
+  {
+   "id": "call_a8ff12106be5459b96838f710e93c4a0|fc_01de9ac335802e51016b0fc48a7ae887d2887bbf50d82e4a6a",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "category": "variable-speed-drive"
+   },
+   "status": "ok",
+   "durationMs": 44,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"total\":1,\"offset\":0,\"sources\":{\"src-se-atv930u75n4\":{\"id\":\"src-se-atv930u75n4\",\"kind\":\"datasheet\",\"title\":\"ATV930U75N4 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv930-75kw-400-480v-with-braking-unit-ip21/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-atv930u75n4\",\"orderCode\":\"ATV930U75N4\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-altivar-process-atv900\",\"category\":\"variable-speed-drive\",\"name\":\"Altivar Process ATV930 variable speed drive, 7.5 kW normal duty, 400/480 V, braking unit, IP21\",\"attributes\":{\"brakingChopper\":\"integrated\",\"emcFilter\":\"integrated\",\"motorThermalProtection\":\"integrated\"},\"parameters\":[{\"name\":\"ratedCurrent\",\"value\":16.5,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"},\"ambientTemperatureMax\":{\"value\":50,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":12.7,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"},\"ambientTemperatureMax\":{\"value\":50,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"overloadCurrent\",\"value\":19.8,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"},\"overloadTime\":{\"value\":60,\"unit\":\"s\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Complementary\"},{\"name\":\"overloadCurrent\",\"value\":19.1,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"},\"overloadTime\":{\"value\":60,\"unit\":\"s\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Complementary\"},{\"name\":\"supplyVoltageMin\",\"value\":380,\"unit\":\"V\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"supplyVoltageMax\",\"value\":480,\"unit\":\"V\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"inputCurrentMax\",\"value\":13.8,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":7.5,\"unit\":\"kW\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"ratedPower\",\"value\":5.5,\"unit\":\"kW\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},{\"name\":\"altitudeDeratingPer100m\",\"value\":1,\"unit\":\"%\",\"conditions\":{\"altitudeMin\":{\"value\":1000,\"unit\":\"m\"},\"altitudeMax\":{\"value\":4800,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Environment\"},{\"name\":\"ambientTemperatureMin\",\"value\":-15,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Environment\"}]}]}"
+  },
+  {
+   "id": "call_a0c07e5bc6f3412b8604bc2a87009706|fc_01de9ac335802e51016b0fc48d5f4c87d2901a2105f7844c60",
+   "name": "electrical_model",
+   "args": {
+    "view": "results"
+   },
+   "status": "ok",
+   "durationMs": 39,
+   "summary": "{\"path\":\"electrical-automation-results\",\"results\":[]}"
+  },
+  {
+   "id": "call_d327439244a84552b06fd54ff79a18de|fc_01de9ac335802e51016b0fc48d5f4c87d292ed3dd9f3e9c245",
+   "name": "web_search",
+   "args": {
+    "query": "geared motor SEW 7.5 kW 4 pole 57 rpm 25.7 ratio DRN132M4 400 V rated current gearmotor SEW"
+   },
+   "status": "ok",
+   "durationMs": 1139,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:10.715Z\",\"sources\":[{\"title\":\"Gear Motor SEW R77 DRN132M4\",\"url\":\"https://vait.com.vn/en/gear-motor-sew-r77-drn132m4.html\",\"content\":\"Gear Motor SEW R77 DRN132M4\\n\\n##### Gear Motor SEW R77 DRN132M4 \\n\\n \\n\\nInfomation\\n\\nType/Code: R77 DRN132M4 \\n\\nBrand/Manufacturer: SEW \\n\\nDescription: Gear Motor \\n\\n Description \\n\\nHelical geared motors R..DRN.. (IE3) \\n\\nProduct data \\n\\nNominal motor speed [1/min]: 1468 \\n\\nOutput speed [1/min]: 104 \\n\\nTotal transmission ratio: 14.05 \\n\\nOutput torque [Nm]: 685 \\n\\nService factor SEW-FB: 1.05 \\n\\nDesign: M1 \\n\\nBase/cover coat: 7031 blue-grey (51370310) \\n\\nPlug/terminal box position [°]: 0 \\n\\nCable entry/plug position: X \\n\\nOutput shaft [mm]: 40x80 \\n\\nDesign type: Foot version \\n\\nPerm. output shear force at n=1400 [N]: 7300 \\n\\nLubricant quantity 1st gear [liter]: 1.2 \\n\\nMotor power [kW]: 7.5 \\n\\nDuty cycle: S1-100% \\n\\nEfficiency class: IE3 \\n\\nEfficiency (50/75/100% Pn) [%]: 90.8 / 91.1 / 90.4 \\n\\nCE mark: yes \\n\\nMotor voltage [V]: 400/690 \\n\\nCircuit diagram: R13 \\n\\nFrequency [Hz]: 50 \\n\\nRated current [A]: 15.2 / 8.8 \\n\\nCos Phi: 0.78 \\n\\nThermal class: 130(B) \\n\\nMotor protection class: IP54 \\n\\nConstruction regulation: Europe (CE) \\n\\nMass moments of inertia (related to drive side)[10-⁴kgm²]: 381.00 \\n\\nWeight [kg]: 102.00 \\n\\nAdditional versions \\n\\nOutput shaft: 40x80 mm\"},{\"title\":\"SEW DRN132M4 Three-Phase Asynchronous Motor 7.5 kW IE3\",\"url\":\"https://www.powergearx.com/products/drn132m4-sew-eurodrive-ie3-motor-7-5-kw-drn-series/\",\"content\":\"# DRN132M4 SEW-EURODRIVE IE3 Motor 7.5 kW DRN Series\\n\\n...\\n\\n## Product details\\n\\n### DRN132M4 SEW-EURODRIVE | 7.5 kW IE3 Motor\\n\\nThe DRN132M4 is a 4-pole IE3 motor from SEW-EURODRIVE. It delivers 7.5 kW at 400 V, 50 Hz. Also, it runs continuously (S1 duty). It belongs to the modular DRN.. system. Therefore, it fits many industrial tasks. It is the IE3 successor to the DRS../DR2S.. series. In addition, it is a current SEW product.\\n\\n### Technical Data\\n\\n- Brand: SEW-EURODRIVE\\n- Model: DRN132M4\\n- Series: DRN Three-Phase Asynchronous Motor\\n- Motor type: Squirrel-cage three-phase asynchronous (TEFC), 4 poles\\n- Rated power: 7.5 kW\\n- Rated voltage: 400 V, 3-phase, 50 Hz (Δ connection; star/delta changeover for 230/400 V or 400/690 V per size)\\n- Rated current: 15.2 A at 400 V, 50 Hz\\n- Rated speed: 1468 min⁻¹ at rated load\\n- Rated torque: 49 Nm\\n- Efficiency: IE3 (Premium Efficiency per IEC 60034-30-1); η at 100% load = 90.4%; η at 75% = 91.1%; η at 50% = 90.8% at 400 V, 50 Hz\\n- Power factor: cos φ = 0.78\\n- Insulation class: Thermal class 155 (F) per IEC 60034-1 (thermal class 180 (H) on request)\\n- Cooling method: TEFC – totally enclosed fan-cooled (IC 411 per IEC 60034-6)\\n- Mounting arrangement: IM B35 (foot-mounted with flange) standard; IM B3 / IM B5 / IM B14 available per order option\\n- Duty type: S1 (continuous operation), line and inverter duty (VPWM per IEC 60034)\\n- Operating temperature: -20 to +40 °C ambient (rated output at max +40 °C and ≤1000 m above sea level)\\n\\n...\\n\\nseries)\\n- Protection rating: IP55 per IEC 60034-5 (up to IP66 on request)\"},{\"title\":\"R67 DRN132M4/BE11HR - SEW EURODRIVE | Mechanical Power Transmission | BDI USA\",\"url\":\"https://www.bdiexpress.com/us/en/Categories/Mechanical-Power-Transmission/R67-DRN132M4-BE11HR/p/21557076\",\"content\":\"R67 DRN132M4/BE11HR\\n\\n SEW EURODRIVE \\n\\n R67 DRN132M4/BE11HR \\n\\n R67 DRN132M4/BE11HR GEARMOTOR ; 7.5KW 4P SIZE 100 310NM HELICAL 400V \\n\\nPart #\\n\\n R67 DRN132M4/BE11HR \\n\\nBDI #\\n\\n...\\n\\nCATEGORY Mechanical\\n\\n...\\n\\nBrand SEW EURODRIVE \\n\\n Manufacturer Name SEW EURODRIVE\"},{\"title\":\"SEW R107DRN132M4 Helical Inline Gearmotor | R Series 7.5kW Heavy-Duty Gearmotor\",\"url\":\"https://www.industrial-controlautomation.com/sale-54940162-german-sew-r107drn132m4-helical-inline-gearmotor-r-series-7-5kw-heavy-duty-gearmotor.html\",\"content\":\"1. Product Overview\\n\\nR107DRN132M4 is an original German SEW-EURODRIVE R"
+  },
+  {
+   "id": "call_12611c4486e24fd0a9e7045b00576d12|fc_01de9ac335802e51016b0fc48d5f4c87d28a54a4f400c2fb11",
+   "name": "web_search",
+   "args": {
+    "query": "Schneider ATV930 7.5 kW heavy duty ATV930U75N4 ATV930D11N4 installation manual upstream fuse 35 m shielded motor cable minimum cross section 400 V"
+   },
+   "status": "ok",
+   "durationMs": 1020,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:10.596Z\",\"sources\":[{\"title\":\"ATV930-ATV950 Installation manual |  Schneider Electric\",\"url\":\"https://www.se.com/us/en/download/document/NHA80932/\",\"content\":\"The purpose of this document is:• to give you\\n\\n...\\n\\n## ATV930-ATV950 Installation manual\\n\\nRelease date 30 Jun 2025 Version 11 Document ref. NHA80932 File format PDF (26.5 MB)\\n\\nFile name\\n\\n| Size\\n\\n| Action\\n\\nATV930_950_Installation_manual_EN_NHA80932_11.pdf\"},{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"## Altivar Process ATV930 ATV950\\n\\nVariable Speed Drives for Asynchronous and \\nSynchronous Motors \\nInstallation Manual \\n\\nNHA80932.11 \\n06/2025 \\n\\nwww.se.com\\n\\n...\\n\\nElectrical Data - Upstream Protective Device ... 92 \\nUpstream Protective Device – Introduction ... 93 \\nProspective Short-Circuit Current ... 95 \\nIEC Type Circuit-Breaker — with enclosure ... 99 \\nIEC Fuses — with enclosure ... 103 \\nIEC Fuses — wall mounted ... 107 \\nUL Circuit-Breakers and Fuses ... 111\\n\\n...\\n\\n• Insulate both ends of unused conductors of the motor cable.\\n\\n...\\n\\nPower part supply\\n\\n| M3 | 200 Vac | (200…240 | Vac) |\\n| --- | --- | --- | --- |\\n| N4 | 400 Vac | (380…480 | Vac) |\\n| S6 | 600 Vac | (600 Vac) | |\\n| Y6 | 690 Vac | (500...690 | Vac) |\\n| Product | variants | | |\\n| E | ATV950 | with load | switch (load switch is embedded in floor standing version) |\\n| F | ATV930 | & ATV950 | floor standing version |\\n| C | ATV930 | without braking | transistor/chopper |\\n| MN | ATV930 | Frame size | 7, Marine. Line choke to be ordered separately, no DC choke provided |\\n| X | ATV930 | 600 V, without | embedded EMC filter |\\n| Z | ATV930 | 400 V400 | V for cabinet integration, without top cover, conduit box and terminal display |\\n\\nNOTE: see the catalog for possible combinations.\\n\\n...\\n\\nNOTE:\\n\\n• For fuse and circuit-breaker ratings refer to the information provided in the Altivar Process ATV900 Getting Started Annex (SCCR) for UL/CSA compliance and also in the Electrical Data - Upstream Protective Device, page 92 for IEC compliance.\\n\\n...\\n\\n##### 3-Phase Power Part Supply 380(–15%)…480 Vac(+10%) 50/60 Hz\\n\\nPower and Current Ratings\\n\\n| Catalog Number Size [•] (4) | Nominal and Frame (1) | Power | Power | Part Supply | | | Drive | (output) |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| | | | Max. | Input Current | Apparent Power | Max. Inrush | Nominal Current | Max. Transient |\\n| | | | At 380 Vac | At 480 Vac | | Current (2) | (1) | current (1) (3) |\\n| | kW | HP | A | A | kVA | A | A | A |\\n\\nATV930U07N4 [1] 0.75 1 1.5 1.3 1.1 8 2.2 2.6 ATV930U15N4 [1] 1.5 2 3 2.6 2.2 8.3 4 4.8 ATV930U22N4 [1] 2.2 3 4.3 3.8 3.2 8.4 5.6 6.7 ATV930U30N4 [1] 3 - 5.8 5.1 4.2 31.5 7.2 8.6 ATV930U40N4 [1] 4 5 7.6 6.7 5.6 32.2 9.3 11.2 ATV930U55N4 [1] 5.5 7 1/2 10.4 9.1 7.6 33.2 12.7 15.2 ATV930U75N4 [2] 7.5 10 13.8 11.9 9.9 39.9 16.5 19.8 ATV930D11N4 [2] 11 15 19.8 17 14.1 40.4 23.5 28.2 ATV930D15N4 [3] 15 20 27 23.3 19.4 74.5 31.7 38.0 ATV930D18N4 [3] 18.5 25 33.4 28.9 24 75.5 39.2 47.0 ATV930D22N4 [3] 22 30 39.6 34.4 28.6 76 46.3 55.6 ATV930D30N4 [4] 30 40 53.3 45.9 38.2 83 61.5 73.8 ATV930D37N4 [4] 37 50 66.2 57.3 47.6 92 74.5 89.4 ATV930D45N4 [4] 45 60 79.8 69.1 57.4 110 88 105.6 ATV930D55N4• [5] 55 75 97.2 84.2 70 176 106 127.2 ATV930D75N4• [5] 75 100 131.3 112.7 93.7 187 145 174.0 ATV930D90N4• [5] 90 125 156.2 135.8 112.9 236 173 207.6 ATV930C11N4• [6] 110 150 201 165 121.8 325 211 253.0 ATV930C13N4• [6] 132 200 237 213 161.4 325 250 300.0 ATV930C16N4• [6] 160 250 284 262 201.3 325 302 362.0 ATV930C22N4• [7A] 220 350 397 324 247 426 427 512 ATV930C25N4C [7B] 250 400 451 366 279 450 481 577 ATV930C31N4C [7B] 315 500 569 461 351 615 616 739 (1) The switching frequency is adjustable:\\n\\n• From 2...12 kHz for drive frame sizes 1 to 4, rated value: 4 kHz \\n• From 1...8 kHz"
+  },
+  {
+   "id": "call_f37d4cf5777142b3809c11d859b996a5|fc_01de9ac335802e51016b0fc491f4d487d2b15547a4928061a2",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "select",
+    "category": "variable-speed-drive",
+    "conditions": {
+     "voltage": {
+      "value": 400,
+      "unit": "V"
+     },
+     "dutyClass": {
+      "text": "normal"
+     },
+     "switchingFrequency": {
+      "value": 4,
+      "unit": "kHz"
+     }
+    },
+    "requirements": [
+     {
+      "id": "motor-current",
+      "parameter": "ratedCurrent",
+      "op": ">=",
+      "value": {
+       "value": 15.2,
+       "unit": "A"
+      }
+     },
+     {
+      "id": "motor-power",
+      "parameter": "ratedPower",
+      "op": ">=",
+      "value": {
+       "value": 7.5,
+       "unit": "kW"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 43,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"counts\":{\"eligible\":1,\"unknown\":0,\"eliminated\":0},\"summary\":{\"eligible\":[\"ATV930U75N4\"]},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"requirements\":[{\"id\":\"motor-current\",\"parameter\":\"ratedCurrent\",\"op\":\">=\",\"value\":{\"value\":15.2,\"unit\":\"A\"},\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"dutyClass\":{\"text\":\"normal\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"}}},{\"id\":\"motor-power\",\"parameter\":\"ratedPower\",\"op\":\">=\",\"value\":{\"value\":7.5,\"unit\":\"kW\"},\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"dutyClass\":{\"text\":\"normal\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"}}}],\"total\":1,\"offset\":0,\"sources\":{\"src-se-atv930u75n4\":{\"id\":\"src-se-atv930u75n4\",\"kind\":\"datasheet\",\"title\":\"ATV930U75N4 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv930-75kw-400-480v-with-braking-unit-ip21/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-atv930u75n4\",\"orderCode\":\"ATV930U75N4\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-altivar-process-atv900\",\"category\":\"variable-speed-drive\",\"name\":\"Altivar Process ATV930 variable speed drive, 7.5 kW normal duty, 400/480 V, braking unit, IP21\",\"outcome\":\"eligible\",\"criteria\":[{\"requirement\":\"motor-current\",\"verdict\":\"pass\",\"measured\":{\"value\":16.5,\"unit\":\"A\"},\"evidence\":{\"value\":16.5,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"},\"ambientTemperatureMax\":{\"value\":50,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},\"unevaluated\":[\"voltage\"]},{\"requirement\":\"motor-power\",\"verdict\":\"pass\",\"measured\":{\"value\":7.5,\"unit\":\"kW\"},\"evidence\":{\"value\":7.5,\"unit\":\"kW\",\"conditions\":{\"dutyClass\":{\"text\":\"normal\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},\"unevaluated\":[\"voltage\",\"switchingFrequency\"]}]}],\"commercial\":\"Distributor SKUs and capture times are as recorded in the catalog; nothing was looked up live. Price, stock and similar names are not evidence of equivalence.\"}"
+  },
+  {
+   "id": "call_b703a447bba84ffbb191530f67541273|fc_01de9ac335802e51016b0fc497c1a887d281fcdafb1828d55f",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "partners",
+    "orderCode": "ATV930U75N4"
+   },
+   "status": "ok",
+   "durationMs": 40,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"item\":\"itm-atv930u75n4\",\"conditions\":{},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\",\"ATV930U75N4 read as item itm-atv930u75n4 (ATV930U75N4).\"],\"total\":0,\"offset\":0,\"items\":[]}"
+  },
+  {
+   "id": "call_a5eceaae6a354c588f22cb923ca59c1b|fc_01de9ac335802e51016b0fc497c1a887d2b5653c66dfd75536",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com ATV930U75N4 NHA80932 2.5 mm² 50 m C2 150 m motor cable IEC circuit breaker fuse 20 25"
+   },
+   "status": "ok",
+   "durationMs": 534,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:20.483Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"## Altivar Process ATV930 ATV950\\n\\nVariable Speed Drives for Asynchronous and \\nSynchronous Motors \\nInstallation Manual \\n\\nNHA80932.11 \\n06/2025 \\n\\nwww.se.com\\n\\n...\\n\\nElectrical Data - Upstream Protective Device ... 92 \\nUpstream Protective Device – Introduction ... 93 \\nProspective Short-Circuit Current ... 95 \\nIEC Type Circuit-Breaker — with enclosure ... 99 \\nIEC Fuses — with enclosure ... 103 \\nIEC Fuses — wall mounted ... 107 \\nUL Circuit-Breakers and Fuses ... 111 \\nDrive Mounting ... 116\\n\\n...\\n\\nDrive wiring ... 149 \\nWiring Instructions ... 150 \\nSpecific Wiring Instructions For Wall Mounting Drives ... 156 \\nSpecific Wiring Instructions For Floor Standing Drives ... 157 \\nDimensioning of Power Part Cables for Floor Standing Drives ... 159 \\nCable Length Instructions ... 161\\n\\n...\\n\\n#### Validity Note\\n\\nOriginal instructions and information given in the present document have been written in English (before optional translation). This documentation is valid for the Altivar Process ATV930, ATV950 drives. The characteristics of the products described in this document are intended to match the characteristics that are available on www.se.com. As part of our corporate strategy for constant improvement, we may revise the content over time to enhance clarity and accuracy. If you see a difference between the characteristics in this document and the characteristics on www.se.com, consider www.se.com to contain the latest information.\\n\\n...\\n\\n| ATV900 Getting Started Annex (SCCR) | NHA61583 (English) | |\\n\\n...\\n\\n| ATV930, ATV950 Installation manual | NHA80932 (English) NHA80933 (French) NHA80934 (German) NHA80935 (Spanish) | NHA80936 (Italian) NHA80937 (Chinese) NHA80932PT (Portuguese) NHA80932TR (Turkish) |\\n\\n...\\n\\n• Only use properly rated, electrically insulated tools and measuring equipment. \\n• Do not touch unshielded components or terminals with voltage present. \\n• Prior to performing any type of work on the device system, block the motor shaft to prevent rotation. \\n• Insulate both ends of unused conductors of the motor cable. \\n• Do not short across the DC bus terminals or the DC bus capacitors or the braking resistor terminals.\\n\\n...\\n\\nATV61/ATV71 to ATV600/ATV900 Migration\\n\\n| Drive Overview Frame Sizes for | IP20/IP21 Products - Wall Mounting products. 10 frame sizes for IP21 |\\n| --- | --- |\\n| Frame size 1 | Frame size 2 |\\n| • 3-phase 200...240 V, 0.75...4 kW, • 3-phase 380...480 V, 0.75...5.5 1...71/2 HP | 71/2 HP • 3-phase 200...240 V, 5.5 kW, 1...5 HP • 3-phase 380...480 V, 7.5...11 kW, 10...15 HP kW, • 3-phase 600 V, 3...20 HP |\\n| | |\\n| ATV930U07M3...U40M3, ATV930U07N4...U55N4 | ATV930U55M3, ATV930U75N4, ATV930D11N4, ATV930U22S6X... ATV930D15S6X |\\n| | |\\n\\n...\\n\\n| ATV930U07N4Z...U55N4Z | | ATV930U75N4Z...D11N4Z | | | ATV930D15N4Z...D22N4Z | |\\n\\n...\\n\\n#### Frame Sizes for IP55 Products - Wall Mounting\\n\\n##### 3 frame sizes for IP55 products, with or without integrated disconnect switch\\n\\n| Frame size A | Frame size B | Frame size C |\\n| --- | --- | --- |\\n| • 3-phase 380...480 1...30 HP, with or without disconnect switch | • 3-phase 380...480 V, 0.75...22 kW, 40...60 HP, with or Vario disconnect switch | V, 30...45 kW, • 3-phase 380...480 V, 55...90 kW, without Vario 75...125 HP, with or without Vario disconnect switch |\\n| | | |\\n| ATV950U07N4(E)...U75N4(E), ATV950D11N4(E)...D22N4(E) | ATV950D30N4(E)...D45N4(E) | ATV950D55N4(E)...D90N4(E) |\\n| The suffix E indicates a | product including a Vario disconnect switch.\\n\\n...\\n\\n#### ATV900 Catalog Number Description\\n\\nATV 950 D \"},{\"title\":\"Where can I find circuit breaker, fuses and SCCR data for the ATV630 and ATV930 process drives? | Schneider Electric USA\",\"url\":\"https://www"
+  },
+  {
+   "id": "call_248793579bf94b9c8da51e57338c1a47|fc_01de9ac335802e51016b0fc497c1a887d2a22f17597a445e81",
+   "name": "web_search",
+   "args": {
+    "query": "site:sew-eurodrive.com \"DRN132M4\" \"15.2\" \"1468\" R87 helical gearmotor ratio"
+   },
+   "status": "ok",
+   "durationMs": 1119,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:21.068Z\",\"sources\":[{\"title\":\"三相かご形モータ ブレーキ付三相かご形モータ\",\"url\":\"https://media.sew-eurodrive.com/sew_jp/media/sew-eurodrive/pdf-documents/splitdata/08-sew-catalogue-12-2025.pdf\",\"content\":\"諸元表\\n\\n結線図\\n\\nモータ\\n\\n寸法表\\n\\nSEW EURODRIVE – Edition 12/2025 三相かご形モータ ブレーキ付三相かご形モータ\\n\\n## 形式記号 モータ\\n\\n（ギヤ減速機） モータ （減速比）\\n\\n#### DRN 90L4 / BE2HF / FI / / -\\n\\n脚付モータ\\n\\n#### DRN 132M4 / BE11HF / FF / / -\\n\\nIEC フランジモータ\\n\\nR87 DRN 132M4 / BE11HF / / / - 32.66\\n\\n#### RX57 DRN 100LM4 / / TF / V - 1.48\\n\\nギヤモータ\\n\\n① ② ③ ④ ⑤ (R97) DRN 132M4 / BE11HF / FG / / - (32.66)\\n\\nギヤモータ用フランジモータ\\n\\nモータ 諸元表\\n\\n結線図 寸法表\\n\\n結線図 寸法表\\n\\n| ① シリーズ | DRN | IE3、プレミアム効率、トップランナーモータ | | | |\\n| --- | --- | --- | --- | --- | --- |\\n| | ② モータ | | ③ ブレーキ | | 説明→ P.496 |\\n| ② JIS モータ　4P | 71MS4 | 0.2kW | BE05HF | | |\\n| ③ ブレーキ | 80MK4 | 0.4kW | BE1HF | | |\\n| | トップランナー規制の対象は | 以上です 0.75kW | ⋮ | | |\\n| | 80M4 | 0.75kW | BExxHF | | |\\n| | 90L4 | 1.5kW | HF: 手動解放装置付き、ネジ式 | | |\\n| | | | | | 説明→ P.500 |\\n| | ⋮ | ⋮ | HR: 手動解放装置付き、レバー式 | | |\\n| | 280S4 | 75kW | RS: バックストップ | | |\\n| ④ 脚、フランジ 424 | FI FF FE FG | | 脚付き フランジ IEC 脚付 フランジモータ IEC ギヤ減速機用フランジ | 納 期 照 会 納 期 照 会 取 寄 品 | 説明→ P.425 |\\n| ⑤ オプション | TF、TH PT、PK EK8R、EK8C、EK8S EV8R、 ... 8C、 ... 8S EI8R、EI ... AL U OL C LN DH 2 ... 、RI2 DUE | （モータ軸上取付型） （フランジ ... ） （ ... イン ... メンタルエンコーダ各種 エンコーダ取付用アダプター インバータ ... 運転 ... 側軸 ... 低 ... ブレーキ ... | 取 ... 品 ... 取 ... 49 ... 49 ... 45 説明→ P ... 445 説明→ P ... 490 |\\n\\n● ギヤモータ用モータ IEC フランジ付モータの出力軸（ストレート軸）と、ギヤモータ用モータ（ピニオン取付軸）では出力軸やフランジの形状が異なります。 ギヤモータ用の場合は組立仕様指示書の要領でご指示ください。 \\n\\nストレート軸 ピニオンギヤ取付軸\\n\\n● 形式記号には取付姿勢・端子箱・電源などの組立仕様は含まれません。 ご注文時に別途ご指示ください。 説明→ P.552\\n\\n諸元表\\n\\n結線図\\n\\nモータ\\n\\n寸法表\\n\\n結線図 寸法表\\n\\n形式記号 モータ モータの出力オプション ● 脚取付形モータ（形式 FI）\\n\\nEN50347、IEC60072 に沿った脚取付形モータです。軸寸法、芯高、脚寸法は原則 EN50347 と IEC60072 に従っ ています。\\n\\n● IEC フランジモータ（形式 FF）\\n\\nEN50347、IEC60072 に沿った B5 フランジ付のモータです。 \\nフランジ寸法と軸寸法は、原則 EN50347 と IEC60072 に従っています。 \\n\\n● 脚付 IEC フランジモータ（形式 FE） オプション FI と FF を組み合わせた脚付 IEC フランジモータです。\\n\\n● ギヤ減速機用スタンドアロン型フランジモータ（ギヤ減速機 7 シリーズ用）（形式 FG） 7 シリーズギヤ減速機用のスタンドアロン型フランジモータです。モータをギヤ減速機に取り付けた状態（ギヤ モータとして）で納品する場合は、FG の形式指定は不要です。 フランジ寸法と軸寸法はギヤ減速機取付専用になっています。 ご注文の際には、接続する減速機の形式と減速比も一緒にご指定ください。 \\n\\n## 本カタログ掲載モータ\\n\\n4 極、全閉外扇、IP54(55/65)、三相かご型モータ形式一覧\\n\\nモータ 諸元表\\n\\n結線図 寸法表\\n\\n結線図 寸法表\\n\\n| 規格 向け先 | | 日本 | JIS | | | EU・米国・中国 | グローバル | 共用 |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| 効率クラス | | IE3 | | IE1 | | | IE3 | |\\n| | 200･200･220V/50･60･60Hz | | | | | | 380-400V/50Hz | |\\n| 標準電源 | または | | | S3/75%ED | | | および | |\\n| | 400･400･440V/50･60･60Hz | | | | | | 440-460V/60Hz | |\\n| シリーズ kW | DRN… 形式 | ブレーキ | 形式 | DR2S… | ブレーキ | 形式 | DRN… | ② ブレーキ |\\n\\n...\\n\\n| 7.5 | DRN132M4 | /BE11HF | DR2S132S4 | | /BE11HF | DRN132M4 | | /BE11HF |\\n\\n...\\n\\n## JIS モータ\\n\\n● JIS モータの電圧と周波数\\n\\n...\\n\\n| JIS モータ形式 | モータ 定格出力 kW | 負荷側 A ① モータ単体 脚取付、フランジ取付 | 軸受 ギヤモータ | 反負荷側 ① ブレーキ無 | 軸受 B ブレーキ付 |\\n| --- | --- | --- | --- | --- | --- |\\n\\n...\\n\\n| DRN132M4 | 7.5 | 6308-2Z-C3 | 6309-2Z-C3 | 6209-2Z-C3 | 6209-2RS-C3 |\\n\\n...\\n\\n## IE3 JIS モータ\\n\\nIE3、4 極、全閉外扇、IP54(IP55/65)、S1、三相かご型モータ モータ単体の特性です。モータ結線図は P.458 をご参照ください。\\n\\nモータ 諸元表\\n\\n結線図 寸法表\\n\\n結線図 寸法表\\n\\n| | | | 200/400/50Hz | ※ 1 | | | 200/400/60Hz | ※ 1 | | | 220/440/60Hz | ※ 1 | |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| | | | IN | η | MA/MN | | IN | η | MA/MN | | IN | η | MA/MN |\\n| モータ形式 | | | | | | | | | | | | | |\\n| | PN | MN | 200V nN | % IA/IN | MH/MN | MN | 200V nN | % IA/IN | MH/MN | MN | 220V nN | % IA/IN | MH/MN |\\n| | | | 400V | p.f. | MK/MN | | 400V | p.f. | MK/MN | | 440V | p.f. | MK/MN |\\n| | kW | Nm | -1 min A | | | Nm | -1 min A | | | Nm | -1 min A | | |\\n| | | | | | 2.8 | | | | 2.3 | | | | 3.0 |\\n| | | | 1.22 | 71.1 | | | 1.03 | 72.0 | | | 1.07 | 72.0 | |\\n| DRN71MS4 | ※ 2 0.2 | 1.34 | 1420 | 4.6 | 2.5 | 1.12 | 1705 | 4.7 | 1.9 | 1.11 | 1725\"},{\"title\":\"DRN.., DRU.., EDRN.. AC motors Technical Information according to Regulation (EU) 2019/1781 and Statutory Instrum"
+  },
+  {
+   "id": "call_b19abf0d45174bb5b64b8e237799b2bf|fc_01de9ac335802e51016b0fc497c1a887d2ac85a4023d57545a",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com ATV930U75N4 IEC 25A gG fuse ATV930U75N4 GV2L20 iC60 upstream NHA80932"
+   },
+   "status": "ok",
+   "durationMs": 942,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:20.891Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"## Altivar Process ATV930 ATV950\\n\\nVariable Speed Drives for Asynchronous and \\nSynchronous Motors \\nInstallation Manual \\n\\nNHA80932.11 \\n06/2025 \\n\\nwww.se.com\\n\\n...\\n\\nBraking Resistors ... 90 \\nElectrical Data - Upstream Protective Device ... 92 \\nUpstream Protective Device – Introduction ... 93 \\nProspective Short-Circuit Current ... 95 \\nIEC Type Circuit-Breaker — with enclosure ... 99 \\nIEC Fuses — with enclosure ... 103 \\nIEC Fuses — wall mounted ... 107 \\nUL Circuit-Breakers and Fuses ... 111 \\nDrive Mounting ... 116\\n\\n...\\n\\nOriginal instructions and information given in the present document have been written in English (before optional translation). This documentation is valid for the Altivar Process ATV930, ATV950 drives.\\n\\n...\\n\\n| ATV900 Getting Started Annex (SCCR) | NHA61583 (English) | |\\n\\n...\\n\\n| ATV930, ATV950 Installation manual | NHA80932 (English) NHA80933 (French) NHA80934 (German) NHA80935 (Spanish) | NHA80936 (Italian) NHA80937 (Chinese) NHA80932PT (Portuguese) NHA80932TR (Turkish) |\\n\\n...\\n\\n| Drive Overview Frame Sizes for | IP20/IP21 Products - Wall Mounting products. 10 frame sizes for IP21 |\\n| --- | --- |\\n| Frame size 1 | Frame size 2 |\\n| • 3-phase 200...240 V, 0.75...4 kW, • 3-phase 380...480 V, 0.75...5.5 1...71/2 HP | 71/2 HP • 3-phase 200...240 V, 5.5 kW, 1...5 HP • 3-phase 380...480 V, 7.5...11 kW, 10...15 HP kW, • 3-phase 600 V, 3...20 HP |\\n| | |\\n| ATV930U07M3...U40M3, ATV930U07N4...U55N4 | ATV930U55M3, ATV930U75N4, ATV930D11N4, ATV930U22S6X... ATV930D15S6X |\\n| | |\\n\\n...\\n\\n#### ATV900 Catalog Number Description\\n\\nATV 950 D 75 N4 E\\n\\nAltivar\\n\\nProduct Range ATV Product Type\\n\\n| 930 | Standard | product | |\\n| --- | --- | --- | --- |\\n| 940 | AFE product | IP21 | |\\n| 950 | Harsh | Environment | Wall & floor product IP55/IP54 standing |\\n| 960 | Drive | System | |\\n| 980 | AFE Drive | System | |\\n\\npower x 0.1 \\npower x 1 \\npower x 10 \\npower x 100 \\npower x 1000 \\n\\nFactor for power rating \\nU \\nD \\nC \\nM \\nT \\nPower rating \\n07 - 11 - 13 - 15 - 16 - 18 - 20 - 22 - 25 - 30 - 31 - 40 - 45 - 55 - 63 - 75 - 90 \\n\\nPower part supply\\n\\n| M3 | 200 Vac | (200…240 | Vac) |\\n\\n...\\n\\n| N4 | 400 Vac | (380…480 | Vac) |\\n\\n...\\n\\n| Product | variants | | |\\n| E | ATV950 | with load | switch (load switch is embedded in floor standing version) |\\n| F | ATV930 | & ATV950 | floor standing version |\\n| C | ATV930 | without braking | transistor/chopper |\\n\\n...\\n\\n| X | ATV930 | 600 V, without | embedded EMC filter |\\n| Z | ATV930 | 400 V400 | V for cabinet integration, without top cover, conduit box and terminal display |\\n\\n...\\n\\n#### Nameplate Example\\n\\nThe nameplate contains the following data:\\n\\nATV930U40N4\\n\\nV1.0 IE00\\n\\n...\\n\\nU (V~) F (Hz) I (A)\\n\\n...\\n\\nV1.0 I\\n\\n...\\n\\nATV930U40N4 4kW - 5HP\\n\\n...\\n\\nU (V~) F (Hz) I (A)\\n\\n...\\n\\nHP\\n\\nAltivar 930\\n\\nSCCR : for rating and protection refer to Annex of the getting started\\n\\nIP21\\n\\nInternal Motor Overload Protection -\\n\\n...\\n\\n1 Product type 5 Power part\\n\\n...\\n\\n2 Catalog number 6 Ecodesign regulation code 10 Certifications\\n\\n3 Power rating 7 Fuses and overload protection information 11 Serial number\\n\\n...\\n\\n#### Frame size 2\\n\\nIP21 / UL Type 1 Drives - Front, Side and Rear View\\n\\nIP20 Drives - Front, Side And Rear View\\n\\nWeights\\n\\n| Catalog Number | Weight in kg (lb) |\\n| --- | --- |\\n| ATV930U75N4Z, ATV930D11N4Z | 6.9 (15.2) |\\n| ATV930U22S6X...ATV930D15S6X | 5.5 (12.1) |\\n| ATV930U75N4, ATV930D11N4 ATV930U55M3 | 7.7 (17) |\\n\\n...\\n\\nNHA80932.11 – 06/2025 73 \\n\\n#### Drive Ratings In Normal Duty\\n\\nNormal Duty\\n\\nNormal duty values are given for applications requiring a slight overload (up\"},{\"title\":\"ATV930-ATV950 Installation manual |  Schneider Electric\","
+  },
+  {
+   "id": "call_a06348f2eef741c5828bdc953e0afa76|fc_01de9ac335802e51016b0fc49b9e0087d28eeae2e898a4c3a0",
+   "name": "web_search",
+   "args": {
+    "query": "site:download.se.com \"ATV930U75N4\" \"GV2L\" \"ATV930D11N4\" IEC type circuit breaker wall mounted NHA80932"
+   },
+   "status": "ok",
+   "durationMs": 620,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:29.502Z\",\"sources\":[{\"title\":\"ATV930-ATV950 Installation manual |  Schneider Electric\",\"url\":\"https://www.se.com/us/en/download/document/NHA80932/\",\"content\":\"## ATV930-ATV950 Installation manual\\n\\nThe purpose of this document is:• to give you mechanical and electrical information related to the Altivar Process,• to show you how to install and wire this drive\\n\\nLanguage: English\\n\\n## ATV930-ATV950 Installation manual\\n\\nRelease date 30 Jun 2025 Version 11 Document ref. NHA80932 File format PDF (26.5 MB)\\n\\nFile name\\n\\n| Size\\n\\n| Action\\n\\nATV930_950_Installation_manual_EN_NHA80932_11.pdf\\n\\n26.5 MB\"},{\"title\":\"ATV930D11N4\",\"url\":\"https://iportal.se.com/Contents/docs/SQD-ATV930D11N4_DATA%20SHEET.PDF\",\"content\":\"Product data sheet \\nCharacteristics ATV930D11N4 \\nvariable speed drive, ATV930, 11kW, 400/480V, \\nwith braking unit, IP21 \\n\\nDisclaimer: This documentation is not intended as a substitute for and is not to be used for determining suitability or reliability of these products for specific user applications\\n\\n| Main | |\\n| --- | --- |\\n| Range of product | Altivar Process ATV900 |\\n| Product or component type | Variable speed drive |\\n| Device application | Industrial application |\\n| Device short name | ATV930 |\\n| Variant | Standard version With braking chopper |\\n| Product destination | Synchronous motors Asynchronous motors |\\n| Mounting mode | Wall mount |\\n| EMC filter | Integrated conforming to EN/IEC 61800-3 category C3 with <= 150 m motor cable maxi |\\n| IP degree of protection | IP21 conforming to IEC 61800-5-1 |\\n| Degree of protection | UL type 1 conforming to UL 508C |\\n| Type of cooling | Forced convection |\\n| Supply frequency | 50...60 Hz (+/- 5 %) |\\n| Network number of phases | 3 phases |\\n| [Us] rated supply voltage | 380...480 V (- 15...10 %) |\\n| Motor power kW | 11 kW (normal duty) |\\n| Motor power hp | 15 hp (normal duty) |\\n| Line current | 19.8 A at 380 V (normal duty) |\\n| Prospective line Isc | 50 kA |\\n| Apparent power | 14.1 kVA at 480 V (normal duty) |\\n| Continuous output current | 23.5 A at 4 kHz (normal duty) |\\n| Maximum transient current | 28.2 A during 60 s (normal duty) |\\n\\n...\\n\\nJul 15, 2019\\n\\n...\\n\\n## Product data sheet Mounting and Clearance ATV930D11N4\\n\\n| Clearances | | |\\n| --- | --- | --- |\\n| X1 ≥ 100 mm (3.94 in.) | X2 ≥ 100 mm (3.94 in.) | X3 ≥ 10 mm (0.39 in.) |\\n\\n● Mount the device in a vertical position (±10°). This is required for cooling the device. \\n● Do not mount the device close to heat sources. \\n● Leave sufficient free space so that the air required for cooling purposes can circulate from the bottom to the top of the drive. \\n\\n## Product data sheet Mounting and Clearance ATV930D11N4\\n\\n### Mounting Types Mounting Type A: Individual IP21 a ≥ 100 mm (3.94 in.)\\n\\n### Mounting Type B: Side by Side IP20\\n\\n### Mounting Type C: Individual IP20\\n\\na ≥ 0\\n\\n### Three-Phase Power Supply with Upstream Breaking via Line Contactor\\n\\nConnection diagrams conforming to standards EN 954-1 category 1 and IEC/EN 61508 capacity SIL1, stopping category 0 in accordance with standard IEC/EN\\n\\n(1) Line choke if used \\n(2) Use relay R1 set to operating state Fault to switch Off the product once an error is detected. \\nA1 : Drive \\nKM1 : Line Contactor \\nQ2, Q3 : Circuit breakers \\nS1, S2 : Pushbuttons \\nT1 : Transformer for control part \\n\\n### Three-Phase Power Supply with Downstream Breaking via Contactor\\n\\nConnection diagrams conforming to standards EN 954-1 category 1 and IEC/EN 61508 capacity SIL1, stopping category 0 in accordance with standard IEC/EN 6\\n\\n(1) Line choke if used \\n(2) Use relay R1 set to operating state Fault to switch Off the product once an error is detected. \\nA1 : Drive \\nKM1 : Contactor\"},{\"title\":\"What sizes are available for the Altivar 630 and Altivar 930 Process drive? | Schneider Electric USA\",\"url\":\"https://www.se.com/us/en/faqs/FA302753/\",\"content\":\"# What sizes are available for the Alti"
+  },
+  {
+   "id": "call_a53474879abf454894828d5bbef6350d|fc_01de9ac335802e51016b0fc4a0a30487d286dd9d3e525aca45",
+   "name": "web_search",
+   "args": {
+    "query": "site:download.se.com \"ATV930U75N4\" \"C2\" \"Shielded\" \"100 m\" motor cable NHA80932 50 m"
+   },
+   "status": "ok",
+   "durationMs": 1277,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:30.159Z\",\"sources\":[{\"title\":\"ATV930-ATV950 Installation manual |  Schneider Electric\",\"url\":\"https://www.se.com/us/en/download/document/NHA80932/\",\"content\":\"## ATV930-ATV950 Installation manual\\n\\nThe purpose of this document is:• to give you mechanical and electrical information related to the Altivar Process,• to show you how to install and wire this drive\\n\\nLanguage: English\\n\\n## ATV930-ATV950 Installation manual\\n\\nRelease date 30 Jun 2025 Version 11 Document ref. NHA80932 File format PDF (26.5 MB)\\n\\nFile name\\n\\n| Size\\n\\n| Action\\n\\nATV930_950_Installation_manual_EN_NHA80932_11.pdf\\n\\n26.5 MB\"},{\"title\":\"What is the max cable length you run a motor on a ATV630, ATV930, ATV650 and ATV950 enclosed drive? | Schneider Electric España\",\"url\":\"https://www.se.com/es/es/faqs/FA343668/\",\"content\":\"# What is the max cable length you run a motor on a ATV630, ATV930, ATV650 and ATV950 enclosed drive?\\n\\nIssue: ATV630, ATV930, ATV650 and ATV950 enclosed drive max cable length for running a motor. Product Line: ATV630, ATV930, ATV650 and ATV950 Resolution: See the attachment document. If this article does not answer your question, check out our FAQ database that has answers to more commonly asked questions: Frequently Asked Questions - Schneider Electric (se.com) If this FAQ did not solve your issue, you can call us at 1-888-778-2733 Option 2 and then 4 or e-mail us at drive.products.support@se.com to create a case with our Technical Support Team. If you are not located in North America, please contact your local Customer Care Center for assistance: Support | Schneider Electric Global (se.com)\\n\\n## Publicado para: Schneider Electric España\\n\\nATV630_650_Cable Lengths.pdf\\n\\n [197.26 KB]\\n\\nFecha de publicación: 26/4/2018Última fecha de modificación: 19/6/2026\"},{\"title\":\"ATV930U75N4 - Variable Speed Drive, Altivar Process ATV900, ATV930, 7.5kW, 400 to 480V, with braking unit, IP21 | Schneider Electric USA\",\"url\":\"https://www.se.com/us/en/product/ATV930U75N4/variable-speed-drive-altivar-process-atv900-atv930-7-5kw-400-to-480v-with-braking-unit-ip21/\",\"content\":\"# Variable Speed Drive, Altivar Process ATV900, ATV930, 7.5kW, 400 to 480V, with braking unit, IP21\\n\\n## ATV930U75N4\\n\\nProduct availability: Stock - Normally stocked in distribution facility\\n\\n...\\n\\nDocuments\\n\\nProduct Datasheet\\n\\nUser guide\\n\\nInstruction sheet\"},{\"title\":\"To what standards do the A class and B class filters correspond in the variable speed drives? | Schneider Electric UK\",\"url\":\"https://www.se.com/uk/en/faqs/FA28058/\",\"content\":\"# To what standards do the A class and B class filters correspond in the variable speed drives?\\n\\nEMC environment and EMC input filter Industrial and commercial EMC environments are described by standards, and Schneider Electric has designed EMC filters to comply with the radio interference levels specified in these standards. Class A and class B filters Class A filters are mainly used in industrial environments as they are suitable for the EMC environments described by the typical standards for this type of environment: EN55011 class A group 1 or IEC/EN 61800-3 category C2 EN55011 class A group 2 or IEC/EN 61800-3 category C3 Class B filters are used in commercial (building) or domestic environments as they are suitable for the EMC environments described by the typical standards for these types of environment: EN55011 class B group 2 or IEC/EN 61800-3 category C1 Class B filters provide higher performance than Class A filters because commercial environments (offices, administration) need to have a higher level of protection than industrial environments. Schneider Electric offer The Schneider Electric offer comprises drives with or without filter. If they have a filter, it may be class A or class B. As an EMC filter incurs expenditure, it is must be optimized by answering the following questions:\\n\\n- Industrial or commercial environment (most important criterion)\\n- Distan"
+  },
+  {
+   "id": "call_128e05e8ca04429082ef74a70184b3b1|fc_01de9ac335802e51016b0fc4a0a30487d29ead8fb01a1562f0",
+   "name": "web_search",
+   "args": {
+    "query": "site:download.sew-eurodrive.com \"DRN132M4\" \"25.76\" OR \"25.57\" OR \"25.7\" geared motors R87 R97 DRN 7.5 57"
+   },
+   "status": "ok",
+   "durationMs": 1012,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:29.893Z\",\"sources\":[{\"title\":\"Type Codes, Volume 1 Drive Technology\",\"url\":\"https://download.sew-eurodrive.com/download/pdf/33091285.pdf\",\"content\":\"| Training made by SEW-EURODRIVE | *33091285_0725* |\\n\\n...\\n\\n| Product Training Type Codes, Volume 1 Drive Technology Edition 07/2025 | 33091285/EN |\\n\\n...\\n\\n| Line Information | |\\n| [11] • • • • | Mass Permitted ambient temperature range Part number nameplate Country of manufacture |\\n| 1.1.2 The following table shows an example of a type designation: | Type designation |\\n| DRN132M4/BE11/HR/FI/TF | |\\n| DRN | Motor series |\\n| 132 | Motor size |\\n| M | Motor length |\\n| 4 | Number of poles |\\n| BE11 | Brake with size specification |\\n| HR | Manual brake release |\\n| FI | Motor design |\\n| TF | Thermal motor protection |\\n| Designation of the motors | |\\n| Designation | |\\n| DRS.. | Standard motor; standard efficiency IE1 |\\n| DR2S.. | Standard motor, Standard efficiency IE1 (2nd generation) |\\n| DRE.. | Energy-efficient motor; high efficiency IE2 |\\n| DRP.. | Energy-efficient motor; premium efficiency IE3 |\\n| DRN.. | Energy-efficient motor, Premium Efficiency IE3 |\\n| DRU.. | Energy-efficient motor, Super Premium Effi ciency IE4 |\\n| DRL.. | Asynchronous servomotor |\\n| DR2L.. | Asynchronous servomotor (2nd generation) |\\n| DRK.. | Single-phase operation with running capacitor |\\n| DRM.. | Torque motor: AC motor for operation at speed n = 0 |\\n| DR2M.. | Torque motor: AC motor for operation at speed n = 0 (2nd generation) |\\n| DR..J | Line start permanent magnet motor |\\n| 56 – 315 | Sizes: 56, 63, 71, 80, 90, 100, 112, 132, 160, 180, 200, 225, 250, 280, 315 |\\n| K, S, M, L, MC, LC, ME, MS, MK, H, LS, LM | Length |\\n| 5 | |\\n| 2 0 /2 R, Q, P, I, B | Power identification (identification of motors of |\\n| 7 0 | the same size but with different power ratings) |\\n| – 2, 4, 6, 8, 8/2, 8/4, N /E 4/2, 12/2 | Number of poles |\\n| 5 8 2 1 9 0 3 3 | |\\n\\n| 1.2 1.2.1 EDRN.. motor nameplate ATEX categories 2 and 3 The EDRN.. motor in 2GD and 3GD design: ATEX category 2 [1] [2] [3] [4] [5] [6] [7] [8] [9] [10] [11] ATEX category 3 [1] [2] [3] [4] [5] [6] [7] [8] [9] [10] [11] | following 76646 Bruchsal/Germany K87/II2GD EDRN132M4/2GD/TF/AL 01.8011966901.0001.23 DE 0 2 8 5 8 8 IM M1A 1 0 kg 161.422 76646 Bruchsal/Germany K87/II2GD EDRN132M4/BE20/3GD/TF/EK8S/AL 01.8011966902.0001.23 Vbr 400 AC DE 0 Nm 110 2 8 BME 1.5 5 8 8 IM M1A 1 0 kg 190.691 | EDRN.. explosion-protected motors (ATEX/IECEx) Nameplate figures show an example of the nameplates 0102 eff % 90.4 IE3 PTB 10 ATEX 3030/28 Hz 50 r/min 1468/47 V 400/690 Δ/Y IA/IN 8.1 kW 7.5 S1 A 15.7/9.1 Cosφ 0.78 tE s 5 II2G Ex eb IIC T3 Gb II2D Ex tb IIIC T120°C Db IP 65 Th.Kl 155(F) 3~IEC60034-1 Zone A Ta -20..40°C UTIL 130(B) Jahr 2022 Made in Germany 9007237415581579 eff % 90.4 IE3 Hz 50 r/min 1468/47 V 219-241Δ/380-420Y kW 07.5 S1 A 27.0/15.7 Cosφ 0.78 IHAC 0.29 A II3G Ex ec IIC T3 Gc II3D Ex tc IIIC T120°C Dc IP 65 Th.Kl 155(F) 3~IEC60034-1 Zone A Ta -20..40°C UTIL 155(F) Jahr 2022 Made in\\n\\n...\\n\\nmotor in 2GD-b and 3GD-c designs: IECEx EPL .b [1] [2] [3] [4] [5] [7] [9] [10] IECEx EPL .c [1] [2] [3] [4] [5] [6] [7] [8] 5 [9] 2 0 [10] /2 7 0 | following 76646 Bruchsal/Germany K87 EDRN132M4/2GD-b/TF/AL 01.8011966903.0001.23 Hz 50 DE 0 2 8 5 8 8 IM M1A 1 0 kg 161.258 76646 Bruchsal/Germany K87 EDRN132M4/BE20/3GD-c/TF/EK8S/AL 01.8011966904.0001.23 Hz 50 Vbr 400 AC DE 0 Nm 110 2 8 BME 1.5 5 8 8 IM M1A 1 0 kg 190.527 | figures show an example of the nameplates of an [1] [2] [3] eff % 90.4 IE3 IECEx PTB 11.0044/26 [4] r/min 1468/47 V 400/690 Δ/Y IA/IN 8.1 [5] kW 7.5 S1 A 15.7/9.1 Cosφ 0.78 tE s 5 [7] Ex eb IIC T3 Gb Ex tb IIIC T120°C Db [9] IP\"},{\"title\":\"The MOVIMOT ® advanced drive unit\",\"url\":\"https://download.sew-eurodrive.com/download/pdf/29280354.pdf\",\"content\":\"## The MOVIMOT ® advanced drive unit\\n\\nDrive unit consisting of asynchronous motor and integrated inverter\\n\\nMOVIMOT ® advanc"
+  },
+  {
+   "id": "call_4a1d2d8320994223a6210a6aa5c9999b|fc_01de9ac335802e51016b0fc4a0a30487d2b76c95b4eeb65356",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com ATV930U75N4 integrated EMC filter category C2 50 m motor cable 150 m shielded"
+   },
+   "status": "error",
+   "durationMs": 704,
+   "summary": "{\"isError\":true,\"error\":\"Web search service limit reached for access without an API key. Try again later or add an API key in Settings > Web access.\"}"
+  },
+  {
+   "id": "call_61e7fe87018e4a899ed02c3094fd3f28|fc_01de9ac335802e51016b0fc4a0a30487d286480cf38d7e2e97",
+   "name": "web_search",
+   "args": {
+    "query": "Lapp ÖLFLEX SERVO 2YSLCY-JB 4G2.5 0.6/1 kV VFD thermal current 2.5 shielded cable"
+   },
+   "status": "error",
+   "durationMs": 689,
+   "summary": "{\"isError\":true,\"error\":\"Web search service limit reached for access without an API key. Try again later or add an API key in Settings > Web access.\"}"
+  },
+  {
+   "id": "call_71f07a4e262d4f09bbb6665ef217f5cc|fc_01de9ac335802e51016b0fc4a4cce487d2affda73d666931e7",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "maxCharacters": 1000
+   },
+   "status": "ok",
+   "durationMs": 1066,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:34.484Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"## Altivar Process ATV930 ATV950\\n\\nVariable Speed Drives for Asynchronous and \\nSynchronous Motors \\nInstallation Manual \\n\\nNHA80932.11 \\n06/2025 \\n\\nwww.se.com\\n\\n### Legal Information\\n\\nThe information provided in this document contains general descriptions, technical characteristics and/or recommendations related to products/solutions. This document is not intended as a substitute for a detailed study or operational and site-specific development or schematic plan. It is not to be used for determining suitability or reliability of the products/solutions for specific user applications. It is the duty of any such user to perform or have any professional expert of its choice (integrator, specifier or the like) perform the appropriate and comprehensive risk analysis, evaluation and testing of the products/solutions with respect to the relevant specific application or use thereof. The Schneider Electric brand and any trademarks of Schneider Electric SE and its subsidiaries referred to in this docum\"}],\"truncated\":true,\"nextOffset\":1000,\"totalCharacters\":284393}"
+  },
+  {
+   "id": "call_664cc5a579e44d51a3d497fc71cc6dfe|fc_01de9ac335802e51016b0fc4a983cc87d2a1b8cac66f120dad",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 125000,
+    "maxCharacters": 15000
+   },
+   "status": "ok",
+   "durationMs": 1080,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:41.543Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"SCCR (X) Min (A) | Max (kA) | gR-gS aR (Z1, Z2) (A) | Minimum size | SCCR (X) Min (A) | Max (kA) |\\n| ATV930U22Y6 | VW3A9705 | | 8 | 200 | 70 | 8 | 10x38 | 100 | 70 |\\n| ATV930U30Y6 | VW3A9705 | | 8 | 200 | 70 | 8 | 10x38 | 100 | 70 |\\n| ATV930U40Y6 | VW3A9705 | | 10 | 300 | 70 | 10 | 10x38 | 100 | 70 |\\n| ATV930U55Y6 | VW3A9705 | | 16 | 400 | 70 | 16 | 10x38 | 200 | 70 |\\n| ATV930U75Y6 | VW3A9705 | | 20 | 1000 | 70 | 20 | 10x38 | 200 | 70 |\\n| ATV930D11Y6 | VW3A9705 | | 25 | 1000 | 70 | 25 | 10x38 | 300 | 70 |\\n| ATV930D15Y6 | VW3A9705 | | 32 | 2000 | 70 | 32 | 10x38 | 500 | 70 |\\n| ATV930D18Y6 | VW3A9705 | | 40 | 2000 | 70 | 40 | 14x51 | 500 | 70 |\\n| ATV930D22Y6 | VW3A9705 | | 50 | 2000 | 70 | 50 | 14x51 | 800 | 70 |\\n| ATV930D30Y6 | VW3A9705 | | 63 | 3000 | 70 | 63 | 22x58 | 1000 | 70 |\\n| ATV930D37Y6 | VW3A9706 | | 80 | 4000 | 70 | 80 | 000 | 1500 | 70 |\\n| ATV930D45Y6 | VW3A9706 | | 100 | 5500 | 70 | 100 | 000 | 1500 | 70 |\\n| ATV930D55Y6 | VW3A9706 | | 100 | 5500 | 70 | 100 | 000 | 1500 | 70 |\\n| ATV930D75Y6 | VW3A9706 | | 125 | 6500 | 70 | 125 | 00 | 2000 | 70 |\\n| ATV930D90Y6 | VW3A9706 | | 160 | 9000 | 70 | 160 | 00 | 2500 | 70 |\\n| | | | | | | | | | |\\n\\n#### UL Circuit-Breakers and Fuses\\n\\nReference Document\\n\\nUL Fuse and circuit-breaker information is provided in the Annex for ATV900 Getting Started (NHA61583).\\n\\nComplementary Information\\n\\nThe following table shows the minimum required prospective short-circuit current (Isc) depending on the drive and associated circuit-breaker. Minimum Required Prospective Short-circuit Current with Associated Circuit-Breaker\\n\\n| Catalog Number 200...240 Vac | 380...480 Vac | 600 Vac | Circuit Breakers PowerPact | Min. Isc (A) | GV•P | Min. Isc (A) |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| – | ATV930U07N4(Z), ATV950U07N4(E) | – | H•L36015 | 1,500 | GV2P07 | 100 |\\n| ATV930U07M3 | ATV930U15N4(Z), ATV950U15N4(E) ATV930U22N4(Z), ATV950U22N4(E) | – | H•L36015 | 1,500 | GV2P08 | 100 |\\n| ATV930U15M3 | ATV930U30N4(Z), ATV950U30N4(E) ATV930U40N4(Z), ATV950U40N4(E) | – | H•L36015 | 1,500 | GV2P10 | 200 |\\n| ATV930U22M3 | ATV930U55N4(Z), ATV950U55N4(E) | – | H•L36025 | 1,500 | GV2P14 | 300 |\\n| ATV930U30M3 | – | – | H•L36030 | 1,500 | GV2P14 | 300 |\\n| ATV930U40M3 | – | – | H•L36030 | 1,500 | GV2P20 | 400 |\\n| ATV930U55M3 | – | – | H•L36050 | 1,700 | GV2P21 | 600 |\\n| – | – | ATV930U22S6X ATV930U40S6X ATV930U22Y6 ATV930U30Y6 | H•L36015 | 1,500 | GV3P13 | 300 |\\n| – | – | ATV930U55S6X ATV930U40Y6 ATV930U55Y6 | H•L36020 | 3,500 | GV3P13 | 300 |\\n| – | – | ATV930U75S6X ATV930U75Y6 | H•L36025 | 3,500 | GV3P13 | 300 |\\n| – | ATV930U75N4(Z), ATV950U75N4(E) | | H•L36030 | 3,500 | GV3P13 | 300 |\\n| – | – | ATV930D11Y6 | H•L36040 | 1,700 | GV3P13 | 300 |\\n| – | – | ATV930D11S6X | H•L36040 | 1,700 | GV3P18 | 400 |\\n| – | ATV930D11N4(Z), ATV950D11N4(E) | ATV930D15Y6 | H•L36050 | 1,700 | GV3P18 | 400 |\\n| ATV930U75M3 | – | – | H•L36060 | 3,000 | GV2P32 | 700 |\\n| – | – | ATV930D15S6X | H•L36050 | 1,700 | GV3P25 | 700 |\\n| – | ATV930D15N4(Z), ATV950D15N4(E) | ATV930D18Y6 | H•L36060 | 3,000 | GV3P25 | 700 |\\n| – | – | ATV930D18S6 ATV930D22Y6 | H•L36080 | 3,000 | GV3P25 | 700 |\\n| | | | | | | |\\n\\nMinimum Required Prospective Short-circuit Current with Associated Circuit-Breaker (Continued)\\n\\n| Catalog Number 200...240 Vac | 380...480 Vac | 600 Vac | Circuit Breakers PowerPact | Min. Isc (A) | GV•P | Min. Isc (A) |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| – | ATV930D18N4(Z), ATV950D18N4(E) | | H•L36070 | 3,000 | GV3P32 | 700 |\\n| – | – | ATV930D22S6 ATV930D30Y6 | H•L36100 | 3,500 | GV3P32 | 700 |\\n| ATV930D11M3 | – | – | H•L36070 | 3,000 | GV3P40 | 900 |\\n| – | ATV930D22N4(Z), ATV950D22N4(E) | – | H•L36080 | 3,000 | GV3P40 | "
+  },
+  {
+   "id": "call_eab326c6f5b445bea3b97d0c821ce747|fc_01de9ac335802e51016b0fc4ac4bbc87d28f352221d7710a8a",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 206000,
+    "maxCharacters": 15000
+   },
+   "status": "ok",
+   "durationMs": 1502,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:41.966Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\", if the product is used below its rated power. In this case, ensure that the wire cross section is compliant with the duty cycle and current load.\\n\\nNOTE: Only use cables with solid wires or rigid stranded wires.\\n\\n#### Frame Size 3Y\\n\\nElectrical characteristics (*)\\n\\nATV930 Minimum Wire Cross Section at rated condition \\nSupply Terminals (L1, L2, L3) \\nOutput Terminals (U, V, W) \\nDC Bus Terminals (PA/+, PC/-) (**) \\nmm² (AWG) \\nU22Y6...D11Y6 4 (12) \\nD15Y6, D18Y6 6 (10) \\nD22Y6, D30Y6 10 (8) \\n(*) Minimum wire cross section to be applied when the product is used at rated power. \\n(**) Wire cross section in case of DC bus voltage supply. \\n\\n| ATV930 | | | Supply Output DC Bus | Terminals (L1, L2, Terminals (U, V, Terminals (PA/+, PC/-) | L3) W) (*) | |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| | | Minimum (**) | | Intermediate | | Maximum |\\n| | Permissible Cross Section (***) | Rated Tightening Torque | Permissible Cross Section (***) | Rated Tightening Torque | Permissible Cross Section | Rated Tightening Torque |\\n| | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) |\\n\\n2.5 (14) 3 (26.5) \\n4 (12) 3 (26.5) 10 (8) 12 (106.2) \\n6 (10) 5.4 (47.7) \\n\\nU22Y6...D30Y6 1.5 (16) 1.4 (12.4)\\n\\n(*) Wire cross section in case of DC bus voltage supply. \\n(**) The mechanical characteristics concern power terminal only and do not take into account the cabling equipment (cable clamp, cable \\ngland,...) that are designed for the rated conditions. \\n(***) Minimum and intermediate permissible cross section are provided, if the product is used below its rated power. In this case, ensure \\nthat the wire cross section is compliant with the duty cycle and current load. \\n\\nNOTE: Only use cables with solid wires or rigid stranded wires.\\n\\n#### Frame Size 4\\n\\nElectrical characteristics (*)\\n\\n| ATV930 | Minimum Wire | Cross Section at rated condition | |\\n| --- | --- | --- | --- |\\n| | Supply Terminals L3) | (L1, L2, Output Terminals | (U, V, W) DC Bus Terminals (PA/+, PC/-) (**) |\\n| | mm² (AWG) | mm² (AWG) | mm² (AWG) |\\n\\nD30N4•, D15M3 25 (4) 25 (4) 25 (4) D37N4•, D18M3 35 (3) 35 (3) 25 (4) D45N4•, D22M3 35 (2) 50 (1) 35 (3) (*) Minimum wire cross section to be applied when the product is used at rated power. (**) Wire cross section in case of DC bus voltage supply.\\n\\n| ATV930 | | Supply DC | Terminals (L1, L2, L3) Output Terminals (U, V, W) Bus Terminals (PA/+, PC/-) | (*) |\\n| --- | --- | --- | --- | --- |\\n| | | Minimum (**) | | Maximum |\\n| | Permissible Section (***) | Rated Tightening Cross Torque | Permissible Section | Rated Tightening Cross Torque |\\n| | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) |\\n\\n16 (6) 12 (106.2) 50 (1) 12 (106.2)\\n\\nD30N4•, D37N4•, D45N4• D15M3, D18M3, D22M3\\n\\n(*) Wire cross section in case of DC bus voltage supply. \\n(**) The mechanical characteristics concern power terminal only and do not take into account the cabling equipment (cable clamp, cable \\ngland,...) that are designed for the rated conditions. \\n(***) Minimum permissible cross sections are provided, if the product is used below its rated power. In this case, ensure that the wire cross \\nsection is compliant with the duty cycle and current load. \\n\\nNOTE: Only use cables with solid wires or rigid stranded wires.\\n\\n#### Frame Size 5\\n\\nElectrical characteristics (*)\\n\\n| ATV930 | Minimum Wire | Cross Section at rated condition | |\\n| --- | --- | --- | --- |\\n| | Supply Terminals L3) | (L1, L2, Output Terminals | (U, V, W) DC Bus Terminals (PA/+, PC/-) (**) |\\n| | mm² (AWG) | mm² (AWG) | mm² (AWG) |\\n\\nD55N4• 70 (1/0) 70 (1/0) 70 (1/0) \\nD30M3• 70 (1/0) 70 (2/0) 70 (1/0) \\nD75N4• 95 (3/0) 95 (3/0) 70 (1/0) \\nD37M3• 70 (2/0) 95 (3/0) 70 (2/0)"
+  },
+  {
+   "id": "call_d389447678444fe2ac75998754174da5|fc_01de9ac335802e51016b0fc4ac4bbc87d2a4572aa569a57b34",
+   "name": "web_read",
+   "args": {
+    "url": "https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv930-75kw-400-480v-with-braking-unit-ip21/",
+    "maxCharacters": 3000
+   },
+   "status": "ok",
+   "durationMs": 731,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:41.196Z\",\"sources\":[{\"title\":\"ATV930U75N4 - variable speed drive, ATV930, 7,5kW, 400/480V, with braking unit, IP21 | Schneider Electric UK\",\"url\":\"https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv930-75kw-400-480v-with-braking-unit-ip21/\",\"content\":\"ATV930U75N4 - variable speed drive, ATV930, 7,5kW, 400/480V, with braking unit, IP21 | Schneider Electric UK\\n\\n# variable speed drive, ATV930, 7,5kW, 400/480V, with braking unit, IP21\\n\\n## ATV930U75N4\\n\\n1,707.98 GBP\\n\\nEmbedded power measurement and energy dashboard \\n\\nnotification_ok\\n\\nEmbedded process monitoring and control \\n\\nnotification_ok\\n\\nStop and Go function to reduce energy consumption \\n\\nnotification_ok\\n\\nAsset monitoring and protection \\n\\nnotification_ok\\n\\nDrift monitoring \\n\\nEnvironmental Data\\n\\nTotal lifecycle Carbon footprint\\n\\n3 416 kg CO2 eq.\\n\\nUse Better\\n\\nPackaging made with recycled cardboard \\n\\ninformation_stroke\\n\\nRecycled cardboard content is minimum 70% (50% in US). Some orders may include non-recycled cardboard until stock runs out.\\n\\nYes\\n\\nProduct contributes to saved and avoided emissions \\n\\ninformation_stroke\\n\\nThis product could lead to emissions reductions during use phase under specific conditions.\\n\\nYes\\n\\nUse Longer\\n\\nRepair \\n\\ninformation_stroke\\n\\nRepair services are offered by Schneider Electric.\\n\\nNo\\n\\nUse Again\\n\\nRecyclability potential, in % \\n\\ninformation_stroke\\n\\nThe calculation of the recyclability potential relies on the scenario \\\"France - parts are shredded\\\" of TR62635 considering all parts in the product and materials recyclability. We recognized that this may not always allow comparison with other competitor offers on the market and are waiting for a common standard to be published end of 2026.\\n\\n76\\n\\nTake-back \\n\\ninformation_stroke\\n\\nWhether the product has been included in a global take-back program. Some products are eligible in some geographies, please verify if it's available in your country.\\n\\nNo\\n\\nProduct Datasheet\\n\\nInstruction sheet\\n\\n (v4.6IE43)\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_68ce6067d7084ffea85c8bf6c1e9f49a|fc_01de9ac335802e51016b0fc4b10dd487d29e75f7625111c44b",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 114900,
+    "maxCharacters": 8500
+   },
+   "status": "ok",
+   "durationMs": 1067,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:48.717Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\" 50 | 4 | 10x38 | 100 | 50 | 47 | 2880 | – | – |\\n| ATV930U15N4(Z) ATV950U15N4(E) | 8 | 200 | 50 | 8 | 10x38 | 100 | 50 | 47 | 2880 | – | – |\\n| ATV930U22N4(Z) ATV950U22N4(E) | 10 | 300 | 50 | 10 | 10x38 | 100 | 50 | 47 | 2880 | – | – |\\n| ATV930U30N4(Z) ATV950U30N4(E) | 12 | 300 | 50 | 12 | 10x38 | 200 | 50 | 47 | 2880 | – | – |\\n| ATV930U40N4(Z) ATV950U40N4(E) | 16 | 400 | 50 | 16 | 10x38 | 200 | 50 | 47 | 2880 | – | – |\\n| ATV930U55N4(Z) ATV950U55N4(E) | 20 | 1000 | 50 | 20 | 10x38 | 200 | 50 | 47 | 2880 | – | – |\\n| ATV930U75N4(Z) ATV950U75N4(E) | 25 | 1000 | 50 | 25 | 10x38 | 300 | 50 | 47 | 2880 | – | – |\\n| ATV930D11N4(Z) ATV950D11N4(E) | 40 | 2000 | 50 | 40 | 14x51 | 500 | 50 | 47 | 2880 | – | – |\\n| ATV930D15N4(Z) ATV950D15N4(E) | 50 | 2000 | 50 | 50 | 000 | 800 | 50 | 56 | 3390 | – | – |\\n| ATV930D18N4(Z) ATV950D18N4(E) | 63 | 3000 | 50 | 63 | 000 | 1000 | 50 | 56 | 3390 | – | – |\\n| ATV930D22N4(Z) ATV950D22N4(E) | 80 | 4000 | 50 | 80 | 000 | 1500 | 50 | 56 | 3390 | – | – |\\n| ATV930D30N4(Z) ATV950D30N4(E) | 100 | 5500 | 50 | 100 | 000 | 1500 | 50 | 115 | 7010 | – | – |\\n| ATV930D37N4(Z) ATV950D37N4(E) | 125 | 6500 | 50 | 125 | 00 | 2000 | 50 | 115 | 7010 | – | – |\\n| ATV930D45N4(Z) ATV950D45N4(E) | 160 | 9000 | 50 | 160 | 1 | 2500 | 50 | 115 | 7010 | – | – |\\n| ATV930D55N4(Z) ATV950D55N4(E) | 160 | 9000 | 50 | 160 | 1 | 2500 | 50 | 197 | 12039 | – | – |\\n| ATV930D75N4(Z) ATV950D75N4(E) | 250 | 15000 | 50 | 250 | 1 | 5000 | 50 | 197 | 12039 | – | – |\\n| ATV930D90N4(Z) ATV950D90N4(E) | 250 | 15000 | 50 | 250 | 1 | 5000 | 50 | 197 | 12039 | – | – |\\n| | | | | | | | | | | | |\\n\\n| | | | | | | | | | |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| Drive Catalog Number | gG (Z1, (A) | SCCR Z2) (X) Min (A) | Max (kA) | gR-gS aR (Z1, (A) | Minimum size Z2) | SCCR (X) Min (A) | Max (kA) | Minimum Enclosure Volume (L) | Line Reactor Min Value (in3) (m (A) H) |\\n| ATV930C11N4(C) | – | – | – | 315 | 2 | 6000 | 25 | 478 | – – 29160 |\\n| ATV930C13N4(C) | – | – | – | 350 | 2 | 7000 | 25 | 478 | – – 29160 |\\n| ATV930C16N4(C) | – | – | – | 400 | 2 | 9000 | 25 | 478 | – – 29160 |\\n| ATV930C22N4(C) | – | – | – | aR | 630 2 | 10000 | 18 | 878 | 53550 0.05 400 |\\n| ATV930C25N4C | – | – | – | aR | 700 2 | 10000 | 18 | 878 | 53550 0.05 440 |\\n| ATV930C31N4C | – | – | – | aR | 800 3 | 10000 | 30 | 878 | 53550 0.04 560 |\\n| 690 Vac | Three-phase | Note: symmetrical with Current | (50/60 Suitable a maximum limiting | Hz) for kiloAmperes, rating fuses | use on a circuit 690 of __Z2__. can be chosen | capable Volts maximum, Vac as SCPD | of delivering according | not more when protected to the | than __X__ rms by __Z1__ following table: |\\n| Drive Catalog Number | gG (Z1, Z2) (A) | SCCR (X) Min (A) | Max (kA) | gR-gS-aR (Z1, Z2) (A) | Minimum | size SCCR (X) Min (A) | Max (kA) | Minimum (L) | Enclosure Volume (in3) |\\n| ATV930U22Y6 | 8 | 200 | 70 | 8 | 10x38 | 100 | 70 | 142 | 8640 |\\n| ATV930U30Y6 | 8 | 200 | 70 | 8 | 10x38 | 100 | 70 | 142 | 8640 |\\n| ATV930U40Y6 | 10 | 300 | 70 | 10 | 10x38 | 100 | 70 | 142 | 8640 |\\n| ATV930U55Y6 | 16 | 400 | 70 | 16 | 10x38 | 200 | 70 | 142 | 8640 |\\n| ATV930U75Y6 | 20 | 1000 | 70 | 20 | 10x38 | 200 | 70 | 142 | 8640 |\\n| ATV930D11Y6 | 25 | 1000 | 70 | 25 | 10x38 | 300 | 70 | 142 | 8640 |\\n| ATV930D15Y6 | 32 | 2000 | 70 | 32 | 10x38 | 500 | 70 | 142 | 8640 |\\n| ATV930D18Y6 | 40 | 2000 | 70 | 40 | 14x51 | 500 | 70 | 142 | 8640 |\\n| ATV930D22Y6 | 50 | 2000 | 70 | 50 | 14x51 | 800 | 70 | 142 | 8640 |\\n| ATV930D30Y6 | 63 | 3000 | 70 | 63 | 22x58 | 1000 | 70 | 142 | 8640 |\\n| ATV930D37Y6 | 80 | 4000 | 70 | 80 | 000 | 1500 | 70 | 283 | 17280 |\\n| ATV930D45Y6 | 100 | 5500 | 70 | 100 | 000 | 1500 | 70 | 283 | 17280 |\\n| ATV930D55Y6 | 100 "
+  },
+  {
+   "id": "call_81d3048b0b04492e9e31c0a3dec71703|fc_01de9ac335802e51016b0fc4b3746c87d28fa6e139aa6de9a8",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 201000,
+    "maxCharacters": 4800
+   },
+   "status": "ok",
+   "durationMs": 1533,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:49.184Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"in) | mm² (AWG) | N·m (lbf.in) |\\n\\nU07••...U40••, U55N4• 0.5 (20) 1.3 (11.5) 6 (10) 1.3 (11.5) \\n(*) Wire cross section in case of DC bus voltage supply. \\n(**) The mechanical characteristics concern power terminal only and do not take into account the cabling equipment (cable clamp, cable \\ngland,...) that are designed for the rated conditions. \\n(***) Minimum permissible cross sections are provided, if the product is used below its rated power. In this case, ensure that the wire cross \\nsection is compliant with the duty cycle and current load. \\n\\nNOTE: Only use cables with solid wires or rigid stranded wires.\\n\\n#### Frame Size 2\\n\\n| ATV930 | Minimum Wire Cross | Section at rated condition |\\n| --- | --- | --- |\\n| | Supply Terminals (L1, DC Bus Terminals (PA/+, | L2, L3) Output Terminals (U, V, W) PC/-) (**) |\\n| | mm² (AWG) | mm² (AWG) |\\n\\n6 (10) 6 (10)\\n\\nU22S6X...D15S6X D11N4•\\n\\nU75N4• 4 (12) 6 (10) U55M3 6 (10) 10 (8) (*) Minimum wire cross section to be applied when the product is used at rated power. (**) Wire cross section in case of DC bus voltage supply.\\n\\nMechanical characteristics\\n\\n| ATV930 | | Supply DC Bus Terminals | Terminals (L1, (PA/+, | L2, L3) PC/-) (*) | | Output | Terminals (U, | V, W) |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| | | Minimum (**) | | Maximum | | Minimum (**) | | Maximum |\\n| | Permissible Cross Section | Rated Tightening (***) Torque | Permissible Cross Section | Rated Tightening Torque | Permissible Cross Section (***) | Rated Tightening Torque | Permissible Cross Section | Rated Tightening Torque |\\n| | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) |\\n\\n0.5 (20) 1.8 (15.6) 6 (10) 1.8 (15.6) 0.5 (20) 1.8 (15.6) 10 (8) 1.8 (15.6)\\n\\nU22S6X... D15S6X U75N4•, D11N4• U55M3\\n\\n(*) Wire cross section in case of DC bus voltage supply. \\n(**) The mechanical characteristics concern power terminal only and do not take into account the cabling equipment (cable clamp, cable \\ngland,...) that are designed for the rated conditions. \\n(**) Minimum permissible cross sections are provided, if the product is used below its rated power. In this case, ensure that the wire cross \\nsection is compliant with the duty cycle and current load. \\n\\nNOTE: Only use cables with solid wires or rigid stranded wires.\\n\\n#### Frame Size 3\\n\\nElectrical characteristics (*)\\n\\n| ATV930 | Minimum Wire Cross | Section at rated condition |\\n| --- | --- | --- |\\n| | Supply Terminals (L1, DC Bus Terminals (PA/+, | L2, L3) Output Terminals (U, V, W) PC/-) (**) |\\n| | mm² (AWG) | mm² (AWG) |\\n\\nD15N4•, D18N4•, U75M3 10 (8) 10 (8) D22N4•, D11M3 10 (8) 16 (6) (*) Minimum wire cross section to be applied when the product is used at rated power. (**) Wire cross section in case of DC bus voltage supply.\\n\\n| ATV930 | | Supply Output DC | Terminals (L1, L2, L3) Terminals (U, V, W) Bus Terminals (PA/+, PC/-) | (*) |\\n| --- | --- | --- | --- | --- |\\n| | | Minimum (**) | | Maximum |\\n| | Permissible Section (***) | Rated Tightening Cross Torque | Permissible Section | Rated Tightening Cross Torque |\\n| | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) |\\n\\n0.5 (20) 3.5 (30.4) 16 (6) 3.5 (30.4)\\n\\nD15N4•, D18N4•, D22N4• U75M3, D11M3\\n\\n(*) Wire cross section in case of DC bus voltage supply. \\n(**) The mechanical characteristics concern power terminal only and do not take into account the cabling equipment (cable clamp, cable \\ngland,...) that are designed for the rated conditions. \\n(***) Minimum permissible cross sections are provided, if the product is used below its rated power. In this case, ensure that the wire cross \\nsection is compliant with the duty cycle and current load. \\n\\nNOTE:"
+  },
+  {
+   "id": "call_3eec6ae40bc04a0995fe876acac3f71f|fc_01de9ac335802e51016b0fc4b3746c87d29b2b34028c6bd768",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 194000,
+    "maxCharacters": 5800
+   },
+   "status": "ok",
+   "durationMs": 1438,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:49.089Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"# Pulse Train Output / Digital Output Switch Configuration\\n\\nWhat’s in This Chapter\\n\\nPTO, Pulse Train Output Configuration ... 176 \\nDQ, Digital Output Configuration ... 177 \\n\\n#### Purpose\\n\\nWARNING UNANTICIPATED EQUIPMENT OPERATION\\n\\n• If the device is set to SK or EXT, do not connect the 0 V terminal to ground or to protective ground. \\n• Verify that accidental grounding of digital inputs configured for sink logic, caused, for example, by damage to the signal cables, cannot occur. \\n• Follow all applicable standards and directives such as NFPA 79 and EN 60204 for proper control circuit grounding practices. \\n• Set the switch to PTO (Pulse Train Output) to configure DQ+ and DQ outputs as pulse train outputs. This may be used to chain pulse train inputs of another drive, using its DI7 or DI8 pulse inputs. \\n• Set the switch to DQ (Digital Output) to configure DQ+ and DQ- outputs as an assignable logic output. \\n\\nFailure to follow these instructions can result in death, serious injury, or equipment damage. The SW2 (PTO/DQ) switch is used to configure the DQ+ or DQ- digital outputs.\\n\\n#### Access\\n\\nTo access the switch, follow the Access to control Terminals procedure of the ATV900 Installation manual. , page 239. The switch is located on the right hand side of the control terminals, page 234\\n\\nPulse Train Output / Digital Output Switch Configuration\\n\\nVariable Speed Drives for Asynchronous and Synchronous Motors Pulse Train Output / Digital Output Switch Configuration\\n\\n#### PTO, Pulse Train Output Configuration\\n\\nSwitches SW1 (A1&A2) Set to SK (Sink mode) Position\\n\\n| PTO | A1 | ATV9pp | A2 ATV9pp DI7/DI8 |\\n| --- | --- | --- | --- |\\n| | | | |\\n| | COM | DQ+ | COM |\\n| DQ | | | 24V |\\n\\nSwitches SW1 (A1&A2) Set to EXT (Sink ext mode) Position\\n\\n| A1 PTO | ATV9pp | A2 ATV9pp DI7/DI8 |\\n| --- | --- | --- |\\n| | | |\\n| COM | DQ+ | COM |\\n| DQ | 24V | 24V |\\n| 24 V c source | | |\\n| p 0 V | | |\\n| +24 V | p | |\\n\\nSwitches SW1 (A1&A2) Set to SRC (Source mode) Position\\n\\n| PTO | A1 | ATV9pp | A2 ATV9pp DI7/DI8 |\\n| --- | --- | --- | --- |\\n| | | | |\\n| | COM | DQ+ | COM |\\n| DQ | | | 24V |\\n\\n1.5 kW \\n1 W \\n\\nSwitches SW1 (A1&A2) Set to SRC (Source ext mode) Position\\n\\n| PTO | A1 | ATV9pp | A2 ATV9pp | DI7/DI8 |\\n| --- | --- | --- | --- | --- |\\n| | | | | |\\n| | COM | DQ+ | COM | |\\n| DQ | | | | 24V |\\n| 24 V c source | | | | |\\n| 0 V | | | | 1.5 kW |\\n\\n1 W +24 V\\n\\n#### DQ, Digital Output Configuration\\n\\nSwitch SW1 Set to SK (Sink mode) Position\\n\\nATV9pp\\n\\nA1 COM\\n\\n24V\\n\\nDQ\\n\\nDQ+\\n\\nPTO DQ (1)\\n\\n(1) relay or valve\\n\\nSwitch SW1 Set to EXT (Sink ext mode) Position\\n\\nATV9pp\\n\\nA1 COM\\n\\n24V\\n\\nDQ\\n\\nDQ+\\n\\nPTO DQ +24 V\\n\\n0 V\\n\\n24 V c source\\n\\n(1)\\n\\n(1) relay or valve\\n\\nSwitch SW1 Set to SRC (Source mode) Position\\n\\nATV9pp\\n\\nA1 COM\\n\\n24V\\n\\nDQ\\n\\nDQ+\\n\\nPTO DQ (1)\\n\\n(1) relay or valve\\n\\nSwitch SW1 Set to SRC (Source ext mode) Position\\n\\nATV9pp\\n\\nA1 COM\\n\\n24V\\n\\nDQ\\n\\nDQ+\\n\\nPTO DQ +24 V\\n\\n0 V\\n\\n24 V c source (1)\\n\\n(1) relay or valve\\n\\nPulse Train Output / Digital Output Switch Configuration\\n\\n| | DANGER | |\\n| --- | --- | --- |\\n| HAZARD OF FIRE • Wire cross sections specifications • If you use flexible than 25 Vac, you on the wire gauge Failure to follow | OR ELECTRIC SHOCK and tightening provided in this document. multi-wire cables must use ring type and the specified these instructions will | torques must comply with the for a connection with a voltage higher cable lugs or wire ferrules, depending stripping length of the cable. result in death or serious injury. |\\n| Impact wrench cannot damage to the fastener Description of the Power Terminals | be used to ensure and/or equipment. | correct tightening torque and can cause |\\n| T"
+  },
+  {
+   "id": "call_1b2a7f804b2741dcb9ff188e52287f00|fc_01de9ac335802e51016b0fc4b7ec3c87d2aae3820e66468dbd",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 174000,
+    "maxCharacters": 8000
+   },
+   "status": "ok",
+   "durationMs": 1010,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:55.516Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"g of the motor. The product has a leakage current greater than 3.5 mA. If the protective ground connection is interrupted, a hazardous touch current may flow if the product is touched.\\n\\nDANGER \\nELECTRIC SHOCK CAUSED BY HIGH LEAKAGE CURRENT \\nVerify compliance with all local and national electrical code requirements as well \\nas all other applicable regulations with respect to grounding of the entire drive \\nsystem installation. \\nFailure to follow these instructions will result in death or serious injury. \\n\\n#### Connection Instructions\\n\\n• Check whether the resistance of the protective grounding is 0.1 Ω or less. \\n• When several inverters need to be connected to the protective ground, each one must be connected directly to this protective ground as illustrated above. \\n\\nSpecific Wiring Instructions For Floor Standing Drives\\n\\n#### Upstream Protective Device Information\\n\\nDANGER INSUFFICIENT PROTECTION AGAINST OVERCURRENTS CAN CAUSE FIRE OR EXPLOSION\\n\\n• Use properly rated overcurrent protection devices. \\n• Use the fuses/circuit breakers specified. \\n• Do not connect the product to a supply mains whose prospective short circuit current rating (current that flows during a short circuit) exceeds the specified maximum permissible value. \\n• When rating the upstream mains fuses and the cross sections as well as the lengths of the mains cables, take into account the minimum required prospective short-circuit current (Isc). Refer to the Upstream Protection Device section. \\n• If the minimum required prospective short-circuit current (Isc) is not available, increase the power of the transformer or decrease the length of the cables. \\n\\nFailure to follow these instructions will result in death or serious injury. The values and products for IEC compliance are specified in Electrical Data -Upstream Protective Device, page 92. The values and products for UL/CSA compliance are specified in the ATV900 Getting Started Annex (NHA61578) provided with the product. NOTE: The Floor standing drives include semiconductor fuses as standard.\\n\\nVariable Speed Drives for Asynchronous and Synchronous Motors Specific Wiring Instructions For Floor Standing Drives\\n\\nDimensioning of Power Part Cables for Floor Standing Drives\\n\\n### Dimensioning of Power Part Cables for Floor Standing Drives\\n\\n#### Cable Cross Sections\\n\\nThe recommended values for dimensioning the cable cross sections given in chapter Characteristics of the Power Part Terminals, page 195 are reference values for multi-core copper power cables laid in air at a maximum ambient temperature of 40°C (104°F). Observe different ambient conditions and local regulations.\\n\\n#### Types of Supply Mains Cables\\n\\n| | Cable Type | Description | |\\n| --- | --- | --- | --- |\\n| | | Three-phase cable conductor. Verify NOTE: to IEC 61439-1. | with sector-shaped conductors and reduced protective that the PE conductor complies with the requirements according |\\n| | | Three-phase cable Verify NOTE: to IEC 61439-1. | with round conductors and reduced protective conductor. that the PE conductor complies with the requirements according |\\n| Dimensioning | of the Motor | Cables | |\\n| | | | DANGER |\\n| | ELECTRIC • Verify specified • Verify Failure to | SHOCK DUE TO that the protective in IEC 61439-1. compliance of the follow these instructions | OVERLOAD ON MOTOR CABLES ground conductor complies with the requirements motor cables with the specification of IEC 60034-25. will result in death or serious injury. |\\n\\nThe motor cables are dimensioned for the maximum continuous current. They apply to 0...100 Hz (up to 300 Hz the cable losses increase about 25 % because of the Skin-effect). The IGBT modules cause high-frequent interferences which d"
+  },
+  {
+   "id": "call_bb7a12582cc3473cb71ae056df80324d|fc_01de9ac335802e51016b0fc4ba526887d28a9aa2da5c3a8538",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 180000,
+    "maxCharacters": 8500
+   },
+   "status": "ok",
+   "durationMs": 1538,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:56.045Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"f the motor cable also the value of overvoltage increases. The steep edges of the switching impulses at the output side of the frequency inverter lead to a further load of the motors. The slew rate of the voltage is typically over 5 kV/μs but it decreases with the length of the motor cable Load of the motor with overvoltage and slew rate when using conventional drive\\n\\nL\\n\\n100 (328)\\n\\n200 (656)\\n\\n300 (984)\\n\\n400 (1312)\\n\\nL Length of motor cables in meters (feet)\\n\\nCable Length Instructions\\n\\nVariable Speed Drives for Asynchronous and Synchronous Motors Cable Length Instructions\\n\\n#### Corrective Actions Overview\\n\\nA number of simple measures can be taken to help enhance the motor life time:\\n\\n• Specification of a motor designed for speed drive applications (IEC60034-25 B or NEMA MG1 Part 31 should be prescribed). \\n• Specification of drives that integrate voltage reflection superimposition software suppression. Refer to [Volt surge limit. opt] SOP parameter in the Programming manual. \\n• Reduce to a minimum the distance between motor and drive. \\n• Use unshielded cables. \\n• Reduce the drive switching frequency (a reduction to 2.5 kHz is advisable.) \\n\\n#### Preventive Measures Suitable for Wall Mounting Drives According to IEC60034-25\\n\\nThe preventive measures will depend on motor characteristics and cable length.\\n\\n| Motor cable length (unshielded cable) | Motor conforming IEC60034-25 | to Motor NOT-conforming to IEC60034-25 |\\n| --- | --- | --- |\\n| 1 m (3 ft) < L < 50 m (164 | ft) Filter not required | dV/dt filter |\\n| 50 m (164 ft) < L < 100 | m (328 ft) Filter not required | Sinus filter |\\n| 100 m (328 ft) < L < 300 | m (984 ft) Filter not required | Sinus filter |\\n| 300 m (984 ft) < L < 500 | m (1640 ft) dV/dt filter | Sinus filter |\\n| 500 m (1640 ft) < L < 1000 | m (3281 ft) Sinus filter | Sinus filter |\\n\\nNOTE: When calculating cable lengths for the purpose of guarding against these overvoltage situations, a shielded cable should count as twice the length of an unshielded cable. For example, if a shielded cable is 100 m (328 ft) in actual length, it should be considered to be equal to a 200 m (656 ft) length standard cable in the calculation. NOTE: The FS drive is delivered with standard output filters. For motor cable lengths beyond 300 m (984 ft), refer to the ATV960 handbook.\\n\\n#### Additional Information\\n\\nFurther detailed technical information is available in the following white paper An Improved Approach for Connecting VSD and Electric Motors (998-2095-10-17-13AR0_EN) available on www.se.com.\\n\\n#### Control Block Wiring Diagram\\n\\n0-10 Vdc x-20 mA\\n\\n(2)\\n\\n(4) (3)\\n\\n(1)\\n\\n(6)\\n\\nP24\\n\\nDI1\\n\\nDI7\\n\\nDI8\\n\\nDI3\\n\\nDI2\\n\\nDI4\\n\\nDI5\\n\\nDI6\\n\\nCOM\\n\\nAI2\\n\\nAI3\\n\\nDQ+\\n\\n10V\\n\\n24V\\n\\nAI1\\n\\n0V\\n\\nAQ1\\n\\nAQ2\\n\\nCOM\\n\\nSTOA\\n\\nSTOB\\n\\n24V\\n\\nR2A\\n\\nR2C\\n\\nR3A\\n\\nR3C\\n\\n(5)\\n\\n(7)\\n\\n(7)\\n\\n(8)\\n\\nATV9pp\\n\\nDQ\\n\\nR1B\\n\\nR1A\\n\\nR1C\\n\\n(1) STO Safe Torque Off (4) Reference potentiometer (ex. SZ1RV1002)\\n\\n(7) 0-10 Vdc, x-20 mA\\n\\n(2) Analog Output (5) Analog Input (8) 0-10 Vdc, -10 Vdc...+10 Vdc.\\n\\n(3) Digital Input - Shielding instructions are given in the Electromagnetic Compatibility section, page 221\\n\\n(6) Digital output\\n\\n#### Three-phase Power Supply - Diagram With Line Contactor\\n\\n#### Without Safety Function STO\\n\\n/ T1 U\\n\\n/ T2 V\\n\\n/ T3 W\\n\\n/ L1 R\\n\\nM 3 a\\n\\n/ L2 S\\n\\n/ L3 T\\n\\n24V\\n\\nSTOB\\n\\nSTOA\\n\\nR1A\\n\\nR1C\\n\\nR1B\\n\\nR2A\\n\\nR2C\\n\\nR3A\\n\\nR3C\\n\\n- KM1\\n\\n- KM1 - S1 A1 A2 - S2\\n\\nR1A R1C - KM1\\n\\n- Q2 - T1 - Q3 - Q2\\n\\nU1\\n\\nW1\\n\\nV1\\n\\n(2)\\n\\n(1)\\n\\nATV9pp\\n\\nA1\\n\\n2\\n\\n1\\n\\n4\\n\\n3\\n\\n6\\n\\n5\\n\\n1 2 3 4 5 6\\n\\n1 2\\n\\n13 14\\n\\nA1 (3)\\n\\nA1\\n\\n• (1) Line choke, if used.\\n\\n• (2) Use relay output R1 set to operating state F"
+  },
+  {
+   "id": "call_3e564a829fe34eac908a11a460c37a9d|fc_01de9ac335802e51016b0fc4ba526887d2bf4a1ac829bd6885",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 198900,
+    "maxCharacters": 3500
+   },
+   "status": "ok",
+   "durationMs": 1637,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:11:56.144Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"t cables. \\nTightening torques according to frame size \\n• Frame sizes 1...3: 2.5 N·m (22.1 lb.in) \\n• Frame size 3S: 12 N·m (106.2 lb.in) \\n• Frame size 3Y: \\n◦ ATV•30U22Y6...U75Y6, ATV•30D11Y6: 3 N·m (26.5 lb.in) \\n◦ ATV•30D15Y6, D18Y6: 5.4 N·m (47.8 lb.in) \\n◦ ATV•30D22Y6, D30Y6: 12 N·m (106.2 lb.in) \\n• Frame size 4: 5 N·m (44.2 lb.in) \\n• Frame size 5: 25 N·m (221.3 lb.in) \\n• Frame sizes 5S and 5Y: 41 N·m (362.89 lb.in) \\n• Frame size 6: \\n◦ : 27 N·m (239 lb.in) \\n◦ :13.5 N·m (119.5 lb.in) \\n\\n• Frame size 7: 37.5...50.8 N·m (332...449 lb.in)\\n\\n#### Braking Unit\\n\\nVW3A7101: For more information, refer to the VW3A7101 documentation.\\n\\nVW3A7105: For more information, refer to the VW3A7105 documentation.\\n\\nVW3A7106: For more information, refer to the VW3A7106 documentation.\\n\\n#### Cross Section: Electrical and Mechanical characteristics\\n\\n#### DANGER\\n\\nHAZARD OF FIRE OR ELECTRIC SHOCK\\n\\nIf the product is used below its rated power and you choose to reduce the wire cross section compared to the specified minimum wire cross section given at rated condition, ensure that the selected wire cross section is compliant with the duty cycle and current load of the application. Failure to follow these instructions will result in death or serious injury.\\n\\n#### Frame Size 1\\n\\nElectrical characteristics (*)\\n\\n| ATV930 | Minimum Wire Cross | Section at rated condition |\\n| --- | --- | --- |\\n| | Supply Terminals (L1, DC Bus Terminals (PA/+, | L2, L3) Output Terminals (U, V, W) PC/-) (**) |\\n| | mm² (AWG) | mm² (AWG) |\\n\\nU07••, U15••, U22••, U30N4•, U40N4• 2.5 (14) 2.5 (14) U55N4•, U30M3 2.5 (14) 4 (12) U40M3 4 (12) 6 (10) (*) Minimum wire cross section to be applied when the product is used at rated power. (**) Wire cross section in case of DC bus voltage supply.\\n\\nMechanical characteristics\\n\\n| ATV930 | | Supply Output DC | Terminals (L1, L2, L3) Terminals (U, V, W) Bus Terminals (PA/+, PC/-) | (*) |\\n| --- | --- | --- | --- | --- |\\n| | | Minimum (**) | | Maximum |\\n| | Permissible Section (***) | Rated Tightening Cross Torque | Permissible Section | Rated Tightening Cross Torque |\\n| | mm² (AWG) | N·m (lbf.in) | mm² (AWG) | N·m (lbf.in) |\\n\\nU07••...U40••, U55N4• 0.5 (20) 1.3 (11.5) 6 (10) 1.3 (11.5) \\n(*) Wire cross section in case of DC bus voltage supply. \\n(**) The mechanical characteristics concern power terminal only and do not take into account the cabling equipment (cable clamp, cable \\ngland,...) that are designed for the rated conditions. \\n(***) Minimum permissible cross sections are provided, if the product is used below its rated power. In this case, ensure that the wire cross \\nsection is compliant with the duty cycle and current load. \\n\\nNOTE: Only use cables with solid wires or rigid stranded wires.\\n\\n#### Frame Size 2\\n\\n| ATV930 | Minimum Wire Cross | Section at rated condition |\\n| --- | --- | --- |\\n| | Supply Terminals (L1, DC Bus Terminals (PA/+, | L2, L3) Output Terminals (U, V, W) PC/-) (**) |\\n| | mm² (AWG) | mm² (AWG) |\\n\\n6 (10) 6 (10)\\n\\nU22S6X...D15S6X D11N4•\\n\\nU75N4• 4 (12) 6 (10) U55M3 6 (10) 10 (8) (*) Minimum wire cross section to be applied when the product is used at rated power. (**) Wire cross section in case of DC bus voltage supply.\\n\\nMechanical characteristics\\n\\n| ATV930 | | Supply DC Bus Terminals | Terminals (L1, (PA/+, | L2, L3) PC/-) (*) | | Output | Terminals (U, | V, W) |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| | | Minimum (**) | | Maximum | | Minimum (**) | | Maximum |\\n| | Permissible Cross Section | Rated Tightening (***) Torque | Perm\"}],\"truncated\":true,\"nextOffset\":202400,\"totalCharacters\":284393,\"offset\":198900}"
+  },
+  {
+   "id": "call_8de9528bc22d42049c8995ad09d910b7|fc_01de9ac335802e51016b0fc4c70aa087d296cfd51801b1fcb8",
+   "name": "electrical_model_change",
+   "args": {
+    "operations": [
+     {
+      "op": "set-project",
+      "name": "Belt conveyor – preliminary drive sizing"
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-conveyor-brief",
+       "kind": "user",
+       "title": "Conveyor application requirements supplied by user"
+      }
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-sew-motor",
+       "kind": "datasheet",
+       "title": "SEW DRN motors technical information, edition 07/2025",
+       "publisher": "SEW-EURODRIVE",
+       "uri": "https://download.sew-eurodrive.com/download/pdf/33089094.pdf"
+      }
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-motor-example",
+       "kind": "datasheet",
+       "title": "R77 DRN132M4 example motor ratings",
+       "publisher": "VAIT (distributor)",
+       "uri": "https://vait.com.vn/en/gear-motor-sew-r77-drn132m4.html"
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "src-plant",
+       "type": "source",
+       "name": "Plant supply",
+       "attributes": {
+        "earthingSystem": "TN-S"
+       },
+       "properties": {
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "input",
+         "source": {
+          "id": "src-conveyor-brief"
+         }
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "input",
+         "source": {
+          "id": "src-conveyor-brief"
+         }
+        }
+       }
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "mot-conveyor",
+       "type": "motor",
+       "ref": "M1",
+       "name": "SEW DRN132M4 – preliminary conveyor motor",
+       "attributes": {
+        "connection": "delta at 400 V",
+        "loadCharacteristic": "constant",
+        "manufacturer": "SEW-EURODRIVE",
+        "orderCode": "DRN132M4"
+       },
+       "properties": {
+        "ratedPower": {
+         "value": 7.5,
+         "unit": "kW",
+         "basis": "proposal",
+         "source": {
+          "id": "src-sew-motor",
+          "page": "§3.3.4"
+         }
+        },
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "proposal",
+         "source": {
+          "id": "src-motor-example"
+         }
+        },
+        "ratedCurrent": {
+         "value": 15.2,
+         "unit": "A",
+         "basis": "proposal",
+         "source": {
+          "id": "src-motor-example"
+         }
+        },
+        "speed": {
+         "value": 1468,
+         "unit": "rpm",
+         "basis": "proposal",
+         "source": {
+          "id": "src-sew-motor",
+          "page": "§3.3.4"
+         }
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "proposal",
+         "source": {
+          "id": "src-sew-motor",
+          "page": "§3.3.4"
+         }
+        },
+        "loadTorque": {
+         "value": 26.3,
+         "unit": "Nm",
+         "basis": "assumption",
+         "note": "640 Nm at drum reflected through proposed 25.6 ratio and assumed 0.95 transmission efficiency."
+        },
+        "loadInertia": {
+         "value": 0.122,
+         "unit": "kgm2",
+         "basis": "assumption",
+         "note": "Only translating mass, reflected as m*r^2/i^2. Drum, idlers and gearbox inertias excluded."
+        },
+        "startsPerHour": {
+         "value": 30,
+         "unit": "1/h",
+         "basis": "requirement",
+         "source": {
+          "id": "src-conveyor-brief"
+         }
+        }
+       }
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "type": "feeds",
+       "from": "src-plant",
+       "to": "mot-conveyor",
+       "note": "Logical supply; proposed VFD in between."
+      }
+     }
+    ]
+   },
+   "status": "error",
+   "durationMs": 33,
+   "summary": "Invalid electrical model change:\nobjects[1].properties.loadInertia.unit: unit kgm2 is not a unit of inertia (kg·m²)"
+  },
+  {
+   "id": "call_bb5c5a1db6ce4d97b00c7f95847d2da7|fc_01de9ac335802e51016b0fc4d517d887d29162df5f2439f56d",
+   "name": "electrical_model_change",
+   "args": {
+    "operations": [
+     {
+      "op": "set-project",
+      "name": "Belt conveyor – preliminary drive sizing"
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-conveyor-brief",
+       "kind": "user",
+       "title": "Conveyor application requirements supplied by user"
+      }
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-sew-motor",
+       "kind": "datasheet",
+       "title": "SEW DRN motors technical information, edition 07/2025",
+       "publisher": "SEW-EURODRIVE",
+       "uri": "https://download.sew-eurodrive.com/download/pdf/33089094.pdf"
+      }
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-motor-example",
+       "kind": "datasheet",
+       "title": "R77 DRN132M4 example motor ratings",
+       "publisher": "VAIT (distributor)",
+       "uri": "https://vait.com.vn/en/gear-motor-sew-r77-drn132m4.html"
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "src-plant",
+       "type": "source",
+       "name": "Plant supply",
+       "attributes": {
+        "earthingSystem": "TN-S"
+       },
+       "properties": {
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "input",
+         "source": {
+          "id": "src-conveyor-brief"
+         }
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "input",
+         "source": {
+          "id": "src-conveyor-brief"
+         }
+        }
+       }
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "mot-conveyor",
+       "type": "motor",
+       "ref": "M1",
+       "name": "SEW DRN132M4 – preliminary conveyor motor",
+       "attributes": {
+        "connection": "delta at 400 V",
+        "loadCharacteristic": "constant",
+        "manufacturer": "SEW-EURODRIVE",
+        "orderCode": "DRN132M4"
+       },
+       "properties": {
+        "ratedPower": {
+         "value": 7.5,
+         "unit": "kW",
+         "basis": "proposal",
+         "source": {
+          "id": "src-sew-motor",
+          "page": "§3.3.4"
+         }
+        },
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "proposal",
+         "source": {
+          "id": "src-motor-example"
+         }
+        },
+        "ratedCurrent": {
+         "value": 15.2,
+         "unit": "A",
+         "basis": "proposal",
+         "source": {
+          "id": "src-motor-example"
+         }
+        },
+        "speed": {
+         "value": 1468,
+         "unit": "rpm",
+         "basis": "proposal",
+         "source": {
+          "id": "src-sew-motor",
+          "page": "§3.3.4"
+         }
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "proposal",
+         "source": {
+          "id": "src-sew-motor",
+          "page": "§3.3.4"
+         }
+        },
+        "loadTorque": {
+         "value": 26.3,
+         "unit": "Nm",
+         "basis": "assumption",
+         "note": "640 Nm at drum reflected through proposed 25.6 ratio and assumed 0.95 transmission efficiency."
+        },
+        "loadInertia": {
+         "value": 0.122,
+         "unit": "kg·m²",
+         "basis": "assumption",
+         "note": "Only translating mass, reflected as m*r^2/i^2. Drum, idlers and gearbox inertias excluded."
+        },
+        "startsPerHour": {
+         "value": 30,
+         "unit": "1/h",
+         "basis": "requirement",
+         "source": {
+          "id": "src-conveyor-brief"
+         }
+        }
+       }
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "type": "feeds",
+       "from": "src-plant",
+       "to": "mot-conveyor",
+       "note": "Logical supply; proposed VFD in between."
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 564,
+   "summary": "{\"path\":\"electrical-automation-model.json\",\"sha256\":\"7efd0f2dd3edc48072ebc05ed07509d765f4379671ed2a0027feed0ba2b27610\",\"bytes\":3715,\"ids\":[\"prj-98a29236\",\"rel-e075f64d\"]}"
+  },
+  {
+   "id": "call_842034fc658a48eaab5efc12c0182d86|fc_01de9ac335802e51016b0fc4e5ffd887d29015195768256f56",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 40,
+    "altitude": 300,
+    "motors": [
+     {
+      "motor": "mot-conveyor",
+      "accelerationTimeMax": 3,
+      "drive": "ATV930U75N4"
+     }
+    ]
+   },
+   "status": "error",
+   "durationMs": 15,
+   "summary": "M1 (mot-conveyor) is not fed by exactly one circuit"
+  },
+  {
+   "id": "call_330c62e95b97401f93f5a696f4c6197d|fc_01de9ac335802e51016b0fc4eade0087d2ab256f6451075cf9",
+   "name": "electrical_model_change",
+   "args": {
+    "operations": [
+     {
+      "op": "remove-relation",
+      "id": "rel-e075f64d"
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "cir-conveyor",
+       "type": "circuit",
+       "ref": "C1",
+       "name": "Conveyor VFD branch circuit"
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "type": "feeds",
+       "from": "src-plant",
+       "to": "cir-conveyor"
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "type": "feeds",
+       "from": "cir-conveyor",
+       "to": "mot-conveyor",
+       "note": "Logical feed through proposed VFD."
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 1528,
+   "summary": "{\"path\":\"electrical-automation-model.json\",\"sha256\":\"aee699ca9dabad87c951251fd540879e687bec5bdbae0217f3f2f740cc64a867\",\"bytes\":3959,\"ids\":[\"rel-4f0ca0c6\",\"rel-e6a1e73c\"]}"
+  },
+  {
+   "id": "call_025da4fbb4234f13922bf1e146010349|fc_01de9ac335802e51016b0fc4f187e487d2b051a2a78e2dd6d5",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 40,
+    "altitude": 300,
+    "motors": [
+     {
+      "motor": "mot-conveyor",
+      "accelerationTimeMax": 3,
+      "drive": "ATV930U75N4"
+     }
+    ]
+   },
+   "status": "error",
+   "durationMs": 19,
+   "summary": "ATV930U75N4 is not an item of catalog cat-vera-starter"
+  },
+  {
+   "id": "call_7527143dc6454a079b66674141863e8f|fc_01de9ac335802e51016b0fc4f58e8487d2857567629958185a",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 40,
+    "altitude": 300,
+    "motors": [
+     {
+      "motor": "mot-conveyor",
+      "accelerationTimeMax": 3,
+      "drive": "itm-atv930u75n4"
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 1287,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-071254-5a86/result.json\",\"runId\":\"20261202-071254-5a86\",\"sha256\":\"dc4968d7b5208674e37472f9500ab46070ca6cbfbf02bebed0c66d2896605118\",\"bytes\":23225,\"status\":\"incomplete\",\"criteria\":{\"pass\":5,\"not-evaluated\":9,\"unknown\":19},\"report\":\"# Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme\\n\\nRun 20261202-071254-5a86 - motor-drives motor-starting - status **incomplete** - 2026-12-02T07:12:54Z\\n\\nCriteria: 5 pass, 9 not-evaluated, 19 unknown.\\n\\n## Needs attention\\n\\n- unknown: M1 (mot-conveyor) starting-torque:dol - Torque or load data missing (startingTorqueRatio, breakdownTorqueRatio, inertia).\\n- unknown: M1 (mot-conveyor) acceleration-time:dol - Against accelerationTimeMax 3 s. Time unknown. The motor's locked-rotor time is not stated: the start is not checked against it.\\n- unknown: M1 (mot-conveyor) starts-per-hour:dol - Not cited: motor startsPerHourMax.\\n- unknown: M1 (mot-conveyor) method:dol - Not established: starting-torque unknown, acceleration-time unknown, starts-per-hour unknown.\\n- unknown: M1 (mot-conveyor) star-delta-eligibility:star-delta - Not stated: terminals.\\n- unknown: M1 (mot-conveyor) starting-torque:star-delta - Torque or load data missing (startingTorqueRatio, breakdownTorqueRatio, inertia).\\n- unknown: M1 (mot-conveyor) acceleration-time:star-delta - Against accelerationTimeMax 3 s. Time unknown. The motor's locked-rotor time is not stated: the start is not checked against it.\\n- unknown: M1 (mot-conveyor) starts-per-hour:star-delta - Not cited: motor startsPerHourMax.\\n- unknown: M1 (mot-conveyor) method:star-delta - Not established: star-delta-eligibility unknown, starting-torque unknown, acceleration-time unknown, starts-per-hour unknown.\\n- unknown: M1 (mot-conveyor) starting-torque:softstarter - Torque or load data missing (startingTorqueRatio, breakdownTorqueRatio, inertia).\\n- unknown: M1 (mot-conveyor) acceleration-time:softstarter - Against accelerationTimeMax 3 s. Time unknown. The motor's locked-rotor time is not stated: the start is not checked against it.\\n- unknown: M1 (mot-conveyor) starts-per-hour:softstarter - Not cited: motor startsPerHourMax, softstarter startsPerHourMax.\\n- unknown: M1 (mot-conveyor) method:softstarter - Not established: starting-torque unknown, acceleration-time unknown, starts-per-hour unknown.\\n- unknown: M1 (mot-conveyor) starting-torque:vfd - Torque or load data missing (startingTorqueRatio, breakdownTorqueRatio, inertia).\\n- unknown: M1 (mot-conveyor) acceleration-time:vfd - Against accelerationTimeMax 3 s. Time unknown.\\n- unknown: M1 (mot-conveyor) method:vfd - Not established: starting-torque unknown, acceleration-time unknown.\\n- unknown: M1 (mot-conveyor) contactor-line - No contactor named.\\n- unknown: M1 (mot-conveyor) overload-relay - No overload relay named.\\n- unknown: M1 (mot-conveyor) proposal - direct-on-line for C1 (cir-conveyor) (conditional). Method not established: starting-torque unknown, acceleration-time unknown, starts-per-hour unknown. Assemb…\\n- not-evaluated: M1 (mot-conveyor) starting-current:dol - No starting-current limit stated. Line current unknown.\\n- not-evaluated: M1 (mot-conveyor) function:reversing - Reversing is not required.\\n- not-evaluated: M1 (mot-conveyor) method:reversing - Reversing is not required.\\n- not-evaluated: M1 (mot-conveyor) starting-current:star-delta - No starting-current limit stated. Line current unknown. Switch-over at 1174.4 rpm (assumed).\\n- not-evaluated: M1 (mot-conveyor) switchover-current:star-delta - No starting-current limit stated. Line current unknown. Switch-over at 1174.4 rpm (assumed).\\n- not-evaluated: M1 (mot-conveyor) starting-current:softstarter - No starting-current limit stated. Line current unknown. No current limit (request currentLimit or a cited currentLimitMax).\\n- not-evaluated: M1 (mot-conveyor) starting-current:vfd - No starting-current limit stated. Line starting current of the"
+  },
+  {
+   "id": "call_68f7775d42da41e3ac127485925bc7ec|fc_01de9ac335802e51016b0fc4fba73487d2a23d834c597cebaa",
+   "name": "web_read",
+   "args": {
+    "url": "https://media.distrelec.com/Web/Downloads/_t/ds/ATV930U75N4_eng_tds.pdf",
+    "maxCharacters": 4300
+   },
+   "status": "ok",
+   "durationMs": 524,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:13:03.155Z\",\"sources\":[{\"title\":\"4vA0a /a\",\"url\":\"https://media.distrelec.com/Web/Downloads/_t/ds/ATV930U75N4_eng_tds.pdf\",\"content\":\"u l C P 2 h8 , r a2 o0 r 2 2 ad c tu\\n\\nec r it s t id cas t a s h e e t\\n\\n4vA0a r0iT /a 4bV\\n\\n8 l9 0e Vs3 , 0 p weU iet 7 hd\\n\\n5 bd rr iN\\n\\nav4k ie , n \\ng A \\nuT \\nnV \\ni9t \\n,3 \\nI0 \\nP , \\n27 \\n1 , \\n5 \\nk \\nW , \\n\\nThe information provided in this documentation contains general descriptions and/or technical characteristics of the performance of the products contained herein. \\nThis documentation is not intended as a substitute for and is not to be used for determining suitability or reliability of these products for specific user applications. \\nIt is the duty of any such user or integrator to perform the appropriate and complete risk analysis, evaluation and testing of the products with respect to the relevant specific application or use thereof. \\nNeither Schneider Electric Industries SAS nor any of its affiliates or subsidiaries shall be responsible or liable for misuse of the information contained herein. \\n\\n### Main\\n\\n| Range of product | Altivar Process ATV900 |\\n| --- | --- |\\n| Device application | Industrial application |\\n| Product or component type | Variable speed drive |\\n| Product destination | Asynchronous motors Synchronous motors |\\n| Product specific application | Process for industrial |\\n| Variant | Standard version With braking chopper |\\n| Network number of phases | 3 phases |\\n| Mounting mode | Wall mount |\\n| Communication port protocol | EtherNet/IP Modbus TCP Modbus serial |\\n| [Us] rated supply voltage | 380...480 V - 15...10 % |\\n| Motor power kW | 7.5 KW for normal duty 5.5 kW for heavy duty |\\n| Motor power hp | 10.0 Hp for normal duty 7.5 hp for heavy duty |\\n| Continuous output current | 16.5 A at 4 kHz for normal duty 12.7 A at 4 kHz for heavy duty |\\n| EMC filter | Integrated With EMC plate option |\\n| IP degree of protection | IP21 |\\n| Degree of protection | UL type 1 |\\n| Option module | Slot A: communication module for Profibus DP V1 Slot A: communication module for PROFINET Slot A: communication module for DeviceNet Slot A: communication module for EtherCAT Slot A: communication module for CANopen daisy chain RJ45 Slot A: communication module for CANopen SUB-D 9 Slot A: communication module for CANopen screw terminals Slot A/slot B/slot C: digital and analog I/O extension module Slot A/slot B/slot C: output relay extension module Slot B: 5/12 V digital encoder interface module Slot B: analog encoder interface module Slot B: resolver encoder interface module Communication module for Ethernet Powerlink |\\n| Discrete input logic | 16 preset speeds |\\n| Asynchronous motor control profile | Variable torque standard Constant torque standard Optimized torque mode |\\n| Synchronous motor control profile | Permanent magnet motor Synchronous reluctance motor |\\n| Maximum output frequency | 599 Hz |\\n| Switching frequency | 2...16 kHz adjustable 4...16 kHz with derating factor |\\n| Nominal switching frequency | 4 kHz |\\n| Line current | 13.8 A at 380 V (normal duty) 10.5 A at 380 V (heavy duty) 11.9 A at 480 V (normal duty) 9.2 A at 480 V (heavy duty) |\\n| Apparent power | 9.9 KVA at 480 V (normal duty) 7.6 kVA at 480 V (heavy duty) |\\n| Maximum transient current | 19.8 A during 60 s (normal duty) 19.1 A during 60 s (heavy duty) |\\n\\n| Network frequency | 50...60 Hz |\\n| --- | --- |\\n| Prospective line Isc | 50 kA |\\n\\n### Complementary\\n\\n| Discrete input number | 10 |\\n| --- | --- |\\n| Discrete input type | DI1...DI8 programmable, 24 V DC (<= 30 V), impedance: 3.5 kOhm DI7, DI8 programmable as pulse input: 0…30 kHz, 24 V DC (<= 30 V) STOA, STOB safe torque off, 24 V DC (<= 30 V), impedance: > 2.2 kOhm |\\n| Discrete output number | 2 |\\n| Discrete output type | Logic output DQ+ 0…1 kHz <= 30 V DC 100 mA Programmable as pulse output DQ+ 0…30 kHz <= 30 V DC 20 mA Logic output DQ- 0…1 kHz <= 30 V DC 100 mA |\\n| An"
+  },
+  {
+   "id": "call_3278beccfac44de48e49b1c247bd2e68|fc_01de9ac335802e51016b0fc4fe038c87d288ccc8f67c2c737b",
+   "name": "web_read",
+   "args": {
+    "url": "https://download.se.com/files?p_Doc_Ref=NHA80932",
+    "offset": 167000,
+    "maxCharacters": 7000
+   },
+   "status": "ok",
+   "durationMs": 1585,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T07:13:04.216Z\",\"sources\":[{\"title\":\"Altivar Process ATV930 ATV950 Variable Speed Drives for Asynchronous and Synchronous Motors Installation Manual\",\"url\":\"https://download.se.com/files?p_Doc_Ref=NHA80932\",\"content\":\"± 0.12) |\\n| ATV930D30S6...D75S6 | | [5S] | 32 ± 3 (1.26 | ± 0.12) | 32 ± 3 (1.26 ± 0.12) |\\n| ATV930D37Y6...D90Y6 | | [5Y] | 32 ± 3 (1.26 | ± 0.12) | 32 ± 3 (1.26 ± 0.12) |\\n| ATV950U07N4...D11N4 | | [A] | 11 ± 1 (0.43 | ± 0.04) | 11 ± 1 (0.43 ± 0.04) |\\n| ATV950U07N4E...D11N4E | | [A] | 11 ± 1 (0.43 | ± 0.04) | 11 ± 1 (0.43 ± 0.04) |\\n| ATV950D15N4, | D18N4, D22N4 | [A] | 20 ± 2 (0.79 | ± 0.08) | 20 ± 2 (0.79 ± 0.08) |\\n| ATV950D15N4E...D22N4E | | [A] | 17 ± 2 (0.67 | ± 0.08) | 20 ± 2 (0.79 ± 0.08) |\\n| ATV950D30N4, | D37N4, D45N4 | [B] | 26.2 ± | 2 (1.03 ± 0.08) | 26.2 ± 2 (1.03 ± 0.08) |\\n| ATV950D30N4E, | D37N4E, D45N4E | [B] | 21.5 ± | 2.5 (0.85 ± 0.1) | 21.5 ± 2.5 (0.85 ± 0.1) |\\n| ATV950D55N4, | D75N4, D90N4 | [C] | 32 ± 3 (1.27 | ± 0.12) | 32 ± 3 (1.27 ± 0.12) |\\n| ATV950D55N4E, | D75N4E, D90N4E | [C] | 32 ± 3 (1.27 | ± 0.12) | 32 ± 3 (1.27 ± 0.12) |\\n| Size 1...5 (1) | drives: Including catalog | numbers | ATV930•••N4 | and ATV930•••N4Z | |\\n| Control Part Cables Stripping | lengths | | | | |\\n| | IO terminal | | | Cable | Stripping Length in mm (in.) |\\n| R1A, R2B, R1C, | R2A, R2C, R3A, | R3C | | 11 (0.43) | |\\n| STOA, STOB, COM DQ | 24V, 10V, AI1, COM, | AI2, AI3, | AQ1, AQ2 | 7.5 ± 0.5 | (0.29 ± 0.02) |\\n| P24, 0V, DI1, | DI2, DI3, DI4, DI5, | DI6, DI7, DI8, | 24V DQ+ | 6.5 ± 0.5 | (0.25 ± 0.02) |\\n\\n#### Control Part\\n\\nWARNING UNANTICIPATED EQUIPMENT OPERATION Verify that the digital and analog inputs and outputs are wired with the shielded, twisted pair cables specified in the present manual. Failure to follow these instructions can result in death, serious injury, or equipment damage.\\n\\n• Keep the control circuits away from the power cables. For digital and analog inputs/outputs, use shielded twisted cables with a pitch of 25...50 mm (1...2 in.) \\n• It is advisable to use cable ends, available on www.se.com. NOTE: \\n• Analog inputs and outputs AIx, AQx, COM use shielded cable and each analog input and output has its own COM line. \\n• Each PTC input has its own COM line, not shared with other Inputs/ Outputs. \\n• All digital inputs DIx use one common 24V line in source mode or one common COM line in sink mode. This 24V or COM line is used only for DIx. \\n• Digital output DQ+/DQ- uses a 24V or a COM line which is not shared with other Inputs/Outputs. \\n• Safe torque off inputs STOA / STOB use shielded cables and one common 24V line. This 24V line is used only for STOA / STOB. \\n\\n#### Residual Current Device\\n\\nDirect current can be introduced in the protective ground conductor of this device. If a residual current device (RCD / GFCI) or a residual current monitor (RCM) is used for additional protection against direct or indirect contact, the following specific types must be used:\\n\\n| | | | WARNING |\\n| --- | --- | --- | --- |\\n| | DIRECT GROUND • • Failure equipment | CURRENT CONDUCTOR Use a Type A or Current Monitor to the neutral conductor. Use a Type B Residual Monitor (RCM) that sensitive to all types devices not connected to follow these damage. | CAN BE INTRODUCED INTO THE PROTECTIVE Type F Residual Current Device (RCD / GFCI) or a Residual (RCM) for single-phase devices connected to a phase and Current Device (RCD / GFCI) or a Residual Current has approval for use with frequency inverters and is of current for three-phase devices and for single-phase to a phase and the neutral conductor. instructions can result in death, serious injury, or |\\n| Equipment | Further • • Due least If the possible (drive the If the drive. Grounding | conditions for The device has Use a residual current (RCM) with a response High-frequency to high leakage a 300 mA device. installation requires to use a device sizes 5S and 5Y) instructions given installation includes |"
+  },
+  {
+   "id": "call_33d2a1ce58be4f1cb3b25d761c249051|fc_01de9ac335802e51016b0fc4fe038c87d2b7891cedc3e27601",
+   "name": "list",
+   "args": {
+    "path": "electrical-automation-results/20261202-071254-5a86"
+   },
+   "status": "ok",
+   "durationMs": 27,
+   "summary": "{\"entries\":[{\"name\":\"electrical-automation-results/20261202-071254-5a86/result.json\",\"type\":\"file\",\"bytes\":23225}]}"
+  },
+  {
+   "id": "call_6391497148d14e8ab941f585026f5af2|fc_01de9ac335802e51016b0fc507ea0487d295109d78f4febea0",
+   "name": "grep",
+   "args": {
+    "path": "electrical-automation-results/20261202-071254-5a86/result.json",
+    "pattern": "acceleration-time:vfd|No protection result named|starts-per-hour:vfd",
+    "maxResults": 8
+   },
+   "status": "ok",
+   "durationMs": 98,
+   "summary": "{\"matches\":[{\"path\":\"electrical-automation-results/20261202-071254-5a86/result.json\",\"line\":631,\"text\":\"      \\\"id\\\": \\\"acceleration-time:vfd\\\",\",\"ref\":\"electrical-automation-results/20261202-071254-5a86/result.json#L631-L631\"},{\"path\":\"electrical-automation-results/20261202-071254-5a86/result.json\",\"line\":642,\"text\":\"      \\\"id\\\": \\\"starts-per-hour:vfd\\\",\",\"ref\":\"electrical-automation-results/20261202-071254-5a86/result.json#L642-L642\"},{\"path\":\"electrical-automation-results/20261202-071254-5a86/result.json\",\"line\":664,\"text\":\"      \\\"note\\\": \\\"No protection result named: the protective device and the starter coordination are not evaluated.\\\"\",\"ref\":\"electrical-automation-results/20261202-071254-5a86/result.json#L664-L664\"},{\"path\":\"electrical-automation-results/20261202-071254-5a86/result.json\",\"line\":697,\"text\":\"    \\\"No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.\\\",\",\"ref\":\"electrical-automation-results/20261202-071254-5a86/result.json#L697-L697\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_201c2ab8628247bfb620a42b429d3805|fc_01de9ac335802e51016b0fc50ab31c87d2a4d73972b5990bbc",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "select",
+    "category": "variable-speed-drive",
+    "conditions": {
+     "voltage": {
+      "value": 400,
+      "unit": "V"
+     },
+     "dutyClass": {
+      "text": "heavy"
+     },
+     "switchingFrequency": {
+      "value": 4,
+      "unit": "kHz"
+     }
+    },
+    "requirements": [
+     {
+      "id": "motor-current",
+      "parameter": "ratedCurrent",
+      "op": ">=",
+      "value": {
+       "value": 15.2,
+       "unit": "A"
+      }
+     },
+     {
+      "id": "motor-power",
+      "parameter": "ratedPower",
+      "op": ">=",
+      "value": {
+       "value": 7.5,
+       "unit": "kW"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 33,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-11-29.1\",\"sha256\":\"b85e478c2efd3e8aab6157b8e282e80e255de622a532f5a802d13aadcfce46ca\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"counts\":{\"eligible\":0,\"unknown\":0,\"eliminated\":1},\"summary\":{\"eligible\":[]},\"assumed\":[\"Catalog cat-vera-starter: the only catalog of the workbench (the request names none).\"],\"requirements\":[{\"id\":\"motor-current\",\"parameter\":\"ratedCurrent\",\"op\":\">=\",\"value\":{\"value\":15.2,\"unit\":\"A\"},\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"dutyClass\":{\"text\":\"heavy\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"}}},{\"id\":\"motor-power\",\"parameter\":\"ratedPower\",\"op\":\">=\",\"value\":{\"value\":7.5,\"unit\":\"kW\"},\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"dutyClass\":{\"text\":\"heavy\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"}}}],\"total\":1,\"offset\":0,\"sources\":{\"src-se-atv930u75n4\":{\"id\":\"src-se-atv930u75n4\",\"kind\":\"datasheet\",\"title\":\"ATV930U75N4 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv930-75kw-400-480v-with-braking-unit-ip21/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-atv930u75n4\",\"orderCode\":\"ATV930U75N4\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-altivar-process-atv900\",\"category\":\"variable-speed-drive\",\"name\":\"Altivar Process ATV930 variable speed drive, 7.5 kW normal duty, 400/480 V, braking unit, IP21\",\"outcome\":\"eliminated\",\"criteria\":[{\"requirement\":\"motor-current\",\"verdict\":\"fail\",\"measured\":{\"value\":12.7,\"unit\":\"A\"},\"evidence\":{\"value\":12.7,\"unit\":\"A\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"},\"switchingFrequency\":{\"value\":4,\"unit\":\"kHz\"},\"ambientTemperatureMax\":{\"value\":50,\"unit\":\"°C\"},\"altitudeMax\":{\"value\":1000,\"unit\":\"m\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},\"unevaluated\":[\"voltage\"]},{\"requirement\":\"motor-power\",\"verdict\":\"fail\",\"measured\":{\"value\":5.5,\"unit\":\"kW\"},\"evidence\":{\"value\":5.5,\"unit\":\"kW\",\"conditions\":{\"dutyClass\":{\"text\":\"heavy\"}},\"status\":\"confirmed\",\"source\":\"src-se-atv930u75n4\",\"table\":\"Main\"},\"unevaluated\":[\"voltage\",\"switchingFrequency\"]}]}],\"commercial\":\"Distributor SKUs and capture times are as recorded in the catalog; nothing was looked up live. Price, stock and similar names are not evidence of equivalence.\"}"
+  },
+  {
+   "id": "call_c3750ddcd5cb455081ddcef18ce0f08d|fc_01de9ac335802e51016b0fc50f594487d28ddfd9caeb5ba235",
+   "name": "read",
+   "args": {
+    "path": "electrical-automation-results/20261202-071254-5a86/result.json",
+    "offset": 625,
+    "limit": 44
+   },
+   "status": "ok",
+   "durationMs": 27,
+   "summary": "{\"text\":\"625:         \\\"value\\\": 26.3,\\n626:         \\\"unit\\\": \\\"Nm\\\"\\n627:       },\\n628:       \\\"note\\\": \\\"Torque or load data missing (startingTorqueRatio, breakdownTorqueRatio, inertia).\\\"\\n629:     },\\n630:     {\\n631:       \\\"id\\\": \\\"acceleration-time:vfd\\\",\\n632:       \\\"title\\\": \\\"Acceleration time (variable-speed drive)\\\",\\n633:       \\\"subject\\\": \\\"mot-conveyor\\\",\\n634:       \\\"verdict\\\": \\\"unknown\\\",\\n635:       \\\"limit\\\": {\\n636:         \\\"value\\\": 3,\\n637:         \\\"unit\\\": \\\"s\\\"\\n638:       },\\n639:       \\\"note\\\": \\\"Against accelerationTimeMax 3 s. Time unknown.\\\"\\n640:     },\\n641:     {\\n642:       \\\"id\\\": \\\"starts-per-hour:vfd\\\",\\n643:       \\\"title\\\": \\\"Starts per hour (variable-speed drive)\\\",\\n644:       \\\"subject\\\": \\\"mot-conveyor\\\",\\n645:       \\\"verdict\\\": \\\"not-evaluated\\\",\\n646:       \\\"measured\\\": {\\n647:         \\\"value\\\": 30,\\n648:         \\\"unit\\\": \\\"1/h\\\"\\n649:       },\\n650:       \\\"note\\\": \\\"The drive limits the current; starts are not limited by this check.\\\"\\n651:     },\\n652:     {\\n653:       \\\"id\\\": \\\"method:vfd\\\",\\n654:       \\\"title\\\": \\\"Method variable-speed drive\\\",\\n655:       \\\"subject\\\": \\\"mot-conveyor\\\",\\n656:       \\\"verdict\\\": \\\"unknown\\\",\\n657:       \\\"note\\\": \\\"Not established: starting-torque unknown, acceleration-time unknown.\\\"\\n658:     },\\n659:     {\\n660:       \\\"id\\\": \\\"protection\\\",\\n661:       \\\"title\\\": \\\"Protective device\\\",\\n662:       \\\"subject\\\": \\\"mot-conveyor\\\",\\n663:       \\\"verdict\\\": \\\"not-evaluated\\\",\\n664:       \\\"note\\\": \\\"No protection result named: the protective device and the starter coordination are not evaluated.\\\"\\n665:     },\\n666:     {\\n667:       \\\"id\\\": \\\"contactor-line\\\",\\n668:       \\\"title\\\": \\\"Contactor line\\\",\",\"totalLines\":774,\"truncated\":true,\"nextOffset\":669,\"ref\":\"electrical-automation-results/20261202-071254-5a86/result.json#L625-L668\",\"sha256\":\"dc4968d7b5208674e37472f9500ab46070ca6cbfbf02bebed0c66d2896605118\"}"
+  }
+ ],
+ "approvals": [
+  {
+   "tool": "industrial_catalog_import",
+   "path": "electrical-automation-catalogs/cat-vera-starter.json",
+   "bytes": 119924,
+   "at": "2026-12-02T07:11:02.515Z"
+  },
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "bytes": 3715,
+   "at": "2026-12-02T07:12:34.947Z"
+  },
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "bytes": 3959,
+   "at": "2026-12-02T07:12:46.733Z"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-071254-5a86/result.json",
+   "bytes": 23225,
+   "at": "2026-12-02T07:12:55.965Z"
+  }
+ ],
+ "questions": [],
+ "errors": [],
+ "approvalsInSnapshot": [
+  {
+   "tool": "industrial_catalog_import",
+   "path": "electrical-automation-catalogs/cat-vera-starter.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-071254-5a86/result.json",
+   "decision": "approved",
+   "by": "user"
+  }
+ ],
+ "usage": [
+  {
+   "inputTokens": 933797,
+   "outputTokens": 5215,
+   "contextTokens": 25278,
+   "contextWindow": 500000,
+   "estimated": true
+  }
+ ]
+}

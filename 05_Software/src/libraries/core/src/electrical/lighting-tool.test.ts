@@ -416,7 +416,7 @@ it("ships the lighting-design plugin in the electrical ecosystem, which enables 
   );
   expect(issues).toEqual([]);
   if (!manifest) throw Error("no manifest");
-  expect(manifest.version).toBe("0.2.0");
+  expect(manifest.version).toBe("0.2.1");
   expect(api.electricalModelPlugin({ manifest })).toBe(true);
   expect(api.electricalPluginTools.lighting_design).toBe(manifest.id);
   expect(api.electricalToolOffered("lighting_design", [manifest.id])).toBe(true);

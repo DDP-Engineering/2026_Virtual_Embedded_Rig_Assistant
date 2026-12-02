@@ -1,6 +1,6 @@
 format: 1
 id: lighting-design
-version: 0.2.0
+version: 0.2.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Lighting design
 summary: Estimate interior and emergency lighting from IES or LDT photometry, propose a layout and verify against a DIALux evo report.

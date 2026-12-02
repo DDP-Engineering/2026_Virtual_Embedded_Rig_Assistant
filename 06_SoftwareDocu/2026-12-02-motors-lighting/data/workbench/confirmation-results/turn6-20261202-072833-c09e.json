@@ -1,0 +1,888 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-072833-c09e",
+  "producer": {
+    "plugin": "motor-drives",
+    "operation": "motor-starting",
+    "engine": {
+      "name": "vera-motor-drives",
+      "version": "1.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-motor-drives-1",
+    "title": "Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme",
+    "reference": "Motor starting as implemented; catalog cat-vera-starter 2026-11-29.1"
+  },
+  "status": "incomplete",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:28:33Z",
+  "finishedAt": "2026-12-02T07:28:33Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "1bfb762ce278d85215726cb410765a271de48bab7641c354634d285ebe3aa31b"
+  },
+  "catalog": {
+    "id": "cat-vera-starter",
+    "version": "2026-11-29.1"
+  },
+  "inputs": [
+    {
+      "id": "prj-f0f7885b",
+      "snapshot": {
+        "id": "prj-f0f7885b",
+        "name": "Belt conveyor VFD sizing",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    },
+    {
+      "id": "src-conveyor",
+      "snapshot": {
+        "id": "src-conveyor",
+        "type": "source",
+        "name": "Conveyor panel supply",
+        "attributes": {
+          "earthing": "TN-S"
+        },
+        "properties": {
+          "frequency": {
+            "value": 50,
+            "unit": "Hz",
+            "basis": "input"
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "mot-conveyor",
+      "snapshot": {
+        "id": "mot-conveyor",
+        "type": "motor",
+        "ref": "M1",
+        "name": "ABB M3AA 132MB 4 conveyor motor candidate",
+        "attributes": {
+          "connection": "delta",
+          "loadCharacteristic": "constant"
+        },
+        "properties": {
+          "breakawayTorque": {
+            "value": null,
+            "unit": "Nm",
+            "basis": "input"
+          },
+          "breakdownTorqueRatio": {
+            "value": 3.9,
+            "unit": "1",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "frequency": {
+            "value": 50,
+            "unit": "Hz",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "inertia": {
+            "value": 0.03,
+            "unit": "kg·m²",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "loadInertia": {
+            "value": 0.128,
+            "unit": "kg·m²",
+            "basis": "assumption",
+            "note": "Translating mass only, referred via 25:1; excludes gearbox, drum, idlers. Screening lower bound."
+          },
+          "loadTorque": {
+            "value": 26.95,
+            "unit": "Nm",
+            "basis": "assumption",
+            "note": "640 Nm at drum reflected via 25:1 with 95% gear efficiency assumed."
+          },
+          "ratedCurrent": {
+            "value": 11.4,
+            "unit": "A",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "ratedPower": {
+            "value": 5.5,
+            "unit": "kW",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "speed": {
+            "value": 1464,
+            "unit": "rpm",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "startingCurrentRatio": {
+            "value": 7,
+            "unit": "1",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "startingTorqueRatio": {
+            "value": 2.8,
+            "unit": "1",
+            "basis": "proposal",
+            "source": {
+              "id": "src-abb-motor"
+            }
+          },
+          "startsPerHour": {
+            "value": 30,
+            "unit": "1/h",
+            "basis": "requirement"
+          }
+        }
+      }
+    },
+    {
+      "id": "ckt-conveyor",
+      "snapshot": {
+        "id": "ckt-conveyor",
+        "type": "circuit",
+        "name": "Conveyor VFD circuit"
+      }
+    },
+    {
+      "id": "rel-19ca3884",
+      "snapshot": {
+        "id": "rel-19ca3884",
+        "type": "feeds",
+        "from": "ckt-conveyor",
+        "to": "mot-conveyor"
+      }
+    },
+    {
+      "id": "cab-conveyor",
+      "snapshot": {
+        "id": "cab-conveyor",
+        "type": "cable",
+        "name": "VFD output to motor",
+        "properties": {
+          "length": {
+            "value": 35,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-c1c55543",
+      "snapshot": {
+        "id": "rel-c1c55543",
+        "type": "routes",
+        "from": "cab-conveyor",
+        "to": "ckt-conveyor"
+      }
+    }
+  ],
+  "assumptions": [
+    "Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.",
+    "Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).",
+    "Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.",
+    "Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.",
+    "Softstarter: torque Tm x (current limit / direct-on-line current)².",
+    "Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.",
+    "VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 gives at least k x Tn at rated flux); line current = the drive's cited maximum input current.",
+    "Drive current needed = max(1, (largest load torque + J x rated angular speed / accelerationTimeMax) / Tn) x In.",
+    "Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta (both fed from the protective device) and In/3 star (AC-3), In for an external softstarter bypass (AC-1, it switches after the ramp at rated current).",
+    "Braking: the drive decelerates linearly from rated speed within stopTimeMax; the load torque helps, losses do not.",
+    "Nominal voltage 400 V taken from the model's source src-conveyor, because no network result states it.",
+    "M1 (mot-conveyor): star-delta switch-over at 80 % of rated speed assumed, because switchover is not stated.",
+    "M1 (mot-conveyor): softstarter current limit 4.5 x In assumed, because currentLimit is not stated: the lowest multiple from 2 x In in steps of 0.5 up to 7 x In, the direct-on-line ratio, that accelerates the load."
+  ],
+  "sources": [
+    "VERA starter catalog: Schneider Electric TeSys, Acti9, Altistart, Altivar, VarPlus and Eaton Bussmann C10G (values from public product pages, read 2026-11-15), version 2026-11-29.1",
+    "Schneider Electric (se.com UK): ATV930U75N4 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/uk/en/product/ATV930U75N4/variable-speed-drive-atv"
+  ],
+  "conditions": {
+    "catalog": {
+      "text": "cat-vera-starter 2026-11-29.1 sha256 b85e478c2efd3e8a"
+    },
+    "ambientTemperature": {
+      "value": 40,
+      "unit": "°C"
+    },
+    "altitude": {
+      "value": 300,
+      "unit": "m"
+    },
+    "proposal1": {
+      "text": "mot-conveyor vfd"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "ratedTorque",
+      "subject": "mot-conveyor",
+      "value": 35.8751,
+      "unit": "Nm"
+    },
+    {
+      "name": "synchronousSpeed",
+      "subject": "mot-conveyor",
+      "value": 1500,
+      "unit": "rpm"
+    },
+    {
+      "name": "totalInertia",
+      "subject": "mot-conveyor",
+      "value": 0.158,
+      "unit": "kg·m²"
+    },
+    {
+      "name": "startingCurrent:dol",
+      "subject": "mot-conveyor",
+      "value": 79.8,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:dol",
+      "subject": "mot-conveyor",
+      "value": 100.45,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:dol",
+      "subject": "mot-conveyor",
+      "value": 0.322608,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:reversing",
+      "subject": "mot-conveyor",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:reversing",
+      "subject": "mot-conveyor",
+      "value": null,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:reversing",
+      "subject": "mot-conveyor",
+      "value": null,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:star-delta",
+      "subject": "mot-conveyor",
+      "value": 26.6,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:star-delta",
+      "subject": "mot-conveyor",
+      "value": 33.4834,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:star-delta",
+      "subject": "mot-conveyor",
+      "value": 3.02582,
+      "unit": "s"
+    },
+    {
+      "name": "switchoverCurrent:star-delta",
+      "subject": "mot-conveyor",
+      "value": 79.8,
+      "unit": "A"
+    },
+    {
+      "name": "startingCurrent:softstarter",
+      "subject": "mot-conveyor",
+      "value": 51.3,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:softstarter",
+      "subject": "mot-conveyor",
+      "value": 41.5126,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:softstarter",
+      "subject": "mot-conveyor",
+      "value": 1.4536,
+      "unit": "s"
+    },
+    {
+      "name": "startingCurrent:vfd",
+      "subject": "mot-conveyor",
+      "value": 13.8,
+      "unit": "A"
+    },
+    {
+      "name": "startingTorque:vfd",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    },
+    {
+      "name": "accelerationTime:vfd",
+      "subject": "mot-conveyor",
+      "value": 0.68505,
+      "unit": "s"
+    },
+    {
+      "name": "loadTorque@0",
+      "subject": "mot-conveyor",
+      "value": 26.95,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@0",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@25",
+      "subject": "mot-conveyor",
+      "value": 26.95,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@25",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@50",
+      "subject": "mot-conveyor",
+      "value": 26.95,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@50",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@75",
+      "subject": "mot-conveyor",
+      "value": 26.95,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@75",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@90",
+      "subject": "mot-conveyor",
+      "value": 26.95,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@90",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    },
+    {
+      "name": "loadTorque@100",
+      "subject": "mot-conveyor",
+      "value": 26.95,
+      "unit": "Nm"
+    },
+    {
+      "name": "motorTorque:vfd@100",
+      "subject": "mot-conveyor",
+      "value": 62.3094,
+      "unit": "Nm"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "motor-voltage",
+      "title": "Motor voltage and connection on the network",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 400,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Rated 400 V in delta on a 400 V network."
+    },
+    {
+      "id": "function:dol",
+      "title": "Process function (direct-on-line)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:dol",
+      "title": "Starting current (direct-on-line)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 79.8,
+        "unit": "A"
+      },
+      "note": "No starting-current limit stated. Line starting current of the direct-on-line start."
+    },
+    {
+      "id": "starting-torque:dol",
+      "title": "Accelerating torque over the speed range (direct-on-line)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 100.45,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 26.95,
+        "unit": "Nm"
+      },
+      "note": "No stall with the starting torque standing in for the unstated pull-up torque; not established."
+    },
+    {
+      "id": "acceleration-time:dol",
+      "title": "Acceleration time (direct-on-line)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.322608,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 3 s. The motor's locked-rotor time is not stated: the start is not checked against it."
+    },
+    {
+      "id": "starts-per-hour:dol",
+      "title": "Starts per hour (direct-on-line)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 30,
+        "unit": "1/h"
+      },
+      "note": "Not cited: motor startsPerHourMax."
+    },
+    {
+      "id": "method:dol",
+      "title": "Method direct-on-line",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "note": "Not established: starting-torque unknown, starts-per-hour unknown."
+    },
+    {
+      "id": "function:reversing",
+      "title": "Process function (reversing direct-on-line)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "note": "Reversing is not required."
+    },
+    {
+      "id": "method:reversing",
+      "title": "Method reversing direct-on-line",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "note": "Reversing is not required."
+    },
+    {
+      "id": "function:star-delta",
+      "title": "Process function (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "star-delta-eligibility:star-delta",
+      "title": "Star-delta eligibility (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "note": "Not stated: terminals."
+    },
+    {
+      "id": "starting-current:star-delta",
+      "title": "Starting current (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 26.6,
+        "unit": "A"
+      },
+      "note": "No starting-current limit stated. Line starting current of the star-delta start. Switch-over at 1171.2 rpm (assumed)."
+    },
+    {
+      "id": "switchover-current:star-delta",
+      "title": "Current at the switch-over to delta (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 79.8,
+        "unit": "A"
+      },
+      "note": "No starting-current limit stated. Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. Switch-over at 1171.2 rpm (assumed)."
+    },
+    {
+      "id": "starting-torque:star-delta",
+      "title": "Accelerating torque over the speed range (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 33.4834,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 26.95,
+        "unit": "Nm"
+      },
+      "note": "No stall with the starting torque standing in for the unstated pull-up torque; not established. Switch-over at 1171.2 rpm (assumed)."
+    },
+    {
+      "id": "acceleration-time:star-delta",
+      "title": "Acceleration time (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "fail",
+      "measured": {
+        "value": 3.02582,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 3 s. The motor's locked-rotor time is not stated: the start is not checked against it."
+    },
+    {
+      "id": "starts-per-hour:star-delta",
+      "title": "Starts per hour (star-delta)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 30,
+        "unit": "1/h"
+      },
+      "note": "Not cited: motor startsPerHourMax."
+    },
+    {
+      "id": "method:star-delta",
+      "title": "Method star-delta",
+      "subject": "mot-conveyor",
+      "verdict": "fail",
+      "note": "Fails: star-delta-eligibility unknown, starting-torque unknown, acceleration-time fail, starts-per-hour unknown."
+    },
+    {
+      "id": "function:softstarter",
+      "title": "Process function (softstarter)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:softstarter",
+      "title": "Starting current (softstarter)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 51.3,
+        "unit": "A"
+      },
+      "note": "No starting-current limit stated. Line starting current of the softstarter start. Current limit 4.5 x In (assumed)."
+    },
+    {
+      "id": "starting-torque:softstarter",
+      "title": "Accelerating torque over the speed range (softstarter)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 41.5126,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 26.95,
+        "unit": "Nm"
+      },
+      "note": "No stall with the starting torque standing in for the unstated pull-up torque; not established. Current limit 4.5 x In (assumed)."
+    },
+    {
+      "id": "acceleration-time:softstarter",
+      "title": "Acceleration time (softstarter)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 1.4536,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 3 s. The motor's locked-rotor time is not stated: the start is not checked against it."
+    },
+    {
+      "id": "starts-per-hour:softstarter",
+      "title": "Starts per hour (softstarter)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 30,
+        "unit": "1/h"
+      },
+      "note": "Not cited: motor startsPerHourMax, softstarter startsPerHourMax."
+    },
+    {
+      "id": "method:softstarter",
+      "title": "Method softstarter",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "note": "Not established: starting-torque unknown, starts-per-hour unknown."
+    },
+    {
+      "id": "function:vfd",
+      "title": "Process function (variable-speed drive)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "note": "Meets the stated process function."
+    },
+    {
+      "id": "starting-current:vfd",
+      "title": "Starting current (variable-speed drive)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 13.8,
+        "unit": "A"
+      },
+      "note": "No starting-current limit stated. Line starting current of the variable-speed drive start. Duty normal: 62.3094 Nm from 19.8 A."
+    },
+    {
+      "id": "starting-torque:vfd",
+      "title": "Accelerating torque over the speed range (variable-speed drive)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 62.3094,
+        "unit": "Nm"
+      },
+      "limit": {
+        "value": 26.95,
+        "unit": "Nm"
+      },
+      "note": "The motor torque stays above the load torque up to the end speed. Duty normal: 62.3094 Nm from 19.8 A."
+    },
+    {
+      "id": "acceleration-time:vfd",
+      "title": "Acceleration time (variable-speed drive)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.68505,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "s"
+      },
+      "note": "Against accelerationTimeMax 3 s."
+    },
+    {
+      "id": "starts-per-hour:vfd",
+      "title": "Starts per hour (variable-speed drive)",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "measured": {
+        "value": 30,
+        "unit": "1/h"
+      },
+      "note": "The drive limits the current; starts are not limited by this check."
+    },
+    {
+      "id": "method:vfd",
+      "title": "Method variable-speed drive",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "note": "Every evaluated check passes."
+    },
+    {
+      "id": "protection",
+      "title": "Protective device",
+      "subject": "mot-conveyor",
+      "verdict": "not-evaluated",
+      "note": "No protection result named: the protective device and the starter coordination are not evaluated."
+    },
+    {
+      "id": "drive-current:ATV930U75N4",
+      "title": "Drive current and overload (ATV930U75N4)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "limit": {
+        "value": 11.4,
+        "unit": "A"
+      },
+      "note": "Duty normal selected (by current, not by power). duty normal: continuous 16.5 A against In 11.4 A, transient 19.8 A for 60 s against 11.4 A needed. Source: ATV930U75N4 product page, Specifications, Main. | duty heavy: continuous 12.7 A against In 11.4 A, transient 19.1 A for 60 s against 11.4 A needed. Source: ATV930U75N4 product page, Specifications, Main."
+    },
+    {
+      "id": "drive-overload-time:ATV930U75N4",
+      "title": "Acceleration within the drive overload time (ATV930U75N4)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 0.68505,
+        "unit": "s"
+      },
+      "limit": {
+        "value": 60,
+        "unit": "s"
+      },
+      "note": "Acceleration at the transient current within its cited duration."
+    },
+    {
+      "id": "drive-voltage:ATV930U75N4",
+      "title": "Drive supply voltage (ATV930U75N4)",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "measured": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Network 400 V within 380..480 V. Source: ATV930U75N4 product page, Specifications, Main."
+    },
+    {
+      "id": "motor-cable:ATV930U75N4",
+      "title": "Motor cable length (ATV930U75N4)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "measured": {
+        "value": 35,
+        "unit": "m"
+      },
+      "note": "No cited maximum motor cable length; output filter (dv/dt, sine) needs not established."
+    },
+    {
+      "id": "emc:ATV930U75N4",
+      "title": "EMC category (ATV930U75N4)",
+      "subject": "mot-conveyor",
+      "verdict": "unknown",
+      "note": "No cited EMC category (EMC filter: integrated)."
+    },
+    {
+      "id": "proposal",
+      "title": "Proposed starting method",
+      "subject": "mot-conveyor",
+      "verdict": "pass",
+      "note": "variable-speed drive for ckt-conveyor, the method chosen in the request."
+    }
+  ],
+  "limits": [
+    "Starting and drive methods are compared on the stated and the assumed data; the reconnection transient of star-delta, voltage dips during the start, harmonics and motor heating over a duty cycle are not evaluated.",
+    "No drive, softstarter or relay is configured or parameterised; settings in the result are the values checked.",
+    "Product codes and the connection scheme are a preliminary assembly; no safety function (for example STO or emergency stop) is claimed or validated by choosing a product.",
+    "Protective-device verdicts are copied from the protection result when one is named; they are not recomputed here.",
+    "A later change of the catalog file does not mark this result stale; its version and sha256 are in the conditions.",
+    "Preliminary engineering support: no verified design, no conformity statement and no safety certification."
+  ],
+  "messages": [
+    "No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.",
+    "M1 (mot-conveyor): no pull-up torque stated; the starting torque stands in below breakdown speed."
+  ],
+  "assemblies": [
+    {
+      "motor": "mot-conveyor",
+      "circuit": "ckt-conveyor",
+      "method": "vfd",
+      "conditional": false,
+      "devices": [
+        {
+          "tag": "Q1",
+          "role": "protection",
+          "item": null,
+          "orderCode": null
+        },
+        {
+          "tag": "A1",
+          "role": "drive",
+          "item": "itm-atv930u75n4",
+          "orderCode": "ATV930U75N4"
+        }
+      ],
+      "connections": [
+        {
+          "from": "supply",
+          "to": "Q1",
+          "kind": "power"
+        },
+        {
+          "from": "Q1",
+          "to": "A1",
+          "kind": "power"
+        },
+        {
+          "from": "A1",
+          "to": "motor:U1,V1,W1",
+          "kind": "power"
+        },
+        {
+          "from": "control-supply",
+          "to": "A1",
+          "kind": "control"
+        }
+      ],
+      "interlocks": [
+        {
+          "kind": "electrical",
+          "devices": [
+            "A1"
+          ],
+          "note": "Start, stop and speed through the drive's control inputs; no safety function is claimed by this scheme."
+        }
+      ]
+    }
+  ]
+}

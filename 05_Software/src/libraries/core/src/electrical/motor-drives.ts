@@ -63,6 +63,8 @@ export const motorDrivesRequestSchema = z.strictObject({
           .refine((value) => value > 0 && value < 1, "switchover must be > 0 and < 1")
           .optional(),
         currentLimit: range(1, 10, "currentLimit (x In)").optional(),
+        /** The method the user chose: its assembly is sized even when a simpler method passes. */
+        method: z.enum(startingMethods).optional(),
         protection: id.optional(),
         contactor: id.optional(),
         starContactor: id.optional(),
@@ -107,6 +109,8 @@ const LIMIT_FROM = 2;
 const LIMIT_STEP = 0.5;
 /** A motor fits the network when its rated voltage is within this share of the nominal voltage. */
 const VOLTAGE_TOLERANCE = 0.1;
+/** IEC 60034-1: the breakdown torque of a polyphase induction motor is at least 1.6 x the rated torque. */
+const IEC_BREAKDOWN_MIN = 1.6;
 const KELVIN = 273.15;
 const sig = (value: number) => Number(value.toPrecision(6));
 const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${object.id})` : object.id);
@@ -194,7 +198,16 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
   const fail = (message: string): never => {
     throw Error(message);
   };
-  const itemOf = (key: string) => items.get(key) ?? fail(`${key} is not an item of catalog ${catalog.id}`);
+  /** A catalog item by its ID or, when no ID matches, by its order code (case, spacing and dashes ignored). */
+  const itemOf = (key: string): CatalogItem => {
+    const exact = items.get(key);
+    if (exact) return exact;
+    const found = catalog.items.filter((item) => sameText(item.orderCode, key) || sameText(item.id, key));
+    if (found.length === 1) return found[0] as CatalogItem;
+    return fail(
+      `${key} is not an item of catalog ${catalog.id}${found.length > 1 ? ` (several items carry it: ${found.map((item) => item.id).join(", ")})` : ""}; name an item ID or an order code.`,
+    );
+  };
   const feeds = model.relations.filter((relation) => relation.type === "feeds");
   const motors = model.objects.filter((object) => object.type === "motor");
   /** A motor by its ID, or by its reference or name without regard to case. */
@@ -227,13 +240,12 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     if (requested.some((other) => other.motor.id === motor.id)) fail("motors must be unique");
     const fed = feeds.filter((relation) => relation.to === motor.id);
     const circuit = fed.length === 1 ? objects.get(fed[0]?.from ?? "") : undefined;
-    if (circuit?.type !== "circuit" || !fed[0]) fail(`${label(motor)} is not fed by exactly one circuit`);
-    requested.push({
-      entry,
-      motor,
-      circuit: circuit as ElectricalObject,
-      relation: fed[0] as (typeof feeds)[number],
-    });
+    if (circuit?.type !== "circuit" || !fed[0])
+      fail(
+        `${label(motor)} is not fed by exactly one circuit: add a circuit object with a feeds relation from it to the motor (and one from the source or board to the circuit) through electrical_model_change`,
+      );
+    // Items may be named by order code; the rest of the run works with their catalog IDs.
+    const resolved = { ...entry };
     for (const key of [
       "protection",
       "contactor",
@@ -243,8 +255,14 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       "drive",
     ] as const) {
       const value = entry[key];
-      if (value !== undefined) itemOf(value);
+      if (value !== undefined) resolved[key] = itemOf(value).id;
     }
+    requested.push({
+      entry: resolved,
+      motor,
+      circuit: circuit as ElectricalObject,
+      relation: fed[0] as (typeof feeds)[number],
+    });
   }
 
   // ---- inputs, conditions and the result frame ------------------------------------------------------------------
@@ -556,17 +574,18 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     const driveItem = entry.drive ? items.get(entry.drive) : undefined;
     const omega = speed === null ? null : (2 * Math.PI * speed) / 60;
     const loadMax = load && speed !== null ? Math.max(load(0), load(speed)) : null;
+    // With an acceleration limit the inertia decides the accelerating torque: without it the need stays unknown
+    // instead of being sized for the load alone.
+    const accelerationTorque =
+      entry.accelerationTimeMax === undefined
+        ? 0
+        : j !== null && omega !== null
+          ? (j * omega) / entry.accelerationTimeMax
+          : null;
     const needRatio =
-      loadMax === null || tn === null
+      loadMax === null || tn === null || accelerationTorque === null
         ? null
-        : Math.max(
-            1,
-            (loadMax +
-              (entry.accelerationTimeMax !== undefined && j !== null && omega !== null
-                ? (j * omega) / entry.accelerationTimeMax
-                : 0)) /
-              tn,
-          );
+        : Math.max(1, (loadMax + accelerationTorque) / tn);
     const driveNeed = needRatio === null || inRated === null ? null : needRatio * inRated;
     interface DutyClass {
       duty: string;
@@ -607,8 +626,16 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
           notes.push(
             `duty ${duty}: continuous ${sig(continuous.value)} A against In ${sig(inRated)} A, transient ${sig(transient)} A${time === null ? "" : ` for ${sig(time)} s`} against ${sig(driveNeed)} A needed.${continuous.note}`,
           );
-        } else if (driveNeed === null)
-          notes.push("the needed current is unknown (load torque or rated data missing)");
+        } else if (driveNeed === null) {
+          notes.push(
+            `the needed transient current is unknown (${accelerationTorque === null ? "inertia or loadInertia not stated, so the accelerating torque within accelerationTimeMax is unknown" : "load torque or rated data missing"})`,
+          );
+          // A continuous rating below In fails whatever the transient need is.
+          if (continuous.value !== null && inRated !== null && !atLeast(continuous.value, inRated)) {
+            verdict = "fail";
+            notes.push(`duty ${duty}: continuous ${sig(continuous.value)} A below In ${sig(inRated)} A`);
+          }
+        }
         duties.push({ duty, continuous: continuous.value, transient, time, note: notes.join("; "), verdict });
       }
       // Cited duty classes in the order light, normal, heavy, then any other by name.
@@ -712,15 +739,20 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
       const direct = curve && loadFn ? (n: number) => tm(n) - loadFn(n) : null;
       /** Time and stall of the run-up from `from` rpm; a stall needs no inertia, the time does. */
       const runUp = (a: (n: number) => number, from = 0): { time: Num; stall: Num } => {
-        if (speed === null || nk === null || ns === null) return { time: null, stall: null };
+        // A drive runs up to rated speed on its own torque: it needs no motor curve.
+        if (speed === null || (method !== "vfd" && (nk === null || ns === null)))
+          return { time: null, stall: null };
         if (!(a(from) > 0)) return { time: null, stall: from };
         let end: Num = speed;
-        if (method !== "vfd") {
+        if (method !== "vfd" && nk !== null && ns !== null) {
           // The steady speed is the direct-on-line one: a star-delta start ends in delta.
           const steady = steadySpeed(nk, ns, method === "star-delta" && direct ? direct : a);
           end = steady === null ? null : Math.max(END_SHARE * steady, sw ?? 0);
         }
-        if (end === null) return { time: null, stall: accelerationTime(1, 0, nk, a).stall ?? nk };
+        if (end === null) {
+          const top = nk as number;
+          return { time: null, stall: accelerationTime(1, 0, top, a).stall ?? top };
+        }
         const run = accelerationTime(j ?? 1, Math.min(from, end), end, a);
         return { time: j === null ? null : run.time, stall: run.stall };
       };
@@ -793,11 +825,19 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
         startCurrent = inputCurrent?.value ?? null;
         if (!driveItem) methodNote = " No drive named.";
         else if (!duty || duty.transient === null) methodNote = " No cited transient current of the drive.";
-        if (curve && loadFn && inRated !== null && duty?.transient != null && tn !== null) {
-          const torque = Math.min(duty.transient / inRated, curve.tk / tn) * tn;
-          accelerating = (n) => torque - loadFn(n);
-          startTorque = torque;
-          methodNote = ` Duty ${duty.duty}: ${sig(torque)} Nm from ${sig(duty.transient)} A.`;
+        if (loadFn && inRated !== null && duty?.transient != null && tn !== null) {
+          // The breakdown torque caps the drive's torque. Without a stated one, IEC 60034-1 guarantees at least
+          // 1.6 x Tn, which cannot cap a transient current up to 1.6 x In.
+          const ratio = duty.transient / inRated;
+          const cap = kTk ?? (ratio <= IEC_BREAKDOWN_MIN ? IEC_BREAKDOWN_MIN : null);
+          if (cap === null)
+            methodNote = ` Duty ${duty.duty}: ${sig(duty.transient)} A is ${sig(ratio)} x In; the breakdown torque (breakdownTorqueRatio) decides the torque above ${IEC_BREAKDOWN_MIN} x Tn.`;
+          else {
+            const torque = Math.min(ratio, cap) * tn;
+            accelerating = (n) => torque - loadFn(n);
+            startTorque = torque;
+            methodNote = ` Duty ${duty.duty}: ${sig(torque)} Nm from ${sig(duty.transient)} A${kTk === null ? ` (breakdown torque not stated; IEC 60034-1 gives at least ${IEC_BREAKDOWN_MIN} x Tn)` : ""}.`;
+          }
         }
       }
       const { time, stall } = accelerating ? runUp(accelerating) : { time: null, stall: null };
@@ -868,7 +908,7 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
 
       // Starting torque (no stall).
       const torqueOpen =
-        !curve || !loadFn
+        !loadFn || (!curve && method !== "vfd")
           ? `Torque or load data missing (${missing.join(", ") || "motor curve"}).`
           : !accelerating
             ? `Not modelled without the method data.${methodNote}`
@@ -995,16 +1035,19 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     }
 
     // ---- proposal ------------------------------------------------------------------------------------------------
-    let proposed: StartingMethod | null = null;
+    // The method the user chose is sized as asked; otherwise the simplest method that passes.
+    const chosen = entry.method;
+    let proposed: StartingMethod | null = chosen ?? null;
     const earlier: StartingMethod[] = [];
-    for (const method of startingMethods) {
-      if (verdictOf[method] === "pass") {
-        proposed = method;
-        break;
+    if (!chosen)
+      for (const method of startingMethods) {
+        if (verdictOf[method] === "pass") {
+          proposed = method;
+          break;
+        }
+        if (verdictOf[method] === "unknown") earlier.push(method);
       }
-      if (verdictOf[method] === "unknown") earlier.push(method);
-    }
-    const conditional = proposed === null || earlier.length > 0;
+    const conditional = chosen ? verdictOf[chosen] !== "pass" : proposed === null || earlier.length > 0;
     if (proposed === null && earlier.length) proposed = earlier[0] as StartingMethod;
     if (proposed === null) {
       add({
@@ -1641,13 +1684,18 @@ export function analyzeMotorDrives(input: MotorDrivesInput): ElectricalResult {
     }
 
     const methodPass = verdictOf[proposed] === "pass" && earlier.length === 0;
-    const verdict: Verdict = failed.length ? "fail" : methodPass && !open.length ? "pass" : "unknown";
+    const verdict: Verdict =
+      failed.length || verdictOf[proposed] === "fail"
+        ? "fail"
+        : methodPass && !open.length
+          ? "pass"
+          : "unknown";
     add({
       id: "proposal",
       title: "Proposed starting method",
       subject,
       verdict,
-      note: `${METHOD_TITLES[proposed]} for ${label(circuit)}${conditional ? " (conditional)" : ""}.${earlier.length && earlier[0] !== proposed ? ` Not established for simpler methods: ${earlier.join(", ")}.` : ""}${verdictOf[proposed] !== "pass" ? ` Method not established: ${(reasonsOf[proposed] ?? []).join(", ")}.` : ""}${failed.length ? ` Assembly fails: ${failed.join(", ")}.` : ""}${open.length ? ` Assembly not established: ${open.join(", ")}.` : ""}`,
+      note: `${METHOD_TITLES[proposed]} for ${label(circuit)}${chosen ? ", the method chosen in the request" : ""}${conditional ? " (conditional)" : ""}.${earlier.length && earlier[0] !== proposed ? ` Not established for simpler methods: ${earlier.join(", ")}.` : ""}${verdictOf[proposed] !== "pass" && reasonsOf[proposed]?.length ? ` Method ${verdictOf[proposed] === "fail" ? "fails" : "not established"}: ${(reasonsOf[proposed] ?? []).join(", ")}.` : ""}${failed.length ? ` Assembly fails: ${failed.join(", ")}.` : ""}${open.length ? ` Assembly not established: ${open.join(", ")}.` : ""}`,
     });
     conditions[`proposal${index + 1}`] = { text: `${motor.id} ${proposed}` };
     assemblies.push({

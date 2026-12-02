@@ -6,7 +6,7 @@ Beleuchtungsplanung gibt dem Agenten das integrierte VERA-Werkzeug `lighting_des
 
 - Keine Programme: Das Plugin bringt einen Skill mit, und der Agent nutzt das integrierte Werkzeug von VERA, das nur bei aktiviertem Plugin angeboten wird. Es gibt nichts zu installieren.
 - Ein Beleuchtungsprojekt, schon ein Raum und eine Leuchte reichen. Der Agent trägt ein, was Sie wissen; alles andere ist ein Standardwert, der im Ergebnis unter Annahmen steht.
-- Die unveränderten `.ies`- oder `.ldt`-Dateien des Herstellers. Eine Leuchte ohne Datei, aber mit Lichtstrom aus Katalog oder Projekt, wird als lambertsche Downlight berechnet, und diese Annahme wird genannt.
+- Die unveränderten `.ies`- oder `.ldt`-Dateien des Herstellers, in `electrical-automation-photometry/` oder dort, wo sie im Workbench schon liegen. Eine Leuchte ohne Datei, aber mit Lichtstrom aus Katalog oder Projekt, wird als lambertsche Downlight berechnet, und diese Annahme wird genannt.
 - Optional: ein Industriekatalog mit Leuchten, Ihre eigene Anforderungstabelle mit den Zeilen der für Sie geltenden Norm, ein Elektromodell mit den Beleuchtungslasten.
 - Für die Verifikation: DIALux evo unter Windows, wo Sie denselben Raum aufbauen, berechnen und den Bericht exportieren.
 
