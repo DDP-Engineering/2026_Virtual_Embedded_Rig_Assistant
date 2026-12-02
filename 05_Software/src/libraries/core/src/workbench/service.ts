@@ -124,6 +124,10 @@ export function isNetworkShare(folder: string): boolean {
 export function pinnedTemplate(name: string): string {
   return workbenchTemplate(name);
 }
+/** A recent-workbench folder as compared: Windows paths ignore case. */
+export function folderKey(folder: string, platform: NodeJS.Platform = process.platform): string {
+  return platform === "win32" ? folder.toLowerCase() : folder;
+}
 function code(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
 }
@@ -787,9 +791,11 @@ export class WorkbenchService {
             : undefined;
       guard?.(next, database?.db);
       const snapshot = this.host.settings.get();
-      // A listed workbench keeps the place the user gave it; a new one goes first.
+      // A listed workbench keeps the place the user gave it; a new one goes first. Windows paths are
+      // case-insensitive: an entry written `D:\Temp\wb` is the workbench opened as `D:\TEMP\wb`.
       const recent = snapshot.settings.recentWorkbenches;
-      const index = recent.findIndex((entry) => entry.folder === folder);
+      const key = folderKey(folder);
+      const index = recent.findIndex((entry) => folderKey(entry.folder) === key);
       const entry = {
         ...recent[index],
         folder,
@@ -799,7 +805,11 @@ export class WorkbenchService {
       };
       await this.host.settings.update({
         recentWorkbenches:
-          index < 0 ? [entry, ...recent] : recent.map((item, at) => (at === index ? entry : item)),
+          index < 0
+            ? [entry, ...recent]
+            : recent.flatMap((item, at) =>
+                at === index ? [entry] : folderKey(item.folder) === key ? [] : [item],
+              ),
       });
     } catch (error) {
       if (database !== this.database) database?.close();

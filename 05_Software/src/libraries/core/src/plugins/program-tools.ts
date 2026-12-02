@@ -671,8 +671,11 @@ function backgroundRun(ctx: ToolContext, handle: string): ProgramRun {
 /** Tests `until` against text; a pattern that runs longer than UNTIL_MS ends the call. */
 function untilMatcher(source: string): (text: string) => boolean {
   let pattern: RegExp;
+  // Python and PCRE write flags inline at the start (`(?m)^ready`, `(?is)`); JavaScript takes them as flags.
+  const inline = /^\(\?([ims]+)\)/.exec(source);
+  const flags = new Set(["m", ...(inline?.[1] ?? "")]);
   try {
-    pattern = new RegExp(source, "m");
+    pattern = new RegExp(inline ? source.slice(inline[0].length) : source, [...flags].join(""));
   } catch {
     throw Error("until is not a valid regular expression.");
   }

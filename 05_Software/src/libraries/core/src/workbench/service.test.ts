@@ -76,6 +76,29 @@ async function harness() {
   return { root, folder, host, events, settings, paths, service: new WorkbenchService(host) };
 }
 
+it("compares recent-workbench folders without case on Windows only", async () => {
+  const { folderKey } = await import("./service.js");
+  expect(folderKey("D:\\Temp\\wb", "win32")).toBe(folderKey("D:\\TEMP\\wb", "win32"));
+  expect(folderKey("/home/a/WB", "linux")).not.toBe(folderKey("/home/a/wb", "linux"));
+});
+it.runIf(process.platform === "win32")(
+  "lists a workbench once when its recent entry differs from the opened folder in case",
+  async () => {
+    const h = await harness();
+    const created = await h.service.create(h.folder, "Bench");
+    await h.service.close();
+    const entry = { id: created.config.id, name: "Bench", lastOpened: "2026-10-01T00:00:00.000Z" };
+    await h.settings.update({
+      recentWorkbenches: [
+        { ...entry, folder: created.folder.toUpperCase() },
+        { ...entry, folder: created.folder.toLowerCase() },
+      ],
+    });
+    await h.service.open(created.folder.toLowerCase());
+    expect(h.settings.get().settings.recentWorkbenches.map((e) => e.folder)).toEqual([created.folder]);
+    await h.service.close();
+  },
+);
 it("discards a rejected staged open without publishing it or changing the active workbench", async () => {
   const h = await harness();
   const original = await h.service.create(h.folder, "Original");

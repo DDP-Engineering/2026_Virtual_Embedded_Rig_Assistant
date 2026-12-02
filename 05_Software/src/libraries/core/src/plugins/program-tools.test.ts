@@ -568,6 +568,13 @@ describe("background runs", () => {
       output: `${"a".repeat(40)}ok`,
     });
   });
+  it("takes Python-style inline flags at the start of an until pattern", async () => {
+    const { value, process } = await background();
+    process.print("boot\n132\tREADY\n");
+    expect(
+      await programOutputTool.execute(ctx, { handle: value.handle, until: "(?mi)^132\tready" }, signal()),
+    ).toMatchObject({ matched: true });
+  });
   it("stops a run and forgets its handle (REQ-FUNC-b70bb17e, REQ-FUNC-c6761a12)", async () => {
     const { value, process } = await background();
     process.print("tail\n");
