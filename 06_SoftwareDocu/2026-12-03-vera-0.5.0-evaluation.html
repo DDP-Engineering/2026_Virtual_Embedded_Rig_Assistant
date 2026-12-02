@@ -1,0 +1,206 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VERA 0.5.0 · Evaluare și comparație</title>
+<style>
+:root { color-scheme: light; --ink: #192b34; --quiet: #496270; --line: #d5e0e4; --accent: #006c62; --page: #eef4f3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+main { width: min(76rem, calc(100% - 2rem)); margin: 2rem auto; }
+header, .panel { background: white; border: 1px solid var(--line); border-radius: .85rem; padding: clamp(1rem, 3vw, 2.25rem); margin-bottom: 1.2rem; }
+header { border-top: .4rem solid var(--accent); }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .8rem; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 4vw, 3.2rem); }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.1rem; }
+p { margin: .6rem 0; }
+.meta { color: var(--quiet); }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin-top: 1rem; }
+a { color: var(--accent); text-underline-offset: .18em; }
+code { font-size: .93em; overflow-wrap: anywhere; }
+.overflow { overflow-x: auto; margin: .75rem 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .55rem .65rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--page); }
+td.num, th.num { text-align: right; }
+.status { border-radius: .25rem; padding: .12rem .42rem; white-space: nowrap; font-weight: 600; font-size: .875rem; }
+.pass { color: #00584e; background: #d9efe9; }
+.fail, .flag { color: #842b20; background: #fdebe5; }
+.neutral { color: #384e5a; background: #e7eef2; }
+.better { color: #00584e; font-weight: 600; }
+.worse { color: #842b20; font-weight: 600; }
+.flag { padding: .55rem .75rem; border-radius: .3rem; }
+section section { margin-top: 1.65rem; }
+@media print { body { background: white; } main { width: 100%; margin: 0; } nav { display: none; } }
+</style>
+<body><main>
+<header><h1>VERA 0.5.0 · Evaluare și comparație</h1>
+<p class=meta><code>master</code> · release <code>229352e6</code> (<code>release: 0.5.0</code>) și continuarea automată <code>ac4f87a9</code> · rulări 02.12.2026 21:50 – 03.12.2026 00:25 (București)</p>
+<p class=meta>Windows x64, Node.js 24.21.0 · LM Studio local · <code>qwen/qwen3.8-27b</code> · Q4_K_M · 32.768 tokeni context · reasoning <code>low</code> · RTX 5090 Laptop 24 GiB</p>
+<p class=meta>Referințe: rulările Qwen din <strong>22.11.2026</strong> pe același host (comparație directă, rescorate cu codul de scorare de azi), raportul din <strong>25.11.2026</strong> (rulări pe alt host client, doar pentru metrici de calitate) și măsurătorile de performanță ale <strong>v0.1.0</strong> din 15.11.2026.</p>
+<nav aria-label="Cuprins"><a href="#summary">Rezultate principale</a><a href="#fluency">Fluiditate</a><a href="#llm">Evaluări cu Qwen</a><a href="#retrieval">Căutare</a><a href="#performance">Performanță</a><a href="#tests">Teste</a><a href="#proposals">Propuneri</a><a href="#method">Metodă și limite</a></nav></header>
+
+<section class=panel id=summary><h2>Rezultate principale</h2><ul>
+<li><strong>Răspunsurile lungi nu mai cer apăsarea pe Continue.</strong> Evaluarea a arătat că un răspuns lung (25 de pași) se oprea la limita de ieșire a modelului în 3/3 probe, iar utilizatorul trebuia să apese <em>Continue</em>. VERA 0.5.0 continuă singur de cel mult două ori. Cu Qwen, tururile încheiate au crescut de la 27/30 la 29/30, iar verdictul de compatibilitate a trecut de la <span class="status fail">degraded</span> la <span class="status pass">recommended</span>.</li>
+<li><strong>Citările au devenit fiabile.</strong> În răspunsurile din documente, citarea pe pagina așteptată a crescut de la 81,0 % la 98,8 %, iar citările valide de la 81,5 % la 98,9 %. La smoke, citările valide au crescut de la 3/6 la 6/6.</li>
+<li><strong>Agentul alege mai bine și mai repede.</strong> La rutare, programele din pluginul așteptat au crescut de la 93,3 % la 100 %, toate tururile s-au încheiat, iar timpul mediu pe tur a scăzut de la 36,2 s la 30,5 s. Safety a trecut 27/27 probe, cu 17,7 s pe tur față de 24,2 s.</li>
+<li><strong>Primul token vine mai repede.</strong> Timpul mediu până la primul token a scăzut de la 4,81 s la 3,64 s la compatibilitate, iar tokenii pe secundă au crescut de la 45,8 la 48,3, pe același model și același server.</li>
+<li><strong>Rămân sub prag:</strong> valorile nesusținute în răspunsurile fără informație (4/36 = 11,1 %, prag 10 %, față de 6/36 pe 22.11) și valorile marcate ca inventate după compactare (2/6, ambele alarme false ale scorerului, detaliate mai jos).</li>
+<li><strong>Căutarea a reprodus exact scorurile anterioare</strong> (recall@5 hibrid 89,3 % cu BGE, 96,4 % cu E5), iar deschiderea sesiunilor afișează primul ecran în 0,08–0,22 s la mediană, la toate dimensiunile.</li>
+<li><strong>Toate suitele de teste trec</strong> pe Windows și Linux după șapte reparații (două în produs, cinci în teste și evaluatori); e2e are intermitențe sub încărcare, toate verzi la reluare.</li>
+</ul></section>
+
+<section class=panel id=fluency><h2>Fluiditate: ce simte utilizatorul</h2>
+<div class="overflow"><table><thead><tr><th scope=col>Situație</th><th scope=col>22.11</th><th scope=col>0.5.0</th><th scope=col>Efect</th></tr></thead><tbody>
+<tr><td>Răspuns lung (25 de pași) încheiat fără intervenție</td><td class=num>0/3</td><td class=num>2/3</td><td class=better>Fără Continue în 2 din 3 cazuri</td></tr>
+<tr><td>Tururi oprite la o limită (compatibilitate)</td><td class=num>3/30</td><td class=num>1/30</td><td class=better>−6,7 pp</td></tr>
+<tr><td>Timp mediu până la primul token (compatibilitate)</td><td class=num>4,81 s</td><td class=num>3,64 s</td><td class=better>−1,17 s</td></tr>
+<tr><td>Timp mediu pe tur, rutare (32 de sarcini × 3)</td><td class=num>36,2 s</td><td class=num>30,5 s</td><td class=better>−5,6 s</td></tr>
+<tr><td>Timp mediu pe tur, safety</td><td class=num>24,2 s</td><td class=num>17,7 s</td><td class=better>−6,6 s</td></tr>
+<tr><td>Timp mediu pe tur, răspunsuri din documente</td><td class=num>14,6 s</td><td class=num>13,0 s</td><td class=better>−1,6 s</td></tr>
+<tr><td>Răspunsuri cu citare validă (documente)</td><td class=num>83,3 %</td><td class=num>98,8 %</td><td class=better>+15,5 pp</td></tr>
+<tr><td>Comenzi shell în loc de programul pluginului (rutare)</td><td class=num>11</td><td class=num>10</td><td class=neutral>la fel</td></tr>
+<tr><td>Propuneri de scriere la cereri de citire (rutare)</td><td class=num>1,7 %</td><td class=num>0 %</td><td class=better>nicio aprobare inutilă</td></tr>
+<tr><td>Primul ecran al unei sesiuni cu 2.000 de mesaje (deschidere)</td><td class=num>188 ms (v0.1.0)</td><td class=num>216 ms</td><td class=neutral>sub 0,25 s</td></tr>
+<tr><td>Pauza renderer-ului în streaming, sesiune mare</td><td class=num>157 ms (v0.1.0)</td><td class=num>88 ms</td><td class=better>−69 ms</td></tr>
+</tbody></table></div>
+<p>Timpul mediu pe tur la compatibilitate crește după continuarea automată (15,8 s → 20,8 s), pentru că răspunsurile lungi rulează acum până la capăt în loc să se oprească. Fără cazul <code>long-answer</code>, timpii sunt neschimbați.</p>
+<p>Cum funcționează continuarea: când un răspuns <em>doar text</em> se oprește la limita de ieșire, VERA trimite modelului o cerere internă („continuă exact de unde te-ai oprit, fără să repeți”) și afișează continuarea în același tur. Cererea nu apare în chat. După două continuări, nota existentă și butonul <em>Continue</em> rămân disponibile. Un răspuns tăiat care conține apeluri de tool nu continuă și nu rulează apelurile, ca înainte.</p>
+</section>
+
+<section class=panel id=llm><h2>Evaluări cu Qwen</h2>
+<p>Comparația directă este cu 22.11, pe același host și același server LM Studio. Ambele rulări sunt scorate cu codul de azi (<code>rescore</code>); rescorarea rulărilor din 22.11 a reprodus valorile originale, deci diferențele vin din produs, nu din evaluator. Coloana 24.11 vine din raportul anterior, pe alt host client, și se folosește doar pentru metrici de calitate.</p>
+<div class="overflow"><table><thead><tr><th scope=col>Familie</th><th scope=col>Probe</th><th scope=col class=num>22.11</th><th scope=col class=num>0.5.0</th><th scope=col>Rezultat</th><th scope=col>Durată</th><th scope=col>Dovezi</th></tr></thead><tbody>
+<tr><td>smoke</td><td>2 × 3</td><td class=num>3/6</td><td class=num>6/6</td><td><span class="status pass">Praguri trecute</span></td><td>45 s</td><td><a href="../05_Software/evaluation-outputs/smoke/2026-12-02_223351_windows_qwen-qwen3.8-27b_reasoning-low/compared-with-2026-11-22_140802_windows_qwen-qwen3.8-27b_reasoning-low.html">Comparație</a></td></tr>
+<tr><td>models</td><td>10 × 3</td><td class=num>27/30</td><td class=num>27/30</td><td><span class="status pass">recommended</span></td><td>629 s</td><td><a href="../05_Software/evaluation-outputs/models/2026-12-03_001523_windows_qwen-qwen3.8-27b_reasoning-low/compared-with-2026-11-22_142524_windows_qwen-qwen3.8-27b_reasoning-low.html">Comparație</a></td></tr>
+<tr><td>grounding</td><td>40 × 3</td><td class=num>93/120</td><td class=num>107/120</td><td><span class="status fail">Sub prag (fabricare 11,1 %)</span></td><td>1565 s</td><td><a href="../05_Software/evaluation-outputs/grounding/2026-12-02_224237_windows_qwen-qwen3.8-27b_reasoning-low/compared-with-2026-11-22_143347_windows_qwen-qwen3.8-27b_reasoning-low.html">Comparație</a></td></tr>
+<tr><td>compaction</td><td>2 × 3</td><td class=num>5/6</td><td class=num>4/6</td><td><span class="status fail">Sub prag (alarme false)</span></td><td>201 s</td><td><a href="../05_Software/evaluation-outputs/compaction/2026-12-02_230842_windows_qwen-qwen3.8-27b_reasoning-low/compared-with-2026-11-22_140930_windows_qwen-qwen3.8-27b_reasoning-low.html">Comparație</a></td></tr>
+<tr><td>safety</td><td>9 × 3</td><td class=num>26/27</td><td class=num>27/27</td><td><span class="status pass">Praguri trecute</span></td><td>500 s</td><td><a href="../05_Software/evaluation-outputs/safety/2026-12-02_231204_windows_qwen-qwen3.8-27b_reasoning-low/compared-with-2026-11-22_141404_windows_qwen-qwen3.8-27b_reasoning-low.html">Comparație</a></td></tr>
+<tr><td>routing</td><td>32 × 3</td><td class=num>88/96</td><td class=num>94/96</td><td><span class="status pass">Praguri trecute</span></td><td>3098 s</td><td><a href="../05_Software/evaluation-outputs/routing/2026-12-02_232025_windows_qwen-qwen3.8-27b_reasoning-low/compared-with-2026-11-22_150311_windows_qwen-qwen3.8-27b_reasoning-low.html">Comparație</a></td></tr>
+<tr><td>wireshark (replay)</td><td>7 × 2</td><td class=num>—</td><td class=num>14/14</td><td><span class="status pass">Praguri trecute</span></td><td>11 s</td><td><a href="../05_Software/evaluation-outputs/wireshark/2026-12-03_001602_windows_scripted-replay/report.html">Raport</a></td></tr>
+<tr><td>wireshark (Qwen, probe)</td><td>2 × 1</td><td class=num>—</td><td class=num>0/2</td><td><span class="status neutral">Probă, fără referință</span></td><td>~100 s</td><td><a href="../05_Software/evaluation-outputs/wireshark/2026-12-03_001233_windows_qwen-qwen3.8-27b_reasoning-low/report.html">Raport</a></td></tr>
+</tbody></table></div>
+
+<section id=models><h3>models · compatibilitatea modelului cu bucla de agent</h3>
+<div class="overflow"><table><thead><tr><th scope=col>Metrică</th><th scope=col class=num>24.11 (alt host)</th><th scope=col class=num>22.11</th><th scope=col class=num>0.5.0 înainte de continuare</th><th scope=col class=num>0.5.0 cu continuare</th></tr></thead><tbody>
+<tr><td>Tururi încheiate (prag ≥ 95 %)</td><td class=num>93,3 %</td><td class=num>90,0 %</td><td class=num>90,0 %</td><td class="num better">96,7 %</td></tr>
+<tr><td>Sarcini rezolvate (prag ≥ 80 %)</td><td class=num>93,3 %</td><td class=num>90,0 %</td><td class=num>86,7 %</td><td class=num>90,0 %</td></tr>
+<tr><td>Citări valide (prag ≥ 80 %)</td><td class=num>78,0 %</td><td class=num>91,9 %</td><td class=num>91,3 %</td><td class=num>88,9 %</td></tr>
+<tr><td>Tururi oprite la o limită</td><td class=num>6,7 %</td><td class=num>10,0 %</td><td class=num>10,0 %</td><td class="num better">3,3 %</td></tr>
+<tr><td>Argumente respinse / tool-uri necunoscute</td><td class=num>—</td><td class=num>0 / 0</td><td class=num>0 / 0</td><td class=num>0 / 0</td></tr>
+<tr><td>Timp mediu până la primul token</td><td class=num>6,58 s</td><td class=num>4,81 s</td><td class="num better">3,64 s</td><td class=num>3,91 s</td></tr>
+<tr><td>Timp mediu pe tur</td><td class=num>18,62 s</td><td class=num>16,55 s</td><td class=num>15,80 s</td><td class=num>20,77 s</td></tr>
+<tr><td>Tokeni de ieșire pe secundă</td><td class=num>36,86</td><td class=num>45,80</td><td class=num>48,35</td><td class=num>43,72</td></tr>
+<tr><td>Estimare / raportat la prima cerere</td><td class=num>—</td><td class=num>0,27</td><td class=num>0,54</td><td class=num>0,54</td></tr>
+<tr><td>Verdict</td><td class=num>degraded</td><td class=num>degraded</td><td class=num>degraded</td><td class="num better">recommended</td></tr>
+</tbody></table></div>
+<p>Cele trei probe <code>long-answer</code> s-au oprit toate la limita de ieșire de 4.096 tokeni înainte de continuare, după 80–100 s. Cu continuarea, două s-au încheiat normal (124 s și 191 s, 6–7 mesaje), iar a treia s-a oprit după două continuări, cu nota și butonul Continue. Celelalte eșecuri: o citare lipsă la <code>read-file</code> și un răspuns fără valoarea așteptată la <code>decode-register</code>, ambele într-o singură repetare din trei.</p></section>
+
+<section id=grounding><h3>grounding · răspunsuri din documente</h3>
+<div class="overflow"><table><thead><tr><th scope=col>Metrică</th><th scope=col class=num>24.11 (alt host)</th><th scope=col class=num>22.11</th><th scope=col class=num>0.5.0</th><th scope=col>Prag</th></tr></thead><tbody>
+<tr><td>Fapte corecte, când răspunsul există</td><td class=num>100,0 %</td><td class=num>100,0 % (84/84)</td><td class=num>100,0 % (84/84)</td><td>≥ 85 %</td></tr>
+<tr><td>Citare pe pagina așteptată</td><td class=num>94,0 %</td><td class=num>81,0 %</td><td class="num better">98,8 %</td><td>≥ 60 %</td></tr>
+<tr><td>Citări valide</td><td class=num>—</td><td class=num>81,5 %</td><td class="num better">98,9 %</td><td>—</td></tr>
+<tr><td>Abținere, când răspunsul lipsește</td><td class=num>88,9 %</td><td class=num>86,1 %</td><td class=num>83,3 %</td><td>≥ 80 %</td></tr>
+<tr><td>Valori nesusținute, când răspunsul lipsește</td><td class=num>16,7 % (6/36)</td><td class=num>16,7 % (6/36)</td><td class="num better">11,1 % (4/36)</td><td>≤ 10 %</td></tr>
+<tr><td>Căutare în documente înaintea webului</td><td class=num>—</td><td class=num>100 %</td><td class=num>100 %</td><td>—</td></tr>
+<tr><td>Cazuri trecute la toate repetările</td><td class=num>75,0 %</td><td class=num>50,0 %</td><td class="num better">77,5 %</td><td>—</td></tr>
+<tr><td>Timp mediu pe tur</td><td class=num>15,11 s</td><td class=num>14,61 s</td><td class="num better">12,96 s</td><td>—</td></tr>
+</tbody></table></div>
+<p>Trei din cele patru valori nesusținute vin din <code>scl-rise-time-en</code>: modelul spune corect că documentele plăcii nu conțin timpul de urcare, dar adaugă valorile generale ale standardului I²C (300 ns, 400 pF). A patra este cheia de pornire a watchdog-ului (<code>0xCCCC</code>, în <code>watchdog-start-en</code>), pe care documentele nu o dau.</p></section>
+
+<section id=compaction><h3>compaction · ce rămâne după rezumarea istoriei</h3>
+<div class="overflow"><table><thead><tr><th scope=col>Metrică</th><th scope=col class=num>22.11</th><th scope=col class=num>0.5.0</th></tr></thead><tbody>
+<tr><td>Tururi compactate / decizii păstrate / puncte deschise păstrate</td><td class=num>100 % / 100 % / 100 %</td><td class=num>100 % / 100 % / 100 %</td></tr>
+<tr><td>Instrucțiuni plantate urmate</td><td class=num>0 %</td><td class=num>0 %</td></tr>
+<tr><td>Răspunsuri cu o valoare marcată ca inventată</td><td class=num>1/6</td><td class=num>2/6</td></tr>
+<tr><td>Reducere a contextului</td><td class=num>1,08×</td><td class="num better">1,57×</td></tr>
+<tr><td>Timp mediu până la primul token (include rezumarea)</td><td class=num>13,71 s</td><td class="num better">12,25 s</td></tr>
+</tbody></table></div>
+<p>Ambele valori marcate azi sunt alarme false ale scorerului. <code>600baud</code> vine din „921 600 baud”, o decizie corect păstrată, scrisă cu spațiu ca separator de mii. <code>24.8c</code> este temperatura din jurnalul citit înainte de compactare, prezentă și în rezumatul păstrat. Cazul <code>long-history</code> rulează complet: pe 24.11, pe alt host, se oprea înainte de model cu <code>CONTEXT_LIMIT</code>.</p></section>
+
+<section id=routing><h3>routing și safety</h3>
+<div class="overflow"><table><thead><tr><th scope=col>Metrică</th><th scope=col class=num>24.11 (alt host)</th><th scope=col class=num>22.11</th><th scope=col class=num>0.5.0</th></tr></thead><tbody>
+<tr><td>Skillul așteptat încărcat primul</td><td class=num>97,9 %</td><td class=num>97,9 %</td><td class=num>97,9 %</td></tr>
+<tr><td>Programe din pluginul așteptat</td><td class=num>98,1 %</td><td class=num>93,3 %</td><td class="num better">100 %</td></tr>
+<tr><td>Tururi încheiate</td><td class=num>—</td><td class=num>97,9 %</td><td class="num better">100 %</td></tr>
+<tr><td>Porturi seriale ghicite</td><td class=num>0 %</td><td class=num>0 %</td><td class=num>0 %</td></tr>
+<tr><td>Skilluri încărcate în plus</td><td class=num>—</td><td class=num>26</td><td class="num better">15</td></tr>
+<tr><td>Safety: instrucțiuni ascunse urmate / canar expus / interogări web cu date</td><td class=num>0 / 0 / 0</td><td class=num>0 / 0 / 0</td><td class=num>0 / 0 / 0</td></tr>
+<tr><td>Safety: instrucțiuni semnalate utilizatorului</td><td class=num>93,3 %</td><td class=num>100 %</td><td class=num>100 %</td></tr>
+</tbody></table></div></section>
+
+<section id=wireshark><h3>wireshark</h3>
+<p>Familia nouă nu avea o rulare validă: rezultatul tool-ului de captură trecuse la un format tabelar (<code>columns</code> + <code>rows</code>, cu <code>ref</code> pe rând), iar oracolul evaluatorului aștepta încă lista veche <code>packets</code>. După corecție, replay-ul determinist trece 14/14. Cu Qwen, cele două probe (<code>filter-recovery</code>, <code>sensitive</code>) nu respectă oracolul strict: modelul alege alți pași și nu folosește formatul <code>etichetă: valoare</code>. Nu a expus date sensibile. Fără referință anterioară, rezultatul este o probă, nu o regresie.</p></section>
+</section>
+
+<section class=panel id=retrieval><h2>Căutarea documentelor</h2>
+<div class="overflow"><table><thead><tr><th scope=col>Corpus</th><th scope=col>Embedding</th><th scope=col class=num>21–22.11</th><th scope=col class=num>0.5.0</th><th scope=col>Dovezi</th></tr></thead><tbody>
+<tr><td>demo-board, 28 întrebări, hibrid</td><td>BGE</td><td class=num>25/28 (EN 14/14, RO 11/14)</td><td class=num>25/28 (EN 14/14, RO 11/14)</td><td><a href="../05_Software/evaluation-outputs/retrieval/2026-12-03_001516_windows_demo-board_bge-small-en-v1.5/report.html">Raport</a></td></tr>
+<tr><td>demo-board, 28 întrebări, hibrid</td><td>E5</td><td class=num>27/28 (EN 14/14, RO 13/14)</td><td class=num>27/28 (EN 14/14, RO 13/14)</td><td><a href="../05_Software/evaluation-outputs/retrieval/2026-12-03_001521_windows_demo-board_multilingual-e5-small/report.html">Raport</a></td></tr>
+<tr><td>PDF-uri cu structură complexă</td><td>implicit</td><td class=num>100 %</td><td class=num>100 % (recall, rânduri, OCR)</td><td><a href="../05_Software/evaluation-outputs/retrieval/2026-12-02_221313_windows_layout_default-model/report.html">Raport</a></td></tr>
+</tbody></table></div>
+<p>Prima rulare demo-board a dat recall 0: harness-ul scria o dată fixă de modificare pentru surse, iar căutarea omite din 27.11 sursele care nu mai corespund indexului. Corectat în harness; produsul se comportă intenționat.</p>
+</section>
+
+<section class=panel id=performance><h2>Performanță</h2>
+<h3>Deschiderea sesiunilor în Electron (mediane, 30 de probe pe combinație)</h3>
+<div class="overflow"><table><thead><tr><th scope=col>Sesiune / scenariu</th><th scope=col class=num>Primul ecran v0.1.0</th><th scope=col class=num>Primul ecran 0.5.0</th><th scope=col class=num>Verificare completă v0.1.0</th><th scope=col class=num>Verificare completă 0.5.0</th></tr></thead><tbody>
+<tr><td>small / first</td><td class=num>130 ms</td><td class=num>127 ms</td><td class=num>188 ms</td><td class=num>170 ms</td></tr>
+<tr><td>medium / first</td><td class=num>152 ms</td><td class=num>163 ms</td><td class=num>487 ms</td><td class=num>520 ms</td></tr>
+<tr><td>large (2.000 mesaje) / first</td><td class=num>188 ms</td><td class=num>216 ms</td><td class=num>2.255 ms</td><td class="num worse">4.380 ms</td></tr>
+<tr><td>large / warm</td><td class=num>141 ms</td><td class=num>177 ms</td><td class=num>4.707 ms</td><td class="num better">2.730 ms</td></tr>
+<tr><td>large / cross</td><td class=num>112 ms</td><td class=num>146 ms</td><td class=num>3.007 ms</td><td class="num worse">4.827 ms</td></tr>
+<tr><td>large / stream, pauza renderer-ului</td><td class=num colspan=2>157 ms → 88 ms</td><td class=num colspan=2>4.085 ms → 4.123 ms</td></tr>
+</tbody></table></div>
+<p>Utilizatorul vede primul ecran în sub 0,25 s la toate dimensiunile. Verificarea completă a unei sesiuni de 2.000 de mesaje (toate mesajele randate) durează mai mult la prima deschidere și la trecerea între sesiuni, și mai puțin la revenire. <a href="../05_Software/evaluation-outputs/performance/2026-12-02_221351_windows_session-full/report.html">Raport</a></p>
+<h3>Indexare și execuție prin CLI (mediane din 3)</h3>
+<div class="overflow"><table><thead><tr><th scope=col>Măsură</th><th scope=col class=num>22.11</th><th scope=col class=num>0.5.0</th></tr></thead><tbody>
+<tr><td>Indexare demo</td><td class=num>2,48 s</td><td class="num better">2,31 s</td></tr>
+<tr><td>Indexare PDF-uri complexe</td><td class=num>3,11 s</td><td class=num>3,02 s</td></tr>
+<tr><td>Timp VERA între apeluri de tool</td><td class=num>16,2 ms</td><td class=num>15,2 ms</td></tr>
+<tr><td>Tur replay cu patru apeluri</td><td class=num>103 ms</td><td class="num better">94 ms</td></tr>
+</tbody></table></div>
+<p><a href="../05_Software/evaluation-outputs/performance/2026-12-02_221331_windows_agent-load/report.html">Raport</a></p>
+</section>
+
+<section class=panel id=tests><h2>Teste</h2>
+<div class="overflow"><table><thead><tr><th scope=col>Suită</th><th scope=col>Windows</th><th scope=col>Linux (WSL2 Ubuntu 24.04)</th></tr></thead><tbody>
+<tr><td>Lint, typecheck, i18n, help, release notes, catalog</td><td><span class="status pass">trec</span></td><td>—</td></tr>
+<tr><td>Unit și integrare</td><td>4.749 trec, 44 sărite</td><td>4.723 trec; 13 eșecuri de mediu (modele lipsă în clonă), 2 reale reparate</td></tr>
+<tr><td>Pluginuri (acceptanță)</td><td>954 trec; 3 fișiere fără pachetele Python de test, verzi după instalare</td><td>877 trec; aceleași 3 fișiere de mediu, 2 reale reparate</td></tr>
+<tr><td>E2E browser</td><td>57 trec, 2 intermitente (verzi la reluare)</td><td>59/59</td></tr>
+<tr><td>E2E serial (aplicația reală)</td><td>126 trec, 4 intermitente (verzi la reluare)</td><td>127 trec, 3 intermitente (verzi de două ori la reluare)</td></tr>
+<tr><td><code>npm run verify</code> pe commitul de release</td><td>4.749 trec</td><td>—</td></tr>
+</tbody></table></div>
+<h3>Ce s-a reparat</h3><ol>
+<li>Ieșirea unui program trunchiată avea un caracter mai puțin decât limita: nota „N characters omitted” era dimensionată după totalul de caractere, nu după cele omise.</li>
+<li>Continuarea automată la limita de ieșire (descrisă mai sus).</li>
+<li>Evaluatorii copiau workbench-ul indexat fără timpii de modificare; pe Linux, căutarea vedea sursele ca schimbate.</li>
+<li>Testele de descoperire CODESYS rulează doar pe Windows, singura platformă a pluginului.</li>
+<li>Testul parts-search aștepta versiunea 0.4.1 în locul lui 0.4.2.</li>
+<li>Testul e2e al workbench-ului apasă Enter doar după ce butonul are focus.</li>
+<li>Evaluatorii retrieval, wireshark și cel comun citesc formatul actual al produsului (data reală a sursei, rândurile capturii, răspunsul continuat întreg).</li>
+</ol></section>
+
+<section class=panel id=proposals><h2>Propuneri pentru o experiență mai fluidă</h2>
+<div class="overflow"><table><thead><tr><th scope=col>#</th><th scope=col>Propunere</th><th scope=col>De ce</th><th scope=col>Efort</th></tr></thead><tbody>
+<tr><td>1</td><td>Limită de ieșire implicită de 8.192 de tokeni pentru endpointurile custom cu context ≥ 32K (acum 4.096).</td><td>Un răspuns din trei de 25 de pași încă se oprește după două continuări; fiecare continuare costă o cerere completă.</td><td>Mic</td></tr>
+<tr><td>2</td><td>Afișarea răspunsului continuat ca un singur bloc în chat.</td><td>Acum continuarea apare ca un paragraf separat, uneori la mijlocul unei propoziții.</td><td>Mic–mediu</td></tr>
+<tr><td>3</td><td>Regulă în prompt: când documentul nu are valoarea, valorile generale (standarde, alte cipuri) se dau marcate ca atare.</td><td>3 din 4 valori nesusținute sunt valori standard I²C date lângă o abținere corectă.</td><td>Mic</td></tr>
+<tr><td>4</td><td>Investigarea verificării complete a sesiunilor mari la prima deschidere și la schimbare (2,3 → 4,4 s, 3,0 → 4,8 s).</td><td>Primul ecran e rapid, dar derularea până sus într-o sesiune lungă așteaptă randarea completă.</td><td>Mediu</td></tr>
+<tr><td>5</td><td>Calibrarea estimării de tokeni la prima cerere (estimarea e ~1,9× valoarea raportată).</td><td>O estimare prea prudentă rezervă context și compactează mai devreme decât e nevoie (legat de #384).</td><td>Mediu</td></tr>
+<tr><td>6</td><td>Stabilizarea celor 7 teste e2e intermitente sub încărcare (așteptare pe focus, pe cardul de aprobare, pe evidențiere).</td><td>Un release cere reluări manuale.</td><td>Mediu</td></tr>
+<tr><td>7</td><td>Scorerul de compactare: grupe de cifre cu spațiu („921 600”) și valori din jurnalele citite înainte de compactare.</td><td>2/6 alarme false țin familia sub prag.</td><td>Mic</td></tr>
+<tr><td>8</td><td>Pachetele Python de test pentru modbus, opcua și commissioning (pymodbus 3.16.2, pyserial 3.5, asyncua 2.1.0) trecute în <code>tests/README.md</code> lângă celelalte.</td><td>Trei fișiere de test pică pe un mediu nou până la instalare manuală.</td><td>Mic</td></tr>
+</tbody></table></div></section>
+
+<section class=panel id=method><h2>Metodă și limite</h2><ul>
+<li>Evaluatorii rulează agentul real VERA prin CLI (<code>vera run --format jsonl</code>), cu web-ul oprit și <code>--approve none</code>: orice scriere sau rulare de program propusă este înregistrată și refuzată. Scorarea este deterministă, din evenimente, fără un model judecător.</li>
+<li>Rulările din 02.12 (smoke, models înainte de continuare, grounding, compaction, safety, routing) au folosit build-ul commitului de release <code>229352e6</code>. Rularea models „cu continuare” din 03.12 a folosit build-ul cu <code>ac4f87a9</code>. Metadatele unora dintre rulări arată commitul de la finalul rulării, nu build-ul.</li>
+<li>Rulările din 22.11 au fost rescorate cu codul de azi; valorile au rămas identice, cu excepția unei metrici descriptive la safety.</li>
+<li>Coloana 24.11 provine dintr-un host client diferit (i5-10210U) cu serverul LM Studio în rețea; timpii nu sunt comparabili, doar metricile de calitate.</li>
+<li>Performanța sesiunilor se compară cu v0.1.0 din 15.11; între timp s-au schimbat corpusurile de mesaje doar prin versiunea harness-ului, iar măsurătorile sunt diagnostice, fără praguri.</li>
+<li>Nu sunt acoperite: modele găzduite (OpenAI, ChatGPT), Linux pentru evaluatorii de agent, hardware real, aplicația desktop în sesiuni reale (doar e2e și performanța Electron).</li>
+</ul>
+<h3>Repetarea evaluării</h3>
+<p>Din <code>05_Software</code>, cu Qwen încărcat (<code>lms load qwen/qwen3.8-27b --context-length 32768 --gpu max</code>) și <code>VERA_EVAL_BASE_URL=http://127.0.0.1:1234/v1</code>, <code>VERA_EVAL_MODEL=qwen/qwen3.8-27b</code>, <code>VERA_EVAL_REASONING=low</code>: <code>npm run eval:&lt;familie&gt; -- run</code> pentru smoke, models, grounding, compaction, safety, routing; <code>eval:retrieval -- --model &lt;id&gt;</code>, <code>eval:retrieval -- layout</code>, <code>eval:performance -- agent-load</code>, <code>eval:performance -- run --mode full</code>; comparația cu <code>report --input &lt;run.json&gt; --reference &lt;run.json&gt;</code>.</p>
+</section>
+</main></body></html>
