@@ -15,6 +15,7 @@ Pluginul de inginerie PLC transformă cerințele PLC într-un candidat de ingine
 - „Rulează proiectarea PLC și arată-mi lista I/O și selecția de module."
 - „De ce nu a fost selectat niciun modul de intrări analogice?"
 - „Am modificat prg_main.st; verifică-l din nou."
+- „Verifică Structured Text-ul scris de mine în conveyor/program." (fără model sau catalog; nu se scrie nimic)
 - „Citește acest export PLCopen din mediul producătorului și spune-mi ce s-ar pierde."
 - „Aprob candidatul ca inginer de automatizări."
 

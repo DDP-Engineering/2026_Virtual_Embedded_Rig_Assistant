@@ -43,7 +43,7 @@ def _parser() -> Parser:
     build.add_argument("--model", default=report.DEFAULT_MODEL, metavar="FILE")
     build.add_argument("--run-id", metavar="ID")
     build.add_argument("--results-dir", default=report.DEFAULT_RESULTS, metavar="DIR")
-    check = sub.add_parser("check", help="re-check the run's ST files; replaces check.json", allow_abbrev=False)
+    check = sub.add_parser("check", help="re-check the run's ST files (replaces check.json), or check a folder of hand-written ST (writes nothing)", allow_abbrev=False)
     check.add_argument("--run", required=True, metavar="DIR")
     xml = sub.add_parser("xml", help="map a PLCopen TC6 XML file and list what it cannot map; writes nothing", allow_abbrev=False)
     xml.add_argument("--file", required=True, metavar="FILE")
@@ -87,8 +87,13 @@ def _dispatch(args: Any, document: dict[str, Any], started: str) -> None:
         document["regenerated"] = regenerated
         document["mapped"] = plcopen.summary(model)
         return
-    folder = approve.open_run(cwd, spelled, args.run)
+    folder = approve.open_run(cwd, spelled, args.run, design_only=args.operation != "check")
     document["run"] = {"path": workspace.relative(cwd, folder)}
+    if args.operation == "check" and not (folder / "candidate.json").is_file():
+        checked = approve.check_handwritten(folder)
+        document["check"] = {"status": checked["status"], "counts": checked["counts"], "statement": checked["statement"], "handwritten": True, "files": checked["files"]}
+        document["findings"] = checked["findings"]
+        return
     if args.operation == "check":
         checked = approve.check(folder)
         document["check"] = {"status": checked["status"], "counts": checked["counts"], "statement": checked["statement"]}

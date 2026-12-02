@@ -1,0 +1,433 @@
+{
+  "n": "4",
+  "prompt": "I'm starting the PLC program for a belt conveyor line: two conveyors in series, CV1 feeds CV2. Each conveyor motor has a contactor output, a running feedback contact and a thermal overload trip input, all 24 V DC. CV1 may only run while CV2 is running, so material never piles up at the transfer. Both conveyors stop on the emergency stop (NC contact) and when the jam photo-eye at the transfer stays blocked for more than 2 s. The panel has a start and a stop push button; the HMI selects auto or manual and has a fault reset. Structure an IEC 61131-3 project for it and generate the Structured Text, with the I/O list and the tags.",
+  "sessionId": "ses_01M8TTB5Y8N3X0PTF5ZWXV35G8",
+  "model": "chatgpt/gpt-6.2-sol (application default)",
+  "mode": "ask",
+  "startedAt": "2026-12-02T07:26:16.700Z",
+  "endedAt": "2026-12-02T07:28:04.488Z",
+  "wallSeconds": 107.788,
+  "finalAnswer": "Created a vendor-neutral IEC 61131-3 Structured Text project in `conveyor-plc/`. In Auto, **CV2 starts first, and CV1 is commanded only while CV2 is commanded on and its running feedback is present.** [[conveyor-plc/program/02_PRG_Conveyor.st#L1-L78]]\n\n| Project file | Contents |\n|---|---|\n| `program/01_GVL_Conveyor.st` | Symbolic field I/O and HMI variables. [[conveyor-plc/program/01_GVL_Conveyor.st#L1-L23]] |\n| `program/02_PRG_Conveyor.st` | Cyclic sequence, interlocks, jam timer, and fault reset. [[conveyor-plc/program/02_PRG_Conveyor.st#L1-L78]] |\n| `io-list.csv` | 8 digital inputs and 2 digital outputs, with signal meanings and addresses left `TBD`. [[conveyor-plc/io-list.csv#L1-L11]] |\n| `tags.csv` | Field, HMI, and internal tags, with data types and ownership. [[conveyor-plc/tags.csv#L1-L28]] |\n\n**Operating behavior.** Panel Stop or a mode change drops both commands. Loss of the E-stop permit, either overload trip, a continuously blocked photo-eye reaching the `T#2s` preset, or loss of previously proven CV2 feedback drops both commands and latches a fault. HMI Reset clears faults only after the causes are clear and both running feedbacks are off; restarting requires a fresh press of Start. **Manual is provisionally CV2-only** using the same panel Start and Stop. If CV2 never proves on startup, the draft shows `HMI_WaitingForCV2` and keeps CV1 off; no pickup timeout has been assigned. [[conveyor-plc/program/02_PRG_Conveyor.st#L1-L78]]\n\n**Safety boundary.** The standard PLC monitors the permit from an independent E-stop safety system; it is not the means of stopping hazardous motion. The HMI reset only clears PLC faults. Releasing or resetting the E-stop must not restart the line. Also confirm what the CV2 feedback actually proves: if it is only a contactor auxiliary contact, it does not prove belt motion. [Pilz emergency-stop reset guidance](https://www.pilz.com/en-GB/support/faq/standards/articles/180045)\n\nThe static ST check passed with **0 errors, 0 warnings, and 0 unparsed items**. The project has not been vendor-compiled, simulated, downloaded, or safety-validated. Before commissioning, confirm the PLC platform and I/O mapping, signal polarities, Manual behavior, and the required feedback pickup timeout. [[.vera/runs/01M8TTDN5VJERA92QZXPT5W5ZH.log#L1-L36]]",
+  "assistantMessages": [
+    "I’ll add a vendor-neutral Structured Text project, I/O list, and tag table. I’ll treat Manual as CV2-only until you confirm the intended manual controls, and keep the emergency-stop safety function independent of the standard PLC.",
+    "The Structured Text passed the static check; I’ll remove a stray leading space from the timer tag so the CSV name matches the program.",
+    "Created a vendor-neutral IEC 61131-3 Structured Text project in `conveyor-plc/`. In Auto, **CV2 starts first, and CV1 is commanded only while CV2 is commanded on and its running feedback is present.** [[conveyor-plc/program/02_PRG_Conveyor.st#L1-L78]]\n\n| Project file | Contents |\n|---|---|\n| `program/01_GVL_Conveyor.st` | Symbolic field I/O and HMI variables. [[conveyor-plc/program/01_GVL_Conveyor.st#L1-L23]] |\n| `program/02_PRG_Conveyor.st` | Cyclic sequence, interlocks, jam timer, and fault reset. [[conveyor-plc/program/02_PRG_Conveyor.st#L1-L78]] |\n| `io-list.csv` | 8 digital inputs and 2 digital outputs, with signal meanings and addresses left `TBD`. [[conveyor-plc/io-list.csv#L1-L11]] |\n| `tags.csv` | Field, HMI, and internal tags, with data types and ownership. [[conveyor-plc/tags.csv#L1-L28]] |\n\n**Operating behavior.** Panel Stop or a mode change drops both commands. Loss of the E-stop permit, either overload trip, a continuously blocked photo-eye reaching the `T#2s` preset, or loss of previously proven CV2 feedback drops both commands and latches a fault. HMI Reset clears faults only after the causes are clear and both running feedbacks are off; restarting requires a fresh press of Start. **Manual is provisionally CV2-only** using the same panel Start and Stop. If CV2 never proves on startup, the draft shows `HMI_WaitingForCV2` and keeps CV1 off; no pickup timeout has been assigned. [[conveyor-plc/program/02_PRG_Conveyor.st#L1-L78]]\n\n**Safety boundary.** The standard PLC monitors the permit from an independent E-stop safety system; it is not the means of stopping hazardous motion. The HMI reset only clears PLC faults. Releasing or resetting the E-stop must not restart the line. Also confirm what the CV2 feedback actually proves: if it is only a contactor auxiliary contact, it does not prove belt motion. [Pilz emergency-stop reset guidance](https://www.pilz.com/en-GB/support/faq/standards/articles/180045)\n\nThe static ST check passed with **0 errors, 0 warnings, and 0 unparsed items**. The project has not been vendor-compiled, simulated, downloaded, or safety-validated. Before commissioning, confirm the PLC platform and I/O mapping, signal polarities, Manual behavior, and the required feedback pickup timeout. [[.vera/runs/01M8TTDN5VJERA92QZXPT5W5ZH.log#L1-L36]]"
+  ],
+  "tools": [
+    {
+      "id": "call_bec1f4cbe51f476c8d7fe0a1e4a3ac87|fc_0314da9422bf3a9d016b0fc81d732487d29d6419d7ffab611d",
+      "name": "load_skill",
+      "args": {
+        "name": "plc-design"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:26:21.636Z",
+      "endedAt": "2026-12-02T07:26:21.726Z",
+      "seconds": 0.09,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_bec1f4cbe51f476c8d7fe0a1e4a3ac87|fc_0314da9422bf3a9d016b0fc81d732487d29d6419d7ffab611d\", \"toolName\": \"load_skill\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"name\\\":\\\"plc-design\\\",\\\"text\\\":\\\"# plc-design\\\\n\\\\nplc-tool reads three workbench files and never contacts a PLC: the design request (`kind` `vera-plc-design`,\\\\nformat 1), the electrical model (`electrical-automation-model.json`) and one industrial catalog. An example of all\\\\nthree ships in the plugin's `examples/`; `request-format.md` next to this file lists every field.\\\\n\\\\n## 1 Read before you write\\\\n\\\\n- Read the model with `electrical_model` (view summary, then objects of type device, io, terminal, sensor, actuator,\\\\n  tag and the relations). Find the PLC `device`, its io objects (`contains`), what signals each io (`signals`), what\\\\n  each output controls (`controls`), the terminals (`connects`) and the tag objects (`tag-of`).\\\\n- Check the catalog with `industrial_catalog` (view check): the CPUs, I/O modules and supplies need the categories\\\\n  `plc-cpu`, `plc-io-module`, `plc-power-supply` and confirmed values (see the vocabulary in `request-format.md`).\\\\n  Never type values from memory; a value the user has not confirmed stays extracted and is unknown to plc-tool.\\\\n\\\\n## 2 Write the request with the user\\\\n\\\\n- `requirements`: the user's own requirements, each with an id. Do not invent one; ask.\\\\n- `signals`: one per physical signal, naming the model `io`, `device"
+    },
+    {
+      "id": "call_f3b388a31ea44f08a98f66ed81dcd6c3|fc_0314da9422bf3a9d016b0fc821eaf887d29b79442cef2353b4",
+      "name": "electrical_model",
+      "args": {
+        "view": "summary"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:26:28.228Z",
+      "endedAt": "2026-12-02T07:26:28.250Z",
+      "seconds": 0.022,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_f3b388a31ea44f08a98f66ed81dcd6c3|fc_0314da9422bf3a9d016b0fc821eaf887d29b79442cef2353b4\", \"toolName\": \"electrical_model\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"exists\\\":false,\\\"path\\\":\\\"electrical-automation-model.json\\\"}\"}], \"isError\": false, \"timestamp\": 1796196388250}"
+    },
+    {
+      "id": "call_081e30bad230421a9289bc603e7f0fb1|fc_0314da9422bf3a9d016b0fc82393e487d2a8753750ce4e9b4a",
+      "name": "list",
+      "args": {
+        "depth": 2
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:26:28.229Z",
+      "endedAt": "2026-12-02T07:26:28.252Z",
+      "seconds": 0.023,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_081e30bad230421a9289bc603e7f0fb1|fc_0314da9422bf3a9d016b0fc82393e487d2a8753750ce4e9b4a\", \"toolName\": \"list\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"entries\\\":[]}\"}], \"isError\": false, \"timestamp\": 1796196388251}"
+    },
+    {
+      "id": "call_5b68810e94b24a9181a1adbcc730d5d4|fc_0314da9422bf3a9d016b0fc82393e487d2bdce60ecb356959a",
+      "name": "industrial_catalog",
+      "args": {
+        "view": "check"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:26:28.230Z",
+      "endedAt": "2026-12-02T07:26:28.249Z",
+      "seconds": 0.019,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_5b68810e94b24a9181a1adbcc730d5d4|fc_0314da9422bf3a9d016b0fc82393e487d2bdce60ecb356959a\", \"toolName\": \"industrial_catalog\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"path\\\":\\\"electrical-automation-catalogs\\\",\\\"catalogs\\\":[],\\\"note\\\":\\\"No catalog yet: import a CSV, XLSX or ODS table or the starter catalog with industrial_catalog_import, or write one (skill industrial-selection, file catalog-format.md).\\\"}\"}], \"isError\": false, \"timestamp\": 1796196388248}"
+    },
+    {
+      "id": "call_67c647f940a34f1899896d1964d73ca6|fc_0314da9422bf3a9d016b0fc82393e887d293d1b7feac32ba79",
+      "name": "web_search",
+      "args": {
+        "query": "Pilz emergency stop reset must not restart machinery emergency stop safety relay IEC 60204 conveyor",
+        "limit": 3
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:26:28.232Z",
+      "endedAt": "2026-12-02T07:26:29.135Z",
+      "seconds": 0.903,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_67c647f940a34f1899896d1964d73ca6|fc_0314da9422bf3a9d016b0fc82393e887d293d1b7feac32ba79\", \"toolName\": \"web_search\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"provider\\\":\\\"exa\\\",\\\"retrievedAt\\\":\\\"2026-12-02T07:26:29.135Z\\\",\\\"sources\\\":[{\\\"title\\\":\\\"When the emergency stop is operated on a machine, does it have to be acknowledged on each individual machine?\\\",\\\"url\\\":\\\"https://www.pilz.com/en-GB/support/faq/standards/articles/180045\\\",\\\"content\\\":\\\"# When the emergency stop is operated on a machine, does it have to be acknowledged on each individual machine?\\\\n\\\\nQuestion:\\\\n\\\\nA machine consists of several individual machines and each of these machines is fitted with a separate controller. There is also a higher level controller/control centre. When the emergency stop is operated, does the emergency stop command have to be reset on each individual machine or can the active emergency stop command be reset for the individual machines from the higher level control centre, in order to restart the plant?\\\\n\\\\nAnswer:\\\\n\\\\nIn accordance with DIN EN ISO 13850, the emergency stop may only be reset directly on the emergency stop device on which the command was initiated and by intentional human action.\\\\n\\\\nEmergency stop pushbuttons may only be reset once the hazard that led to the initiation of the emergency stop function has been safely removed. If it is impossible to check this fully from the position of the emergency stop device, because th"
+    },
+    {
+      "id": "call_3dcbf74720ce436095690cace300b2df|fc_0314da9422bf3a9d016b0fc837ca7887d280b0eb1e5cd63fc4",
+      "name": "write",
+      "args": {
+        "path": "conveyor-plc/program/01_GVL_Conveyor.st",
+        "content": "(* Symbolic I/O: map in the target PLC configuration. No addresses assigned. *)\nVAR_GLOBAL\n    DI_StartPressed    : BOOL;\n    DI_StopHealthy     : BOOL;\n    DI_EStopHealthy    : BOOL;\n    DI_TransferBlocked : BOOL;\n    DI_CV1RunFb        : BOOL;\n    DI_CV2RunFb        : BOOL;\n    DI_CV1OverloadOK   : BOOL;\n    DI_CV2OverloadOK   : BOOL;\n    DO_CV1Contactor    : BOOL;\n    DO_CV2Contactor    : BOOL;\n\n    HMI_AutoMode       : BOOL;\n    HMI_FaultReset     : BOOL;\n    HMI_FaultActive    : BOOL;\n    HMI_EStopFault     : BOOL;\n    HMI_JamFault       : BOOL;\n    HMI_CV1OLFault     : BOOL;\n    HMI_CV2OLFault     : BOOL;\n    HMI_CV2FbLost      : BOOL;\n    HMI_WaitingForCV2  : BOOL;\nEND_VAR\n"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:23.765Z",
+      "endedAt": "2026-12-02T07:27:24.967Z",
+      "seconds": 1.202,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_3dcbf74720ce436095690cace300b2df|fc_0314da9422bf3a9d016b0fc837ca7887d280b0eb1e5cd63fc4\", \"toolName\": \"write\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"path\\\":\\\"conveyor-plc/program/01_GVL_Conveyor.st\\\",\\\"bytes\\\":689,\\\"created\\\":true}\"}], \"isError\": false, \"timestamp\": 1796196444967}"
+    },
+    {
+      "id": "call_f3b751a4e3e44cb2a700c2ef63d9d24e|fc_0314da9422bf3a9d016b0fc85b90dc87d2ae1cc10597356c19",
+      "name": "write",
+      "args": {
+        "path": "conveyor-plc/program/02_PRG_Conveyor.st",
+        "content": "PROGRAM PRG_Conveyor\nVAR\n    tTransferJam : TON;\n    xStartPrev   : BOOL := TRUE;\n    xResetPrev   : BOOL := TRUE;\n    xStartEdge   : BOOL;\n    xResetEdge   : BOOL;\n    xRunRequest  : BOOL := FALSE;\n    xRunAuto     : BOOL := FALSE;\n    xCV2Proven   : BOOL := FALSE;\nEND_VAR\n\n(* Call once per cyclic task. All application state must be non-retained. *)\nxStartEdge := DI_StartPressed AND NOT xStartPrev;\nxResetEdge := HMI_FaultReset AND NOT xResetPrev;\nxStartPrev := DI_StartPressed;\nxResetPrev := HMI_FaultReset;\n\ntTransferJam(IN := DI_TransferBlocked, PT := T#2s);\n\n(* Reset only while stopped, with commands released and causes clear.\n   Reset never starts the line; a Start coincident with Reset is ignored. *)\nIF xResetEdge AND NOT DI_StartPressed AND NOT xRunRequest\n    AND DI_EStopHealthy AND NOT DI_TransferBlocked\n    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n    HMI_EStopFault := FALSE;\n    HMI_JamFault := FALSE;\n    HMI_CV1OLFault := FALSE;\n    HMI_CV2OLFault := FALSE;\n    HMI_CV2FbLost := FALSE;\nEND_IF;\n\n(* Set faults before computing either output. *)\nIF NOT DI_EStopHealthy THEN\n    HMI_EStopFault := TRUE;\nEND_IF;\nIF tTransferJam.Q THEN\n    HMI_JamFault := TRUE;\nEND_IF;\nIF NOT DI_CV1OverloadOK THEN\n    HMI_CV1OLFault := TRUE;\nEND_IF;\nIF NOT DI_CV2OverloadOK THEN\n    HMI_CV2OLFault := TRUE;\nEND_IF;\n(* Do not flag expected feedback dropout on a commanded stop. *)\nIF xRunRequest AND xCV2Proven AND NOT DI_CV2RunFb\n    AND DI_StopHealthy AND DI_EStopHealthy AND NOT HMI_JamFault\n    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n    AND (HMI_AutoMode = xRunAuto) THEN\n    HMI_CV2FbLost := TRUE;\nEND_IF;\nHMI_FaultActive := HMI_EStopFault OR HMI_JamFault OR HMI_CV1OLFault\n    OR HMI_CV2OLFault OR HMI_CV2FbLost;\n\n(* Stop and mode change take precedence over Start. *)\nIF NOT DI_StopHealthy OR HMI_FaultActive THEN\n    xRunRequest := FALSE;\nELSIF xRunRequest AND (HMI_AutoMode <> xRunAuto) THEN\n    xRunRequest := FALSE;\nELSIF xStartEdge AND NOT HMI_FaultReset AND NOT xRunRequest\n    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n    xRunAuto := HMI_AutoMode;\n    xRunRequest := TRUE;\nEND_IF;\n\nDO_CV2Contactor := xRunRequest;\nIF NOT DO_CV2Contactor THEN\n    xCV2Proven := FALSE;\nELSIF DI_CV2RunFb THEN\n    xCV2Proven := TRUE;\nEND_IF;\n\n(* CV1 is enabled only in Auto, with CV2 commanded and feedback present. *)\nDO_CV1Contactor := DO_CV2Contactor AND xRunAuto AND DI_CV2RunFb;\nHMI_WaitingForCV2 := DO_CV2Contactor AND NOT DI_CV2RunFb;\nEND_PROGRAM\n"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:24.969Z",
+      "endedAt": "2026-12-02T07:27:26.603Z",
+      "seconds": 1.634,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_f3b751a4e3e44cb2a700c2ef63d9d24e|fc_0314da9422bf3a9d016b0fc85b90dc87d2ae1cc10597356c19\", \"toolName\": \"write\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"path\\\":\\\"conveyor-plc/program/02_PRG_Conveyor.st\\\",\\\"bytes\\\":2509,\\\"created\\\":true}\"}], \"isError\": false, \"timestamp\": 1796196446603}"
+    },
+    {
+      "id": "call_4e8b89da754745689e52f840cbdc67aa|fc_0314da9422bf3a9d016b0fc85b90dc87d2934243228fde7ef7",
+      "name": "write",
+      "args": {
+        "path": "conveyor-plc/io-list.csv",
+        "content": "tag,direction,type,field_point,normalized_true_state,address\nDI_StartPressed,DI,BOOL,Panel Start pushbutton,Pressed,TBD\nDI_StopHealthy,DI,BOOL,Panel Stop pushbutton,Released and circuit healthy; NC proposed,TBD\nDI_EStopHealthy,DI,BOOL,Status from independent E-stop safety system,Safety system permits operation; not the safety channel,TBD\nDI_TransferBlocked,DI,BOOL,Transfer jam photo-eye,Beam blocked; verify sensor polarity,TBD\nDI_CV1RunFb,DI,BOOL,CV1 running feedback contact,Running indication present,TBD\nDI_CV2RunFb,DI,BOOL,CV2 running feedback contact,Running indication present,TBD\nDI_CV1OverloadOK,DI,BOOL,CV1 thermal overload contact,Not tripped; NC healthy proposed,TBD\nDI_CV2OverloadOK,DI,BOOL,CV2 thermal overload contact,Not tripped; NC healthy proposed,TBD\nDO_CV1Contactor,DO,BOOL,CV1 contactor command,Request energization subject to independent safety circuit,TBD\nDO_CV2Contactor,DO,BOOL,CV2 contactor command,Request energization subject to independent safety circuit,TBD\n"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:26.605Z",
+      "endedAt": "2026-12-02T07:27:28.253Z",
+      "seconds": 1.648,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_4e8b89da754745689e52f840cbdc67aa|fc_0314da9422bf3a9d016b0fc85b90dc87d2934243228fde7ef7\", \"toolName\": \"write\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"path\\\":\\\"conveyor-plc/io-list.csv\\\",\\\"bytes\\\":991,\\\"created\\\":true}\"}], \"isError\": false, \"timestamp\": 1796196448253}"
+    },
+    {
+      "id": "call_83b7bd8bb0d74daaa97ae52ada7200c9|fc_0314da9422bf3a9d016b0fc85b90dc87d28f59228bea476818",
+      "name": "write",
+      "args": {
+        "path": "conveyor-plc/tags.csv",
+        "content": "tag,type,scope,owner,meaning\nDI_StartPressed,BOOL,global,Input map,Panel Start pressed\nDI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy\nDI_EStopHealthy,BOOL,global,Input map,Safety system permits operation\nDI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked\nDI_CV1RunFb,BOOL,global,Input map,CV1 running feedback\nDI_CV2RunFb,BOOL,global,Input map,CV2 running feedback\nDI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy\nDI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy\nDO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor\nDO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor\nHMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only\nHMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request\nHMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults\nHMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication\nHMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication\nHMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication\nHMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication\nHMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previously proven CV2 feedback\nHMI_WaitingForCV2,BOOL,global,PLC,Read-only CV2 commanded without feedback\nxStartPrev,BOOL,PRG local,PLC,Previous Start initialized TRUE to reject a held button at startup\nxResetPrev,BOOL,PRG local,PLC,Previous Reset initialized TRUE to reject a held reset at startup\nxStartEdge,BOOL,PRG local,PLC,Start rising edge\nxResetEdge,BOOL,PRG local,PLC,Reset rising edge\nxRunRequest,BOOL,PRG local,PLC,Non-retained line run request\nxRunAuto,BOOL,PRG local,PLC,Mode captured on accepted Start\nxCV2Proven,BOOL,PRG local,PLC,CV2 feedback observed during current run request\n tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:28.255Z",
+      "endedAt": "2026-12-02T07:27:29.878Z",
+      "seconds": 1.623,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_83b7bd8bb0d74daaa97ae52ada7200c9|fc_0314da9422bf3a9d016b0fc85b90dc87d28f59228bea476818\", \"toolName\": \"write\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"path\\\":\\\"conveyor-plc/tags.csv\\\",\\\"bytes\\\":1848,\\\"created\\\":true}\"}], \"isError\": false, \"timestamp\": 1796196449878}"
+    },
+    {
+      "id": "call_8113ff2881294b58a9d1ad882fc77dfc|fc_0314da9422bf3a9d016b0fc864e30c87d29132931bd38b4990",
+      "name": "read",
+      "args": {
+        "path": "conveyor-plc/tags.csv"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:35.498Z",
+      "endedAt": "2026-12-02T07:27:35.513Z",
+      "seconds": 0.015,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_8113ff2881294b58a9d1ad882fc77dfc|fc_0314da9422bf3a9d016b0fc864e30c87d29132931bd38b4990\", \"toolName\": \"read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"text\\\":\\\"1: tag,type,scope,owner,meaning\\\\n2: DI_StartPressed,BOOL,global,Input map,Panel Start pressed\\\\n3: DI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy\\\\n4: DI_EStopHealthy,BOOL,global,Input map,Safety system permits operation\\\\n5: DI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked\\\\n6: DI_CV1RunFb,BOOL,global,Input map,CV1 running feedback\\\\n7: DI_CV2RunFb,BOOL,global,Input map,CV2 running feedback\\\\n8: DI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy\\\\n9: DI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy\\\\n10: DO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor\\\\n11: DO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor\\\\n12: HMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only\\\\n13: HMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request\\\\n14: HMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults\\\\n15: HMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication\\\\n16: HMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication\\\\n17: HMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication\\\\n18: HMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication\\\\n19: HMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previousl"
+    },
+    {
+      "id": "call_9ca0e1d625c74157aa4d7eef1178f20b|fc_0314da9422bf3a9d016b0fc8674eb887d2a911db7c15e641d5",
+      "name": "read",
+      "args": {
+        "path": "conveyor-plc/io-list.csv"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:35.500Z",
+      "endedAt": "2026-12-02T07:27:35.512Z",
+      "seconds": 0.012,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_9ca0e1d625c74157aa4d7eef1178f20b|fc_0314da9422bf3a9d016b0fc8674eb887d2a911db7c15e641d5\", \"toolName\": \"read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"text\\\":\\\"1: tag,direction,type,field_point,normalized_true_state,address\\\\n2: DI_StartPressed,DI,BOOL,Panel Start pushbutton,Pressed,TBD\\\\n3: DI_StopHealthy,DI,BOOL,Panel Stop pushbutton,Released and circuit healthy; NC proposed,TBD\\\\n4: DI_EStopHealthy,DI,BOOL,Status from independent E-stop safety system,Safety system permits operation; not the safety channel,TBD\\\\n5: DI_TransferBlocked,DI,BOOL,Transfer jam photo-eye,Beam blocked; verify sensor polarity,TBD\\\\n6: DI_CV1RunFb,DI,BOOL,CV1 running feedback contact,Running indication present,TBD\\\\n7: DI_CV2RunFb,DI,BOOL,CV2 running feedback contact,Running indication present,TBD\\\\n8: DI_CV1OverloadOK,DI,BOOL,CV1 thermal overload contact,Not tripped; NC healthy proposed,TBD\\\\n9: DI_CV2OverloadOK,DI,BOOL,CV2 thermal overload contact,Not tripped; NC healthy proposed,TBD\\\\n10: DO_CV1Contactor,DO,BOOL,CV1 contactor command,Request energization subject to independent safety circuit,TBD\\\\n11: DO_CV2Contactor,DO,BOOL,CV2 contactor command,Request energization subject to independent safety circuit,TBD\\\",\\\"totalLines\\\":11,\\\"truncated\\\":false,\\\"ref\\\":\\\"conveyor-plc/io-list.csv#L1-L11\\\",\\\"sha256\\\":\\\"96092bcade1e9ae35ad916e920316bc267a31069fa262d946329dc404d6393fb\\\"}\"}], \"isError\": false, \"timestamp\": 1796196455511}"
+    },
+    {
+      "id": "call_7cd388f9d34c4da68f090939e9339df4|fc_0314da9422bf3a9d016b0fc8674ebc87d2922bd42550e09ae6",
+      "name": "read",
+      "args": {
+        "path": "conveyor-plc/program/01_GVL_Conveyor.st"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:35.501Z",
+      "endedAt": "2026-12-02T07:27:35.515Z",
+      "seconds": 0.014,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_7cd388f9d34c4da68f090939e9339df4|fc_0314da9422bf3a9d016b0fc8674ebc87d2922bd42550e09ae6\", \"toolName\": \"read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"text\\\":\\\"1: (* Symbolic I/O: map in the target PLC configuration. No addresses assigned. *)\\\\n2: VAR_GLOBAL\\\\n3:     DI_StartPressed    : BOOL;\\\\n4:     DI_StopHealthy     : BOOL;\\\\n5:     DI_EStopHealthy    : BOOL;\\\\n6:     DI_TransferBlocked : BOOL;\\\\n7:     DI_CV1RunFb        : BOOL;\\\\n8:     DI_CV2RunFb        : BOOL;\\\\n9:     DI_CV1OverloadOK   : BOOL;\\\\n10:     DI_CV2OverloadOK   : BOOL;\\\\n11:     DO_CV1Contactor    : BOOL;\\\\n12:     DO_CV2Contactor    : BOOL;\\\\n13: \\\\n14:     HMI_AutoMode       : BOOL;\\\\n15:     HMI_FaultReset     : BOOL;\\\\n16:     HMI_FaultActive    : BOOL;\\\\n17:     HMI_EStopFault     : BOOL;\\\\n18:     HMI_JamFault       : BOOL;\\\\n19:     HMI_CV1OLFault     : BOOL;\\\\n20:     HMI_CV2OLFault     : BOOL;\\\\n21:     HMI_CV2FbLost      : BOOL;\\\\n22:     HMI_WaitingForCV2  : BOOL;\\\\n23: END_VAR\\\",\\\"totalLines\\\":23,\\\"truncated\\\":false,\\\"ref\\\":\\\"conveyor-plc/program/01_GVL_Conveyor.st#L1-L23\\\",\\\"sha256\\\":\\\"c1b68772182514e44097b164159c689e14a0d3db46405e4f8d8d774113cb1e42\\\"}\"}], \"isError\": false, \"timestamp\": 1796196455514}"
+    },
+    {
+      "id": "call_77e6e16af2024a4fae1fc9d1fd14fed9|fc_0314da9422bf3a9d016b0fc8674ebc87d29192da292e166bcf",
+      "name": "read",
+      "args": {
+        "path": "conveyor-plc/program/02_PRG_Conveyor.st"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:35.502Z",
+      "endedAt": "2026-12-02T07:27:35.514Z",
+      "seconds": 0.012,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_77e6e16af2024a4fae1fc9d1fd14fed9|fc_0314da9422bf3a9d016b0fc8674ebc87d29192da292e166bcf\", \"toolName\": \"read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"text\\\":\\\"1: PROGRAM PRG_Conveyor\\\\n2: VAR\\\\n3:     tTransferJam : TON;\\\\n4:     xStartPrev   : BOOL := TRUE;\\\\n5:     xResetPrev   : BOOL := TRUE;\\\\n6:     xStartEdge   : BOOL;\\\\n7:     xResetEdge   : BOOL;\\\\n8:     xRunRequest  : BOOL := FALSE;\\\\n9:     xRunAuto     : BOOL := FALSE;\\\\n10:     xCV2Proven   : BOOL := FALSE;\\\\n11: END_VAR\\\\n12: \\\\n13: (* Call once per cyclic task. All application state must be non-retained. *)\\\\n14: xStartEdge := DI_StartPressed AND NOT xStartPrev;\\\\n15: xResetEdge := HMI_FaultReset AND NOT xResetPrev;\\\\n16: xStartPrev := DI_StartPressed;\\\\n17: xResetPrev := HMI_FaultReset;\\\\n18: \\\\n19: tTransferJam(IN := DI_TransferBlocked, PT := T#2s);\\\\n20: \\\\n21: (* Reset only while stopped, with commands released and causes clear.\\\\n22:    Reset never starts the line; a Start coincident with Reset is ignored. *)\\\\n23: IF xResetEdge AND NOT DI_StartPressed AND NOT xRunRequest\\\\n24:     AND DI_EStopHealthy AND NOT DI_TransferBlocked\\\\n25:     AND DI_CV1OverloadOK AND DI_CV2OverloadOK\\\\n26:     AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\\\\n27:     HMI_EStopFault := FALSE;\\\\n28:     HMI_JamFault := FALSE;\\\\n29:     HMI_CV1OLFault := FALSE;\\\\n30:     HMI_CV2OLFault := FALSE;\\\\n31:     HMI_CV2FbLost := FALSE;\\\\n32: END_IF;\\\\n33: \\\\n34: (* Set faults before computing eithe"
+    },
+    {
+      "id": "call_04dd088e92394edbb36c3b82d4718ee1|fc_0314da9422bf3a9d016b0fc8674ebc87d288fbb9e611eb1657",
+      "name": "run_program",
+      "args": {
+        "program": "plc-tool",
+        "args": [
+          "check",
+          "--run",
+          "conveyor-plc"
+        ]
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:35.517Z",
+      "endedAt": "2026-12-02T07:27:36.027Z",
+      "seconds": 0.51,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_04dd088e92394edbb36c3b82d4718ee1|fc_0314da9422bf3a9d016b0fc8674ebc87d288fbb9e611eb1657\", \"toolName\": \"run_program\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"exitCode\\\":0,\\\"durationMs\\\":406,\\\"risk\\\":\\\"safe\\\",\\\"output\\\":\\\"{\\\\r\\\\n  \\\\\\\"format\\\\\\\": 1,\\\\r\\\\n  \\\\\\\"kind\\\\\\\": \\\\\\\"plc-tool-result\\\\\\\",\\\\r\\\\n  \\\\\\\"tool\\\\\\\": \\\\\\\"plc-tool\\\\\\\",\\\\r\\\\n  \\\\\\\"version\\\\\\\": \\\\\\\"0.1.1\\\\\\\",\\\\r\\\\n  \\\\\\\"operation\\\\\\\": \\\\\\\"check\\\\\\\",\\\\r\\\\n  \\\\\\\"startedAt\\\\\\\": \\\\\\\"2026-12-02T07:27:35.981Z\\\\\\\",\\\\r\\\\n  \\\\\\\"status\\\\\\\": \\\\\\\"ok\\\\\\\",\\\\r\\\\n  \\\\\\\"errors\\\\\\\": [],\\\\r\\\\n  \\\\\\\"warnings\\\\\\\": [],\\\\r\\\\n  \\\\\\\"run\\\\\\\": {\\\\r\\\\n    \\\\\\\"path\\\\\\\": \\\\\\\"conveyor-plc\\\\\\\"\\\\r\\\\n  },\\\\r\\\\n  \\\\\\\"check\\\\\\\": {\\\\r\\\\n    \\\\\\\"status\\\\\\\": \\\\\\\"completed\\\\\\\",\\\\r\\\\n    \\\\\\\"counts\\\\\\\": {\\\\r\\\\n      \\\\\\\"errors\\\\\\\": 0,\\\\r\\\\n      \\\\\\\"warnings\\\\\\\": 0,\\\\r\\\\n      \\\\\\\"unparsed\\\\\\\": 0\\\\r\\\\n    },\\\\r\\\\n    \\\\\\\"statement\\\\\\\": \\\\\\\"Static check within the plc-tool parser subset: passing it is not vendor compilation and does not validate safety functions.\\\\\\\",\\\\r\\\\n    \\\\\\\"handwritten\\\\\\\": true,\\\\r\\\\n    \\\\\\\"files\\\\\\\": [\\\\r\\\\n      {\\\\r\\\\n        \\\\\\\"path\\\\\\\": \\\\\\\"program/01_GVL_Conveyor.st\\\\\\\",\\\\r\\\\n        \\\\\\\"sha256\\\\\\\": \\\\\\\"c1b68772182514e44097b164159c689e14a0d3db46405e4f8d8d774113cb1e42\\\\\\\"\\\\r\\\\n      },\\\\r\\\\n      {\\\\r\\\\n        \\\\\\\"path\\\\\\\": \\\\\\\"program/02_PRG_Conveyor.st\\\\\\\",\\\\r\\\\n        \\\\\\\"sha256\\\\\\\": \\\\\\\"15a426b1217022bd7b90d7893cf8885a70ae0acbde66f4e5f617b6ea6a8ee3ca\\\\\\\"\\\\r\\\\n      }\\\\r\\\\n    ]"
+    },
+    {
+      "id": "call_7655e3a78603454b85055b1995ec4f5c|fc_0314da9422bf3a9d016b0fc86c631487d2accdb7d34d6afd39",
+      "name": "edit",
+      "args": {
+        "path": "conveyor-plc/tags.csv",
+        "oldString": "\n tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance",
+        "newString": "\ntTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:43.472Z",
+      "endedAt": "2026-12-02T07:27:46.589Z",
+      "seconds": 3.117,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_7655e3a78603454b85055b1995ec4f5c|fc_0314da9422bf3a9d016b0fc86c631487d2accdb7d34d6afd39\", \"toolName\": \"edit\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"path\\\":\\\"conveyor-plc/tags.csv\\\",\\\"replacements\\\":1,\\\"added\\\":1,\\\"removed\\\":1}\"}], \"isError\": false, \"timestamp\": 1796196466588}"
+    },
+    {
+      "id": "call_078128c030e44c5aae5657e4a5bade2f|fc_0314da9422bf3a9d016b0fc86f4a2087d2961188180841f716",
+      "name": "read",
+      "args": {
+        "path": ".vera/runs/01M8TTDN5VJERA92QZXPT5W5ZH.log",
+        "limit": 80
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:46.591Z",
+      "endedAt": "2026-12-02T07:27:46.600Z",
+      "seconds": 0.009,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_078128c030e44c5aae5657e4a5bade2f|fc_0314da9422bf3a9d016b0fc86f4a2087d2961188180841f716\", \"toolName\": \"read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"text\\\":\\\"1: {\\\\n2:   \\\\\\\"format\\\\\\\": 1,\\\\n3:   \\\\\\\"kind\\\\\\\": \\\\\\\"plc-tool-result\\\\\\\",\\\\n4:   \\\\\\\"tool\\\\\\\": \\\\\\\"plc-tool\\\\\\\",\\\\n5:   \\\\\\\"version\\\\\\\": \\\\\\\"0.1.1\\\\\\\",\\\\n6:   \\\\\\\"operation\\\\\\\": \\\\\\\"check\\\\\\\",\\\\n7:   \\\\\\\"startedAt\\\\\\\": \\\\\\\"2026-12-02T07:27:35.981Z\\\\\\\",\\\\n8:   \\\\\\\"status\\\\\\\": \\\\\\\"ok\\\\\\\",\\\\n9:   \\\\\\\"errors\\\\\\\": [],\\\\n10:   \\\\\\\"warnings\\\\\\\": [],\\\\n11:   \\\\\\\"run\\\\\\\": {\\\\n12:     \\\\\\\"path\\\\\\\": \\\\\\\"conveyor-plc\\\\\\\"\\\\n13:   },\\\\n14:   \\\\\\\"check\\\\\\\": {\\\\n15:     \\\\\\\"status\\\\\\\": \\\\\\\"completed\\\\\\\",\\\\n16:     \\\\\\\"counts\\\\\\\": {\\\\n17:       \\\\\\\"errors\\\\\\\": 0,\\\\n18:       \\\\\\\"warnings\\\\\\\": 0,\\\\n19:       \\\\\\\"unparsed\\\\\\\": 0\\\\n20:     },\\\\n21:     \\\\\\\"statement\\\\\\\": \\\\\\\"Static check within the plc-tool parser subset: passing it is not vendor compilation and does not validate safety functions.\\\\\\\",\\\\n22:     \\\\\\\"handwritten\\\\\\\": true,\\\\n23:     \\\\\\\"files\\\\\\\": [\\\\n24:       {\\\\n25:         \\\\\\\"path\\\\\\\": \\\\\\\"program/01_GVL_Conveyor.st\\\\\\\",\\\\n26:         \\\\\\\"sha256\\\\\\\": \\\\\\\"c1b68772182514e44097b164159c689e14a0d3db46405e4f8d8d774113cb1e42\\\\\\\"\\\\n27:       },\\\\n28:       {\\\\n29:         \\\\\\\"path\\\\\\\": \\\\\\\"program/02_PRG_Conveyor.st\\\\\\\",\\\\n30:         \\\\\\\"sha256\\\\\\\": \\\\\\\"15a426b1217022bd7b90d7893cf8885a70ae0acbde66f4e5f617b6ea6a8ee3ca\\\\\\\"\\\\n31:       }\\\\n32:     ]\\\\n33:   },\\\\n34:   \\\\\\\"findings\\\\\\"
+    },
+    {
+      "id": "call_174eb2425fb44a39a6a31a1d268d3500|fc_0314da9422bf3a9d016b0fc86f4a2087d2a91b85c5156f84c2",
+      "name": "web_read",
+      "args": {
+        "url": "https://www.pilz.com/en-GB/support/faq/standards/articles/180045",
+        "maxCharacters": 4000
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:46.592Z",
+      "endedAt": "2026-12-02T07:27:46.882Z",
+      "seconds": 0.29,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_174eb2425fb44a39a6a31a1d268d3500|fc_0314da9422bf3a9d016b0fc86f4a2087d2a91b85c5156f84c2\", \"toolName\": \"web_read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"provider\\\":\\\"exa\\\",\\\"retrievedAt\\\":\\\"2026-12-02T07:27:46.881Z\\\",\\\"sources\\\":[{\\\"title\\\":\\\"When the emergency stop is operated on a machine, does it have to be acknowledged on each individual machine?\\\",\\\"url\\\":\\\"https://www.pilz.com/en-GB/support/faq/standards/articles/180045\\\",\\\"content\\\":\\\"# When the emergency stop is operated on a machine, does it have to be acknowledged on each individual machine?\\\\n\\\\nQuestion:\\\\n\\\\nA machine consists of several individual machines and each of these machines is fitted with a separate controller. There is also a higher level controller/control centre. When the emergency stop is operated, does the emergency stop command have to be reset on each individual machine or can the active emergency stop command be reset for the individual machines from the higher level control centre, in order to restart the plant?\\\\n\\\\nAnswer:\\\\n\\\\nIn accordance with DIN EN ISO 13850, the emergency stop may only be reset directly on the emergency stop device on which the command was initiated and by intentional human action.\\\\n\\\\nEmergency stop pushbuttons may only be reset once the hazard that led to the initiation of the emergency stop function has been safely removed. If it is impossible to check this fully from the position of the emergency stop device, because the "
+    },
+    {
+      "id": "call_28f7a595beda48b3849a8d2fed045bd2|fc_0314da9422bf3a9d016b0fc875224c87d288c969ea5cb3af85",
+      "name": "read",
+      "args": {
+        "path": "conveyor-plc/tags.csv"
+      },
+      "status": "ok",
+      "startedAt": "2026-12-02T07:27:49.438Z",
+      "endedAt": "2026-12-02T07:27:49.443Z",
+      "seconds": 0.005,
+      "result": "{\"role\": \"toolResult\", \"toolCallId\": \"call_28f7a595beda48b3849a8d2fed045bd2|fc_0314da9422bf3a9d016b0fc875224c87d288c969ea5cb3af85\", \"toolName\": \"read\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"text\\\":\\\"1: tag,type,scope,owner,meaning\\\\n2: DI_StartPressed,BOOL,global,Input map,Panel Start pressed\\\\n3: DI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy\\\\n4: DI_EStopHealthy,BOOL,global,Input map,Safety system permits operation\\\\n5: DI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked\\\\n6: DI_CV1RunFb,BOOL,global,Input map,CV1 running feedback\\\\n7: DI_CV2RunFb,BOOL,global,Input map,CV2 running feedback\\\\n8: DI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy\\\\n9: DI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy\\\\n10: DO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor\\\\n11: DO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor\\\\n12: HMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only\\\\n13: HMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request\\\\n14: HMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults\\\\n15: HMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication\\\\n16: HMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication\\\\n17: HMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication\\\\n18: HMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication\\\\n19: HMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previousl"
+    }
+  ],
+  "approvals": [
+    {
+      "toolCallId": "call_3dcbf74720ce436095690cace300b2df|fc_0314da9422bf3a9d016b0fc837ca7887d280b0eb1e5cd63fc4",
+      "decision": "approved",
+      "decidedBy": "user",
+      "decidedAt": "2026-12-02T07:27:24.924Z",
+      "request": {
+        "afterSha256": "c1b68772182514e44097b164159c689e14a0d3db46405e4f8d8d774113cb1e42",
+        "args": {
+          "content": "(* Symbolic I/O: map in the target PLC configuration. No addresses assigned. *)\nVAR_GLOBAL\n    DI_StartPressed    : BOOL;\n    DI_StopHealthy     : BOOL;\n    DI_EStopHealthy    : BOOL;\n    DI_TransferBlocked : BOOL;\n    DI_CV1RunFb        : BOOL;\n    DI_CV2RunFb        : BOOL;\n    DI_CV1OverloadOK   : BOOL;\n    DI_CV2OverloadOK   : BOOL;\n    DO_CV1Contactor    : BOOL;\n    DO_CV2Contactor    : BOOL;\n\n    HMI_AutoMode       : BOOL;\n    HMI_FaultReset     : BOOL;\n    HMI_FaultActive    : BOOL;\n    HMI_EStopFault     : BOOL;\n    HMI_JamFault       : BOOL;\n    HMI_CV1OLFault     : BOOL;\n    HMI_CV2OLFault     : BOOL;\n    HMI_CV2FbLost      : BOOL;\n    HMI_WaitingForCV2  : BOOL;\nEND_VAR\n",
+          "path": "conveyor-plc/program/01_GVL_Conveyor.st"
+        },
+        "beforeSha256": null,
+        "bytes": 689,
+        "callId": "call_3dcbf74720ce436095690cace300b2df|fc_0314da9422bf3a9d016b0fc837ca7887d280b0eb1e5cd63fc4",
+        "diff": "Index: conveyor-plc/program/01_GVL_Conveyor.st\n===================================================================\n--- conveyor-plc/program/01_GVL_Conveyor.st\n+++ conveyor-plc/program/01_GVL_Conveyor.st\n@@ -0,0 +1,23 @@\n+(* Symbolic I/O: map in the target PLC configuration. No addresses assigned. *)\n+VAR_GLOBAL\n+    DI_StartPressed    : BOOL;\n+    DI_StopHealthy     : BOOL;\n+    DI_EStopHealthy    : BOOL;\n+    DI_TransferBlocked : BOOL;\n+    DI_CV1RunFb        : BOOL;\n+    DI_CV2RunFb        : BOOL;\n+    DI_CV1OverloadOK   : BOOL;\n+    DI_CV2OverloadOK   : BOOL;\n+    DO_CV1Contactor    : BOOL;\n+    DO_CV2Contactor    : BOOL;\n+\n+    HMI_AutoMode       : BOOL;\n+    HMI_FaultReset     : BOOL;\n+    HMI_FaultActive    : BOOL;\n+    HMI_EStopFault     : BOOL;\n+    HMI_JamFault       : BOOL;\n+    HMI_CV1OLFault     : BOOL;\n+    HMI_CV2OLFault     : BOOL;\n+    HMI_CV2FbLost      : BOOL;\n+    HMI_WaitingForCV2  : BOOL;\n+END_VAR\n",
+        "existed": false,
+        "path": "conveyor-plc/program/01_GVL_Conveyor.st",
+        "protected": false,
+        "sessionId": "ses_01M8TTB5Y8N3X0PTF5ZWXV35G8",
+        "tool": "write",
+        "turnId": "01M8TTB83VZYEY2KV2DA5NQC5N",
+        "workbench": "D:\\TEMP\\vera-rv-plc\\wb-plc"
+      }
+    },
+    {
+      "toolCallId": "call_f3b751a4e3e44cb2a700c2ef63d9d24e|fc_0314da9422bf3a9d016b0fc85b90dc87d2ae1cc10597356c19",
+      "decision": "approved",
+      "decidedBy": "user",
+      "decidedAt": "2026-12-02T07:27:26.572Z",
+      "request": {
+        "afterSha256": "15a426b1217022bd7b90d7893cf8885a70ae0acbde66f4e5f617b6ea6a8ee3ca",
+        "args": {
+          "content": "PROGRAM PRG_Conveyor\nVAR\n    tTransferJam : TON;\n    xStartPrev   : BOOL := TRUE;\n    xResetPrev   : BOOL := TRUE;\n    xStartEdge   : BOOL;\n    xResetEdge   : BOOL;\n    xRunRequest  : BOOL := FALSE;\n    xRunAuto     : BOOL := FALSE;\n    xCV2Proven   : BOOL := FALSE;\nEND_VAR\n\n(* Call once per cyclic task. All application state must be non-retained. *)\nxStartEdge := DI_StartPressed AND NOT xStartPrev;\nxResetEdge := HMI_FaultReset AND NOT xResetPrev;\nxStartPrev := DI_StartPressed;\nxResetPrev := HMI_FaultReset;\n\ntTransferJam(IN := DI_TransferBlocked, PT := T#2s);\n\n(* Reset only while stopped, with commands released and causes clear.\n   Reset never starts the line; a Start coincident with Reset is ignored. *)\nIF xResetEdge AND NOT DI_StartPressed AND NOT xRunRequest\n    AND DI_EStopHealthy AND NOT DI_TransferBlocked\n    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n    HMI_EStopFault := FALSE;\n    HMI_JamFault := FALSE;\n    HMI_CV1OLFault := FALSE;\n    HMI_CV2OLFault := FALSE;\n    HMI_CV2FbLost := FALSE;\nEND_IF;\n\n(* Set faults before computing either output. *)\nIF NOT DI_EStopHealthy THEN\n    HMI_EStopFault := TRUE;\nEND_IF;\nIF tTransferJam.Q THEN\n    HMI_JamFault := TRUE;\nEND_IF;\nIF NOT DI_CV1OverloadOK THEN\n    HMI_CV1OLFault := TRUE;\nEND_IF;\nIF NOT DI_CV2OverloadOK THEN\n    HMI_CV2OLFault := TRUE;\nEND_IF;\n(* Do not flag expected feedback dropout on a commanded stop. *)\nIF xRunRequest AND xCV2Proven AND NOT DI_CV2RunFb\n    AND DI_StopHealthy AND DI_EStopHealthy AND NOT HMI_JamFault\n    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n    AND (HMI_AutoMode = xRunAuto) THEN\n    HMI_CV2FbLost := TRUE;\nEND_IF;\nHMI_FaultActive := HMI_EStopFault OR HMI_JamFault OR HMI_CV1OLFault\n    OR HMI_CV2OLFault OR HMI_CV2FbLost;\n\n(* Stop and mode change take precedence over Start. *)\nIF NOT DI_StopHealthy OR HMI_FaultActive THEN\n    xRunRequest := FALSE;\nELSIF xRunRequest AND (HMI_AutoMode <> xRunAuto) THEN\n    xRunRequest := FALSE;\nELSIF xStartEdge AND NOT HMI_FaultReset AND NOT xRunRequest\n    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n    xRunAuto := HMI_AutoMode;\n    xRunRequest := TRUE;\nEND_IF;\n\nDO_CV2Contactor := xRunRequest;\nIF NOT DO_CV2Contactor THEN\n    xCV2Proven := FALSE;\nELSIF DI_CV2RunFb THEN\n    xCV2Proven := TRUE;\nEND_IF;\n\n(* CV1 is enabled only in Auto, with CV2 commanded and feedback present. *)\nDO_CV1Contactor := DO_CV2Contactor AND xRunAuto AND DI_CV2RunFb;\nHMI_WaitingForCV2 := DO_CV2Contactor AND NOT DI_CV2RunFb;\nEND_PROGRAM\n",
+          "path": "conveyor-plc/program/02_PRG_Conveyor.st"
+        },
+        "beforeSha256": null,
+        "bytes": 2509,
+        "callId": "call_f3b751a4e3e44cb2a700c2ef63d9d24e|fc_0314da9422bf3a9d016b0fc85b90dc87d2ae1cc10597356c19",
+        "diff": "Index: conveyor-plc/program/02_PRG_Conveyor.st\n===================================================================\n--- conveyor-plc/program/02_PRG_Conveyor.st\n+++ conveyor-plc/program/02_PRG_Conveyor.st\n@@ -0,0 +1,78 @@\n+PROGRAM PRG_Conveyor\n+VAR\n+    tTransferJam : TON;\n+    xStartPrev   : BOOL := TRUE;\n+    xResetPrev   : BOOL := TRUE;\n+    xStartEdge   : BOOL;\n+    xResetEdge   : BOOL;\n+    xRunRequest  : BOOL := FALSE;\n+    xRunAuto     : BOOL := FALSE;\n+    xCV2Proven   : BOOL := FALSE;\n+END_VAR\n+\n+(* Call once per cyclic task. All application state must be non-retained. *)\n+xStartEdge := DI_StartPressed AND NOT xStartPrev;\n+xResetEdge := HMI_FaultReset AND NOT xResetPrev;\n+xStartPrev := DI_StartPressed;\n+xResetPrev := HMI_FaultReset;\n+\n+tTransferJam(IN := DI_TransferBlocked, PT := T#2s);\n+\n+(* Reset only while stopped, with commands released and causes clear.\n+   Reset never starts the line; a Start coincident with Reset is ignored. *)\n+IF xResetEdge AND NOT DI_StartPressed AND NOT xRunRequest\n+    AND DI_EStopHealthy AND NOT DI_TransferBlocked\n+    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n+    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n+    HMI_EStopFault := FALSE;\n+    HMI_JamFault := FALSE;\n+    HMI_CV1OLFault := FALSE;\n+    HMI_CV2OLFault := FALSE;\n+    HMI_CV2FbLost := FALSE;\n+END_IF;\n+\n+(* Set faults before computing either output. *)\n+IF NOT DI_EStopHealthy THEN\n+    HMI_EStopFault := TRUE;\n+END_IF;\n+IF tTransferJam.Q THEN\n+    HMI_JamFault := TRUE;\n+END_IF;\n+IF NOT DI_CV1OverloadOK THEN\n+    HMI_CV1OLFault := TRUE;\n+END_IF;\n+IF NOT DI_CV2OverloadOK THEN\n+    HMI_CV2OLFault := TRUE;\n+END_IF;\n+(* Do not flag expected feedback dropout on a commanded stop. *)\n+IF xRunRequest AND xCV2Proven AND NOT DI_CV2RunFb\n+    AND DI_StopHealthy AND DI_EStopHealthy AND NOT HMI_JamFault\n+    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n+    AND (HMI_AutoMode = xRunAuto) THEN\n+    HMI_CV2FbLost := TRUE;\n+END_IF;\n+HMI_FaultActive := HMI_EStopFault OR HMI_JamFault OR HMI_CV1OLFault\n+    OR HMI_CV2OLFault OR HMI_CV2FbLost;\n+\n+(* Stop and mode change take precedence over Start. *)\n+IF NOT DI_StopHealthy OR HMI_FaultActive THEN\n+    xRunRequest := FALSE;\n+ELSIF xRunRequest AND (HMI_AutoMode <> xRunAuto) THEN\n+    xRunRequest := FALSE;\n+ELSIF xStartEdge AND NOT HMI_FaultReset AND NOT xRunRequest\n+    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n+    xRunAuto := HMI_AutoMode;\n+    xRunRequest := TRUE;\n+END_IF;\n+\n+DO_CV2Contactor := xRunRequest;\n+IF NOT DO_CV2Contactor THEN\n+    xCV2Proven := FALSE;\n+ELSIF DI_CV2RunFb THEN\n+    xCV2Proven := TRUE;\n+END_IF;\n+\n+(* CV1 is enabled only in Auto, with CV2 commanded and feedback present. *)\n+DO_CV1Contactor := DO_CV2Contactor AND xRunAuto AND DI_CV2RunFb;\n+HMI_WaitingForCV2 := DO_CV2Contactor AND NOT DI_CV2RunFb;\n+END_PROGRAM\n",
+        "existed": false,
+        "path": "conveyor-plc/program/02_PRG_Conveyor.st",
+        "protected": false,
+        "sessionId": "ses_01M8TTB5Y8N3X0PTF5ZWXV35G8",
+        "tool": "write",
+        "turnId": "01M8TTB83VZYEY2KV2DA5NQC5N",
+        "workbench": "D:\\TEMP\\vera-rv-plc\\wb-plc"
+      }
+    },
+    {
+      "toolCallId": "call_4e8b89da754745689e52f840cbdc67aa|fc_0314da9422bf3a9d016b0fc85b90dc87d2934243228fde7ef7",
+      "decision": "approved",
+      "decidedBy": "user",
+      "decidedAt": "2026-12-02T07:27:28.222Z",
+      "request": {
+        "afterSha256": "96092bcade1e9ae35ad916e920316bc267a31069fa262d946329dc404d6393fb",
+        "args": {
+          "content": "tag,direction,type,field_point,normalized_true_state,address\nDI_StartPressed,DI,BOOL,Panel Start pushbutton,Pressed,TBD\nDI_StopHealthy,DI,BOOL,Panel Stop pushbutton,Released and circuit healthy; NC proposed,TBD\nDI_EStopHealthy,DI,BOOL,Status from independent E-stop safety system,Safety system permits operation; not the safety channel,TBD\nDI_TransferBlocked,DI,BOOL,Transfer jam photo-eye,Beam blocked; verify sensor polarity,TBD\nDI_CV1RunFb,DI,BOOL,CV1 running feedback contact,Running indication present,TBD\nDI_CV2RunFb,DI,BOOL,CV2 running feedback contact,Running indication present,TBD\nDI_CV1OverloadOK,DI,BOOL,CV1 thermal overload contact,Not tripped; NC healthy proposed,TBD\nDI_CV2OverloadOK,DI,BOOL,CV2 thermal overload contact,Not tripped; NC healthy proposed,TBD\nDO_CV1Contactor,DO,BOOL,CV1 contactor command,Request energization subject to independent safety circuit,TBD\nDO_CV2Contactor,DO,BOOL,CV2 contactor command,Request energization subject to independent safety circuit,TBD\n",
+          "path": "conveyor-plc/io-list.csv"
+        },
+        "beforeSha256": null,
+        "bytes": 991,
+        "callId": "call_4e8b89da754745689e52f840cbdc67aa|fc_0314da9422bf3a9d016b0fc85b90dc87d2934243228fde7ef7",
+        "diff": "Index: conveyor-plc/io-list.csv\n===================================================================\n--- conveyor-plc/io-list.csv\n+++ conveyor-plc/io-list.csv\n@@ -0,0 +1,11 @@\n+tag,direction,type,field_point,normalized_true_state,address\n+DI_StartPressed,DI,BOOL,Panel Start pushbutton,Pressed,TBD\n+DI_StopHealthy,DI,BOOL,Panel Stop pushbutton,Released and circuit healthy; NC proposed,TBD\n+DI_EStopHealthy,DI,BOOL,Status from independent E-stop safety system,Safety system permits operation; not the safety channel,TBD\n+DI_TransferBlocked,DI,BOOL,Transfer jam photo-eye,Beam blocked; verify sensor polarity,TBD\n+DI_CV1RunFb,DI,BOOL,CV1 running feedback contact,Running indication present,TBD\n+DI_CV2RunFb,DI,BOOL,CV2 running feedback contact,Running indication present,TBD\n+DI_CV1OverloadOK,DI,BOOL,CV1 thermal overload contact,Not tripped; NC healthy proposed,TBD\n+DI_CV2OverloadOK,DI,BOOL,CV2 thermal overload contact,Not tripped; NC healthy proposed,TBD\n+DO_CV1Contactor,DO,BOOL,CV1 contactor command,Request energization subject to independent safety circuit,TBD\n+DO_CV2Contactor,DO,BOOL,CV2 contactor command,Request energization subject to independent safety circuit,TBD\n",
+        "existed": false,
+        "path": "conveyor-plc/io-list.csv",
+        "protected": false,
+        "sessionId": "ses_01M8TTB5Y8N3X0PTF5ZWXV35G8",
+        "tool": "write",
+        "turnId": "01M8TTB83VZYEY2KV2DA5NQC5N",
+        "workbench": "D:\\TEMP\\vera-rv-plc\\wb-plc"
+      }
+    },
+    {
+      "toolCallId": "call_83b7bd8bb0d74daaa97ae52ada7200c9|fc_0314da9422bf3a9d016b0fc85b90dc87d28f59228bea476818",
+      "decision": "approved",
+      "decidedBy": "user",
+      "decidedAt": "2026-12-02T07:27:29.855Z",
+      "request": {
+        "afterSha256": "a42dd50b1bd537e39fbbba6faea6b449ba2a6f54338ce9bc979f4ca96c426c21",
+        "args": {
+          "content": "tag,type,scope,owner,meaning\nDI_StartPressed,BOOL,global,Input map,Panel Start pressed\nDI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy\nDI_EStopHealthy,BOOL,global,Input map,Safety system permits operation\nDI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked\nDI_CV1RunFb,BOOL,global,Input map,CV1 running feedback\nDI_CV2RunFb,BOOL,global,Input map,CV2 running feedback\nDI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy\nDI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy\nDO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor\nDO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor\nHMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only\nHMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request\nHMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults\nHMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication\nHMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication\nHMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication\nHMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication\nHMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previously proven CV2 feedback\nHMI_WaitingForCV2,BOOL,global,PLC,Read-only CV2 commanded without feedback\nxStartPrev,BOOL,PRG local,PLC,Previous Start initialized TRUE to reject a held button at startup\nxResetPrev,BOOL,PRG local,PLC,Previous Reset initialized TRUE to reject a held reset at startup\nxStartEdge,BOOL,PRG local,PLC,Start rising edge\nxResetEdge,BOOL,PRG local,PLC,Reset rising edge\nxRunRequest,BOOL,PRG local,PLC,Non-retained line run request\nxRunAuto,BOOL,PRG local,PLC,Mode captured on accepted Start\nxCV2Proven,BOOL,PRG local,PLC,CV2 feedback observed during current run request\n tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n",
+          "path": "conveyor-plc/tags.csv"
+        },
+        "beforeSha256": null,
+        "bytes": 1848,
+        "callId": "call_83b7bd8bb0d74daaa97ae52ada7200c9|fc_0314da9422bf3a9d016b0fc85b90dc87d28f59228bea476818",
+        "diff": "Index: conveyor-plc/tags.csv\n===================================================================\n--- conveyor-plc/tags.csv\n+++ conveyor-plc/tags.csv\n@@ -0,0 +1,28 @@\n+tag,type,scope,owner,meaning\n+DI_StartPressed,BOOL,global,Input map,Panel Start pressed\n+DI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy\n+DI_EStopHealthy,BOOL,global,Input map,Safety system permits operation\n+DI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked\n+DI_CV1RunFb,BOOL,global,Input map,CV1 running feedback\n+DI_CV2RunFb,BOOL,global,Input map,CV2 running feedback\n+DI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy\n+DI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy\n+DO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor\n+DO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor\n+HMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only\n+HMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request\n+HMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults\n+HMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication\n+HMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication\n+HMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication\n+HMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication\n+HMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previously proven CV2 feedback\n+HMI_WaitingForCV2,BOOL,global,PLC,Read-only CV2 commanded without feedback\n+xStartPrev,BOOL,PRG local,PLC,Previous Start initialized TRUE to reject a held button at startup\n+xResetPrev,BOOL,PRG local,PLC,Previous Reset initialized TRUE to reject a held reset at startup\n+xStartEdge,BOOL,PRG local,PLC,Start rising edge\n+xResetEdge,BOOL,PRG local,PLC,Reset rising edge\n+xRunRequest,BOOL,PRG local,PLC,Non-retained line run request\n+xRunAuto,BOOL,PRG local,PLC,Mode captured on accepted Start\n+xCV2Proven,BOOL,PRG local,PLC,CV2 feedback observed during current run request\n+ tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n",
+        "existed": false,
+        "path": "conveyor-plc/tags.csv",
+        "protected": false,
+        "sessionId": "ses_01M8TTB5Y8N3X0PTF5ZWXV35G8",
+        "tool": "write",
+        "turnId": "01M8TTB83VZYEY2KV2DA5NQC5N",
+        "workbench": "D:\\TEMP\\vera-rv-plc\\wb-plc"
+      }
+    },
+    {
+      "toolCallId": "call_7655e3a78603454b85055b1995ec4f5c|fc_0314da9422bf3a9d016b0fc86c631487d2accdb7d34d6afd39",
+      "decision": "approved",
+      "decidedBy": "user",
+      "decidedAt": "2026-12-02T07:27:46.555Z",
+      "request": {
+        "afterSha256": "765d8d1ff729e800f6f522da67d58e0dd23f7bc59b89b002811d2b200207022b",
+        "args": {
+          "newString": "\ntTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance",
+          "oldString": "\n tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance",
+          "path": "conveyor-plc/tags.csv"
+        },
+        "beforeSha256": "a42dd50b1bd537e39fbbba6faea6b449ba2a6f54338ce9bc979f4ca96c426c21",
+        "bytes": 1847,
+        "callId": "call_7655e3a78603454b85055b1995ec4f5c|fc_0314da9422bf3a9d016b0fc86c631487d2accdb7d34d6afd39",
+        "diff": "Index: conveyor-plc/tags.csv\n===================================================================\n--- conveyor-plc/tags.csv\n+++ conveyor-plc/tags.csv\n@@ -24,5 +24,5 @@\n xResetEdge,BOOL,PRG local,PLC,Reset rising edge\n xRunRequest,BOOL,PRG local,PLC,Non-retained line run request\n xRunAuto,BOOL,PRG local,PLC,Mode captured on accepted Start\n xCV2Proven,BOOL,PRG local,PLC,CV2 feedback observed during current run request\n- tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n+tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n",
+        "existed": true,
+        "path": "conveyor-plc/tags.csv",
+        "protected": false,
+        "sessionId": "ses_01M8TTB5Y8N3X0PTF5ZWXV35G8",
+        "tool": "edit",
+        "turnId": "01M8TTB83VZYEY2KV2DA5NQC5N",
+        "workbench": "D:\\TEMP\\vera-rv-plc\\wb-plc"
+      }
+    }
+  ],
+  "errors": [],
+  "eventTypes": [
+    "approval.decided",
+    "approval.requested",
+    "change.recorded",
+    "message.done",
+    "message.user",
+    "session.updated",
+    "tool.done",
+    "tool.started",
+    "turn.done",
+    "turn.started",
+    "usage.updated"
+  ],
+  "turnEvents": [
+    {
+      "type": "turn.started",
+      "payload": "{\"type\":\"turn.started\",\"turnId\":\"01M8TTB83VZYEY2KV2DA5NQC5N\"}"
+    },
+    {
+      "type": "turn.done",
+      "payload": "{\"type\":\"turn.done\",\"turnId\":\"01M8TTB83VZYEY2KV2DA5NQC5N\",\"stopReason\":\"end\"}"
+    }
+  ],
+  "driver": {
+    "ok": true,
+    "value": {
+      "state": "idle",
+      "wall": "117.9",
+      "log": [
+        {
+          "t": "2.1",
+          "ev": "sent"
+        },
+        {
+          "t": "70.4",
+          "ev": "approve",
+          "text": "write · conveyor-plc/program/01_GVL_Conveyor.st\n\n689 bytes\n\nUnified diff\n\nIndex: conveyor-plc/program/01_GVL_Conveyor.st\n===================================================================\n--- conveyor-plc/program/01_GVL_Conveyor.st\n+++ conveyor-plc/program/01_GVL_Conveyor.st\n@@ -0,0 +1,23 @@\n+(* Symbolic I/O: map in the target PLC configuration. No addresses assigned. *)\n+VAR_GLOBAL\n+    DI_StartPressed    : BOOL;\n+    DI_StopHealthy     : BOOL;\n+    DI_EStopHealthy    : BOOL;\n+    DI_TransferBlocked : BOOL;\n+    DI_CV1RunFb        : BOOL;\n+    DI_CV2RunFb        : BOOL;\n+    DI_CV1OverloadOK   : BOOL;\n+    DI_CV2OverloadOK   : BOOL;\n+    DO_CV1Contactor    : BOOL;\n+    DO_CV2Contactor    : BOOL;\n+\n+    HMI_AutoMode       : BOOL;\n+    HMI_FaultReset     : BOOL;\n+    HMI_FaultActive    : BOOL;\n+    HMI_EStopFault     : BOOL;\n+    HMI_JamFault       : BOOL;\n+    HMI_CV1OLFault     : BOOL;\n+    HMI_CV2OLFault     : BOOL;\n+    HMI_CV2FbLost      : BOOL;\n+    HMI_WaitingForCV2  : BOOL;\n+END_VAR\n\n\nApprove\nDeny\nApprove and switch to auto-edit\n\nFocus this card: A approves, D denies."
+        },
+        {
+          "t": "72.0",
+          "ev": "approve",
+          "text": "write · conveyor-plc/program/02_PRG_Conveyor.st\n\n2509 bytes\n\nUnified diff\n\nIndex: conveyor-plc/program/02_PRG_Conveyor.st\n===================================================================\n--- conveyor-plc/program/02_PRG_Conveyor.st\n+++ conveyor-plc/program/02_PRG_Conveyor.st\n@@ -0,0 +1,78 @@\n+PROGRAM PRG_Conveyor\n+VAR\n+    tTransferJam : TON;\n+    xStartPrev   : BOOL := TRUE;\n+    xResetPrev   : BOOL := TRUE;\n+    xStartEdge   : BOOL;\n+    xResetEdge   : BOOL;\n+    xRunRequest  : BOOL := FALSE;\n+    xRunAuto     : BOOL := FALSE;\n+    xCV2Proven   : BOOL := FALSE;\n+END_VAR\n+\n+(* Call once per cyclic task. All application state must be non-retained. *)\n+xStartEdge := DI_StartPressed AND NOT xStartPrev;\n+xResetEdge := HMI_FaultReset AND NOT xResetPrev;\n+xStartPrev := DI_StartPressed;\n+xResetPrev := HMI_FaultReset;\n+\n+tTransferJam(IN := DI_TransferBlocked, PT := T#2s);\n+\n+(* Reset only while stopped, with commands released and causes clear.\n+   Reset never starts the line; a Start coincident with Reset is ignored. *)\n+IF xResetEdge AND NOT DI_StartPressed AND NOT xRunRequest\n+    AND DI_EStopHealthy AND NOT DI_TransferBlocked\n+    AND DI_CV1OverloadOK AND DI_CV2OverloadOK\n+    AND NOT DI_CV1RunFb AND NOT DI_CV2RunFb THEN\n+    HMI_EStopFault := FALSE;\n+    HMI_JamFault := FALSE;\n+    HMI_CV1OLFault := FALSE;\n+    HMI_CV2OLFault := FALSE;\n+    HMI_CV2FbLost := FALSE;\n+END_IF;\n+\n+(* Set faults before computing either output. *)\n+IF NOT DI_EStopHealthy THEN\n+    HMI_EStopFault := T"
+        },
+        {
+          "t": "73.7",
+          "ev": "approve",
+          "text": "write · conveyor-plc/io-list.csv\n\n991 bytes\n\nUnified diff\n\nIndex: conveyor-plc/io-list.csv\n===================================================================\n--- conveyor-plc/io-list.csv\n+++ conveyor-plc/io-list.csv\n@@ -0,0 +1,11 @@\n+tag,direction,type,field_point,normalized_true_state,address\n+DI_StartPressed,DI,BOOL,Panel Start pushbutton,Pressed,TBD\n+DI_StopHealthy,DI,BOOL,Panel Stop pushbutton,Released and circuit healthy; NC proposed,TBD\n+DI_EStopHealthy,DI,BOOL,Status from independent E-stop safety system,Safety system permits operation; not the safety channel,TBD\n+DI_TransferBlocked,DI,BOOL,Transfer jam photo-eye,Beam blocked; verify sensor polarity,TBD\n+DI_CV1RunFb,DI,BOOL,CV1 running feedback contact,Running indication present,TBD\n+DI_CV2RunFb,DI,BOOL,CV2 running feedback contact,Running indication present,TBD\n+DI_CV1OverloadOK,DI,BOOL,CV1 thermal overload contact,Not tripped; NC healthy proposed,TBD\n+DI_CV2OverloadOK,DI,BOOL,CV2 thermal overload contact,Not tripped; NC healthy proposed,TBD\n+DO_CV1Contactor,DO,BOOL,CV1 contactor command,Request energization subject to independent safety circuit,TBD\n+DO_CV2Contactor,DO,BOOL,CV2 contactor command,Request energization subject to independent safety circuit,TBD\n\n\nApprove\nDeny\nApprove and switch to auto-edit\n\nFocus this card: A approves, D denies."
+        },
+        {
+          "t": "75.3",
+          "ev": "approve",
+          "text": "write · conveyor-plc/tags.csv\n\n1848 bytes\n\nUnified diff\n\nIndex: conveyor-plc/tags.csv\n===================================================================\n--- conveyor-plc/tags.csv\n+++ conveyor-plc/tags.csv\n@@ -0,0 +1,28 @@\n+tag,type,scope,owner,meaning\n+DI_StartPressed,BOOL,global,Input map,Panel Start pressed\n+DI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy\n+DI_EStopHealthy,BOOL,global,Input map,Safety system permits operation\n+DI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked\n+DI_CV1RunFb,BOOL,global,Input map,CV1 running feedback\n+DI_CV2RunFb,BOOL,global,Input map,CV2 running feedback\n+DI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy\n+DI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy\n+DO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor\n+DO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor\n+HMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only\n+HMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request\n+HMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults\n+HMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication\n+HMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication\n+HMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication\n+HMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication\n+HMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previously proven CV2 feedback\n+HMI_WaitingForCV2,BOOL,global,PLC,Read-o"
+        },
+        {
+          "t": "92.0",
+          "ev": "approve",
+          "text": "edit · conveyor-plc/tags.csv\n\n1847 bytes\n\nUnified diff\n\nIndex: conveyor-plc/tags.csv\n===================================================================\n--- conveyor-plc/tags.csv\n+++ conveyor-plc/tags.csv\n@@ -24,5 +24,5 @@\n xResetEdge,BOOL,PRG local,PLC,Reset rising edge\n xRunRequest,BOOL,PRG local,PLC,Non-retained line run request\n xRunAuto,BOOL,PRG local,PLC,Mode captured on accepted Start\n xCV2Proven,BOOL,PRG local,PLC,CV2 feedback observed during current run request\n- tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n+tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance\n\n\nApprove\nDeny\nApprove and switch to auto-edit\n\nFocus this card: A approves, D denies."
+        }
+      ]
+    }
+  }
+}

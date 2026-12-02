@@ -1,6 +1,7 @@
 """check --run and approve --run on an existing run folder (spec REQ-DATA-24a47b35 sections 5 and 7;
 REQ-SEC-c7f4c93c). check replaces only check.json; approve creates only approval.json, recording what the user
-stated - never a signature, never on the agent's own judgement."""
+stated - never a signature, never on the agent's own judgement. check of a folder of hand-written ST (no
+candidate.json) checks its `program/*.st` or `*.st` without a tag table or interlocks and writes nothing."""
 
 from __future__ import annotations
 
@@ -14,12 +15,17 @@ from .jsonfile import load, refused, sha256, write_json
 LIMIT = 8 * 1024 * 1024
 
 
-def open_run(cwd: Path, spelled: Path, raw: str) -> Path:
+SOURCE_FILES = 64
+
+
+def open_run(cwd: Path, spelled: Path, raw: str, design_only: bool = True) -> Path:
     try:
         folder = workspace.confined(cwd, raw, "--run", spelled)
     except workspace.PathRefused as error:
         raise refused("path", str(error)) from error
-    if not (folder / "candidate.json").is_file():
+    if not folder.is_dir():
+        raise refused("run-format", f"--run '{raw[:120]}' is not a folder.")
+    if design_only and not (folder / "candidate.json").is_file():
         raise refused("run-format", f"--run '{raw[:120]}' is not a plc-tool design run folder (no candidate.json).")
     return folder
 
@@ -55,6 +61,37 @@ def run_check(folder: Path) -> dict[str, Any]:
         "status": checked["status"],
         "checkedAt": report.stamp(),
         "files": hashes(folder, files),
+        "counts": checked["counts"],
+        "findings": checked["findings"],
+    }
+
+
+def check_handwritten(folder: Path) -> dict[str, Any]:
+    """The static check of a folder of hand-written ST: no tag table, no declared interlocks, nothing written."""
+    program = folder / "program"
+    base = program if program.is_dir() else folder
+    paths = sorted(path for path in base.iterdir() if path.suffix.lower() == ".st" and path.is_file())
+    if not paths:
+        raise refused("run-format", f"{base.name or base} holds no .st file and no candidate.json.")
+    if len(paths) > SOURCE_FILES:
+        raise refused("run-format", f"{base.name} holds more than {SOURCE_FILES} .st files.")
+    prefix = "program/" if base == program else ""
+    sources = []
+    digests = []
+    for path in paths:
+        if path.stat().st_size > LIMIT:
+            raise refused("run-format", f"{prefix}{path.name} is larger than {LIMIT} bytes.")
+        try:
+            raw = path.read_bytes()
+            sources.append((f"{prefix}{path.name}", raw.decode("utf-8-sig")))
+            digests.append({"path": f"{prefix}{path.name}", "sha256": sha256(raw)})
+        except UnicodeDecodeError as error:
+            raise refused("run-format", f"{prefix}{path.name} is not UTF-8 text.") from error
+    checked = stcheck.check(sources, None, [], None)
+    return {
+        "statement": checked["statement"],
+        "status": checked["status"],
+        "files": digests,
         "counts": checked["counts"],
         "findings": checked["findings"],
     }

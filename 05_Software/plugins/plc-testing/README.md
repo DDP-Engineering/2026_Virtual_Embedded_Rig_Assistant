@@ -7,6 +7,9 @@ every command form is `safe`. Runs on a lab soft PLC are the codesys plugin's `c
 
 ## How a test run works
 
+0. The application is a plc-engineering run folder or a folder of hand-written ST (`program/*.st` or `*.st`, no
+   plc-tags.json): there the stimuli are the `%I`/`%M` globals and the globals no POU writes, and the requirements
+   are the plan's own ids.
 1. A test plan (`kind: vera-plc-test-plan`, `examples/two-pump-tests.json`) names scenarios of `set`, `wait`,
    `expect` (with `within` or `hold`) and `restart: cold` steps, each scenario tracing requirement ids of the
    application's design request.
@@ -37,7 +40,8 @@ Exit codes: 0 pass (or prepared), 1 fail, 2 blocked (refused before any run fold
 - Simulated scan, runtime time and measurement time are kept apart (`simulatedMs`/`scans`, `runtimeMs`,
   `measuredMs`). The simulator is a simplified model of the generated ST: no vendor compiler, runtime, I/O update
   timing or CPU load. A simulator pass is not a timing test on a real PLC.
-- The simulator runs the subset plc-tool generates (one PROGRAM, function blocks, TON, IF, CASE, the usual
+- The simulator runs the subset plc-tool generates and checks (one PROGRAM, function blocks, enumerations, TON, TOF,
+  TP, R_TRIG, F_TRIG, IF, CASE, the usual
   operators and conversions); anything else, `VAR_IN_OUT` and `VAR_TEMP` included, is refused `program-unsupported`.
 - The CODESYS backend is proven only on a stand-in of the CODESYS 3.5.22.50 online API; a run on a real Control Win
   runtime is still open. It runs only on a registry target declared `"injection": "simulated-io"`. Its observations

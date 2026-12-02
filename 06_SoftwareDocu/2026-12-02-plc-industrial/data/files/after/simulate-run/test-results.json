@@ -1,0 +1,972 @@
+{
+  "format": 1,
+  "kind": "plc-test-results",
+  "name": "Conveyor commissioning - software logic tests",
+  "status": "pass",
+  "counts": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "incomplete": 0
+  },
+  "backend": {
+    "name": "simulator",
+    "version": "0.1.1",
+    "timeModel": "simulated-scan"
+  },
+  "timeModel": "simulated-scan",
+  "timeNote": "Times are simulated scan time (scans x cycle); measuredMs is the host time the simulation took.",
+  "statement": "Simulated scan of the generated Structured Text: no vendor compiler, runtime, I/O or CPU timing; a pass is not a timing test on a real PLC.",
+  "prepared": {
+    "path": "electrical-automation-results/20261202T073007Z-plctest-prepare-4466",
+    "sha256": "f25e692d1b38a1181ecb6d40098fa35142079389e8fe7cb9ab5996849bf72c73"
+  },
+  "application": {
+    "path": "conveyor-plc",
+    "name": "conveyor-plc",
+    "sha256": "ac3ea204188e8383fac914b80429c11204d677ad285041abb33eadb0cfb7ff6b",
+    "ioSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "observations": {
+    "path": "electrical-automation-results/20261202T073012Z-plctest-simulate-cfcf/observations.json",
+    "sha256": "3ae9c5e6a2df29aed82be07b9ec58fbfa93163c93d39219f326cde0c3a77cafc",
+    "status": "completed"
+  },
+  "scenarios": [
+    {
+      "id": "start-sequence",
+      "title": "Auto start commands CV2 first; CV1 waits for CV2 feedback",
+      "requirements": [
+        "START-SEQUENCE"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 0.4,
+      "simulatedMs": 330
+    },
+    {
+      "id": "cv2-feedback-loss",
+      "title": "Loss of proven CV2 feedback drops both commands and latches a fault",
+      "requirements": [
+        "CV2-FEEDBACK-LOSS"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 10,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 11,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 12,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 0.166,
+      "simulatedMs": 150
+    },
+    {
+      "id": "jam-sustained",
+      "title": "A continuous blockage does not trip before 2 s and trips just after 2 s",
+      "requirements": [
+        "JAM-SUSTAINED"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 10,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 11,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 12,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 13,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 14,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 1.999,
+      "simulatedMs": 2050
+    },
+    {
+      "id": "jam-short",
+      "title": "Two brief beam interruptions do not trip or accumulate",
+      "requirements": [
+        "JAM-SHORT"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 10,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 11,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 12,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 13,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 14,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 15,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 6.062,
+      "simulatedMs": 4630
+    },
+    {
+      "id": "cv1-overload-reset",
+      "title": "CV1 overload latches; reset needs a clear cause, zero feedback and a fresh edge",
+      "requirements": [
+        "OVERLOAD-TRIP",
+        "OVERLOAD-RESET"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 10,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 11,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 12,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 13,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 14,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 15,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 16,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 17,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 18,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 19,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 20,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 21,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 22,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 23,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 24,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 25,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 26,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 27,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 28,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 29,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 30,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 31,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 32,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 33,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 34,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 35,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 0.357,
+      "simulatedMs": 340
+    },
+    {
+      "id": "cv2-overload-trip",
+      "title": "CV2 overload drops both commands and cannot be mistaken for feedback loss",
+      "requirements": [
+        "OVERLOAD-TRIP"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 0.052,
+      "simulatedMs": 40
+    },
+    {
+      "id": "stop-permissive",
+      "title": "Stop drops both commands, inhibits Start and does not auto-restart on recovery",
+      "requirements": [
+        "STOP-PERMISSIVE"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 10,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 11,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 12,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 13,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 14,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 15,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 16,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 17,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 18,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 19,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 20,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 0.184,
+      "simulatedMs": 180
+    },
+    {
+      "id": "safety-status-permissive",
+      "title": "Loss of safety-system permission drops both commands and requires reset and new Start",
+      "requirements": [
+        "SAFETY-STATUS-PERMISSIVE"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 1,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 2,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 3,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 4,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 5,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 6,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 7,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 8,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 9,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 10,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 11,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 12,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 13,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 14,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 15,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 16,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 17,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 18,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 19,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 20,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 21,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 22,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 23,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 24,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 25,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 26,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 27,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 28,
+          "kind": "expect",
+          "verdict": "passed"
+        },
+        {
+          "index": 29,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 30,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 31,
+          "kind": "set",
+          "verdict": "passed"
+        },
+        {
+          "index": 32,
+          "kind": "wait",
+          "verdict": "passed"
+        },
+        {
+          "index": 33,
+          "kind": "expect",
+          "verdict": "passed"
+        }
+      ],
+      "verdict": "passed",
+      "measuredMs": 0.235,
+      "simulatedMs": 230
+    }
+  ],
+  "traceability": [
+    {
+      "requirement": "START-SEQUENCE",
+      "text": "",
+      "scenarios": [
+        "start-sequence"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "CV2-FEEDBACK-LOSS",
+      "text": "",
+      "scenarios": [
+        "cv2-feedback-loss"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "JAM-SUSTAINED",
+      "text": "",
+      "scenarios": [
+        "jam-sustained"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "JAM-SHORT",
+      "text": "",
+      "scenarios": [
+        "jam-short"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "OVERLOAD-TRIP",
+      "text": "",
+      "scenarios": [
+        "cv1-overload-reset",
+        "cv2-overload-trip"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "OVERLOAD-RESET",
+      "text": "",
+      "scenarios": [
+        "cv1-overload-reset"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "STOP-PERMISSIVE",
+      "text": "",
+      "scenarios": [
+        "stop-permissive"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "requirement": "SAFETY-STATUS-PERMISSIVE",
+      "text": "",
+      "scenarios": [
+        "safety-status-permissive"
+      ],
+      "verdict": "passed"
+    }
+  ],
+  "untested": []
+}

@@ -793,3 +793,149 @@ describe("evaluate", { timeout: 120_000 }, () => {
     expect(readFileSync(join(root, run.json.run.path, "report.md"), "utf8")).toContain("not-tested");
   });
 });
+
+describe("hand-written Structured Text (review 2026-12-02)", { timeout: 120_000 }, () => {
+  // A two-conveyor line as a model writes it by hand: an enumeration, several names per declaration, R_TRIG, TON,
+  // TOF and TP, no plc-tags.json and no design request.
+  const TYPES = "TYPE E_Line : (IDLE, START_CV2, RUN); END_TYPE\n";
+  const GVL = [
+    "VAR_GLOBAL",
+    "    StartPB, StopOK, CV2Running, JamBlocked : BOOL;",
+    "    CV1Cmd AT %QX0.0 : BOOL;",
+    "    CV2Cmd, JamFault, Horn, Lamp : BOOL;",
+    "    State : E_Line := IDLE;",
+    "END_VAR",
+    "",
+  ].join("\n");
+  const PRG = [
+    "PROGRAM PRG_Line",
+    "VAR",
+    "    StartEdge : R_TRIG;",
+    "    JamTimer : TON;",
+    "    Overrun : TOF;",
+    "    Pulse : TP;",
+    "END_VAR",
+    "StartEdge(CLK := StartPB);",
+    "JamTimer(IN := JamBlocked, PT := T#2S);",
+    "IF JamTimer.Q THEN JamFault := TRUE; END_IF;",
+    "IF NOT StopOK OR JamFault THEN",
+    "    State := IDLE;",
+    "ELSE",
+    "    CASE State OF",
+    "        IDLE: IF StartEdge.Q THEN State := START_CV2; END_IF;",
+    "        START_CV2: IF CV2Running THEN State := E_Line#RUN; END_IF;",
+    "        RUN: IF NOT CV2Running THEN State := IDLE; END_IF;",
+    "    ELSE",
+    "        State := IDLE;",
+    "    END_CASE;",
+    "END_IF;",
+    "CV2Cmd := State <> IDLE;",
+    "CV1Cmd := State = RUN AND CV2Running;",
+    "Overrun(IN := CV2Cmd, PT := T#500MS);",
+    "Lamp := Overrun.Q;",
+    "Pulse(IN := StartEdge.Q, PT := T#100MS);",
+    "Horn := Pulse.Q;",
+    "END_PROGRAM",
+    "",
+  ].join("\n");
+  const HAND = "conveyor";
+  async function writeHand(prg = PRG) {
+    await mkdir(join(root, HAND, "program"), { recursive: true });
+    await writeFile(join(root, HAND, "program", "types.st"), TYPES);
+    await writeFile(join(root, HAND, "program", "gvl.st"), GVL);
+    await writeFile(join(root, HAND, "program", "prg_line.st"), prg);
+  }
+  const plan = (scenarios: Json[]) => ({
+    format: 1,
+    kind: "vera-plc-test-plan",
+    name: "Conveyor",
+    cycle: 10,
+    scenarios,
+  });
+  const START = [
+    { set: { StopOK: true } },
+    { wait: 20 },
+    { set: { StartPB: true } },
+    { expect: { Horn: true, CV2Cmd: true, CV1Cmd: false, State: 1 }, within: 30 },
+    { set: { StartPB: false, CV2Running: true } },
+    { expect: { CV1Cmd: true, State: 2 }, within: 30 },
+    { expect: { Horn: false }, within: 200 },
+  ];
+
+  it("prepares and simulates a folder of hand-written ST with enumerations and standard FBs", async () => {
+    await writeHand();
+    await writeFile(
+      join(root, "plc-tests", "hand.json"),
+      JSON.stringify(
+        plan([
+          { id: "start", title: "CV2 first, CV1 after its feedback", requirements: ["SEQ-1"], steps: START },
+          {
+            id: "jam",
+            title: "A jam over 2 s stops both; the lamp lingers 500 ms",
+            requirements: ["JAM-1"],
+            steps: [
+              ...START.slice(0, 6),
+              { set: { JamBlocked: true } },
+              { expect: { JamFault: false }, hold: 1900 },
+              { expect: { JamFault: true, CV2Cmd: false, CV1Cmd: false }, within: 200 },
+              { expect: { Lamp: true }, hold: 400 },
+              { expect: { Lamp: false }, within: 200 },
+            ],
+          },
+        ]),
+      ),
+    );
+    const prepared = ptt([
+      "prepare",
+      "--plan",
+      "plc-tests/hand.json",
+      "--application",
+      HAND,
+      "--run-id",
+      "hand",
+    ]);
+    expect(prepared.code, prepared.stdout).toBe(0);
+    expect(prepared.json.warnings.map((w: Json) => w.code)).toContain("hand-written");
+    const document = await readJson(join(root, prepared.json.run.path, "prepared-plan.json"));
+    expect(document.requirements).toEqual([
+      { id: "SEQ-1", text: "" },
+      { id: "JAM-1", text: "" },
+    ]);
+    expect(document.tags.StopOK).toMatchObject({ class: "SW", stimulus: true });
+    const run = ptt(["simulate", "--prepared", prepared.json.run.path, "--run-id", "hand-sim"]);
+    expect(run.code, run.stdout).toBe(0);
+    expect(run.json.counts).toEqual({ passed: 2, failed: 0, skipped: 0, incomplete: 0 });
+    expect(run.json.traceability.map((entry: Json) => entry.verdict)).toEqual(["passed", "passed"]);
+  });
+
+  it("refuses to set an output or a global the program writes, and fails a wrong expectation", async () => {
+    await writeHand();
+    const write = async (steps: Json[]) =>
+      writeFile(
+        join(root, "plc-tests", "bad.json"),
+        JSON.stringify(plan([{ id: "x", title: "x", requirements: ["R"], steps }])),
+      );
+    const prepareBad = () => ptt(["prepare", "--plan", "plc-tests/bad.json", "--application", HAND]);
+    await write([{ set: { CV1Cmd: true } }]);
+    expect(codes(prepareBad())).toEqual(["output-write"]);
+    await write([{ set: { JamFault: false } }]);
+    expect(codes(prepareBad())).toEqual(["not-stimulus"]);
+    await write([...START.slice(0, 3), { expect: { CV1Cmd: true }, within: 50 }]);
+    const prepared = prepareBad();
+    expect(prepared.code).toBe(0);
+    const run = ptt(["simulate", "--prepared", prepared.json.run.path]);
+    expect(run.code).toBe(1);
+    expect(run.json.failing[0]).toMatchObject({ id: "x", failure: { tag: "CV1Cmd", observed: false } });
+  });
+
+  it("refuses hand-written ST outside the subset as program-unsupported", async () => {
+    await writeHand(PRG.replace("CV2Cmd := State <> IDLE;", "FOR i := 1 TO 3 DO CV2Cmd := TRUE; END_FOR;"));
+    await writeFile(
+      join(root, "plc-tests", "hand.json"),
+      JSON.stringify(plan([{ id: "start", title: "start", requirements: ["SEQ-1"], steps: START }])),
+    );
+    const prepared = ptt(["prepare", "--plan", "plc-tests/hand.json", "--application", HAND]);
+    expect(prepared.code).toBe(0);
+    expect(codes(ptt(["simulate", "--prepared", prepared.json.run.path]))).toEqual(["program-unsupported"]);
+  });
+});

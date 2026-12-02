@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import CHECK_STATEMENT
-from .stparse import ELEMENTARY, Decl, Pou, Unit, parse
+from .stparse import ELEMENTARY, Decl, Pou, Unit, parse, resolve_enums
 
 FINDING_LIMIT = 2000
 NUMERIC = {"INT": 1, "DINT": 2, "REAL": 3}
@@ -19,6 +19,12 @@ BITS = ("WORD", "DWORD")
 TIMERS = {
     "TON": ({"IN": "BOOL", "PT": "TIME"}, {"Q": "BOOL", "ET": "TIME"}),
     "TOF": ({"IN": "BOOL", "PT": "TIME"}, {"Q": "BOOL", "ET": "TIME"}),
+    "TP": ({"IN": "BOOL", "PT": "TIME"}, {"Q": "BOOL", "ET": "TIME"}),
+}
+# Standard function blocks without time: edge detection.
+TRIGGERS = {
+    "R_TRIG": ({"CLK": "BOOL"}, {"Q": "BOOL"}),
+    "F_TRIG": ({"CLK": "BOOL"}, {"Q": "BOOL"}),
 }
 FUNCTIONS = {
     "INT_TO_REAL": (("INT",), "REAL"),
@@ -65,6 +71,7 @@ class Checker:
     calls: dict[tuple[str, str], int] = field(default_factory=dict)
     member_reads: set[tuple[str, str, str]] = field(default_factory=set)
     reported: set[tuple[str, str, str]] = field(default_factory=set)
+    enums: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def add(self, code: str, file: str, line: int, message: str) -> None:
         if len(self.findings) < FINDING_LIMIT:
@@ -83,7 +90,7 @@ class Checker:
                     inputs = {d.name.upper(): d.type.upper() for d in pou.decls if d.section == "input"}
                     outputs = {d.name.upper(): d.type.upper() for d in pou.decls if d.section == "output"}
                     self.fbs[pou.name.upper()] = (inputs, outputs)
-        for name, pair in TIMERS.items():
+        for name, pair in (*TIMERS.items(), *TRIGGERS.items()):
             self.fbs.setdefault(name, pair)
         addresses: dict[str, tuple[str, str]] = {}
         for unit in self.units:
@@ -103,7 +110,7 @@ class Checker:
 
     def check_type_name(self, decl: Decl, file: str) -> None:
         kind = decl.type.upper()
-        if kind not in ELEMENTARY and kind not in self.structs and kind not in self.fbs:
+        if kind not in ELEMENTARY and kind not in self.structs and kind not in self.fbs and kind not in self.enums:
             self.add("undeclared", file, decl.line, f"{decl.name} has type {decl.type}, which is neither elementary nor declared.")
 
     def check_address(self, decl: Decl, file: str, addresses: dict[str, tuple[str, str]]) -> None:
@@ -239,7 +246,7 @@ class Checker:
                         self.add("input-write", scope.file, line, f"{decl.name} is an input at {decl.address}; the program must not write it.")
                     if owner == "" and decl.name.upper() in self.interlocks:
                         self.interlock(scope, decl.name, value, line)
-                    if value[0] == "lit" and value[1] == "ANYINT":
+                    if value[0] == "lit" and (value[1] == "ANYINT" or value[1] in self.enums):
                         key = f"{owner}{decl.name.upper()}"
                         inside = [labels for var, labels in cases if var == key]
                         states.setdefault(key, {"assigned": [], "cases": []})["assigned"].append((value[2], inside[-1] if inside else None, line))
@@ -255,8 +262,13 @@ class Checker:
             elif kind == "case":
                 _, selector, branches, otherwise, line = statement
                 selector_type = self.expr(scope, selector)
-                if selector_type not in ("INT", "DINT", "ANYINT", None):
-                    self.mismatch(scope, line, f"a CASE selector must be an integer, not {selector_type}")
+                if selector_type not in ("INT", "DINT", "ANYINT", None) and selector_type not in self.enums:
+                    self.mismatch(scope, line, f"a CASE selector must be an integer or an enumeration, not {selector_type}")
+                for labels, _, label_line in branches:
+                    for label in labels:
+                        if not isinstance(label, int):
+                            self.undeclared(scope, label[1], label_line, " (not a value of a declared enumeration)")
+                branches = [([label for label in labels if isinstance(label, int)], body, label_line) for labels, body, label_line in branches]
                 key = None
                 if selector[0] == "name" and len(selector[1]) == 1:
                     found = self.lookup(scope, selector[1][0])
@@ -392,11 +404,14 @@ def check(
     exchange: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     units = [parse(path, text) for path, text in files]
+    enums, problems = resolve_enums(units)
     table = {tag["name"].upper(): tag for tag in tags} if tags is not None else None
     locks: dict[str, list[str]] = {}
     for interlock in interlocks:
         locks.setdefault(interlock["output"].upper(), []).extend(interlock["blockedBy"])
-    checker = Checker(units, table, locks)
+    checker = Checker(units, table, locks, enums=enums)
+    for path, line, message in problems:
+        checker.add("undeclared", path, line, message + ".")
     checker.run()
     if exchange is not None:
         for unit in units:

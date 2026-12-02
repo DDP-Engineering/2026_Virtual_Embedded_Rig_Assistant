@@ -1,0 +1,18 @@
+tag,scope,type,role,hmi_access,description
+DI_StartPB,GVL_IO,BOOL,DI,none,Panel Start pressed
+DI_StopOK,GVL_IO,BOOL,DI,none,Panel Stop released and healthy
+DI_SafetyOK,GVL_IO,BOOL,DI,read,Independent safety permissive status
+DI_JamBlocked,GVL_IO,BOOL,DI,none,Transfer photo-eye blocked
+DI_CV1Running,GVL_IO,BOOL,DI,read,CV1 running feedback
+DI_CV2Running,GVL_IO,BOOL,DI,read,CV2 running feedback and upstream permissive
+DI_CV1Trip,GVL_IO,BOOL,DI,none,CV1 overload active
+DI_CV2Trip,GVL_IO,BOOL,DI,none,CV2 overload active
+DO_CV1Contactor,GVL_IO,BOOL,DO,none,CV1 contactor request
+DO_CV2Contactor,GVL_IO,BOOL,DO,none,CV2 contactor request
+HMI_AutoSelect,GVL_HMI,BOOL,command,write,TRUE Auto; FALSE Manual hold-to-run
+HMI_FaultReset,GVL_HMI,BOOL,command,write,Momentary process fault reset
+HMI_LineState,GVL_HMI,E_LineState,status,read,LINE_IDLE / LINE_START_CV2 / LINE_RUN; LINE_RUN means CV1 commanded not motion proven
+HMI_JamFault,GVL_HMI,BOOL,alarm,read,Latched transfer jam
+HMI_CV1Overload,GVL_HMI,BOOL,alarm,read,Latched CV1 overload
+HMI_CV2Overload,GVL_HMI,BOOL,alarm,read,Latched CV2 overload
+HMI_CV2FeedbackLost,GVL_HMI,BOOL,alarm,read,Latched loss of proven CV2 feedback during a run

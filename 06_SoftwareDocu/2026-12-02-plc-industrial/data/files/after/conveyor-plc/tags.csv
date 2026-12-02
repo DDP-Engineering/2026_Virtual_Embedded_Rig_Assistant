@@ -1,0 +1,28 @@
+tag,type,scope,owner,meaning
+DI_StartPressed,BOOL,global,Input map,Panel Start pressed
+DI_StopHealthy,BOOL,global,Input map,Panel Stop released and healthy
+DI_EStopHealthy,BOOL,global,Input map,Safety system permits operation
+DI_TransferBlocked,BOOL,global,Input map,Transfer beam blocked
+DI_CV1RunFb,BOOL,global,Input map,CV1 running feedback
+DI_CV2RunFb,BOOL,global,Input map,CV2 running feedback
+DI_CV1OverloadOK,BOOL,global,Input map,CV1 overload healthy
+DI_CV2OverloadOK,BOOL,global,Input map,CV2 overload healthy
+DO_CV1Contactor,BOOL,global,PLC,Command CV1 contactor
+DO_CV2Contactor,BOOL,global,PLC,Command CV2 contactor
+HMI_AutoMode,BOOL,global,HMI,TRUE Auto; FALSE Manual CV2 only
+HMI_FaultReset,BOOL,global,HMI,Momentary process fault reset request
+HMI_FaultActive,BOOL,global,PLC,Read-only summary of latched process faults
+HMI_EStopFault,BOOL,global,PLC,Read-only latched safety permit loss indication
+HMI_JamFault,BOOL,global,PLC,Read-only latched transfer jam indication
+HMI_CV1OLFault,BOOL,global,PLC,Read-only latched CV1 overload indication
+HMI_CV2OLFault,BOOL,global,PLC,Read-only latched CV2 overload indication
+HMI_CV2FbLost,BOOL,global,PLC,Read-only latched loss of previously proven CV2 feedback
+HMI_WaitingForCV2,BOOL,global,PLC,Read-only CV2 commanded without feedback
+xStartPrev,BOOL,PRG local,PLC,Previous Start initialized TRUE to reject a held button at startup
+xResetPrev,BOOL,PRG local,PLC,Previous Reset initialized TRUE to reject a held reset at startup
+xStartEdge,BOOL,PRG local,PLC,Start rising edge
+xResetEdge,BOOL,PRG local,PLC,Reset rising edge
+xRunRequest,BOOL,PRG local,PLC,Non-retained line run request
+xRunAuto,BOOL,PRG local,PLC,Mode captured on accepted Start
+xCV2Proven,BOOL,PRG local,PLC,CV2 feedback observed during current run request
+tTransferJam,TON,PRG local,PLC,Transfer blocked on-delay instance

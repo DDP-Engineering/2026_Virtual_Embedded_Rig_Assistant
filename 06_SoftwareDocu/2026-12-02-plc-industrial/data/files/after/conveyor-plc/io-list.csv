@@ -1,0 +1,11 @@
+tag,direction,type,field_point,normalized_true_state,address
+DI_StartPressed,DI,BOOL,Panel Start pushbutton,Pressed,TBD
+DI_StopHealthy,DI,BOOL,Panel Stop pushbutton,Released and circuit healthy; NC proposed,TBD
+DI_EStopHealthy,DI,BOOL,Status from independent E-stop safety system,Safety system permits operation; not the safety channel,TBD
+DI_TransferBlocked,DI,BOOL,Transfer jam photo-eye,Beam blocked; verify sensor polarity,TBD
+DI_CV1RunFb,DI,BOOL,CV1 running feedback contact,Running indication present,TBD
+DI_CV2RunFb,DI,BOOL,CV2 running feedback contact,Running indication present,TBD
+DI_CV1OverloadOK,DI,BOOL,CV1 thermal overload contact,Not tripped; NC healthy proposed,TBD
+DI_CV2OverloadOK,DI,BOOL,CV2 thermal overload contact,Not tripped; NC healthy proposed,TBD
+DO_CV1Contactor,DO,BOOL,CV1 contactor command,Request energization subject to independent safety circuit,TBD
+DO_CV2Contactor,DO,BOOL,CV2 contactor command,Request energization subject to independent safety circuit,TBD

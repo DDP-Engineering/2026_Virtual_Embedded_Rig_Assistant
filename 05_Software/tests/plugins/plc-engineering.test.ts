@@ -936,3 +936,74 @@ describe("refusals before anything is written", { timeout: 120_000 }, () => {
     expect(runFolders()).toEqual(["once"]);
   });
 });
+
+describe("check of hand-written Structured Text (review 2026-12-02)", { timeout: 120_000 }, () => {
+  const GOOD = [
+    "TYPE E_Line : (IDLE, START_CV2, RUN); END_TYPE",
+    "VAR_GLOBAL",
+    "    StartPB, CV2Running : BOOL;",
+    "    CV1Cmd, CV2Cmd : BOOL;",
+    "    State : E_Line := IDLE;",
+    "END_VAR",
+    "PROGRAM PRG_Line",
+    "VAR",
+    "    StartEdge : R_TRIG;",
+    "    Overrun : TOF;",
+    "END_VAR",
+    "StartEdge(CLK := StartPB);",
+    "CASE State OF",
+    "    IDLE: IF StartEdge.Q THEN State := START_CV2; END_IF;",
+    "    START_CV2: IF CV2Running THEN State := E_Line#RUN; END_IF;",
+    "    RUN: IF NOT CV2Running THEN State := IDLE; END_IF;",
+    "ELSE",
+    "    State := IDLE;",
+    "END_CASE;",
+    "Overrun(IN := State <> IDLE, PT := T#1S);",
+    "CV2Cmd := Overrun.Q;",
+    "CV1Cmd := State = RUN AND CV2Running;",
+    "END_PROGRAM",
+    "",
+  ].join("\n");
+
+  it("checks a folder without candidate.json, writes nothing, and finds planted errors", async () => {
+    await mkdir(join(root, "conveyor", "program"), { recursive: true });
+    const file = join(root, "conveyor", "program", "line.st");
+    await writeFile(file, GOOD);
+    const clean = pt(["check", "--run", "conveyor"]);
+    expect(clean.code, clean.stdout).toBe(0);
+    expect(clean.json.check).toMatchObject({
+      status: "completed",
+      handwritten: true,
+      counts: { errors: 0, warnings: 0, unparsed: 0 },
+      files: [{ path: "program/line.st", sha256: sha(file) }],
+    });
+    expect(readdirSync(join(root, "conveyor")).sort()).toEqual(["program"]);
+    expect(readdirSync(join(root, "conveyor", "program"))).toEqual(["line.st"]);
+
+    await writeFile(
+      file,
+      GOOD.replace("State := E_Line#RUN;", "State := 7;").replace(
+        "CV1Cmd := State = RUN",
+        "CV1Cmd := State = LATER",
+      ),
+    );
+    const planted = pt(["check", "--run", "conveyor"]);
+    expect(planted.code).toBe(0);
+    const found = planted.json.findings.map((finding: Json) => finding.code);
+    expect(found).toContain("type-mismatch");
+    expect(found).toContain("undeclared");
+  });
+
+  it("refuses a folder without ST files, and approve still needs a design run", async () => {
+    await mkdir(join(root, "empty"));
+    expect(codes(pt(["check", "--run", "empty"]))).toEqual(["run-format"]);
+    await mkdir(join(root, "conveyor"));
+    await writeFile(join(root, "conveyor", "line.st"), GOOD);
+    expect(pt(["check", "--run", "conveyor"]).json.check.files).toEqual([
+      { path: "line.st", sha256: sha(join(root, "conveyor", "line.st")) },
+    ]);
+    expect(
+      codes(pt(["approve", "--run", "conveyor", "--by", "controls engineer", "--statement", "I approve"])),
+    ).toEqual(["run-format"]);
+  });
+});

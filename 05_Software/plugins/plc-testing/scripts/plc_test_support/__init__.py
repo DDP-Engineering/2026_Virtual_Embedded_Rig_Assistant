@@ -3,7 +3,7 @@
 FORMAT = 1
 KIND = "plc-test-tool-result"
 TOOL = "plc-test-tool"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 PLUGIN = "plc-testing"
 STEP_KINDS = ("set", "wait", "expect", "restart")
 TIME_MODELS = ("simulated-scan", "runtime-wall-clock")

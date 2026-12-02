@@ -77,6 +77,14 @@ Refusal codes (exit 2, no run folder): `arguments`, `path`, `run-exists`, `plan-
 is read when present: when the current files differ from its hashes, prepare warns `candidate-changed` (planted
 defects are expected to differ) and goes on.
 
+A folder with neither `plc-tags.json` nor `plc-io-list.json` is a hand-written application: its `program/*.st`
+(else `*.st`, at most 64, UTF-8) are the program part, there is no io part, its name is the folder name, and prepare
+warns `hand-written`. Its tags are its `VAR_GLOBAL` declarations (an enumeration type reads as DINT): `AT %I` class DI
+(`%IW`/`%ID` AI), `AT %Q` DO (AO), `AT %M` SW, a global without an address that no POU assigns or calls SW, any other
+global no class. A stimulus is a tag of class DI, AI or SW, with or without an address; `%Q` or DO/AO is refused
+`output-write`, a tag without a class `not-stimulus`. Its requirements are the ids the scenarios name, in order of
+first use, with empty texts (no `unknown-requirement`).
+
 Tags: `set` targets are names of `plc-tags.json`; `expect` targets are any global variable of `program/gvl.st`
 (globals of all `VAR_GLOBAL` sections) or a member of a global of a `TYPE ... STRUCT` from `program/types.st`
 (`Pump1_Status.Failed`), with its declared type. A stimulus tag is a `plc-tags.json` tag of class `DI`, `AI` or `SW`
@@ -126,8 +134,10 @@ PROGRAM, an unknown type, function or FB, or a call outside the subset. During a
 infinite or NaN REAL end the scenario as `error` (`program-unsupported`, `real-overflow`).
 
 Subset executed: global, struct and FB instance variables with initial values (BOOL FALSE, numbers 0, TIME T#0S by
-default); assignments to variables and members; IF/ELSIF/ELSE; CASE with integer labels and ELSE; RETURN; FB calls
-with named inputs, the FB body executing on its instance; the standard FB `TON` (IN, PT -> Q, ET) on simulated time;
+default); enumerations as their integer values (a variable of an enumeration type is a DINT); assignments to variables
+and members; IF/ELSIF/ELSE; CASE with integer or enumeration labels and ELSE; RETURN; FB calls
+with named inputs, the FB body executing on its instance; the standard FBs `TON`, `TOF`, `TP` (IN, PT -> Q, ET) on
+simulated time and `R_TRIG`, `F_TRIG` (CLK -> Q, no edge on the first call with CLK FALSE);
 operators OR, XOR, AND, =, <>, <, >, <=, >=, +, -, *, /, MOD, NOT, unary minus; functions INT_TO_REAL, REAL_TO_INT
 (round half away from zero), DINT_TO_REAL, REAL_TO_DINT, INT_TO_DINT, DINT_TO_INT, BOOL_TO_INT, ABS, MIN, MAX, LIMIT,
 SEL. INT, DINT, WORD and DWORD wrap like the PLC types; REAL is a binary64 (not rounded to 32 bit); integer `/`

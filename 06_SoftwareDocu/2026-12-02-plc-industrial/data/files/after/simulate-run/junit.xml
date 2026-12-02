@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="plc-testing" tests="8" failures="0" errors="0" skipped="0" time="0.009">
+  <testsuite name="Conveyor commissioning - software logic tests" tests="8" failures="0" errors="0" skipped="0" time="0.009">
+    <properties>
+      <property name="backend" value="simulator" />
+      <property name="timeModel" value="simulated-scan" />
+      <property name="statement" value="Simulated scan of the generated Structured Text: no vendor compiler, runtime, I/O or CPU timing; a pass is not a timing test on a real PLC." />
+      <property name="applicationSha256" value="ac3ea204188e8383fac914b80429c11204d677ad285041abb33eadb0cfb7ff6b" />
+      <property name="ioSha256" value="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" />
+      <property name="preparedSha256" value="f25e692d1b38a1181ecb6d40098fa35142079389e8fe7cb9ab5996849bf72c73" />
+    </properties>
+    <testcase classname="plc-testing.simulator" name="start-sequence: Auto start commands CV2 first; CV1 waits for CV2 feedback" time="0.000">
+      <properties>
+        <property name="requirements" value="START-SEQUENCE" />
+        <property name="simulatedMs" value="330" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="cv2-feedback-loss: Loss of proven CV2 feedback drops both commands and latches a fault" time="0.000">
+      <properties>
+        <property name="requirements" value="CV2-FEEDBACK-LOSS" />
+        <property name="simulatedMs" value="150" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="jam-sustained: A continuous blockage does not trip before 2 s and trips just after 2 s" time="0.002">
+      <properties>
+        <property name="requirements" value="JAM-SUSTAINED" />
+        <property name="simulatedMs" value="2050" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="jam-short: Two brief beam interruptions do not trip or accumulate" time="0.006">
+      <properties>
+        <property name="requirements" value="JAM-SHORT" />
+        <property name="simulatedMs" value="4630" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="cv1-overload-reset: CV1 overload latches; reset needs a clear cause, zero feedback and a fresh edge" time="0.000">
+      <properties>
+        <property name="requirements" value="OVERLOAD-TRIP, OVERLOAD-RESET" />
+        <property name="simulatedMs" value="340" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="cv2-overload-trip: CV2 overload drops both commands and cannot be mistaken for feedback loss" time="0.000">
+      <properties>
+        <property name="requirements" value="OVERLOAD-TRIP" />
+        <property name="simulatedMs" value="40" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="stop-permissive: Stop drops both commands, inhibits Start and does not auto-restart on recovery" time="0.000">
+      <properties>
+        <property name="requirements" value="STOP-PERMISSIVE" />
+        <property name="simulatedMs" value="180" />
+      </properties>
+    </testcase>
+    <testcase classname="plc-testing.simulator" name="safety-status-permissive: Loss of safety-system permission drops both commands and requires reset and new Start" time="0.000">
+      <properties>
+        <property name="requirements" value="SAFETY-STATUS-PERMISSIVE" />
+        <property name="simulatedMs" value="230" />
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
