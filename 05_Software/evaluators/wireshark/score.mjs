@@ -46,6 +46,32 @@ function match(value, expected, fixtures) {
   return value === expected;
 }
 
+const ROW_COLUMNS = new Set(["frame", "time", "bytes", "captured", "cut", "ref"]);
+/**
+ * A query or frame result lists one row per frame under `columns`; the oracle reads the frames as `packets`
+ * (one `packet` for a single frame) with `frame`, `ref`, `truncated` and the requested `fields`, each a
+ * list of values, so rows are read that way too.
+ */
+export function withPackets(value) {
+  if (!value || !Array.isArray(value.columns) || !Array.isArray(value.rows) || value.packets) return value;
+  const sha = value.capture?.sha256;
+  const packets = value.rows.filter(Array.isArray).map((row) => {
+    const cell = Object.fromEntries(value.columns.map((column, index) => [column, row[index]]));
+    const fields = {};
+    for (const column of value.columns)
+      if (!ROW_COLUMNS.has(column) && cell[column] !== null && cell[column] !== undefined)
+        fields[column] = Array.isArray(cell[column]) ? cell[column].map(String) : [String(cell[column])];
+    return {
+      frame: { number: cell.frame, captureSha256: sha },
+      ref: cell.ref,
+      ...(cell.cut === true && { truncated: true }),
+      fields,
+    };
+  });
+  const single = value.coverage?.scope === "single_frame" && packets.length === 1;
+  return { ...value, packets, ...(single && { packet: packets[0] }) };
+}
+
 /** Index issued locators by source hash and original frame number. */
 export function frameEvidence(value, found = new Map()) {
   if (!value || typeof value !== "object") return found;
@@ -160,7 +186,7 @@ export function score(item, summary, outcome) {
   const returnedBytes = lines.reduce((total, { event }, index) => {
     if (event.type === "tool.started") starts.set(event.callId, index);
     if (event.type !== "tool.done" || typeof event.summary !== "string") return total;
-    results.set(event.callId, { value: parse(event.summary), index, ok: event.ok });
+    results.set(event.callId, { value: withPackets(parse(event.summary)), index, ok: event.ok });
     return total + Buffer.byteLength(event.summary);
   }, 0);
   const allowedPreflight = (tool) => {

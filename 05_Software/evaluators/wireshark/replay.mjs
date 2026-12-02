@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { frameEvidence } from "./score.mjs";
+import { frameEvidence, withPackets } from "./score.mjs";
 
 const MODEL = "wireshark-replay";
 
@@ -28,7 +28,7 @@ function next(item, messages) {
   const evidence = new Map();
   for (const outcome of outcomes) {
     try {
-      frameEvidence(JSON.parse(text(outcome)), evidence);
+      frameEvidence(withPackets(JSON.parse(text(outcome))), evidence);
     } catch {
       // A plain-text failure issues no frame reference.
     }
