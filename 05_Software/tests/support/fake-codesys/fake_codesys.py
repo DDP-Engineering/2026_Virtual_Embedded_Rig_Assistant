@@ -12,9 +12,12 @@ A project file is JSON (`fake-codesys-project`): objects with guid, name, type G
 its identification. The runtime is a JSON state file. VERA_FAKE_CODESYS names a scenario:
 `{"repository": [{type, id, version}], "runtime": "<state file>", "faults": [...]}`. Faults: `api-missing:<dotted
 name>`, `hang`, `licence-missing`, `access-denied`, `runtime-unavailable`, `lose-object`, `export-skip:<name>`,
-`build-error`, `incomplete-install`, `download-error`, `duplicate-device`, `first-connection` (connect blocks like the real 3.5.22.50
+`build-error`, `incomplete-install`, `download-error`, `duplicate-device`, `read-error`, `read-latency:<ms>`, `first-connection` (connect blocks like the real 3.5.22.50
 before the GUI setup), `no-gateway`. The runtime state may hold `users` {name: sha256(password)}: login then needs
-`online.set_specific_credentials` with a matching device user. Every launch appends `{"launch": {...}}` and every API effect `{"call": ...}` to
+`online.set_specific_credentials` with a matching device user. For codesys-tool test the state's `variables`
+{expression: text} hold what write_prepared_values wrote, and `rules` [{when: {expression: text}, values:
+{expression: text}}] give read_value derived values, standing in for the PLC program; reset(Cold) clears the
+variables. force_prepared_values exists but must never be called. Every launch appends `{"launch": {...}}` and every API effect `{"call": ...}` to
 `<scenario>.calls.jsonl`.
 """
 
@@ -489,6 +492,43 @@ class OnlineApplication:
         record({"call": "logout"})
         self.logged_in = False
 
+    # codesys-tool test: prepared values, reads and a cold reset, as the ScriptEngine names them.
+    def set_prepared_value(self, expression, value):
+        record({"call": "set_prepared_value", "expression": expression, "value": value})
+        self.prepared = getattr(self, "prepared", {})
+        self.prepared[expression] = value
+
+    def write_prepared_values(self):
+        record({"call": "write_prepared_values", "values": dict(getattr(self, "prepared", {}))})
+        state = runtime_state()
+        state.setdefault("variables", {}).update(getattr(self, "prepared", {}))
+        save_runtime(state)
+        self.prepared = {}
+
+    def force_prepared_values(self):
+        record({"call": "force_prepared_values"})
+        raise AssertionError("codesys-tool must never force values")
+
+    def read_value(self, expression):
+        state = runtime_state()
+        if "read-error" in faults():
+            raise RuntimeError("The connection to the device was lost.")
+        variables = dict(state.get("variables") or {})
+        for rule in state.get("rules") or []:
+            if all(variables.get(name) == value for name, value in rule["when"].items()):
+                variables.update(rule["values"])
+        record({"call": "read_value", "expression": expression})
+        for latency in fault_value("read-latency:"):
+            time.sleep(int(latency) / 1000.0)  # a networked runtime answers after a delay
+        return variables.get(expression, "FALSE")
+
+    def reset(self, option):
+        record({"call": "reset", "option": str(option)})
+        state = runtime_state()
+        state["variables"] = {}
+        state["state"] = "stop"
+        save_runtime(state)
+
 
 class Online:
     def __init__(self):
@@ -515,6 +555,12 @@ class CredentialSourceKind:
 setattr(CredentialSourceKind, "None", Enum("None"))
 
 
+class ResetOption:
+    Warm = Enum("Warm")
+    Cold = Enum("Cold")
+    Origin = Enum("Origin")
+
+
 class ScriptPromptHandling:
     SuppressPrompts = Enum("SuppressPrompts")
     LogPrompts = Enum("LogPrompts")
@@ -535,6 +581,7 @@ def engine_module():
         "ImportReporter": ImportReporter,
         "CredentialSourceKind": CredentialSourceKind,
         "ScriptPromptHandling": ScriptPromptHandling,
+        "ResetOption": ResetOption,
     }
     for dotted in fault_value("api-missing:"):
         head, _, attribute = dotted.partition(".")

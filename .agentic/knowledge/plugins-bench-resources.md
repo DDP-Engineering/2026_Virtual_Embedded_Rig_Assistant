@@ -59,7 +59,7 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
   fields of the other transport refused; kind `opcua-server`: alias, endpoint `opc.tcp://<host>[:<port>][/<path>]`
   (port 4840, at most 256 characters, no user info, query or fragment), note?; kind `codesys-runtime`: alias, gateway
   (CODESYS gateway name, 1-64 of letters, digits, space, `._-`, no blank at either end), host? and port? (defaults
-  127.0.0.1 and 11740), address? (1-16 hex groups of 1-4 digits joined by `.`), runtime `control-win`|`control-linux`, deviceName (1-64 printable ASCII), note?),
+  127.0.0.1 and 11740), address? (1-16 hex groups of 1-4 digits joined by `.`), runtime `control-win`|`control-linux`, deviceName (1-64 printable ASCII), injection? (`simulated-io` only: a soft PLC without field I/O that codesys-tool test may write), note?),
   `labResourceKindSchema` (`visa`, `probe`, `power-monitor`, `bus-adapter`, `ble-device`, `linux-board`, `modbus-device`, `opcua-server`, `codesys-runtime`),
   `visaResourceKeys(resource, serial?)`, `probeResourceKeys(resource)`, `powerMonitorResourceKeys(resource)`,
   `labResourceKeys(entry)` (bus-adapter: `serial:<resource>`, `serial:<terminal>`,

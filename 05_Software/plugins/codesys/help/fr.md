@@ -22,6 +22,7 @@ Le plugin CODESYS travaille avec votre propre CODESYS Development System 3.5 (SP
 - Discover, inspect, import, export et build sont sûrs : CODESYS ouvre une copie de votre projet dans un nouveau dossier d’exécution, votre fichier de projet n’est donc jamais modifié, et aucun automate n’est contacté. Une compilation ne télécharge jamais.
 - Login lit l’automate logiciel. Download, start et stop le modifient ; chacun demande sa propre approbation, et l’automate logiciel est réservé pour l’appel.
 - Download n’accepte qu’une compilation réussie dont les fichiers sont inchangés, vers un runtime qui rapporte le nom d’équipement déclaré. Start exige que le runtime contienne exactement cette application.
+- Test exécute un plan plc-testing sur un automate logiciel que vous avez déclaré pour les tests (sans E/S terrain) : il réinitialise et démarre l’application à chaque scénario et n’écrit que des entrées et des commandes logicielles, jamais forcées. Il demande sa propre approbation.
 - L’arrêt termine CODESYS et tout ce qu’il a démarré. Rien n’est relancé ; après un download, start ou stop interrompu, l’état du runtime est inconnu jusqu’au prochain login.
 
 ## Limites

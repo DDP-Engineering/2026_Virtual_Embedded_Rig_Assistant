@@ -22,6 +22,7 @@ The CODESYS plugin works with your own CODESYS Development System 3.5 (SP19 or n
 - Discover, inspect, import, export and build are safe: CODESYS opens a copy of your project in a new run folder, so your project file is never changed, and no PLC is contacted. A build never downloads.
 - Login reads from the soft PLC. Download, start and stop change it; each asks for its own approval, and the soft PLC is reserved for the call.
 - Download takes only a passing build whose files are unchanged, to a runtime that reports the declared device name. Start needs the runtime to hold exactly that application.
+- Test runs a plc-testing plan on a soft PLC that you declared for tests (no field I/O): it resets and starts the application for each scenario and writes only inputs and software commands, never forced. It asks for its own approval.
 - Stop ends CODESYS and everything it started. Nothing is retried; after an interrupted download, start or stop the runtime state is unknown until you log in again.
 
 ## Limits

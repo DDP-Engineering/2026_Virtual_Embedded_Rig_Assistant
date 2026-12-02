@@ -37,7 +37,7 @@ settings:
     description: The bench registry; declares the CODESYS Control soft PLC (codesys-runtime) that login, download, start and stop name by alias.
 programs:
   codesys-tool:
-    subcommandHelp: { flag: --help, commands: [capabilities, discover, inspect, import, export, build, login, download, start, stop, release] }
+    subcommandHelp: { flag: --help, commands: [capabilities, discover, inspect, import, export, build, login, download, start, stop, test, release] }
     install: { script: scripts/codesys_tool.py }
     version: { args: [--version], match: '^codesys-tool (\d+\.\d+\.\d+)' }
     timeout: 3600
@@ -73,3 +73,7 @@ rules:
     risk: device-write
     note: Starts (only when the runtime holds the build's application) or stops the application on the declared lab soft PLC; its outputs change.
     timeout: 900
+  - match: "codesys-tool test *"
+    risk: device-write
+    note: Runs a plc-testing prepared plan on the declared lab soft PLC, only when its registry entry says injection simulated-io (no field I/O) and the runtime holds the build's application. Each scenario cold-resets and starts the application; only input and software-command values are written, never forced; it waits and reads, and records observations for plc-test-tool evaluate.
+    timeout: 3600

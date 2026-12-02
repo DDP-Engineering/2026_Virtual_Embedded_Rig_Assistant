@@ -287,6 +287,11 @@ const codesysRuntimeEntrySchema = z.strictObject({
     .optional(),
   runtime: z.enum(["control-win", "control-linux"]),
   deviceName: z.string().regex(/^[ -~]{1,64}$/, "Use 1 to 64 printable ASCII characters."),
+  /**
+   * Declares a soft PLC without field I/O for tests: only then may codesys-tool test (plc-testing, spec
+   * REQ-DATA-1c345177 §9) write its inputs. Real HIL with field I/O needs its own explicit setup.
+   */
+  injection: z.literal("simulated-io").optional(),
   note: z.string().max(256).optional(),
 });
 export const labResourceSchema = z.union([

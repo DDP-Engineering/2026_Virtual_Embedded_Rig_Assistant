@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-634190e1"
+
+title = "Keep simulated, runtime and measurement time apart"
+
+status = "active"
+
+requirement = "The plc-test-tool observations and results shall keep simulated scan time (simulatedMs, scans), runtime time (runtimeMs) and measurement time (measuredMs) in separate fields with the backend's time model, and simulator results shall state that a pass is not a timing test on a real PLC."
+
+verification = "Package test: simulator samples carry simulatedMs equal to scans times cycle and runtimeMs null, the result's timeModel is simulated-scan and its statement names the timing limit; codesys-tool test observations carry runtime-wall-clock and runtimeMs."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/simulate.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/results.py", "05_Software/plugins/codesys/scripts/codesys_support/testrun.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts", "05_Software/tests/plugins/codesys.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

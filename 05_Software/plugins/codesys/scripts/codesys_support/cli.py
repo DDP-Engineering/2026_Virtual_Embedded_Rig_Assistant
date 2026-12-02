@@ -13,17 +13,17 @@ import signal
 from pathlib import Path
 from typing import Any
 
-from . import SUPPORTED, TOOL, VERSION, discovery, engine, engineering, report, runtime, workspace
+from . import SUPPORTED, TOOL, VERSION, discovery, engine, engineering, report, runtime, testrun, workspace
 from . import registry as registries
 from .lifecycle import Lifecycle
 from .report import Ended, Refused, problem
 
 ENGINEERING = ("inspect", "import", "export", "build")
-RUNTIME = ("login", "download", "start", "stop")
+RUNTIME = ("login", "download", "start", "stop", "test")
 OPERATIONS = ("capabilities", "discover", *ENGINEERING, *RUNTIME, "release")
 SUPERVISED = (*RUNTIME, "release")
-RISK = {"login": "device-read", "download": "device-write", "start": "device-write", "stop": "device-write"}
-TIMEOUTS = {"engineering": (10, 3000, 900), "runtime": (10, 600, 120)}
+RISK = {"login": "device-read", "download": "device-write", "start": "device-write", "stop": "device-write", "test": "device-write"}
+TIMEOUTS = {"engineering": (10, 3000, 900), "runtime": (10, 600, 120), "test": (10, 3500, 600)}
 NAME = r"[A-Za-z_][A-Za-z0-9_]{0,63}"
 
 
@@ -49,10 +49,11 @@ def _parser() -> Parser:
         "download": "download a passing build to the lab runtime and leave it stopped",
         "start": "start the application when the runtime holds the build's application",
         "stop": "stop the application on the lab runtime",
+        "test": "run a plc-testing prepared plan on the lab runtime: cold reset, write inputs, wait and read; never forces",
     }
     for name in (*ENGINEERING, *RUNTIME):
         command = sub.add_parser(name, help=texts[name], allow_abbrev=False)
-        low, high, default = TIMEOUTS["engineering" if name in ENGINEERING else "runtime"]
+        low, high, default = TIMEOUTS[_timeouts(name)]
         if name in ENGINEERING:
             command.add_argument("--project", required=True, metavar="FILE")
         else:
@@ -67,9 +68,16 @@ def _parser() -> Parser:
             command.add_argument("--replace", action="store_true", help="replace existing objects with the same names")
         if name == "build":
             command.add_argument("--application", metavar="NAME", help="default: the active application")
+        if name == "test":
+            command.add_argument("--plan", required=True, metavar="DIR", help="a plc-testing prepared run folder")
+            command.add_argument("--gvl", default=testrun.DEFAULT_GVL, metavar="NAME", help=f"the GVL that holds the global tags (default {testrun.DEFAULT_GVL})")
     release = sub.add_parser("release", help="VERA's cleanup: records the runtime state unknown, starts nothing", allow_abbrev=False)
     release.add_argument("--target", required=True, metavar="ALIAS")
     return parser
+
+
+def _timeouts(operation: str) -> str:
+    return "engineering" if operation in ENGINEERING else "test" if operation == "test" else "runtime"
 
 
 def _check(args: Any) -> None:
@@ -79,9 +87,11 @@ def _check(args: Any) -> None:
     if getattr(args, "run_id", None) and not workspace.valid_run_id(args.run_id):
         raise bad("--run-id takes 1-64 letters, digits, '.', '_' or '-', starting and ending with a letter or digit.")
     if hasattr(args, "timeout"):
-        low, high, _ = TIMEOUTS["engineering" if args.operation in ENGINEERING else "runtime"]
+        low, high, _ = TIMEOUTS[_timeouts(args.operation)]
         if not low <= args.timeout <= high:
             raise bad(f"--timeout takes {low} to {high} s for {args.operation}.")
+    if getattr(args, "gvl", None) is not None and not re.fullmatch(NAME, args.gvl):
+        raise bad("--gvl takes an IEC identifier of at most 64 characters.")
     if getattr(args, "application", None):
         if not re.fullmatch(NAME, args.application):
             raise bad("--application takes an IEC identifier of at most 64 characters.")
@@ -102,7 +112,7 @@ def _capabilities(document: dict[str, Any]) -> None:
         "timeouts": {key: {"min": low, "max": high, "default": default} for key, (low, high, default) in TIMEOUTS.items()},
         "limits": {"projectBytes": engineering.PROJECT_LIMIT, "xmlBytes": 8 * 1024 * 1024},
         "runtimeKinds": ["codesys-runtime"],
-        "verified": "Engineering (discover, inspect, import, export, build) on CODESYS 3.5.22.50; login, download, start and stop on a stand-in that answers like the 3.5.22.50 online API",
+        "verified": "Engineering (discover, inspect, import, export, build) on CODESYS 3.5.22.50; login, download, start, stop and test on a stand-in that answers like the 3.5.22.50 online API",
         "statement": "A build is not a download; download, start and stop are separate approved calls on a declared lab runtime. Nothing here is a safety validation.",
     }
     document["supported"] = [".".join(map(str, SUPPORTED[0])), ".".join(map(str, SUPPORTED[1]))]
@@ -130,7 +140,7 @@ def _folder(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> Pa
 def _operate(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], lifecycle: Lifecycle) -> Path:
     """Every refusal that needs no CODESYS happens before the run folder exists."""
     operation = args.operation
-    xml = project = built = target = None
+    xml = project = built = target = plan = None
     registry_sha = ""
     if operation in ENGINEERING:
         project = engineering.project_file(cwd, spelled, args.project)
@@ -139,6 +149,8 @@ def _operate(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], life
     else:
         target, registry_sha = registries.load(args.target)
         built = runtime.build_record(cwd, spelled, args.build)
+        if operation == "test":
+            plan = testrun.load(cwd, spelled, args.plan, target, args.gvl)
         lifecycle.report("identified")
     environment = discovery.select()
     script_sha = engine.check_script()
@@ -155,6 +167,8 @@ def _operate(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], life
                 engineering.export(environment, cwd, folder, copy, args, document, lifecycle)
             else:
                 engineering.build(environment, cwd, folder, copy, args, document, lifecycle)
+        elif operation == "test":
+            testrun.run(environment, cwd, folder, target, registry_sha, built, plan, args, document, lifecycle)
         else:
             runtime.run(environment, cwd, folder, target, registry_sha, built, args, document, lifecycle)
         document["codesysLog"] = workspace.relative(cwd, folder / "codesys.log")

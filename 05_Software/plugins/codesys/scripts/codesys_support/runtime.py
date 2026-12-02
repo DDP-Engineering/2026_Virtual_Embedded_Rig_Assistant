@@ -24,7 +24,7 @@ from .lifecycle import Lifecycle
 from .registry import Target
 from .report import Ended, Refused, refused, sha256_file
 
-ACTING = ("download", "start", "stop")
+ACTING = ("download", "start", "stop", "test")
 LINE_LIMIT = 64 * 1024
 HEX = set("0123456789abcdef")
 
@@ -96,7 +96,7 @@ def credential(ref: str | None) -> dict[str, str]:
     return {"VERA_CODESYS_DEVICE_USER": document["username"], "VERA_CODESYS_DEVICE_PASSWORD": document["password"]}
 
 
-def run(environment: Environment, cwd: Path, folder: Path, target: Target, registry_sha: str, built: dict[str, Any], args: Any, document: dict[str, Any], lifecycle: Lifecycle) -> None:
+def run(environment: Environment, cwd: Path, folder: Path, target: Target, registry_sha: str, built: dict[str, Any], args: Any, document: dict[str, Any], lifecycle: Lifecycle, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     operation = args.operation
     copies = folder / "project"
     copies.mkdir()
@@ -112,7 +112,7 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
     }
     if args.credential:
         document["credential"] = {"ref": args.credential}
-    request = {"operation": operation, "project": str(copy), "target": target.request(), "expectedCrc": built["crc"], "crcFile": str(folder / ".work" / "runtime.crc")}
+    request = {"operation": operation, "project": str(copy), "target": target.request(), "expectedCrc": built["crc"], "crcFile": str(folder / ".work" / "runtime.crc"), **(extra or {})}
     application = built["record"].get("application")
     if application is not None:
         if not isinstance(application, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", application):
@@ -148,3 +148,4 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
         raise Ended("fail", "identity-mismatch", "After the download the runtime's boot application CRC does not match the build's.")
     if acting:
         lifecycle.report("acting", "confirmed")
+    return response

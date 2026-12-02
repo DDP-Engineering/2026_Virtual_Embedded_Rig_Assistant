@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-REL-8cd28bdd"
+
+title = "Refuse a program outside the simulator subset"
+
+status = "active"
+
+requirement = "If the application's Structured Text holds a construct the parser leaves unparsed, no or several PROGRAMs, or an unknown type, function or function block, then simulate shall refuse with program-unsupported and exit 2 before any run folder exists, and shall never guess its behaviour."
+
+verification = "Package test: a WHILE loop, a second PROGRAM and a call of an unknown function added to the fixture's ST (prepared again) each make simulate exit 2 program-unsupported with no run folder."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/interpreter.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

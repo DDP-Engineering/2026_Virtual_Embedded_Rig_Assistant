@@ -7,7 +7,7 @@
 // REQ-DATA-8443e166 REQ-FUNC-f8a6c2c0 REQ-FUNC-508726b2 REQ-FUNC-4b3128f0 REQ-SEC-74d11a3a REQ-FUNC-02bfd2c4
 // REQ-FUNC-650e1735 REQ-FUNC-cd2b3c0a REQ-FUNC-3a98e9af REQ-FUNC-7415f5e1 REQ-FUNC-26da324a REQ-SEC-ea583bc0
 // REQ-FUNC-e837134a REQ-FUNC-af904396 REQ-REL-2b64df9a REQ-REL-f1af3883 REQ-PLAT-33f4a0b3 REQ-TEST-d85f46c7
-// REQ-FUNC-d681d877
+// REQ-FUNC-d681d877 REQ-FUNC-a8c1275d REQ-SEC-a1374c9c REQ-REL-c7ef9db7
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -317,6 +317,7 @@ describe("package", () => {
       ["codesys-tool download --target softplc --build b", "device-write"],
       ["codesys-tool start --target softplc --build b", "device-write"],
       ["codesys-tool stop --target softplc --build b", "device-write"],
+      ["codesys-tool test --target softplc --build b --plan p", "device-write"],
     ];
     for (const [line, level] of expected) expect(risk(line), line).toBe(level);
   });
@@ -331,6 +332,7 @@ describe("package", () => {
       build: "safe",
       login: "device-read",
       download: "device-write",
+      test: "device-write",
     });
     for (const args of [
       ["build", "--project", "pump-station.project", "--script", "x.py"],
@@ -716,7 +718,15 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
   });
   const online = (operation: string, extra: string[] = [], input: string | null = credentialLine()) =>
     b.run(
-      [operation, "--target", "softplc", "--build", build, ...(input === null ? [] : ["--credential", "lab"]), ...extra],
+      [
+        operation,
+        "--target",
+        "softplc",
+        "--build",
+        build,
+        ...(input === null ? [] : ["--credential", "lab"]),
+        ...extra,
+      ],
       {},
       input ?? undefined,
     );
@@ -801,10 +811,10 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(codes(run.json)).toEqual(["credential-missing"]);
     // A device user in codesys-tool's own environment never replaces --credential.
     count = b.launches().length;
-    run = b.run(
-      ["login", "--target", "softplc", "--build", build],
-      { VERA_CODESYS_DEVICE_USER: USER, VERA_CODESYS_DEVICE_PASSWORD: PASSWORD },
-    );
+    run = b.run(["login", "--target", "softplc", "--build", build], {
+      VERA_CODESYS_DEVICE_USER: USER,
+      VERA_CODESYS_DEVICE_PASSWORD: PASSWORD,
+    });
     expect(codes(run.json)).toEqual(["access-denied"]);
     expect(launchesSince(count)).toBe(1);
   });
@@ -832,7 +842,13 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(launchesSince(count)).toBe(1);
     await writeFile(
       b.state,
-      JSON.stringify({ deviceName: "VERA-LAB-PLC", typeName: "CODESYS Control for Linux SL", application: null, state: "none", users: USERS }),
+      JSON.stringify({
+        deviceName: "VERA-LAB-PLC",
+        typeName: "CODESYS Control for Linux SL",
+        application: null,
+        state: "none",
+        users: USERS,
+      }),
     );
     run = online("login");
     expect(codes(run.json)).toEqual(["target-identity-mismatch"]);
@@ -1007,6 +1023,374 @@ describe.skipIf(!STAND_IN)("stop and timeout", { timeout: 120_000 }, () => {
   });
 });
 
+// codesys-tool test runs a plc-testing prepared plan on the stand-in soft PLC. The stand-in's `rules` stand in for the
+// PLC program; the verdict comes from plc-testing's own plc-test-tool evaluate. REQ-FUNC-a8c1275d REQ-SEC-a1374c9c
+// REQ-REL-c7ef9db7 REQ-FUNC-634190e1
+const plcTestTool = join(software, "plugins", "plc-testing", "scripts", "plc_test_tool.py");
+const GVL = "GVL_Resource";
+const RULES = [
+  {
+    when: { [`${GVL}.Auto_Mode`]: "TRUE", [`${GVL}.Tank_Level_Raw`]: "23501" },
+    values: { [`${GVL}.P1_Cmd`]: "TRUE" },
+  },
+  { when: { [`${GVL}.P1_Running`]: "TRUE" }, values: { [`${GVL}.Pump1_Status.Running`]: "TRUE" } },
+];
+const TEST_PLAN = {
+  format: 1,
+  kind: "vera-plc-test-plan",
+  name: "Two pumps on the stand-in soft PLC",
+  cycle: 10,
+  scenarios: [
+    {
+      id: "auto-start",
+      title: "The duty pump starts at high level and confirms running",
+      requirements: ["R-01"],
+      steps: [
+        { set: { Auto_Mode: true, Tank_Level_Raw: 23501 } },
+        { expect: { P1_Cmd: true }, within: 500 },
+        { set: { P1_Running: true } },
+        { wait: 100 },
+        { expect: { "Pump1_Status.Running": true, P2_Cmd: false }, hold: 200 },
+      ],
+    },
+    {
+      id: "restart",
+      title: "A cold restart keeps the field inputs and clears the commands",
+      requirements: ["R-03"],
+      steps: [
+        { set: { Auto_Mode: true, Tank_Level_Raw: 23501 } },
+        { restart: "cold" },
+        { expect: { Auto_Mode: false, Tank_Level_Raw: 23501 } },
+      ],
+    },
+  ],
+};
+
+describe.skipIf(!STAND_IN)("plc-testing plans on the stand-in soft PLC", { timeout: 180_000 }, () => {
+  let b: Bench;
+  const build = "electrical-automation-results/b1";
+  const tool = (args: string[]) => {
+    const result = spawnSync(python, ["-I", plcTestTool, ...args], {
+      cwd: b.work,
+      encoding: "utf8",
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONIOENCODING: "utf-8" },
+    });
+    return {
+      code: result.status,
+      json: JSON.parse(result.stdout || "{}") as Json,
+      stdout: result.stdout + result.stderr,
+    };
+  };
+  const prepare = async (plan: Json, runId: string) => {
+    await writeFile(join(b.work, "plc-tests", `${runId}.json`), JSON.stringify(plan));
+    const run = tool([
+      "prepare",
+      "--plan",
+      `plc-tests/${runId}.json`,
+      "--application",
+      "electrical-automation-results/app",
+      "--run-id",
+      runId,
+    ]);
+    expect(run.code, run.stdout).toBe(0);
+    return `electrical-automation-results/${runId}`;
+  };
+  const registry = (injection: boolean) =>
+    writeFile(
+      join(b.work, "lab", "resources.json"),
+      JSON.stringify({
+        format: 1,
+        resources: [{ ...TARGET, ...(injection ? { injection: "simulated-io" } : {}) }],
+      }),
+    );
+  const rules = async (list: Json[]) => {
+    const state = b.runtime();
+    state.rules = list;
+    await writeFile(b.state, JSON.stringify(state));
+  };
+  const test = (plan: string, extra: string[] = []) =>
+    b.run(
+      ["test", "--target", "softplc", "--build", build, "--plan", plan, "--credential", "lab", ...extra],
+      {},
+      credentialLine(),
+    );
+
+  beforeEach(async () => {
+    b = await bench();
+    await registry(true);
+    await mkdir(join(b.work, "plc"));
+    await mkdir(join(b.work, "plc-tests"));
+    await mkdir(join(b.work, "electrical-automation-catalogs"));
+    await copyFile(join(plcExamples, "two-pump-request.json"), join(b.work, "plc", "two-pump-request.json"));
+    await copyFile(
+      join(plcExamples, "two-pump-model.json"),
+      join(b.work, "electrical-automation-model.json"),
+    );
+    await copyFile(
+      join(plcExamples, "plc-catalog.json"),
+      join(b.work, "electrical-automation-catalogs", "cat-plc-example.json"),
+    );
+    const designed = spawnSync(
+      python,
+      ["-I", plcTool, "design", "--request", "plc/two-pump-request.json", "--run-id", "app"],
+      {
+        cwd: b.work,
+        encoding: "utf8",
+        env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONIOENCODING: "utf-8" },
+      },
+    );
+    expect(designed.status, designed.stdout).toBe(0);
+    const built = b.run(["build", "--project", "pump-station.project", "--run-id", "b1"]);
+    expect(built.code, built.stdout).toBe(0);
+    const downloaded = b.run(
+      ["download", "--target", "softplc", "--build", build, "--credential", "lab"],
+      {},
+      credentialLine(),
+    );
+    expect(downloaded.code, downloaded.stdout).toBe(0);
+  });
+
+  it("runs the prepared plan with one launch, cold reset per scenario, writes only stimulus inputs and never forces", async () => {
+    const prepared = await prepare(TEST_PLAN, "prepared");
+    await rules(RULES);
+    const count = b.launches().length;
+    const run = test(prepared, ["--run-id", "t1"]);
+    expect(run.code, run.stdout).toBe(0);
+    expect(run.json).toMatchObject({
+      operation: "test",
+      status: "executed",
+      observationsStatus: "completed",
+    });
+    expect(run.json.lifecycle.physical).toBe("confirmed");
+    expect(b.launches().length - count).toBe(1);
+    const observations = JSON.parse(
+      readFileSync(join(b.work, "electrical-automation-results", "t1", "observations.json"), "utf8"),
+    );
+    expect(observations).toMatchObject({
+      kind: "plc-test-observations",
+      status: "completed",
+      backend: { name: "codesys", timeModel: "runtime-wall-clock" },
+      prepared: { sha256: sha(join(b.work, prepared, "prepared-plan.json")) },
+    });
+    expect(observations.backend.statement).toContain("not the PLC task clock");
+    expect(observations.backend.build).toMatchObject({
+      path: build,
+      bootApplicationSha256: sha(join(b.work, build, "build", "application.app")),
+    });
+    const steps = observations.scenarios[0].steps as Json[];
+    const [, , , wait = {}, hold = {}] = steps;
+    expect(wait.runtimeMs).toBeGreaterThanOrEqual(100);
+    expect(hold.samples.length).toBeGreaterThan(1);
+    for (const sample of hold.samples) {
+      expect(sample.simulatedMs).toBeNull();
+      expect(sample.values).toEqual({ "Pump1_Status.Running": true, P2_Cmd: false });
+    }
+    const calls = b.calls().filter((entry) => entry.call);
+    const written = [
+      ...new Set(
+        calls.filter((entry) => entry.call === "set_prepared_value").map((entry) => entry.expression),
+      ),
+    ];
+    expect(written.sort()).toEqual([`${GVL}.Auto_Mode`, `${GVL}.P1_Running`, `${GVL}.Tank_Level_Raw`]);
+    expect(calls.filter((entry) => entry.call === "reset").map((entry) => entry.option)).toEqual([
+      "Cold",
+      "Cold",
+      "Cold",
+    ]);
+    expect(effects(b)).not.toContain("force_prepared_values");
+    expect(effects(b)).toContain("write_prepared_values");
+    // After the restart the field input Tank_Level_Raw is written again; the %M command Auto_Mode is not.
+    const lastWrite = calls.filter((entry) => entry.call === "write_prepared_values").at(-1);
+    expect(lastWrite?.values).toEqual({ [`${GVL}.Tank_Level_Raw`]: "23501" });
+    const evaluated = tool([
+      "evaluate",
+      "--prepared",
+      prepared,
+      "--observations",
+      "electrical-automation-results/t1/observations.json",
+      "--run-id",
+      "e1",
+    ]);
+    expect(evaluated.code, evaluated.stdout).toBe(0);
+    expect(evaluated.json).toMatchObject({ status: "pass", counts: { passed: 2 } });
+    const junit = readFileSync(join(b.work, "electrical-automation-results", "e1", "junit.xml"), "utf8");
+    expect(junit).toContain('classname="plc-testing.codesys"');
+    expect(junit).toContain('<property name="timeModel" value="runtime-wall-clock" />');
+  });
+
+  it("follows the sample timestamps for within and hold on a runtime that answers after a delay", async () => {
+    const slow = structuredClone(TEST_PLAN) as Json;
+    slow.scenarios[0].steps[1].within = 60;
+    slow.scenarios[0].steps[4].hold = 215;
+    const prepared = await prepare(slow, "prepared-slow");
+    await rules(RULES);
+    await b.setScenario({ faults: ["read-latency:30"] });
+    const run = test(prepared, ["--run-id", "t3"]);
+    expect(run.code, run.stdout).toBe(0);
+    const observations = JSON.parse(
+      readFileSync(join(b.work, "electrical-automation-results", "t3", "observations.json"), "utf8"),
+    );
+    const samples = observations.scenarios[0].steps[4].samples as Json[];
+    expect(samples.at(-1)?.measuredMs - (samples[0]?.measuredMs ?? 0)).toBeGreaterThanOrEqual(215);
+    const evaluated = tool([
+      "evaluate",
+      "--prepared",
+      prepared,
+      "--observations",
+      "electrical-automation-results/t3/observations.json",
+    ]);
+    expect(evaluated.code, evaluated.stdout).toBe(0);
+  });
+
+  it("records a runtime that does not do what the plan expects, and evaluate fails it", async () => {
+    const prepared = await prepare(TEST_PLAN, "prepared");
+    await rules([]);
+    const run = test(prepared, ["--run-id", "t2"]);
+    expect(run.code, run.stdout).toBe(0);
+    const evaluated = tool([
+      "evaluate",
+      "--prepared",
+      prepared,
+      "--observations",
+      "electrical-automation-results/t2/observations.json",
+    ]);
+    expect(evaluated.code).toBe(1);
+    expect(evaluated.json.failing[0]).toMatchObject({
+      id: "auto-start",
+      failure: { tag: "P1_Cmd", expected: { equals: true }, observed: false },
+    });
+    expect(evaluated.json.counts).toMatchObject({ failed: 1, passed: 1 });
+  });
+
+  it("refuses a target not declared for injection and a plan that writes an output, before CODESYS starts", async () => {
+    const prepared = await prepare(TEST_PLAN, "prepared");
+    await registry(false);
+    const count = b.launches().length;
+    let run = test(prepared);
+    expect(run.code).toBe(2);
+    expect(codes(run.json)).toEqual(["injection-not-reserved"]);
+    await registry(true);
+    const file = join(b.work, prepared, "prepared-plan.json");
+    const document = JSON.parse(readFileSync(file, "utf8"));
+    document.scenarios[0].steps[0].values.P1_Cmd = true;
+    // The labels inside the prepared plan claim an input; the application's plc-tags.json decides.
+    document.tags.P1_Cmd = { type: "BOOL", class: "DI", address: "%IX0.0", stimulus: true };
+    await writeFile(file, JSON.stringify(document));
+    run = test(prepared);
+    expect(run.code).toBe(2);
+    expect(codes(run.json)).toEqual(["output-write"]);
+    // An application changed after prepare is stale for codesys-tool too.
+    const fresh = await prepare(TEST_PLAN, "prepared-2");
+    const main = join(b.work, "electrical-automation-results", "app", "program", "prg_main.st");
+    await writeFile(main, readFileSync(main, "utf8").replace("Limit := 90.0", "Limit := 95.0"));
+    run = test(fresh);
+    expect(run.code).toBe(2);
+    expect(codes(run.json)).toEqual(["plan-stale"]);
+    expect(b.launches().length - count).toBe(0);
+    expect(effects(b)).not.toContain("set_prepared_value");
+    // plc-test-tool refuses the edited prepared plan as stale as well.
+    expect(tool(["evaluate", "--prepared", prepared, "--observations", "x.json"]).json.errors[0].code).toBe(
+      "plan-stale",
+    );
+  });
+
+  it("keeps the observed progress when VERA stops the test or its deadline passes, and evaluate reports it incomplete", async () => {
+    const long: Json = structuredClone(TEST_PLAN);
+    long.scenarios[0].steps.splice(3, 1, { wait: 60_000 });
+    const prepared = await prepare(long, "prepared-long");
+    await rules(RULES);
+    const control = join(b.root, "control");
+    await mkdir(control);
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      PYTHONDONTWRITEBYTECODE: "1",
+      VERA_CODESYS_PROGRAM_FILES: b.programFiles,
+      VERA_FAKE_CODESYS: b.scenario,
+      CODESYS_REGISTRY: join(b.work, "lab", "resources.json"),
+      VERA_RUN_CONTROL: control,
+    };
+    const child = spawn(
+      python,
+      [
+        "-I",
+        script,
+        "test",
+        "--target",
+        "softplc",
+        "--build",
+        build,
+        "--plan",
+        prepared,
+        "--credential",
+        "lab",
+        "--run-id",
+        "s1",
+      ],
+      { cwd: b.work, env },
+    );
+    child.stdin.end(credentialLine());
+    let stdout = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    const exited = new Promise<number | null>((done) => child.on("close", done));
+    const progress = join(b.work, "electrical-automation-results", "s1", "progress.jsonl");
+    const started = Date.now();
+    while (
+      !(existsSync(progress) && readFileSync(progress, "utf8").includes('"index": 2')) &&
+      Date.now() - started < 60_000
+    )
+      await sleep(100);
+    await writeFile(join(control, "stop"), "");
+    expect(await exited).toBe(3);
+    const json = JSON.parse(stdout);
+    expect(codes(json)).toEqual(["stopped"]);
+    expect(json.lifecycle).toMatchObject({ physical: "unknown", stopRequested: true });
+    const pid = b.launches().at(-1)?.launch.pid as number;
+    let gone = false;
+    try {
+      process.kill(pid, 0);
+    } catch {
+      gone = true;
+    }
+    expect(gone, "no CODESYS process left").toBe(true);
+    const observations = JSON.parse(
+      readFileSync(join(b.work, "electrical-automation-results", "s1", "observations.json"), "utf8"),
+    );
+    expect(observations.status).toBe("stopped");
+    expect(observations.scenarios[0]).toMatchObject({
+      id: "auto-start",
+      status: "aborted",
+      error: { code: "stopped" },
+    });
+    expect(observations.scenarios[0].steps.map((step: Json) => step.index)).toEqual([0, 1, 2]);
+    expect(observations.scenarios[1]).toMatchObject({ id: "restart", status: "not-started" });
+    const evaluated = tool([
+      "evaluate",
+      "--prepared",
+      prepared,
+      "--observations",
+      "electrical-automation-results/s1/observations.json",
+      "--run-id",
+      "e3",
+    ]);
+    expect(evaluated.code).toBe(3);
+    expect(evaluated.json.counts).toEqual({ passed: 0, failed: 0, skipped: 0, incomplete: 2 });
+    expect(readFileSync(join(b.work, "electrical-automation-results", "e3", "junit.xml"), "utf8")).toContain(
+      '<error type="incomplete"',
+    );
+
+    const timed = test(prepared, ["--run-id", "s2", "--timeout", "10"]);
+    expect(timed.code).toBe(3);
+    expect(codes(timed.json)).toEqual(["timeout"]);
+    const timedOut = JSON.parse(
+      readFileSync(join(b.work, "electrical-automation-results", "s2", "observations.json"), "utf8"),
+    );
+    expect(timedOut.status).toBe("timeout");
+    expect(timedOut.scenarios[0].status).toBe("aborted");
+  });
+});
+
 // VERA_TEST_CODESYS_PROJECT names a real CODESYS project (a Control Win V3 x64 device, a task and PLC_PRG) for the
 // installed CODESYS under Program Files: discover, inspect, build, export and import of plc-engineering's plcopen.xml
 // then run on the real tool. Nothing goes online.
@@ -1099,51 +1483,55 @@ const realRuntime =
         password: process.env.VERA_TEST_CODESYS_PASSWORD,
       }
     : undefined;
-describe.skipIf(!windows || realRuntime === undefined)("a real CODESYS Control Win runtime", { timeout: 1_800_000 }, () => {
-  it("builds, logs in, downloads, starts, runs, stops and logs out as separate calls bound to the boot CRC", async () => {
-    const work = await realpath(await mkdtemp(join(tmpdir(), "vera-codesys-runtime-")));
-    roots.push(work);
-    await copyFile(realProject as string, join(work, "real.project"));
-    await mkdir(join(work, "lab"));
-    await writeFile(
-      join(work, "lab", "resources.json"),
-      JSON.stringify({
-        format: 1,
-        resources: [{ ...TARGET, deviceName: (realRuntime as { device: string }).device }],
-      }),
-    );
-    const env: Record<string, string | undefined> = {
-      ...process.env,
-      PYTHONDONTWRITEBYTECODE: "1",
-      PYTHONIOENCODING: "utf-8",
-      CODESYS_REGISTRY: join(work, "lab", "resources.json"),
-    };
-    delete env.VERA_TEST_CODESYS_PASSWORD;
-    const line = `${JSON.stringify({ format: 1, scope: "codesys", ref: "lab", username: realRuntime?.user, password: realRuntime?.password })}\n`;
-    const run = (args: string[], online = true) => {
-      const result = spawnSync(
-        python,
-        ["-I", script, ...args, ...(online ? ["--credential", "lab"] : [])],
-        { cwd: work, encoding: "utf8", env, ...(online ? { input: line } : {}) },
+describe.skipIf(!windows || realRuntime === undefined)(
+  "a real CODESYS Control Win runtime",
+  { timeout: 1_800_000 },
+  () => {
+    it("builds, logs in, downloads, starts, runs, stops and logs out as separate calls bound to the boot CRC", async () => {
+      const work = await realpath(await mkdtemp(join(tmpdir(), "vera-codesys-runtime-")));
+      roots.push(work);
+      await copyFile(realProject as string, join(work, "real.project"));
+      await mkdir(join(work, "lab"));
+      await writeFile(
+        join(work, "lab", "resources.json"),
+        JSON.stringify({
+          format: 1,
+          resources: [{ ...TARGET, deviceName: (realRuntime as { device: string }).device }],
+        }),
       );
-      expect(result.stdout).not.toContain(realRuntime?.password as string);
-      return { code: result.status, json: JSON.parse(result.stdout) as Json };
-    };
-    expect(run(["build", "--project", "real.project", "--run-id", "rt-build"], false).code).toBe(0);
-    const target = ["--target", "softplc", "--build", "electrical-automation-results/rt-build"];
-    const login = run(["login", ...target]);
-    expect(login.code, JSON.stringify(login.json.errors)).toBe(0);
-    const download = run(["download", ...target]);
-    expect(download.code, JSON.stringify(download.json.errors)).toBe(0);
-    expect(download.json.runtime).toMatchObject({ applicationState: "stop", matchesBuild: true });
-    const start = run(["start", ...target]);
-    expect(start.code, JSON.stringify(start.json.errors)).toBe(0);
-    expect(start.json.runtime.applicationState).toBe("run");
-    const stop = run(["stop", ...target]);
-    expect(stop.code, JSON.stringify(stop.json.errors)).toBe(0);
-    expect(stop.json.runtime.applicationState).toBe("stop");
-    // Nothing of CODESYS's engineering tool is left running.
-    const tasks = spawnSync("tasklist", ["/FI", "IMAGENAME eq CODESYS.exe"], { encoding: "utf8" });
-    expect(tasks.stdout).not.toMatch(/CODESYS\.exe/i);
-  });
-});
+      const env: Record<string, string | undefined> = {
+        ...process.env,
+        PYTHONDONTWRITEBYTECODE: "1",
+        PYTHONIOENCODING: "utf-8",
+        CODESYS_REGISTRY: join(work, "lab", "resources.json"),
+      };
+      delete env.VERA_TEST_CODESYS_PASSWORD;
+      const line = `${JSON.stringify({ format: 1, scope: "codesys", ref: "lab", username: realRuntime?.user, password: realRuntime?.password })}\n`;
+      const run = (args: string[], online = true) => {
+        const result = spawnSync(
+          python,
+          ["-I", script, ...args, ...(online ? ["--credential", "lab"] : [])],
+          { cwd: work, encoding: "utf8", env, ...(online ? { input: line } : {}) },
+        );
+        expect(result.stdout).not.toContain(realRuntime?.password as string);
+        return { code: result.status, json: JSON.parse(result.stdout) as Json };
+      };
+      expect(run(["build", "--project", "real.project", "--run-id", "rt-build"], false).code).toBe(0);
+      const target = ["--target", "softplc", "--build", "electrical-automation-results/rt-build"];
+      const login = run(["login", ...target]);
+      expect(login.code, JSON.stringify(login.json.errors)).toBe(0);
+      const download = run(["download", ...target]);
+      expect(download.code, JSON.stringify(download.json.errors)).toBe(0);
+      expect(download.json.runtime).toMatchObject({ applicationState: "stop", matchesBuild: true });
+      const start = run(["start", ...target]);
+      expect(start.code, JSON.stringify(start.json.errors)).toBe(0);
+      expect(start.json.runtime.applicationState).toBe("run");
+      const stop = run(["stop", ...target]);
+      expect(stop.code, JSON.stringify(stop.json.errors)).toBe(0);
+      expect(stop.json.runtime.applicationState).toBe("stop");
+      // Nothing of CODESYS's engineering tool is left running.
+      const tasks = spawnSync("tasklist", ["/FI", "IMAGENAME eq CODESYS.exe"], { encoding: "utf8" });
+      expect(tasks.stdout).not.toMatch(/CODESYS\.exe/i);
+    });
+  },
+);

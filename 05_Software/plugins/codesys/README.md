@@ -17,6 +17,7 @@ Program: `codesys-tool` (`scripts/codesys_tool.py`, PEP 723, standard library on
 | `login --target T --build D --credential R` | device-read | scanned device, application state, boot CRC match; no download |
 | `download --target T --build D --credential R` | device-write | full download of that build; the application stays stopped |
 | `start` / `stop --target T --build D` | device-write | start only the build's application; stop |
+| `test --target T --build D --plan P [--gvl G]` | device-write | a plc-testing prepared plan: per scenario cold reset and start, write inputs (never force), wait, read; `observations.json` |
 | `release --target T` | safe | VERA's cleanup: state unknown, starts nothing |
 
 Exit codes: 0 pass, 1 fail, 2 blocked, 3 incomplete or error. One JSON document on stdout; `result.json` and
@@ -45,6 +46,20 @@ VERA never adds gateways (CODESYS would keep them in the user's settings), never
 trusts certificates. Until step 1 is done, a runtime call ends at its deadline (`timeout`) because CODESYS 3.5.22.50
 waits for the GUI on a first connection.
 
+## Test runs for plc-testing
+
+`test` runs only on a registry entry with `"injection": "simulated-io"` (a soft PLC without field I/O, declared by
+the user) and refuses `injection-not-reserved` otherwise. It re-checks the prepared plan itself: `plan-stale` when an
+application file it lists changed, `output-write` when a set tag is not a DI/AI/SW tag with an `%I`/`%M` address in
+the application's own plc-tags.json (the plan's labels are not trusted). The observations name the build that ran;
+that the build came from the prepared application is not checked. Tags are read and written
+as `<gvl>.<tag>` (default `GVL_Resource`, the GVL that `import` makes from plc-engineering's resource globals).
+Per scenario the script calls `reset` (cold) and `start`; a set uses `set_prepared_value` and
+`write_prepared_values`, never `force_prepared_values`; a restart writes the last `%I` inputs again. Each finished
+step goes to `progress.jsonl` first, so a stop or deadline keeps what was observed (`stopped`/`timeout`, the
+running scenario `aborted`). The verdict is `plc-test-tool evaluate`'s; `test` ends with status `executed` (exit 0) when the plan ran. Polling
+follows the sample timestamps as evaluate counts them.
+
 ## Proof status
 
 - Engineering on a real CODESYS 3.5.22.50 (profile `CODESYS V3.5 SP22 Patch 5`, ScriptEngine 4.2.0.0, 2026-12-01):
@@ -55,3 +70,6 @@ waits for the GUI on a first connection.
   `login` refuses `gateway-unknown` cleanly while no gateway is configured. The real cycle (login, download, start,
   stop) needs the setup above and runs in the opt-in test with `VERA_TEST_CODESYS_PROJECT`,
   `VERA_TEST_CODESYS_DEVICE`, `VERA_TEST_CODESYS_USER` and `VERA_TEST_CODESYS_PASSWORD`.
+- `test` against the stand-in only. On the real 3.5.22.50 install the script's member check passed (`read_value`,
+  `set_prepared_value`, `write_prepared_values`, `reset`, `ResetOption`) and the call ended at the gateway's network
+  scan without a responding device; a real test cycle on a runtime is still open.

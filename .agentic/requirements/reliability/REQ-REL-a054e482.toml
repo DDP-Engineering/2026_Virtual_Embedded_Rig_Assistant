@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-REL-a054e482"
+
+title = "End a stopped or timed-out test run incomplete with its reports"
+
+status = "active"
+
+requirement = "If a stop request reaches simulate (VERA_RUN_CONTROL/stop when the runner supervises the run, or SIGTERM on Linux) or its --timeout passes, then plc-test-tool shall end the current scenario as aborted and the remaining ones as not started, write the observations with status stopped or timeout together with test-results.json, junit.xml and report.md, exit 3 unless a scenario had already failed (exit 1), and retry nothing."
+
+verification = "Package test: a stop file in VERA_RUN_CONTROL before the run ends exit 3 with all 11 scenarios incomplete in test-results.json and junit.xml (error type incomplete); a plan whose simulated duration exceeds --timeout 1 ends exit 3 with the first scenario passed and the rest incomplete in junit.xml. Inspection: under VERA on Windows an unsupervised Stop kills the process (README limit)."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/simulate.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/lifecycle.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

@@ -1,0 +1,44 @@
+format: 1
+id: plc-testing
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: PLC application tests
+summary: Declarative test scenarios for a plc-engineering application, bound to its version, run on a scan simulator or a CODESYS lab soft PLC, with JUnit reports.
+description: A test plan names scenarios of stimuli, waits, expectations and cold restarts (manual and automatic mode, alternation, missing or contradictory sensors, absent motor feedback, timeouts, alarm reset, restart) for the application of a plc-engineering run. prepare validates the plan against that application and binds it to the SHA-256 of its program, tags and io list; a changed application makes the prepared plan stale. Only inputs and software commands are written; outputs are never written or forced. simulate runs the scenarios on a scan-cycle interpreter of the generated Structured Text with simulated time; codesys-tool test of the codesys plugin runs the same prepared plan on a reserved lab soft PLC without field I/O. evaluate judges any backend's samples into JSON, JUnit and Markdown with a requirement-test-result trace, and keeps failed, skipped and incomplete apart. A simulator pass is not a timing test on a real PLC.
+translations:
+  ro:
+    summary: "Scenarii de test declarative pentru o aplicație plc-engineering, legate de versiunea ei, rulate pe simulator de scan sau pe PLC software CODESYS, cu JUnit."
+    description: "Un plan de test numește scenarii de stimuli, așteptări, verificări și reporniri la rece (mod manual și automat, alternanță, senzori lipsă sau contradictorii, feedback motor absent, timeout, resetarea alarmei, repornire) pentru aplicația unei rulări plc-engineering. prepare validează planul față de aplicație și îl leagă de SHA-256 al programului, al tagurilor și al listei I/O; o aplicație schimbată face planul pregătit învechit. Se scriu doar intrări și comenzi software; ieșirile nu sunt niciodată scrise sau forțate. simulate rulează scenariile pe un interpretor cu cicluri de scan al Structured Text generat, cu timp simulat; codesys-tool test din pluginul codesys rulează același plan pe un PLC software de laborator rezervat, fără I/O de câmp. evaluate judecă eșantioanele oricărui backend în JSON, JUnit și Markdown cu trasabilitate cerință–test–rezultat și ține separate eșuat, omis și incomplet. Un pass în simulator nu este un test de timing pe un PLC real."
+  de:
+    summary: "Deklarative Testszenarien für eine plc-engineering-Applikation, an ihre Version gebunden, im Zyklussimulator oder auf CODESYS-Soft-SPS, mit JUnit."
+    description: "Ein Testplan nennt Szenarien aus Stimuli, Wartezeiten, Erwartungen und Kaltstarts (Hand/Automatik, Wechselbetrieb, fehlende oder widersprüchliche Sensoren, fehlende Rückmeldung, Zeitüberschreitung, Quittierung, Neustart) für die Applikation eines plc-engineering-Laufs. prepare prüft den Plan gegen diese Applikation und bindet ihn an die SHA-256 von Programm, Tags und E/A-Liste; eine geänderte Applikation macht den vorbereiteten Plan veraltet. Geschrieben werden nur Eingänge und Softwarebefehle; Ausgänge werden nie geschrieben oder geforct. simulate führt die Szenarien auf einem Zyklusinterpreter des erzeugten Structured Text mit simulierter Zeit aus; codesys-tool test des codesys-Plugins führt denselben Plan auf einer reservierten Labor-Soft-SPS ohne Feld-E/A aus. evaluate bewertet die Messwerte jedes Backends zu JSON, JUnit und Markdown mit Anforderung-Test-Ergebnis-Verfolgung und hält fehlgeschlagen, übersprungen und unvollständig getrennt. Ein Simulator-Pass ist kein Timingtest auf einer echten SPS."
+  fr:
+    summary: "Scénarios de test déclaratifs pour une application plc-engineering, liés à sa version, sur simulateur de cycle ou automate logiciel CODESYS, rapports JUnit."
+    description: "Un plan de test nomme des scénarios de stimuli, attentes, vérifications et redémarrages à froid (manuel/automatique, alternance, capteurs absents ou contradictoires, retour absent, délai, acquittement, redémarrage) pour l’application d’une exécution plc-engineering. prepare valide le plan pour cette application et le lie aux SHA-256 de son programme, de ses tags et de sa liste d’E/S ; une application modifiée rend le plan préparé périmé. Seules les entrées et commandes logicielles sont écrites ; les sorties ne sont jamais écrites ni forcées. simulate exécute les scénarios sur un interpréteur à cycles du Structured Text généré, en temps simulé ; codesys-tool test du plugin codesys exécute le même plan sur un automate logiciel de labo réservé, sans E/S terrain. evaluate juge les échantillons de tout backend en JSON, JUnit et Markdown avec traçabilité exigence-test-résultat et distingue échoué, ignoré et incomplet. Un succès en simulation n’est pas un test de temps réel sur un automate."
+ecosystem: automation
+platforms: [windows-x64, linux-x64]
+docs: [README.md]
+programs:
+  plc-test-tool:
+    subcommandHelp: { flag: --help, commands: [capabilities, prepare, simulate, evaluate] }
+    install: { script: scripts/plc_test_tool.py }
+    version: { args: [--version], match: '^plc-test-tool (\d+\.\d+\.\d+)' }
+    timeout: 3600
+# plc-test-tool never contacts a PLC, opens no socket and starts no process: every form is safe. It writes only new
+# run folders in the workbench. Runs on a lab soft PLC go through the codesys plugin's own approved call
+# (codesys-tool test, device-write), never through this program.
+rules:
+  - { match: "plc-test-tool {--version,--help,-h}", risk: safe }
+  - match: "plc-test-tool capabilities *"
+    risk: safe
+    note: Reports the step kinds, backends and limits; writes nothing.
+  - match: "plc-test-tool prepare *"
+    risk: safe
+    note: Validates a test plan against a plc-engineering run folder and writes the prepared plan, bound by hash, into a new run folder. Nothing is sent to a PLC.
+  - match: "plc-test-tool simulate *"
+    risk: safe
+    note: Runs the prepared scenarios on its own scan simulator of the application's Structured Text and writes observations and reports into a new run folder. No PLC, no vendor tool.
+    timeout: 3600
+  - match: "plc-test-tool evaluate *"
+    risk: safe
+    note: Judges the observations a backend recorded for a prepared plan and writes JSON, JUnit and Markdown reports into a new run folder.

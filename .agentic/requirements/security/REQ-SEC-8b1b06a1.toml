@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-SEC-8b1b06a1"
+
+title = "Inject only stimulus tags and never write outputs"
+
+status = "active"
+
+requirement = "If a test plan sets a tag that is not a stimulus (a plc-tags.json tag of class DI, AI or SW whose address starts with %I or %M), then plc-test-tool shall refuse the plan with output-write for an output tag (class DO or AO or an address starting with %Q) and with not-stimulus for any other tag, before any run folder exists."
+
+verification = "Package test: set P1_Cmd (DO, %QX0.0) gives output-write, set Tank_Level (scaled AI without address) gives not-stimulus, both exit 2 with no folder; set Tank_Level_Raw, P1_Running and Auto_Mode prepare."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

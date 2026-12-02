@@ -32,6 +32,13 @@ identified by the runtime's boot application CRC compared with the build's.
 - `start` (device-write): only when the runtime holds the build's application (else `application-mismatch`; the
   user decides about a download). Tell the user the soft PLC's outputs change.
 - `stop` (device-write): stops the application.
+- `test --plan <plc-testing prepared run> [--gvl GVL_Resource]` (device-write): runs a plc-testing prepared plan
+  (skill plc-test-plans). Only on a registry entry with `"injection": "simulated-io"` (a soft PLC without field I/O
+  the user declared for tests; else `injection-not-reserved`), and only when the runtime holds the build's
+  application (download first). Each scenario cold-resets and starts the application; inputs and software commands
+  are written, never forced (`output-write` for anything else). It writes `observations.json`; the verdict comes from
+  `plc-test-tool evaluate --prepared <run> --observations <test run>/observations.json`. Its times are the host's
+  clock, not the PLC task clock, and not a CPU timing test.
 
 ## 3 Faults
 

@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-TEST-23cb3bec"
+
+title = "Prove the plc-testing contract on the two-pump fixture"
+
+status = "active"
+
+requirement = "The plc-testing tests shall run plc-test-tool on the plc-engineering two-pump fixture and the plugin's example plan under a guard that refuses sockets and processes, covering manual and automatic mode, alternation, invalid and contradictory sensors, absent motor feedback, timeout, interlocks, alarm reset and restart, planted defects and staleness, and shall state that they prove neither a vendor runtime nor CPU timing."
+
+verification = "Inspection: tests/plugins/plc-testing.test.ts holds a case for each listed behaviour on the example plan and a planted-defect case per defect, and runs plc-test-tool only through the guard."
+
+affected_paths = ["05_Software/tests/plugins/plc-testing.test.ts", "05_Software/plugins/plc-testing/examples/two-pump-tests.json"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

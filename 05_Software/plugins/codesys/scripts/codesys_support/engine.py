@@ -157,7 +157,7 @@ def _launch(environment: Environment, folder: Path, work: Path, request: dict[st
                     break
                 if time.monotonic() >= deadline:
                     _kill_tree(process)
-                    hint = " A first connection to a runtime waits on its certificate and device user: connect once in the CODESYS GUI, trust the certificate and create the device user." if request["operation"] in ("login", "download", "start", "stop") else ""
+                    hint = " A first connection to a runtime waits on its certificate and device user: connect once in the CODESYS GUI, trust the certificate and create the device user." if request["operation"] in ("login", "download", "start", "stop", "test") else ""
                     ended = Ended("incomplete", "timeout", f"CODESYS did not finish within {int(timeout)} s; it and its child processes were ended. Nothing is started again.{hint}")
                     break
                 time.sleep(POLL)

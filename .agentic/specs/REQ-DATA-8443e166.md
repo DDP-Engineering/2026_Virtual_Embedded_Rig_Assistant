@@ -20,10 +20,11 @@ soft PLC.
 | `download` | `--target ALIAS --build DIR` | device-write | run folder |
 | `start` | `--target ALIAS --build DIR` | device-write | run folder |
 | `stop` | `--target ALIAS --build DIR` | device-write | run folder |
+| `test` | `--target ALIAS --build DIR --plan DIR [--gvl NAME]` | device-write | run folder (spec REQ-DATA-1c345177 section 9) |
 | `release` | `--target ALIAS` | safe | nothing; VERA's cleanup |
 
 Every operation that writes takes `[--run-id ID] [--results-dir DIR]` (default `electrical-automation-results`) and
-`[--timeout SECONDS]` (engineering 10-3000, default 900; runtime 10-600, default 120). Exit codes: 0 pass, 1 fail,
+`[--timeout SECONDS]` (engineering 10-3000, default 900; runtime 10-600, default 120; test 10-3500, default 600). Exit codes: 0 pass, 1 fail,
 2 blocked (refused before CODESYS ran, or CODESYS refused before any effect), 3 incomplete or error. stdout holds one
 JSON document `{format: 1, kind: "codesys-tool-result", tool, version, operation, startedAt, finishedAt, status,
 errors[{code, message}], warnings[], ...}`, trimmed to 11000 UTF-16 units from the end of its long lists
@@ -112,11 +113,12 @@ saves the copy; `build` saves the copy and its boot application under `<run>/bui
 ## 6 Runtime registry kind `codesys-runtime` and the device user
 
 In `lab/resources.json` (`$CODESYS_REGISTRY`): `{alias, kind: "codesys-runtime", gateway, host?, port?, address?,
-runtime, deviceName, note?}`; `gateway` 1-64 of `[A-Za-z0-9 ._-]` (the name of a gateway configured in CODESYS),
+runtime, deviceName, injection?, note?}`; `gateway` 1-64 of `[A-Za-z0-9 ._-]` (the name of a gateway configured in CODESYS),
 `host` a host name or IP address and `port` 1-65535 where the runtime listens (default `127.0.0.1` and `11740`),
 `address` optional, 1-16 groups of 1-4 hex digits joined by `.` (it replaces the gateway's lookup), `runtime`
-`control-win` or `control-linux`, `deviceName` 1-64 printable ASCII (the node name the gateway's scan reports). No
-credential field exists. Resource key `codesys:<host lower>:<port>`. VERA reserves it for login/download/start/stop
+`control-win` or `control-linux`, `deviceName` 1-64 printable ASCII (the node name the gateway's scan reports),
+`injection` only `simulated-io` (the user declares a soft PLC without field I/O whose inputs `test` may write). No
+credential field exists. Resource key `codesys:<host lower>:<port>`. VERA reserves it for login/download/start/stop/test
 (`resources: {option: --target, kinds: [codesys-runtime], grace: 10, cleanup: [release], cleanupTimeout: 30}`); a
 registry whose bytes differ from `$VERA_REGISTRY_SHA256` is refused `registry-changed`.
 
@@ -164,6 +166,8 @@ and opened there. The script (API as CODESYS 3.5.22.50 / ScriptEngine 4.2.0.0 of
   `identity-mismatch`.
 - `start`: refused `application-mismatch` unless `matchesBuild`; then `start()`. Never downloads.
 - `stop`: `stop()`.
+- `test`: refused `application-mismatch` unless `matchesBuild`; then the prepared plan's scenarios (spec
+  REQ-DATA-1c345177 section 9).
 - Every call logs out and disconnects at the end.
 
 A first connection to a runtime (device certificate not yet trusted, no device user yet) blocks `connect` under

@@ -11,6 +11,7 @@ import binascii
 import io
 import json
 import os
+import time
 
 try:
     from scriptengine import *  # noqa: F401,F403 - CODESYS also provides these names as builtins
@@ -39,6 +40,10 @@ ONLINE = ["projects.open", "online.create_online_application", "online.create_on
 # Members of the online objects the runtime operations rely on, as CODESYS 3.5.22.50 (ScriptEngine 4.2.0.0) offers them.
 ONLINE_DEVICE = ["connect", "disconnect", "upload_file"]
 ONLINE_APPLICATION = ["login", "logout", "start", "stop", "application_state"]
+# The test operation also writes prepared values (never forces them), reads values and cold-resets the application.
+TEST_APPLICATION = ["read_value", "set_prepared_value", "write_prepared_values", "reset"]
+# A within stops this long before its window ends, so the last sample still falls inside it.
+WINDOW_MARGIN_MS = 2.0
 NEEDS = {
     "inspect": ENGINEERING,
     "import": ENGINEERING + ["ImportReporter", "ConflictResolve"],
@@ -48,6 +53,7 @@ NEEDS = {
     "download": ONLINE,
     "start": ONLINE,
     "stop": ONLINE,
+    "test": ONLINE + ["ResetOption"],
 }
 
 
@@ -301,6 +307,8 @@ def runtime(project, request):
     online_device = engine.create_online_device(device)
     missing = ["online device." + name for name in ONLINE_DEVICE if not hasattr(online_device, name)]
     missing += ["online application." + name for name in ONLINE_APPLICATION if not hasattr(online_app, name)]
+    if operation == "test":
+        missing += ["online application." + name for name in TEST_APPLICATION if not hasattr(online_app, name)]
     missing += ["gateway." + name for name in ("find_with_name",) if not hasattr(engine.gateways, name)]
     if missing:
         raise Answer("refused", "api-incompatible", "This CODESYS scripting interface lacks %s; nothing was connected." % ", ".join(missing), api=missing)
@@ -362,6 +370,10 @@ def runtime(project, request):
             online_app.start()
         elif operation == "stop":
             online_app.stop()
+        elif operation == "test":
+            if not current["matchesBuild"]:
+                raise Answer("refused", "application-mismatch", "The runtime does not hold the application of this build; download it first.", runtime=current)
+            return {"observations": run_plan(online_app, request), "runtime": state()}
         return {"runtime": state()}
     finally:
         for close in (online_app.logout, online_device.disconnect):
@@ -371,7 +383,146 @@ def runtime(project, request):
                 pass
 
 
-HANDLERS = {"inspect": inspect, "import": do_import, "export": export, "build": build, "login": runtime, "download": runtime, "start": runtime, "stop": runtime}
+def parse_value(raw, kind):
+    """A value CODESYS read_value printed, as JSON; None when it is not a value of the type."""
+    text_value = (text(raw) or "").strip().replace("_", "")
+    head, mark, rest = text_value.partition("#")
+    if mark and head.isalpha():
+        text_value = rest  # a type prefix such as WORD#
+    try:
+        if kind == "BOOL":
+            return {"TRUE": True, "FALSE": False}[text_value.upper()]
+        if kind == "REAL":
+            return float(text_value)
+        base, mark, digits = text_value.partition("#")
+        return int(digits, int(base)) if mark else int(text_value)
+    except (KeyError, ValueError):
+        return None
+
+
+def matches(expected, observed):
+    if observed is None:
+        return False
+    if "equals" in expected:
+        want = expected["equals"]
+        if isinstance(want, bool) or isinstance(observed, bool):
+            return want is observed
+        if isinstance(want, float) or isinstance(observed, float):
+            return abs(observed - want) <= 1e-6 * max(1.0, abs(want))
+        return observed == want
+    return not isinstance(observed, bool) and expected["min"] <= observed <= expected["max"]
+
+
+def run_plan(online_app, request):
+    """The prepared plan's scenarios, each from a cold reset and start: writes only the prepared stimulus values
+    (set_prepared_value and write_prepared_values, never a force), sleeps for waits and polls read_value for expects.
+    Every finished step is appended to the progress file first, so a stop or deadline keeps what was observed. Nothing
+    is retried; an exception ends the run."""
+    plan = request["plan"]
+    expressions = plan["expressions"]
+    types = plan["types"]
+    cold = getattr(resolve("ResetOption"), "Cold")
+    poll = max(int(plan["cycle"]), 50) / 1000.0
+
+    def emit(entry):
+        data = json.dumps(entry, ensure_ascii=True, sort_keys=True)
+        if not isinstance(data, TEXT):
+            data = data.decode("ascii")
+        with io.open(request["progress"], "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(data + u"\n")
+
+    def write(values):
+        for tag in sorted(values):
+            online_app.set_prepared_value(expressions[tag], values[tag])
+        online_app.write_prepared_values()
+
+    status = "completed"
+    scenarios = []
+    for scenario in plan["scenarios"]:
+        if status != "completed":
+            scenarios.append({"id": scenario["id"], "status": "not-started", "steps": []})
+            continue
+        record = {"id": scenario["id"], "status": "executed", "steps": []}
+        scenarios.append(record)
+        emit({"scenario": scenario["id"], "event": "start"})
+        started = time.time()
+        field = {}
+
+        def sample(names):
+            return {"measuredMs": round((time.time() - started) * 1000.0, 3), "simulatedMs": None, "scans": None, "values": dict((name, text(online_app.read_value(expressions[name]))) for name in names)}
+
+        def satisfied(step, item):
+            return all(matches(step["expect"][name], parse_value(item["values"][name], types[name])) for name in step["expect"])
+
+        try:
+            online_app.reset(cold)
+            online_app.start()
+        except Exception as error:  # noqa: BLE001 - reported, never retried
+            record["status"] = "aborted"
+            record["error"] = {"code": "runtime-error", "message": "%s: %s" % (type(error).__name__, text(error))}
+            emit({"scenario": scenario["id"], "event": "end", "status": "aborted", "error": record["error"]})
+            status = "error"
+            continue
+        for step in scenario["steps"]:
+            entry = {"index": step["index"], "kind": step["kind"], "outcome": "done", "runtimeMs": None, "simulatedMs": None}
+            stop = False
+            try:
+                if step["kind"] == "set":
+                    write(step["set"])
+                    for tag in step["set"]:
+                        if tag in plan["fieldInputs"]:
+                            field[tag] = step["set"][tag]
+                elif step["kind"] == "wait":
+                    began = time.time()
+                    time.sleep(step["ms"] / 1000.0)
+                    entry["runtimeMs"] = round((time.time() - began) * 1000.0, 3)
+                elif step["kind"] == "restart":
+                    online_app.reset(cold)
+                    online_app.start()
+                    if field:
+                        write(field)
+                else:
+                    names = sorted(step["expect"])
+                    began = time.time()
+                    samples = [sample(names)]
+                    entry["samples"] = samples
+                    ok = satisfied(step, samples[0])
+                    first = samples[0]["measuredMs"]
+                    # Both loops follow the sample timestamps (taken before each read), as plc-test-tool evaluate
+                    # counts them: a within counts samples at most W after the first, a hold lasts until a sample is
+                    # at least H after the first.
+                    if "within" in step:
+                        while not ok:
+                            left = step["within"] - ((time.time() - started) * 1000.0 - first) - WINDOW_MARGIN_MS
+                            if left <= 0:
+                                break
+                            time.sleep(min(poll, left / 1000.0))
+                            samples.append(sample(names))
+                            ok = satisfied(step, samples[-1]) and samples[-1]["measuredMs"] - first <= step["within"]
+                    elif "hold" in step:
+                        while ok and samples[-1]["measuredMs"] - first < step["hold"]:
+                            left = step["hold"] - ((time.time() - started) * 1000.0 - first)
+                            time.sleep(max(0.0, min(poll, left / 1000.0)))
+                            samples.append(sample(names))
+                            ok = satisfied(step, samples[-1])
+                    entry["runtimeMs"] = round((time.time() - began) * 1000.0, 3)
+                    stop = not ok
+            except Exception as error:  # noqa: BLE001 - reported, never retried
+                entry["outcome"] = "error"
+                entry["error"] = {"code": "runtime-error", "message": "%s: %s" % (type(error).__name__, text(error))}
+                record["status"] = "aborted"
+                record["error"] = entry["error"]
+                status = "error"
+                stop = True
+            record["steps"].append(entry)
+            emit({"scenario": scenario["id"], "step": entry})
+            if stop:
+                break
+        emit({"scenario": scenario["id"], "event": "end", "status": record["status"]})
+    return {"status": status, "scenarios": scenarios}
+
+
+HANDLERS = {"inspect": inspect, "import": do_import, "export": export, "build": build, "login": runtime, "download": runtime, "start": runtime, "stop": runtime, "test": runtime}
 
 
 def write(path, document):

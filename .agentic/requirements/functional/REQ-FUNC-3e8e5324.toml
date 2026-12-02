@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-3e8e5324"
+
+title = "Evaluate only observations of the same prepared plan"
+
+status = "active"
+
+requirement = "If the observations given to evaluate name another prepared plan's SHA-256 or hold scenarios or steps the prepared plan does not have, then plc-test-tool shall refuse them with observations-mismatch or observations-format and exit 2 before any run folder exists."
+
+verification = "Package test: evaluate with observations from a different prepared plan gives observations-mismatch, with an unknown scenario id or a step of the wrong kind observations-format, both exit 2 without a folder; the simulator's own observations evaluate to the same verdicts as simulate."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/evaluate.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

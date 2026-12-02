@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-1c345177"
+
+title = "plc-test-tool contract: plan, prepared plan, observations and results"
+
+status = "active"
+
+requirement = "The plc-testing plugin shall read test plans of kind vera-plc-test-plan and write prepared plans (plc-test-prepared), observations (plc-test-observations) and results (plc-test-results, junit.xml, report.md) in format 1 exactly as its specification defines them, with exit codes 0 pass, 1 fail, 2 blocked and 3 incomplete or error."
+
+verification = "Package test: prepare, simulate and evaluate on the two-pump fixture; every written document parses with the kinds, fields and bounds of the spec, and the exit code matches the printed status for a passing, a failing, a refused and a stopped run."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/plan.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/simulate.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/evaluate.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/results.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/cli.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/common.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

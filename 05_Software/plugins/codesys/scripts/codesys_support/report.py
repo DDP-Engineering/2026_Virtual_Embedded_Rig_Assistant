@@ -15,7 +15,8 @@ from . import FORMAT, KIND, TOOL, VERSION, workspace
 
 OUTPUT_LIMIT = 11000
 DEFAULT_RESULTS = "electrical-automation-results"
-EXIT = {"pass": 0, "fail": 1, "blocked": 2, "incomplete": 3, "error": 3}
+# executed: codesys-tool test ran the whole plan; its verdict is plc-test-tool evaluate's.
+EXIT = {"pass": 0, "executed": 0, "fail": 1, "blocked": 2, "incomplete": 3, "error": 3}
 
 
 class Refused(Exception):

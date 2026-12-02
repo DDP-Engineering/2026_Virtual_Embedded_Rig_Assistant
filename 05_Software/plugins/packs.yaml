@@ -96,3 +96,4 @@
   groups:
     - { name: PLC engineering and I/O, plugins: [plc-engineering], default: true }
     - { name: "CODESYS engineering and lab runtime (Windows)", plugins: [codesys], default: false }
+    - { name: PLC application tests, plugins: [plc-testing], default: true }

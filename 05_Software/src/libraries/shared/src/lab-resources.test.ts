@@ -331,7 +331,7 @@ describe("opcua-server entries (REQ-DATA-4c7eda34)", () => {
   });
 });
 
-describe("codesys-runtime entries (REQ-DATA-8443e166)", () => {
+describe("codesys-runtime entries (REQ-DATA-8443e166, REQ-SEC-a1374c9c)", () => {
   const runtime = (fields: Record<string, unknown> = {}) => ({
     alias: "softplc",
     kind: "codesys-runtime",
@@ -345,12 +345,19 @@ describe("codesys-runtime entries (REQ-DATA-8443e166)", () => {
       format: 1,
       resources: [
         entry(),
-        runtime({ note: "Control Win on the bench PC" }),
-        runtime({ alias: "pi", runtime: "control-linux", host: "PI-Lab.local", port: 11741, address: "0301.5000.2A6F" }),
+        runtime({ note: "Control Win on the bench PC", injection: "simulated-io" }),
+        runtime({
+          alias: "pi",
+          runtime: "control-linux",
+          host: "PI-Lab.local",
+          port: 11741,
+          address: "0301.5000.2A6F",
+        }),
       ],
     });
     expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["codesys:127.0.0.1:11740"]);
     expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["codesys:pi-lab.local:11741"]);
+    expect(parsed.resources[1]).toMatchObject({ injection: "simulated-io" });
   });
   it("refuses other runtimes, bad addresses, blank gateways and credentials", () => {
     const bad = [
@@ -365,6 +372,8 @@ describe("codesys-runtime entries (REQ-DATA-8443e166)", () => {
       runtime({ deviceName: "" }),
       runtime({ deviceName: undefined }),
       runtime({ password: "secret" }),
+      runtime({ injection: "field-io" }),
+      runtime({ injection: true }),
     ];
     for (const value of bad)
       expect(

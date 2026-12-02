@@ -24,7 +24,9 @@ GATEWAY = re.compile(r"[A-Za-z0-9 ._-]{1,64}")
 ADDRESS = re.compile(r"[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}")
 NAME = re.compile(r"[\x20-\x7e]{1,64}")
 HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})|[0-9A-Fa-f:.]{2,45})")
-KEYS = {"alias", "kind", "gateway", "host", "port", "address", "runtime", "deviceName", "note"}
+KEYS = {"alias", "kind", "gateway", "host", "port", "address", "runtime", "deviceName", "injection", "note"}
+# A target declared for test injection: a soft PLC without field I/O whose inputs codesys-tool test may write.
+INJECTION = ("simulated-io",)
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 11740
 RUNTIMES = ("control-win", "control-linux")
@@ -39,11 +41,14 @@ class Target:
     address: str
     runtime: str
     device_name: str
+    injection: str = ""
 
     def summary(self, sha256: str) -> dict[str, Any]:
         shown: dict[str, Any] = {"alias": self.alias, "gateway": self.gateway, "host": self.host, "port": self.port, "runtime": self.runtime, "deviceName": self.device_name, "registrySha256": sha256}
         if self.address:
             shown["address"] = self.address
+        if self.injection:
+            shown["injection"] = self.injection
         return shown
 
     def request(self) -> dict[str, Any]:
@@ -70,10 +75,13 @@ def _target(raw: dict, where: str) -> Target:
         raise bad("runtime", "must be control-win or control-linux")
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise bad("deviceName", "must be 1 to 64 printable ASCII characters")
+    injection = raw.get("injection", "")
+    if "injection" in raw and injection not in INJECTION:
+        raise bad("injection", "must be simulated-io (a soft PLC without field I/O, declared for tests)")
     note = raw.get("note", "")
     if not isinstance(note, str) or len(note) > 256:
         raise bad("note", "must be text of at most 256 characters")
-    return Target(str(raw["alias"]), gateway, host, port, address or "", str(runtime), name)
+    return Target(str(raw["alias"]), gateway, host, port, address or "", str(runtime), name, str(injection))
 
 
 def load(alias: str) -> tuple[Target, str]:

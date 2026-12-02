@@ -1,4 +1,4 @@
-# Official plugins: PLC engineering and CODESYS
+# Official plugins: PLC engineering, CODESYS and PLC tests
 
 ## Routing
 
@@ -26,6 +26,14 @@ fixture `tests/fixtures/codesys/pump-station.project`, plc-tool's plcopen.xml; a
 `VERA_TEST_CODESYS_PROJECT` names a real project). The registry kind lives in shared `lab-resources.ts`
 ([bench resources](plugins-bench-resources.md)).
 
+Select for the official `plc-testing` plugin: PLC application test plans (`vera-plc-test-plan`: set, wait, expect
+with within/hold, restart cold), `plc-test-tool` prepare/simulate/evaluate, prepared plans bound by hash
+(`plc-test-prepared`, `plan-stale`), the scan simulator of the generated ST, `plc-test-observations`, JUnit and
+requirement traceability, and `codesys-tool test` (the CODESYS backend, registry `injection: simulated-io`). Start at
+`plc_test_support/cli.py` and codesys `testrun.py`; spec `.agentic/specs/REQ-DATA-1c345177.md`. Focused tests: `05_Software/tests/plugins/plc-testing.test.ts` (guarded
+helper on plc-tool's two-pump design and the plugin's example plan) and the "plc-testing plans" block of
+`codesys.test.ts` (stand-in rules standing in for the PLC program).
+
 ## Purpose and boundaries
 
 `plc-engineering` 0.1.0 (ecosystem `automation`, which also offers the `electrical_model` tools; pack `automation`
@@ -46,6 +54,12 @@ user's CODESYS 3.5.19 up to below 3.6 (standard distribution only) through one f
 agent-written code. Engineering calls work on a copy of the project in their own run folder of
 `electrical-automation-results/` and never reach a runtime; runtime calls act only on a declared lab soft PLC. It
 installs nothing, starts no service and never adopts an imported copy as the user's project.
+
+`plc-testing` 0.1.0 (ecosystem `automation`; pack `automation` group "PLC application tests", default on; activity
+testing; Windows x64 and Linux x64) runs one program, `plc-test-tool` (`scripts/plc_test_tool.py`, PEP 723, standard
+library only, timeout 3600 s, every form safe, no `resources`). It reads one plc-engineering run folder and never
+contacts a PLC, opens no socket and starts no process. Soft-PLC runs are codesys's `test` (device-write). No
+TIA Portal, TwinCAT or field-I/O HIL backend yet; they would write the same observations.
 
 ## Public interface
 
@@ -89,6 +103,16 @@ installs nothing, starts no service and never adopts an imported copy as the use
   `build-invalid`, `build-changed`, `target-unknown`, `gateway-unknown`, `credential-missing`, `credential-mismatch`, `target-identity-mismatch`,
   `runtime-running`, `application-mismatch`, `identity-mismatch`, `licence-missing`, `access-denied`,
   `runtime-unavailable`, `stopped`, `timeout`, `script-no-response`, `script-error`.
+
+- `plc-test-tool capabilities` (step kinds, backends, limits); `prepare --plan F --application DIR` (exit 0 status
+  `prepared`; `preparedSha256`, scenarios, stimulus tags, untested requirements; warning `candidate-changed`);
+  `simulate --prepared DIR [--timeout 1-3500]`; `evaluate --prepared DIR --observations F`. Each writes a new run
+  folder (`prepared-plan.json`, or `observations.json`, `test-results.json`, `junit.xml`, `report.md`) with
+  `result.json`. Exit 0 pass, 1 fail, 2 blocked, 3 incomplete; refusal codes in spec section 1.
+- `codesys-tool test --target T --build D --plan P [--gvl GVL_Resource] [--credential R] [--timeout 10-3500]`
+  (device-write): `plan`, `observations` (path), `observationsStatus`; refusals `prepared-format`, `output-write`,
+  `injection-not-reserved`, `application-mismatch` and those of login; `runtime-error` (exit 3) when a runtime
+  call fails during the plan.
 
 ## Invariants
 
@@ -134,6 +158,19 @@ installs nothing, starts no service and never adopts an imported copy as the use
 - A stop request or the deadline kills CODESYS's process tree (taskkill /T /F) and ends `incomplete`; an interrupted
   download, start or stop leaves the physical state `unknown` (REQ-REL-2b64df9a).
 
+- plc-testing: every refusal precedes the run folder; a set writes only plc-tags.json tags of class DI/AI/SW with an
+  %I or %M address, outputs never (REQ-SEC-8b1b06a1); the prepared plan is re-derived from its plan copy and the
+  application before simulate and evaluate and must equal prepared-plan.json, else `plan-stale` (REQ-REL-e5841024).
+- The simulator runs the one PROGRAM per scan on simulated time (TON on that time), each scenario from a cold start;
+  a restart keeps the last %I values and resets %M; anything outside the subset (VAR_IN_OUT, VAR_TEMP too) is
+  `program-unsupported`, never guessed (REQ-FUNC-9f3dd79c, REQ-REL-8cd28bdd). A simulator pass is not a timing test (REQ-FUNC-634190e1).
+- Verdicts come from the samples alone: failed at the first unsatisfied expect, passed only when every step ran; a
+  short hold is incomplete (REQ-FUNC-8e1fe64d). Stop and --timeout end incomplete with reports (REQ-REL-a054e482); a
+  Windows Stop of the unsupervised simulate kills it without a result.json.
+- codesys-tool test: only on `injection: simulated-io` targets; set tags checked against the application's own
+  plc-tags.json and its file hashes (`output-write`, `plan-stale`); cold reset and start per scenario, never a force; each step goes to `<run>/progress.jsonl`, so a stop or deadline still writes observations
+  (REQ-SEC-a1374c9c, REQ-FUNC-a8c1275d, REQ-REL-c7ef9db7).
+
 ## Change map
 
 | Change requested | Start with | Focused verification |
@@ -152,6 +189,10 @@ installs nothing, starts no service and never adopts an imported copy as the use
 | codesys adapter script | codesys_scripts/vera_codesys.py, `SCRIPT_SHA256` in `__init__.py`, the stand-in | codesys.test.ts, real block with VERA_TEST_CODESYS_PROJECT |
 | codesys engineering results | engineering.py, plcopen.py, spec 4-5 | codesys.test.ts (engineering) |
 | codesys runtime, registry | runtime.py, registry.py, shared lab-resources.ts, spec 6-7 | codesys.test.ts (runtime), lab-resources.test.ts |
+| plc-testing plan format, prepare, staleness | plc_test_support/plan.py, prepare.py, application.py, spec 2-4 | plc-testing.test.ts (prepare, staleness) |
+| Simulator subset, time model | interpreter.py, simulate.py, spec 5 | plc-testing.test.ts (simulate, planted defects) |
+| Verdicts, JUnit, trace | evaluate.py, results.py, values.py, spec 6-7 | plc-testing.test.ts (evaluate) |
+| CODESYS test backend | codesys_support/testrun.py, vera_codesys.py run_plan, registry.py, spec 9 | codesys.test.ts (plc-testing plans) |
 
 ## Key behaviors
 
@@ -197,6 +238,10 @@ installs nothing, starts no service and never adopts an imported copy as the use
 - REQ-PLAT-33f4a0b3 — Windows x64 only.
 - REQ-TEST-d85f46c7 — CODESYS.exe stand-in independent of the adapter.
 
+- plc-testing: REQ-DATA-1c345177, REQ-FUNC-7076c09d, REQ-SEC-8b1b06a1, REQ-FUNC-2677eee0, REQ-REL-e5841024,
+  REQ-FUNC-9f3dd79c, REQ-REL-8cd28bdd, REQ-FUNC-634190e1, REQ-FUNC-8e1fe64d, REQ-REL-a054e482, REQ-FUNC-ec001af1,
+  REQ-FUNC-3e8e5324, REQ-FUNC-a8c1275d, REQ-SEC-a1374c9c, REQ-REL-c7ef9db7, REQ-TEST-23cb3bec (see Invariants).
+
 ## Files
 
 - `05_Software/plugins/plc-engineering/plugin.yaml` — manifest, translations, rules.
@@ -216,3 +261,9 @@ installs nothing, starts no service and never adopts an imported copy as the use
   plcopen, engineering, registry, runtime and the byte-identical `workspace.py`); `codesys_scripts/vera_codesys.py`.
 - `05_Software/tests/plugins/codesys.test.ts`; `tests/support/fake-codesys/` (`fake_codesys.py`, `make_exe.py`);
   `tests/fixtures/codesys/` (stand-in project, README).
+
+- `05_Software/plugins/plc-testing/plugin.yaml`, `README.md`, `help/{en,ro,de,fr}.md`, skill `plc-test-plans`,
+  `examples/two-pump-tests.json`; `scripts/plc_test_tool.py`; `scripts/plc_test_support/` (cli, common, plan,
+  application, prepare, values, interpreter, simulate, lifecycle, evaluate, results and the byte-identical
+  `stparse.py` and `workspace.py`); `05_Software/tests/plugins/plc-testing.test.ts`; codesys
+  `codesys_support/testrun.py`.

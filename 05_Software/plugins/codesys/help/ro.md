@@ -22,6 +22,7 @@ Pluginul CODESYS lucrează cu propriul tău CODESYS Development System 3.5 (SP19
 - Discover, inspect, import, export și build sunt sigure: CODESYS deschide o copie a proiectului într-un dosar nou de rulare, deci fișierul tău de proiect nu se schimbă, și nu se contactează niciun PLC. Un build nu descarcă niciodată.
 - Login citește de pe PLC-ul software. Download, start și stop îl modifică; fiecare cere propria aprobare, iar PLC-ul software este rezervat pentru apel.
 - Download acceptă numai un build trecut ale cărui fișiere sunt neschimbate, către un runtime care raportează numele de dispozitiv declarat. Start cere ca runtime-ul să conțină exact acea aplicație.
+- Test rulează un plan plc-testing pe un PLC software declarat de dumneavoastră pentru teste (fără I/O de câmp): resetează și pornește aplicația la fiecare scenariu și scrie doar intrări și comenzi software, niciodată forțate. Cere propria aprobare.
 - Oprirea închide CODESYS și tot ce a pornit. Nimic nu se reîncearcă; după un download, start sau stop întrerupt, starea runtime-ului este necunoscută până la un nou login.
 
 ## Limite
