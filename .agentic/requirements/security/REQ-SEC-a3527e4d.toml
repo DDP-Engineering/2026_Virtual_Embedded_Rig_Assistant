@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-a3527e4d"
+
+title = "Never fall back to another OPC UA security policy or mode than declared"
+
+status = "active"
+
+requirement = "If the server offers no endpoint with the security policy and mode the profile declares, then opcua-tool shall end with status blocked and the code endpoint-not-offered, listing the offered pairs, without connecting through another endpoint."
+
+verification = "Helper test declares SignAndEncrypt against a server that offers None only and sees exit 2, endpoint-not-offered and no CreateSession request in the proxy log."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/link.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

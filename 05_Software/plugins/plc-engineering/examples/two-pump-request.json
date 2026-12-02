@@ -1,0 +1,244 @@
+{
+  "format": 1,
+  "kind": "vera-plc-design",
+  "name": "Two-pump station (fictional example)",
+  "plc": "dev-a1",
+  "dialect": "iec-61131-3",
+  "languages": ["st"],
+  "requirements": [
+    {
+      "id": "R-01",
+      "text": "In automatic mode the duty pump starts at high tank level and stops at low tank level."
+    },
+    {
+      "id": "R-02",
+      "text": "The duty pump alternates at each stop."
+    },
+    {
+      "id": "R-03",
+      "text": "A pump that fails to confirm running or trips is replaced by the standby pump; a fault needs a reset."
+    },
+    {
+      "id": "R-04",
+      "text": "A 4-20 mA transmitter measures the tank level; an invalid measurement stops automatic operation and raises the alarm."
+    },
+    {
+      "id": "R-05",
+      "text": "A high tank level lights the alarm lamp."
+    },
+    {
+      "id": "R-06",
+      "text": "A pump never runs while its motor protection has tripped."
+    },
+    {
+      "id": "R-07",
+      "text": "In manual mode each pump runs from its own manual command."
+    }
+  ],
+  "hardware": {
+    "catalog": "electrical-automation-catalogs/cat-plc-example.json",
+    "spare": 20,
+    "supplyVoltage": 24,
+    "cycleTime": 10,
+    "networks": ["Modbus TCP"],
+    "programMemory": 64,
+    "isolation": "channel-to-bus",
+    "supply": true
+  },
+  "addressing": {
+    "digitalInputs": 0,
+    "digitalOutputs": 0,
+    "analogInputs": 64,
+    "analogOutputs": 64,
+    "memory": 100,
+    "analogStride": 2
+  },
+  "signals": [
+    {
+      "tag": "P1_Running",
+      "class": "DI",
+      "io": "io-di0",
+      "device": "dev-km1",
+      "terminal": "trm-x2-1",
+      "voltage": 24,
+      "response": 100,
+      "requirements": ["R-03"],
+      "description": "Pump 1 contactor auxiliary contact"
+    },
+    {
+      "tag": "P2_Running",
+      "class": "DI",
+      "io": "io-di1",
+      "device": "dev-km2",
+      "terminal": "trm-x2-2",
+      "voltage": 24,
+      "response": 100,
+      "requirements": ["R-03"],
+      "description": "Pump 2 contactor auxiliary contact"
+    },
+    {
+      "tag": "P1_Fault",
+      "class": "DI",
+      "io": "io-di2",
+      "device": "prt-qf1",
+      "terminal": "trm-x2-3",
+      "voltage": 24,
+      "requirements": ["R-03", "R-06"],
+      "description": "Pump 1 motor protection tripped"
+    },
+    {
+      "tag": "P2_Fault",
+      "class": "DI",
+      "io": "io-di3",
+      "device": "prt-qf2",
+      "terminal": "trm-x2-4",
+      "voltage": 24,
+      "requirements": ["R-03", "R-06"],
+      "description": "Pump 2 motor protection tripped"
+    },
+    {
+      "tag": "P1_Cmd",
+      "class": "DO",
+      "io": "io-do0",
+      "device": "dev-km1",
+      "terminal": "trm-x3-1",
+      "voltage": 24,
+      "current": 0.5,
+      "requirements": ["R-01"],
+      "description": "Pump 1 contactor coil"
+    },
+    {
+      "tag": "P2_Cmd",
+      "class": "DO",
+      "io": "io-do1",
+      "device": "dev-km2",
+      "terminal": "trm-x3-2",
+      "voltage": 24,
+      "current": 0.5,
+      "requirements": ["R-01"],
+      "description": "Pump 2 contactor coil"
+    },
+    {
+      "tag": "High_Level_Alarm",
+      "class": "DO",
+      "io": "io-do2",
+      "device": "act-h1",
+      "terminal": "trm-x3-3",
+      "voltage": 24,
+      "current": 0.1,
+      "requirements": ["R-05"],
+      "description": "High level alarm lamp"
+    },
+    {
+      "tag": "Tank_Level",
+      "class": "AI",
+      "io": "io-ai0",
+      "device": "sen-lt1",
+      "terminal": "trm-x4-1",
+      "range": "4-20 mA",
+      "raw": {
+        "min": 0,
+        "max": 27648
+      },
+      "engineering": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "underRange": -864,
+      "overRange": 28512,
+      "substitute": "hold",
+      "response": 500,
+      "requirements": ["R-04"],
+      "description": "Tank level transmitter"
+    }
+  ],
+  "software": [
+    {
+      "tag": "Auto_Mode",
+      "type": "BOOL",
+      "access": "write",
+      "requirements": ["R-01", "R-07"],
+      "description": "Automatic mode selected"
+    },
+    {
+      "tag": "Fault_Reset",
+      "type": "BOOL",
+      "access": "write",
+      "requirements": ["R-03"],
+      "description": "Fault reset command"
+    },
+    {
+      "tag": "P1_Manual",
+      "type": "BOOL",
+      "access": "write",
+      "requirements": ["R-07"],
+      "description": "Pump 1 manual run command"
+    },
+    {
+      "tag": "P2_Manual",
+      "type": "BOOL",
+      "access": "write",
+      "requirements": ["R-07"],
+      "description": "Pump 2 manual run command"
+    }
+  ],
+  "functions": [
+    {
+      "id": "Pump1",
+      "kind": "motor",
+      "requirements": ["R-03", "R-07"],
+      "run": "P1_Cmd",
+      "feedback": "P1_Running",
+      "fault": "P1_Fault",
+      "feedbackTime": 5,
+      "manual": "P1_Manual",
+      "reset": "Fault_Reset"
+    },
+    {
+      "id": "Pump2",
+      "kind": "motor",
+      "requirements": ["R-03", "R-07"],
+      "run": "P2_Cmd",
+      "feedback": "P2_Running",
+      "fault": "P2_Fault",
+      "feedbackTime": 5,
+      "manual": "P2_Manual",
+      "reset": "Fault_Reset"
+    },
+    {
+      "id": "Station",
+      "kind": "duty-standby",
+      "requirements": ["R-01", "R-02", "R-03", "R-04"],
+      "motors": ["Pump1", "Pump2"],
+      "level": "Tank_Level",
+      "startLevel": 80,
+      "stopLevel": 20,
+      "auto": "Auto_Mode",
+      "reset": "Fault_Reset"
+    },
+    {
+      "id": "HighLevel",
+      "kind": "analog-alarm",
+      "requirements": ["R-04", "R-05"],
+      "input": "Tank_Level",
+      "high": 90,
+      "hysteresis": 2,
+      "output": "High_Level_Alarm"
+    }
+  ],
+  "interlocks": [
+    {
+      "id": "IL1",
+      "output": "P1_Cmd",
+      "blockedBy": ["P1_Fault"],
+      "requirements": ["R-06"]
+    },
+    {
+      "id": "IL2",
+      "output": "P2_Cmd",
+      "blockedBy": ["P2_Fault"],
+      "requirements": ["R-06"]
+    }
+  ]
+}

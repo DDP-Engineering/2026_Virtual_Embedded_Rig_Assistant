@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-2677eee0"
+
+title = "Bind a prepared plan to the application and I/O hashes"
+
+status = "active"
+
+requirement = "When prepare accepts a test plan, plc-test-tool shall write a new run folder with a copy of the plan and prepared-plan.json recording the plan's SHA-256, the application's program files and plcopen.xml with their SHA-256 and combined application hash, the combined hash of plc-io-list.json and plc-tags.json, the resolved type, class, address and stimulus flag of every named tag and the normalised scenarios, and warn candidate-changed when the program differs from the plc-tool candidate."
+
+verification = "Package test: prepare on the fixture writes prepared-plan.json whose file hashes equal sha256 of the files and whose application hash equals the documented line hash; after editing prg_main.st prepare still succeeds with warning candidate-changed."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/application.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

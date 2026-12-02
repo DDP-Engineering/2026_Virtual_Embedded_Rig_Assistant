@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-REL-e5841024"
+
+title = "Refuse a stale prepared plan"
+
+status = "active"
+
+requirement = "If the application's program files, plcopen.xml, plc-tags.json or plc-io-list.json, the plan copy or prepared-plan.json changed after prepare, then simulate and evaluate shall refuse with plan-stale, exit 2 and the changed parts named, before any run folder exists."
+
+verification = "Package test: after prepare, editing prg_main.st, adding a program file, changing a tag in plc-tags.json or editing a step in prepared-plan.json each make simulate and evaluate exit 2 plan-stale with no new folder; an unchanged application simulates."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

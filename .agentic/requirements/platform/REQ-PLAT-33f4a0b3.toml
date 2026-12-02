@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-PLAT-33f4a0b3"
+
+title = "Offer the codesys plugin on Windows x64 only"
+
+status = "active"
+
+requirement = "The codesys plugin manifest shall declare windows-x64 as its only platform, and codesys-tool shall report codesys-absent on another operating system."
+
+verification = "Package test reads platforms [windows-x64]; inspection of discovery.py: a non-Windows host returns codesys-absent before reading ProgramFiles."
+
+affected_paths = ["05_Software/plugins/codesys/plugin.yaml", "05_Software/plugins/codesys/scripts/codesys_support/discovery.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-80951df4"
+
+title = "Write a valid electrical result that turns stale when an input io changes"
+
+status = "active"
+
+requirement = "When plc-tool design completes, it shall write result.json as a format-1 vera-electrical-result of producer plc-engineering with the model path and SHA-256, the catalog stamp, the read model entities as input snapshots, the request and catalog files with their SHA-256, the reconciliation and hardware criteria and preliminary true."
+
+verification = "Package test checks result.json with core checkResult, finds it current with resultFreshness against the model, and stale after one io object's signal attribute changes."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/result.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

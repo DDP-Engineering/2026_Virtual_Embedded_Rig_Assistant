@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-TEST-85cbd9f5"
+
+title = "Prove modbus-tool against an independent Modbus TCP and RTU simulator"
+
+status = "active"
+
+requirement = "The modbus tests shall run modbus-tool against tests/support/modbus-test-sim.py, a Modbus TCP and RTU server written independently of pymodbus that logs every request and can drop, delay, reject or clamp requests, with RTU reached through a serial stand-in on the helper's import path, and shall contact no real device or external host."
+
+verification = "Inspection: tests/plugins/modbus.test.ts starts the simulator on 127.0.0.1 only and puts tests/fixtures/modbus/fake-serial first on PYTHONPATH for RTU cases; the network guard blocks other hosts."
+
+affected_paths = ["05_Software/tests/support/modbus-test-sim.py", "05_Software/tests/fixtures/modbus/fake-serial/serial/__init__.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

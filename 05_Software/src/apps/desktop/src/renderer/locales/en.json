@@ -276,7 +276,8 @@
     "enableDelegatedFullAccess": "Enable",
     "commandShell": "Command shell",
     "automaticShell": "Automatic (platform default)",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "codesysCredentials": "CODESYS device users"
   },
   "appearance": {
     "theme": "Theme",
@@ -1999,5 +2000,20 @@
       "unavailable": "Not enough history to summarize yet.",
       "failed": "The summary failed. Try again later."
     }
+  },
+  "codesysCredentials": {
+    "description": "Device users of CODESYS Control soft PLCs for the official codesys plugin. A login, download, start or stop call names a device user by its reference; VERA hands the username and password only to that approved codesys-tool run of the plugin enabled for the workbench, on the program's input, and codesys-tool passes them to CODESYS for that run only, never in arguments, logs or results. The agent never sees them. Create the device user in CODESYS first; VERA never creates one.",
+    "loading": "Loading CODESYS device users…",
+    "none": "No CODESYS device user is stored.",
+    "stored": "Stored ({{storage}})",
+    "remove": "Remove",
+    "replace": "Replace",
+    "add": "Add or replace a device user",
+    "reference": "Reference",
+    "referenceHint": "1-64 lowercase letters, digits and dashes, as the call's --credential names it.",
+    "username": "Username",
+    "password": "Password",
+    "save": "Save device user",
+    "saved": "Saved."
   }
 }

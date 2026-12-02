@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-650e1735"
+
+title = "Refuse to build when a device description is missing from the repository"
+
+status = "active"
+
+requirement = "When build runs on a project whose device description is absent from the repository, codesys-tool shall end blocked with device-description-missing and write no build.json."
+
+verification = "Package test with the stand-in repository lacking the fixture device's description: build exits 2 device-description-missing, the run folder has no build.json and the stand-in log shows no build call."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

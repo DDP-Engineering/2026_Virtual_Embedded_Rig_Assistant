@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-1e178e18"
+
+title = "Never re-send a Modbus write whose response was lost"
+
+status = "active"
+
+requirement = "If the response to a Modbus write does not arrive within the timeout, then modbus-tool shall end with status incomplete, the code response-lost and physical state unknown, stating that the write may have been applied, and shall not send the write again or read it back."
+
+verification = "Helper test makes the simulator apply a write and drop its response: exit 3, response-lost, physical unknown, and the simulator log holds exactly one write request and no later request, with --retries 2."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py", "05_Software/plugins/modbus/scripts/modbus_support/link.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

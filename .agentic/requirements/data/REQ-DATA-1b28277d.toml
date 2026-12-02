@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-1b28277d"
+
+title = "Declare a Modbus device as a modbus-device registry entry keyed by its endpoint or serial line"
+
+status = "active"
+
+requirement = "The lab registry shall accept entries of kind modbus-device with an alias, a unit and either transport tcp with a host and an optional port (502 when absent) or transport rtu with a serial port, a baud rate and optional parity and stop bits, an optional expected identity and a note, refusing unknown fields and fields of the other transport, and shall key a tcp entry `modbus-tcp:<host lower-case>:<port>` and an rtu entry by its serial port key."
+
+verification = "lab-resources tests validate a tcp entry and an rtu entry and see the keys modbus-tcp:plc.local:502 and serial:COM7, and refuse unit 0, an rtu entry with a host, a tcp entry without a host, a baud rate outside the list and an unknown field; modbus-tool's own registry check refuses unit 0 with code registry."
+
+affected_paths = ["05_Software/src/libraries/shared/src/lab-resources.ts", "05_Software/src/libraries/core/src/plugins/resource-registry.ts", "05_Software/plugins/modbus/scripts/modbus_support/registry.py", "05_Software/plugins/scpi-instruments/scripts/scpi_support/registry.py"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/lab-resources.test.ts", "05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-f2cbfc23.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

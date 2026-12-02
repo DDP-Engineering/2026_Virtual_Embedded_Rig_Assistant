@@ -889,7 +889,16 @@ describe("flash-uf2", () => {
     const data = Buffer.alloc(blocks * 512);
     for (let i = 0; i < blocks; i++) {
       const o = i * 512;
-      for (const [k, v] of [0x0a324655, 0x9e5d5157, 0x2000, 0x10000000 + i * 256, 256, i, blocks, family].entries())
+      for (const [k, v] of [
+        0x0a324655,
+        0x9e5d5157,
+        0x2000,
+        0x10000000 + i * 256,
+        256,
+        i,
+        blocks,
+        family,
+      ].entries())
         data.writeUInt32LE(v >>> 0, o + k * 4);
       data.writeUInt32LE(0x0ab16f30, o + 508);
     }
@@ -898,16 +907,33 @@ describe("flash-uf2", () => {
   const drive = () => join(root, "rpi-rp2");
   async function uf2Bench() {
     const bench = JSON.parse(readFileSync(paths().bench, "utf8"));
-    bench.ports.push({ device: "COM7", vid: 0x2e8a, pid: 0x000a, serial_number: "E660", description: "Pico SDK stdio" });
+    bench.ports.push({
+      device: "COM7",
+      vid: 0x2e8a,
+      pid: 0x000a,
+      serial_number: "E660",
+      description: "Pico SDK stdio",
+    });
     bench.uf2 = {
       drive: drive(),
-      after: [{ device: "COM12", vid: 0x2e8a, pid: 0x0005, serial_number: "E661", description: "MicroPython", board: "pico" }],
+      after: [
+        {
+          device: "COM12",
+          vid: 0x2e8a,
+          pid: 0x0005,
+          serial_number: "E661",
+          description: "MicroPython",
+          board: "pico",
+        },
+      ],
     };
     await writeFile(paths().bench, JSON.stringify(bench));
     await writeFile(join(root, "fw.uf2"), uf2(4));
   }
   const flash = (...args: string[]) =>
-    mpy(["flash-uf2", "--source", "fw.uf2", "--timeout", "10", ...args], { MICROPYTHON_TOOL_UF2_ROOTS: drive() });
+    mpy(["flash-uf2", "--source", "fw.uf2", "--timeout", "10", ...args], {
+      MICROPYTHON_TOOL_UF2_ROOTS: drive(),
+    });
 
   it("restarts a Pico SDK program into BOOTSEL with the 1200-baud touch, copies the UF2 and finds the new port", async () => {
     await uf2Bench();
@@ -930,7 +956,10 @@ describe("flash-uf2", () => {
     const fromRepl = flash("--port", "COM5", "--identity", PICO).json;
     expect(fromRepl.bootsel ?? fromRepl, JSON.stringify(fromRepl)).toBe("machine.bootloader");
     await mkdir(drive());
-    await writeFile(join(drive(), "INFO_UF2.TXT"), "UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n");
+    await writeFile(
+      join(drive(), "INFO_UF2.TXT"),
+      "UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n",
+    );
     expect(flash().json).toMatchObject({ status: "pass", bootsel: "already" });
   });
 

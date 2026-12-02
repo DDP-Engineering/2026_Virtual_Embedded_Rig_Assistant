@@ -1,0 +1,79 @@
+format: 1
+id: codesys
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: CODESYS engineering and lab runtime
+summary: "Inspect, import, export and build CODESYS projects with your CODESYS, and download, start and stop a lab soft PLC as separate approved steps."
+description: "Drives your own CODESYS Development System 3.5 (SP19 or newer, standard distribution, Windows) only through the plugin's fixed adapter script with --noUI and the pinned profile; no agent-written script runs. Engineering works on a copy of the project in a new run folder: inspect lists objects, devices with their device descriptions and libraries; import adds a PLCopen XML file (such as plc-engineering's) without deleting other objects and refuses name conflicts unless replace is asked; export lists what it left out; build reports every diagnostic and records project and boot application hashes, and never goes online. Login, download, start and stop are separate calls on a CODESYS Control soft PLC declared in lab/resources.json: download takes only an unchanged passing build to a runtime with the declared device name, start needs exactly that application, nothing is retried, and stop ends CODESYS and every process it started."
+translations:
+  ro:
+    summary: "Inspectează, importă, exportă și compilează proiecte CODESYS; descărcarea, pornirea și oprirea unui PLC software de laborator sunt pași aprobați separat."
+    description: "Comandă CODESYS Development System 3.5 al tău (SP19 sau mai nou, distribuția standard, Windows) numai prin scriptul de adaptor fix al pluginului, cu --noUI și profilul fixat; niciun script scris de agent nu rulează. Ingineria lucrează pe o copie a proiectului într-un dosar nou: inspect listează obiectele, dispozitivele cu descrierile lor și bibliotecile; import adaugă un fișier PLCopen XML (de exemplu al plc-engineering) fără a șterge alte obiecte și refuză conflictele de nume dacă nu se cere înlocuirea; export listează ce a omis; build raportează toate diagnosticele, înregistrează hash-urile proiectului și ale aplicației de boot și nu intră online. Login, download, start și stop sunt apeluri separate pe un PLC software CODESYS Control declarat în lab/resources.json: download acceptă doar un build trecut și neschimbat, start cere exact acea aplicație, nimic nu se reîncearcă, iar oprirea închide CODESYS și procesele pornite de el."
+  de:
+    summary: "CODESYS-Projekte mit Ihrem CODESYS prüfen, importieren, exportieren und übersetzen; Laden, Starten und Stoppen einer Labor-Soft-SPS sind getrennt freigegeben."
+    description: "Steuert Ihr CODESYS Development System 3.5 (SP19 oder neuer, Standarddistribution, Windows) nur über das feste Adapterskript des Plugins mit --noUI und festgelegtem Profil; kein Agentenskript läuft. Die Projektierung arbeitet auf einer Projektkopie in einem neuen Laufordner: inspect listet Objekte, Geräte mit Gerätebeschreibungen und Bibliotheken; import fügt eine PLCopen-XML-Datei (etwa von plc-engineering) hinzu, ohne andere Objekte zu löschen, und lehnt Namenskonflikte ohne Ersetzen ab; export listet Ausgelassenes; build meldet jede Diagnose, hält Projekt- und Bootapplikations-Hashes fest und geht nie online. Login, Download, Start und Stopp sind getrennte Aufrufe auf einer in lab/resources.json deklarierten CODESYS-Control-Soft-SPS: Download nimmt nur einen unveränderten, bestandenen Build, Start verlangt genau diese Applikation, nichts wird wiederholt, und Stopp beendet CODESYS mit allen gestarteten Prozessen."
+  fr:
+    summary: "Inspectez, importez, exportez et compilez des projets CODESYS ; télécharger, démarrer et arrêter un automate logiciel de labo sont des étapes approuvées."
+    description: "Pilote votre CODESYS Development System 3.5 (SP19 ou plus récent, distribution standard, Windows) uniquement via le script d’adaptation fixe du plugin, avec --noUI et le profil épinglé ; aucun script de l’agent ne s’exécute. L’ingénierie travaille sur une copie du projet dans un nouveau dossier : inspect liste les objets, les équipements avec leurs descriptions et les bibliothèques ; import ajoute un fichier PLCopen XML (par exemple de plc-engineering) sans supprimer d’autres objets et refuse les conflits de noms sauf remplacement demandé ; export liste ce qu’il a omis ; build rapporte chaque diagnostic, enregistre les empreintes du projet et de l’application de démarrage et ne passe jamais en ligne. Login, download, start et stop sont des appels distincts sur un automate logiciel CODESYS Control déclaré dans lab/resources.json : download n’accepte qu’une compilation réussie et inchangée, start exige exactement cette application, rien n’est relancé, et l’arrêt termine CODESYS et ses processus."
+ecosystem: automation
+platforms: [windows-x64]
+docs: [README.md, "https://content.helpme-codesys.com/en/CODESYS%20Development%20System/_cds_struct_using_scripts.html"]
+settings:
+  codesys-environment:
+    kind: workbench-file
+    path: codesys/environment.json
+    format: json
+    optional: true
+    description: Pins the CODESYS version and profile every call uses; needed when several versions or profiles are installed.
+  device-user:
+    kind: secret
+    scope: codesys
+    description: The CODESYS Control device user that login, download, start and stop name with --credential; create it in CODESYS first.
+  lab-resources:
+    kind: workbench-file
+    path: lab/resources.json
+    format: lab-resources
+    optional: true
+    description: The bench registry; declares the CODESYS Control soft PLC (codesys-runtime) that login, download, start and stop name by alias.
+programs:
+  codesys-tool:
+    subcommandHelp: { flag: --help, commands: [capabilities, discover, inspect, import, export, build, login, download, start, stop, test, release] }
+    install: { script: scripts/codesys_tool.py }
+    version: { args: [--version], match: '^codesys-tool (\d+\.\d+\.\d+)' }
+    timeout: 3600
+    env:
+      CODESYS_ENVIRONMENT: "${workbench}/codesys/environment.json"
+      CODESYS_REGISTRY: "${workbench}/lab/resources.json"
+    resources: { option: --target, kinds: [codesys-runtime], grace: 10, cleanup: [release], cleanupTimeout: 30 }
+    credentials: { option: --credential, scope: codesys }
+# Engineering calls start the user's CODESYS with the fixed adapter script on a copy of the project inside a new run
+# folder; they never reach a runtime. Each runtime operation is its own form with its own risk: login reads, download,
+# start and stop change the soft PLC. No form takes a script or code.
+rules:
+  - { match: "codesys-tool {--version,--help,-h}", risk: safe }
+  - match: "codesys-tool {capabilities,discover} *"
+    risk: safe
+    note: Reports the adapter, or lists CODESYS installs and the selected version and profile from the file system; starts nothing.
+  - match: "codesys-tool {inspect,import,export,build} *"
+    risk: safe
+    note: Runs CODESYS without UI and only the plugin's fixed adapter script, on a copy of the project in a new run folder; the user's project is never written and no runtime is contacted. A build never downloads.
+    timeout: 3600
+  - match: "codesys-tool release *"
+    risk: safe
+    note: VERA's cleanup after an interrupted runtime call. It starts nothing and records the runtime state as unknown.
+  - match: "codesys-tool login *"
+    risk: device-read
+    note: Finds the declared lab soft PLC through its gateway, checks the scanned device name and type, logs in with the stored device user without downloading, and reads the application state and the boot application CRC.
+    timeout: 900
+  - match: "codesys-tool download *"
+    risk: device-write
+    note: Replaces the application on the declared lab soft PLC with the named passing build (full download) and leaves it stopped; refused while the application runs.
+    timeout: 900
+  - match: "codesys-tool {start,stop} *"
+    risk: device-write
+    note: Starts (only when the runtime holds the build's application) or stops the application on the declared lab soft PLC; its outputs change.
+    timeout: 900
+  - match: "codesys-tool test *"
+    risk: device-write
+    note: Runs a plc-testing prepared plan on the declared lab soft PLC, only when its registry entry says injection simulated-io (no field I/O) and the runtime holds the build's application. Each scenario cold-resets and starts the application; only input and software-command values are written, never forced; it waits and reads, and records observations for plc-test-tool evaluate.
+    timeout: 3600

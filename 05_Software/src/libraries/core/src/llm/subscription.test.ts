@@ -74,13 +74,13 @@ describe("ChatGPT subscription collection", () => {
       id: "msg-fake",
       role: "assistant",
       status: "completed",
-      content: [{ type: "output_text", text: access + refresh + " OK", annotations: [] }],
+      content: [{ type: "output_text", text: `${access + refresh} OK`, annotations: [] }],
     };
     const events = [
       { type: "response.created", response: { id: "resp-fake" } },
       { type: "response.output_item.added", output_index: 0, item: { ...item, content: [] } },
       { type: "response.output_text.delta", output_index: 0, delta: access.slice(0, 11) },
-      { type: "response.output_text.delta", output_index: 0, delta: access.slice(11) + refresh + " OK" },
+      { type: "response.output_text.delta", output_index: 0, delta: `${access.slice(11) + refresh} OK` },
       { type: "response.output_item.done", output_index: 0, item },
       {
         type: "response.completed",

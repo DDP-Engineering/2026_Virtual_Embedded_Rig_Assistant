@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-508726b2"
+
+title = "Refuse when CODESYS, its profile or scripting is absent"
+
+status = "active"
+
+requirement = "When no CODESYS install, no CODESYS.exe, no profile (or not the pinned one) or no scripting folder is found, codesys-tool shall end blocked with codesys-absent, executable-missing, profile-missing or scripting-unavailable before starting any process or creating a run folder."
+
+verification = "Package test removes each element from the fake install in turn and runs build: exit 2 with the matching code, no run folder and no stand-in call; an empty ProgramFiles gives codesys-absent."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/discovery.py", "05_Software/plugins/codesys/scripts/codesys_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -213,7 +213,7 @@ export function WorkbenchCreate({
             locked={!ready}
             instructionsReadOnly={kept !== null}
             instructionsNotice={kept !== null && <p role="status">{t("create.instructionsKept")}</p>}
-            notices={<>{error !== undefined && <ErrorMessage error={error} />}</>}
+            notices={error !== undefined && <ErrorMessage error={error} />}
             general={generalFields}
             skills={
               <fieldset disabled={disabled} className="workbench-create-skills" data-create-skills>

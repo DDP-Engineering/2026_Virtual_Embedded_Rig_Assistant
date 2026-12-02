@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-b6c37755"
+
+title = "Check a declared device identity before acting on the device"
+
+status = "active"
+
+requirement = "Where the registry entry declares an identity, modbus-tool shall read the device identification before any other request and shall send no point request when a declared field differs from the reported one or the device reports none."
+
+verification = "Helper tests declare the simulator's vendor and product (identify pass, read pass), a different product (identify fail, read and write blocked with identity-mismatch and no point request), and a simulator without FC 43 (identity-unknown); without a declared identity the result has identity-not-declared."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py", "05_Software/plugins/modbus/scripts/modbus_support/registry.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

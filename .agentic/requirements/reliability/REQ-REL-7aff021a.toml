@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-7aff021a"
+
+title = "Report ST outside the parser subset as unparsed instead of passing it"
+
+status = "active"
+
+requirement = "If a Structured Text file holds a construct outside the plc-tool parser subset, then plc-tool check shall report it as an unparsed finding with file and line, skip only that statement or POU, and give status incomplete instead of a clean result."
+
+verification = "Package test adds a WHILE loop and a pointer dereference to a POU; check lists both as unparsed with their lines and its status is incomplete."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/stparse.py", "05_Software/plugins/plc-engineering/scripts/plc_support/stcheck.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

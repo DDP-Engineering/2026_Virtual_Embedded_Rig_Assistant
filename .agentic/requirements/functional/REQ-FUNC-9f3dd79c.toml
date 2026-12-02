@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-9f3dd79c"
+
+title = "Simulate scenarios on a scan-cycle interpreter of the generated ST"
+
+status = "active"
+
+requirement = "When simulate runs a fresh prepared plan, plc-test-tool shall execute each scenario from a cold start by running the application's one PROGRAM once per scan over the Structured Text subset its specification lists, advancing simulated time by the plan's cycle per scan with TON timers on simulated time, writing set values between scans and sampling expected tags after each scan an expect covers."
+
+verification = "Package test: on the two-pump fixture the automatic start, alternation, manual mode, feedback timeout and alarm scenarios reach the outputs the requirements describe at the simulated times the generated ST implies (P1_Cmd true after the second scan, Pump1 Failed at 5030 ms at 10 ms per scan), and the alternation scenario starts again from the first pump; an interpreter test pins integer division, MOD, wrap, REAL_TO_INT rounding, LIMIT and division by zero."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/interpreter.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/simulate.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/stparse.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

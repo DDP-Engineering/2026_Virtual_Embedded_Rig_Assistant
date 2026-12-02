@@ -259,7 +259,7 @@ export function WorkbenchNavigation({
                   rowKeys(entry, "summary")(event);
                 }}
               >
-                <summary aria-label={t("projects.menu") + ": " + entry.name}>⋯</summary>
+                <summary aria-label={`${t("projects.menu")}: ${entry.name}`}>⋯</summary>
                 <div>
                   <button
                     type="button"

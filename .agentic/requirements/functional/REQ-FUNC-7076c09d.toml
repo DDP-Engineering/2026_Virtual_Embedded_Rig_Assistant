@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-7076c09d"
+
+title = "Validate a test plan against the application before any folder"
+
+status = "active"
+
+requirement = "When prepare reads a test plan, plc-test-tool shall refuse a plan with unknown or missing fields, values outside its bounds, a tag that is not a tag of the application, a value that does not fit the tag's type or a requirement id the application's design request does not contain, with exit 2 and the codes plan-format, plan-field, plan-limit, unknown-tag, value-type or unknown-requirement naming the JSON path, before any run folder exists."
+
+verification = "Package test: planted plan errors (an unknown key, two step kinds in one step, wait 0, a misspelled tag, an INT out of range, a string for BOOL, requirement R-99, NaN) each give exit 2 with the expected code and path, and no folder appears under electrical-automation-results."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/plan.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/application.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

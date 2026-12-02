@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "kind": "commissioning-application",
+  "source": { "plugin": "plc-testing" },
+  "application": {
+    "name": "PS01_PLC",
+    "version": "1.4.2",
+    "sha256": "19b791f4a06f53c2f7e043dd4f3eb22bc242bbcbf9e585d418be36a31803f022"
+  },
+  "tests": {
+    "status": "pass",
+    "report": "plc/test-report.json",
+    "sha256": "5e7a1b4e7c850443e50965255194a4d22bd73c6692611cb21bac19b7dab0169d"
+  }
+}

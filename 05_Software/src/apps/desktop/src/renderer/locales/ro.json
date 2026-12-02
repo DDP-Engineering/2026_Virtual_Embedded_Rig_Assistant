@@ -276,7 +276,8 @@
     "enableDelegatedFullAccess": "Activează",
     "commandShell": "Shell pentru comenzi",
     "automaticShell": "Automat (implicit pe platformă)",
-    "advanced": "Avansat"
+    "advanced": "Avansat",
+    "codesysCredentials": "Utilizatori de dispozitiv CODESYS"
   },
   "appearance": {
     "theme": "Temă",
@@ -1999,5 +2000,20 @@
       "unavailable": "Încă nu există destul istoric de rezumat.",
       "failed": "Rezumatul a eșuat. Încearcă din nou mai târziu."
     }
+  },
+  "codesysCredentials": {
+    "description": "Utilizatori de dispozitiv ai PLC-urilor software CODESYS Control pentru pluginul oficial codesys. Un apel login, download, start sau stop numește un utilizator de dispozitiv prin referința lui; VERA predă numele de utilizator și parola doar acelei rulări aprobate a codesys-tool din pluginul activat pentru workbench, pe intrarea programului, iar codesys-tool le transmite către CODESYS doar pentru acea rulare, niciodată în argumente, jurnale sau rezultate. Agentul nu le vede niciodată. Creează mai întâi utilizatorul de dispozitiv în CODESYS; VERA nu creează niciunul.",
+    "loading": "Se încarcă utilizatorii de dispozitiv CODESYS…",
+    "none": "Nu este stocat niciun utilizator de dispozitiv CODESYS.",
+    "stored": "Stocat ({{storage}})",
+    "remove": "Elimină",
+    "replace": "Înlocuiește",
+    "add": "Adaugă sau înlocuiește un utilizator de dispozitiv",
+    "reference": "Referință",
+    "referenceHint": "1-64 litere mici, cifre și cratime, așa cum îl numește --credential al apelului.",
+    "username": "Nume de utilizator",
+    "password": "Parolă",
+    "save": "Salvează utilizatorul de dispozitiv",
+    "saved": "Salvat."
   }
 }

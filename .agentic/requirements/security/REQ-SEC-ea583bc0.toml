@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-ea583bc0"
+
+title = "Classify engineering and runtime operations with distinct risk rules"
+
+status = "active"
+
+requirement = "The codesys plugin manifest shall classify capabilities, discover, inspect, import, export, build and release as safe, login as device-read and download, start and stop as device-write, reserve the codesys-runtime target named by --target for runtime operations, and receive the codesys device user named by --credential."
+
+verification = "Package test classifies each command form with core's classifier: the risks above, and the program carries the resources declaration with kind codesys-runtime and cleanup release and credentials {option --credential, scope codesys}."
+
+affected_paths = ["05_Software/plugins/codesys/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

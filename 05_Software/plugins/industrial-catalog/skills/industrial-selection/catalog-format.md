@@ -89,7 +89,9 @@ Use these names (with these units) so that the engines find the values. The engi
 | surge-protective-device | protectionLevel kV, maxContinuousVoltage V, nominalDischargeCurrent kA, maxDischargeCurrent kA, impulseCurrent kA | industrial_catalog |
 | terminal | ratedCurrent A, ratedVoltage V, conductorCrossSectionMin/Max mm² | industrial_catalog |
 | enclosure | heatDissipation W {ambientTemperature} (attribute ipRating) | industrial_catalog |
-| plc-io-module | channels 1, inputVoltage V (attribute signalType) | industrial_catalog |
+| plc-cpu | programMemory kB, maxModules 1, supplyVoltage V, supplyCurrent A | plc-tool |
+| plc-io-module | channels 1, supplyCurrent mA (attribute signalType) | plc-tool |
+| plc-power-supply | outputVoltage V, outputCurrent A | plc-tool |
 | battery | nominalVoltage V, ratedCapacity Ah {duration}, ratedEnergy Wh, dischargePower W per block {duration, endVoltagePerCell, temperature}, dischargeCurrent A {same}, capacityFactor 1 {temperature, referenceTemperature}, endVoltagePerCellMin / floatVoltagePerCell V, maxDischargeCurrent / maxChargeCurrent A, dischargeTemperatureMin/Max °C, cellsPerBlock 1 (attribute chemistry) | battery-ups-sizing |
 
 Derating above a rating's ambient or altitude bound: `ambientDeratingPerKelvin` with `ambientTemperatureMin`/`Max`

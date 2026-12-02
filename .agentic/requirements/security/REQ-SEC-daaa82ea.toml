@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-daaa82ea"
+
+title = "Reach OPC UA servers only through the pinned opcua-tool with a fixed service set"
+
+status = "active"
+
+requirement = "The opcua-tool program shall send only the OPC UA services its specification lists to the endpoint of the named registry entry, and shall offer no raw service, no node outside the profile's declarations or browse roots, no administration and no network scan."
+
+verification = "Package test calls scan, raw and a read with an undeclared --node option and sees exit 2 with code arguments and no connection in the proxy log; helper tests see only the listed request types in the proxy log."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/cli.py", "05_Software/plugins/opcua/scripts/opcua_support/link.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

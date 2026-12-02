@@ -19,6 +19,8 @@ invariants, change map, requirements and files are on the page the table names. 
 | `can-dbc` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `can-python` | [CAN, network capture and bus transactions](official-plugins-communication.md) |
 | `circuitpython` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
+| `codesys` | [PLC engineering and CODESYS](official-plugins-plc.md) |
+| `commissioning` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `electrical-network` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `electronics-calc` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `esp32-efuse` | [ESP32 and serial console](official-plugins-esp32-serial.md) |
@@ -40,13 +42,17 @@ invariants, change map, requirements and files are on the page the table names. 
 | `lighting-design` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `ltspice` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `microchip-pymcuprog` | [Flashing and debug](official-plugins-flash-debug.md) |
+| `modbus` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `micropython` | [Arduino, MicroPython and CircuitPython](official-plugins-arduino.md) |
 | `motor-drives` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `mqtt-tools` | [MQTT, BLE and Raspberry Pi Linux](official-plugins-iot.md) |
 | `ngspice` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
+| `opcua` | [Industrial communications and commissioning](official-plugins-industrial.md) |
 | `parts-search` | [Electronics calculation, parts and SPICE simulation](official-plugins-electronics.md) |
 | `photovoltaic-design` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `platformio` | [Zephyr and PlatformIO builds](official-plugins-firmware-build.md) |
+| `plc-engineering` | [PLC engineering and CODESYS](official-plugins-plc.md) |
+| `plc-testing` | [PLC engineering and CODESYS](official-plugins-plc.md) |
 | `power-profiler` | [Lab instruments, validation and HIL](official-plugins-lab.md) |
 | `power-quality-pfc` | [Electrical power and distribution](official-plugins-electrical.md) |
 | `probe-rs` | [Flashing and debug](official-plugins-flash-debug.md) |
@@ -72,7 +78,7 @@ serial-port guard, run_program) is [Plugins](plugins.md); plugin skill discovery
 
 Each folder is an ordinary plugin package in format 1 that the user installs from the folder (`vera plugin
 install --path`, IPC `plugins.install`) or from the catalog, and enables per workbench. The folder is also a catalog
-source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab, Industrial vision and Mechanical design groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
+source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab, Industrial vision, Mechanical design, Industrial communications and PLC and HMI groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
 `official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
 catalog check --source 05_Software/plugins` finds no issue. `npm run prepare:plugins` builds it into the bundled
 catalog release `07_Delivery/plugins/` (git-ignored), which packaging ships as `<resources>/plugins/` for
@@ -156,6 +162,12 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |
 | `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
+| `modbus` | 0.1.0 | real pymodbus 3.16.2 TCP and RTU clients against an independent simulator (RTU through a serial stand-in); a real device, a real RTU adapter and native Ubuntu open |
+| `opcua` | 0.1.0 | real asyncua 2.1.0 client against a local asyncua server behind an independent fault proxy (None and Basic256Sha256 SignAndEncrypt, throwaway certificates); a real server, a softPLC, user-name identity and native Ubuntu open |
+| `commissioning` | 0.1.0 | standard-library helper under a socket/process guard with real modbus-tool results from the local Modbus simulator (planted defect, dropped write response, read timeout, Stop); opcua evidence only through the same binding code; CAD-03/PLC-05/PLC-06 inputs are fixture contracts; the cross-category demonstration, a real plant and native Ubuntu open |
+| `codesys` | 0.1.0 | real CODESYS 3.5.22.50 (profile SP22 Patch 5, Windows) on a scratch project with a Control Win V3 x64 device: discover, inspect, build with boot application, export (TC6 2.00), import of plc-engineering's plcopen.xml (POUs, DUTs and the configuration's global variables imported in CODESYS's form, the task reported) and a clean build of the imported copy, name conflict and replace; runtime login/download/start/stop against a stand-in modelled on the probed 3.5.22.50 online API (scan identity, boot CRC via upload_file, device user from the codesys credential scope); on the real install login refuses gateway-unknown until the user's one-time CODESYS setup; the real soft PLC cycle (opt-in test) and OEM distributions open |
+| `plc-engineering` | 0.1.0 | standard-library helper under a socket/process guard on the fictional two-pump example (placeholder catalog): reconciliation, selection, planted ST errors, scaling table, PLCopen export/import and approval; acceptance by TIA Portal, CODESYS or TwinCAT, a soft-PLC run, a real catalog and native Ubuntu open |
+| `plc-testing` | 0.1.0 | standard-library helper under a socket/process guard on plc-tool's two-pump design: 11 example scenarios pass on the scan simulator, planted defects (alternation, feedback time, broken-loop handling, interlocks) fail their scenarios, staleness, Stop and timeout; codesys-tool test against the stand-in (pass, fail, refusals, stop, timeout); on the real CODESYS 3.5.22.50 the test members exist and the call ended at the gateway scan; a real soft-PLC test run, TIA/TwinCAT backends, real HIL and native Ubuntu open |
 | `esp32-idf` | 0.2.0 | real ESP-IDF v6.1.1 through EIM 0.23.0 on an ESP32-D0WD-V3 DevKit in two VERA sessions (2026-11-30): set-target, build, size and `size --diff`, sdkconfig.defaults + reconfigure, create-project, add-dependency, merge-bin for a HIL plan, xtensa-addr2line and `idf-decode` panic decode, coredump-info from the board and from a saved file; RISC-V targets and Linux open |
 | `battery-simulation` | 0.1.0 | real PyBaMM 26.11.0.1 on Windows and WSL2 Ubuntu 24.04; ORegan2022 against the measured LG M50 discharges of Chen et al. 2020: C/10 36-38 mV, C/2 52-54 mV and -3.0 % (one cell -3.05 % accepted), domain up to C/2; real projects and native Ubuntu open |
 | `battery-ups-sizing` | 0.1.0 | offline engine tests against independent log-log and sectional references, mutation probe, catalog sizing and Stop on Windows and WSL2 Ubuntu 24.04; Liebert GXT4-1500 runtime table vs CSB HR1234W table -16.5..+3.7 % (cut-off and efficiency assumed); a real VERA session sized, estimated and listed the runs stale after a load change; real projects and native Ubuntu open |

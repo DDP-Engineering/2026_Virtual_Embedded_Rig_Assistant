@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-SEC-a1374c9c"
+
+title = "Refuse CODESYS test injection outside a reserved simulated-io target"
+
+status = "active"
+
+requirement = "If codesys-tool test names a target whose lab/resources.json entry does not declare injection simulated-io, a prepared plan whose listed application files changed, or a prepared plan that sets a tag which the application's own plc-tags.json does not declare as a DI, AI or SW tag with an %I or %M address or which the plan does not mark stimulus, then codesys-tool shall refuse with injection-not-reserved, plan-stale or output-write and exit 2 before CODESYS starts."
+
+verification = "Package test: a target without injection gives injection-not-reserved; a prepared plan edited to set P1_Cmd with labels claiming an input (class DI, %IX0.0, stimulus) gives output-write; a program file changed after prepare gives plan-stale; all exit 2 with no CODESYS launch in the stand-in's calls log. The shared registry schema accepts injection simulated-io and rejects other values."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/testrun.py", "05_Software/plugins/codesys/scripts/codesys_support/registry.py", "05_Software/src/libraries/shared/src/lab-resources.ts"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts", "05_Software/src/libraries/shared/src/lab-resources.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

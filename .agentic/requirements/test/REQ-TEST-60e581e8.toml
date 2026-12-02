@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-TEST-60e581e8"
+
+title = "Commissioning is proven on fixtures with real modbus-tool results"
+
+status = "active"
+
+requirement = "The commissioning tests shall drive the fixture plan with the io-list, application and hmi contract fixtures and with result documents written by the real modbus-tool against the Modbus test simulator, including a planted defect, a dropped write response and a stop."
+
+verification = "Inspection: tests/plugins/commissioning.test.ts starts tests/support/modbus-test-sim.py, runs plugins/modbus/scripts/modbus_tool.py with the printed arguments and records its results, and records hand-written opcua-tool result documents; the fixtures are plugins/commissioning/examples/*.json with placeholder names only."
+
+affected_paths = ["05_Software/tests/plugins/commissioning.test.ts", "05_Software/plugins/commissioning/examples/ps01-fat.json"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

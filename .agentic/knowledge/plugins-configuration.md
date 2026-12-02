@@ -12,8 +12,8 @@ owns the status block that shows Needs configuration. [Plugins](plugins.md) is t
 
 ## Purpose and boundaries
 
-Plugin credentials (spec REQ-DATA-96d18686 §1): a program that declares `credentials {option, scope}` (scope `mqtt`
-or `wokwi`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin, and
+Plugin credentials (spec REQ-DATA-96d18686 §1): a program that declares `credentials {option, scope}` (scope `mqtt`,
+`wokwi` or `codesys`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin, and
 nothing else does.
 Prepare refuses a plugin that is not official, a host without `ProgramHost.credentials`, a repeated option, an invalid
 reference or a credential that is not stored; apply loads the enabled plugins again (a disabled plugin is undeclared and
@@ -21,7 +21,8 @@ nothing is read), reads the credential and passes it as `RunRequest.input`; a no
 Configuration on the Plugins page and the CLI variable. Desktop main stores the credentials through one
 `PluginCredentialService(scope)` (`apps/desktop/src/main/plugin-credentials.ts`): the MQTT credentials form
 (`mqtt.credentials.*` IPC: reference, optional username, password) and the Wokwi tokens form (`wokwi.credentials.*`:
-reference and token, no username), both rendered by `renderer/components/plugin-credentials.tsx` inside the
+reference and token, no username) and the CODESYS device users form (`codesys.credentials.*`: reference, required
+username, password), all rendered by `renderer/components/plugin-credentials.tsx` inside the
 Configuration section of mqtt-tools and wokwi (with Replace, which puts a stored reference into the form); each list
 returns only its own scope's references and storage. The CLI (`apps/cli/src/plugin-credentials-env.ts`) takes `VERA_MQTT_PASSWORD_<REF>`/`VERA_MQTT_USERNAME_<REF>`
 and `VERA_WOKWI_TOKEN_<REF>` into memory-only entries. Both hosts exclude the MQTT username from global text masking
@@ -31,7 +32,7 @@ itself puts the token into the one wokwi-cli child it starts.
 
 Declared parameters (REQ-DATA-af8807e1, REQ-FUNC-cbdb46ac, REQ-UX-efe126c0, REQ-UX-05e0ed17): plugin.yaml `settings`
 (optional, at most 32; shared `plugin-settings.ts`) names each parameter with a description - `secret` + scope (mqtt,
-wokwi, parts), `workbench-file` + workbench-relative path (`*` = one folder level, dot folders skipped, 64 matches),
+wokwi, codesys, parts), `workbench-file` + workbench-relative path (`*` = one folder level, dot folders skipped, 64 matches),
 optional `format` (`lab-resources` through core `parseRegistry`, `json` parsed) and `optional`, or a read-only `value`.
 An invalid entry is a `field` issue. The renderer sends the declarations of the listed issue-free plugins (key =
 `installedKey`) to `plugins.configuration`; core `settingStates` (`plugins/configuration.ts`) answers stored with
@@ -41,7 +42,7 @@ from the two `PluginCredentialService`s and configured supplier keys from `Parts
 that is not the open one is CONFLICT. `configurationNeeds` (missing secret, missing non-optional file, invalid file)
 feeds `programReadiness` (Needs configuration unless a program is unavailable, also before programs are checked) and
 the status block's Configuration check "Needs configuration: <names>". `renderer/components/plugin-configuration.tsx` lists each parameter with
-its state and embeds `PluginCredentialsPanel` (mqtt, wokwi) or `PartsAccessPanel` (parts); both forms invalidate
+its state and embeds `PluginCredentialsPanel` (mqtt, wokwi, codesys) or `PartsAccessPanel` (parts); both forms invalidate
 `["plugin-configuration"]` after a change, and Check again re-asks for workbench files.
 
 SSH agent socket (REQ-SEC-adb91424): a program of an official plugin that declares `sshAgent: true` gets

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-TEST-d17fe5eb"
+
+title = "Prove opcua-tool against a local OPC UA test server behind an independent fault proxy"
+
+status = "active"
+
+requirement = "The opcua tests shall run opcua-tool against a local OPC UA test server on 127.0.0.1 reached through a TCP proxy that parses OPC UA chunk headers without the OPC UA library, logs the request types and injects faults, with throwaway certificates generated per run."
+
+verification = "Inspection: the test server binds 127.0.0.1 only, the proxy parses chunk headers with struct and no asyncua import, certificates are generated into a temporary folder, and every registry entry in the tests names 127.0.0.1."
+
+affected_paths = ["05_Software/tests/support/opcua-test-server.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

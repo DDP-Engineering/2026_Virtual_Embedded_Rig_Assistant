@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-1e598d44"
+
+title = "Failed steps open nonconformities that only an explicit retest closes"
+
+status = "active"
+
+requirement = "When a step attempt fails, the commissioning-tool shall open a nonconformity naming the step, its requirements and the evidence, and shall close it only when an explicit retest attempt of that step passes, keeping both attempts."
+
+verification = "Helper test fails the level check (planted defect), sees NC-001 open with requirement R-04, sees prepare without --retest refused with step-concluded, and sees NC-001 closed after a passing retest with two attempts kept; a measurement that fails opens NC-002 and its passing retest closes it."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

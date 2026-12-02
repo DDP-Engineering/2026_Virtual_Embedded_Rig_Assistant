@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "resources": [
+    {
+      "alias": "softplc",
+      "kind": "codesys-runtime",
+      "gateway": "Gateway-1",
+      "host": "127.0.0.1",
+      "port": 11740,
+      "runtime": "control-win",
+      "deviceName": "MY-BENCH-PC",
+      "note": "CODESYS Control Win V3 x64 on the bench PC (placeholder device name: use the name the CODESYS network scan shows)"
+    }
+  ]
+}

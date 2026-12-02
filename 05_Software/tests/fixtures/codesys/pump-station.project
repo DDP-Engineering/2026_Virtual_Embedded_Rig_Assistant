@@ -1,0 +1,14 @@
+{
+ "format": 1,
+ "kind": "fake-codesys-project",
+ "name": "PumpStation",
+ "objects": [
+  {"guid": "a0000000-0000-4000-8000-000000000001", "name": "Device", "type": "225bfe47-7336-4dbc-9419-4105a7c831fa", "parent": null, "device": {"type": 4096, "id": "0000 0004", "version": "3.5.20.0"}},
+  {"guid": "a0000000-0000-4000-8000-000000000002", "name": "Plc Logic", "type": "40b404f9-e5dc-42c6-907f-c89f4a517386", "parent": "a0000000-0000-4000-8000-000000000001"},
+  {"guid": "a0000000-0000-4000-8000-000000000003", "name": "Application", "type": "639b491f-5557-464c-af91-1471bac9f549", "parent": "a0000000-0000-4000-8000-000000000002"},
+  {"guid": "a0000000-0000-4000-8000-000000000004", "name": "Library Manager", "type": "adb5cb65-8e1d-4a00-b70a-375ea27582f3", "parent": "a0000000-0000-4000-8000-000000000003", "libraries": ["Standard, * (System)", "Util, 3.5.20.0 (System)"]},
+  {"guid": "a0000000-0000-4000-8000-000000000005", "name": "PLC_PRG", "type": "6f9dac99-8de1-4efc-8465-68ac443b7d08", "parent": "a0000000-0000-4000-8000-000000000003"},
+  {"guid": "a0000000-0000-4000-8000-000000000006", "name": "GVL_Station", "type": "ffbfa93a-b94d-45fc-a329-229860183b1d", "parent": "a0000000-0000-4000-8000-000000000003"},
+  {"guid": "a0000000-0000-4000-8000-000000000007", "name": "Task Configuration", "type": "ae1de277-a207-4a28-9efb-456c06bd52f3", "parent": "a0000000-0000-4000-8000-000000000003"}
+ ]
+}

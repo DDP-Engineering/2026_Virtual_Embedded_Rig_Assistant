@@ -1010,7 +1010,7 @@ it("retains large first-turn tool results while every gateway request fits a tra
     return original(request);
   };
   const s = service.create();
-  service.send(s.id, "Read " + "u".repeat(1500));
+  service.send(s.id, `Read ${"u".repeat(1500)}`);
   expect(await service.waitIdle(s.id)).toEqual({ stopReason: "end" });
   expect(requests).toHaveLength(3);
   const policy = new core.ContextPolicy();

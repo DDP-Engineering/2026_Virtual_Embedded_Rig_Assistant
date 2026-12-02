@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-a7f6a654"
+
+title = "Reach Modbus devices only through the pinned modbus-tool with a fixed function set"
+
+status = "active"
+
+requirement = "The modbus plugin shall reach Modbus devices only through its one program modbus-tool, a PEP 723 script pinned to pymodbus 3.16.2 and pyserial 3.5, which sends only function codes 1, 2, 3, 4, 5, 6, 16 and 43/14 to the unit its registry entry names and never broadcasts, scans addresses or units, or accepts a raw function code or frame."
+
+verification = "Package test checks the single program and its pinned dependencies; helper tests read the simulator's request log after every operation and see only the declared function codes to the declared unit, and the parser refuses an unknown operation and a --function option."
+
+affected_paths = ["05_Software/plugins/modbus/plugin.yaml", "05_Software/plugins/modbus/scripts/modbus_tool.py", "05_Software/plugins/modbus/scripts/modbus_support/cli.py", "05_Software/plugins/modbus/scripts/modbus_support/operations.py", "05_Software/plugins/modbus/scripts/modbus_support/link.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

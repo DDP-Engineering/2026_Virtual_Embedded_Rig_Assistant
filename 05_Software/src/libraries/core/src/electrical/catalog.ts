@@ -1513,7 +1513,12 @@ export const categoryParameters: Readonly<Record<string, { parameters: readonly 
       readBy: "industrial_catalog",
     },
     enclosure: { parameters: ["heatDissipation"], readBy: "industrial_catalog" },
-    "plc-io-module": { parameters: ["channels", "inputVoltage"], readBy: "industrial_catalog" },
+    "plc-cpu": {
+      parameters: ["programMemory", "maxModules", "supplyVoltage", "supplyCurrent"],
+      readBy: "plc-tool",
+    },
+    "plc-io-module": { parameters: ["channels", "supplyCurrent"], readBy: "plc-tool" },
+    "plc-power-supply": { parameters: ["outputVoltage", "outputCurrent"], readBy: "plc-tool" },
     luminaire: { parameters: ["luminousFlux"], readBy: "lighting_design" },
     battery: {
       parameters: ["nominalVoltage", "ratedCapacity", "dischargePower", "maxDischargeCurrent"],

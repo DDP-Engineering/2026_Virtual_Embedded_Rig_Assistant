@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-ec62b68c"
+
+title = "Each plan step is bound to requirements, objects, IO and versions"
+
+status = "active"
+
+requirement = "When a plan is validated or started, the commissioning-tool shall bind every step to at least one declared requirement, its declared objects and IO tag from the io-list, and the application, documentation and HMI versions, and shall refuse a step with an unknown requirement, object or IO tag before any run folder exists."
+
+verification = "Helper test validates the fixture plan and sees the traceability of each step; a step naming requirement R-99, object Q99 or tag XX99 is refused with unknown-requirement, unknown-object or unknown-io and no folder is created."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/plan.py", "05_Software/plugins/commissioning/scripts/commissioning_support/inputs.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

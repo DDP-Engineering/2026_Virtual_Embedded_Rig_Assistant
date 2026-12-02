@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-02bfd2c4"
+
+title = "Inspect a project copy: objects, devices with device descriptions, libraries and applications"
+
+status = "active"
+
+requirement = "When inspect runs, codesys-tool shall open a copy of the project in a new run folder and report its objects with kind and path, its devices with device-description type, id, version and availability, its libraries and its applications, warning device-description-missing for an absent description and leaving the user's project byte-identical."
+
+verification = "Package test inspects the fixture project through the stand-in: objects include the application, POUs, GVL and device with kinds; the device reports its identification and availability; with the description removed from the stand-in repository a device-description-missing warning appears; the original project's SHA-256 is unchanged."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

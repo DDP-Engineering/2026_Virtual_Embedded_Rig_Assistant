@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-076f5347"
+
+title = "Scale 4-20 mA and 0-10 V inputs with explicit parameters and flag invalid values"
+
+status = "active"
+
+requirement = "When a requested analog signal declares raw counts, engineering range, unit and invalid thresholds, plc-tool shall generate scaling code that maps raw counts linearly to the engineering range, sets Invalid with the last valid or declared substitute value below the under-range or above the over-range threshold, and write a scaling table of the threshold and range points with the values and status the code yields."
+
+verification = "Package test recomputes the example level signal's scaling table independently (raw minimum, maximum, mid point, under-range and over-range thresholds) and compares each value and status; an analog signal without raw counts is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/analog.py", "05_Software/plugins/plc-engineering/scripts/plc_support/program.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

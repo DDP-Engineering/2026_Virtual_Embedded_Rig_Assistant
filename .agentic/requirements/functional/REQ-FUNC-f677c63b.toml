@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-f677c63b"
+
+title = "Stop an opcua-tool run at its next safe point"
+
+status = "active"
+
+requirement = "When VERA asks a supervised opcua-tool run to stop, the run shall end before its next request with status incomplete and the code stopped, close its session and report its lifecycle."
+
+verification = "Helper test creates the stop file 1 s into a 30 s subscription and sees exit 3 within 5 s, stopped, a CloseSession request in the proxy log and the lifecycle phases."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/lifecycle.py", "05_Software/plugins/opcua/scripts/opcua_support/subscribe.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,164 @@
+{
+  "format": 1,
+  "kind": "vera-plc-test-plan",
+  "name": "Two-pump station acceptance (fictional example)",
+  "description": "Scenarios for plc-engineering's two-pump example. Raw counts: 0-27648 is 0-100 %, 23501 is 85 %, 2765 is 10 %, 26266 is 95 %, 24607 is 89 %, 24054 is 87 %, -1000 is a broken 4-20 mA loop.",
+  "cycle": 10,
+  "scenarios": [
+    {
+      "id": "auto-start-stop",
+      "title": "In automatic mode the duty pump starts at high level and stops at low level",
+      "requirements": ["R-01"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": 23501 } },
+        { "expect": { "P1_Cmd": true }, "within": 50 },
+        { "set": { "P1_Running": true } },
+        { "expect": { "Pump1_Status.Running": true, "P2_Cmd": false }, "within": 50 },
+        { "set": { "Tank_Level_Raw": 2765 } },
+        { "expect": { "P1_Cmd": false, "P2_Cmd": false }, "within": 50 }
+      ]
+    },
+    {
+      "id": "alternation",
+      "title": "The duty pump alternates at each stop",
+      "requirements": ["R-01", "R-02"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": 23501 } },
+        { "expect": { "P1_Cmd": true, "P2_Cmd": false }, "within": 50 },
+        { "set": { "P1_Running": true } },
+        { "wait": 50 },
+        { "set": { "Tank_Level_Raw": 2765 } },
+        { "expect": { "P1_Cmd": false }, "within": 50 },
+        { "set": { "P1_Running": false } },
+        { "wait": 50 },
+        { "set": { "Tank_Level_Raw": 23501 } },
+        { "expect": { "P2_Cmd": true, "P1_Cmd": false }, "within": 50 }
+      ]
+    },
+    {
+      "id": "manual-mode",
+      "title": "In manual mode each pump runs from its own command and the level starts nothing",
+      "requirements": ["R-07"],
+      "steps": [
+        { "set": { "P1_Manual": true } },
+        { "expect": { "P1_Cmd": true, "P2_Cmd": false }, "within": 20 },
+        { "set": { "P1_Manual": false, "Tank_Level_Raw": 23501 } },
+        { "wait": 20 },
+        { "expect": { "P1_Cmd": false, "P2_Cmd": false }, "hold": 200 },
+        { "set": { "P2_Manual": true } },
+        { "expect": { "P2_Cmd": true, "P1_Cmd": false }, "within": 20 }
+      ]
+    },
+    {
+      "id": "invalid-level-sensor",
+      "title": "A broken level loop stops automatic operation and raises the alarm",
+      "requirements": ["R-04", "R-05"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": 23501 } },
+        { "expect": { "P1_Cmd": true }, "within": 50 },
+        { "set": { "Tank_Level_Raw": -1000 } },
+        {
+          "expect": {
+            "P1_Cmd": false,
+            "P2_Cmd": false,
+            "Tank_Level_Status.Invalid": true,
+            "High_Level_Alarm": true
+          },
+          "within": 50
+        }
+      ]
+    },
+    {
+      "id": "alarm-reset",
+      "title": "After a sensor fault the station waits for a reset, then restarts",
+      "requirements": ["R-03", "R-04"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": -1000 } },
+        { "expect": { "Tank_Level_Status.Invalid": true }, "within": 20 },
+        { "set": { "Tank_Level_Raw": 23501 } },
+        { "wait": 20 },
+        { "expect": { "P1_Cmd": false, "P2_Cmd": false, "Tank_Level_Status.Invalid": false }, "hold": 200 },
+        { "set": { "Fault_Reset": true } },
+        { "wait": 20 },
+        { "set": { "Fault_Reset": false } },
+        { "expect": { "P1_Cmd": true, "High_Level_Alarm": false }, "within": 50 }
+      ]
+    },
+    {
+      "id": "contradictory-feedback",
+      "title": "Running feedback without a command, or with a tripped protection, is not taken as running",
+      "requirements": ["R-03"],
+      "steps": [
+        { "set": { "P1_Running": true } },
+        { "expect": { "Pump1_Status.Running": false, "P1_Cmd": false }, "hold": 200 },
+        { "set": { "P2_Running": true, "P2_Fault": true } },
+        {
+          "expect": { "Pump2_Status.Failed": true, "Pump2_Status.Running": false, "P2_Cmd": false },
+          "within": 20
+        }
+      ]
+    },
+    {
+      "id": "feedback-timeout",
+      "title": "A pump without running feedback for 5 s fails and the standby pump takes over",
+      "requirements": ["R-03"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": 23501 } },
+        { "expect": { "P1_Cmd": true }, "within": 50 },
+        { "expect": { "Pump1_Status.Failed": false }, "hold": 4900 },
+        { "expect": { "Pump1_Status.Failed": true }, "within": 300 },
+        { "expect": { "P2_Cmd": true, "P1_Cmd": false }, "within": 100 }
+      ]
+    },
+    {
+      "id": "fault-interlock",
+      "title": "A tripped motor protection drops the pump at once and the standby pump takes over",
+      "requirements": ["R-06", "R-03"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": 23501 } },
+        { "expect": { "P1_Cmd": true }, "within": 50 },
+        { "set": { "P1_Running": true } },
+        { "wait": 50 },
+        { "set": { "P1_Fault": true } },
+        { "expect": { "P1_Cmd": false }, "within": 10 },
+        { "expect": { "P2_Cmd": true }, "within": 100 }
+      ]
+    },
+    {
+      "id": "manual-interlock",
+      "title": "A tripped motor protection blocks the manual command",
+      "requirements": ["R-06", "R-07"],
+      "steps": [
+        { "set": { "P1_Fault": true, "P1_Manual": true } },
+        { "expect": { "P1_Cmd": false }, "hold": 200 }
+      ]
+    },
+    {
+      "id": "high-level-alarm",
+      "title": "The high level alarm switches at 90 % with 2 % hysteresis",
+      "requirements": ["R-05"],
+      "steps": [
+        { "set": { "Tank_Level_Raw": 26266 } },
+        { "expect": { "High_Level_Alarm": true, "Tank_Level": { "min": 94.9, "max": 95.1 } }, "within": 20 },
+        { "set": { "Tank_Level_Raw": 24607 } },
+        { "expect": { "High_Level_Alarm": true }, "hold": 100 },
+        { "set": { "Tank_Level_Raw": 24054 } },
+        { "expect": { "High_Level_Alarm": false }, "within": 20 }
+      ]
+    },
+    {
+      "id": "restart",
+      "title": "A cold restart clears a latched pump failure and starts again with the first pump",
+      "requirements": ["R-02", "R-03"],
+      "steps": [
+        { "set": { "Auto_Mode": true, "Tank_Level_Raw": 23501 } },
+        { "expect": { "Pump1_Status.Failed": true }, "within": 5200 },
+        { "expect": { "P2_Cmd": true }, "within": 100 },
+        { "restart": "cold" },
+        { "expect": { "Pump1_Status.Failed": false, "P2_Cmd": false, "Auto_Mode": false } },
+        { "set": { "Auto_Mode": true } },
+        { "expect": { "P1_Cmd": true, "P2_Cmd": false }, "within": 50 }
+      ]
+    }
+  ]
+}

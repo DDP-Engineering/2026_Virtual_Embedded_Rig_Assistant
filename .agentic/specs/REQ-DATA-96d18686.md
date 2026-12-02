@@ -5,8 +5,9 @@ Governs REQ-DATA-96d18686 and the mqtt-tools and plugin-credential requirements 
 ## 1 Host credential hand-off
 
 A program in plugin.yaml may declare `credentials: { option: --credential, scope: mqtt }`. `option` is a long
-option (`--[a-z][a-z0-9-]{0,31}`); `scope` is `mqtt` (broker username and password) or `wokwi` (a Wokwi CI token,
-used by the wokwi plugin, spec REQ-DATA-d985bb3d). A credential reference is 1-64 characters of
+option (`--[a-z][a-z0-9-]{0,31}`); `scope` is `mqtt` (broker username and password), `wokwi` (a Wokwi CI token,
+used by the wokwi plugin, spec REQ-DATA-d985bb3d) or `codesys` (a CODESYS runtime device user, username required,
+used by the codesys plugin, spec REQ-DATA-8443e166). A credential reference is 1-64 characters of
 `[a-z0-9-]`, a letter or digit at both ends.
 
 When a `run_program` call of such a program names the option once with a reference:
@@ -33,10 +34,15 @@ without control characters. The mqtt-tools plugin's Configuration on the Plugins
 credentials" (its `settings` declare the secret of scope mqtt). The same service, parameterized by scope,
 serves `wokwi.credentials.list` (same response), `wokwi.credentials.save` `{ref, token, storageConsent?}` (token 1-1024
 characters without control characters; no username) and `wokwi.credentials.remove` `{ref}`; the wokwi plugin's
-Configuration shows the form "Wokwi tokens". Each list returns only the entries of its own scope.
+Configuration shows the form "Wokwi tokens". It also serves `codesys.credentials.list`, `codesys.credentials.save`
+`{ref, username, password, storageConsent?}` (username 1-256 and password 1-1024 characters without control
+characters, both required) and `codesys.credentials.remove` `{ref}`; the codesys plugin's Configuration shows the form
+"CODESYS device users". Each list returns only the entries of its own scope.
 
-CLI: `VERA_MQTT_PASSWORD_<REF>` and optional `VERA_MQTT_USERNAME_<REF>`, and `VERA_WOKWI_TOKEN_<REF>`, where `<REF>`
-is the reference upper-cased with `-` as `_`, are put in memory-only entries `mqtt:<ref>` and `wokwi:<ref>`.
+CLI: `VERA_MQTT_PASSWORD_<REF>` and optional `VERA_MQTT_USERNAME_<REF>`, `VERA_WOKWI_TOKEN_<REF>`, and
+`VERA_CODESYS_PASSWORD_<REF>` with the required `VERA_CODESYS_USERNAME_<REF>` (INVALID without it), where `<REF>` is
+the reference upper-cased with `-` as `_`, are put in memory-only entries `mqtt:<ref>`, `wokwi:<ref>` and
+`codesys:<ref>` (`{type: "api_key", key: <password>, env: {username}}` as for mqtt).
 
 Both hosts treat an MQTT username as a broker identifier and exclude it from global text masking registration.
 The credential hand-off still carries it privately and the Desktop credential IPC list returns only reference and

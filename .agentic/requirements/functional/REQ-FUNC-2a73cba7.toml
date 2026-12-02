@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-2a73cba7"
+
+title = "Publish the official modbus plugin"
+
+status = "active"
+
+requirement = "The repository shall publish modbus as an official plugin with its README, skills, help in en, ro, de and fr, catalog entry, an industrial pack and a resources declaration (option --device, kind modbus-device, cleanup release) that makes every device call reserved and supervised."
+
+verification = "Package test validates the manifest, the resources declaration, the skills, the help pages and the catalog and pack entries; prepare-plugins lists modbus."
+
+affected_paths = ["05_Software/plugins/modbus/plugin.yaml", "05_Software/plugins/modbus/README.md", "05_Software/plugins/modbus/skills/modbus-devices/SKILL.md", "05_Software/plugins/modbus/skills/modbus-profiles/SKILL.md", "05_Software/plugins/modbus/help/en.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+
+
+spec = ""
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

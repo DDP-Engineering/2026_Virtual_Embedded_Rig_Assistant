@@ -1,0 +1,59 @@
+format: 1
+id: modbus
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Modbus (RTU and TCP)
+summary: Read, capture, compare and write the declared points of a Modbus TCP or RTU device, with readback and no repeated writes.
+description: Bounded Modbus operations on a device declared in lab/resources.json (a TCP endpoint, or a unit on an RTU serial line) through the pinned pymodbus - identify the device, read the points a profile declares (coils, discrete inputs, holding and input registers with type, byte and word order, scale, offset and unit), capture them at an interval for a bounded time into a CSV with statistics, compare two runs within tolerances, and write a writable point within its limits, read back. A register that clears when read and a write with a declared physical effect need explicit flags. Only function codes 1, 2, 3, 4, 5, 6, 16 and 43/14 are sent, never to unit 0 and never to an address the profile does not declare; a write whose answer was lost is never sent again. The device is reserved per endpoint or serial line, and results keep the raw words and frames.
+translations:
+  ro:
+    summary: "Citește, înregistrează, compară și scrie punctele declarate ale unui dispozitiv Modbus TCP sau RTU, cu recitire și fără scrieri repetate."
+    description: "Operații Modbus limitate asupra unui dispozitiv declarat în lab/resources.json (un endpoint TCP sau o unitate pe o linie serială RTU), prin pymodbus fixat la o versiune - identifică dispozitivul, citește punctele pe care le declară un profil (coil-uri, intrări discrete, registre holding și input cu tip, ordine a octeților și a cuvintelor, scalare, offset și unitate), le înregistrează la un interval, pentru un timp limitat, într-un CSV cu statistici, compară două rulări în limitele toleranțelor și scrie un punct inscriptibil în limitele lui, cu recitire. Un registru care se șterge la citire și o scriere cu efect fizic declarat cer opțiuni explicite. Se trimit doar codurile de funcție 1, 2, 3, 4, 5, 6, 16 și 43/14, niciodată către unitatea 0 și niciodată către o adresă pe care profilul nu o declară; o scriere al cărei răspuns s-a pierdut nu se retrimite. Dispozitivul este rezervat pe endpoint sau pe linie serială, iar rezultatele păstrează cuvintele brute și cadrele."
+  de:
+    summary: "Die deklarierten Punkte eines Modbus-TCP- oder RTU-Geräts lesen, aufzeichnen, vergleichen und schreiben, mit Rücklesen und ohne wiederholte Schreibvorgänge."
+    description: "Begrenzte Modbus-Operationen auf einem in lab/resources.json deklarierten Gerät (TCP-Endpunkt oder Einheit an einer seriellen RTU-Leitung) über das fest versionierte pymodbus - das Gerät identifizieren, die von einem Profil deklarierten Punkte lesen (Coils, diskrete Eingänge, Holding- und Input-Register mit Typ, Byte- und Wortreihenfolge, Skalierung, Offset und Einheit), sie in einem Intervall begrenzt lang in eine CSV-Datei mit Statistik aufzeichnen, zwei Läufe innerhalb von Toleranzen vergleichen und einen beschreibbaren Punkt innerhalb seiner Grenzen schreiben und zurücklesen. Ein Register, das sich beim Lesen löscht, und ein Schreibvorgang mit deklarierter physischer Wirkung erfordern ausdrückliche Optionen. Nur die Funktionscodes 1, 2, 3, 4, 5, 6, 16 und 43/14, nie an Einheit 0 und nie an nicht deklarierte Adressen; ein Schreibvorgang ohne Antwort wird nie wiederholt. Das Gerät wird pro Endpunkt oder serieller Leitung reserviert; die Ergebnisse behalten Rohwörter und Frames."
+  fr:
+    summary: "Lisez, enregistrez, comparez et écrivez les points déclarés d’un équipement Modbus TCP ou RTU, avec relecture et sans écriture répétée."
+    description: "Opérations Modbus bornées sur un équipement déclaré dans lab/resources.json (un point d’accès TCP, ou une unité sur une ligne série RTU) avec pymodbus à version figée - identifier l’équipement, lire les points qu’un profil déclare (bobines, entrées discrètes, registres de maintien et d’entrée avec type, ordre des octets et des mots, échelle, décalage et unité), les enregistrer à intervalle régulier pendant une durée bornée dans un CSV avec statistiques, comparer deux exécutions dans des tolérances, et écrire un point inscriptible dans ses limites, avec relecture. Un registre qui s’efface à la lecture et une écriture ayant un effet physique déclaré exigent des options explicites. Seuls les codes de fonction 1, 2, 3, 4, 5, 6, 16 et 43/14 sont envoyés, jamais à l’unité 0 ni à une adresse que le profil ne déclare pas ; une écriture dont la réponse a été perdue n’est jamais renvoyée. L’équipement est réservé par point d’accès ou par ligne série, et les résultats conservent les mots bruts et les trames."
+ecosystem: industrial
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://pymodbus.readthedocs.io/en/v3.16.2/", "https://www.modbus.org/specs.php"]
+settings:
+  lab-resources:
+    kind: workbench-file
+    path: lab/resources.json
+    format: lab-resources
+    description: The bench registry; declares each Modbus device (modbus-device) with its TCP endpoint or RTU serial line, unit and optional expected identity, which calls name by alias.
+programs:
+  modbus-tool:
+    subcommandHelp: { flag: --help, commands: [capabilities, identify, read, capture, write, compare, release] }
+    install: { script: scripts/modbus_tool.py }
+    version: { args: [--version], match: '^modbus-tool (\d+\.\d+\.\d+)' }
+    timeout: 120
+    env:
+      MODBUS_REGISTRY: "${workbench}/lab/resources.json"
+    resources: { option: --device, kinds: [modbus-device], grace: 5, cleanup: [release], cleanupTimeout: 30 }
+# Every device call reaches only the registry entry it names: one TCP endpoint or one RTU unit on one serial line.
+# A plain read changes nothing on a device; a register declared readClears changes the device when read, so a read
+# naming --clears is classified like a write.
+rules:
+  - { match: "modbus-tool {--version,--help,-h}", risk: safe }
+  - match: "modbus-tool {capabilities,compare} *"
+    risk: safe
+    note: Describes the backend and a profile, or compares two run folders; no device is contacted. compare writes a new run folder.
+  - match: "modbus-tool release *"
+    risk: safe
+    note: VERA's cleanup after an interrupted run. It opens no connection and records the device state as unknown.
+  - match: "modbus-tool {identify,read,capture} *"
+    risk: device-read
+    note: Connects to the declared device and sends read requests only (function 43/14 identification, then functions 1 to 4 for the profile's points); capture repeats them at the interval for at most the duration.
+  - match: "modbus-tool {read,capture} * --clears *"
+    risk: device-write
+    note: Also reads registers the profile declares readClears - reading them changes the device (for example clears a latched fault).
+  - match: "modbus-tool write *"
+    risk: device-write
+    note: Writes one writable point of the profile within its limits (function 5, 6 or 16), sent once, then reads it back. A point with a declared physical effect is written only with --acknowledge-effect.
+  - match: "modbus-tool capture *"
+    risk: device-read
+    note: Reads the points at the interval for at most the duration (up to 3500 s).
+    timeout: 3600

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-e837134a"
+
+title = "Download only an unchanged passing build to the declared lab runtime whose identity matches"
+
+status = "active"
+
+requirement = "When download runs, codesys-tool shall download only the application of a passing build whose project copy, boot application and boot application CRC still match build.json to the codesys-runtime target that the gateway's network scan reports under its declared deviceName and runtime type, refusing build-changed, target-identity-mismatch or runtime-running otherwise, leave the application stopped and end fail identity-mismatch unless the runtime's boot application CRC read with upload_file then equals the build's."
+
+verification = "Package test through the stand-in modelled on the 3.5.22.50 online API: download after build passes, the runtime holds the build's CRC in state stop and matchesBuild is true; a modified copy gives build-changed with no launch, a scan without the declared name target-identity-mismatch without connecting, a running application runtime-running, all exit 2 with no download call. Real runtime: the opt-in block with VERA_TEST_CODESYS_PROJECT, VERA_TEST_CODESYS_DEVICE, VERA_TEST_CODESYS_USER and VERA_TEST_CODESYS_PASSWORD."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_support/registry.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-c658699b"
+
+title = "Device commands carry the sibling plugin's approval and effect acknowledgement"
+
+status = "active"
+
+requirement = "When prepare hands out an automatic step, the commissioning-tool shall print the exact modbus-tool or opcua-tool argument list for the declared resource, profile, point and value, without --acknowledge-effect, together with the point's declared effect, so that the write is classified device-write by that plugin's rules and its effect is acknowledged by the user."
+
+verification = "Helper test prepares the write step and classifies the printed command with the modbus manifest rules as device-write; the effect text is shown and the arguments never contain --acknowledge-effect; a read step is classified device-read."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/run.py", "05_Software/plugins/commissioning/scripts/commissioning_support/bindings.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

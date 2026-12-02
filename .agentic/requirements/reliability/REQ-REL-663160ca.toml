@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-663160ca"
+
+title = "Retry a timed-out plain read a bounded number of times"
+
+status = "active"
+
+requirement = "If a plain read gets no response within the timeout, then modbus-tool shall send it again at most --retries times and then end with status incomplete and the code timeout, while a read of a readClears point is sent exactly once."
+
+verification = "Helper tests make the simulator ignore one request (the read passes after one retry), ignore all (timeout after 1 + 2 requests with --retries 2), ignore a readClears read named with --clears (one request, timeout), and answer once with another function code, which counts as no answer (the read passes on its retry)."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py", "05_Software/plugins/modbus/scripts/modbus_support/link.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

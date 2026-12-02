@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-ec001af1"
+
+title = "Report results as JSON, JUnit and Markdown with requirement traceability"
+
+status = "active"
+
+requirement = "When plc-test-tool decides verdicts, it shall write test-results.json, junit.xml with one testcase per scenario (failure, skipped or error type incomplete), and report.md, each tracing every requirement of the application's design request to its scenarios with a requirement verdict passed, failed, incomplete or not-tested."
+
+verification = "Package test: junit.xml of a mixed run parses as XML with the counts tests, failures, skipped and errors of test-results.json and the requirements property per testcase; a requirement no scenario names is not-tested in test-results.json and report.md."
+
+affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/results.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/evaluate.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-testing.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

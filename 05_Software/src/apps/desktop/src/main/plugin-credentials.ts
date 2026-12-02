@@ -1,5 +1,6 @@
 import type { ProgramCredentials } from "@vera/core";
 import {
+  codesysCredentialSaveSchema,
   credentialReferenceSchema,
   mqttCredentialSaveSchema,
   PLUGIN_CREDENTIALS_MAX,
@@ -23,13 +24,17 @@ function parseSave(
     const parsed = mqttCredentialSaveSchema.safeParse(request);
     return parsed.success ? { ...parsed.data, secret: parsed.data.password } : undefined;
   }
+  if (scope === "codesys") {
+    const parsed = codesysCredentialSaveSchema.safeParse(request);
+    return parsed.success ? { ...parsed.data, secret: parsed.data.password } : undefined;
+  }
   const parsed = wokwiCredentialSaveSchema.safeParse(request);
   return parsed.success ? { ...parsed.data, secret: parsed.data.token } : undefined;
 }
 
 /**
- * Main owns plugin credentials of one scope (spec REQ-DATA-96d18686 section 1): MQTT broker logins or Wokwi CI
- * tokens. The renderer stores and removes them and sees only references and storage; approved plugin runs read them
+ * Main owns plugin credentials of one scope (spec REQ-DATA-96d18686 section 1): MQTT broker logins, Wokwi CI
+ * tokens or CODESYS device users. The renderer stores and removes them and sees only references and storage; approved plugin runs read them
  * through `programCredentials`.
  */
 export class PluginCredentialService {

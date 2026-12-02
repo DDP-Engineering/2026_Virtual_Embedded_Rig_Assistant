@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-795bceb9"
+
+title = "Refuse an opcua-tool run whose registry changed after approval"
+
+status = "active"
+
+requirement = "If the registry's SHA-256 differs from the hash VERA approved, then opcua-tool shall end with status blocked and the code registry-changed before opening any connection."
+
+verification = "Helper test sets VERA_REGISTRY_SHA256 to another hash and sees exit 2, registry-changed and no connection in the proxy log."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/registry.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

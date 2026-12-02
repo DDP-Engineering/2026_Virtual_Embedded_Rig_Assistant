@@ -1,0 +1,58 @@
+format: 1
+id: opcua
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: OPC UA client
+summary: Browse, read, subscribe to, write and call the declared nodes of an OPC UA server, with a pinned server certificate and no repeated commands.
+description: Bounded OPC UA client operations on a server declared in lab/resources.json through the pinned asyncua - list its endpoints and certificates without a session, browse below the roots a profile declares, read declared variables with their type, status and source and server timestamps, record their data changes for a bounded time and notification count into a CSV with statistics, write a writable variable within its limits with one readback, and call a declared method with typed arguments. The profile declares the server's application URI, the security policy and mode, the pinned server certificate and the client certificate files, and every node by namespace URI, never by index. A new server certificate is never accepted by itself, a missing endpoint is never replaced by a weaker one, and a write or method call whose answer was lost is never sent again. The server is reserved per endpoint, and the client key never appears in results.
+translations:
+  ro:
+    summary: "Parcurge, citește, urmărește, scrie și apelează nodurile declarate ale unui server OPC UA, cu certificatul serverului fixat și fără comenzi repetate."
+    description: "Operații de client OPC UA limitate asupra unui server declarat în lab/resources.json, prin asyncua fixat la o versiune - listează endpointurile și certificatele lui fără sesiune, parcurge nodurile de sub rădăcinile declarate de un profil, citește variabilele declarate cu tipul, starea și marcajele de timp ale sursei și serverului, înregistrează modificările lor pentru un timp și un număr de notificări limitate într-un CSV cu statistici, scrie o variabilă inscriptibilă în limitele ei cu recitire și apelează o metodă declarată cu argumente tipizate. Profilul declară URI-ul aplicației serverului, politica și modul de securitate, certificatul fixat al serverului și fișierele certificatului clientului, iar fiecare nod după URI-ul spațiului de nume, niciodată după index. Un certificat nou al serverului nu este acceptat niciodată de la sine, un endpoint lipsă nu este înlocuit cu unul mai slab, iar o scriere sau un apel de metodă al cărui răspuns s-a pierdut nu se retrimite."
+  de:
+    summary: "Deklarierte Knoten eines OPC-UA-Servers durchsuchen, lesen, abonnieren, schreiben und aufrufen, mit festem Serverzertifikat, ohne wiederholte Befehle."
+    description: "Begrenzte OPC-UA-Client-Operationen auf einem in lab/resources.json deklarierten Server über das fest versionierte asyncua - seine Endpunkte und Zertifikate ohne Sitzung auflisten, unterhalb der von einem Profil deklarierten Wurzeln durchsuchen, deklarierte Variablen mit Typ, Status sowie Quell- und Serverzeitstempel lesen, ihre Datenänderungen begrenzt nach Zeit und Anzahl der Benachrichtigungen in eine CSV-Datei mit Statistik aufzeichnen, eine beschreibbare Variable in ihren Grenzen mit Rücklesen schreiben und eine deklarierte Methode mit typisierten Argumenten aufrufen. Das Profil deklariert den Application URI des Servers, Sicherheitsrichtlinie und -modus, das fest hinterlegte Serverzertifikat und die Zertifikatsdateien des Clients sowie jeden Knoten über den Namensraum-URI, nie über den Index. Ein neues Serverzertifikat wird nie von selbst akzeptiert, ein fehlender Endpunkt nie durch einen schwächeren ersetzt, ein Schreibvorgang oder Aufruf ohne Antwort nie wiederholt."
+  fr:
+    summary: "Parcourez, lisez, surveillez, écrivez et appelez les nœuds déclarés d’un serveur OPC UA, avec un certificat de serveur épinglé et sans commande répétée."
+    description: "Opérations client OPC UA bornées sur un serveur déclaré dans lab/resources.json avec asyncua à version figée - lister ses points d’accès et certificats sans session, parcourir sous les racines qu’un profil déclare, lire les variables déclarées avec leur type, leur statut et les horodatages de la source et du serveur, enregistrer leurs changements pendant une durée et un nombre de notifications bornés dans un CSV avec statistiques, écrire une variable inscriptible dans ses limites avec relecture, et appeler une méthode déclarée aux arguments typés. Le profil déclare l’URI d’application du serveur, la politique et le mode de sécurité, le certificat de serveur épinglé et les fichiers du certificat client, et chaque nœud par l’URI de son espace de noms, jamais par un index. Un nouveau certificat de serveur n’est jamais accepté de lui-même, un point d’accès absent n’est jamais remplacé par un plus faible, et une écriture ou un appel de méthode dont la réponse a été perdue n’est jamais renvoyé."
+ecosystem: industrial
+platforms: [windows-x64, linux-x64]
+docs: [README.md, "https://github.com/FreeOpcUa/opcua-asyncio/tree/v2.1.0", "https://reference.opcfoundation.org/"]
+settings:
+  lab-resources:
+    kind: workbench-file
+    path: lab/resources.json
+    format: lab-resources
+    description: The bench registry; declares each OPC UA server (opcua-server) with its opc.tcp endpoint, which calls name by alias.
+programs:
+  opcua-tool:
+    subcommandHelp: { flag: --help, commands: [capabilities, endpoints, browse, read, subscribe, write, call, release] }
+    install: { script: scripts/opcua_tool.py }
+    version: { args: [--version], match: '^opcua-tool (\d+\.\d+\.\d+)' }
+    timeout: 120
+    env:
+      OPCUA_REGISTRY: "${workbench}/lab/resources.json"
+    resources: { option: --server, kinds: [opcua-server], grace: 5, cleanup: [release], cleanupTimeout: 30 }
+# Every server call reaches only the registry entry it names, and only the nodes and browse roots its profile declares.
+# Reading, browsing and subscribing change nothing on the server; a write or a method call may make a machine act.
+rules:
+  - { match: "opcua-tool {--version,--help,-h}", risk: safe }
+  - match: "opcua-tool capabilities *"
+    risk: safe
+    note: Describes the backend and a profile; no server is contacted.
+  - match: "opcua-tool release *"
+    risk: safe
+    note: VERA's cleanup after an interrupted run. It opens no connection and records the server state as unknown.
+  - match: "opcua-tool {endpoints,browse,read} *"
+    risk: device-read
+    note: Connects to the declared server. endpoints asks for its endpoints without a session; browse and read open a session with the profile's security and read only declared nodes and what lies below declared browse roots.
+  - match: "opcua-tool subscribe *"
+    risk: device-read
+    note: Records data changes of declared variables for at most the duration (up to 3500 s) and notification count; nothing is written.
+    timeout: 3600
+  - match: "opcua-tool write *"
+    risk: device-write
+    note: Writes one writable variable of the profile within its limits, sent once, then reads it back. A variable with a declared physical effect is written only with --acknowledge-effect.
+  - match: "opcua-tool call *"
+    risk: device-write
+    note: Calls one declared method once with its declared, typed arguments; a method may make a machine act. A method with a declared effect is called only with --acknowledge-effect.

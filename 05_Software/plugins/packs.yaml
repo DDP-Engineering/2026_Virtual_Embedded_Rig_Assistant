@@ -94,3 +94,15 @@
   name: Mechanical design
   groups:
     - { name: Parametric CAD (FreeCAD), plugins: [freecad], default: true }
+- id: industrial
+  name: Industrial communications
+  groups:
+    - { name: Modbus RTU and TCP, plugins: [modbus], default: true }
+    - { name: OPC UA client, plugins: [opcua], default: true }
+    - { name: Commissioning (FAT/SAT), plugins: [commissioning], default: true }
+- id: automation
+  name: PLC and HMI
+  groups:
+    - { name: PLC engineering and I/O, plugins: [plc-engineering], default: true }
+    - { name: "CODESYS engineering and lab runtime (Windows)", plugins: [codesys], default: false }
+    - { name: PLC application tests, plugins: [plc-testing], default: true }

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-d681d877"
+
+title = "Refuse a CODESYS whose own installation is unfinished"
+
+status = "active"
+
+requirement = "When CODESYS exits without running the adapter script and its output reports incomplete deferred plug-in installations or plug-ins the profile requires but lacks, codesys-tool shall end blocked with installation-incomplete telling the user to finish the CODESYS installation, after exactly one launch."
+
+verification = "Package test with the stand-in's incomplete-install fault (the message CODESYS 3.5.22.50 printed on 2026-12-01): inspect exits 2 with installation-incomplete; observed once on the real install before its first administrator start."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/engine.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

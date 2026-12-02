@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-REL-c7ef9db7"
+
+title = "Keep the progress of an interrupted CODESYS test run"
+
+status = "active"
+
+requirement = "If VERA stops codesys-tool test or its deadline passes while CODESYS runs, then codesys-tool shall end CODESYS's process tree, write observations with status stopped or timeout from the steps the adapter recorded so far with the running scenario aborted, record the physical state unknown and exit 3 without retrying."
+
+verification = "Package test through the stand-in: a plan with a long wait stopped through VERA_RUN_CONTROL and one ended by --timeout 10 each exit 3, leave no CODESYS process, write observations whose finished steps are kept and whose scenario is aborted, and plc-test-tool evaluate reports it incomplete in junit.xml."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/testrun.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

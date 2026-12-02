@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-8ef3c909"
+
+title = "List the OPC UA server endpoints without a session"
+
+status = "active"
+
+requirement = "When endpoints runs, opcua-tool shall request the server's endpoints over a discovery channel without a session and report each endpoint's security policy, mode, user token types, application URI and certificate SHA-256 thumbprint, saving each certificate in the run folder for the user to pin."
+
+verification = "Helper test lists the test server's None and Basic256Sha256 endpoints and sees their thumbprints equal to the SHA-256 of the server certificate file and the DER file in the run folder; no CreateSession request is in the proxy log."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/link.py", "05_Software/plugins/opcua/scripts/opcua_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

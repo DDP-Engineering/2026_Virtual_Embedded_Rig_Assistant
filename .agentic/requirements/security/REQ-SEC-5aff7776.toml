@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-5aff7776"
+
+title = "Sign-off records are bound to the report and never accept open items"
+
+status = "active"
+
+requirement = "When signoff is called, the commissioning-tool shall record the given role, name, decision and note against the SHA-256 of the current report as a user-stated entry, refuse when no current report exists with report-stale, and refuse the decision accepted while a nonconformity is open or a step has not passed with open-items."
+
+verification = "Helper test signs off before a report (report-stale), signs accepted with NC-001 open (open-items), records accepted-with-reservations with the report hash and sees it in the next report."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

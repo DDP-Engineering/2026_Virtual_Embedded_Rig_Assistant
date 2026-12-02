@@ -28,6 +28,7 @@ function harness(secure = true) {
   return {
     service: new PluginCredentialService("mqtt", { credentials, changed }),
     wokwi: new PluginCredentialService("wokwi", { credentials, changed }),
+    codesys: new PluginCredentialService("codesys", { credentials, changed }),
     credentials,
     disk,
     changed,
@@ -107,4 +108,25 @@ it("asks for consent before storing a Wokwi token weakly", async () => {
   const h = harness(false);
   expect(await h.wokwi.save({ ref: "ci", token: "t-1" })).toEqual({ status: "consent-required" });
   expect(await h.credentials.read("wokwi:ci")).toBeUndefined();
+});
+
+it("stores a CODESYS device user only with its username and keeps it apart from MQTT (REQ-SEC-0787c32a)", async () => {
+  const h = harness();
+  const DEVICE_PASSWORD = "device-user-placeholder-7";
+  await expect(h.codesys.save({ ref: "lab", password: DEVICE_PASSWORD })).rejects.toMatchObject({
+    code: "INVALID",
+  });
+  expect(await h.codesys.save({ ref: "lab", username: "operator", password: DEVICE_PASSWORD })).toEqual({
+    status: "saved",
+  });
+  expect(await h.codesys.list()).toEqual({
+    credentials: [{ ref: "lab", storage: "encrypted" }],
+    secureStorage: true,
+  });
+  expect(JSON.stringify(await h.codesys.list())).not.toContain(DEVICE_PASSWORD);
+  const port = programCredentials(h.credentials);
+  expect(await port.read("codesys", "lab")).toEqual({ username: "operator", password: DEVICE_PASSWORD });
+  expect(await port.read("mqtt", "lab")).toBeUndefined();
+  expect(await h.codesys.remove({ ref: "lab" })).toEqual({});
+  expect(await port.read("codesys", "lab")).toBeUndefined();
 });

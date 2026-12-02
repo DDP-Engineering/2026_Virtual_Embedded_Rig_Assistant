@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-cc17ab09"
+
+title = "Run opcua-tool operations, profiles and results as its spec defines"
+
+status = "active"
+
+requirement = "The opcua-tool program shall accept the command line, read the registry entry and node profile and write the result documents, run folders and exit codes that its specification defines."
+
+verification = "Helper tests run every operation against the local test server and check the printed document and result.json fields, the run folder files and exit codes 0, 1, 2 and 3; an unknown option, an abbreviated option and a missing required option exit 2 with code arguments."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/cli.py", "05_Software/plugins/opcua/scripts/opcua_support/report.py", "05_Software/plugins/opcua/scripts/opcua_support/profile.py", "05_Software/plugins/opcua/scripts/opcua_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

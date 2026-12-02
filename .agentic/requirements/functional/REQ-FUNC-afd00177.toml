@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-afd00177"
+
+title = "Select CPU, I/O modules and supply on firm catalog requirements with spare"
+
+status = "active"
+
+requirement = "When plc-tool design selects hardware, it shall choose for each signal group the catalog module whose confirmed values meet signal type, voltage or range, isolation and response time with the fewest modules after the requested spare share, a CPU whose confirmed values meet network, memory, module count and supply voltage, and a supply whose confirmed output current covers the summed consumption, citing each deciding value's source and the catalog id, version and SHA-256."
+
+verification = "Package test selects the example catalog's modules for the two-pump request and checks the chosen order codes, the eliminated CPUs with their failing criterion, module counts with the spare, the cited sources and the catalog stamp; raising the spare to 100 % raises the required channels and switches the DO group to one 8-channel module instead of two 4-channel modules."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/hardware.py", "05_Software/plugins/plc-engineering/scripts/plc_support/catalog.py", "05_Software/src/libraries/core/src/electrical/units.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

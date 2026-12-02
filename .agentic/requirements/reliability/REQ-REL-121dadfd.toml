@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-121dadfd"
+
+title = "Refuse an invalid profile, point or argument before any device contact"
+
+status = "active"
+
+requirement = "If a profile, a named point, a value or an argument is invalid, then modbus-tool shall end with status blocked and exit 2 naming the problem before it opens any connection."
+
+verification = "Helper tests give a profile with an unknown key, a bool register, an address past 65535, a missing addressBase, a writable input register, a read-only point to write, an unknown point, a --duration over 3500, a capture over 10000 cycles, a top-level note that is not text, and a read and a capture whose --timeout and --retries could outlast VERA's time limit (time-budget), and see exit 2 with no request in the simulator log."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/profile.py", "05_Software/plugins/modbus/scripts/modbus_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

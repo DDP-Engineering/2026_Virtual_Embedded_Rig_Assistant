@@ -783,7 +783,12 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const path = ready("multi");
     const manifest = join(coreDir, "platforms", "ststm32", "platform.json");
     const platform = JSON.parse(readFileSync(manifest, "utf8"));
-    platform.packages["toolchain-other-chip"] = { type: "toolchain", optional: true, owner: "platformio", version: "~1.0.0" };
+    platform.packages["toolchain-other-chip"] = {
+      type: "toolchain",
+      optional: true,
+      owner: "platformio",
+      version: "~1.0.0",
+    };
     writeFileSync(manifest, JSON.stringify(platform));
     const built = pio(["build", "--request", path]);
     expect([built.code, built.json.status], built.stdout).toEqual([0, "pass"]);
@@ -908,7 +913,9 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
       "print([f.as_json().get('known') for f in findings], [f.refusing for f in findings])",
     ].join("\n");
     const run = spawnSync(helperPython as string, ["-c", code], { encoding: "utf8" });
-    expect(run.stdout.trim(), run.stderr).toBe("['throwtheswitch/Unity 2.6.1 platformio-build.py', None] [False, True]");
+    expect(run.stdout.trim(), run.stderr).toBe(
+      "['throwtheswitch/Unity 2.6.1 platformio-build.py', None] [False, True]",
+    );
   });
 
   it("runs device tests on an esptool board over its port and refuses that for a probe board", () => {
@@ -925,7 +932,9 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const passed = pio(["test-device", "--request", req, "--port", "COM14"]);
     expect([passed.code, passed.json.status], passed.stdout).toEqual([0, "pass"]);
     expect(passed.json).toMatchObject({ port: "COM14", physical: "unknown" });
-    const call = calls().filter((c) => c.tool === "test").at(-1) as Json;
+    const call = calls()
+      .filter((c) => c.tool === "test")
+      .at(-1) as Json;
     // PlatformIO's runner uploads and reads the same port; never the build-only flags.
     expect(call.argv).toEqual(
       expect.arrayContaining(["--upload-port", "COM14", "--test-port", "COM14", "--filter", "test_lines"]),
@@ -1161,11 +1170,20 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const esp = join(coreDir, "platforms", "espressif32");
     await cp(join(coreDir, "platforms", "ststm32"), esp, { recursive: true });
     const manifest = JSON.parse(readFileSync(join(esp, "platform.json"), "utf8"));
-    writeFileSync(join(esp, "platform.json"), JSON.stringify({ ...manifest, name: "espressif32", version: "6.13.0" }));
-    writeFileSync(join(esp, "boards", "esp32dev.json"), JSON.stringify({ name: "ESP32 Dev Module", upload: { speed: 460800 } }));
+    writeFileSync(
+      join(esp, "platform.json"),
+      JSON.stringify({ ...manifest, name: "espressif32", version: "6.13.0" }),
+    );
+    writeFileSync(
+      join(esp, "boards", "esp32dev.json"),
+      JSON.stringify({ name: "ESP32 Dev Module", upload: { speed: 460800 } }),
+    );
     ini("[env:esp]\nplatform = platformio/espressif32@6.13.0\nboard = esp32dev\nframework = cmsis\n");
     const envs = pio(["inspect-environments", "--request", request("espinsp", { environment: "esp" })]);
-    expect(envs.json.environments.find((e: Json) => e.name === "esp"), envs.stdout).toMatchObject({
+    expect(
+      envs.json.environments.find((e: Json) => e.name === "esp"),
+      envs.stdout,
+    ).toMatchObject({
       uploadProtocol: "esptool",
     });
   });
@@ -1198,9 +1216,16 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
 
   it("names the package a build wanted to download instead of a bare HTTP error", () => {
     const path = ready("dl");
-    fake({ elf: { disco: join(renodeFirmware, "demo.elf") }, download: "platformio/tool-openocd-esp32 @ ~2.1100.0" });
+    fake({
+      elf: { disco: join(renodeFirmware, "demo.elf") },
+      download: "platformio/tool-openocd-esp32 @ ~2.1100.0",
+    });
     const built = pio(["build", "--request", path]);
-    expect([built.code, built.json.status, built.json.code], built.stdout).toEqual([1, "fail", "packages-missing"]);
+    expect([built.code, built.json.status, built.json.code], built.stdout).toEqual([
+      1,
+      "fail",
+      "packages-missing",
+    ]);
     expect(built.json.reason).toMatch(/tool-openocd-esp32.*prepare-packages again/);
   });
 
@@ -1212,7 +1237,16 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(build.json.status, JSON.stringify(build.json)).toBe("pass");
     const buildRun = `embedded-lab-results/${build.json.runId}`;
     const upload = (...target: string[]) =>
-      helper(uploadScript, ["upload", "--request", req, "--build", buildRun, ...target, "--firmware-effect", "none"]);
+      helper(uploadScript, [
+        "upload",
+        "--request",
+        req,
+        "--build",
+        buildRun,
+        ...target,
+        "--firmware-effect",
+        "none",
+      ]);
     const done = upload("--port", "COM14");
     expect([done.code, done.json.status], JSON.stringify(done.json)).toEqual([0, "pass"]);
     expect(done.json.upload).toMatchObject({ protocol: "esptool", port: "COM14", physical: "unknown" });
@@ -1220,7 +1254,19 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const call = calls().find((c) => c.tool === "upload") as Json;
     // The port goes on the command line: through PLATFORMIO_UPLOAD_PORT it would enter PlatformIO's project checksum,
     // which then differs from the build's and makes PlatformIO delete the build folder before uploading it.
-    expect(call.argv).toEqual(["run", "-d", project, "-e", "disco_esp", "-t", "nobuild", "-t", "upload", "--upload-port", "COM14"]);
+    expect(call.argv).toEqual([
+      "run",
+      "-d",
+      project,
+      "-e",
+      "disco_esp",
+      "-t",
+      "nobuild",
+      "-t",
+      "upload",
+      "--upload-port",
+      "COM14",
+    ]);
     expect(call.env.PLATFORMIO_UPLOAD_PORT).toBeUndefined();
     expect(call.env.PLATFORMIO_UPLOAD_FLAGS).toBeUndefined();
     // esptool takes a port, stlink a probe; a malformed port or both options are refused before anything opens.

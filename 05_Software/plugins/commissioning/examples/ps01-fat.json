@@ -1,0 +1,224 @@
+{
+  "format": 1,
+  "kind": "commissioning-plan",
+  "name": "PS-01 pump station FAT (example)",
+  "phase": "FAT",
+  "inputs": {
+    "ioList": "commissioning/io-list.json",
+    "application": "commissioning/application.json",
+    "hmi": "commissioning/hmi.json"
+  },
+  "pins": {
+    "documentRevision": "C",
+    "application": {
+      "version": "1.4.2",
+      "sha256": "19b791f4a06f53c2f7e043dd4f3eb22bc242bbcbf9e585d418be36a31803f022"
+    },
+    "hmi": {
+      "version": "0.9.0",
+      "sha256": "a342dd17f470b2f6d8943cc4466dd699bee936b540eb403bc6bc0dde73bb2436"
+    }
+  },
+  "requirements": [
+    { "id": "R-01", "text": "The PLC runs the released application 1.4.2.", "source": "URS PS-01 rev B 3.1" },
+    {
+      "id": "R-02",
+      "text": "The panel wiring matches drawing E-PS01 revision C.",
+      "source": "URS PS-01 rev B 5.1"
+    },
+    {
+      "id": "R-03",
+      "text": "Pump P1 runs at the commanded speed and reports running.",
+      "source": "URS PS-01 rev B 4.2"
+    },
+    {
+      "id": "R-04",
+      "text": "The tank level reads between 20 and 80 % with the test fill and matches the HMI.",
+      "source": "URS PS-01 rev B 4.5"
+    },
+    {
+      "id": "R-05",
+      "text": "The panel supply is within 230 V +/- 10 % and the panel is labelled.",
+      "source": "URS PS-01 rev B 6.2"
+    }
+  ],
+  "resources": [{ "alias": "vfd", "kind": "modbus-device" }],
+  "profiles": { "vfd": "modbus/pump-vfd.json" },
+  "setup": [
+    "Panel CP1 supplied from the test bench; motor M1 is a test motor without load.",
+    "Tank simulator filled to the test level."
+  ],
+  "limits": { "maxAttempts": 3, "timeoutMs": 1000 },
+  "preconditions": [
+    {
+      "id": "PC-01",
+      "title": "The PLC reports application 1.4.2",
+      "stage": "automatic",
+      "requirements": ["R-01"],
+      "objects": ["PLC1"],
+      "io": "APP_VERSION",
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "read",
+        "point": "app_version"
+      },
+      "expect": { "equals": 142 }
+    }
+  ],
+  "steps": [
+    {
+      "id": "S-01",
+      "title": "Wiring of X2 matches E-PS01 rev C",
+      "stage": "inspection",
+      "requirements": ["R-02"],
+      "objects": ["X2:1", "X2:2", "X2:3"],
+      "instruction": "Check terminals X2:1-X2:3 against sheet 4 of E-PS01 rev C."
+    },
+    {
+      "id": "S-02",
+      "title": "Set the P1 speed reference to 25 Hz",
+      "stage": "automatic",
+      "requirements": ["R-03"],
+      "objects": ["U1"],
+      "io": "P1_SPEED_REF",
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "write",
+        "point": "speed_ref",
+        "value": 25
+      }
+    },
+    {
+      "id": "S-03",
+      "title": "The speed reference reads 25 Hz",
+      "stage": "automatic",
+      "requirements": ["R-03"],
+      "objects": ["U1"],
+      "io": "P1_SPEED_REF",
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "read",
+        "point": "speed_ref"
+      },
+      "expect": { "equals": 25, "tolerance": 0.1, "unit": "Hz" }
+    },
+    {
+      "id": "S-04",
+      "title": "Start pump P1",
+      "stage": "automatic",
+      "requirements": ["R-03"],
+      "objects": ["U1", "M1"],
+      "io": "P1_RUN_CMD",
+      "dependsOn": ["S-02"],
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "write",
+        "point": "run_cmd",
+        "value": true
+      },
+      "confirm": true,
+      "instruction": "Confirm that motor M1 turns in the right direction."
+    },
+    {
+      "id": "S-05",
+      "title": "P1 reports running",
+      "stage": "automatic",
+      "requirements": ["R-03"],
+      "objects": ["U1", "X2:1"],
+      "io": "P1_RUN_FB",
+      "dependsOn": ["S-04"],
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "read",
+        "point": "running"
+      },
+      "expect": { "equals": true }
+    },
+    {
+      "id": "S-06",
+      "title": "Tank level within the test fill band",
+      "stage": "automatic",
+      "requirements": ["R-04"],
+      "objects": ["LT101", "X2:3"],
+      "io": "LT101_LEVEL",
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "read",
+        "point": "level"
+      },
+      "expect": { "min": 20, "max": 80, "unit": "%" }
+    },
+    {
+      "id": "S-07",
+      "title": "HMI level equals the local indicator",
+      "stage": "operator",
+      "requirements": ["R-04"],
+      "objects": ["LT101"],
+      "io": "LT101_LEVEL",
+      "instruction": "Compare Tank.Level on the HMI with the local indicator of LT101."
+    },
+    {
+      "id": "S-08",
+      "title": "Supply voltage at X1:1-X1:2",
+      "stage": "measurement",
+      "requirements": ["R-05"],
+      "objects": ["X1:1", "X1:2"],
+      "instruction": "Measure L1-N at X1:1-X1:2 with a CAT III meter.",
+      "expect": { "min": 207, "max": 253, "unit": "V" }
+    },
+    {
+      "id": "S-09",
+      "title": "Panel rating plate and warning labels present",
+      "stage": "inspection",
+      "requirements": ["R-05"],
+      "objects": ["CP1"],
+      "instruction": "Check the rating plate and the warning labels on CP1."
+    }
+  ],
+  "cleanup": [
+    {
+      "id": "C-01",
+      "title": "Stop pump P1",
+      "stage": "automatic",
+      "requirements": [],
+      "objects": ["U1"],
+      "io": "P1_RUN_CMD",
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "write",
+        "point": "run_cmd",
+        "value": false
+      }
+    },
+    {
+      "id": "C-02",
+      "title": "Speed reference back to 0 Hz",
+      "stage": "automatic",
+      "requirements": [],
+      "objects": ["U1"],
+      "io": "P1_SPEED_REF",
+      "action": {
+        "tool": "modbus",
+        "resource": "vfd",
+        "profile": "vfd",
+        "operation": "write",
+        "point": "speed_ref",
+        "value": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "name": "Example pump skid",
+  "note": "A pattern only: replace the URIs, node ids, certificate files and limits with those of your server.",
+  "server": { "applicationUri": "urn:example:skid:plc" },
+  "security": {
+    "policy": "Basic256Sha256",
+    "mode": "SignAndEncrypt",
+    "serverCertificate": "opcua/pki/server.der",
+    "clientCertificate": "opcua/pki/vera.der",
+    "clientKey": "opcua/pki/vera-key.pem"
+  },
+  "browse": {
+    "roots": [{ "name": "skid", "node": "nsu=urn:example:skid;s=Skid" }],
+    "maxDepth": 2,
+    "maxReferences": 200
+  },
+  "points": [
+    {
+      "name": "pump1_speed",
+      "node": "nsu=urn:example:skid;s=Skid.Pump1.Speed",
+      "type": "Double",
+      "unit": "Hz",
+      "tolerance": 0.01,
+      "writable": true,
+      "min": 0,
+      "max": 50,
+      "effect": "changes the speed of pump P1",
+      "tag": "M1"
+    },
+    {
+      "name": "pump1_running",
+      "node": "nsu=urn:example:skid;s=Skid.Pump1.Running",
+      "type": "Boolean",
+      "tag": "M1"
+    },
+    {
+      "name": "pump1_current",
+      "node": "nsu=urn:example:skid;s=Skid.Pump1.Current",
+      "type": "Float",
+      "unit": "A",
+      "tolerance": 0.2
+    },
+    {
+      "name": "tank_level",
+      "node": "nsu=urn:example:skid;s=Skid.Tank.Level",
+      "type": "Double",
+      "unit": "%",
+      "tolerance": 0.5
+    },
+    {
+      "name": "mode",
+      "node": "nsu=urn:example:skid;s=Skid.Mode",
+      "type": "Int16",
+      "writable": true,
+      "min": 0,
+      "max": 2,
+      "note": "0 off, 1 manual, 2 automatic"
+    },
+    { "name": "server_time", "node": "i=2258", "type": "DateTime" }
+  ],
+  "methods": [
+    {
+      "name": "start_pump1",
+      "object": "nsu=urn:example:skid;s=Skid.Pump1",
+      "method": "nsu=urn:example:skid;s=Skid.Pump1.Start",
+      "inputs": [{ "name": "speed", "type": "Double", "min": 0, "max": 50 }],
+      "effect": "starts pump P1"
+    }
+  ]
+}

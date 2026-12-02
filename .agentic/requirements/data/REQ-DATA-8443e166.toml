@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-8443e166"
+
+title = "codesys-tool operations, documents, fixed script protocol and runtime registry kind"
+
+status = "active"
+
+requirement = "codesys-tool shall implement the operations, arguments, exit codes, result documents, discovery pin, fixed-script request and response, project copies, codesys-runtime registry entries and runtime records exactly as spec REQ-DATA-8443e166 defines them."
+
+verification = "Package test runs every operation through the stand-in and checks each printed document and result.json against the spec's fields, kinds and exit codes; a pin or registry entry with an unknown field is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/codesys/plugin.yaml", "05_Software/plugins/codesys/scripts/codesys_support/cli.py", "05_Software/plugins/codesys/scripts/codesys_support/report.py", "05_Software/plugins/codesys/scripts/codesys_support/discovery.py", "05_Software/plugins/codesys/scripts/codesys_support/registry.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py", "05_Software/src/libraries/shared/src/lab-resources.ts", "05_Software/src/libraries/core/src/plugins/resource-registry.ts", "05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_support/runtime.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts", "05_Software/src/libraries/shared/src/lab-resources.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

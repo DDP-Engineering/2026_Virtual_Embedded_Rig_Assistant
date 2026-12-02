@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-8446497e"
+
+title = "Stop closes the run with an explicit final state"
+
+status = "active"
+
+requirement = "When stop is called on an open run, the commissioning-tool shall close the run as stopped, mark every unfinished step not-run, turn a handed-out write without a recorded result into a hold with physical state unknown, list the open holds and the declared cleanup steps not yet passed, and afterwards accept evidence only for cleanup steps."
+
+verification = "Helper tests stop a run with an open hold and unfinished steps and see the final state document, prepare refusing a normal step with run-closed and handing out the cleanup steps; stopping with a write prepared but not recorded lists a hold with reason stopped and physical unknown."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

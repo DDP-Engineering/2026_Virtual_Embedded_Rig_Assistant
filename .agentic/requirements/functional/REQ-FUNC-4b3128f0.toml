@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-4b3128f0"
+
+title = "Refuse an unsupported CODESYS version or an incompatible scripting API"
+
+status = "active"
+
+requirement = "When the selected install's version is outside 3.5.19.0 up to below 3.6, codesys-tool shall end blocked with version-unsupported before starting CODESYS, and when the adapter script finds a required scripting name missing it shall end blocked with api-incompatible naming the missing names."
+
+verification = "Package test with a fake install named CODESYS 3.5.16.0: exit 2 version-unsupported, no stand-in call; with the stand-in's missing-API fault on a supported install: exit 2 api-incompatible whose message names the missing function and no project change."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/discovery.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+
+spec = "specs/REQ-DATA-8443e166.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

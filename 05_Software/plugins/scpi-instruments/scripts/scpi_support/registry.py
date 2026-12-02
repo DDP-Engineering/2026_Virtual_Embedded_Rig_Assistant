@@ -33,7 +33,7 @@ VISA = re.compile(
 KEYS = {"alias", "kind", "resource", "serial", "profile", "backend", "limits", "note"}
 # Kinds other plugins own (gdb-debug probes, power-profiler monitors, the IoT plugins' adapters, BLE devices and Linux
 # boards): VERA validates them, this helper skips them.
-OTHER_KINDS = ("probe", "power-monitor", "bus-adapter", "ble-device", "linux-board")
+OTHER_KINDS = ("probe", "power-monitor", "bus-adapter", "ble-device", "linux-board", "modbus-device", "opcua-server", "codesys-runtime")
 
 
 @dataclass(frozen=True)

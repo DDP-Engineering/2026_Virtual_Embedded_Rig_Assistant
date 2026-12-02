@@ -69,6 +69,9 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   missing-condition); `toBaseUnit` in units.ts; a unit of another dimension is the unknown reason `unit` (every
   consumer's `why()` knows it). Limits 5000 items, 32 MiB per file.
   Access: `readCatalogFile(root, id)`, `listCatalogs(root)` (<=50 files listed and the count beyond, PathGuard).
+  The `check` view's vocabulary (`categoryParameters`) also names `plc-cpu`, `plc-io-module` and `plc-power-supply`,
+  read by the plc-engineering plugin's `plc-tool`; the unit table has a memory dimension (B, kB, MB) for
+  `programMemory`.
 - Tool `industrial_catalog` (read) {view list|items|select|coordination|check|partners|equivalent, every argument
   optional}: a registry `repair` hook reads sloppy calls (view inferred, camelCase names, operator aliases, "9 A",
   unit aliases, order codes for items, the only catalog) and lists each reading under `assumed`. Defaults live in

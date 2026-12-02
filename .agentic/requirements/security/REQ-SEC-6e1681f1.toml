@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-6e1681f1"
+
+title = "Stimuli that do not match the IO list are refused before the test"
+
+status = "active"
+
+requirement = "When a plan is validated or started, the commissioning-tool shall refuse an automatic step whose profile point is missing or carries another tag than the step's IO, whose unit differs from the IO unit, whose stimulus writes an input signal (DI or AI), a point the profile does not declare writable, or a value outside the IO range, before any run folder exists."
+
+verification = "Helper test mutates the fixture plan one case at a time and sees io-mismatch, unit-mismatch, forcing-refused, not-writable and stimulus-out-of-range with exit 2 and no run folder."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/plan.py", "05_Software/plugins/commissioning/scripts/commissioning_support/bindings.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

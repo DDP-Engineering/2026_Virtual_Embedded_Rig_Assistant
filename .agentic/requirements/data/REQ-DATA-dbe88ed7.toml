@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-dbe88ed7"
+
+title = "Commissioning plan, input contracts, run folder and documents (spec)"
+
+status = "active"
+
+requirement = "The commissioning-tool shall read a format-1 commissioning plan and the io-list, application and hmi input contracts, keep a run folder with frozen inputs, evidence and run state, and print one format-1 result document per call, as its spec defines."
+
+verification = "Helper tests validate and start the fixture plan with the three contract fixtures, check the frozen copies and their SHA-256 in the run folder and the printed document fields; a plan or contract of another format or kind, an unknown field or a file above its size limit is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/plan.py", "05_Software/plugins/commissioning/scripts/commissioning_support/inputs.py", "05_Software/plugins/commissioning/scripts/commissioning_support/run.py", "05_Software/plugins/commissioning/scripts/commissioning_support/report.py", "05_Software/plugins/commissioning/scripts/commissioning_support/jsonfile.py", "05_Software/plugins/commissioning/scripts/commissioning_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

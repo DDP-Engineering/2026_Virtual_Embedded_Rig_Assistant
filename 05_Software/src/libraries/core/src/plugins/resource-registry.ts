@@ -123,7 +123,13 @@ export async function claimedResources(
           ? entry.address
           : entry.kind === "linux-board"
             ? `${entry.user}@${entry.host}:${entry.port ?? 22}`
-            : entry.resource,
+            : entry.kind === "modbus-device"
+              ? `${entry.transport === "tcp" ? `${entry.host}:${entry.port ?? 502}` : entry.resource} unit ${entry.unit}`
+              : entry.kind === "opcua-server"
+                ? entry.endpoint
+                : entry.kind === "codesys-runtime"
+                  ? `${entry.deviceName} at ${entry.host ?? "127.0.0.1"}:${entry.port ?? 11_740} via ${entry.gateway}`
+                  : entry.resource,
       keys: Object.freeze(labResourceKeys(entry)),
     });
   });

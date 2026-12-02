@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-951e177c"
+
+title = "Write only writable points within their declared limits"
+
+status = "active"
+
+requirement = "If a write names a point that is not writable, a value outside the point's min and max, a value its type cannot represent, or a coil value other than true, false, 1, 0, on or off, then modbus-tool shall refuse it with status blocked before any device contact."
+
+verification = "Helper tests write an input register, a holding register not declared writable, 51 to a point with max 50, 1.23 to a point of scale 0.1 and 'maybe' to a coil and see exit 2 and an unchanged simulator register."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/profile.py", "05_Software/plugins/modbus/scripts/modbus_support/codec.py", "05_Software/plugins/modbus/scripts/modbus_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

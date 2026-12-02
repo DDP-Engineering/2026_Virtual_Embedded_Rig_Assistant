@@ -442,6 +442,7 @@ export function createMockApi(
   const webKeyConfigured: Record<WebProviderId, boolean> = { exa: false, tavily: false, brave: false };
   const mqttCredentialRefs = new Set<string>();
   const wokwiCredentialRefs = new Set<string>();
+  const codesysCredentialRefs = new Set<string>();
   const partsKeyConfigured: Record<PartsSupplierId, boolean> = {
     mouser: false,
     digikey: false,
@@ -1115,7 +1116,9 @@ What this plugin does.
             ? [...mqttCredentialRefs].sort()
             : scope === "wokwi"
               ? [...wokwiCredentialRefs].sort()
-              : partsSupplierIds.filter((id) => partsKeyConfigured[id]);
+              : scope === "codesys"
+                ? [...codesysCredentialRefs].sort()
+                : partsSupplierIds.filter((id) => partsKeyConfigured[id]);
         value = {
           plugins: request.plugins.map(({ key, settings }) => ({
             key,
@@ -1733,6 +1736,24 @@ What this plugin does.
       case "wokwi.credentials.remove": {
         if (scenario === "read-only") throw veraError("DENIED");
         wokwiCredentialRefs.delete(channels["wokwi.credentials.remove"].request.parse(input.data).ref);
+        value = {};
+        break;
+      }
+      case "codesys.credentials.list":
+        value = {
+          credentials: [...codesysCredentialRefs].sort().map((ref) => ({ ref, storage: "memory" })),
+          secureStorage: true,
+        };
+        break;
+      case "codesys.credentials.save": {
+        if (scenario === "read-only") throw veraError("DENIED");
+        codesysCredentialRefs.add(channels["codesys.credentials.save"].request.parse(input.data).ref);
+        value = { status: "saved" };
+        break;
+      }
+      case "codesys.credentials.remove": {
+        if (scenario === "read-only") throw veraError("DENIED");
+        codesysCredentialRefs.delete(channels["codesys.credentials.remove"].request.parse(input.data).ref);
         value = {};
         break;
       }

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-8f1607a3"
+
+title = "Require an explicit acknowledgement to write a point with a declared effect"
+
+status = "active"
+
+requirement = "If a write names a point whose profile declares an effect and the call lacks --acknowledge-effect, then modbus-tool shall refuse it with status blocked and the code effect-not-acknowledged quoting the effect, before any device contact."
+
+verification = "Helper test writes the coil 'run' with a declared effect without the flag (exit 2, the effect text in the message, coil unchanged) and with it (pass, coil set)."
+
+affected_paths = ["05_Software/plugins/modbus/scripts/modbus_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/modbus.test.ts"]
+
+
+spec = "specs/REQ-DATA-50e0a9b5.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

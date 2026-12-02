@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-faac1a6b"
+
+title = "Generate traceable IEC 61131-3 Structured Text candidates in the declared dialect"
+
+status = "active"
+
+requirement = "When plc-tool design runs with dialect iec-61131-3, it shall write data types, function blocks, a global variable list and a main program in IEC 61131-3 Structured Text derived from the request's functions, each section commented with the requirements it serves, and it shall refuse any other dialect and any Ladder, FBD or SFC request with code dialect-unsupported."
+
+verification = "Package test checks that the example's ST files declare the UDTs, FB_AnalogIn, FB_Motor, FB_DutyStandby and PRG_Main with requirement comments, that the generated candidate has no static check error, and that dialect step7-scl and a language ld are refused with exit 2."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/program.py", "05_Software/plugins/plc-engineering/scripts/plc_support/request.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

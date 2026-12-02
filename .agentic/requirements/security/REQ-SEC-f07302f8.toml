@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-f07302f8"
+
+title = "Write only writable OPC UA points within their declared limits"
+
+status = "active"
+
+requirement = "If a write names a point that is not declared writable or a value outside the point's type or declared limits, then opcua-tool shall end with status blocked and exit 2 without connecting."
+
+verification = "Helper test writes a read-only point, a value above max, a non-numeric value and a string beyond maxLength, and sees exit 2 with not-writable, out-of-range and invalid-value and no connection."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/operations.py", "05_Software/plugins/opcua/scripts/opcua_support/values.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

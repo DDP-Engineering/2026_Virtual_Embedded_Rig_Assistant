@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-8d7be02e"
+
+title = "Refuse an OPC UA write to a node whose data type or access level differs from the declaration"
+
+status = "active"
+
+requirement = "If the node a write targets has a data type other than the declared type or is not writable for the session, then opcua-tool shall end with status blocked and the code type-mismatch or not-writable before it sends the write."
+
+verification = "Helper test writes a point declared Int16 that the server types Double, and a point the server makes read-only, and sees exit 2 with type-mismatch and not-writable and no Write request in the proxy log."
+
+affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/operations.py"]
+
+linked_tests = ["05_Software/tests/plugins/opcua.test.ts"]
+
+
+spec = "specs/REQ-DATA-cc17ab09.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

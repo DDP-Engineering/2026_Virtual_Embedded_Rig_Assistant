@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-TEST-bb896d31"
+
+title = "Ship a two-pump example with placeholder data"
+
+status = "active"
+
+requirement = "The plc-engineering plugin shall ship a two-pump example (design request, electrical model with terminals and a fictional PLC catalog) whose names, sources and values are placeholders marked as fictional."
+
+verification = "Inspection: read the plugin's examples and confirm every manufacturer, source and project name is a fictional placeholder; the package test designs it without refusal."
+
+affected_paths = ["05_Software/plugins/plc-engineering/examples/two-pump-request.json", "05_Software/plugins/plc-engineering/examples/two-pump-model.json", "05_Software/plugins/plc-engineering/examples/plc-catalog.json"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

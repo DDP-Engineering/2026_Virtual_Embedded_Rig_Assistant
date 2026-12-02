@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-DATA-9faf9540"
+
+title = "List every PLCopen element outside the mapped subset without silent loss"
+
+status = "active"
+
+requirement = "When plc-tool xml reads a PLCopen TC6 XML file, it shall map the supported subset and list every other element, attribute namespace and body language (vendor addData, LD, FBD, SFC, IL, actions, transitions, unknown namespaces) as unmapped with its path, refuse a file with a DOCTYPE or over the size limit, and give status incomplete whenever anything is unmapped."
+
+verification = "Package test reads an XML file holding a vendor addData block, an LD body, an SFC body and an unknown-namespace attribute: each is listed with its path, the ST POU and types are mapped, status is incomplete; a file with a DOCTYPE is refused with exit 2."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/plcopen.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

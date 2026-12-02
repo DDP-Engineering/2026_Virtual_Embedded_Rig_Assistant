@@ -227,6 +227,162 @@ describe("linux-board entries (REQ-DATA-6c8b61c9)", () => {
   });
 });
 
+describe("modbus-device entries (REQ-DATA-1b28277d)", () => {
+  const tcp = (fields: Record<string, unknown> = {}) => ({
+    alias: "vfd",
+    kind: "modbus-device",
+    transport: "tcp",
+    host: "PLC.Local",
+    unit: 1,
+    ...fields,
+  });
+  const rtu = (fields: Record<string, unknown> = {}) => ({
+    alias: "meter",
+    kind: "modbus-device",
+    transport: "rtu",
+    resource: "com7",
+    baud: 19200,
+    unit: 3,
+    ...fields,
+  });
+  it("accepts TCP and RTU devices beside an instrument and keys them by endpoint and serial port", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [
+        entry(),
+        tcp({ identity: { vendor: "ACME", product: "VFD-7" }, note: "pump 1 drive" }),
+        rtu({ parity: "none", stopBits: 2 }),
+        tcp({ alias: "gw", host: "10.0.0.5", port: 5020, unit: 255 }),
+      ],
+    });
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["modbus-tcp:plc.local:502"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual([serialPortKey("COM7")]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["serial:COM7"]);
+    expect(labResourceKeys(parsed.resources[3] as never)).toEqual(["modbus-tcp:10.0.0.5:5020"]);
+  });
+  it("refuses broadcast, fields of the other transport, unlisted baud rates and unknown keys", () => {
+    const bad = [
+      tcp({ unit: 0 }),
+      tcp({ unit: 256 }),
+      rtu({ unit: 248 }),
+      tcp({ host: undefined }),
+      tcp({ resource: "COM7" }),
+      tcp({ baud: 9600 }),
+      rtu({ host: "plc.local" }),
+      rtu({ port: 502 }),
+      rtu({ resource: undefined }),
+      rtu({ baud: 12345 }),
+      rtu({ parity: "mark" }),
+      rtu({ stopBits: 3 }),
+      tcp({ port: 0 }),
+      tcp({ host: "plc;rm" }),
+      tcp({ transport: "udp" }),
+      tcp({ identity: {} }),
+      tcp({ identity: { serial: "x" } }),
+      tcp({ password: "secret" }),
+    ];
+    for (const value of bad)
+      expect(
+        labRegistrySchema.safeParse({ format: 1, resources: [value] }).success,
+        JSON.stringify(value),
+      ).toBe(false);
+  });
+});
+
+describe("opcua-server entries (REQ-DATA-4c7eda34)", () => {
+  const server = (fields: Record<string, unknown> = {}) => ({
+    alias: "skid",
+    kind: "opcua-server",
+    endpoint: "opc.tcp://PLC.local/ua",
+    ...fields,
+  });
+  it("accepts OPC UA servers beside an instrument and keys them by endpoint host and port", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [
+        entry(),
+        server({ note: "pump skid PLC" }),
+        server({ alias: "gw", endpoint: "opc.tcp://10.0.0.5:48010" }),
+        server({ alias: "v6", endpoint: "opc.tcp://[FE80::1]:4841/path/x" }),
+      ],
+    });
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["opcua:plc.local:4840"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["opcua:10.0.0.5:48010"]);
+    expect(labResourceKeys(parsed.resources[3] as never)).toEqual(["opcua:fe80::1:4841"]);
+  });
+  it("refuses other schemes, user info, queries, bad ports and unknown keys", () => {
+    const bad = [
+      server({ endpoint: "http://plc.local:4840" }),
+      server({ endpoint: "opc.https://plc.local:4843" }),
+      server({ endpoint: "opc.tcp://user@plc.local:4840" }),
+      server({ endpoint: "opc.tcp://plc.local:4840/ua?x=1" }),
+      server({ endpoint: "opc.tcp://plc.local:4840/ua#a" }),
+      server({ endpoint: "opc.tcp://plc.local:0" }),
+      server({ endpoint: "opc.tcp://plc.local:65536" }),
+      server({ endpoint: "opc.tcp://plc;rm:4840" }),
+      server({ endpoint: undefined }),
+      server({ password: "secret" }),
+    ];
+    for (const value of bad)
+      expect(
+        labRegistrySchema.safeParse({ format: 1, resources: [value] }).success,
+        JSON.stringify(value),
+      ).toBe(false);
+  });
+});
+
+describe("codesys-runtime entries (REQ-DATA-8443e166, REQ-SEC-a1374c9c)", () => {
+  const runtime = (fields: Record<string, unknown> = {}) => ({
+    alias: "softplc",
+    kind: "codesys-runtime",
+    gateway: "Gateway-1",
+    runtime: "control-win",
+    deviceName: "VERA-LAB-PLC",
+    ...fields,
+  });
+  it("accepts lab soft PLCs beside an instrument and keys them by runtime host and port", () => {
+    const parsed = labRegistrySchema.parse({
+      format: 1,
+      resources: [
+        entry(),
+        runtime({ note: "Control Win on the bench PC", injection: "simulated-io" }),
+        runtime({
+          alias: "pi",
+          runtime: "control-linux",
+          host: "PI-Lab.local",
+          port: 11741,
+          address: "0301.5000.2A6F",
+        }),
+      ],
+    });
+    expect(labResourceKeys(parsed.resources[1] as never)).toEqual(["codesys:127.0.0.1:11740"]);
+    expect(labResourceKeys(parsed.resources[2] as never)).toEqual(["codesys:pi-lab.local:11741"]);
+    expect(parsed.resources[1]).toMatchObject({ injection: "simulated-io" });
+  });
+  it("refuses other runtimes, bad addresses, blank gateways and credentials", () => {
+    const bad = [
+      runtime({ runtime: "control-rte" }),
+      runtime({ address: "10.0.0.5:11740" }),
+      runtime({ address: "12345" }),
+      runtime({ host: "plc;rm" }),
+      runtime({ port: 0 }),
+      runtime({ port: 70000 }),
+      runtime({ gateway: " Gateway-1" }),
+      runtime({ gateway: "" }),
+      runtime({ deviceName: "" }),
+      runtime({ deviceName: undefined }),
+      runtime({ password: "secret" }),
+      runtime({ injection: "field-io" }),
+      runtime({ injection: true }),
+    ];
+    for (const value of bad)
+      expect(
+        labRegistrySchema.safeParse({ format: 1, resources: [value] }).success,
+        JSON.stringify(value),
+      ).toBe(false);
+  });
+});
+
 describe("VISA identity keys", () => {
   const same = (left: string, right: string) =>
     expect(visaResourceKeys(left)).toEqual(visaResourceKeys(right));

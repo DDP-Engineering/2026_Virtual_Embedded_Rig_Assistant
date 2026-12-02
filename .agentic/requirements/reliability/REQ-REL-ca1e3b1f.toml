@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-ca1e3b1f"
+
+title = "Refuse an invalid design request, model or catalog before writing anything"
+
+status = "active"
+
+requirement = "If the design request, the electrical model or a named catalog cannot be read, is not format 1 of its kind, names an unknown model entity or an unknown requirement, or repeats a signal or tag name, then plc-tool shall refuse with exit 2, a coded problem naming the field, and no run folder."
+
+verification = "Package test plants an unknown field, a signal naming a missing model io, an unknown requirement, a duplicate tag and a catalog of another kind; each call exits 2 with its code and the results directory stays empty."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/request.py", "05_Software/plugins/plc-engineering/scripts/plc_support/model.py", "05_Software/plugins/plc-engineering/scripts/plc_support/catalog.py", "05_Software/plugins/plc-engineering/scripts/plc_support/jsonfile.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

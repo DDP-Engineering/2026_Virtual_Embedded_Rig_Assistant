@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-469cc8aa"
+
+title = "Detect type, addressing, usage, sequence, interlock and timer errors in ST within the parser domain"
+
+status = "active"
+
+requirement = "When plc-tool checks Structured Text against its tag table and the request, it shall report as errors type mismatches in assignments and AT declarations, addresses outside the I/O list or used twice, writes to inputs, undeclared names, CASE states assigned without a branch, sequences without a reset to the initial state, outputs assigned without their declared interlock and timers called more than once or read without a call, and as warnings unused declarations, unhandled analog Invalid flags and CASE without ELSE, stating that passing is not vendor compilation and does not validate safety functions."
+
+verification = "Package test plants each error kind in a copy of the generated ST (BOOL assigned an INT, %IX on an INT, a duplicate address, a write to an input, an undeclared name, state 40 assigned without a branch, the reset removed, an interlock removed, a timer called twice) and checks that check reports each code; the clean candidate has no errors."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/stcheck.py", "05_Software/plugins/plc-engineering/scripts/plc_support/stparse.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

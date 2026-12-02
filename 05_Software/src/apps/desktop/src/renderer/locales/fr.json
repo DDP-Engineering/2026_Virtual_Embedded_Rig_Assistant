@@ -276,7 +276,8 @@
     "enableDelegatedFullAccess": "Activer",
     "commandShell": "Shell de commandes",
     "automaticShell": "Automatique (défaut de la plateforme)",
-    "advanced": "Avancé"
+    "advanced": "Avancé",
+    "codesysCredentials": "Utilisateurs d’équipement CODESYS"
   },
   "appearance": {
     "theme": "Thème",
@@ -1999,5 +2000,20 @@
       "unavailable": "Pas encore assez d’historique à résumer.",
       "failed": "Le résumé a échoué. Réessayez plus tard."
     }
+  },
+  "codesysCredentials": {
+    "description": "Utilisateurs d’équipement des automates logiciels CODESYS Control pour le plugin officiel codesys. Un appel login, download, start ou stop désigne un utilisateur d’équipement par sa référence ; VERA ne remet le nom d’utilisateur et le mot de passe qu’à cette exécution approuvée de codesys-tool du plugin activé pour le workbench, sur l’entrée du programme, et codesys-tool ne les transmet à CODESYS que pour cette exécution, jamais dans les arguments, les journaux ou les résultats. L’agent ne les voit jamais. Créez d’abord l’utilisateur d’équipement dans CODESYS ; VERA n’en crée aucun.",
+    "loading": "Chargement des utilisateurs d’équipement CODESYS…",
+    "none": "Aucun utilisateur d’équipement CODESYS n’est enregistré.",
+    "stored": "Enregistré ({{storage}})",
+    "remove": "Supprimer",
+    "replace": "Remplacer",
+    "add": "Ajouter ou remplacer un utilisateur d’équipement",
+    "reference": "Référence",
+    "referenceHint": "1 à 64 lettres minuscules, chiffres et tirets, tel que --credential de l’appel le nomme.",
+    "username": "Nom d’utilisateur",
+    "password": "Mot de passe",
+    "save": "Enregistrer l’utilisateur d’équipement",
+    "saved": "Enregistré."
   }
 }

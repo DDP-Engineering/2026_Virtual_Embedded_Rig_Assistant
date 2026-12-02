@@ -1014,7 +1014,7 @@ describe.skipIf(!realEngine)("the real Renode 1.17.0 (opt-in VERA_RENODE_REAL)",
     const lines = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n").split("\n");
     const own = (name: string) => join(pluginFolder, "profiles", PROFILE, name);
     const cpu = lines(join(engineRoot, "platforms", "cpus", "stm32f4.repl"));
-    const init = cpu.findIndex((line) => line === "sysbus:");
+    const init = cpu.indexOf("sysbus:");
     expect(cpu[init + 2]).toContain("ApplySVD @https://dl.antmicro.com/");
     const code = (text: string[]) =>
       text

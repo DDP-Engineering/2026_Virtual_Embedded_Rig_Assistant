@@ -1,0 +1,593 @@
+{
+  "kind": "vera-industrial-catalog",
+  "format": 1,
+  "id": "cat-plc-example",
+  "version": "2026-12-01.1",
+  "title": "Example Automation PLC modules (fictional VERA example)",
+  "sources": [
+    {
+      "id": "src-exa-datasheet",
+      "kind": "datasheet",
+      "title": "EXA controller and I/O data sheet (fictional)",
+      "publisher": "Example Automation (fictional)",
+      "revision": "A",
+      "date": "2026-12-01",
+      "license": "Fictional placeholder data written for the VERA example; it describes no real product"
+    }
+  ],
+  "families": [
+    {
+      "id": "fam-exa-cpu",
+      "manufacturer": "Example Automation (fictional)",
+      "name": "EXA compact controllers",
+      "category": "plc-cpu"
+    },
+    {
+      "id": "fam-exa-io",
+      "manufacturer": "Example Automation (fictional)",
+      "name": "EXA I/O modules",
+      "category": "plc-io-module"
+    },
+    {
+      "id": "fam-exa-ps",
+      "manufacturer": "Example Automation (fictional)",
+      "name": "EXA power supplies",
+      "category": "plc-power-supply"
+    }
+  ],
+  "items": [
+    {
+      "id": "itm-exa-cpu-10",
+      "family": "fam-exa-cpu",
+      "orderCode": "EXA-CPU-10",
+      "name": "Controller 50 kB, 4 modules",
+      "attributes": {
+        "networks": "Modbus TCP"
+      },
+      "parameters": [
+        {
+          "name": "programMemory",
+          "value": 50,
+          "unit": "kB",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "2"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "maxModules",
+          "value": 4,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "2"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "2"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 0.2,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "2"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-cpu-20",
+      "family": "fam-exa-cpu",
+      "orderCode": "EXA-CPU-20",
+      "name": "Controller 128 kB, 8 modules",
+      "attributes": {
+        "networks": "Modbus TCP, OPC UA"
+      },
+      "parameters": [
+        {
+          "name": "programMemory",
+          "value": 128,
+          "unit": "kB",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "3"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "maxModules",
+          "value": 8,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "3"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "3"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 0.25,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "3"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-cpu-30",
+      "family": "fam-exa-cpu",
+      "orderCode": "EXA-CPU-30",
+      "name": "Controller 512 kB, 16 modules",
+      "attributes": {
+        "networks": "PROFINET"
+      },
+      "parameters": [
+        {
+          "name": "programMemory",
+          "value": 512,
+          "unit": "kB",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "4"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "maxModules",
+          "value": 16,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "4"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "4"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 0.4,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "4"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-di8",
+      "family": "fam-exa-io",
+      "orderCode": "EXA-DI8-24",
+      "name": "8 digital inputs 24 V DC",
+      "attributes": {
+        "signalType": "DI",
+        "isolation": "channel-to-bus"
+      },
+      "parameters": [
+        {
+          "name": "channels",
+          "value": 8,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "5"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "inputVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "5"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "inputDelay",
+          "value": 3,
+          "unit": "ms",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "5"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 30,
+          "unit": "mA",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "5"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-di16",
+      "family": "fam-exa-io",
+      "orderCode": "EXA-DI16-24",
+      "name": "16 digital inputs 24 V DC",
+      "attributes": {
+        "signalType": "DI",
+        "isolation": "channel-to-bus"
+      },
+      "parameters": [
+        {
+          "name": "channels",
+          "value": 16,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "6"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "inputVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "6"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "inputDelay",
+          "value": 3,
+          "unit": "ms",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "6"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 45,
+          "unit": "mA",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "6"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-do4t",
+      "family": "fam-exa-io",
+      "orderCode": "EXA-DO4-T",
+      "name": "4 transistor outputs 24 V DC 0.5 A",
+      "attributes": {
+        "signalType": "DO",
+        "isolation": "channel-to-bus"
+      },
+      "parameters": [
+        {
+          "name": "channels",
+          "value": 4,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "7"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "outputVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "7"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "outputCurrent",
+          "value": 0.5,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "7"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 40,
+          "unit": "mA",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "7"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-do8r",
+      "family": "fam-exa-io",
+      "orderCode": "EXA-DO8-R",
+      "name": "8 relay outputs 24 V DC 2 A",
+      "attributes": {
+        "signalType": "DO",
+        "isolation": "channel-to-bus"
+      },
+      "parameters": [
+        {
+          "name": "channels",
+          "value": 8,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "8"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "outputVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "8"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "outputCurrent",
+          "value": 2,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "8"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 90,
+          "unit": "mA",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "8"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-ai2i",
+      "family": "fam-exa-io",
+      "orderCode": "EXA-AI2-I",
+      "name": "2 analog inputs 4-20 mA / 0-20 mA",
+      "attributes": {
+        "signalType": "AI",
+        "signalRange": "4-20 mA, 0-20 mA",
+        "isolation": "channel-to-bus"
+      },
+      "parameters": [
+        {
+          "name": "channels",
+          "value": 2,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "9"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "conversionTime",
+          "value": 20,
+          "unit": "ms",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "9"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "resolution",
+          "value": 16,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "9"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 50,
+          "unit": "mA",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "9"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-ai4u",
+      "family": "fam-exa-io",
+      "orderCode": "EXA-AI4-U",
+      "name": "4 analog inputs 0-10 V",
+      "attributes": {
+        "signalType": "AI",
+        "signalRange": "0-10 V",
+        "isolation": "channel-to-bus"
+      },
+      "parameters": [
+        {
+          "name": "channels",
+          "value": 4,
+          "unit": "1",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "10"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "conversionTime",
+          "value": 20,
+          "unit": "ms",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "10"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "supplyCurrent",
+          "value": 50,
+          "unit": "mA",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "10"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-ps05",
+      "family": "fam-exa-ps",
+      "orderCode": "EXA-PS-05",
+      "name": "Power supply 24 V DC 0.5 A",
+      "parameters": [
+        {
+          "name": "outputVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "11"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "outputCurrent",
+          "value": 0.5,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "11"
+          },
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "itm-exa-ps2",
+      "family": "fam-exa-ps",
+      "orderCode": "EXA-PS-2",
+      "name": "Power supply 24 V DC 2 A",
+      "parameters": [
+        {
+          "name": "outputVoltage",
+          "value": 24,
+          "unit": "V",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "11"
+          },
+          "status": "confirmed"
+        },
+        {
+          "name": "outputCurrent",
+          "value": 2,
+          "unit": "A",
+          "basis": "input",
+          "source": {
+            "id": "src-exa-datasheet",
+            "page": "11"
+          },
+          "status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "coordination": []
+}

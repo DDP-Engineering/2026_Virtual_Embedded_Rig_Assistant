@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-4545289b"
+
+title = "Write the commissioning io list contract from the I/O list"
+
+status = "active"
+
+requirement = "When plc-tool design completes, it shall write commissioning-io-list.json of kind commissioning-io-list with source plugin plc-engineering, the model's referenced objects as objects and one io entry per physical signal and software tag with signal, object, terminal, IEC address, unit and range."
+
+verification = "Package test loads the written commissioning-io-list.json with the commissioning plugin's own io-list loader and checks the source plugin, the analog, output and software entries (signal, object, terminal, address, unit, range) and one entry per I/O list row and software tag."
+
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/contracts.py"]
+
+linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
+
+
+spec = "specs/REQ-DATA-24a47b35.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

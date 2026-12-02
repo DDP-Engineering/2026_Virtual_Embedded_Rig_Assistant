@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-a8c1275d"
+
+title = "Execute a prepared plan on the CODESYS lab runtime through the fixed adapter"
+
+status = "active"
+
+requirement = "When codesys-tool test runs, the codesys plugin shall execute the prepared plan only through its pinned adapter script on the declared lab runtime that holds the build's application, cold-resetting and starting the application before each scenario, writing set values with write_prepared_values and never forcing, waiting and polling read_value along the sample timestamps that evaluate uses, and write observations of kind plc-test-observations naming the build that ran, ending with status executed and exit 0 when the plan ran."
+
+verification = "Package test through the stand-in modelled on the online API: a prepared fixture plan runs with one CODESYS launch and status executed, the calls log shows reset, start, set_prepared_value and write_prepared_values for stimulus tags only and no force, the observations name the build's boot application SHA-256, plc-test-tool evaluate passes for runtime values that satisfy the plan and fails for values that do not, and with 30 ms read latency a hold of 215 ms spans at least 215 ms and evaluates passed. Real runtime: not run."
+
+affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/testrun.py", "05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_support/cli.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py", "05_Software/plugins/codesys/scripts/codesys_support/__init__.py", "05_Software/tests/support/fake-codesys/fake_codesys.py"]
+
+linked_tests = ["05_Software/tests/plugins/codesys.test.ts"]
+
+spec = "specs/REQ-DATA-1c345177.md"
+
+priority = "high"
+rationale = ""
+
+created = 2026-12-02
+updated = 2026-12-02

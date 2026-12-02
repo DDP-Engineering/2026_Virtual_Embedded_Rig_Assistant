@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-f79988da"
+
+title = "The acceptance report aggregates evidence without certifying"
+
+status = "active"
+
+requirement = "When report is called, the commissioning-tool shall write report.json and report.md with the verdict of every requirement and step, the evidence files with their SHA-256, the input versions and hashes, the open and closed nonconformities and the sign-off records, and shall state that the report is neither a certificate nor a declaration of conformity."
+
+verification = "Helper test writes the report of the fixture run and checks per-requirement verdicts, evidence hashes equal to the files, versions, NC-001 listed, and the disclaimer; no text calls the run certified."
+
+affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/report.py"]
+
+linked_tests = ["05_Software/tests/plugins/commissioning.test.ts"]
+
+
+spec = "specs/REQ-DATA-dbe88ed7.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-01
+updated = 2026-12-01

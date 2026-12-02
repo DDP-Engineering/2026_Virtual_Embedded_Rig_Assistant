@@ -160,7 +160,7 @@ test("native Git tabs share Chat and document navigation and reject a stale copi
       await page.keyboard.press("End");
       await expect(item).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(selected).toHaveText("History: " + path);
+      await expect(selected).toHaveText(`History: ${path}`);
       await expect(center.getByRole("region", { name: "View file history" })).toContainText(
         "Workbench history",
       );
@@ -221,9 +221,9 @@ test("native Git tabs share Chat and document navigation and reject a stale copi
       "Chat",
       name,
       "paper.pdf",
-      "Unstaged: " + name,
-      "Staged: " + name,
-      "History: " + name,
+      `Unstaged: ${name}`,
+      `Staged: ${name}`,
+      `History: ${name}`,
     ]);
     await page.keyboard.press("Control+PageDown");
     await expect(selected).toHaveText("Chat");
