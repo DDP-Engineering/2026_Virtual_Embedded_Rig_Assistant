@@ -1,0 +1,11 @@
+tag,direction,type,nominal_vdc,address,logical_true,interface_note
+DI_StartPB,DI,BOOL,,,Panel Start pressed,Confirm input voltage and contact wiring
+DI_StopOK,DI,BOOL,,,Panel Stop released and healthy,NC circuit as agreed; verify actual polarity and input voltage
+DI_SafetyOK,DI,BOOL,,,Independent safety system permits operation,Status only; not the E-stop safety function
+DI_JamBlocked,DI,BOOL,,,Transfer photo-eye beam blocked,Confirm output type and normalize polarity
+DI_CV1Running,DI,BOOL,24,,CV1 running feedback present,Confirm whether this proves belt motion or only contactor position
+DI_CV2Running,DI,BOOL,24,,CV2 running feedback present,Feedback is the CV1 permissive; verify it proves the required condition
+DI_CV1Trip,DI,BOOL,24,,CV1 thermal overload tripped,Normalize actual contact polarity to TRUE on trip
+DI_CV2Trip,DI,BOOL,24,,CV2 thermal overload tripped,Normalize actual contact polarity to TRUE on trip
+DO_CV1Contactor,DO,BOOL,24,,Request CV1 contactor on,Confirm coil or interface current and output compatibility
+DO_CV2Contactor,DO,BOOL,24,,Request CV2 contactor on,Confirm coil or interface current and output compatibility

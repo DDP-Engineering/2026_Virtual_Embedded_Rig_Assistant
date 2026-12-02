@@ -32,7 +32,7 @@ no process; every command form is `safe`.
 |---|---|---|
 | `capabilities` | safe | dialect, function kinds, catalog vocabulary, limits |
 | `design --request R [--model M] [--run-id ID] [--results-dir D]` | safe | the candidate in a new run folder |
-| `check --run DIR` | safe | re-checks the run's ST files, replaces check.json |
+| `check --run DIR` | safe | re-checks the run's ST files, replaces check.json; for a folder of hand-written ST (no candidate.json) checks its `program/*.st` or `*.st` without a tag table and writes nothing |
 | `xml --file F` | safe | maps a PLCopen file, lists what is unmapped, writes nothing |
 | `approve --run DIR --by ROLE --statement TEXT` | safe | approval.json for unchanged files with a passing check |
 

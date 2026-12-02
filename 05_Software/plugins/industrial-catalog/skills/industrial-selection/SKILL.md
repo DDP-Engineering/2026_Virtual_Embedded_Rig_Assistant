@@ -21,6 +21,11 @@ schematic. Live supplier offers come from `parts_search` (parts-search plugin) a
   `industrial_catalog_import {"confirm": "<catalog id>", "source": "<source id>"}`.
 - Writing the JSON by hand also works; catalog-format.md has the format and the parameter names per device class.
 
+The starter catalog holds no PLC CPUs, I/O modules or power supplies. When no catalog holds a category the request
+needs, say so first. If you then propose parts from manufacturer pages, cite each value's page and offer to record
+them as a catalog with `extracted` values (catalog-format.md), which the user confirms against the source; plc-tool
+`design` selects only on confirmed values.
+
 `industrial_catalog {"view": "check"}` shows what a catalog read with a warning (an unknown key, a unit of another
 dimension, a missing reference: set aside, the rest stays usable) and which parameters each device class lacks for
 protection_coordination, motor_drives and power_quality.

@@ -1,0 +1,7 @@
+TYPE E_LineState :
+(
+    LINE_IDLE,
+    LINE_START_CV2,
+    LINE_RUN
+);
+END_TYPE

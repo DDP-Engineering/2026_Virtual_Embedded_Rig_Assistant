@@ -29,7 +29,9 @@ def _tag_info(app: application.Application, tag: str, writes: bool, where: str) 
         klass = (declared or {}).get("class")
         if declared is not None and (klass in OUTPUT_CLASSES or address.upper().startswith("%Q")):
             raise refused("output-write", f"plan{where} sets {tag}, an output ({klass}, {address or 'no address'}); a test writes only inputs and software commands and never forces outputs.")
-        if declared is None or klass not in STIMULUS_CLASSES or not address.upper().startswith(("%I", "%M")):
+        if app.handwritten and (declared is None or klass is None):
+            raise refused("not-stimulus", f"plan{where} sets {tag}, which the program writes (or a member of a global); a test sets only the %I/%M globals and the globals no POU writes.")
+        if not app.handwritten and (declared is None or klass not in STIMULUS_CLASSES or not address.upper().startswith(("%I", "%M"))):
             raise refused("not-stimulus", f"plan{where} sets {tag}, which is not a stimulus: only plc-tags.json tags of class DI, AI or SW with an %I or %M address are written.")
         if type_ is None:
             raise refused("application-format", f"{tag} is in plc-tags.json but not declared in the program's VAR_GLOBAL.")
@@ -41,7 +43,7 @@ def _tag_info(app: application.Application, tag: str, writes: bool, where: str) 
         raise refused("application-format", f"{tag} is {declared['type']} in plc-tags.json but {type_} in the program.")
     address = declared["address"] if declared else None
     klass = declared["class"] if declared else None
-    stimulus = bool(declared and klass in STIMULUS_CLASSES and (address or "").upper().startswith(("%I", "%M")))
+    stimulus = bool(declared and klass in STIMULUS_CLASSES and (app.handwritten or (address or "").upper().startswith(("%I", "%M"))))
     return {"type": type_, "class": klass, "address": address, "stimulus": stimulus}
 
 
@@ -50,6 +52,10 @@ def derive(cwd: Path, plan_data: dict[str, Any], plan_raw: bytes, plan_shown: st
     parsed = plan.parse(plan_data)
     app_shown = workspace.relative(cwd, app_folder)
     app = application.load(app_folder, app_shown)
+    if app.handwritten:
+        # No design request: the plan's own requirement ids, in order of first use.
+        ids = dict.fromkeys(requirement for scenario in parsed.scenarios for requirement in scenario["requirements"])
+        app.requirements = [{"id": requirement, "text": ""} for requirement in ids]
     known = {item["id"] for item in app.requirements}
     tags: dict[str, dict[str, Any]] = {}
     for position, scenario in enumerate(parsed.scenarios):

@@ -1,6 +1,6 @@
 format: 1
 id: plc-testing
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: PLC application tests
 summary: Declarative test scenarios for a plc-engineering application, bound to its version, run on a scan simulator or a CODESYS lab soft PLC, with JUnit reports.

@@ -5,7 +5,7 @@ The PLC application tests plugin checks what the PLC program from the PLC engine
 ## What it needs
 
 - **plc-test-tool**: a script installed by **Install dependencies** on the plugin page.
-- A run of the PLC engineering plugin (its program, tag table and I/O list).
+- A run of the PLC engineering plugin (its program, tag table and I/O list), or a folder of your own Structured Text (`program/*.st`).
 - A test plan in the workbench. The agent writes it with you; an example for the two-pump station ships with the plugin.
 - For runs on a soft PLC: the CODESYS plugin, a passing build and a lab soft PLC without field I/O that you declared for tests.
 
@@ -14,6 +14,7 @@ The PLC application tests plugin checks what the PLC program from the PLC engine
 - "Write test scenarios for the pump station: automatic and manual mode, alternation, a broken level sensor and a pump that does not confirm running." (skill `plc-test-plans`)
 - "Prepare the test plan against the latest PLC design and run it in the simulator."
 - "Which requirement is not tested yet?"
+- "Write unit tests for my conveyor program in conveyor/program and run them."
 - "Run the prepared plan on the lab soft PLC and give me the JUnit report."
 
 ## Risk and approvals

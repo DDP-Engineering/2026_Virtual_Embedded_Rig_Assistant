@@ -20,6 +20,9 @@ from . import stparse
 INTEGERS = {"INT": (-32768, 32767), "DINT": (-(2**31), 2**31 - 1), "WORD": (0, 65535), "DWORD": (0, 2**32 - 1)}
 ELEMENTARY = ("BOOL", "REAL", "TIME", *INTEGERS)
 TON_VARS = {"IN": ("BOOL", "input"), "PT": ("TIME", "input"), "Q": ("BOOL", "output"), "ET": ("TIME", "output")}
+TRIG_VARS = {"CLK": ("BOOL", "input"), "Q": ("BOOL", "output")}
+# The IEC standard function blocks the simulator runs: timers on simulated time and edge detection.
+STANDARD = {"TON": TON_VARS, "TOF": TON_VARS, "TP": TON_VARS, "R_TRIG": TRIG_VARS, "F_TRIG": TRIG_VARS}
 TIME_PART = re.compile(r"(\d+(?:\.\d+)?)(MS|D|H|M|S)", re.IGNORECASE)
 POU_KEY = "\x00pou"
 MAX_DEPTH = 16
@@ -153,6 +156,7 @@ class Program:
         self.blocks: dict[str, stparse.Pou] = {}
         global_decls: list[stparse.Decl] = []
         programs: list[stparse.Pou] = []
+        units = []
         for path, text in sources.items():
             # stparse reads VAR_IN_OUT as inputs and VAR_TEMP as locals; their call semantics (by reference, reset per
             # call) differ, so they are refused instead of run with the wrong meaning.
@@ -163,6 +167,18 @@ class Program:
             if unit.unparsed:
                 line, what = unit.unparsed[0]
                 raise Unsupported(f"{path}:{line}: {what}")
+            units.append(unit)
+        # Enumeration values become integer literals; an enumeration variable holds its value's integer (DINT).
+        self.enums, problems = stparse.resolve_enums(units)
+        if problems:
+            path, line, what = problems[0]
+            raise Unsupported(f"{path}:{line}: {what}")
+        for unit in units:
+            for decl in [*unit.globals, *(field for fields in unit.types.values() for field in fields), *(d for pou in unit.pous for d in pou.decls)]:
+                if decl.type.upper() in self.enums:
+                    decl.type = "DINT"
+        for unit in units:
+            path = unit.path
             for name, fields in unit.types.items():
                 key = name.upper()
                 if key in self.structs:
@@ -173,7 +189,7 @@ class Program:
                 if pou.kind == "program":
                     programs.append(pou)
                 else:
-                    if pou.name.upper() in self.blocks or pou.name.upper() == "TON":
+                    if pou.name.upper() in self.blocks or pou.name.upper() in STANDARD:
                         raise Unsupported(f"{path}: function block {pou.name} is declared twice")
                     self.blocks[pou.name.upper()] = pou
         if len(programs) != 1:
@@ -205,7 +221,7 @@ class Program:
     def _check_type(self, type_: str, depth: int) -> None:
         if depth > MAX_DEPTH:
             raise Unsupported(f"type {type_} nests deeper than {MAX_DEPTH} levels")
-        if type_ in ELEMENTARY or type_ == "TON":
+        if type_ in ELEMENTARY or type_ in STANDARD:
             return
         if type_ in self.structs:
             for field_type, _ in self.structs[type_].values():
@@ -235,8 +251,9 @@ class Program:
     def _instance(self, type_: str, initial: Any = None) -> Any:
         if type_ in ELEMENTARY:
             return self._literal(type_, initial)
-        if type_ == "TON":
-            return {POU_KEY: "TON", "IN": False, "PT": 0, "Q": False, "ET": 0, "\x00start": 0, "\x00prev": False}
+        if type_ in STANDARD:
+            state = {name: (False if var_type == "BOOL" else 0) for name, (var_type, _) in STANDARD[type_].items()}
+            return {POU_KEY: type_, **state, "\x00start": 0, "\x00prev": False}
         if type_ in self.structs:
             return {name: self._instance(field_type, field_initial) for name, (field_type, field_initial) in self.structs[type_].items()}
         frame: Frame = {POU_KEY: type_}
@@ -257,8 +274,8 @@ class Program:
     def _member_type(self, type_: str, member: str, where: str) -> str:
         if type_ in self.structs and member in self.structs[type_]:
             return self.structs[type_][member][0]
-        if type_ == "TON" and member in TON_VARS:
-            return TON_VARS[member][0]
+        if type_ in STANDARD and member in STANDARD[type_]:
+            return STANDARD[type_][member][0]
         if type_ in self.var_types and type_ != self.program.name.upper() and member in self.var_types[type_]:
             return self.var_types[type_][member][0]
         raise Unsupported(f"{where}: {type_} has no member {member}")
@@ -333,7 +350,7 @@ class Program:
             _, type_, value = node
             if type_ == "TIME":
                 constant: Any = time_ms(value)
-            elif type_ in ("BOOL", "ANYINT", "REAL"):
+            elif type_ in ("BOOL", "ANYINT", "REAL") or type_ in self.enums:
                 constant = value
             else:
                 constant = self._literal(type_, value)
@@ -399,8 +416,8 @@ class Program:
         if kind == "call":
             _, target, params, line = node
             root, keys, type_ = self.resolve(target[1], scope, f"{scope} line {line}")
-            if type_ == "TON":
-                inputs = {name: var_type for name, (var_type, section) in TON_VARS.items() if section == "input"}
+            if type_ in STANDARD:
+                inputs = {name: var_type for name, (var_type, section) in STANDARD[type_].items() if section == "input"}
             elif type_ in self.blocks:
                 inputs = {name: var_type for name, (var_type, _, section) in self.var_types[type_].items() if section == "input"}
             else:
@@ -413,15 +430,16 @@ class Program:
             instance = self._getter(root, keys)
             program = self
 
-            if type_ == "TON":
+            if type_ in STANDARD:
+                standard = getattr(program, f"_{type_.lower()}")
 
-                def call_ton(frame: Frame) -> None:
+                def call_standard(frame: Frame) -> None:
                     target_frame = instance(frame)
                     for key, var_type, expression in assignments:
                         target_frame[key] = wrap(var_type, expression(frame))
-                    program._ton(target_frame)
+                    standard(target_frame)
 
-                return call_ton
+                return call_standard
             body_name = type_
 
             def call_block(frame: Frame) -> None:
@@ -481,6 +499,41 @@ class Program:
             frame["Q"] = False
             frame["ET"] = 0
         frame["\x00prev"] = frame["IN"]
+
+    def _tof(self, frame: Frame) -> None:
+        """Q follows IN at once and stays TRUE for PT after IN falls."""
+        if frame["IN"]:
+            frame["Q"] = True
+            frame["ET"] = 0
+        else:
+            if frame["\x00prev"]:
+                frame["\x00start"] = self.now
+            if frame["Q"]:
+                elapsed = self.now - frame["\x00start"]
+                frame["ET"] = min(elapsed, frame["PT"])
+                frame["Q"] = elapsed < frame["PT"]
+        frame["\x00prev"] = frame["IN"]
+
+    def _tp(self, frame: Frame) -> None:
+        """A rising IN starts a pulse of PT that IN cannot shorten or retrigger."""
+        if frame["IN"] and not frame["\x00prev"] and not frame["Q"]:
+            frame["\x00start"] = self.now
+            frame["Q"] = True
+        if frame["Q"]:
+            elapsed = self.now - frame["\x00start"]
+            frame["ET"] = min(elapsed, frame["PT"])
+            frame["Q"] = elapsed < frame["PT"]
+        elif not frame["IN"]:
+            frame["ET"] = 0
+        frame["\x00prev"] = frame["IN"]
+
+    def _r_trig(self, frame: Frame) -> None:
+        frame["Q"] = frame["CLK"] and not frame["\x00prev"]
+        frame["\x00prev"] = frame["CLK"]
+
+    def _f_trig(self, frame: Frame) -> None:
+        frame["Q"] = not frame["CLK"] and frame["\x00prev"]
+        frame["\x00prev"] = frame["CLK"]
 
     def _run(self, name: str, frame: Frame) -> None:
         try:

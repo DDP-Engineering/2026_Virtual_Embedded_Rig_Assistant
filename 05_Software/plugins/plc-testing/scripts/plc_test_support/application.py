@@ -1,5 +1,10 @@
-"""The plc-engineering run folder a plan is tested against: its files, hashes, tags, globals and requirements (spec
-REQ-DATA-1c345177 sections 3 and 4; REQ-FUNC-2677eee0)."""
+"""The application a plan is tested against: a plc-engineering run folder, or a folder of hand-written Structured
+Text (`program/*.st` or `*.st`, no plc-tags.json): its files, hashes, tags, globals and requirements (spec
+REQ-DATA-1c345177 sections 3 and 4; REQ-FUNC-2677eee0).
+
+A hand-written application has no tag table and no design request. Its tags come from VAR_GLOBAL: an `AT %I` or
+`AT %M` global, or a global without an address that no POU assigns or calls, is a stimulus; an `AT %Q` global is an
+output; any other global is read only. Its requirements are the ids the plan's scenarios name."""
 
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ class Application:
     structs: dict[str, dict[str, str]]  # struct type (upper) -> {field (upper): type}
     requirements: list[dict[str, str]]
     warnings: list[dict[str, str]] = field(default_factory=list)
+    handwritten: bool = False
 
     def digest(self, part: str) -> str:
         lines = "".join(f"{item['path']}\t{item['sha256']}\n" for item in sorted(self.files, key=lambda item: item["path"]) if item["part"] == part)
@@ -48,7 +54,87 @@ def _bad(shown: str, what: str) -> Exception:
     return refused("application-format", f"{shown} {what}.")
 
 
+def _sources(program: Path, shown: str) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """The .st files of one folder (not recursive) as (files, texts), paths relative to the application folder."""
+    prefix = "program/" if program.name == "program" else ""
+    sources = sorted(path for path in program.iterdir() if path.suffix.lower() == ".st" and path.is_file())
+    if not sources:
+        raise _bad(f"{shown}/{prefix}".rstrip("/"), "holds no .st file")
+    if len(sources) > PROGRAM_FILES:
+        raise _bad(f"{shown}/{prefix}".rstrip("/"), f"holds more than {PROGRAM_FILES} .st files")
+    files: list[dict[str, str]] = []
+    texts: dict[str, str] = {}
+    for source in sources:
+        relative = f"{prefix}{source.name}"
+        raw = read_bytes(source, f"{shown}/{relative}", FILE_LIMIT, "application-format")
+        try:
+            texts[relative] = raw.decode("utf-8-sig")
+        except UnicodeDecodeError as error:
+            raise _bad(f"{shown}/{relative}", "is not UTF-8 text") from error
+        files.append({"path": relative, "sha256": sha256(raw), "part": "program"})
+    return files, texts
+
+
+def _assigned(statements: list[Any], found: set[str]) -> None:
+    """The upper-case root names a body assigns or calls (an FB instance it updates)."""
+    for statement in statements:
+        kind = statement[0]
+        if kind in ("assign", "call"):
+            found.add(statement[1][1][0].upper())
+        elif kind == "if":
+            for _, body in statement[1]:
+                _assigned(body, found)
+            _assigned(statement[2] or [], found)
+        elif kind == "case":
+            for _, body, _ in statement[2]:
+                _assigned(body, found)
+            _assigned(statement[3] or [], found)
+
+
+def _handwritten(folder: Path, shown: str) -> Application:
+    program = folder / "program"
+    files, texts = _sources(program if program.is_dir() else folder, shown)
+    units = [stparse.parse(relative, text) for relative, text in texts.items()]
+    globals_: dict[str, str] = {}
+    names: dict[str, str] = {}
+    structs: dict[str, dict[str, str]] = {}
+    assigned: set[str] = set()
+    for unit in units:
+        for type_name, fields in unit.types.items():
+            structs[type_name.upper()] = {item.name.upper(): item.type.upper() for item in fields}
+        for pou in unit.pous:
+            local = {decl.name.upper() for decl in pou.decls}
+            found: set[str] = set()
+            _assigned(pou.body, found)
+            assigned |= found - local
+    enums = {name.upper() for unit in units for name in unit.enums}
+    tags: dict[str, dict[str, Any]] = {}
+    for unit in units:
+        for decl in unit.globals:
+            type_ = decl.type.upper()
+            globals_[decl.name.upper()] = "DINT" if type_ in enums else type_
+            names[decl.name.upper()] = decl.name
+            address = (decl.address or "").upper()
+            if address.startswith("%I"):
+                klass = "AI" if address[2:3] in ("W", "D") else "DI"
+            elif address.startswith("%Q"):
+                klass = "AO" if address[2:3] in ("W", "D") else "DO"
+            elif address.startswith("%M") or decl.name.upper() not in assigned:
+                klass = "SW"
+            else:
+                klass = None
+            tags[decl.name.upper()] = {"name": decl.name, "type": globals_[decl.name.upper()], "class": klass, "address": decl.address}
+    app = Application(folder, folder.name[:128], sorted(files, key=lambda item: item["path"]), texts, tags, globals_, names, structs, [], handwritten=True)
+    app.warnings.append({
+        "code": "hand-written",
+        "message": "No plc-tags.json: a hand-written application. Stimuli are the %I/%M globals and the globals no POU writes; requirements are the plan's own ids.",
+    })
+    return app
+
+
 def load(folder: Path, shown: str) -> Application:
+    if not (folder / "plc-tags.json").is_file() and not (folder / "plc-io-list.json").is_file():
+        return _handwritten(folder, shown)
     tags_doc, tags_raw = load_json(folder / "plc-tags.json", f"{shown}/plc-tags.json", FILE_LIMIT, "application-format", "plc-tags")
     io_doc, io_raw = load_json(folder / "plc-io-list.json", f"{shown}/plc-io-list.json", FILE_LIMIT, "application-format", "plc-io-list")
     request, _ = load_json(folder / "inputs" / "design-request.json", f"{shown}/inputs/design-request.json", FILE_LIMIT, "application-format", "vera-plc-design")

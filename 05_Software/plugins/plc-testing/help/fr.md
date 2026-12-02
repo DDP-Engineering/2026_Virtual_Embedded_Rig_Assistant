@@ -5,7 +5,7 @@ Le plugin de tests d’applications automate vérifie ce que fait le programme a
 ## Ce qu’il faut
 
 - **plc-test-tool** : un script installé par **Installer les dépendances** sur la page du plugin.
-- Une exécution du plugin d’ingénierie automate (son programme, sa table de tags et sa liste d’E/S).
+- Une exécution du plugin d’ingénierie automate (son programme, sa table de tags et sa liste d’E/S), ou un dossier de votre propre Structured Text (`program/*.st`).
 - Un plan de test dans le workbench. L’agent l’écrit avec vous ; un exemple pour la station à deux pompes est fourni avec le plugin.
 - Pour une exécution sur automate logiciel : le plugin CODESYS, une compilation réussie et un automate logiciel de labo sans E/S terrain, déclaré pour les tests.
 

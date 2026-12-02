@@ -5,7 +5,7 @@ Das Plugin für SPS-Applikationstests prüft, was das SPS-Programm aus dem SPS-P
 ## Was es braucht
 
 - **plc-test-tool**: ein Skript, das **Abhängigkeiten installieren** auf der Plugin-Seite einrichtet.
-- Einen Lauf des SPS-Projektierungs-Plugins (Programm, Tag-Tabelle und E/A-Liste).
+- Einen Lauf des SPS-Projektierungs-Plugins (Programm, Tag-Tabelle und E/A-Liste) oder einen Ordner mit eigenem Structured Text (`program/*.st`).
 - Einen Testplan in der Workbench. Der Agent schreibt ihn mit Ihnen; ein Beispiel für die Zwei-Pumpen-Station liegt dem Plugin bei.
 - Für Läufe auf einer Soft-SPS: das CODESYS-Plugin, einen bestandenen Build und eine Labor-Soft-SPS ohne Feld-E/A, die Sie für Tests deklariert haben.
 

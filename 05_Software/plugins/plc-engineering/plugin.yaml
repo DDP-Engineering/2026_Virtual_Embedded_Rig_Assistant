@@ -1,6 +1,6 @@
 format: 1
 id: plc-engineering
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: PLC engineering and I/O
 summary: Turn PLC requirements into a reconciled I/O list, a catalog-based CPU and module selection, tags, IEC 61131-3 Structured Text and PLCopen XML candidates.

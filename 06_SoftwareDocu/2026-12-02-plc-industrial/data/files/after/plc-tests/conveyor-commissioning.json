@@ -1,0 +1,145 @@
+{
+  "format": 1,
+  "kind": "vera-plc-test-plan",
+  "name": "Conveyor commissioning - software logic tests",
+  "cycle": 10,
+  "scenarios": [
+    {
+      "id": "start-sequence", "title": "Auto start commands CV2 first; CV1 waits for CV2 feedback", "requirements": ["START-SEQUENCE"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}},
+        {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_FaultActive": false}},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": false, "HMI_WaitingForCV2": true, "HMI_CV2FbLost": false}, "hold": 200},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_WaitingForCV2": false, "HMI_FaultActive": false}, "hold": 100}
+      ]
+    },
+    {
+      "id": "cv2-feedback-loss", "title": "Loss of proven CV2 feedback drops both commands and latches a fault", "requirements": ["CV2-FEEDBACK-LOSS"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_CV2FbLost": false}},
+        {"set": {"DI_CV2RunFb": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_CV2FbLost": true, "HMI_FaultActive": true, "HMI_WaitingForCV2": false}},
+        {"set": {"DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_CV2FbLost": true, "HMI_FaultActive": true}, "hold": 100}
+      ]
+    },
+    {
+      "id": "jam-sustained", "title": "A continuous blockage does not trip before 2 s and trips just after 2 s", "requirements": ["JAM-SUSTAINED"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_JamFault": false}},
+        {"set": {"DI_TransferBlocked": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_JamFault": false, "HMI_FaultActive": false}, "hold": 1980},
+        {"wait": 20},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_JamFault": true, "HMI_FaultActive": true}},
+        {"set": {"DI_TransferBlocked": false, "DI_CV2RunFb": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_JamFault": true, "HMI_CV2FbLost": false}}
+      ]
+    },
+    {
+      "id": "jam-short", "title": "Two brief beam interruptions do not trip or accumulate", "requirements": ["JAM-SHORT"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true, "DI_TransferBlocked": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_JamFault": false, "HMI_FaultActive": false}, "hold": 1190},
+        {"set": {"DI_TransferBlocked": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_JamFault": false}, "hold": 90},
+        {"set": {"DI_TransferBlocked": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_JamFault": false, "HMI_FaultActive": false}, "hold": 1190},
+        {"set": {"DI_TransferBlocked": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_JamFault": false, "HMI_FaultActive": false}, "hold": 2100}
+      ]
+    },
+    {
+      "id": "cv1-overload-reset", "title": "CV1 overload latches; reset needs a clear cause, zero feedback and a fresh edge", "requirements": ["OVERLOAD-TRIP", "OVERLOAD-RESET"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true, "DI_CV1RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_FaultActive": false}},
+        {"set": {"DI_CV1OverloadOK": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_CV1OLFault": true, "HMI_CV2OLFault": false, "HMI_FaultActive": true}},
+        {"set": {"DI_CV1RunFb": false, "DI_CV2RunFb": false, "HMI_FaultReset": true}}, {"wait": 10},
+        {"expect": {"HMI_CV1OLFault": true, "HMI_FaultActive": true}},
+        {"set": {"DI_CV1OverloadOK": true}}, {"wait": 10},
+        {"expect": {"HMI_CV1OLFault": true, "HMI_FaultActive": true, "DO_CV2Contactor": false, "DO_CV1Contactor": false}, "hold": 100},
+        {"set": {"HMI_FaultReset": false, "DI_CV1RunFb": true}}, {"wait": 10},
+        {"set": {"HMI_FaultReset": true}}, {"wait": 10},
+        {"expect": {"HMI_CV1OLFault": true, "HMI_FaultActive": true}},
+        {"set": {"HMI_FaultReset": false, "DI_CV1RunFb": false}}, {"wait": 10},
+        {"set": {"HMI_FaultReset": true, "DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"HMI_CV1OLFault": true, "HMI_FaultActive": true, "DO_CV2Contactor": false, "DO_CV1Contactor": false}},
+        {"set": {"HMI_FaultReset": false, "DI_StartPressed": false}}, {"wait": 10},
+        {"set": {"HMI_FaultReset": true}}, {"wait": 10},
+        {"expect": {"HMI_CV1OLFault": false, "HMI_FaultActive": false, "DO_CV2Contactor": false, "DO_CV1Contactor": false}, "hold": 100},
+        {"set": {"HMI_FaultReset": false}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": false, "HMI_FaultActive": false}}
+      ]
+    },
+    {
+      "id": "cv2-overload-trip", "title": "CV2 overload drops both commands and cannot be mistaken for feedback loss", "requirements": ["OVERLOAD-TRIP"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_FaultActive": false}},
+        {"set": {"DI_CV2OverloadOK": false, "DI_CV2RunFb": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_CV2OLFault": true, "HMI_CV1OLFault": false, "HMI_CV2FbLost": false, "HMI_FaultActive": true}}
+      ]
+    },
+    {
+      "id": "stop-permissive", "title": "Stop drops both commands, inhibits Start and does not auto-restart on recovery", "requirements": ["STOP-PERMISSIVE"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true}},
+        {"set": {"DI_StopHealthy": false, "DI_CV2RunFb": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_CV2FbLost": false, "HMI_FaultActive": false}},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false}},
+        {"set": {"DI_StopHealthy": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_FaultActive": false}, "hold": 100},
+        {"set": {"DI_StartPressed": false}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": false}}
+      ]
+    },
+    {
+      "id": "safety-status-permissive", "title": "Loss of safety-system permission drops both commands and requires reset and new Start", "requirements": ["SAFETY-STATUS-PERMISSIVE"],
+      "steps": [
+        {"set": {"DI_StopHealthy": true, "DI_EStopHealthy": true, "DI_CV1OverloadOK": true, "DI_CV2OverloadOK": true, "HMI_AutoMode": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"set": {"DI_StartPressed": false, "DI_CV2RunFb": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": true, "HMI_FaultActive": false}},
+        {"set": {"DI_EStopHealthy": false, "DI_CV2RunFb": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_EStopFault": true, "HMI_FaultActive": true, "HMI_CV2FbLost": false}},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false}},
+        {"set": {"DI_StartPressed": false}}, {"wait": 10},
+        {"set": {"HMI_FaultReset": true}}, {"wait": 10},
+        {"expect": {"HMI_EStopFault": true, "HMI_FaultActive": true}},
+        {"set": {"DI_EStopHealthy": true, "HMI_FaultReset": false}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_EStopFault": true, "HMI_FaultActive": true}},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_EStopFault": true}},
+        {"set": {"DI_StartPressed": false}}, {"wait": 10},
+        {"set": {"HMI_FaultReset": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": false, "DO_CV1Contactor": false, "HMI_EStopFault": false, "HMI_FaultActive": false}, "hold": 100},
+        {"set": {"HMI_FaultReset": false}}, {"wait": 10},
+        {"set": {"DI_StartPressed": true}}, {"wait": 10},
+        {"expect": {"DO_CV2Contactor": true, "DO_CV1Contactor": false}}
+      ]
+    }
+  ]
+}

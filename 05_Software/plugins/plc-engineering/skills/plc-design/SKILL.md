@@ -1,6 +1,6 @@
 ---
 name: plc-design
-description: How to turn PLC requirements into a plc-tool design request (vera-plc-design) and run design, check, xml and approve - I/O list reconciled with the electrical model, CPU/module/supply selection from the industrial catalog, tags, IEC 61131-3 Structured Text, PLCopen XML and the commissioning io list. Use when the user asks for a PLC I/O list, a module selection, PLC tags, a PLC program candidate or a PLCopen import or export.
+description: How to turn PLC requirements into a plc-tool design request (vera-plc-design) and run design, check, xml and approve - I/O list reconciled with the electrical model, CPU/module/supply selection from the industrial catalog, tags, IEC 61131-3 Structured Text, PLCopen XML and the commissioning io list. Use when the user asks for a PLC I/O list, a module selection, PLC tags, a PLC program, a check of Structured Text or a PLCopen import or export.
 ---
 # plc-design
 
@@ -42,13 +42,25 @@ three ships in the plugin's `examples/`; `request-format.md` next to this file l
 - Report the criteria that fail or are unknown: a reconciliation mismatch is a disagreement between the request and
   the model (fix one of them with the user, `electrical_model_change` for the model); an unknown hardware group
   names the catalog values that are missing or unconfirmed. A run with an unmet group is `incomplete`.
-- After the user edits ST files: `plc-tool check --run DIR`. Report errors with file and line. `unparsed` means the
+- After the user edits ST files: `plc-tool check --run DIR` (also for a folder of hand-written ST, 3a). Report errors with file and line. `unparsed` means the
   code is outside the parser subset and was not checked; say so. `exchange-stale` means plcopen.xml no longer matches
   the ST files; run design again before exchanging the XML.
 - `plc-tool xml --file FILE`: maps a PLCopen file from another tool and lists everything unmapped (vendor data,
   Ladder/FBD/SFC bodies, documentation); tell the user what would be lost.
 - `plc-tool approve --run DIR --by ROLE --statement TEXT`: only when the user says they approve, with the role and
   words they give. It is refused for changed files or a failing check.
+
+## 3a Hand-written Structured Text
+
+`design` needs the electrical model, a catalog and logic within its function kinds (motor, duty-standby,
+analog-alarm). For anything else - a new project without a model or catalog, sequences, start/stop push buttons,
+permissives, delayed faults - write the ST yourself as files in one folder (`<project>/program/*.st`: types, GVLs,
+FBs, PRG) and check them with `plc-tool check --run <project>`. It checks the folder's `program/*.st` (or `*.st`)
+within the parser subset, without a tag table or interlocks, and writes nothing. The subset: STRUCT and enumeration
+types, `a, b : BOOL;` declarations, VAR_GLOBAL with `AT %I/%Q/%M`, FUNCTION_BLOCK, one PROGRAM, IF, CASE with integer
+or enumeration labels, TON, TOF, TP, R_TRIG, F_TRIG; no FUNCTION, loops, arrays or pointers (those are `unparsed`,
+never passed). Keep the code in that subset when you can, so `plc-testing` can simulate it. Write the I/O list and
+tag table as files next to it.
 
 ## 4 What to say
 

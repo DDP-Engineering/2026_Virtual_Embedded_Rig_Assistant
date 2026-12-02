@@ -3,7 +3,7 @@
 FORMAT = 1
 KIND = "plc-tool-result"
 TOOL = "plc-tool"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 PLUGIN = "plc-engineering"
 DIALECTS = ("iec-61131-3",)
 LANGUAGES = ("st",)

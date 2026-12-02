@@ -15,6 +15,7 @@ The PLC engineering plugin turns your PLC requirements into an engineering candi
 - "Run the PLC design and show me the I/O list and the module selection."
 - "Why was no analog input module selected?"
 - "I changed prg_main.st; check it again."
+- "Check the Structured Text I wrote in conveyor/program." (no model or catalog needed; nothing is written)
 - "Read this PLCopen export from the vendor tool and tell me what would be lost."
 - "I approve the candidate as the controls engineer."
 

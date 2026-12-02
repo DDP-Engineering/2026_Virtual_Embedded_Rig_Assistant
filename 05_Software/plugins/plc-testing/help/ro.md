@@ -5,7 +5,7 @@ Pluginul de teste pentru aplicații PLC verifică ce face programul PLC generat 
 ## De ce are nevoie
 
 - **plc-test-tool**: un script instalat de **Instalează dependențele** pe pagina pluginului.
-- O rulare a pluginului de inginerie PLC (programul, tabelul de taguri și lista I/O).
+- O rulare a pluginului de inginerie PLC (programul, tabelul de taguri și lista I/O) sau un folder cu propriul Structured Text (`program/*.st`).
 - Un plan de test în workbench. Agentul îl scrie împreună cu dumneavoastră; un exemplu pentru stația cu două pompe vine cu pluginul.
 - Pentru rulări pe un PLC software: pluginul CODESYS, o compilare reușită și un PLC software de laborator fără I/O de câmp, declarat pentru teste.
 

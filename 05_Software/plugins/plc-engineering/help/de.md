@@ -15,6 +15,7 @@ Das SPS-Engineering-Plugin macht aus Ihren SPS-Anforderungen einen Engineering-K
 - „Führe den SPS-Entwurf aus und zeig mir die E/A-Liste und die Modulauswahl."
 - „Warum wurde kein Analogeingangsmodul ausgewählt?"
 - „Ich habe prg_main.st geändert; prüfe es erneut."
+- „Prüfe den Structured Text, den ich in conveyor/program geschrieben habe." (ohne Modell oder Katalog; es wird nichts geschrieben)
 - „Lies diesen PLCopen-Export aus dem Herstellerwerkzeug und sag mir, was verloren ginge."
 - „Ich gebe den Kandidaten als Automatisierungsingenieur frei."
 

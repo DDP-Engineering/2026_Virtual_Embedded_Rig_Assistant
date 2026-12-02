@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "kind": "plc-test-tool-result",
+  "tool": "plc-test-tool",
+  "version": "0.1.1",
+  "operation": "simulate",
+  "startedAt": "2026-12-02T07:30:54.310Z",
+  "status": "fail",
+  "errors": [],
+  "warnings": [],
+  "run": {
+    "id": "s",
+    "path": "electrical-automation-results/s"
+  },
+  "counts": {
+    "passed": 7,
+    "failed": 1,
+    "skipped": 0,
+    "incomplete": 0
+  },
+  "backend": {
+    "name": "simulator",
+    "version": "0.1.1",
+    "timeModel": "simulated-scan"
+  },
+  "failing": [
+    {
+      "id": "jam-sustained",
+      "failure": {
+        "step": 11,
+        "tag": "DO_CV2Contactor",
+        "expected": {
+          "equals": false
+        },
+        "observed": true,
+        "simulatedMs": 2040,
+        "measuredMs": 0.0,
+        "message": "DO_CV2Contactor does not have the expected value"
+      }
+    }
+  ],
+  "incomplete": [],
+  "skipped": [],
+  "traceability": [
+    {
+      "requirement": "START-SEQUENCE",
+      "verdict": "passed"
+    },
+    {
+      "requirement": "CV2-FEEDBACK-LOSS",
+      "verdict": "passed"
+    },
+    {
+      "requirement": "JAM-SUSTAINED",
+      "verdict": "failed"
+    },
+    {
+      "requirement": "JAM-SHORT",
+      "verdict": "passed"
+    },
+    {
+      "requirement": "OVERLOAD-TRIP",
+      "verdict": "passed"
+    },
+    {
+      "requirement": "OVERLOAD-RESET",
+      "verdict": "passed"
+    },
+    {
+      "requirement": "STOP-PERMISSIVE",
+      "verdict": "passed"
+    },
+    {
+      "requirement": "SAFETY-STATUS-PERMISSIVE",
+      "verdict": "passed"
+    }
+  ],
+  "untested": [],
+  "statement": "Simulated scan of the generated Structured Text: no vendor compiler, runtime, I/O or CPU timing; a pass is not a timing test on a real PLC.",
+  "files": [
+    "electrical-automation-results/s/observations.json",
+    "electrical-automation-results/s/test-results.json",
+    "electrical-automation-results/s/junit.xml",
+    "electrical-automation-results/s/report.md",
+    "electrical-automation-results/s/result.json"
+  ],
+  "finishedAt": "2026-12-02T07:30:54.347Z"
+}

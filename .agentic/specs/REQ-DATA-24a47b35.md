@@ -17,7 +17,7 @@ PLCopen file is an exchange format in the mapped subset, not a guarantee of equi
 |---|---|---|
 | `capabilities` | | operations, dialect, languages, function kinds, catalog vocabulary, limits |
 | `design` | `--request FILE [--model FILE] [--run-id ID] [--results-dir DIR]` | checks (2), then creates one new run folder (3) |
-| `check` | `--run DIR` | re-checks the run's current ST files (5); replaces `check.json` only |
+| `check` | `--run DIR` | re-checks the run's current ST files (5); replaces `check.json` only. A folder without `candidate.json` is hand-written ST: its `program/*.st` (else `*.st`, at most 64, UTF-8) are checked without a tag table, interlocks or exchange file, the result (`check` {status, counts, statement, handwritten true, files [{path, sha256}]}, `findings`) is printed and nothing is written; a folder without `.st` files is `run-format` |
 | `xml` | `--file FILE` | maps a PLCopen file (6); writes nothing |
 | `approve` | `--run DIR --by ROLE --statement TEXT` | records the user's approval (7); creates `approval.json` only |
 
@@ -141,12 +141,16 @@ EngMin..EngMax. The `scaling` table per AI: points `underRange - 1`, `underRange
 
 ### 5 Static check (REQ-FUNC-469cc8aa, REQ-REL-7aff021a)
 
-Parser subset: comments `(* *)` and `//`; `TYPE` with `STRUCT`; `VAR_GLOBAL`, `FUNCTION_BLOCK`, `PROGRAM` with
-`VAR_INPUT`, `VAR_OUTPUT`, `VAR_IN_OUT`, `VAR`, `VAR_TEMP` sections (qualifiers RETAIN, CONSTANT ignored) (`name [AT %addr] : type [:= literal];`); statements: assignment, IF/ELSIF/
-ELSE, CASE with integer labels and ELSE, FB calls with `name := expr` parameters, RETURN, empty; expressions with OR,
+Parser subset: comments `(* *)` and `//`; `TYPE` with `STRUCT` or an enumeration `(A, B := n, ...)` (values count
+up from the previous one; an optional base type and initial value are read); `VAR_GLOBAL`, `FUNCTION_BLOCK`, `PROGRAM` with
+`VAR_INPUT`, `VAR_OUTPUT`, `VAR_IN_OUT`, `VAR`, `VAR_TEMP` sections (qualifiers RETAIN, CONSTANT ignored) (`name [, name...] [AT %addr] : type [:= literal];`, AT
+with one name only; an enumeration value is a literal); statements: assignment, IF/ELSIF/
+ELSE, CASE with integer or enumeration labels and ELSE, FB calls with `name := expr` parameters, RETURN, empty; expressions with OR,
 XOR, AND/&, comparisons, + - * / MOD, unary NOT and -, literals (TRUE, FALSE, integers, reals, `T#` times, typed
-`INT#`), member access and the conversion functions `INT_TO_REAL`, `REAL_TO_INT`, `INT_TO_DINT`, `DINT_TO_REAL`,
-`DINT_TO_INT`, `ABS`. Types: BOOL, INT, DINT, REAL, TIME, WORD, DWORD, the STRUCTs and FBs read, TON and TOF. Anything
+`INT#`, enumeration values `A` or `E#A`), member access and the conversion functions `INT_TO_REAL`, `REAL_TO_INT`, `INT_TO_DINT`, `DINT_TO_REAL`,
+`DINT_TO_INT`, `ABS`. Types: BOOL, INT, DINT, REAL, TIME, WORD, DWORD, the STRUCTs, enumerations and FBs read, TON, TOF, TP, R_TRIG and
+F_TRIG. An enumeration value is a plain name only where no variable of that name is declared; a value of two
+enumerations, or an unknown `E#A`, is `undeclared`. Anything
 else is an `unparsed` finding with file and line; the statement (or POU when its header is not understood) is skipped
 and the status is `incomplete`.
 
@@ -161,7 +165,7 @@ and the status is `incomplete`.
 | `state-unhandled` | error | a CASE variable assigned a constant with no branch |
 | `no-reset` | error | no assignment of the initial state (declared initial value, else 0) outside its own branch |
 | `interlock-missing` | error | an assignment to an interlocked output that is neither FALSE nor has `NOT <blocker>` as a top-level AND term for every blocker |
-| `timer-multiple-calls` / `timer-not-called` | error | a TON/TOF instance called more than once / read but never called |
+| `timer-multiple-calls` / `timer-not-called` | error | a TON/TOF/TP instance called more than once / read but never called |
 | `state-unreachable`, `case-no-else`, `unused`, `input-unread`, `output-unwritten`, `analog-invalid-unhandled`, `exchange-stale` | warning | a branch never assigned, CASE without ELSE, a declaration never used, an input never read, an output never written, an FB_AnalogIn `Invalid` never read, an ST body in `plcopen.xml` that differs from its file (design again before exchanging it) |
 
 `check.json` (`plc-check`): `statement`, `status` completed|incomplete, `files` [{path, sha256}] (the candidate files

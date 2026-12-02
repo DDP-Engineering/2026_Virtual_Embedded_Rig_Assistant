@@ -1,11 +1,21 @@
 ---
 name: plc-test-plans
-description: How to write and run declarative tests of a PLC application from plc-engineering - a vera-plc-test-plan with set, wait, expect and restart steps per scenario, prepare against the application run folder, simulate on the scan simulator, run on a CODESYS lab soft PLC with codesys-tool test, evaluate observations, and read JSON/JUnit results, plan-stale, output-write and incomplete verdicts. Use when the user asks to test, verify or check the behaviour of PLC logic, write test scenarios, or produce a JUnit report for a PLC program.
+description: How to write and run declarative tests of a PLC application from plc-engineering or of hand-written Structured Text - a vera-plc-test-plan with set, wait, expect and restart steps per scenario, prepare against the application run folder, simulate on the scan simulator, run on a CODESYS lab soft PLC with codesys-tool test, evaluate observations, and read JSON/JUnit results, plan-stale, output-write and incomplete verdicts. Use when the user asks to test, verify or check the behaviour of PLC logic, write test scenarios, or produce a JUnit report for a PLC program.
 ---
 # plc-test-plans
 
 plc-test-tool tests the application of one plc-engineering run folder (`electrical-automation-results/<run>/` with
-`program/*.st`, `plc-tags.json`, `plc-io-list.json`). It never contacts a PLC. The scan simulator is a simplified
+`program/*.st`, `plc-tags.json`, `plc-io-list.json`), or of a folder of hand-written ST (`<project>/program/*.st` or
+`*.st`, no plc-tags.json). It never contacts a PLC. Never write your own simulator or test runner for the ST: use
+plc-test-tool, and if it refuses the code (`program-unsupported`), say which construct and offer to rewrite it in the
+subset.
+
+In a hand-written folder the stimuli are the `AT %I`/`AT %M` globals and the globals no POU writes; an `AT %Q`
+global or one the program writes is refused (`output-write`, `not-stimulus`). Its requirements are the ids your
+scenarios name (no design request): use the user's requirement ids, or short ids per checked behaviour. An
+enumeration reads and compares as its integer (first value 0). A cold restart resets globals without an `%I`
+address, so set field inputs again after `restart`. To unit-test one function block, write a small test PROGRAM
+that calls it with globals for its inputs and outputs, in its own folder with the FB's file. The scan simulator is a simplified
 model: a simulator pass is not a timing test on a real PLC, and never call it one.
 
 ## 1 Write the plan (`plc-tests/<name>.json`)
@@ -36,7 +46,8 @@ model: a simulator pass is not a timing test on a real PLC, and never call it on
 
 ## 2 Prepare, then run
 
-1. `plc-test-tool prepare --plan plc-tests/x.json --application electrical-automation-results/<design run>` binds
+1. `plc-test-tool prepare --plan plc-tests/x.json --application electrical-automation-results/<design run>` (or
+   `--application <project>` for hand-written ST) binds
    the plan to the SHA-256 of the program, tags and io list. Refusals (exit 2, no folder): `plan-format`,
    `plan-field`, `plan-limit`, `unknown-tag`, `unknown-requirement`, `value-type`, `output-write`, `not-stimulus`.
    `candidate-changed` is only a warning (the program differs from plc-tool's candidate, as with a planted defect).

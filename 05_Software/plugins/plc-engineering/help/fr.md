@@ -15,6 +15,7 @@ Le plugin d’ingénierie automate transforme vos exigences automate en candidat
 - « Lance la conception automate et montre-moi la liste d’E/S et le choix des modules. »
 - « Pourquoi aucun module d’entrées analogiques n’a été choisi ? »
 - « J’ai modifié prg_main.st ; contrôle-le à nouveau. »
+- « Contrôle le Structured Text que j’ai écrit dans conveyor/program. » (sans modèle ni catalogue ; rien n’est écrit)
 - « Lis cet export PLCopen de l’outil du fabricant et dis-moi ce qui serait perdu. »
 - « J’approuve le candidat en tant qu’ingénieur automatisme. »
 
