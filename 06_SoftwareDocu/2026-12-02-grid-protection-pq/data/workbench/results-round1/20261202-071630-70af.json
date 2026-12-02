@@ -1,0 +1,1362 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-071630-70af",
+  "producer": {
+    "plugin": "protection-coordination",
+    "operation": "protection",
+    "engine": {
+      "name": "vera-lv-protection",
+      "version": "1.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-lv-protection-1",
+    "title": "LV protection: breaking capacity, overload, disconnection, let-through energy and manufacturer-table coordination",
+    "reference": "IEC 60364-4-41/-4-43 checks as implemented; catalog cat-lv-protection 2026-11-15.1; network run 20261202-071620-350f"
+  },
+  "status": "incomplete",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:16:30Z",
+  "finishedAt": "2026-12-02T07:16:30Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "5938b02a4de07166fa879351a605c345c58fba60ddef89e188f9a7a86f423753"
+  },
+  "catalog": {
+    "id": "cat-lv-protection",
+    "version": "2026-11-15.1"
+  },
+  "inputs": [
+    {
+      "id": "prj-37044610",
+      "snapshot": {
+        "id": "prj-37044610",
+        "name": "Workshop LV distribution",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    },
+    {
+      "id": "src-transformer",
+      "snapshot": {
+        "id": "src-transformer",
+        "type": "source",
+        "ref": "T1",
+        "note": "20/0.4 kV; no transformer-to-MDB impedance provided.",
+        "attributes": {
+          "kind": "transformer",
+          "system": "TN-S",
+          "vectorGroup": "Dyn11"
+        },
+        "properties": {
+          "apparentPower": {
+            "value": 400,
+            "unit": "kVA",
+            "basis": "input"
+          },
+          "impedanceVoltage": {
+            "value": 4,
+            "unit": "%",
+            "basis": "input"
+          },
+          "loadLosses": {
+            "value": 3.25,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "networkShortCircuitPower": {
+            "value": 250,
+            "unit": "MVA",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-aa90ecab",
+      "snapshot": {
+        "id": "rel-aa90ecab",
+        "type": "feeds",
+        "from": "src-transformer",
+        "to": "brd-mdb"
+      }
+    },
+    {
+      "id": "brd-mdb",
+      "snapshot": {
+        "id": "brd-mdb",
+        "type": "board",
+        "ref": "MDB"
+      }
+    },
+    {
+      "id": "rel-2a62e3e8",
+      "snapshot": {
+        "id": "rel-2a62e3e8",
+        "type": "feeds",
+        "from": "brd-mdb",
+        "to": "ckt-f1"
+      }
+    },
+    {
+      "id": "ckt-f1",
+      "snapshot": {
+        "id": "ckt-f1",
+        "type": "circuit",
+        "ref": "F1",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-db047e62",
+      "snapshot": {
+        "id": "rel-db047e62",
+        "type": "feeds",
+        "from": "ckt-f1",
+        "to": "brd-sdb"
+      }
+    },
+    {
+      "id": "brd-sdb",
+      "snapshot": {
+        "id": "brd-sdb",
+        "type": "board",
+        "ref": "SDB1"
+      }
+    },
+    {
+      "id": "rel-26a6955d",
+      "snapshot": {
+        "id": "rel-26a6955d",
+        "type": "feeds",
+        "from": "brd-sdb",
+        "to": "ckt-compressor"
+      }
+    },
+    {
+      "id": "ckt-compressor",
+      "snapshot": {
+        "id": "ckt-compressor",
+        "type": "circuit",
+        "ref": "SDB1-COMP",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-79346b3c",
+      "snapshot": {
+        "id": "rel-79346b3c",
+        "type": "feeds",
+        "from": "ckt-compressor",
+        "to": "mot-compressor"
+      }
+    },
+    {
+      "id": "mot-compressor",
+      "snapshot": {
+        "id": "mot-compressor",
+        "type": "motor",
+        "ref": "M-COMP",
+        "name": "Compressor",
+        "attributes": {
+          "startingMethod": "direct on line"
+        },
+        "properties": {
+          "efficiency": {
+            "value": 90,
+            "unit": "%",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.85,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 7.5,
+            "unit": "kW",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-ac4ca906",
+      "snapshot": {
+        "id": "rel-ac4ca906",
+        "type": "feeds",
+        "from": "brd-sdb",
+        "to": "ckt-heater"
+      }
+    },
+    {
+      "id": "ckt-heater",
+      "snapshot": {
+        "id": "ckt-heater",
+        "type": "circuit",
+        "ref": "SDB1-HEAT",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-f8624a4c",
+      "snapshot": {
+        "id": "rel-f8624a4c",
+        "type": "feeds",
+        "from": "ckt-heater",
+        "to": "lod-heater"
+      }
+    },
+    {
+      "id": "lod-heater",
+      "snapshot": {
+        "id": "lod-heater",
+        "type": "load",
+        "ref": "H1",
+        "name": "Heater",
+        "attributes": {
+          "category": "heating"
+        },
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "power": {
+            "value": 10,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 1,
+            "unit": "1",
+            "basis": "assumption"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-53aac801",
+      "snapshot": {
+        "id": "rel-53aac801",
+        "type": "feeds",
+        "from": "brd-mdb",
+        "to": "ckt-f2"
+      }
+    },
+    {
+      "id": "ckt-f2",
+      "snapshot": {
+        "id": "ckt-f2",
+        "type": "circuit",
+        "ref": "F2",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-328fc8b7",
+      "snapshot": {
+        "id": "rel-328fc8b7",
+        "type": "feeds",
+        "from": "ckt-f2",
+        "to": "mot-pump"
+      }
+    },
+    {
+      "id": "mot-pump",
+      "snapshot": {
+        "id": "mot-pump",
+        "type": "motor",
+        "ref": "M-PUMP",
+        "name": "Pump",
+        "attributes": {
+          "startingMethod": "direct on line"
+        },
+        "properties": {
+          "efficiency": {
+            "value": 92,
+            "unit": "%",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.84,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 18.5,
+            "unit": "kW",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-d851a449",
+      "snapshot": {
+        "id": "rel-d851a449",
+        "type": "feeds",
+        "from": "brd-mdb",
+        "to": "ckt-f3"
+      }
+    },
+    {
+      "id": "ckt-f3",
+      "snapshot": {
+        "id": "ckt-f3",
+        "type": "circuit",
+        "ref": "F3",
+        "attributes": {
+          "phase": "L1"
+        },
+        "properties": {
+          "phases": {
+            "value": 1,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-c7b9a162",
+      "snapshot": {
+        "id": "rel-c7b9a162",
+        "type": "feeds",
+        "from": "ckt-f3",
+        "to": "lod-lighting"
+      }
+    },
+    {
+      "id": "lod-lighting",
+      "snapshot": {
+        "id": "lod-lighting",
+        "type": "load",
+        "ref": "LGT1",
+        "name": "Lighting",
+        "attributes": {
+          "category": "lighting",
+          "phase": "L1"
+        },
+        "properties": {
+          "phases": {
+            "value": 1,
+            "unit": "1",
+            "basis": "input"
+          },
+          "power": {
+            "value": 2.5,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.95,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-9b32a8c7",
+      "snapshot": {
+        "id": "rel-9b32a8c7",
+        "type": "routes",
+        "from": "cab-f1",
+        "to": "ckt-f1"
+      }
+    },
+    {
+      "id": "cab-f1",
+      "snapshot": {
+        "id": "cab-f1",
+        "type": "cable",
+        "ref": "W-F1",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "crossSection": {
+            "value": 10,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 60,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-92137a8f",
+      "snapshot": {
+        "id": "rel-92137a8f",
+        "type": "routes",
+        "from": "cab-compressor",
+        "to": "ckt-compressor"
+      }
+    },
+    {
+      "id": "cab-compressor",
+      "snapshot": {
+        "id": "cab-compressor",
+        "type": "cable",
+        "ref": "W-COMP",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "assumption"
+          },
+          "crossSection": {
+            "value": 1.5,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 20,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-2564e7d8",
+      "snapshot": {
+        "id": "rel-2564e7d8",
+        "type": "routes",
+        "from": "cab-heater",
+        "to": "ckt-heater"
+      }
+    },
+    {
+      "id": "cab-heater",
+      "snapshot": {
+        "id": "cab-heater",
+        "type": "cable",
+        "ref": "W-HEAT",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "assumption"
+          },
+          "crossSection": {
+            "value": 2.5,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 30,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-ed9add05",
+      "snapshot": {
+        "id": "rel-ed9add05",
+        "type": "routes",
+        "from": "cab-f2",
+        "to": "ckt-f2"
+      }
+    },
+    {
+      "id": "cab-f2",
+      "snapshot": {
+        "id": "cab-f2",
+        "type": "cable",
+        "ref": "W-F2",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "crossSection": {
+            "value": 10,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 90,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-15b53834",
+      "snapshot": {
+        "id": "rel-15b53834",
+        "type": "routes",
+        "from": "cab-f3",
+        "to": "ckt-f3"
+      }
+    },
+    {
+      "id": "cab-f3",
+      "snapshot": {
+        "id": "cab-f3",
+        "type": "cable",
+        "ref": "W-F3",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "crossSection": {
+            "value": 4,
+            "unit": "mm²",
+            "basis": "proposal"
+          },
+          "length": {
+            "value": 45,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    }
+  ],
+  "assumptions": [
+    "Circuit voltage: Un from the network result for three-phase circuits; for single-phase circuits the phase voltage of the standard pair (230/400, 400/690, 277/480 V), else Un/sqrt(3). A value cited only at a higher voltage is taken to hold at the circuit voltage.",
+    "Breaking capacity is compared with the maximum three-phase fault current at the circuit origin from the network result, also for single-phase circuits.",
+    "Overload: Ib <= In <= Iz and I2 <= 1.45 Iz (IEC 60364-4-43), with I2 = the conventional tripping ratio x In or the setting and In the rated current at the reference condition.",
+    "Automatic disconnection (IEC 60364-4-41): the minimum line-to-protective-conductor fault current at the circuit end must reach the current at which the overcurrent device operates within the required time, or 5 x the rated residual current of a named RCD.",
+    "Let-through energy: cited I²t at the maximum fault current at the origin <= k²S², k of the network's cable table and S of the circuit's cable; without a cited I²t a device that protects against overload and whose breaking capacity reaches the fault current is taken to protect the cable (IEC 60364-4-43 §435.1).",
+    "Breaking capacity kind not named in the request: Icn for IEC 60898-1 and IEC 61009-1 devices, Icu for IEC 60947-2 devices.",
+    "Disconnection time where the request gives none (IEC 60364-4-41, earthing TN-S, U0 230 V): 0.4 s for final circuits up to 32 A, 5 s for the others.",
+    "Instantaneous releases without a cited operating time operate within 0.1 s (IEC 60898-1).",
+    "Conventional fusing current of gG fuse links where the catalog cites no ratio: 1.6 x In from 16 A, 1.9 x In above 4 A, 2.1 x In up to 4 A (IEC 60269-1)."
+  ],
+  "sources": [
+    "electrical-network result 20261202-071620-350f (vera-radial-lv-1, engine 1.0.0)",
+    "LV protection devices: Acti9 iC60N, Eaton Bussmann C10G gG, TeSys GV2ME and LC1D (test fixture), version 2026-11-15.1",
+    "Schneider Electric (se.com UAE): A9F74316 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/ae/en/product/A9F74316/miniature-circuit-breaker-mcb",
+    "Schneider Electric (electrical-installation.org): Electrical Installation Guide - Practical values for a protective scheme, web page as read 2026-11-15; no document revision shown, https://www.electri",
+    "Schneider Electric (se.com UAE): A9F74340 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/ae/en/product/A9F74340/miniature-circuit-breaker-mcb",
+    "Schneider Electric (se.com UAE): A9F74216 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.se.com/ae/en/product/A9F74216/miniature-circuit-breaker-mcb",
+    "Eaton (eaton.com UK): C10G16 product page, Specifications, web page as read 2026-11-15; no document revision shown, https://www.eaton.com/gb/en-gb/skuPage.C10G16.html"
+  ],
+  "conditions": {
+    "networkRun": {
+      "text": "20261202-071620-350f"
+    },
+    "catalog": {
+      "text": "cat-lv-protection 2026-11-15.1 sha256 228f23dd3fe61feb"
+    },
+    "breakingCapacityBasis": {
+      "text": "by device standard: Icn (IEC 60898-1), Icu (IEC 60947-2)"
+    },
+    "cableTable": {
+      "text": "tbl-faber-nyy-j issue 2026-11-27 sha256 356561961f896ba8 (k 115)"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "voltage",
+      "subject": "ckt-compressor",
+      "value": 400,
+      "unit": "V"
+    },
+    {
+      "name": "thermalWithstand",
+      "subject": "ckt-compressor",
+      "value": 29756.3,
+      "unit": "A²s"
+    },
+    {
+      "name": "breakingCapacity:A9F74316",
+      "subject": "ckt-compressor",
+      "value": 6,
+      "unit": "kA"
+    },
+    {
+      "name": "ratedCurrent:A9F74316",
+      "subject": "ckt-compressor",
+      "value": 16,
+      "unit": "A"
+    },
+    {
+      "name": "conventionalTrippingCurrent:A9F74316",
+      "subject": "ckt-compressor",
+      "value": 23.2,
+      "unit": "A"
+    },
+    {
+      "name": "disconnectionCurrent:A9F74316",
+      "subject": "ckt-compressor",
+      "value": 153.6,
+      "unit": "A"
+    },
+    {
+      "name": "letThroughEnergy:A9F74316",
+      "subject": "ckt-compressor",
+      "value": null,
+      "unit": "A²s"
+    },
+    {
+      "name": "voltage",
+      "subject": "ckt-heater",
+      "value": 400,
+      "unit": "V"
+    },
+    {
+      "name": "thermalWithstand",
+      "subject": "ckt-heater",
+      "value": 82656.3,
+      "unit": "A²s"
+    },
+    {
+      "name": "breakingCapacity:A9F74316",
+      "subject": "ckt-heater",
+      "value": 6,
+      "unit": "kA"
+    },
+    {
+      "name": "ratedCurrent:A9F74316",
+      "subject": "ckt-heater",
+      "value": 16,
+      "unit": "A"
+    },
+    {
+      "name": "conventionalTrippingCurrent:A9F74316",
+      "subject": "ckt-heater",
+      "value": 23.2,
+      "unit": "A"
+    },
+    {
+      "name": "disconnectionCurrent:A9F74316",
+      "subject": "ckt-heater",
+      "value": 153.6,
+      "unit": "A"
+    },
+    {
+      "name": "letThroughEnergy:A9F74316",
+      "subject": "ckt-heater",
+      "value": null,
+      "unit": "A²s"
+    },
+    {
+      "name": "voltage",
+      "subject": "ckt-f2",
+      "value": 400,
+      "unit": "V"
+    },
+    {
+      "name": "thermalWithstand",
+      "subject": "ckt-f2",
+      "value": 1322500,
+      "unit": "A²s"
+    },
+    {
+      "name": "breakingCapacity:A9F74340",
+      "subject": "ckt-f2",
+      "value": 6,
+      "unit": "kA"
+    },
+    {
+      "name": "ratedCurrent:A9F74340",
+      "subject": "ckt-f2",
+      "value": 40,
+      "unit": "A"
+    },
+    {
+      "name": "conventionalTrippingCurrent:A9F74340",
+      "subject": "ckt-f2",
+      "value": 58,
+      "unit": "A"
+    },
+    {
+      "name": "disconnectionCurrent:A9F74340",
+      "subject": "ckt-f2",
+      "value": 384,
+      "unit": "A"
+    },
+    {
+      "name": "letThroughEnergy:A9F74340",
+      "subject": "ckt-f2",
+      "value": null,
+      "unit": "A²s"
+    },
+    {
+      "name": "voltage",
+      "subject": "ckt-f3",
+      "value": 230,
+      "unit": "V"
+    },
+    {
+      "name": "thermalWithstand",
+      "subject": "ckt-f3",
+      "value": 211600,
+      "unit": "A²s"
+    },
+    {
+      "name": "breakingCapacity:A9F74216",
+      "subject": "ckt-f3",
+      "value": 6,
+      "unit": "kA"
+    },
+    {
+      "name": "ratedCurrent:A9F74216",
+      "subject": "ckt-f3",
+      "value": 16,
+      "unit": "A"
+    },
+    {
+      "name": "conventionalTrippingCurrent:A9F74216",
+      "subject": "ckt-f3",
+      "value": 23.2,
+      "unit": "A"
+    },
+    {
+      "name": "disconnectionCurrent:A9F74216",
+      "subject": "ckt-f3",
+      "value": 153.6,
+      "unit": "A"
+    },
+    {
+      "name": "letThroughEnergy:A9F74216",
+      "subject": "ckt-f3",
+      "value": null,
+      "unit": "A²s"
+    },
+    {
+      "name": "breakingCapacity:C10G16",
+      "subject": "ckt-f3",
+      "value": 120,
+      "unit": "kA"
+    },
+    {
+      "name": "ratedCurrent:C10G16",
+      "subject": "ckt-f3",
+      "value": 16,
+      "unit": "A"
+    },
+    {
+      "name": "conventionalTrippingCurrent:C10G16",
+      "subject": "ckt-f3",
+      "value": 25.6,
+      "unit": "A"
+    },
+    {
+      "name": "disconnectionCurrent:C10G16",
+      "subject": "ckt-f3",
+      "value": null,
+      "unit": "A"
+    },
+    {
+      "name": "letThroughEnergy:C10G16",
+      "subject": "ckt-f3",
+      "value": null,
+      "unit": "A²s"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "rated-voltage:A9F74316",
+      "title": "Rated voltage (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 440,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Ue >= circuit voltage. Source: A9F74316 product page, Specifications, Complementary."
+    },
+    {
+      "id": "poles:A9F74316",
+      "title": "Protected poles (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 3,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "1"
+      },
+      "note": "Attribute poles 3P; neutral protection and switching follow the normative profile and are not evaluated."
+    },
+    {
+      "id": "breaking-capacity:A9F74316",
+      "title": "Breaking capacity (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 6000,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 2.20175,
+        "unit": "kA"
+      },
+      "note": "Icn at 400 V against Ik3max at the origin; no other capacity kind is used. Source: A9F74316 product page, Specifications, Complementary."
+    },
+    {
+      "id": "rated-current:A9F74316",
+      "title": "Rated current between Ib and Iz (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 16,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 17.7729,
+        "unit": "A"
+      },
+      "note": "In 16 A. Source: A9F74316 product page, Specifications, Main. Ib 14.1507 A <= In <= Iz 17.7729 A."
+    },
+    {
+      "id": "conventional-tripping:A9F74316",
+      "title": "Conventional tripping current I2 <= 1.45 Iz (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 23.2,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 25.7707,
+        "unit": "A"
+      },
+      "note": "I2 = 1.45 x 16 A. Source: Electrical Installation Guide - Practical values for a protective scheme, Applications - Protection by circuit-breaker."
+    },
+    {
+      "id": "disconnection-time:A9F74316",
+      "title": "Automatic disconnection (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 199.185,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 153.6,
+        "unit": "A"
+      },
+      "note": "Ik1min reaches instantaneous band upper edge 128 A x (1 + 20 %) within 0.1 s (assumed time). Required 0.4 s (assumed: final circuit up to 32 A)."
+    },
+    {
+      "id": "let-through-energy:A9F74316",
+      "title": "Let-through energy I2t <= k²S² (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "limit": {
+        "value": 29756.3,
+        "unit": "A²s"
+      },
+      "note": "Pass by IEC 60364-4-43 §435.1: the device protects against overload and its breaking capacity reaches the fault current, so the cable is taken as protected against short circuit. No direct comparison: No cited let-through energy at 2.20175 kA."
+    },
+    {
+      "id": "selection:A9F74316",
+      "title": "Selection (A9F74316)",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "note": "Every criterion passes."
+    },
+    {
+      "id": "rated-voltage:A9F74316",
+      "title": "Rated voltage (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 440,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Ue >= circuit voltage. Source: A9F74316 product page, Specifications, Complementary."
+    },
+    {
+      "id": "poles:A9F74316",
+      "title": "Protected poles (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 3,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "1"
+      },
+      "note": "Attribute poles 3P; neutral protection and switching follow the normative profile and are not evaluated."
+    },
+    {
+      "id": "breaking-capacity:A9F74316",
+      "title": "Breaking capacity (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 6000,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 2.20175,
+        "unit": "kA"
+      },
+      "note": "Icn at 400 V against Ik3max at the origin; no other capacity kind is used. Source: A9F74316 product page, Specifications, Complementary."
+    },
+    {
+      "id": "rated-current:A9F74316",
+      "title": "Rated current between Ib and Iz (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 16,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 23.3854,
+        "unit": "A"
+      },
+      "note": "In 16 A. Source: A9F74316 product page, Specifications, Main. Ib 14.4338 A <= In <= Iz 23.3854 A."
+    },
+    {
+      "id": "conventional-tripping:A9F74316",
+      "title": "Conventional tripping current I2 <= 1.45 Iz (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 23.2,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 33.9088,
+        "unit": "A"
+      },
+      "note": "I2 = 1.45 x 16 A. Source: Electrical Installation Guide - Practical values for a protective scheme, Applications - Protection by circuit-breaker."
+    },
+    {
+      "id": "disconnection-time:A9F74316",
+      "title": "Automatic disconnection (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 210.94,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 153.6,
+        "unit": "A"
+      },
+      "note": "Ik1min reaches instantaneous band upper edge 128 A x (1 + 20 %) within 0.1 s (assumed time). Required 0.4 s (assumed: final circuit up to 32 A)."
+    },
+    {
+      "id": "let-through-energy:A9F74316",
+      "title": "Let-through energy I2t <= k²S² (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "limit": {
+        "value": 82656.3,
+        "unit": "A²s"
+      },
+      "note": "Pass by IEC 60364-4-43 §435.1: the device protects against overload and its breaking capacity reaches the fault current, so the cable is taken as protected against short circuit. No direct comparison: No cited let-through energy at 2.20175 kA."
+    },
+    {
+      "id": "selection:A9F74316",
+      "title": "Selection (A9F74316)",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "note": "Every criterion passes."
+    },
+    {
+      "id": "rated-voltage:A9F74340",
+      "title": "Rated voltage (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 440,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 400,
+        "unit": "V"
+      },
+      "note": "Ue >= circuit voltage. Source: A9F74340 product page, Specifications, Complementary."
+    },
+    {
+      "id": "poles:A9F74340",
+      "title": "Protected poles (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 3,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "1"
+      },
+      "note": "Attribute poles 3P; neutral protection and switching follow the normative profile and are not evaluated."
+    },
+    {
+      "id": "breaking-capacity:A9F74340",
+      "title": "Breaking capacity (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "fail",
+      "measured": {
+        "value": 6000,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 14.9113,
+        "unit": "kA"
+      },
+      "note": "Icn at 400 V against Ik3max at the origin; no other capacity kind is used. Source: A9F74340 product page, Specifications, Complementary. Icu is cited too: name breakingCapacity Icu where IEC 60947-2 applies."
+    },
+    {
+      "id": "rated-current:A9F74340",
+      "title": "Rated current between Ib and Iz (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 40,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 55.1894,
+        "unit": "A"
+      },
+      "note": "In 40 A. Source: A9F74340 product page, Specifications, Main. Ib 34.5529 A <= In <= Iz 55.1894 A."
+    },
+    {
+      "id": "conventional-tripping:A9F74340",
+      "title": "Conventional tripping current I2 <= 1.45 Iz (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 58,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 80.0246,
+        "unit": "A"
+      },
+      "note": "I2 = 1.45 x 40 A. Source: Electrical Installation Guide - Practical values for a protective scheme, Applications - Protection by circuit-breaker."
+    },
+    {
+      "id": "disconnection-time:A9F74340",
+      "title": "Automatic disconnection (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 423.289,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 384,
+        "unit": "A"
+      },
+      "note": "Ik1min reaches instantaneous band upper edge 320 A x (1 + 20 %) within 0.1 s (assumed time). Required 5 s (assumed: final circuit above 32 A)."
+    },
+    {
+      "id": "let-through-energy:A9F74340",
+      "title": "Let-through energy I2t <= k²S² (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "unknown",
+      "limit": {
+        "value": 1322500,
+        "unit": "A²s"
+      },
+      "note": "No cited let-through energy at 14.9113 kA."
+    },
+    {
+      "id": "selection:A9F74340",
+      "title": "Selection (A9F74340)",
+      "subject": "ckt-f2",
+      "verdict": "fail",
+      "note": "Eliminated: breaking-capacity."
+    },
+    {
+      "id": "rated-voltage:A9F74216",
+      "title": "Rated voltage (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 440,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 230,
+        "unit": "V"
+      },
+      "note": "Ue >= circuit voltage. Source: A9F74216 product page, Specifications, Complementary."
+    },
+    {
+      "id": "poles:A9F74216",
+      "title": "Protected poles (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 2,
+        "unit": "1"
+      },
+      "limit": {
+        "value": 1,
+        "unit": "1"
+      },
+      "note": "Attribute poles 2P; neutral protection and switching follow the normative profile and are not evaluated."
+    },
+    {
+      "id": "breaking-capacity:A9F74216",
+      "title": "Breaking capacity (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "fail",
+      "measured": {
+        "value": 6000,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 14.9113,
+        "unit": "kA"
+      },
+      "note": "Icn cited at 400 V, which also holds at 230 V against Ik3max at the origin; no other capacity kind is used. Source: A9F74216 product page, Specifications, Complementary. Icu is cited too: name breakingCapacity Icu where IEC 60947-2 applies."
+    },
+    {
+      "id": "rated-current:A9F74216",
+      "title": "Rated current between Ib and Iz (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 16,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 31.8041,
+        "unit": "A"
+      },
+      "note": "In 16 A. Source: A9F74216 product page, Specifications, Main. Ib 11.3951 A <= In <= Iz 31.8041 A."
+    },
+    {
+      "id": "conventional-tripping:A9F74216",
+      "title": "Conventional tripping current I2 <= 1.45 Iz (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 23.2,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 46.1159,
+        "unit": "A"
+      },
+      "note": "I2 = 1.45 x 16 A. Source: Electrical Installation Guide - Practical values for a protective scheme, Applications - Protection by circuit-breaker."
+    },
+    {
+      "id": "disconnection-time:A9F74216",
+      "title": "Automatic disconnection (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 336.945,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 153.6,
+        "unit": "A"
+      },
+      "note": "Ik1min reaches instantaneous band upper edge 128 A x (1 + 20 %) within 0.1 s (assumed time). Required 0.4 s (assumed: final circuit up to 32 A)."
+    },
+    {
+      "id": "let-through-energy:A9F74216",
+      "title": "Let-through energy I2t <= k²S² (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "unknown",
+      "limit": {
+        "value": 211600,
+        "unit": "A²s"
+      },
+      "note": "No cited let-through energy at 14.9113 kA."
+    },
+    {
+      "id": "selection:A9F74216",
+      "title": "Selection (A9F74216)",
+      "subject": "ckt-f3",
+      "verdict": "fail",
+      "note": "Eliminated: breaking-capacity."
+    },
+    {
+      "id": "rated-voltage:C10G16",
+      "title": "Rated voltage (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 500,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 230,
+        "unit": "V"
+      },
+      "note": "Ue >= circuit voltage. Source: C10G16 product page, Specifications, Electrical data."
+    },
+    {
+      "id": "breaking-capacity:C10G16",
+      "title": "Breaking capacity (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 120,
+        "unit": "kA"
+      },
+      "limit": {
+        "value": 14.9113,
+        "unit": "kA"
+      },
+      "note": "rated breaking capacity at 230 V against Ik3max at the origin; no other capacity kind is used. Source: C10G16 product page, Specifications, Electrical data."
+    },
+    {
+      "id": "rated-current:C10G16",
+      "title": "Rated current between Ib and Iz (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 16,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 31.8041,
+        "unit": "A"
+      },
+      "note": "In 16 A. Source: C10G16 product page, Specifications, Electrical data. Ib 11.3951 A <= In <= Iz 31.8041 A."
+    },
+    {
+      "id": "conventional-tripping:C10G16",
+      "title": "Conventional tripping current I2 <= 1.45 Iz (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 25.6,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 46.1159,
+        "unit": "A"
+      },
+      "note": "I2 = 1.6 x 16 A. IEC 60269-1 value; the catalog cites no ratio."
+    },
+    {
+      "id": "disconnection-time:C10G16",
+      "title": "Automatic disconnection (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "unknown",
+      "measured": {
+        "value": 336.945,
+        "unit": "A"
+      },
+      "note": "Not established within 0.4 s: no band point. Required 0.4 s (assumed: final circuit up to 32 A)."
+    },
+    {
+      "id": "let-through-energy:C10G16",
+      "title": "Let-through energy I2t <= k²S² (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "limit": {
+        "value": 211600,
+        "unit": "A²s"
+      },
+      "note": "Pass by IEC 60364-4-43 §435.1: the device protects against overload and its breaking capacity reaches the fault current, so the cable is taken as protected against short circuit. No direct comparison: No cited let-through energy at 14.9113 kA."
+    },
+    {
+      "id": "selection:C10G16",
+      "title": "Selection (C10G16)",
+      "subject": "ckt-f3",
+      "verdict": "unknown",
+      "note": "Not established: disconnection-time."
+    }
+  ],
+  "limits": [
+    "Only the catalog's cited values and coordination tables and the named standards' own values are used; time-current curves are not digitised, and selectivity, cascading or starter coordination is never derived from curve overlap.",
+    "Selectivity, cascading and starter coordination need the manufacturer's tables for exactly those products and conditions; without one the criterion is not evaluated.",
+    "Neutral protection and switching, earth-fault relays, RCD discrimination, MV protection and DC are not evaluated.",
+    "No device is configured and no relay or protection setting is written; settings in the result are only the values checked.",
+    "A later change of the catalog file does not mark this result stale; its version and sha256 are in the conditions.",
+    "Preliminary engineering support: no verified design, no conformity statement and no safety certification."
+  ],
+  "messages": []
+}

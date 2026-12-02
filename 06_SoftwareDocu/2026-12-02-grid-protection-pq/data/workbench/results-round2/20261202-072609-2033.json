@@ -1,0 +1,1573 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "20261202-072609-2033",
+  "producer": {
+    "plugin": "electrical-network",
+    "operation": "network",
+    "engine": {
+      "name": "vera-radial-lv",
+      "version": "1.0.0"
+    }
+  },
+  "method": {
+    "id": "vera-radial-lv-1",
+    "title": "Radial LV network: load balance, cable sizing, voltage drop and fault currents (impedance method after IEC 60909-0:2016)",
+    "reference": "IEC 60909-0:2016 (c, KT); cable table tbl-faber-nyy-j issue 2026-11-27"
+  },
+  "status": "completed",
+  "preliminary": true,
+  "startedAt": "2026-12-02T07:26:09Z",
+  "finishedAt": "2026-12-02T07:26:09Z",
+  "model": {
+    "path": "electrical-automation-model.json",
+    "sha256": "3ba30fa3eb00128542041c836f119f0efeb1f4631968b9ef92828d050bddf1c6"
+  },
+  "catalog": null,
+  "inputs": [
+    {
+      "id": "prj-55538008",
+      "snapshot": {
+        "id": "prj-55538008",
+        "name": "Workshop transformer and distribution",
+        "profile": {
+          "jurisdiction": null,
+          "domain": null,
+          "standards": [],
+          "limits": []
+        }
+      }
+    },
+    {
+      "id": "src-transformer",
+      "snapshot": {
+        "id": "src-transformer",
+        "type": "source",
+        "ref": "T1",
+        "note": "20/0.4 kV. Transformer-to-MDB link not specified.",
+        "attributes": {
+          "kind": "transformer",
+          "system": "TN-S",
+          "vectorGroup": "Dyn11"
+        },
+        "properties": {
+          "apparentPower": {
+            "value": 400,
+            "unit": "kVA",
+            "basis": "input"
+          },
+          "impedanceVoltage": {
+            "value": 4,
+            "unit": "%",
+            "basis": "input"
+          },
+          "loadLosses": {
+            "value": 3.25,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "networkShortCircuitPower": {
+            "value": 250,
+            "unit": "MVA",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedVoltage": {
+            "value": 400,
+            "unit": "V",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-ab04a73a",
+      "snapshot": {
+        "id": "rel-ab04a73a",
+        "type": "feeds",
+        "from": "src-transformer",
+        "to": "brd-main"
+      }
+    },
+    {
+      "id": "brd-main",
+      "snapshot": {
+        "id": "brd-main",
+        "type": "board",
+        "ref": "MDB"
+      }
+    },
+    {
+      "id": "rel-879319da",
+      "snapshot": {
+        "id": "rel-879319da",
+        "type": "feeds",
+        "from": "brd-main",
+        "to": "ckt-f1"
+      }
+    },
+    {
+      "id": "ckt-f1",
+      "snapshot": {
+        "id": "ckt-f1",
+        "type": "circuit",
+        "ref": "F1",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-2b8c7452",
+      "snapshot": {
+        "id": "rel-2b8c7452",
+        "type": "feeds",
+        "from": "ckt-f1",
+        "to": "brd-sub"
+      }
+    },
+    {
+      "id": "brd-sub",
+      "snapshot": {
+        "id": "brd-sub",
+        "type": "board",
+        "ref": "SDB1"
+      }
+    },
+    {
+      "id": "rel-e31cd0b6",
+      "snapshot": {
+        "id": "rel-e31cd0b6",
+        "type": "feeds",
+        "from": "brd-sub",
+        "to": "ckt-compressor"
+      }
+    },
+    {
+      "id": "ckt-compressor",
+      "snapshot": {
+        "id": "ckt-compressor",
+        "type": "circuit",
+        "ref": "SDB1-compressor",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-e6625924",
+      "snapshot": {
+        "id": "rel-e6625924",
+        "type": "feeds",
+        "from": "ckt-compressor",
+        "to": "mot-compressor"
+      }
+    },
+    {
+      "id": "mot-compressor",
+      "snapshot": {
+        "id": "mot-compressor",
+        "type": "motor",
+        "ref": "Compressor",
+        "note": "Direct on line",
+        "properties": {
+          "efficiency": {
+            "value": 90,
+            "unit": "%",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.85,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 7.5,
+            "unit": "kW",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-06b3c6e4",
+      "snapshot": {
+        "id": "rel-06b3c6e4",
+        "type": "feeds",
+        "from": "brd-sub",
+        "to": "ckt-heater"
+      }
+    },
+    {
+      "id": "ckt-heater",
+      "snapshot": {
+        "id": "ckt-heater",
+        "type": "circuit",
+        "ref": "SDB1-heater",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-5ff5df6f",
+      "snapshot": {
+        "id": "rel-5ff5df6f",
+        "type": "feeds",
+        "from": "ckt-heater",
+        "to": "load-heater"
+      }
+    },
+    {
+      "id": "load-heater",
+      "snapshot": {
+        "id": "load-heater",
+        "type": "load",
+        "ref": "Heater",
+        "attributes": {
+          "category": "heating"
+        },
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "power": {
+            "value": 10,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 1,
+            "unit": "1",
+            "basis": "assumption"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-1cf1ce4c",
+      "snapshot": {
+        "id": "rel-1cf1ce4c",
+        "type": "feeds",
+        "from": "brd-main",
+        "to": "ckt-f2"
+      }
+    },
+    {
+      "id": "ckt-f2",
+      "snapshot": {
+        "id": "ckt-f2",
+        "type": "circuit",
+        "ref": "F2",
+        "properties": {
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-01ec186c",
+      "snapshot": {
+        "id": "rel-01ec186c",
+        "type": "feeds",
+        "from": "ckt-f2",
+        "to": "mot-pump"
+      }
+    },
+    {
+      "id": "mot-pump",
+      "snapshot": {
+        "id": "mot-pump",
+        "type": "motor",
+        "ref": "Pump",
+        "note": "Direct on line",
+        "properties": {
+          "efficiency": {
+            "value": 92,
+            "unit": "%",
+            "basis": "input"
+          },
+          "phases": {
+            "value": 3,
+            "unit": "1",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.84,
+            "unit": "1",
+            "basis": "input"
+          },
+          "ratedPower": {
+            "value": 18.5,
+            "unit": "kW",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-0629637c",
+      "snapshot": {
+        "id": "rel-0629637c",
+        "type": "feeds",
+        "from": "brd-main",
+        "to": "ckt-f3"
+      }
+    },
+    {
+      "id": "ckt-f3",
+      "snapshot": {
+        "id": "ckt-f3",
+        "type": "circuit",
+        "ref": "F3",
+        "attributes": {
+          "phase": "L1"
+        },
+        "properties": {
+          "phases": {
+            "value": 1,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-6ea1130c",
+      "snapshot": {
+        "id": "rel-6ea1130c",
+        "type": "feeds",
+        "from": "ckt-f3",
+        "to": "load-lighting"
+      }
+    },
+    {
+      "id": "load-lighting",
+      "snapshot": {
+        "id": "load-lighting",
+        "type": "load",
+        "ref": "Lighting",
+        "attributes": {
+          "category": "lighting",
+          "phase": "L1"
+        },
+        "properties": {
+          "phases": {
+            "value": 1,
+            "unit": "1",
+            "basis": "input"
+          },
+          "power": {
+            "value": 2.5,
+            "unit": "kW",
+            "basis": "input"
+          },
+          "powerFactor": {
+            "value": 0.95,
+            "unit": "1",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-bbcffe03",
+      "snapshot": {
+        "id": "rel-bbcffe03",
+        "type": "routes",
+        "from": "cab-f1",
+        "to": "ckt-f1"
+      }
+    },
+    {
+      "id": "cab-f1",
+      "snapshot": {
+        "id": "cab-f1",
+        "type": "cable",
+        "ref": "F1 cable",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "length": {
+            "value": 60,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-8455713a",
+      "snapshot": {
+        "id": "rel-8455713a",
+        "type": "routes",
+        "from": "cab-compressor",
+        "to": "ckt-compressor"
+      }
+    },
+    {
+      "id": "cab-compressor",
+      "snapshot": {
+        "id": "cab-compressor",
+        "type": "cable",
+        "ref": "Compressor cable",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "length": {
+            "value": 20,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-0d4df4c5",
+      "snapshot": {
+        "id": "rel-0d4df4c5",
+        "type": "routes",
+        "from": "cab-heater",
+        "to": "ckt-heater"
+      }
+    },
+    {
+      "id": "cab-heater",
+      "snapshot": {
+        "id": "cab-heater",
+        "type": "cable",
+        "ref": "Heater cable",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "length": {
+            "value": 30,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-823844f4",
+      "snapshot": {
+        "id": "rel-823844f4",
+        "type": "routes",
+        "from": "cab-f2",
+        "to": "ckt-f2"
+      }
+    },
+    {
+      "id": "cab-f2",
+      "snapshot": {
+        "id": "cab-f2",
+        "type": "cable",
+        "ref": "F2 cable",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "length": {
+            "value": 90,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    },
+    {
+      "id": "rel-f18213a9",
+      "snapshot": {
+        "id": "rel-f18213a9",
+        "type": "routes",
+        "from": "cab-f3",
+        "to": "ckt-f3"
+      }
+    },
+    {
+      "id": "cab-f3",
+      "snapshot": {
+        "id": "cab-f3",
+        "type": "cable",
+        "ref": "F3 cable",
+        "attributes": {
+          "installationMethod": "air"
+        },
+        "properties": {
+          "ambientTemperature": {
+            "value": 35,
+            "unit": "°C",
+            "basis": "input"
+          },
+          "length": {
+            "value": 45,
+            "unit": "m",
+            "basis": "input"
+          }
+        }
+      }
+    }
+  ],
+  "assumptions": [
+    "Equivalent voltage source c*Un/sqrt(3) at the fault location (IEC 60909-0:2016 principle); far-from-generator faults; no motor contribution; no fault impedance; no load currents before the fault.",
+    "Transformer correction KT = 0.95*cmax/(1+0.6*xT) applied to the transformer impedance for the maximum and the minimum fault currents.",
+    "Cable resistance at 20 °C for maximum fault currents and at the table's short-circuit temperature (alpha 0.004) for minimum fault currents; at the table's maximum conductor temperature for voltage drop.",
+    "Board and busbar connections have no impedance; voltage drop is counted from the source's LV terminals.",
+    "Simultaneity factors apply to a board's or busbar's sum; demand factors apply to loads when a board sums them, not to a final circuit's design current.",
+    "The source's rated voltage Un is the transformer's rated LV voltage and the network feeder's voltage is the transformer's rated HV voltage (rated ratio); primaryVoltage is recorded, not used.",
+    "A three-phase circuit with unbalanced loads uses the three-phase drop formula with its highest phase current; the drop on the neutral is not counted.",
+    "Voltage tolerance 10 % (cmax 1.10 of IEC 60909-0 for LV; voltageTolerance not given).",
+    "One scenario, normal, without simultaneity or load factors (scenarios not given).",
+    "Voltage-drop limit 5 % for circuits other than lighting (IEC 60364-5-52 Annex G).",
+    "Network feeder RQ/XQ = 0.1 (IEC 60909-0; none given).",
+    "The maximum network short-circuit power stands in for the minimum one (networkShortCircuitPowerMin not given).",
+    "Voltage-drop limit 3 % for lighting circuits (IEC 60364-5-52 Annex G).",
+    "Motor start dip sqrt(3) Ist (R cos phi + X sin phi) / Un with cos phi 0.35 at start, over the transformer without KT on the weakest network and the cables at their operating temperature; other loads ignored; limit 15 % at the terminals (motorStartDipLimit not given: at least 85 % of the rated voltage during the start, the usual design rule).",
+    "Demand factor 1 (demandFactor not given): Compressor (mot-compressor), Heater (load-heater), Pump (mot-pump), Lighting (load-lighting).",
+    "Zero-sequence impedance of the Dyn transformer equal to its corrected positive-sequence impedance: T1 (src-transformer).",
+    "One circuit, no grouping (groupedCircuits not given): F1 cable (cab-f1), Compressor cable (cab-compressor), Heater cable (cab-heater), F2 cable (cab-f2), F3 cable (cab-f3).",
+    "Temperature factor sqrt((thetaMax - thetaA) / (thetaMax - thetaRef)) of IEC 60364-5-52 where table tbl-faber-nyy-j gives none for the ambient temperature: F1 cable (cab-f1) 35 °C -> 0.935414, Compressor cable (cab-compressor) 35 °C -> 0.935414, Heater cable (cab-heater) 35 °C -> 0.935414, F2 cable (cab-f2) 35 °C -> 0.935414, F3 cable (cab-f3) 35 °C -> 0.935414.",
+    "Proposed feeder sections keep their cumulative drop within 0.5 of the strictest limit of the circuits they feed (feederDropShare): F1 cable (cab-f1).",
+    "Protective conductor of IEC 60364-5-54 Table 54.2, same material (S up to 16 mm²: S; up to 35 mm²: 16 mm²; above: S/2, next table section; protectiveConductorCrossSection not given): F1 cable (cab-f1) 10 mm², Compressor cable (cab-compressor) 1.5 mm², Heater cable (cab-heater) 2.5 mm², F2 cable (cab-f2) 6 mm², F3 cable (cab-f3) 4 mm².",
+    "Instantaneous trip at 10 x In, curve C upper band of IEC 60898-1, for the maximum disconnection length and the section of a final circuit up to 32 A (curveCode not given): F1 (ckt-f1), SDB1-compressor (ckt-compressor), SDB1-heater (ckt-heater), F2 (ckt-f2), F3 (ckt-f3).",
+    "Starting current 7 x the rated current, direct on line (startingCurrentRatio not given): Compressor (mot-compressor), Pump (mot-pump)."
+  ],
+  "sources": [
+    "Klaus Faber AG: NYY-J/-O data sheet dbl_nyy.pdf, Issue 11/27/2026, read 2026-12-02, pages 2-3, NYY-J 4-core rows: Rl, Ibl (air 30 C), Ibe (ground 20 C), Ik (1 s), Lb (mH/km), https://shop.faberkabel.d"
+  ],
+  "conditions": {
+    "cableTable": {
+      "text": "tbl-faber-nyy-j issue 2026-11-27 sha256 356561961f896ba8"
+    },
+    "voltageTolerance": {
+      "value": 10,
+      "unit": "%"
+    },
+    "cMax": {
+      "value": 1.1,
+      "unit": "1"
+    },
+    "cMin": {
+      "value": 0.95,
+      "unit": "1"
+    },
+    "voltageDropLimit": {
+      "value": 5,
+      "unit": "%"
+    },
+    "voltageDropLimitLighting": {
+      "value": 3,
+      "unit": "%"
+    },
+    "scenario1": {
+      "text": "normal: Normal operation"
+    },
+    "nominalVoltage": {
+      "value": 400,
+      "unit": "V"
+    },
+    "earthing": {
+      "text": "TN-S"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "activePower:normal",
+      "subject": "brd-main",
+      "value": 40.942,
+      "unit": "kW"
+    },
+    {
+      "name": "reactivePower:normal",
+      "subject": "brd-main",
+      "value": 18.9752,
+      "unit": "kvar"
+    },
+    {
+      "name": "apparentPower:normal",
+      "subject": "brd-main",
+      "value": 45.1255,
+      "unit": "kVA"
+    },
+    {
+      "name": "current:normal",
+      "subject": "brd-main",
+      "value": 72.6836,
+      "unit": "A"
+    },
+    {
+      "name": "phaseCurrentL1:normal",
+      "subject": "brd-main",
+      "value": 72.6836,
+      "unit": "A"
+    },
+    {
+      "name": "phaseCurrentL2:normal",
+      "subject": "brd-main",
+      "value": 61.3619,
+      "unit": "A"
+    },
+    {
+      "name": "phaseCurrentL3:normal",
+      "subject": "brd-main",
+      "value": 61.3619,
+      "unit": "A"
+    },
+    {
+      "name": "neutralCurrent:normal",
+      "subject": "brd-main",
+      "value": 11.3951,
+      "unit": "A"
+    },
+    {
+      "name": "activePower:normal",
+      "subject": "brd-sub",
+      "value": 18.3333,
+      "unit": "kW"
+    },
+    {
+      "name": "reactivePower:normal",
+      "subject": "brd-sub",
+      "value": 5.16454,
+      "unit": "kvar"
+    },
+    {
+      "name": "apparentPower:normal",
+      "subject": "brd-sub",
+      "value": 19.0469,
+      "unit": "kVA"
+    },
+    {
+      "name": "current:normal",
+      "subject": "brd-sub",
+      "value": 27.4918,
+      "unit": "A"
+    },
+    {
+      "name": "phaseCurrentL1:normal",
+      "subject": "brd-sub",
+      "value": 27.4918,
+      "unit": "A"
+    },
+    {
+      "name": "phaseCurrentL2:normal",
+      "subject": "brd-sub",
+      "value": 27.4918,
+      "unit": "A"
+    },
+    {
+      "name": "phaseCurrentL3:normal",
+      "subject": "brd-sub",
+      "value": 27.4918,
+      "unit": "A"
+    },
+    {
+      "name": "neutralCurrent:normal",
+      "subject": "brd-sub",
+      "value": 1.12347e-14,
+      "unit": "A"
+    },
+    {
+      "name": "transformerCorrectionFactor",
+      "subject": "src-transformer",
+      "value": 1.02101,
+      "unit": "1"
+    },
+    {
+      "name": "ik3Max",
+      "subject": "brd-main",
+      "value": 14.9113,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrent",
+      "subject": "brd-main",
+      "value": 32.7515,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3Min",
+      "subject": "brd-main",
+      "value": 12.9262,
+      "unit": "kA"
+    },
+    {
+      "name": "designCurrent",
+      "subject": "ckt-f1",
+      "value": 27.4918,
+      "unit": "A"
+    },
+    {
+      "name": "proposedRatedCurrent",
+      "subject": "ckt-f1",
+      "value": 32,
+      "unit": "A"
+    },
+    {
+      "name": "temperatureFactor",
+      "subject": "cab-f1",
+      "value": 0.935414,
+      "unit": "1"
+    },
+    {
+      "name": "groupingFactor",
+      "subject": "cab-f1",
+      "value": 1,
+      "unit": "1"
+    },
+    {
+      "name": "crossSection",
+      "subject": "cab-f1",
+      "value": 10,
+      "unit": "mm²"
+    },
+    {
+      "name": "tableCurrent",
+      "subject": "cab-f1",
+      "value": 59,
+      "unit": "A"
+    },
+    {
+      "name": "currentCapacity",
+      "subject": "cab-f1",
+      "value": 55.1894,
+      "unit": "A"
+    },
+    {
+      "name": "voltageDrop:normal",
+      "subject": "ckt-f1",
+      "value": 1.52367,
+      "unit": "%"
+    },
+    {
+      "name": "protectiveConductorSection",
+      "subject": "cab-f1",
+      "value": 10,
+      "unit": "mm²"
+    },
+    {
+      "name": "maximumLengthVoltageDrop",
+      "subject": "ckt-f1",
+      "value": 196.893,
+      "unit": "m"
+    },
+    {
+      "name": "maximumLengthDisconnection",
+      "subject": "ckt-f1",
+      "value": 119.296,
+      "unit": "m"
+    },
+    {
+      "name": "ik3MaxStart",
+      "subject": "ckt-f1",
+      "value": 14.9113,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrentStart",
+      "subject": "ckt-f1",
+      "value": 32.7515,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3MinEnd",
+      "subject": "ckt-f1",
+      "value": 1.24592,
+      "unit": "kA"
+    },
+    {
+      "name": "ik1MinEnd",
+      "subject": "ckt-f1",
+      "value": 0.632166,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3Max",
+      "subject": "brd-sub",
+      "value": 2.20175,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrent",
+      "subject": "brd-sub",
+      "value": 3.17603,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3Min",
+      "subject": "brd-sub",
+      "value": 1.24592,
+      "unit": "kA"
+    },
+    {
+      "name": "designCurrent",
+      "subject": "ckt-compressor",
+      "value": 14.1507,
+      "unit": "A"
+    },
+    {
+      "name": "proposedRatedCurrent",
+      "subject": "ckt-compressor",
+      "value": 16,
+      "unit": "A"
+    },
+    {
+      "name": "temperatureFactor",
+      "subject": "cab-compressor",
+      "value": 0.935414,
+      "unit": "1"
+    },
+    {
+      "name": "groupingFactor",
+      "subject": "cab-compressor",
+      "value": 1,
+      "unit": "1"
+    },
+    {
+      "name": "crossSection",
+      "subject": "cab-compressor",
+      "value": 1.5,
+      "unit": "mm²"
+    },
+    {
+      "name": "tableCurrent",
+      "subject": "cab-compressor",
+      "value": 19,
+      "unit": "A"
+    },
+    {
+      "name": "currentCapacity",
+      "subject": "cab-compressor",
+      "value": 17.7729,
+      "unit": "A"
+    },
+    {
+      "name": "voltageDrop:normal",
+      "subject": "ckt-compressor",
+      "value": 3.03918,
+      "unit": "%"
+    },
+    {
+      "name": "protectiveConductorSection",
+      "subject": "cab-compressor",
+      "value": 1.5,
+      "unit": "mm²"
+    },
+    {
+      "name": "maximumLengthVoltageDrop",
+      "subject": "ckt-compressor",
+      "value": 45.8767,
+      "unit": "m"
+    },
+    {
+      "name": "maximumLengthDisconnection",
+      "subject": "ckt-compressor",
+      "value": 27.1469,
+      "unit": "m"
+    },
+    {
+      "name": "ik3MaxStart",
+      "subject": "ckt-compressor",
+      "value": 2.20175,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrentStart",
+      "subject": "ckt-compressor",
+      "value": 3.17603,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3MinEnd",
+      "subject": "ckt-compressor",
+      "value": 0.396921,
+      "unit": "kA"
+    },
+    {
+      "name": "ik1MinEnd",
+      "subject": "ckt-compressor",
+      "value": 0.199185,
+      "unit": "kA"
+    },
+    {
+      "name": "startDipTerminals",
+      "subject": "mot-compressor",
+      "value": 7.34436,
+      "unit": "%"
+    },
+    {
+      "name": "startDipBoard",
+      "subject": "mot-compressor",
+      "value": 2.9051,
+      "unit": "%"
+    },
+    {
+      "name": "designCurrent",
+      "subject": "ckt-heater",
+      "value": 14.4338,
+      "unit": "A"
+    },
+    {
+      "name": "proposedRatedCurrent",
+      "subject": "ckt-heater",
+      "value": 16,
+      "unit": "A"
+    },
+    {
+      "name": "temperatureFactor",
+      "subject": "cab-heater",
+      "value": 0.935414,
+      "unit": "1"
+    },
+    {
+      "name": "groupingFactor",
+      "subject": "cab-heater",
+      "value": 1,
+      "unit": "1"
+    },
+    {
+      "name": "crossSection",
+      "subject": "cab-heater",
+      "value": 2.5,
+      "unit": "mm²"
+    },
+    {
+      "name": "tableCurrent",
+      "subject": "cab-heater",
+      "value": 25,
+      "unit": "A"
+    },
+    {
+      "name": "currentCapacity",
+      "subject": "cab-heater",
+      "value": 23.3854,
+      "unit": "A"
+    },
+    {
+      "name": "voltageDrop:normal",
+      "subject": "ckt-heater",
+      "value": 3.18605,
+      "unit": "%"
+    },
+    {
+      "name": "protectiveConductorSection",
+      "subject": "cab-heater",
+      "value": 2.5,
+      "unit": "mm²"
+    },
+    {
+      "name": "maximumLengthVoltageDrop",
+      "subject": "ckt-heater",
+      "value": 62.7351,
+      "unit": "m"
+    },
+    {
+      "name": "maximumLengthDisconnection",
+      "subject": "ckt-heater",
+      "value": 44.3253,
+      "unit": "m"
+    },
+    {
+      "name": "ik3MaxStart",
+      "subject": "ckt-heater",
+      "value": 2.20175,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrentStart",
+      "subject": "ckt-heater",
+      "value": 3.17603,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3MinEnd",
+      "subject": "ckt-heater",
+      "value": 0.420228,
+      "unit": "kA"
+    },
+    {
+      "name": "ik1MinEnd",
+      "subject": "ckt-heater",
+      "value": 0.21094,
+      "unit": "kA"
+    },
+    {
+      "name": "designCurrent",
+      "subject": "ckt-f2",
+      "value": 34.5529,
+      "unit": "A"
+    },
+    {
+      "name": "proposedRatedCurrent",
+      "subject": "ckt-f2",
+      "value": 40,
+      "unit": "A"
+    },
+    {
+      "name": "temperatureFactor",
+      "subject": "cab-f2",
+      "value": 0.935414,
+      "unit": "1"
+    },
+    {
+      "name": "groupingFactor",
+      "subject": "cab-f2",
+      "value": 1,
+      "unit": "1"
+    },
+    {
+      "name": "crossSection",
+      "subject": "cab-f2",
+      "value": 6,
+      "unit": "mm²"
+    },
+    {
+      "name": "tableCurrent",
+      "subject": "cab-f2",
+      "value": 43,
+      "unit": "A"
+    },
+    {
+      "name": "currentCapacity",
+      "subject": "cab-f2",
+      "value": 40.2228,
+      "unit": "A"
+    },
+    {
+      "name": "voltageDrop:normal",
+      "subject": "ckt-f2",
+      "value": 4.24205,
+      "unit": "%"
+    },
+    {
+      "name": "protectiveConductorSection",
+      "subject": "cab-f2",
+      "value": 6,
+      "unit": "mm²"
+    },
+    {
+      "name": "maximumLengthVoltageDrop",
+      "subject": "ckt-f2",
+      "value": 106.081,
+      "unit": "m"
+    },
+    {
+      "name": "maximumLengthDisconnection",
+      "subject": "ckt-f2",
+      "value": 56.6532,
+      "unit": "m"
+    },
+    {
+      "name": "ik3MaxStart",
+      "subject": "ckt-f2",
+      "value": 14.9113,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrentStart",
+      "subject": "ckt-f2",
+      "value": 32.7515,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3MinEnd",
+      "subject": "ckt-f2",
+      "value": 0.502537,
+      "unit": "kA"
+    },
+    {
+      "name": "ik1MinEnd",
+      "subject": "ckt-f2",
+      "value": 0.252492,
+      "unit": "kA"
+    },
+    {
+      "name": "startDipTerminals",
+      "subject": "mot-pump",
+      "value": 14.7688,
+      "unit": "%"
+    },
+    {
+      "name": "startDipBoard",
+      "subject": "mot-pump",
+      "value": 1.72096,
+      "unit": "%"
+    },
+    {
+      "name": "designCurrent",
+      "subject": "ckt-f3",
+      "value": 11.3951,
+      "unit": "A"
+    },
+    {
+      "name": "proposedRatedCurrent",
+      "subject": "ckt-f3",
+      "value": 13,
+      "unit": "A"
+    },
+    {
+      "name": "temperatureFactor",
+      "subject": "cab-f3",
+      "value": 0.935414,
+      "unit": "1"
+    },
+    {
+      "name": "groupingFactor",
+      "subject": "cab-f3",
+      "value": 1,
+      "unit": "1"
+    },
+    {
+      "name": "crossSection",
+      "subject": "cab-f3",
+      "value": 4,
+      "unit": "mm²"
+    },
+    {
+      "name": "tableCurrent",
+      "subject": "cab-f3",
+      "value": 34,
+      "unit": "A"
+    },
+    {
+      "name": "currentCapacity",
+      "subject": "cab-f3",
+      "value": 31.8041,
+      "unit": "A"
+    },
+    {
+      "name": "voltageDrop:normal",
+      "subject": "ckt-f3",
+      "value": 2.34177,
+      "unit": "%"
+    },
+    {
+      "name": "protectiveConductorSection",
+      "subject": "cab-f3",
+      "value": 4,
+      "unit": "mm²"
+    },
+    {
+      "name": "maximumLengthVoltageDrop",
+      "subject": "ckt-f3",
+      "value": 57.6486,
+      "unit": "m"
+    },
+    {
+      "name": "maximumLengthDisconnection",
+      "subject": "ckt-f3",
+      "value": 117.065,
+      "unit": "m"
+    },
+    {
+      "name": "ik3MaxStart",
+      "subject": "ckt-f3",
+      "value": 14.9113,
+      "unit": "kA"
+    },
+    {
+      "name": "peakCurrentStart",
+      "subject": "ckt-f3",
+      "value": 32.7515,
+      "unit": "kA"
+    },
+    {
+      "name": "ik3MinEnd",
+      "subject": "ckt-f3",
+      "value": 0.669483,
+      "unit": "kA"
+    },
+    {
+      "name": "ik1MinEnd",
+      "subject": "ckt-f3",
+      "value": 0.336945,
+      "unit": "kA"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "cable-section",
+      "title": "Cable cross-section",
+      "subject": "ckt-f1",
+      "verdict": "pass",
+      "note": "Proposed 10 mm², governing voltage-drop, scenario normal. Feeder sized for 2.5 % (feederDropShare 0.5 of the 5 % limit of the circuits it feeds)."
+    },
+    {
+      "id": "current-capacity",
+      "title": "Current-carrying capacity",
+      "subject": "ckt-f1",
+      "verdict": "pass",
+      "measured": {
+        "value": 55.1894,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 32,
+        "unit": "A"
+      },
+      "note": "Table tbl-faber-nyy-j: method air (In air, 30 C (data sheet Ibl), reference 30 °C), 3 loaded conductors; ambient 35 °C -> k_theta 0.935414; 1 grouped circuits -> k_group 1; required max(Ib, proposed In 32 A)."
+    },
+    {
+      "id": "voltage-drop",
+      "title": "Voltage drop from the origin",
+      "subject": "ckt-f1",
+      "verdict": "pass",
+      "measured": {
+        "value": 1.52367,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 5,
+        "unit": "%"
+      },
+      "note": "Three-phase sqrt(3) I L (R cos phi + X sin phi) / Un, R at 70 °C. Limit: the strictest of the circuits this feeder feeds."
+    },
+    {
+      "id": "cable-section",
+      "title": "Cable cross-section",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "note": "Proposed 1.5 mm², governing current-capacity, scenario normal."
+    },
+    {
+      "id": "current-capacity",
+      "title": "Current-carrying capacity",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 17.7729,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 16,
+        "unit": "A"
+      },
+      "note": "Table tbl-faber-nyy-j: method air (In air, 30 C (data sheet Ibl), reference 30 °C), 3 loaded conductors; ambient 35 °C -> k_theta 0.935414; 1 grouped circuits -> k_group 1; required max(Ib, proposed In 16 A)."
+    },
+    {
+      "id": "voltage-drop",
+      "title": "Voltage drop from the origin",
+      "subject": "ckt-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 3.03918,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 5,
+        "unit": "%"
+      },
+      "note": "Three-phase sqrt(3) I L (R cos phi + X sin phi) / Un, R at 70 °C."
+    },
+    {
+      "id": "motor-start-dip",
+      "title": "Voltage dip at motor start",
+      "subject": "mot-compressor",
+      "verdict": "pass",
+      "measured": {
+        "value": 7.34436,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 15,
+        "unit": "%"
+      },
+      "note": "Ist 99.0552 A (7 x In) at cos phi 0.35: 7.34436 % at the terminals, 2.9051 % at SDB1 (brd-sub)."
+    },
+    {
+      "id": "cable-section",
+      "title": "Cable cross-section",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "note": "Proposed 2.5 mm², governing disconnection, scenario normal. Disconnection within 0.4 s (IEC 60364-4-41, TN final circuit up to 32 A): Ik1min at the end must reach Ia = 10 x 16 A = 160 A of the assumed curve C device."
+    },
+    {
+      "id": "current-capacity",
+      "title": "Current-carrying capacity",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 23.3854,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 16,
+        "unit": "A"
+      },
+      "note": "Table tbl-faber-nyy-j: method air (In air, 30 C (data sheet Ibl), reference 30 °C), 3 loaded conductors; ambient 35 °C -> k_theta 0.935414; 1 grouped circuits -> k_group 1; required max(Ib, proposed In 16 A)."
+    },
+    {
+      "id": "voltage-drop",
+      "title": "Voltage drop from the origin",
+      "subject": "ckt-heater",
+      "verdict": "pass",
+      "measured": {
+        "value": 3.18605,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 5,
+        "unit": "%"
+      },
+      "note": "Three-phase sqrt(3) I L (R cos phi + X sin phi) / Un, R at 70 °C."
+    },
+    {
+      "id": "cable-section",
+      "title": "Cable cross-section",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "note": "Proposed 6 mm², governing current-capacity, scenario normal."
+    },
+    {
+      "id": "current-capacity",
+      "title": "Current-carrying capacity",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 40.2228,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 40,
+        "unit": "A"
+      },
+      "note": "Table tbl-faber-nyy-j: method air (In air, 30 C (data sheet Ibl), reference 30 °C), 3 loaded conductors; ambient 35 °C -> k_theta 0.935414; 1 grouped circuits -> k_group 1; required max(Ib, proposed In 40 A)."
+    },
+    {
+      "id": "voltage-drop",
+      "title": "Voltage drop from the origin",
+      "subject": "ckt-f2",
+      "verdict": "pass",
+      "measured": {
+        "value": 4.24205,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 5,
+        "unit": "%"
+      },
+      "note": "Three-phase sqrt(3) I L (R cos phi + X sin phi) / Un, R at 70 °C."
+    },
+    {
+      "id": "motor-start-dip",
+      "title": "Voltage dip at motor start",
+      "subject": "mot-pump",
+      "verdict": "pass",
+      "measured": {
+        "value": 14.7688,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 15,
+        "unit": "%"
+      },
+      "note": "Ist 241.87 A (7 x In) at cos phi 0.35: 14.7688 % at the terminals, 1.72096 % at MDB (brd-main)."
+    },
+    {
+      "id": "cable-section",
+      "title": "Cable cross-section",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "note": "Proposed 4 mm², governing voltage-drop, scenario normal."
+    },
+    {
+      "id": "current-capacity",
+      "title": "Current-carrying capacity",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 31.8041,
+        "unit": "A"
+      },
+      "limit": {
+        "value": 13,
+        "unit": "A"
+      },
+      "note": "Table tbl-faber-nyy-j: method air (In air, 30 C (data sheet Ibl), reference 30 °C), 2 loaded conductors; ambient 35 °C -> k_theta 0.935414; 1 grouped circuits -> k_group 1; required max(Ib, proposed In 13 A)."
+    },
+    {
+      "id": "voltage-drop",
+      "title": "Voltage drop from the origin",
+      "subject": "ckt-f3",
+      "verdict": "pass",
+      "measured": {
+        "value": 2.34177,
+        "unit": "%"
+      },
+      "limit": {
+        "value": 3,
+        "unit": "%"
+      },
+      "note": "Single-phase loop 2 I L (R cos phi + X sin phi) / U0, R at 70 °C."
+    },
+    {
+      "id": "short-circuit-withstand",
+      "title": "Short-circuit thermal withstand",
+      "subject": "src-transformer",
+      "verdict": "not-evaluated",
+      "note": "Not evaluated for 5 circuits without a fault duration (faultDuration or faultDurations): protection_coordination checks the device's let-through energy against k²S²."
+    }
+  ],
+  "limits": [
+    "Radial three-phase AC LV networks fed by one transformer or LV supply point only; meshed networks, ties, parallel cables that differ in section, length or method, generators, UPS, PV and DC are not evaluated.",
+    "Maximum lengths, proposed device ratings and motor-start dips are planning figures: the disconnection length takes the upper edge of the instantaneous band (IEC 60898-1), fuses get only the drop length, and dips ignore the other loads and the motor's own run-up.",
+    "Peak current with kappa = 1.02 + 0.98*exp(-3R/X) of the total impedance at the fault (radial network); no thermal equivalent current Ith, no DC component.",
+    "Line-to-earth faults only in TN systems with a Dyn transformer (zero-sequence impedance taken equal to the positive-sequence one) or a supply with a stated or derived loop impedance Ze; cable zero sequence = phase + 3 x protective conductor, same reactance per length. In TT and IT systems earth faults are left to RCDs.",
+    "Cable ratings come from the cited cable table; where it gives no correction factor, IEC 60364-5-52's formula or Table B.52.17 stands in (an assumption). Values are looked up at the next tabulated point at or above the input, never interpolated. No IEC 60364-5-52 rating table is part of VERA.",
+    "Protective device selection, overload coordination (I2 <= 1.45 Iz), disconnection times, let-through energy and selectivity are not evaluated here (protection_coordination).",
+    "Preliminary engineering support: no verified design, no conformity statement and no safety certification."
+  ],
+  "messages": [],
+  "summary": {
+    "columns": [
+      "Ib A",
+      "In A",
+      "Section mm²",
+      "PE mm²",
+      "Iz A",
+      "Drop at end %",
+      "Max length m",
+      "Ik3max start kA",
+      "Ik1min end kA",
+      "Start dip %",
+      "Governing",
+      "Verdict"
+    ],
+    "rows": [
+      {
+        "subject": "ckt-f1",
+        "cells": [
+          "27.5",
+          "32 proposed",
+          "10 proposed",
+          "10 proposed",
+          "55.2",
+          "1.52 / 5",
+          "119 (disconnection)",
+          "14.9",
+          "0.632",
+          "-",
+          "voltage-drop",
+          "pass"
+        ]
+      },
+      {
+        "subject": "ckt-compressor",
+        "cells": [
+          "14.2",
+          "16 proposed",
+          "1.5 proposed",
+          "1.5 proposed",
+          "17.8",
+          "3.04 / 5",
+          "27.1 (disconnection)",
+          "2.2",
+          "0.199",
+          "7.34",
+          "current-capacity",
+          "pass"
+        ]
+      },
+      {
+        "subject": "ckt-heater",
+        "cells": [
+          "14.4",
+          "16 proposed",
+          "2.5 proposed",
+          "2.5 proposed",
+          "23.4",
+          "3.19 / 5",
+          "44.3 (disconnection)",
+          "2.2",
+          "0.211",
+          "-",
+          "disconnection",
+          "pass"
+        ]
+      },
+      {
+        "subject": "ckt-f2",
+        "cells": [
+          "34.6",
+          "40 proposed",
+          "6 proposed",
+          "6 proposed",
+          "40.2",
+          "4.24 / 5",
+          "56.7 (disconnection)",
+          "14.9",
+          "0.252",
+          "14.8",
+          "current-capacity",
+          "pass"
+        ]
+      },
+      {
+        "subject": "ckt-f3",
+        "cells": [
+          "11.4",
+          "13 proposed",
+          "4 proposed",
+          "4 proposed",
+          "31.8",
+          "2.34 / 3",
+          "57.6 (drop)",
+          "14.9",
+          "0.337",
+          "-",
+          "voltage-drop",
+          "pass"
+        ]
+      }
+    ]
+  }
+}

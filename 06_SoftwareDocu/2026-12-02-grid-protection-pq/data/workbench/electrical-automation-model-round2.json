@@ -1,0 +1,438 @@
+{
+  "kind": "vera-electrical-model",
+  "format": 1,
+  "project": {
+    "id": "prj-55538008",
+    "name": "Workshop transformer and distribution",
+    "profile": {
+      "jurisdiction": null,
+      "domain": null,
+      "standards": [],
+      "limits": []
+    }
+  },
+  "sources": [],
+  "objects": [
+    {
+      "id": "src-transformer",
+      "type": "source",
+      "ref": "T1",
+      "note": "20/0.4 kV. Transformer-to-MDB link not specified.",
+      "attributes": {
+        "kind": "transformer",
+        "system": "TN-S",
+        "vectorGroup": "Dyn11"
+      },
+      "properties": {
+        "apparentPower": {
+          "value": 400,
+          "unit": "kVA",
+          "basis": "input"
+        },
+        "impedanceVoltage": {
+          "value": 4,
+          "unit": "%",
+          "basis": "input"
+        },
+        "loadLosses": {
+          "value": 3.25,
+          "unit": "kW",
+          "basis": "input"
+        },
+        "networkShortCircuitPower": {
+          "value": 250,
+          "unit": "MVA",
+          "basis": "input"
+        },
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        },
+        "ratedVoltage": {
+          "value": 400,
+          "unit": "V",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "brd-main",
+      "type": "board",
+      "ref": "MDB"
+    },
+    {
+      "id": "brd-sub",
+      "type": "board",
+      "ref": "SDB1"
+    },
+    {
+      "id": "ckt-f1",
+      "type": "circuit",
+      "ref": "F1",
+      "properties": {
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "ckt-f2",
+      "type": "circuit",
+      "ref": "F2",
+      "properties": {
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "ckt-f3",
+      "type": "circuit",
+      "ref": "F3",
+      "attributes": {
+        "phase": "L1"
+      },
+      "properties": {
+        "phases": {
+          "value": 1,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "ckt-compressor",
+      "type": "circuit",
+      "ref": "SDB1-compressor",
+      "properties": {
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "ckt-heater",
+      "type": "circuit",
+      "ref": "SDB1-heater",
+      "properties": {
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "cab-f1",
+      "type": "cable",
+      "ref": "F1 cable",
+      "attributes": {
+        "installationMethod": "air"
+      },
+      "properties": {
+        "ambientTemperature": {
+          "value": 35,
+          "unit": "°C",
+          "basis": "input"
+        },
+        "length": {
+          "value": 60,
+          "unit": "m",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "cab-f2",
+      "type": "cable",
+      "ref": "F2 cable",
+      "attributes": {
+        "installationMethod": "air"
+      },
+      "properties": {
+        "ambientTemperature": {
+          "value": 35,
+          "unit": "°C",
+          "basis": "input"
+        },
+        "length": {
+          "value": 90,
+          "unit": "m",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "cab-f3",
+      "type": "cable",
+      "ref": "F3 cable",
+      "attributes": {
+        "installationMethod": "air"
+      },
+      "properties": {
+        "ambientTemperature": {
+          "value": 35,
+          "unit": "°C",
+          "basis": "input"
+        },
+        "length": {
+          "value": 45,
+          "unit": "m",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "cab-compressor",
+      "type": "cable",
+      "ref": "Compressor cable",
+      "attributes": {
+        "installationMethod": "air"
+      },
+      "properties": {
+        "ambientTemperature": {
+          "value": 35,
+          "unit": "°C",
+          "basis": "input"
+        },
+        "length": {
+          "value": 20,
+          "unit": "m",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "cab-heater",
+      "type": "cable",
+      "ref": "Heater cable",
+      "attributes": {
+        "installationMethod": "air"
+      },
+      "properties": {
+        "ambientTemperature": {
+          "value": 35,
+          "unit": "°C",
+          "basis": "input"
+        },
+        "length": {
+          "value": 30,
+          "unit": "m",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "mot-compressor",
+      "type": "motor",
+      "ref": "Compressor",
+      "note": "Direct on line",
+      "properties": {
+        "efficiency": {
+          "value": 90,
+          "unit": "%",
+          "basis": "input"
+        },
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        },
+        "powerFactor": {
+          "value": 0.85,
+          "unit": "1",
+          "basis": "input"
+        },
+        "ratedPower": {
+          "value": 7.5,
+          "unit": "kW",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "mot-pump",
+      "type": "motor",
+      "ref": "Pump",
+      "note": "Direct on line",
+      "properties": {
+        "efficiency": {
+          "value": 92,
+          "unit": "%",
+          "basis": "input"
+        },
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        },
+        "powerFactor": {
+          "value": 0.84,
+          "unit": "1",
+          "basis": "input"
+        },
+        "ratedPower": {
+          "value": 18.5,
+          "unit": "kW",
+          "basis": "input"
+        }
+      }
+    },
+    {
+      "id": "load-heater",
+      "type": "load",
+      "ref": "Heater",
+      "attributes": {
+        "category": "heating"
+      },
+      "properties": {
+        "phases": {
+          "value": 3,
+          "unit": "1",
+          "basis": "input"
+        },
+        "power": {
+          "value": 10,
+          "unit": "kW",
+          "basis": "input"
+        },
+        "powerFactor": {
+          "value": 1,
+          "unit": "1",
+          "basis": "assumption"
+        }
+      }
+    },
+    {
+      "id": "load-lighting",
+      "type": "load",
+      "ref": "Lighting",
+      "attributes": {
+        "category": "lighting",
+        "phase": "L1"
+      },
+      "properties": {
+        "phases": {
+          "value": 1,
+          "unit": "1",
+          "basis": "input"
+        },
+        "power": {
+          "value": 2.5,
+          "unit": "kW",
+          "basis": "input"
+        },
+        "powerFactor": {
+          "value": 0.95,
+          "unit": "1",
+          "basis": "input"
+        }
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-ab04a73a",
+      "type": "feeds",
+      "from": "src-transformer",
+      "to": "brd-main"
+    },
+    {
+      "id": "rel-879319da",
+      "type": "feeds",
+      "from": "brd-main",
+      "to": "ckt-f1"
+    },
+    {
+      "id": "rel-1cf1ce4c",
+      "type": "feeds",
+      "from": "brd-main",
+      "to": "ckt-f2"
+    },
+    {
+      "id": "rel-0629637c",
+      "type": "feeds",
+      "from": "brd-main",
+      "to": "ckt-f3"
+    },
+    {
+      "id": "rel-2b8c7452",
+      "type": "feeds",
+      "from": "ckt-f1",
+      "to": "brd-sub"
+    },
+    {
+      "id": "rel-e31cd0b6",
+      "type": "feeds",
+      "from": "brd-sub",
+      "to": "ckt-compressor"
+    },
+    {
+      "id": "rel-06b3c6e4",
+      "type": "feeds",
+      "from": "brd-sub",
+      "to": "ckt-heater"
+    },
+    {
+      "id": "rel-e6625924",
+      "type": "feeds",
+      "from": "ckt-compressor",
+      "to": "mot-compressor"
+    },
+    {
+      "id": "rel-5ff5df6f",
+      "type": "feeds",
+      "from": "ckt-heater",
+      "to": "load-heater"
+    },
+    {
+      "id": "rel-01ec186c",
+      "type": "feeds",
+      "from": "ckt-f2",
+      "to": "mot-pump"
+    },
+    {
+      "id": "rel-6ea1130c",
+      "type": "feeds",
+      "from": "ckt-f3",
+      "to": "load-lighting"
+    },
+    {
+      "id": "rel-bbcffe03",
+      "type": "routes",
+      "from": "cab-f1",
+      "to": "ckt-f1"
+    },
+    {
+      "id": "rel-823844f4",
+      "type": "routes",
+      "from": "cab-f2",
+      "to": "ckt-f2"
+    },
+    {
+      "id": "rel-f18213a9",
+      "type": "routes",
+      "from": "cab-f3",
+      "to": "ckt-f3"
+    },
+    {
+      "id": "rel-8455713a",
+      "type": "routes",
+      "from": "cab-compressor",
+      "to": "ckt-compressor"
+    },
+    {
+      "id": "rel-0d4df4c5",
+      "type": "routes",
+      "from": "cab-heater",
+      "to": "ckt-heater"
+    }
+  ]
+}

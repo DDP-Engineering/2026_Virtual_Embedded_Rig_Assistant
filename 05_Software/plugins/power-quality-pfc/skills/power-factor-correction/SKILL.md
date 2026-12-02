@@ -20,11 +20,27 @@ to the user instead of asking first.
 ## 2. Import the measurements
 
 Keep the analyser or meter export as `electrical-automation-measurements/<id>.csv` unchanged and write
-`<id>.json` next to it (approved write) with the `board`, the averaging `interval`, `nominalVoltage` and one column per
-quantity whose `name` is the CSV header text and whose `unit` is the export's unit (kW, kvar, kVA, V, A, %, or kWh,
-kvarh, kVAh per interval for meter data). The import finds the header line, detects `;`, tab or `,`, reads decimal
-commas, quoted or padded cells, ISO or local times and `---`/`NaN` as missing, and skips undeclared columns; each of
-these is a message in the result.
+`<id>.json` next to it (approved write). `id` is the file name without `.json`; every field below except `origin`,
+`conventions` and `frequency` is required:
+
+```json
+{"kind": "vera-power-measurements", "format": 1, "id": "mdb-week-48", "title": "MDB analyser export, week 48",
+ "origin": "measured", "source": {"title": "PQ analyser export of the main board", "license": "own measurement"},
+ "board": "brd-mdb", "interval": {"value": 15, "unit": "min"}, "nominalVoltage": {"value": 400, "unit": "V"},
+ "csv": "mdb-week-48.csv",
+ "columns": [{"name": "Datum", "quantity": "date"}, {"name": "Uhrzeit", "quantity": "time"},
+             {"name": "P [kW]", "quantity": "activePower", "unit": "kW"},
+             {"name": "Q [kvar]", "quantity": "reactivePower", "unit": "kvar"},
+             {"name": "U5 [%]", "quantity": "harmonicVoltage", "order": 5, "unit": "%"}]}
+```
+
+`columns` is a list in any order of the export, the time column first: `time` (date and time in one cell), or `date`
+followed by `time` when the export splits them; neither takes a unit. The other quantities are `activePower`,
+`reactivePower`, `apparentPower`, `voltage`, `current`, `powerFactor`, `displacementFactor`, `thdCurrent`,
+`thdVoltage`, and `harmonicCurrent` / `harmonicVoltage` with their `order`; `name` is the CSV header text and `unit`
+the export's unit (kW, kvar, kVA, V, A, %, 1 for a factor, or kWh, kvarh, kVAh per interval for meter data). The
+import finds the header line, detects `;`, tab or `,`, reads decimal commas, quoted or padded cells, ISO or local
+times and `---`/`NaN` as missing, and skips undeclared columns; each of these is a message in the result.
 
 `origin` (default `measured`; `fictional` for made-up data), `source.license`, `frequency` (default 50 Hz) and the
 `conventions` (defaults: load, inductive Q positive, unsigned power factor, Q not declared fundamental) are optional.
@@ -44,7 +60,7 @@ warning (with harmonics a non-active Q overstates the need). Keep a third-party 
 
 `industrial_catalog` items of categories `capacitor`, `detuned-reactor`, `capacitor-contactor` and the step
 protection; a capacitor with a reactor needs a cited `detuned step` table of the manufacturer for its output. Call
-`power_quality` with 1..4 step candidates, then explain:
+`power_quality` with 1..4 step candidates (items by item ID or order code), then explain:
 
 - per scenario: P, Q1, displacement factor and total power factor, the need and both factors after compensation -
   capacitors correct the displacement part only;

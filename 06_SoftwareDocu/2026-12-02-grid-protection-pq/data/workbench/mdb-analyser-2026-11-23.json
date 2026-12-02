@@ -1,0 +1,25 @@
+{
+  "kind": "vera-power-measurements", "format": 1,
+  "id": "mdb-analyser-2026-11-23", "title": "MDB analyser export, 23–24 November 2026",
+  "origin": "fictional",
+  "source": {"title": "PQ-Analysator (fiktive Daten für VERA-Evaluierung), Hauptverteilung MDB"},
+  "board": "brd-main", "interval": {"value": 15, "unit": "min"},
+  "nominalVoltage": {"value": 400, "unit": "V"},
+  "csv": "mdb-analyser-2026-11-23.csv",
+  "columns": [
+    {"name": "Datum", "quantity": "date"}, {"name": "Uhrzeit", "quantity": "time"},
+    {"name": "P [kW]", "quantity": "activePower", "unit": "kW"},
+    {"name": "Q [kvar]", "quantity": "reactivePower", "unit": "kvar"},
+    {"name": "S [kVA]", "quantity": "apparentPower", "unit": "kVA"},
+    {"name": "PF", "quantity": "powerFactor", "unit": "1"},
+    {"name": "U L-L [V]", "quantity": "voltage", "unit": "V"},
+    {"name": "THD-I [%]", "quantity": "thdCurrent", "unit": "%"},
+    {"name": "THD-U [%]", "quantity": "thdVoltage", "unit": "%"},
+    {"name": "U5 [%]", "quantity": "harmonicVoltage", "order": 5, "unit": "%"},
+    {"name": "U7 [%]", "quantity": "harmonicVoltage", "order": 7, "unit": "%"},
+    {"name": "U11 [%]", "quantity": "harmonicVoltage", "order": 11, "unit": "%"},
+    {"name": "U13 [%]", "quantity": "harmonicVoltage", "order": 13, "unit": "%"},
+    {"name": "U17 [%]", "quantity": "harmonicVoltage", "order": 17, "unit": "%"},
+    {"name": "U19 [%]", "quantity": "harmonicVoltage", "order": 19, "unit": "%"}
+  ]
+}

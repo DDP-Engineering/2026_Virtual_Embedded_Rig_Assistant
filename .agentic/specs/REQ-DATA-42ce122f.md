@@ -126,7 +126,9 @@ Every field is optional; each default the run takes is recorded as an assumption
 - Cable sizing, top-down from the source: Iz = Itable(method, S, loaded conductors 3 or 2) · k_theta · k_g;
   required Iz >= max(Ib, In of a device that protects the circuit or its cable); cumulative drop <= limit
   (a final circuit's own; a feeder's the strictest of the final circuits it feeds, and a proposed feeder
-  `feederDropShare` of it); with a fault duration t and k: S >= Ik3max(origin)·sqrt(t)/k. A given section
+  `feederDropShare` of it); with a fault duration t and k: S >= Ik3max(origin)·sqrt(t)/k; in TN, a final
+  circuit whose In (given or proposed) is at most 32 A must disconnect within 0.4 s (IEC 60364-4-41), so
+  Ik1min at its end >= Ia of the device (`disconnection`, the maximum length rule below). A given section
   is checked: it fails when a check fails, and the note names the smallest table section that meets them
   all. Otherwise the smallest table section that meets all criteria is proposed, with the governing
   criterion (the one demanding the largest section). When none meets them all, the smallest section that

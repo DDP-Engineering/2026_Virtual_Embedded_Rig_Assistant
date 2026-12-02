@@ -15,6 +15,7 @@ import {
 } from "@vera/shared";
 import { z } from "zod";
 import { parseModel } from "./model.js";
+import { normalizeUnit } from "./units.js";
 
 const nullable = <T extends z.ZodType>(schema: T) => schema.nullable().optional();
 const objectFields = electricalObjectSchema.shape;
@@ -170,6 +171,36 @@ export async function applyOperations(
     }
   }
   if (!model) throw Error("Invalid electrical model change: no operation.");
+  // A unit written another way ("degC", "mm2", "kVAr") is stored in the unit table's spelling.
+  const spell = <T extends { unit: string }>(entry: T): T => ({
+    ...entry,
+    unit: normalizeUnit(entry.unit) ?? entry.unit,
+  });
+  model.objects = model.objects.map((object) =>
+    object.properties
+      ? {
+          ...object,
+          properties: Object.fromEntries(
+            Object.entries(object.properties).map(([name, quantity]) => [
+              name,
+              spell(
+                quantity.conditions
+                  ? {
+                      ...quantity,
+                      conditions: Object.fromEntries(
+                        Object.entries(quantity.conditions).map(([key, condition]) => [
+                          key,
+                          "unit" in condition ? spell(condition) : condition,
+                        ]),
+                      ),
+                    }
+                  : quantity,
+              ),
+            ]),
+          ),
+        }
+      : object,
+  );
   return { model, ids };
 }
 

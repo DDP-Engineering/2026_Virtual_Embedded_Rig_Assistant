@@ -1,6 +1,6 @@
 format: 1
 id: electrical-network
-version: 0.3.0
+version: 0.3.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Electrical network and cable sizing
 summary: Load balance, cable sizing, voltage drop and fault currents for radial LV networks of the electrical model, with cited cable tables.

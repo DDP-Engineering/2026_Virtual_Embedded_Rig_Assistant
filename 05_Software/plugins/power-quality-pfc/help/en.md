@@ -6,7 +6,7 @@ Power quality and reactive compensation gives the agent VERA's built-in `power_q
 
 - No programs: the plugin brings a skill, and the agent uses VERA's built-in tool, which is offered only while the plugin is enabled. There is nothing to install.
 - The board in the electrical project model, with a current network result (skill `network-sizing`), a measurement file, or both. The fault level for the resonance check comes from the fault level you state, else the network result, else the supplying transformer.
-- For measurements: the CSV exactly as your power analyser or energy meter exports it (`;` or `,`, decimal comma, local time and kWh/kvarh interval data are fine), described by a small file with the board, interval, nominal voltage and the column names and units. What the export does not state (sign conventions, frequency, whether Q is fundamental) takes a default that the result lists as an assumption.
+- For measurements: the CSV exactly as your power analyser or energy meter exports it (`;` or `,`, decimal comma, local time, date and time in separate columns and kWh/kvarh interval data are fine), described by a small file with the board, interval, nominal voltage and the column names and units. What the export does not state (sign conventions, frequency, whether Q is fundamental) takes a default that the result lists as an assumption.
 - The target power factor from your tariff and, when you know them, the regulator's outputs and the power of the non-linear loads. Voltage tolerance (10 %), resonance margin (10 %) and harmonic threshold (0.5 %) have defaults you can change. Cited catalog data (capacitors, reactors, contactors, protection) for the equipment checks.
 
 ## How to use it

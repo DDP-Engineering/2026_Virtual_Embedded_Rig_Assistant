@@ -21,7 +21,8 @@ project model.
   X sin φ) or 2·I·L·(…) from the source's LV terminals; fault currents by the impedance method with the c factors
   and the transformer correction KT of IEC 60909-0:2016: Ik3 max and peak at boards and circuit origins, Ik3 min
   and, in TN systems, Ik1 min at circuit ends; with a fault duration (global or per circuit), the adiabatic
-  withstand S ≥ I·√t/k.
+  withstand S ≥ I·√t/k; in TN systems a final circuit up to 32 A also keeps Ik1min at its end at or above the
+  instantaneous trip of its device (curve C when none is given), for the 0.4 s disconnection of IEC 60364-4-41.
 - **Proposals and checks per circuit**: the device rating from the standard series with Ib ≤ In ≤ Iz when no
   protection gives In; the protective conductor of IEC 60364-5-54 Table 54.2 when none is given; up to 4 equal
   cables in parallel when the largest section cannot carry the current; sizing on the neutral current with third

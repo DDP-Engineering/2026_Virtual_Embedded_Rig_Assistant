@@ -1268,6 +1268,8 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       if (table.cable.k === null) kAssumed = true;
     }
     const sections = table.conductors.map((entry) => entry.crossSection);
+    const peGiven = prop(cable, "protectiveConductorCrossSection", "area");
+    const atLeast = (minimum: number) => sections.find((s) => s >= minimum - 1e-9);
     const capOk = (section: number, n: number) => {
       const iz = capacity(section, n);
       return iz === null || need === null ? null : iz >= need - 1e-9;
@@ -1279,15 +1281,61 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     // The fault current divides over the parallel conductors.
     const thOk = (section: number, n: number) =>
       thermalMin === null ? true : section * n >= thermalMin - 1e-9;
+    // The device that sets In: its curve gives Ia = 5/10/20 x In for the disconnection length (TN only).
+    const device = [
+      ...(protects.get(circuit.id) ?? []),
+      ...cables.flatMap((each) => protects.get(each.id) ?? []),
+    ]
+      .map((relation) => objects.get(relation.from))
+      .find((object) => object && prop(object, "ratedCurrent", "current") === inRated);
+    const categoryText = (attr(device, "category") ?? "").toLowerCase();
+    const curve = (attr(device, "curveCode") ?? "").toLowerCase();
+    const fuse = /fuse/.test(categoryText);
+    const breakerLike = !categoryText || /breaker|mcb|mccb|rcbo/.test(categoryText);
+    const multiple = CURVE_MULTIPLE[curve] ?? (fuse || !breakerLike ? undefined : CURVE_MULTIPLE.c);
+    const inForTrip = inRated ?? inProposed;
+    const peFor = (s: number) =>
+      peGiven ?? (s <= 16 ? s : s <= 35 ? (atLeast(16) ?? s) : (atLeast(s / 2) ?? s));
+    /** Loop impedance per km of this circuit: 3 (Z_L + Z_PE) at the short-circuit temperature, n in parallel. */
+    const loopPerKmFor = (s: number, n: number): C | null => {
+      const phase = conductor(s);
+      const pe = conductor(peFor(s));
+      return phase && pe
+        ? scale(c((phase.resistance20 + pe.resistance20) * tempSc, 2 * reactance(s)), 3 / n)
+        : null;
+    };
+    const loopUp = nodeLoop.get(up) ?? null;
+    // A final circuit up to 32 A must disconnect within 0.4 s (IEC 60364-4-41 Table 41.1, TN): the
+    // instantaneous release has to see Ik1min at the end, so its section keeps the cable within the length.
+    const instantaneous =
+      !feederCircuit &&
+      loopUp !== null &&
+      length !== null &&
+      multiple !== undefined &&
+      inForTrip !== null &&
+      inForTrip <= 32 + 1e-9;
+    const discOk = (s: number, n: number) => {
+      if (!instantaneous) return true;
+      const perKm = loopPerKmFor(s, n);
+      if (perKm === null) return true;
+      const loopEnd = add(loopUp as C, scale(perKm, (length as number) / 1000));
+      return (
+        (Math.sqrt(3) * C_MIN * un) / abs(loopEnd) >= (multiple as number) * (inForTrip as number) - 1e-9
+      );
+    };
     const first = (ok: (section: number) => boolean | null) =>
       sections.find((section) => ok(section) === true);
     const meetsAll = (section: number, within: number, n: number) =>
-      capOk(section, n) === true && vdOk(section, within, n) === true && thOk(section, n);
+      capOk(section, n) === true &&
+      vdOk(section, within, n) === true &&
+      thOk(section, n) &&
+      discOk(section, n);
     const failing = (section: number, within: number, n: number) =>
       [
         capOk(section, n) === false && "current-capacity",
         vdOk(section, within, n) === false && "voltage-drop",
         !thOk(section, n) && "short-circuit-withstand",
+        !discOk(section, n) && "disconnection",
       ].filter((x): x is string => !!x);
 
     let section: Num = given;
@@ -1310,6 +1358,7 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
           "current-capacity": missing.length || need === null ? undefined : first((s) => capOk(s, n)),
           "voltage-drop": first((s) => vdOk(s, within, n)),
           "short-circuit-withstand": thermalMin === null ? undefined : first((s) => thOk(s, n)),
+          disconnection: instantaneous ? first((s) => discOk(s, n)) : undefined,
         }) as [string, number | undefined][]
       )
         .filter(([, s]) => s !== undefined)
@@ -1420,6 +1469,8 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     value("tableCurrent", cable.id, tableCurrent ?? null, "A");
     const iz = section === null || missing.length ? null : capacity(section, n);
     value("currentCapacity", cable.id, iz, "A");
+    if (instantaneous && /disconnection/.test(governingText))
+      sectionNote += ` Disconnection within 0.4 s (IEC 60364-4-41, TN final circuit up to 32 A): Ik1min at the end must reach Ia = ${multiple} x ${inForTrip} A = ${sig((multiple as number) * (inForTrip as number))} A of the ${CURVE_MULTIPLE[curve] ? `curve ${curve.toUpperCase()}` : "assumed curve C"} device.`;
     record({
       id: "cable-section",
       title: "Cable cross-section",
@@ -1501,17 +1552,7 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       });
 
     // N5: the protective conductor of IEC 60364-5-54 Table 54.2 when the model gives none.
-    const peGiven = prop(cable, "protectiveConductorCrossSection", "area");
-    const atLeast = (minimum: number) => sections.find((s) => s >= minimum - 1e-9);
-    const peSection =
-      section === null
-        ? null
-        : (peGiven ??
-          (section <= 16
-            ? section
-            : section <= 35
-              ? (atLeast(16) ?? section)
-              : (atLeast(section / 2) ?? section)));
+    const peSection = section === null ? null : peFor(section);
     if (section !== null && peGiven === null) {
       assume(
         "Protective conductor of IEC 60364-5-54 Table 54.2, same material (S up to 16 mm²: S; up to 35 mm²: 16 mm²; above: S/2, next table section; protectiveConductorCrossSection not given):",
@@ -1539,17 +1580,7 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       nodeZMin.set(circuit.id, nodeZMin.get(up) ? zMinHere : null);
       const dipUp = nodeZDip.get(up) ?? null;
       nodeZDip.set(circuit.id, dipUp && add(dipUp, c(r20 * tempOp, x)));
-      const loopUp = nodeLoop.get(up) ?? null;
-      // Loop impedance per km of this circuit: 3 (Z_L + Z_PE) at the short-circuit temperature.
-      const loopPerKm = pe
-        ? scale(
-            c(
-              ((conductor(section) as { resistance20: number }).resistance20 + pe.resistance20) * tempSc,
-              2 * reactance(section),
-            ),
-            3 / n,
-          )
-        : null;
+      const loopPerKm = pe ? loopPerKmFor(section, n) : null;
       const loopHere = loopUp && loopPerKm ? add(loopUp, scale(loopPerKm, km)) : null;
       nodeLoop.set(circuit.id, loopHere);
       nodeDrop.set(circuit.id, dropList);
@@ -1571,22 +1602,10 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       lengthDrop = lengths.length ? Math.min(...lengths) : null;
       value("maximumLengthVoltageDrop", circuit.id, lengthDrop, "m");
       // ...and for automatic disconnection: Ik1min at the end >= Ia of the device (TN only).
-      const device = [
-        ...(protects.get(circuit.id) ?? []),
-        ...cables.flatMap((each) => protects.get(each.id) ?? []),
-      ]
-        .map((relation) => objects.get(relation.from))
-        .find((object) => object && prop(object, "ratedCurrent", "current") === inRated);
-      const categoryText = (attr(device, "category") ?? "").toLowerCase();
-      const curve = (attr(device, "curveCode") ?? "").toLowerCase();
-      const fuse = /fuse/.test(categoryText);
-      const breakerLike = !categoryText || /breaker|mcb|mccb|rcbo/.test(categoryText);
-      const multiple = CURVE_MULTIPLE[curve] ?? (fuse || !breakerLike ? undefined : CURVE_MULTIPLE.c);
-      const inForTrip = inRated ?? inProposed;
       if (loopUp && loopPerKm && multiple !== undefined && inForTrip !== null) {
         if (!CURVE_MULTIPLE[curve])
           assume(
-            "Instantaneous trip at 10 x In, curve C upper band of IEC 60898-1, for the maximum disconnection length (curveCode not given):",
+            "Instantaneous trip at 10 x In, curve C upper band of IEC 60898-1, for the maximum disconnection length and the section of a final circuit up to 32 A (curveCode not given):",
             label(circuit),
           );
         const zLimit = (Math.sqrt(3) * C_MIN * un) / (multiple * inForTrip);

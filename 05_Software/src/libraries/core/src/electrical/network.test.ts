@@ -215,10 +215,36 @@ describe("cable sizing (PWR-02-C)", () => {
     expect(valueAt(grouped, "crossSection", "cbl-w2")).toBe(6);
   });
   it("is governed by voltage drop on a long cable", () => {
-    const long = run(networkA((o) => setProp(o, "cbl-w2", "length", q(150, "m"))));
+    // TT: no disconnection length, so the drop alone raises the section.
+    const long = run(
+      networkA((o) => {
+        setProp(o, "cbl-w2", "length", q(150, "m"));
+        (o.get("sup-t1") as ElectricalObject).attributes = { kind: "transformer", system: "TT" };
+      }),
+    );
     expect(criterionOf(long, "cable-section", "cir-m1")?.note).toMatch(/governing voltage-drop/);
     expect(valueAt(long, "crossSection", "cbl-w2")).toBeGreaterThan(2.5);
     expect(criterionOf(long, "voltage-drop", "cir-m1")?.verdict).toBe("pass");
+  });
+  it("keeps a TN final circuit up to 32 A within its disconnection length", () => {
+    // 150 m: the drop needs 10 mm², the 0.4 s disconnection of the proposed C25 (Ia 250 A) needs 16 mm².
+    const long = run(networkA((o) => setProp(o, "cbl-w2", "length", q(150, "m"))));
+    expect(criterionOf(long, "cable-section", "cir-m1")?.note).toMatch(
+      /^Proposed 16 mm², governing disconnection, .* Ia = 10 x 25 A = 250 A of the assumed curve C device\.$/,
+    );
+    expect((valueAt(long, "ik1MinEnd", "cir-m1") as number) * 1000).toBeGreaterThanOrEqual(250);
+    expect(valueAt(long, "maximumLengthDisconnection", "cir-m1") as number).toBeGreaterThanOrEqual(150);
+    // A given section that misses Ia fails and names the one that reaches it.
+    const given = run(
+      networkA((o) => {
+        setProp(o, "cbl-w2", "length", q(150, "m"));
+        setProp(o, "cbl-w2", "crossSection", q(10, "mm²"));
+      }),
+    );
+    expect(criterionOf(given, "cable-section", "cir-m1")).toMatchObject({ verdict: "fail" });
+    expect(criterionOf(given, "cable-section", "cir-m1")?.note).toMatch(
+      /^Checked 10 mm²: disconnection fail; 16 mm² meets every criterion\./,
+    );
   });
   it("fails a given section that is too small", () => {
     const small = run(networkA((o) => setProp(o, "cbl-w2", "crossSection", q(1.5, "mm²"))));
@@ -725,7 +751,7 @@ describe("second-opinion review: sizing that serves the engineer (R1-R15)", () =
     const small = run(networkA((o) => setProp(o, "cbl-w2", "crossSection", q(1.5, "mm²"))));
     expect(criterionOf(small, "cable-section", "cir-m1")).toMatchObject({
       verdict: "fail",
-      note: "Checked 1.5 mm²: current-capacity fail; 2.5 mm² meets every criterion.",
+      note: "Checked 1.5 mm²: current-capacity, disconnection fail; 2.5 mm² meets every criterion. Disconnection within 0.4 s (IEC 60364-4-41, TN final circuit up to 32 A): Ik1min at the end must reach Ia = 10 x 25 A = 250 A of the assumed curve C device.",
     });
   });
   it("sizes a cable for the device that protects it (R11)", () => {
