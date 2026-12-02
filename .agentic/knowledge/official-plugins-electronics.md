@@ -9,7 +9,8 @@ script that compares candidates on datasheet evidence and writes a comparison an
 engine, found or on Windows the pinned official ngspice-47 7z, and the `ngspice-tool` script that checks netlists
 before the engine and runs validate, run, sweep, measure, compare and report; skill circuit-simulation); and `ltspice`
 (Windows only: find-only LTspice 26 or newer and the `ltspice-tool` script that checks netlists and schematics before
-LTspice runs, with ngspice-tool's request model plus convert; skill ltspice-simulation).
+LTspice runs, with ngspice-tool's request model plus convert and part, which describes a part of LTspice's library;
+skill ltspice-simulation).
 
 For electronics-calc, start at plugins/electronics-calc/plugin.yaml, scripts/elec_calc.py and
 scripts/elec_support/ with spec .agentic/specs/REQ-DATA-3d15fdfc.md; tests/plugins/electronics-calc.test.ts

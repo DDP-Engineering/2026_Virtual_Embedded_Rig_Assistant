@@ -104,7 +104,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   expect(index.plugins.find((plugin: { id: string }) => plugin.id === "kicad")).toMatchObject({
     activities: ["design"],
     ecosystem: "electronics",
-    version: "0.4.0",
+    version: "0.4.1",
   });
   for (const plugin of index.plugins) {
     expect(plugin.activities.length).toBeGreaterThan(0);
@@ -119,7 +119,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   const stable = await channel("index-stable.json");
   expect(
     stable.plugins.map((plugin: { id: string; version: string }) => [plugin.id, plugin.version]),
-  ).toEqual([["ltspice", "1.0.0"]]);
+  ).toEqual([["ltspice", "1.1.0"]]);
   for (const pack of stable.packs)
     for (const group of pack.groups) expect(group.plugins).toEqual(["ltspice"]);
   // PLG-07-A: the signed release folder, served as a plain copy by a loopback mirror, installs.
@@ -153,7 +153,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     const reviewed = await catalog.review("ltspice");
     await catalog.install("ltspice", reviewed.review.sha256);
     expect((await store.list()).map((plugin) => [plugin.id, plugin.version, plugin.tier])).toEqual([
-      ["ltspice", "1.0.0", "official"],
+      ["ltspice", "1.1.0", "official"],
     ]);
   } finally {
     server.closeAllConnections();
