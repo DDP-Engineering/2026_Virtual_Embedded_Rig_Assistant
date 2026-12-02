@@ -279,13 +279,21 @@ def boot_crc(online_device, app_name, local):
         return None
 
 
+# Set just before the first call that can reach the runtime; until then a failure leaves the runtime untouched.
+REACHED = {"runtime": False}
+
+
 def scanned_identity(gateway, target):
     """The one device the gateway's network scan reports under the declared name; None when there is none.
 
     The scan's node address (000D on 3.5.22.50) and the routed address find_address_by_ip returns
     (030D.1000.2DDC.7F00.0001) are different forms, so the name is matched and a second device of that name refused.
     """
-    found = [item for item in gateway.perform_network_scan() or [] if text(getattr(item, "device_name", "")) == target["deviceName"]]
+    try:
+        scanned = list(gateway.perform_network_scan() or [])
+    except Exception as error:  # noqa: BLE001 - an unreachable gateway or a failed scan; nothing is connected yet
+        raise Answer("failed", "runtime-unavailable", "Gateway %s could not scan the network: %s. Nothing was connected." % (target["gateway"], text(error)))
+    found = [item for item in scanned if text(getattr(item, "device_name", "")) == target["deviceName"]]
     if len(found) > 1:
         raise Answer("refused", "target-identity-mismatch", "The gateway's network scan reports %d devices named %s; give each runtime its own device name." % (len(found), target["deviceName"]))
     if not found:
@@ -321,7 +329,10 @@ def runtime(project, request):
     if not gateways:
         raise Answer("refused", "gateway-unknown", "CODESYS has no gateway named %s; add it once in CODESYS (Device > Communication Settings > Add gateway, %s:%s is the local default)." % (target["gateway"], "localhost", 1217))
     gateway = gateways[0]
-    address = target.get("address") or text(gateway.find_address_by_ip(target["host"], int(target["port"])))
+    try:
+        address = target.get("address") or text(gateway.find_address_by_ip(target["host"], int(target["port"])))
+    except Exception as error:  # noqa: BLE001 - an unreachable gateway; nothing is connected yet
+        raise Answer("failed", "runtime-unavailable", "Gateway %s could not look up %s:%s: %s. Nothing was connected." % (target["gateway"], target["host"], target["port"], text(error)))
     if not address or address == "None":
         raise Answer("failed", "runtime-unavailable", "Gateway %s finds no runtime at %s:%s." % (target["gateway"], target["host"], target["port"]))
     identity = scanned_identity(gateway, target)
@@ -347,6 +358,7 @@ def runtime(project, request):
         crc = boot_crc(online_device, app_name, local)
         return {"deviceName": identity["deviceName"], "typeName": identity["typeName"], "address": address, "applicationState": text(online_app.application_state).lower(), "bootCrc": crc, "matchesBuild": crc is not None and crc == request["expectedCrc"]}
 
+    REACHED["runtime"] = True
     try:
         online_device.connect()
         online_app.login(option.Keep, False)
@@ -560,6 +572,7 @@ def main():
         response.update({"status": "refused", "code": "api-incompatible", "message": "The scripting interface lacks a name: %s" % text(error)})
     except Exception as error:  # noqa: BLE001 - reported, never retried
         response.update({"status": "failed", "code": "script-error", "message": "%s: %s" % (type(error).__name__, text(error))})
+    response["reachedRuntime"] = REACHED["runtime"]
     write(request["response"], response)
 
 

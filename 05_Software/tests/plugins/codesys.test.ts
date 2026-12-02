@@ -903,6 +903,20 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     }
   });
 
+  it("reports a failed network scan as an unavailable runtime that was never touched, not as a script error", async () => {
+    for (const operation of ["login", "download"]) {
+      await b.setScenario({ faults: ["scan-error"] });
+      const before = JSON.stringify(b.runtime());
+      const run = online(operation);
+      expect(run.code, operation).toBe(3);
+      expect(codes(run.json), operation).toEqual(["runtime-unavailable"]);
+      expect(run.json.errors[0].message).toContain("could not scan the network");
+      expect(run.json.lifecycle.physical, operation).toBe("unchanged");
+      expect(effects(b)).not.toContain("device.connect");
+      expect(JSON.stringify(b.runtime())).toBe(before);
+    }
+  });
+
   it("reports a download that failed after it began as a failure with the runtime state unknown, never as refused", async () => {
     await b.setScenario({ faults: ["download-error"] });
     const count = b.launches().length;

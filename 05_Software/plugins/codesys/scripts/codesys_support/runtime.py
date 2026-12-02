@@ -140,7 +140,8 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
         # The script refuses before any effect on the runtime.
         lifecycle.physical = "unchanged"
     elif status != "ok" and acting:
-        lifecycle.physical = "unknown"
+        # The script reports whether it got as far as connecting; before that the runtime was not touched.
+        lifecycle.physical = "unchanged" if response.get("reachedRuntime") is False else "unknown"
     engine.outcome(response)
     runtime = document.get("runtime") or {}
     if operation == "download" and not runtime.get("matchesBuild"):

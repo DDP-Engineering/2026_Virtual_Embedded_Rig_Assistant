@@ -13,7 +13,8 @@ its identification. The runtime is a JSON state file. VERA_FAKE_CODESYS names a 
 `{"repository": [{type, id, version}], "runtime": "<state file>", "faults": [...]}`. Faults: `api-missing:<dotted
 name>`, `hang`, `licence-missing`, `access-denied`, `runtime-unavailable`, `lose-object`, `export-skip:<name>`,
 `build-error`, `incomplete-install`, `download-error`, `duplicate-device`, `read-error`, `read-latency:<ms>`, `first-connection` (connect blocks like the real 3.5.22.50
-before the GUI setup), `no-gateway`. The runtime state may hold `users` {name: sha256(password)}: login then needs
+before the GUI setup), `no-gateway`, `scan-error` (the gateway's network scan raises, as on 3.5.22.50 when no
+gateway answers). The runtime state may hold `users` {name: sha256(password)}: login then needs
 `online.set_specific_credentials` with a matching device user. For codesys-tool test the state's `variables`
 {expression: text} hold what write_prepared_values wrote, and `rules` [{when: {expression: text}, values:
 {expression: text}}] give read_value derived values, standing in for the PLC program; reset(Cold) clears the
@@ -374,6 +375,8 @@ class Gateway:
 
     def perform_network_scan(self):
         record({"call": "perform_network_scan"})
+        if "scan-error" in faults():
+            raise IOError("Gateway communication failed: no response from the gateway.")
         if "runtime-unavailable" in faults() or not SCENARIO.get("runtime"):
             return []
         state = runtime_state()
