@@ -26,6 +26,10 @@ before PyBaMM loads, over `scripts/cell_sim_support/`: `project.py` (strict read
 Exit codes: 0 completed (validate-parameters: pass), 1 validate-parameters fail, 2 refused, 3 incomplete (a sweep
 budget ended it), 4 error (the solver failed; the run folder holds its diagnostic and no series).
 
+A step profile may hold a group `{repeat, steps}` after lead-in steps (a duty cycle); at most 2000 steps run in all,
+since PyBaMM keeps every step in memory. A step PyBaMM skips because its limit holds at its start ends the run with
+that limit.
+
 ## Matrix
 
 Models SPM, SPMe and DFN with isothermal or lumped thermal, no degradation submodel. Parameter set ORegan2022 (LG

@@ -106,7 +106,7 @@ def _export(cwd: Path, spelled: Path, raw: str, parallel: int = 1) -> Profile:
     result_path, result_data = _file(cwd, spelled, str(folder / "result.json"), option)
     profile_path, profile_data = _file(cwd, spelled, str(folder / "profile.csv"), option)
     try:
-        doc = json.loads(result_data.decode("utf-8"))
+        doc = json.loads(result_data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise Refused(f"{raw[:120]}/result.json is not JSON.", path=option) from error
     producer = doc.get("producer") if isinstance(doc, dict) else None

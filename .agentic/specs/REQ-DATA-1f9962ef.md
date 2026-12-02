@@ -100,7 +100,7 @@ directory (anywhere a file tool reaches in Bypass), never in `.vera`.
 - `peukertExponent` on a chemistry other than lead-acid or nickel-cadmium, or without `ratedCapacity` and
   `ratedHours`, is refused.
 
-A file that is not UTF-8 JSON, larger than 4 MiB, of another `kind` or `format`, with an unknown key, a missing
+A file that is not UTF-8 JSON (a byte-order mark is accepted), larger than 4 MiB, of another `kind` or `format`, with an unknown key, a missing
 required field, a unit outside the table or of the wrong dimension (a step `power` in VA, a capacity in Wh), a
 non-finite or out-of-range number, a dangling ID or a repeated ID is refused with exit 2, listing at most 20
 problems with their JSON paths.

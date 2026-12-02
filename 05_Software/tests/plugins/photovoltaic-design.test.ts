@@ -396,6 +396,19 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
     }
     expect(clip).toBeGreaterThan(10);
     near(value(result(clipped), "Clipped energy", "inv-main"), clip, 0.001);
+    // Monthly AC and DC energy in the site's local time, from the hourly series (night hours carry the month boundary).
+    const month = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", month: "long" });
+    const byMonth = new Map<string, [number, number]>();
+    for (const row of rows) {
+      const name = month.format(new Date(row.time_utc));
+      const [ac, dc] = byMonth.get(name) ?? [0, 0];
+      byMonth.set(name, [ac + row.ac_kw, dc + row["inv-main_dc_kw"]]);
+    }
+    expect(byMonth.size).toBe(12);
+    for (const [name, [ac, dc]] of byMonth) {
+      near(value(result(clipped), `AC energy in ${name}`, "pvp-roof-a"), ac, 0.002);
+      near(value(result(clipped), `DC energy in ${name}`, "pvp-roof-a"), dc, 0.002);
+    }
   });
 
   it("reads a PVGIS TMY JSON like the same year as CSV (REQ-DATA-0bd14a9e, REQ-FUNC-ebf53f3a)", async () => {
@@ -477,12 +490,13 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
       verdict: "fail",
       limit: { value: 420 },
     });
-    expect(criterion(doc2, "string-vmp-min", "pva-south").measured.value).toBeCloseTo(399.25, 1);
+    // Vmp follows gammaPmax - alphaIsc = -0.388 %/K (not betaVoc): 415 V at the 39.06 °C hottest cell.
+    expect(criterion(doc2, "string-vmp-min", "pva-south").measured.value).toBeCloseTo(392.37, 1);
     expect(criterion(doc2, "string-vmp-max", "pva-south")).toMatchObject({
       verdict: "fail",
       limit: { value: 455 },
     });
-    expect(criterion(doc2, "string-vmp-max", "pva-south").measured.value).toBeCloseTo(459.82, 1);
+    expect(criterion(doc2, "string-vmp-max", "pva-south").measured.value).toBeCloseTo(479.41, 1);
     // 11.6 A of the south string and 9 A of the flat one, each at its own hottest cell temperature.
     for (const subject of ["pva-south", "pva-flat"])
       expect(criterion(doc2, "input-isc-max", subject)).toMatchObject({

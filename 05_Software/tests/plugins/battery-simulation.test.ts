@@ -437,6 +437,57 @@ describe.skipIf(!python)("battery-simulation helper", () => {
     expect(criterion(done, "profile-completed").verdict).toBe("pass");
   });
 
+  it("repeats a duty cycle after a lead-in, ends at a burst that cannot start and reads a byte-order mark (REQ-FUNC-14342ae0)", async () => {
+    const cycle = reference();
+    cycle.profile = {
+      steps: [
+        { mode: "current", value: q(0.5, "A"), duration: q(20, "min") },
+        {
+          repeat: 3,
+          steps: [
+            { mode: "current", value: q(2, "A"), duration: q(60, "s") },
+            { mode: "rest", duration: q(4, "min") },
+          ],
+        },
+      ],
+    };
+    counter += 1;
+    const name = `project-${counter}.json`;
+    await writeFile(join(root, name), `\ufeff${JSON.stringify(cycle)}`);
+    const id = runId();
+    const done = sim(["simulate-profile", "--project", name, "--run-id", id]);
+    expect(done.code, done.stdout).toBe(0);
+    valid(id);
+    const doc = result(id);
+    expect(doc.messages.join("\n")).toMatch(/profile-end/);
+    expect(doc.messages.join("\n")).toMatch(/7 of 7 steps/);
+    expect(value(doc, "End time")).toBeCloseTo(35, 3);
+    // Current steps: 0.5 A for 20 min and three 2 A minutes.
+    expect(value(doc, "Discharged capacity")).toBeCloseTo((0.5 * 20) / 60 + (3 * 2) / 60, 3);
+
+    // At 15 % SOC a 10 A burst drops below 3.3 V at once: PyBaMM skips it, the run ends there.
+    const burst = reference();
+    burst.initialSoc = q(15, "%");
+    burst.extrapolate = true;
+    burst.limits = { voltageMin: q(3.3, "V") };
+    burst.profile.steps = [
+      { mode: "rest", duration: q(1, "min") },
+      { mode: "current", value: q(10, "A"), duration: q(30, "s") },
+      { mode: "rest", duration: q(1, "min") },
+    ];
+    const stopped = result((await simulate(burst)).id);
+    expect(stopped.messages.join("\n")).toMatch(/Event: voltage-min/);
+    expect(stopped.messages.join("\n")).toMatch(/Step 2 of the profile could not start/);
+    expect(value(stopped, "End time")).toBeCloseTo(1, 3);
+    expect(criterion(stopped, "profile-completed").verdict).toBe("fail");
+
+    const many = reference();
+    many.profile.steps = [{ repeat: 1001, steps: many.profile.steps.concat(many.profile.steps) }];
+    const refused = await simulate(many);
+    expect(refused.code).toBe(2);
+    expect(refused.json.problems[0].message).toMatch(/2002 steps/);
+  });
+
   it("reports a solver failure with its diagnostic and no series (REQ-FUNC-c62c09af)", async () => {
     const broken = reference();
     // A 1 nm negative electrode: IDAS fails to converge at the first step.

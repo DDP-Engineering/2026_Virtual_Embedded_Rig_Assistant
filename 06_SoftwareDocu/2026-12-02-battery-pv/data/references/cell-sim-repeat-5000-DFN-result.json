@@ -1,0 +1,184 @@
+{
+  "kind": "vera-electrical-result",
+  "format": 1,
+  "runId": "rep-DFN",
+  "producer": {
+    "plugin": "battery-simulation",
+    "operation": "simulate-profile",
+    "engine": {
+      "name": "PyBaMM",
+      "version": "26.11.0.1"
+    }
+  },
+  "method": {
+    "id": "pybamm-li-ion-1",
+    "title": "DFN, lumped thermal, parameter set ORegan2022",
+    "reference": "doi:10.1016/j.electacta.2022.140700 - K. O'Regan, F. Brosa Planella, W. D. Widanage, E. Kendrick, Thermal-electrochemical parameters of a high energy lithium-ion cylindrical battery, Electrochimica A…"
+  },
+  "status": "completed",
+  "preliminary": false,
+  "startedAt": "2026-12-02T07:17:53Z",
+  "finishedAt": "2026-12-02T07:23:38Z",
+  "model": null,
+  "catalog": null,
+  "inputs": [],
+  "files": [
+    {
+      "path": "iot-DFN.json",
+      "sha256": "7a5ae4fabfacd2c9920eb3c01cbb53c3c250742c99396bf9b1630865db78df7a"
+    }
+  ],
+  "assumptions": [
+    "Parameter set ORegan2022 models the LG Chem INR21700-M50 (NMC811 / graphite-SiOx, 5 Ah) of its citation; it is not a model of any other cell of the same chemistry.",
+    "Values are per cell; a string is taken as identical, balanced cells carrying the same current or power.",
+    "The initial state is 100 % SOC at rest and at the ambient temperature; SOC 0-100 % spans the cell's rated 2.5-4.2 V window."
+  ],
+  "sources": [
+    "Parameter set ORegan2022: doi:10.1016/j.electacta.2022.140700 - K. O'Regan, F. Brosa Planella, W. D. Widanage, E. Kendrick, Thermal-electrochemical parameters of a high energy lithium-ion cylindrical…"
+  ],
+  "conditions": {
+    "model": {
+      "text": "DFN"
+    },
+    "thermal": {
+      "text": "lumped"
+    },
+    "parameterSet": {
+      "text": "ORegan2022"
+    },
+    "ambientTemperature": {
+      "value": 25.0,
+      "unit": "°C"
+    },
+    "initialSoc": {
+      "value": 100.0,
+      "unit": "%"
+    },
+    "voltageMin": {
+      "value": 3.0,
+      "unit": "V"
+    },
+    "modelHash": {
+      "text": "27499c63e9827aedc309dd273dc4c41c7bc8fbcc47905baee84799dfc0bdb39d"
+    },
+    "parameterHash": {
+      "text": "3a2f2a0338c59acd4020621f458c6540a4e62963f6e17f081e00669b3a258cbc"
+    },
+    "profileHash": {
+      "text": "745678a647c4399a0ffab16c7bea12d7fbabb08ff6d40c1226f121f4ec52bddd"
+    },
+    "pybamm": {
+      "text": "26.11.0.1"
+    },
+    "profileRepeat": {
+      "value": 5000,
+      "unit": "1"
+    }
+  },
+  "intermediate": [
+    {
+      "name": "End time",
+      "subject": "sim-iot-dfn",
+      "value": 37110.3286,
+      "unit": "min"
+    },
+    {
+      "name": "Discharged capacity",
+      "subject": "sim-iot-dfn",
+      "value": 4.7317,
+      "unit": "Ah"
+    },
+    {
+      "name": "Delivered energy",
+      "subject": "sim-iot-dfn",
+      "value": 17.5568,
+      "unit": "Wh"
+    },
+    {
+      "name": "Minimum voltage",
+      "subject": "sim-iot-dfn",
+      "value": 3.0,
+      "unit": "V"
+    },
+    {
+      "name": "End SOC",
+      "subject": "sim-iot-dfn",
+      "value": 5.3667,
+      "unit": "%"
+    },
+    {
+      "name": "Solve time",
+      "subject": "sim-iot-dfn",
+      "value": 266.9192,
+      "unit": "s"
+    },
+    {
+      "name": "Maximum cell temperature",
+      "subject": "sim-iot-dfn",
+      "value": 25.0268,
+      "unit": "°C"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "parameter-domain",
+      "title": "Run inside the parameter set's declared domain",
+      "subject": "sim-iot-dfn",
+      "verdict": "pass",
+      "note": "Inside the declared domain of ORegan2022."
+    },
+    {
+      "id": "solver",
+      "title": "PyBaMM solved the profile",
+      "subject": "sim-iot-dfn",
+      "verdict": "pass",
+      "note": "Solver IDAKLUSolver: 11135 of 15000 steps, 55669 output points, 266.92 s; PyBaMM termination: Event exceeded in initial conditions."
+    },
+    {
+      "id": "profile-completed",
+      "title": "Whole profile carried before any limit",
+      "subject": "sim-iot-dfn",
+      "verdict": "fail",
+      "note": "Stopped by voltage-min."
+    },
+    {
+      "id": "voltage-min",
+      "title": "Minimum voltage against the lower limit",
+      "subject": "sim-iot-dfn",
+      "verdict": "pass",
+      "note": "The lower voltage limit ends a discharge step.",
+      "measured": {
+        "value": 3.0,
+        "unit": "V"
+      },
+      "limit": {
+        "value": 3.0,
+        "unit": "V"
+      }
+    },
+    {
+      "id": "soc-min",
+      "title": "End SOC against the lower limit",
+      "subject": "sim-iot-dfn",
+      "verdict": "not-evaluated",
+      "note": "No socMin limit is set."
+    },
+    {
+      "id": "temperature-max",
+      "title": "Cell temperature against the limit",
+      "subject": "sim-iot-dfn",
+      "verdict": "not-evaluated",
+      "note": "No temperature limit, or an isothermal model computes no cell temperature."
+    }
+  ],
+  "limits": [
+    "One cell is simulated; a string is taken as identical, balanced cells carrying the same current or power.",
+    "No degradation or ageing submodel: capacity fade, lithium plating and cycle life are not predicted.",
+    "The parameter set is valid inside its declared domain; outside it a run is an extrapolation.",
+    "No cell is charged, discharged or commanded and no BMS is configured: the run only calculates."
+  ],
+  "messages": [
+    "Event: voltage-min.",
+    "Solver IDAKLUSolver: 11135 of 15000 steps, 55669 output points, 266.92 s; PyBaMM termination: Event exceeded in initial conditions."
+  ]
+}

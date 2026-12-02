@@ -140,6 +140,29 @@ def simulate(project: Project, weather: Weather) -> Simulation:
     return Simulation(project, weather, arrays, inverters, loss_percent, assumptions)
 
 
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+
+
+def monthly(sim: Simulation) -> list[dict[str, Any]]:
+    """AC energy and the arrays' DC energy per calendar month of the site's local time, with their means per day of
+    data (kWh); gap intervals count in neither, months without data are left out."""
+    local = sim.weather.centers().tz_convert(sim.project.data["site"]["timeZone"])
+    ac = sim.ac
+    dc = np.sum([array.dc for array in sim.arrays.values()], axis=0)
+    out = []
+    for number, name in enumerate(MONTHS, start=1):
+        inside = np.asarray(local.month == number)
+        if not inside.any() or np.isnan(ac[inside]).all():
+            continue
+        days = int(np.sum(inside & ~np.isnan(ac))) * sim.weather.step_hours / 24
+        ac_kwh = sim.energy(np.where(inside, ac, np.nan))
+        dc_kwh = sim.energy(np.where(inside, dc, np.nan))
+        out.append({"month": name, "acKwh": ac_kwh, "acKwhPerDay": ac_kwh / days, "dcKwh": dc_kwh,
+                    "dcKwhPerDay": dc_kwh / days})
+    return out
+
+
 def intermediate(sim: Simulation) -> list[dict[str, Any]]:
     """Per array, inverter and project: the figures a result lists, units from the electrical unit table."""
     values: list[dict[str, Any]] = []
@@ -171,4 +194,7 @@ def intermediate(sim: Simulation) -> list[dict[str, Any]]:
     add("Specific yield", sim.project.id, ac / kwp, "h", 2)
     add("Performance ratio", sim.project.id, 100 * ac / reference if reference > 0 else None, "%", 2)
     add("Total losses before the inverter", sim.project.id, sim.loss_percent, "%", 2)
+    for month in monthly(sim):
+        add(f"AC energy in {month['month']}", sim.project.id, month["acKwh"], "kWh")
+        add(f"DC energy in {month['month']}", sim.project.id, month["dcKwh"], "kWh")
     return values

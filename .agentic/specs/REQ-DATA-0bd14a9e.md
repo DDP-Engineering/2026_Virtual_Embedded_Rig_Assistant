@@ -55,7 +55,7 @@ its files are created exclusively. compare-configurations reads and checks a wea
 ```
 
 - Strict: an unknown key or a wrong type is a problem; at most 20 problems are reported as `{path, message}` with
-  a JSON path. The file is at most 1 MiB, UTF-8 JSON.
+  a JSON path. The file is at most 1 MiB, UTF-8 JSON (a byte-order mark is accepted).
 - IDs (`id`, module, inverter and array IDs, load `object`) follow the electrical model ID rule
   `^[a-z][a-z0-9]*(-[a-z0-9]+)+$`, at most 64 characters, unique across the project. Texts 1..200 characters
   without control characters.
@@ -123,12 +123,12 @@ Limit criteria per array (verdict pass or fail; not-evaluated with the missing d
 | Criterion | Measured | Limit |
 |---|---|---|
 | `string-voc-max` | modulesPerString × voc × (1 + betaVoc/100 × (Tmin − 25)) | inverter maxDcVoltage |
-| `string-vmp-min` | modulesPerString × vmp × (1 + betaVoc/100 × (Tcell,max − 25)) | inverter mpptMin |
-| `string-vmp-max` | modulesPerString × vmp × (1 + betaVoc/100 × (Tmin − 25)) | inverter mpptMax |
+| `string-vmp-min` | modulesPerString × vmp × (1 + (gammaPmax − alphaIsc)/100 × (Tcell,max − 25)) | inverter mpptMin |
+| `string-vmp-max` | modulesPerString × vmp × (1 + (gammaPmax − alphaIsc)/100 × (Tmin − 25)) | inverter mpptMax |
 | `input-isc-max` | Σ over the arrays on the input: strings × isc × (1 + alphaIsc/100 × (Tcell,max − 25)) | inverter maxDcCurrent |
 
 Tmin is `design.minimumTemperature` (or the weather minimum); Tcell,max the highest simulated cell temperature with
-POA above 200 W/m², per array. Each array lists the input current of its input. The Vmp criteria use betaVoc as the voltage coefficient (an assumption the report lists).
+POA above 200 W/m², per array. Each array lists the input current of its input. The Vmp criteria use gammaPmax − alphaIsc (alphaIsc 0 when null) as the Vmp coefficient, the usual estimate when a datasheet gives none: Vmp falls faster with temperature than Voc, so betaVoc would pass a string too short for the MPPT range when hot (an assumption the report lists).
 
 ## Result mapping
 
@@ -138,7 +138,7 @@ title, reference}, `preliminary: true`, `model` null and `inputs` empty except f
 weather file with SHA-256, `sources` the module and inverter sources and the weather scenario, `conditions` the site
 (text), step (min), albedo (1), `intermediate` per array (POA insolation kWh/m², max cell temperature °C, DC
 energy kWh) and per inverter (DC, AC and clipped energy kWh, peak AC kW, DC/AC ratio 1) and per project (AC
-energy kWh, specific yield h, performance ratio %), `criteria` the timing and range checks plus the limit criteria,
+energy kWh, specific yield h, performance ratio %, and per calendar month of the site's local time with data the AC energy and the arrays' DC energy kWh; simulate-yield also prints them with their means per day of data as `totals.months`), `criteria` the timing and range checks plus the limit criteria,
 `summary` one row per inverter (per project for a comparison, per load for a match), `messages` the gaps with
 start, end and interval count (at most 100 listed) and a line for any list cut at 2000 entries. Status `incomplete` when gaps exist or a load is not evaluated.
 

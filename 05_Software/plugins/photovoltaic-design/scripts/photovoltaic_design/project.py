@@ -274,7 +274,7 @@ def load(cwd: Path, spelled: Path, raw: str, option: str = "--project") -> Proje
     if len(data) > MAX_BYTES:
         raise Refused(f"{option} '{raw[:120]}' is larger than 1 MiB.")
     try:
-        doc = json.loads(data.decode("utf-8"))
+        doc = json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise Refused(f"{option} '{raw[:120]}' is not UTF-8 JSON: {error}.") from error
     problems = check(doc)

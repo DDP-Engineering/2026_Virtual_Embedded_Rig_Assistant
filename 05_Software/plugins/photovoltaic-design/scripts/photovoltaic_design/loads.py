@@ -48,7 +48,7 @@ def read_model(project: Project, cwd: Path, spelled: Path) -> Model:
     if len(data) > MAX_MODEL:
         raise Refused("The electrical model is larger than 8 MiB.", path="electricalModel")
     try:
-        doc = json.loads(data.decode("utf-8"))
+        doc = json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise Refused(f"The electrical model {raw[:120]} is not UTF-8 JSON.", path="electricalModel") from error
     if not isinstance(doc, dict) or doc.get("kind") != "vera-electrical-model" or doc.get("format") != 1 \
