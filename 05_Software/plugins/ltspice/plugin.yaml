@@ -1,6 +1,6 @@
 format: 1
 id: ltspice
-version: 1.0.0
+version: 1.1.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: LTspice circuit simulation
 summary: Batch-simulate netlists and schematics with your own LTspice on Windows, with measurements and pass/fail.
@@ -40,7 +40,7 @@ rules:
     risk: blocked
     note: "A netlist can write files anywhere and LTspice without -b opens its window. Use ltspice-tool, which checks the netlist or schematic and its includes, runs LTspice in batch mode on a copy and writes a new run folder."
   - { match: "ltspice-tool {--version,--help,-h}", risk: safe }
-  - match: "ltspice-tool {validate,convert,run,sweep,measure,compare,report} *"
+  - match: "ltspice-tool {validate,convert,run,sweep,measure,compare,report,part} *"
     risk: safe
     note: Host simulation. Checks the netlist or schematic and its includes before LTspice runs, runs it in batch mode on a copy and creates a new run folder under the results directory in the workbench; it never changes the netlist, schematic, models or LTspice's libraries.
     timeout: 1800

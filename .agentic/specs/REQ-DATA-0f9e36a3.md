@@ -35,6 +35,7 @@ ltspice-tool sweep    (--json TEXT | --input FILE) [--run-id ID] [--results-dir 
 ltspice-tool measure  --run DIR (--json TEXT | --input FILE) [--run-id ID] [--results-dir DIR]
 ltspice-tool compare  --run DIR --run DIR [--run-id ID] [--results-dir DIR]
 ltspice-tool report   --run DIR [--run DIR]... [--title TEXT] [--run-id ID] [--results-dir DIR]
+ltspice-tool part     --name NAME
 ```
 
 Path, run-id, input-file, output-size and results-directory rules are those of `ngspice-tool` through a byte-identical
@@ -243,6 +244,17 @@ file's size during the run and stops the engine beyond `header + rows x record` 
 status `failed`, problem `limit`. A time limit stops the engine: status `timeout`, the log, effective netlist and
 partial raw file kept, exit 3. The helper starts LTspice without a console window and kills it on timeout, on a data
 limit and when it is itself stopped; no LTspice process outlives the helper.
+
+## 11 Library parts
+
+`part --name NAME` (letters, digits, `.`, `_`, `+`, `-`; at most 64) reads LTspice's unpacked library under
+`%LOCALAPPDATA%\LTspice` and writes nothing: the symbol `lib/sym/**/NAME.asy` (case-insensitive) with its
+`Description`, `Prefix`, `Value` and `SpiceModel`; the model file found under `lib/sub` or `lib/cmp` and its `.lib`
+line; the pins in `SpiceOrder` with their names and an instance line `XU1 <PIN> ... VALUE`; up to eight example
+schematics `examples/**/NAME*.asc` and, for the one named exactly NAME, its components (symbol, instance name, value,
+value2, SpiceLine; at most 200) and directives (`!` text; at most 50). Files are read as UTF-16 (BOM or NUL bytes),
+UTF-8 or Latin-1. Paths are relative to the LTspice folder. An unknown name exits 2 with up to twelve library names
+that share its beginning; a library that is not unpacked exits 2 with the problem `library`.
 
 ## Acceptance
 

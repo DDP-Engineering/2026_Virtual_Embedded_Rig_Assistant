@@ -1,6 +1,6 @@
 # LTspice-Schaltungssimulation
 
-Dieses Plugin ermöglicht dem Agenten, Schaltungen im Batch-Modus mit Ihrer eigenen LTspice-Installation unter Windows zu simulieren. Es führt Arbeitspunkt-, DC-, AC-, Transienten- und Rauschanalysen einer SPICE-Netzliste oder eines LTspice-Schaltplans (.asc) aus, variiert Parameter und Temperatur schrittweise, führt Monte-Carlo-Läufe mit festem Seed aus, misst über deklarierte Fenster (Welligkeit, Überschwingen, Einschwingen, Effektivwert, mittlere Leistung) und prüft Bestanden/Nicht-bestanden-Kriterien. Anfragen verwenden dasselbe Format wie das Plugin ngspice, sodass eine Anfrage auf beiden Simulatoren laufen kann und sich die Ergebnisse vergleichen lassen. Jeder Lauf schreibt unter `electronics-results/` einen neuen Ordner mit den Eingaben, dem Log und der Raw-Datei von LTspice, einem Plot und einem Bericht.
+Dieses Plugin ermöglicht dem Agenten, Schaltungen im Batch-Modus mit Ihrer eigenen LTspice-Installation unter Windows zu simulieren. Es führt Arbeitspunkt-, DC-, AC-, Transienten- und Rauschanalysen einer SPICE-Netzliste oder eines LTspice-Schaltplans (.asc) aus, variiert Parameter und Temperatur schrittweise, führt Monte-Carlo-Läufe mit festem Seed aus, misst über deklarierte Fenster (Welligkeit, Überschwingen, Einschwingen, Effektivwert, mittlere Leistung, Frequenz oder Zeitpunkt, an dem ein Signal einen Pegel kreuzt) und prüft Bestanden/Nicht-bestanden-Kriterien. Anfragen verwenden dasselbe Format wie das Plugin ngspice, sodass eine Anfrage auf beiden Simulatoren laufen kann und sich die Ergebnisse vergleichen lassen. Jeder Lauf schreibt unter `electronics-results/` einen neuen Ordner mit den Eingaben, dem Log und der Raw-Datei von LTspice, einem Plot und einem Bericht.
 
 ## Voraussetzungen
 
@@ -17,6 +17,7 @@ Der Agent verwendet den Skill `ltspice-simulation`.
 - „Führen Sie eine Transientenanalyse des Abwärtswandlers aus und messen Sie die Ausgangswelligkeit nach dem Einschwingen.“
 - „Führen Sie 50 Monte-Carlo-Läufe mit 5 % Toleranz auf RLOAD aus, Seed 7.“
 - „Führen Sie dieselbe Anfrage mit ngspice aus und vergleichen Sie die Messwerte.“
+- „Simulieren Sie den LT8609 aus der LTspice-Bibliothek als Abwärtswandler von 12 V auf 3,3 V bei 1 A.“
 
 ## Risiko und Freigaben
 

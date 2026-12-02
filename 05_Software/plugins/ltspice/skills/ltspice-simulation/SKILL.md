@@ -26,6 +26,18 @@ names with `%` or not in Unicode NFC, netlists, includes and schematics whose pa
 in NFC (a folder copied from a Mac may not be), includes outside the workbench and LTspice's library, and schematic
 symbols named by an absolute path. Fix the input; never work around a refusal.
 
+## 1b. Use a part from LTspice's library
+
+```text
+ltspice-tool part --name LT8609
+```
+
+It gives the part's model file and the `.lib` line that loads it, its pins in netlist order with the instance line
+(`XU1 <BST> <SW> ... LT8609`: put each node where its pin name stands), and the component values and directives of
+LTspice's own example schematic for it (timing resistor, inductor, feedback divider, `.tran` with `startup`). Start
+from those values; never look for the library or read its files with a shell command. An unknown name lists the
+nearest names in the library.
+
 ## 2. Declare before you run
 
 The request is the same as ngspice-tool's (`ltspice-tool run --help` lists every field), so the same request can run
@@ -40,6 +52,14 @@ on both engines:
 ```
 
 - Windows start after the circuit has settled; say why you chose them. A ripple measurement requires its window.
+- A corner frequency, a rise time or the moment a threshold is reached is a `crossing`: the frequency or time where a
+  vector passes a level (`{"id": "f_3db", "kind": "crossing", "vector": "vdb(out)", "level": "-3.01 dB", "direction":
+  "falling"}`), never a value read off the series by hand or with a script. A switching frequency is the time between
+  two rising crossings of the switch node (`occurrence` 1 and 2).
+- A transient's point count is stop/step from 0, also with `start`: a fine step over a long start-up needs a larger
+  step or `"profile": "long"`.
+- A switching regulator over milliseconds with nanosecond steps takes minutes: set `"timeLimit"` (up to 600 s, 1700 s
+  with the long profile) instead of meeting the 120 s default with a timeout.
 - A library section needs a quoted file name: `.lib "models/corners.lib" TT` (LTspice reads an unquoted
   `.lib models/corners.lib TT` as one file name).
 - Analysis, `.step`, `.temp`, `.save` and `.meas` cards of the netlist or schematic are not run; the request's

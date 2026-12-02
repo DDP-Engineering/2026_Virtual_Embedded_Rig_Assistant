@@ -1,0 +1,19 @@
+* LT8609 12 V to nominal 3.3 V, 2 MHz, 1 A
+.lib LT8609.sub
+Vinput in 0 12
+Cin in 0 4.7u
+XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8609
+Cbst bst sw 0.1u
+Cvcc intvcc 0 1u
+Rrt rt 0 18.2k
+Css ss 0 10n
+Rpg out pg 100k
+Rtop out fb 1Meg
+Rbot fb 0 309k
+Cff out fb 10p
+Lout sw out 2.2u Rser=21.35m
+Cout out 0 47u Rser=2m
+Vsense out load 0
+Iload load 0 PWL(0 0 4.5m 0 4.55m 1)
+.options plotwinsize=0
+.end

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, compare, engine, measure, netlist, report, schematic, sweep, workspace
+from . import TOOL, VERSION, compare, engine, library, measure, netlist, report, schematic, sweep, workspace
 from .request import PROFILES, Problem, Refused, Request, load_json, read
 
 INPUT_LIMIT = 1024 * 1024
@@ -25,14 +25,16 @@ request (the same as ngspice-tool's): {"netlist": FILE (.cir/.net/... or an .asc
   dc {source, start, stop, step} | ac {sweep: dec|oct|lin, points, start, stop} | tran {step, stop, start?, maxStep?} |
   noise {output, source, sweep, points, start, stop}}, "vectors": [v(n) | v(n,m) | i(Xname) | vdb(n) | vm(n) | vp(n) |
   vr(n) | vi(n)], "temperature"?: "27 °C", "parameters"?: {NAME: value}, "measurements"?: [{"id", "kind": min|max|
-  average|rms|peak-to-peak|ripple|overshoot|settling {band}|value-at {at}|final|ripple (window required), "vector",
+  average|rms|peak-to-peak|ripple|overshoot|settling {band}|value-at {at}|final|ripple (window required)|crossing {level,
+  direction?: rising|falling|either, occurrence?}, "vector",
   "window"?: {"from", "to"}} | {"id", "kind": "average-power", "voltage": v(a,b), "current": i(Vsense), "window"?}],
   "criteria"?: [{"measurement", "op": <=|>=|==, "value", "tolerance"?}], "profile"?: standard|long, "timeLimit"?: "120 s"}
 sweep adds exactly one of "sweep": {"parameter": NAME|temperature, "values": [2..100 distinct]} and "monteCarlo":
   {"seed", "runs" (2..200), "tolerances": {NAME: {"nominal", "percent", "distribution": uniform|gaussian}}}; every point
   runs in one LTspice .step run.
 measure takes {"measurements", "criteria"?} for an existing --run folder.
-Quantities: a number with an optional prefix (p n u µ m k M G) and unit (s Hz V A °C K Ω W %).
+Ids: lower-case letters, digits, - and _. Quantities: a number with an optional prefix (p n u µ m k M G) and unit
+(s Hz V A °C K Ω W % dB).
 Before LTspice runs, the netlist and its includes are checked: no .wave, .savebias, .loadbias, .savestate, .loadstate
 cards; outside include cards no text containing file, scopedata, tbl, .inc, include, .lib, loadbias, savebias, loadstate,
 savestate or fastaccess (LTspice matches them by prefix); no quoted strings outside include, library and model cards,
@@ -70,11 +72,15 @@ def _parser() -> argparse.ArgumentParser:
              "convert": "convert an .asc schematic to a netlist on a copy and check it",
              "run": "run one analysis and write a new run folder", "sweep": "run a parameter, temperature or Monte Carlo sweep",
              "measure": "apply measurements to an existing run folder", "compare": "compare two run folders",
-             "report": "summarize run folders in one report"}
+             "report": "summarize run folders in one report",
+             "part": "describe a part of LTspice's library: model file, pins in netlist order, its example's values"}
     for name, text in helps.items():
         command = commands.add_parser(name, help=text, description=text, epilog=REQUEST_HELP, allow_abbrev=False, formatter_class=formatter)
         if name == "validate":
             command.add_argument("--netlist", action=_Once, required=True, metavar="FILE")
+            continue
+        if name == "part":
+            command.add_argument("--name", action=_Once, required=True, metavar="NAME")
             continue
         if name == "convert":
             command.add_argument("--schematic", action=_Once, required=True, metavar="FILE")
@@ -231,6 +237,10 @@ def main(argv: list[str]) -> int:
     chain: netlist.Chain | None = None
     request: Request | None = None
     try:
+        if operation == "part":
+            found = library.part(args.name)
+            _emit({**report.header("part", run_id, _stamp(started), found.pop("status"), None), **found})
+            return 0 if "errors" not in found else 2
         if operation == "validate":
             if schematic.is_schematic(args.netlist):
                 raise Refused([Problem("netlist", "--netlist", "This is an LTspice schematic: convert it with ltspice-tool convert --schematic FILE.")])

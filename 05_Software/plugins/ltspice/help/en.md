@@ -1,6 +1,6 @@
 # LTspice circuit simulation
 
-This plugin lets the agent simulate circuits in batch mode with your own copy of LTspice on Windows. It runs operating point, DC, AC, transient and noise analyses of a SPICE netlist or an LTspice .asc schematic, steps parameters and temperature, runs seeded Monte Carlo, takes measurements over declared windows (ripple, overshoot, settling, RMS, average power) and checks pass/fail criteria. Requests use the same format as the ngspice plugin, so one request can run on both engines and the results can be compared. Every run writes a new folder under `electronics-results/` with the inputs, LTspice's log and raw file, a plot and a report.
+This plugin lets the agent simulate circuits in batch mode with your own copy of LTspice on Windows. It runs operating point, DC, AC, transient and noise analyses of a SPICE netlist or an LTspice .asc schematic, steps parameters and temperature, runs seeded Monte Carlo, takes measurements over declared windows (ripple, overshoot, settling, RMS, average power, the frequency or time where a signal crosses a level) and checks pass/fail criteria. Requests use the same format as the ngspice plugin, so one request can run on both engines and the results can be compared. Every run writes a new folder under `electronics-results/` with the inputs, LTspice's log and raw file, a plot and a report.
 
 ## What it needs
 
@@ -17,6 +17,7 @@ The agent uses the `ltspice-simulation` skill.
 - "Run a transient of the buck converter and measure the output ripple after it has settled."
 - "Run 50 Monte Carlo runs with 5 % tolerance on RLOAD, seed 7."
 - "Run the same request with ngspice and compare the measurements."
+- "Simulate the LT8609 from LTspice's library as a 12 V to 3.3 V buck at 1 A."
 
 ## Risk and approvals
 

@@ -6,7 +6,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -159,7 +159,7 @@ describe("package", () => {
 
   it("prints its version and help without an engine", () => {
     const version = spawnSync(python, ["-I", script, "--version"], { encoding: "utf8", env: env() });
-    expect(version.stdout.trim()).toBe("ltspice-tool 1.0.0");
+    expect(version.stdout.trim()).toBe("ltspice-tool 1.1.0");
     const help = spawnSync(python, ["-I", script, "--help"], { encoding: "utf8", env: env() });
     expect(help.status).toBe(0);
     for (const op of ["validate", "convert", "run", "sweep", "measure", "compare", "report"])
@@ -495,7 +495,103 @@ const csvHeader = async (dir: string, doc: Doc, file = "series.csv") =>
   (await readFile(join(dir, doc.folder as string, file), "utf8")).split("\n")[0];
 const slowSwitch = { kind: "tran", step: "10 us", stop: "100 ms", maxStep: "1 ns" };
 
+it("describes a part of LTspice's library: its model file, pins in netlist order and its example's values", async () => {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), "vera-ltspice-part-")));
+  try {
+    const lt = join(dir, "local", "LTspice");
+    const sym = join(lt, "lib", "sym", "PowerProducts");
+    const examples = join(lt, "examples", "Applications");
+    for (const folder of [sym, join(lt, "lib", "sub"), examples, join(dir, "wb")])
+      await mkdir(folder, { recursive: true });
+    // LTspice's own files are Latin-1: the description's micro sign is the byte 0xB5.
+    await writeFile(
+      join(sym, "LT9999.asy"),
+      Buffer.from(
+        "Version 4\nSymbolType BLOCK\nSYMATTR Value LT9999\nSYMATTR Prefix X\nSYMATTR SpiceModel LT9999.sub\nSYMATTR Description Buck with 2.5\xb5A quiescent current\nPIN 0 0 LEFT 8\nPINATTR PinName SW\nPINATTR SpiceOrder 2\nPIN 0 16 LEFT 8\nPINATTR PinName VIN\nPINATTR SpiceOrder 1\nPIN 0 32 LEFT 8\nPINATTR PinName GND\nPINATTR SpiceOrder 3\n",
+        "latin1",
+      ),
+    );
+    await writeFile(join(lt, "lib", "sub", "LT9999.sub"), ".subckt LT9999 VIN SW GND\n.ends\n");
+    await writeFile(
+      join(examples, "LT9999.asc"),
+      Buffer.from(
+        "Version 4\nSYMBOL ind 0 0 R0\nSYMATTR InstName L1\nSYMATTR Value 2.2\xb5\nSYMATTR SpiceLine Rser=3m\nSYMBOL LT9999 0 0 R0\nSYMATTR InstName U1\nTEXT 0 0 Left 2 !.tran 500u startup\nTEXT 0 0 Left 2 ;a comment\n",
+        "latin1",
+      ),
+    );
+    const found = run(join(dir, "wb"), ["part", "--name", "LT9999"], { LOCALAPPDATA: join(dir, "local") });
+    expect(found.code, found.stdout).toBe(0);
+    expect(found.doc).toMatchObject({
+      status: "ok",
+      symbol: "lib/sym/PowerProducts/LT9999.asy",
+      description: "Buck with 2.5µA quiescent current",
+      model: { file: "LT9999.sub", found: ["lib/sub/LT9999.sub"], include: ".lib LT9999.sub" },
+      pins: [
+        { order: 1, name: "VIN" },
+        { order: 2, name: "SW" },
+        { order: 3, name: "GND" },
+      ],
+      instance: "XU1 <VIN> <SW> <GND> LT9999",
+      example: {
+        file: "examples/Applications/LT9999.asc",
+        components: [
+          { symbol: "ind", inst: "L1", value: "2.2µ", spiceLine: "Rser=3m" },
+          { symbol: "LT9999", inst: "U1" },
+        ],
+        directives: [".tran 500u startup"],
+      },
+    });
+    const missing = run(join(dir, "wb"), ["part", "--name", "LT999"], { LOCALAPPDATA: join(dir, "local") });
+    expect(missing.code).toBe(2);
+    expect(missing.doc).toMatchObject({ status: "error", suggestions: ["LT9999"] });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
+  it("finds where a vector crosses a level, with measurement ids that contain underscores", async () => {
+    const dir = await bench();
+    try {
+      const ac = run(dir, [
+        "run",
+        "--json",
+        JSON.stringify({
+          netlist: "rc.cir",
+          analysis: { kind: "ac", sweep: "dec", points: 20, start: "10 Hz", stop: "10 kHz" },
+          vectors: ["vdb(out)"],
+          measurements: [
+            {
+              id: "f_corner",
+              kind: "crossing",
+              vector: "vdb(out)",
+              level: "-3.0103 dB",
+              direction: "falling",
+            },
+          ],
+        }),
+      ]);
+      expect(ac.code, ac.stdout).toBe(0);
+      close(measured(ac.doc, "f_corner").value, 159.155, 0.002);
+      const tran = run(dir, [
+        "run",
+        "--json",
+        JSON.stringify({
+          netlist: "rc.cir",
+          analysis: tranRc,
+          vectors: ["v(out)"],
+          measurements: [
+            { id: "t90", kind: "crossing", vector: "v(out)", level: "0.9 V", direction: "rising" },
+          ],
+        }),
+      ]);
+      expect(tran.code, tran.stdout).toBe(0);
+      close(measured(tran.doc, "t90").value, 1e-3 * Math.log(10), 0.005);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("identifies the installed LTspice as the manifest's version probe does (REQ-FUNC-285b6fcc)", async () => {
     const m: PluginManifest = parse(await readFile(join(source, "plugin.yaml"), "utf8"));
     const version = m.programs.ltspice?.version as { match: string };

@@ -382,7 +382,9 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
         netlist: "rc.cir",
         analysis: { kind: "ac", sweep: "dec", points: 20, start: "10 Hz", stop: "10 kHz" },
         vectors: ["vdb(out)"],
-        measurements: [{ id: "f_corner", kind: "crossing", vector: "vdb(out)", level: "-3.0103 dB", direction: "falling" }],
+        measurements: [
+          { id: "f_corner", kind: "crossing", vector: "vdb(out)", level: "-3.0103 dB", direction: "falling" },
+        ],
         criteria: [{ measurement: "f_corner", op: ">=", value: "150 Hz" }],
       }),
     ]);
@@ -408,8 +410,14 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
     expect(tran.code, tran.stdout).toBe(0);
     close(measured(tran.doc, "t10").value, 1e-3 * Math.log(1 / 0.9), 0.005);
     close(measured(tran.doc, "t90").value, 1e-3 * Math.log(10), 0.002);
-    expect(measured(tran.doc, "second")).toMatchObject({ status: "unknown", reason: expect.stringContaining("1 time(s)") });
-    expect(measured(tran.doc, "falling")).toMatchObject({ status: "unknown", reason: expect.stringContaining("0 time(s) falling") });
+    expect(measured(tran.doc, "second")).toMatchObject({
+      status: "unknown",
+      reason: expect.stringContaining("1 time(s)"),
+    });
+    expect(measured(tran.doc, "falling")).toMatchObject({
+      status: "unknown",
+      reason: expect.stringContaining("0 time(s) falling"),
+    });
   });
 
   it("matches the analytic references of the README (E04-A)", () => {

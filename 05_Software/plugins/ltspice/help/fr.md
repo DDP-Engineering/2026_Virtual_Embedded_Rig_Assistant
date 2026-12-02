@@ -1,6 +1,6 @@
 # Simulation de circuits LTspice
 
-Ce plugin permet à l’agent de simuler des circuits en mode batch avec votre propre copie de LTspice sous Windows. Il exécute des analyses de point de fonctionnement, DC, AC, transitoires et de bruit d’une netlist SPICE ou d’un schéma LTspice .asc, fait varier les paramètres et la température, exécute un Monte Carlo avec graine, effectue des mesures sur des fenêtres déclarées (ondulation, dépassement, établissement, RMS, puissance moyenne) et vérifie des critères de réussite ou d’échec. Les requêtes utilisent le même format que le plugin ngspice : une même requête peut donc s’exécuter sur les deux moteurs et les résultats peuvent être comparés. Chaque exécution écrit un nouveau dossier sous `electronics-results/` avec les entrées, le journal et le fichier raw de LTspice, un graphique et un rapport.
+Ce plugin permet à l’agent de simuler des circuits en mode batch avec votre propre copie de LTspice sous Windows. Il exécute des analyses de point de fonctionnement, DC, AC, transitoires et de bruit d’une netlist SPICE ou d’un schéma LTspice .asc, fait varier les paramètres et la température, exécute un Monte Carlo avec graine, effectue des mesures sur des fenêtres déclarées (ondulation, dépassement, établissement, RMS, puissance moyenne, fréquence ou instant où un signal franchit un niveau) et vérifie des critères de réussite ou d’échec. Les requêtes utilisent le même format que le plugin ngspice : une même requête peut donc s’exécuter sur les deux moteurs et les résultats peuvent être comparés. Chaque exécution écrit un nouveau dossier sous `electronics-results/` avec les entrées, le journal et le fichier raw de LTspice, un graphique et un rapport.
 
 ## Prérequis
 
@@ -17,6 +17,7 @@ L’agent utilise la compétence `ltspice-simulation`.
 - « Lancez une analyse transitoire du convertisseur buck et mesurez l’ondulation de sortie une fois le régime établi. »
 - « Lancez 50 tirages Monte Carlo avec une tolérance de 5 % sur RLOAD, graine 7. »
 - « Exécutez la même requête avec ngspice et comparez les mesures. »
+- « Simulez le LT8609 de la bibliothèque LTspice comme abaisseur de 12 V à 3,3 V sous 1 A. »
 
 ## Risques et approbations
 
