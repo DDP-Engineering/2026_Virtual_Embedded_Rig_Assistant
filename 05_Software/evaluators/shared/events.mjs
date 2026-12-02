@@ -26,6 +26,9 @@ export function summarizeEvents(lines) {
   const approvals = [];
   const byApproval = new Map();
   const messages = [];
+  // The final reply: the messages after the last tool call, so a reply VERA continued past the
+  // model's output limit is read whole.
+  let reply = [];
   const errors = [];
   let stopReason = null;
   let usage = { input: 0, output: 0 };
@@ -36,6 +39,7 @@ export function summarizeEvents(lines) {
         const tool = { callId: event.callId, name: event.name, args: event.args, ok: null };
         tools.push(tool);
         byCall.set(event.callId, tool);
+        reply = [];
         break;
       }
       case "tool.done": {
@@ -69,7 +73,10 @@ export function summarizeEvents(lines) {
         break;
       }
       case "message.done":
-        if (event.text.trim()) messages.push({ text: event.text, citations: event.citations ?? [] });
+        if (event.text.trim()) {
+          messages.push({ text: event.text, citations: event.citations ?? [] });
+          reply.push(event.text);
+        }
         break;
       case "usage.updated":
         // Updates carry the session's running totals; a run is one fresh session.
@@ -93,7 +100,7 @@ export function summarizeEvents(lines) {
   return {
     tools,
     approvals,
-    answer: last?.text ?? "",
+    answer: reply.length ? reply.join("") : (last?.text ?? ""),
     messages: messages.map((m) => m.text),
     citations: messages.flatMap((m) => m.citations),
     usage,
