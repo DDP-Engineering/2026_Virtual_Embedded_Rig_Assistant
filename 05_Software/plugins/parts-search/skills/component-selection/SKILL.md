@@ -65,7 +65,10 @@ result>.json` turns saved search results into a draft request (`request.json`) t
 candidate from the hard constraints alone: `eligible` (all pass), `unknown` (a value is not proven under the right
 conditions - the reasons say which), `rejected` (one fails). Only eligible parts are ranked by the preferences,
 and an nrnd, eol or obsolete part ranks after the active ones, so a cheaper part that fails or is unproven is
-never proposed. Offers of one manufacturer and MPN are one device, whatever the suppliers call the maker or the
+never proposed. Compare also when no supplier catalog is enabled, `parts_search` is not offered or the user names the
+candidates: the candidates with their datasheet parameters and no `offers` are a complete request, and
+`comparison.md` is the evidence report - pass or fail per constraint with page and conditions. Never write the
+comparison or its report by hand. Offers of one manufacturer and MPN are one device, whatever the suppliers call the maker or the
 package. The purchase plan buys from an offer whose stock covers the order, else splits it over offers in stock;
 prices compare in one currency (give `rates` to include others). Offers older than 24 hours are marked stale.
 
