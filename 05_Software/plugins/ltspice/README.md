@@ -23,6 +23,8 @@ engines and the results compare directly:
 - `run`, `sweep` - op, DC, AC, transient and noise analyses of a netlist or schematic; parameter and temperature
   steps and seeded Monte Carlo run as one LTspice `.step` run.
 - `measure`, `compare`, `report` - measurements, criteria, comparisons and reports on run folders.
+- `part --name NAME` - a part of LTspice's library: its model file and `.lib` line, its pins in netlist order and
+  the component values and directives of LTspice's example schematic for it. Reads the library, writes nothing.
 
 Every run writes a new folder under `electronics-results/` with the copied inputs, `effective.net`, LTspice's
 `effective.log` and `effective.raw` (it opens in LTspice's waveform viewer), `series.csv`, `plot.svg`, `result.json`

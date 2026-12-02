@@ -1,0 +1,16 @@
+{
+  "netlist": "circuits/lt8609-12v-3v3.cir",
+  "analysis": {"kind":"tran","step":"2 ns","stop":"6 ms","start":"5.7 ms","maxStep":"2 ns"},
+  "profile": "long",
+  "temperature": "25 °C",
+  "vectors": ["v(out)","v(in)","v(sw)","i(Vinput)","i(Vsense)"],
+  "measurements": [
+    {"id":"vout","kind":"average","vector":"v(out)","window":{"from":"200 us","to":"299 us"}},
+    {"id":"ripple","kind":"ripple","vector":"v(out)","window":{"from":"200 us","to":"299 us"}},
+    {"id":"pin-source","kind":"average-power","voltage":"v(in)","current":"i(Vinput)","window":{"from":"200 us","to":"299 us"}},
+    {"id":"pout","kind":"average-power","voltage":"v(out)","current":"i(Vsense)","window":{"from":"200 us","to":"299 us"}},
+    {"id":"vout-prior","kind":"average","vector":"v(out)","window":{"from":"100 us","to":"199 us"}},
+    {"id":"ripple-prior","kind":"ripple","vector":"v(out)","window":{"from":"100 us","to":"199 us"}},
+    {"id":"pin-prior","kind":"average-power","voltage":"v(in)","current":"i(Vinput)","window":{"from":"100 us","to":"199 us"}}
+  ]
+}

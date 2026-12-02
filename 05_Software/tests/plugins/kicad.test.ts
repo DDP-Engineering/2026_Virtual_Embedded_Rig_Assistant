@@ -211,7 +211,7 @@ it("publishes the official kicad package, its pack and two installed skills", as
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "kicad",
-    version: "0.4.0",
+    version: "0.4.1",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -431,7 +431,7 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
   it("prints its version and refuses only command lines it cannot run (REQ-DATA-c32834e3)", () => {
     const version = kt(["--version"], dir);
     expect(version.code).toBe(0);
-    expect(version.stdout.trim()).toBe("kicad-tool 0.4.0");
+    expect(version.stdout.trim()).toBe("kicad-tool 0.4.1");
     for (const help of [["--help"], ["erc", "--help"], ["export", "--help"], ["query", "--help"]]) {
       const shown = kt(help, dir);
       expect(shown.code, help.join(" ")).toBe(0);
@@ -970,7 +970,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(doc).toMatchObject({
       format: 1,
       tool: "kicad-tool",
-      version: "0.4.0",
+      version: "0.4.1",
       operation: "erc",
       runId: "doc-1",
       truncated: false,
@@ -2103,8 +2103,10 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     });
     expect(table[8]).toMatchObject({ pin: "9", name: "PA6", net: "", unconnected: true });
     const header = await readFile(join(dir, "electronics-results/pin-1/pinmap_u1.h"), "utf8");
-    expect(header).toContain('#define I2C_SDA_PIN "PA0"  /* pin 3, net /I2C_SDA */');
-    expect(header).toContain('#define NRST_PIN "NRST"  /* pin 8, net /NRST */');
+    // Numbers a firmware can use; a pin that is not a GPIO (NRST) is named in a comment.
+    expect(header).toContain("#define I2C_SDA_PORT 0\n#define I2C_SDA_PIN 0  /* PA0, pin 3, net /I2C_SDA */");
+    expect(header).toContain("   NRST: pin 8, net /NRST");
+    expect(header).not.toContain("#define NRST");
     expect(header).not.toMatch(/VDD|VSS|PA6/);
     const csv = await readFile(join(dir, "electronics-results/pin-1/pinmap.csv"), "utf8");
     expect(csv.split(/\r?\n/)[0]).toBe("Reference,Pin,Name,Type,Net");
@@ -2140,6 +2142,22 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         detail: "moved (136.0, 114.0) -> (138.0, 114.0)",
       });
       expect(doc.summary.against).toBe("features-old/features.kicad_pro");
+      // Both files changed here; the board moved too, so no "board unchanged" warning.
+      expect(doc.summary.fileChanges).toEqual([
+        { file: "features.kicad_pcb", role: "board", change: "changed" },
+        { file: "features.kicad_sch", role: "schematic", change: "changed" },
+      ]);
+      expect(JSON.stringify(doc.warnings)).not.toContain("board file is the same");
+      // A schematic change whose board file is unchanged is not on the PCB yet.
+      await writeFile(join(work, "features", "features.kicad_pcb"), pcb);
+      const unsynced = await full(
+        ok(["diff", "--project", "features", "--against", "features-old"], work),
+        work,
+      );
+      expect(unsynced.summary.fileChanges).toEqual([
+        { file: "features.kicad_sch", role: "schematic", change: "changed" },
+      ]);
+      expect(JSON.stringify(unsynced.warnings)).toContain("the PCB does not have these changes yet");
       const git = spawnSync("git", ["--version"], { encoding: "utf8" });
       if (git.status !== 0) {
         console.warn("kicad.test.ts: git is not installed; the --against-rev case is skipped.");
@@ -2528,7 +2546,7 @@ it.skipIf(!uv || !kicad10)(
       const statuses = await provisioner.install("kicad");
       expect(statuses).toMatchObject([
         { name: "kicad-cli", kind: "find", state: "ready", version: located?.version },
-        { name: "kicad-tool", kind: "script", state: "ready", version: "0.4.0" },
+        { name: "kicad-tool", kind: "script", state: "ready", version: "0.4.1" },
       ]);
       const plugin = await store.load("kicad");
       const resolved = await provisioner.resolve(plugin, "kicad-tool");

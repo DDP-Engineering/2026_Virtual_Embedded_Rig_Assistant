@@ -1,14 +1,16 @@
 // REQ-UX-4bea0002
 
-import { parseRef, type Reference, referenceLabel } from "@vera/shared";
+import { opensExternally, parseRef, type Reference, referenceLabel } from "@vera/shared";
 import { CircleQuestionMark, File, Files, Hash, List, Package, TriangleAlert } from "lucide-react";
-import { memo, type ReactNode, useMemo, useRef } from "react";
+import { memo, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
+import { api } from "../../api/index.js";
 import { CaptureCitation } from "./capture-citation.js";
 import { ExternalSourceLink } from "./external-source-link.js";
+import { FileLinkMenu } from "./file-link-menu.js";
 import { CodeBlock } from "./message-actions.js";
 
 interface Node {
@@ -108,6 +110,100 @@ function CitationIcon({ kind }: { kind: Exclude<Reference["kind"], "capture"> })
   }[kind];
   return <Icon width="1em" height="1em" aria-hidden="true" />;
 }
+/**
+ * A link to a file of the workbench (`mechanical/case-Base.stl`): relative, without a scheme, a drive, a leading slash
+ * or `..`. Its path, else undefined. The main process still checks it like a Files-tree path (inside the workbench,
+ * not ignored).
+ */
+export function workbenchLinkPath(href: string): string | undefined {
+  if (!href || href.length > 1024 || /^[a-z][a-z0-9+.-]*:/i.test(href) || /^[\\/#?]/.test(href))
+    return undefined;
+  let path = href.split(/[?#]/)[0] ?? "";
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return undefined;
+  }
+  path = path
+    .replaceAll("\\", "/")
+    .replace(/^(\.\/)+/, "")
+    .replace(/\/+$/, "");
+  // Control characters never name a file.
+  if (
+    !path ||
+    [...path].some((char) => char.charCodeAt(0) < 0x20) ||
+    path.split("/").some((part) => !part || part === "." || part === "..")
+  )
+    return undefined;
+  return path;
+}
+/**
+ * Opens a workbench file a message links to the way the Files tree does: a document in its default application,
+ * any other file (a mesh, a CAD model, a source file) shown selected in the system's file manager.
+ */
+function WorkbenchFileLink({
+  path,
+  workbenchId,
+  children,
+}: {
+  path: string;
+  /** With the workbench, a right click offers the Files tree's actions on the file. */
+  workbenchId?: string | undefined;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number }>();
+  const [used, setUsed] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const external = opensExternally(path);
+  const label = failed
+    ? t("chat.fileLinkFailed", { path })
+    : external
+      ? t("documents.openExternalNamed", { path })
+      : t("chat.fileLinkReveal", { path });
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="markdown-link"
+        data-workbench-file={path}
+        data-failed={failed ? "" : undefined}
+        title={label}
+        aria-label={label}
+        aria-haspopup={workbenchId ? "menu" : undefined}
+        onClick={() => {
+          setFailed(false);
+          api.invoke(external ? "app.openPath" : "app.revealPath", { path }).catch(() => setFailed(true));
+        }}
+        onContextMenu={(event) => {
+          if (!workbenchId) return;
+          event.preventDefault();
+          // The context-menu key and Shift+F10 report no pointer: open below the link then.
+          const box = event.currentTarget.getBoundingClientRect();
+          setMenu(
+            event.clientX || event.clientY
+              ? { x: event.clientX, y: event.clientY }
+              : { x: box.left, y: box.bottom },
+          );
+          setUsed(true);
+        }}
+      >
+        {children}
+      </button>
+      {workbenchId && used && (
+        <FileLinkMenu
+          workbenchId={workbenchId}
+          path={path}
+          at={menu}
+          close={() => setMenu(undefined)}
+          restore={() => button.current?.focus()}
+        />
+      )}
+    </>
+  );
+}
 function remarkBlockSource() {
   return (tree: Node, file: { value: unknown }) => {
     const source = String(file.value);
@@ -153,10 +249,13 @@ export const Markdown = memo(function Markdown({
   captureSessionId,
   captureMessageId,
   link,
+  workbenchId,
   assistantActions = false,
   streaming = false,
 }: {
   text: string;
+  /** The workbench whose files the message's links name: their context menu needs it. */
+  workbenchId?: string | undefined;
   assistantActions?: boolean;
   streaming?: boolean;
   citations?: { ref: string; valid: boolean }[];
@@ -172,6 +271,7 @@ export const Markdown = memo(function Markdown({
     captureSessionId,
     captureMessageId,
     link,
+    workbenchId,
     assistantActions,
     streaming,
   });
@@ -181,6 +281,7 @@ export const Markdown = memo(function Markdown({
     captureSessionId,
     captureMessageId,
     link,
+    workbenchId,
     assistantActions,
     streaming,
   };
@@ -190,10 +291,22 @@ export const Markdown = memo(function Markdown({
       a: (props) => {
         const href = String(props.href ?? "");
         const target = options.current.link?.(href);
-        return target ? (
-          <button type="button" className="markdown-link" data-help-link={target.page} onClick={target.open}>
+        if (target)
+          return (
+            <button
+              type="button"
+              className="markdown-link"
+              data-help-link={target.page}
+              onClick={target.open}
+            >
+              {props.children}
+            </button>
+          );
+        const file = workbenchLinkPath(href);
+        return file ? (
+          <WorkbenchFileLink path={file} workbenchId={options.current.workbenchId}>
             {props.children}
-          </button>
+          </WorkbenchFileLink>
         ) : (
           <ExternalSourceLink href={href}>{props.children}</ExternalSourceLink>
         );

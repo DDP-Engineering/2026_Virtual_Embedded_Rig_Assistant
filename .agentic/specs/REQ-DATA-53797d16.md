@@ -69,7 +69,7 @@ dimensionless); percent fields accept `<number> %`.
 
 - Ids (sources, signals, measurements and comparisons) differ in more than letter case: they name files.
 - `format` 1; `title` 1-200 characters; `requirement` optional text up to 200; `decisionRule` `simple` or `guarded`
-  (required); `missingData` `incomplete` or `exclude` (required); `conditions` 0-32 entries of text up to 120.
+  (required); `missingData` `incomplete` or `exclude` (required); `conditions` 0-32 entries of text up to 400.
 - `sources` 1-16, id `[A-Za-z][A-Za-z0-9_-]{0,31}`: `importer` (a registered name, section 3), `path`, optional
   `sha256` (64 hex: of the CSV file, or of the run folder's result.json), `bandwidth` (quantity in Hz or `unlimited`),
   `probe` (text), `conditions` (the setup this source had), plus the importer's own fields.
@@ -108,7 +108,10 @@ most 8 000 000 samples (rows x channels), and so do all sources of a request tog
   where a long step is not a gap). Values at or beyond a declared clip limit are clipped.
 - `sigrok-csv` - the CSV that `sigrok-cli -O csv` writes: as `csv` with `comment` `;`; when neither `time` nor
   `sampleRate` is given, the rate comes from a comment line `; Samplerate: <number> <prefix>Hz`, else the request is
-  refused, as is a rate that is not positive. `.sr` files are not read: sigrok-cli converts them.
+  refused, as is a rate that is not positive. Without `columns` the channels are those of the comment line
+  `; Channels (n/m): A, B` in column order (1-32 distinct names, else refused); a column whose header is `logic`
+  holds the states 0 and 1, read as 0/1 V and named so in the signal's mapping. `.sr` files are not read: sigrok-cli
+  converts them.
 - `spice` - an ngspice-tool (`ngspice-tool-result`) or ltspice-tool (`ltspice-tool-result`) run folder: `result.json`
   and `series.csv` checked against the SHA-256 that `artifacts` records. Only a transient analysis (`analysis` text
   starting `.tran`/`tran`) gives time series; any other analysis is refused (`domain`): AC complex data and time series

@@ -1,0 +1,551 @@
+{
+  "n": 4,
+  "prompt": "Using LTspice's own LT8606 model, simulate a 12 V to 5 V buck at 0.5 A load. Tell me the switching frequency, the output ripple and the efficiency in steady state.",
+  "sessionId": "ses_01M8SS9M571SHXW7ZRVMMCPXMB",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-01T21:48:44.444Z",
+  "endedAt": "2026-12-01T21:55:09.677Z",
+  "wallSeconds": 385.233,
+  "turn": {
+    "turnId": "01M8SS9TDNB8S8D4G60SVESPH6",
+    "steps": 36,
+    "stopReason": "end"
+  },
+  "finalAnswer": "LTspice 26.1.1’s built-in **LT8606** model settled at **4.942 V** with a 12 V input and a 0.500 A constant-current load. [[electronics-results/20261201T215310Z-105e73ff/report.md#L1-L34]]\n\n| Steady-state quantity | Simulated result |\n|---|---:|\n| Switching frequency | **1.987 MHz** |\n| Output ripple | **0.956 mV peak-to-peak** |\n| Efficiency | **92.1%** (2.471 W out / 2.684 W in) |\n\nI measured ripple and average power from **11.800 to 11.999 ms** at 25 °C. The preceding window gave the same average output voltage and ripple to the precision shown. Switching frequency came from two consecutive rising crossings of the switch node at 6 V, about 503.3 ns apart. [[electronics-results/20261201T215310Z-105e73ff/report.md#L1-L34]]\n\n**This is an overload simulation, not a hardware rating.** Analog Devices specifies **350 mA maximum continuous output** for the [LT8606](https://www.analog.com/media/en/technical-documentation/data-sheets/lt8606-8606b.pdf). The model settling at 500 mA does not establish that the real part can deliver that current continuously.",
+  "assistantMessages": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "I’ll add a netlist and measurement request for Analog Devices’ 5 V reference circuit, using LTspice’s built-in LT8606 model and a 0.5 A load to test operation above the part’s 350 mA continuous rating.",
+    "",
+    "",
+    "",
+    "",
+    "The first run timed out while finding the DC operating point, so I’ll ramp the input from zero to 12 V to reproduce the startup behavior of LTspice’s example.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "The output was still rising at 4 ms, so I’ll extend the run and compare two late measurement windows before calling it steady state.",
+    "",
+    "",
+    "",
+    "LTspice 26.1.1’s built-in **LT8606** model settled at **4.942 V** with a 12 V input and a 0.500 A constant-current load. [[electronics-results/20261201T215310Z-105e73ff/report.md#L1-L34]]\n\n| Steady-state quantity | Simulated result |\n|---|---:|\n| Switching frequency | **1.987 MHz** |\n| Output ripple | **0.956 mV peak-to-peak** |\n| Efficiency | **92.1%** (2.471 W out / 2.684 W in) |\n\nI measured ripple and average power from **11.800 to 11.999 ms** at 25 °C. The preceding window gave the same average output voltage and ripple to the precision shown. Switching frequency came from two consecutive rising crossings of the switch node at 6 V, about 503.3 ns apart. [[electronics-results/20261201T215310Z-105e73ff/report.md#L1-L34]]\n\n**This is an overload simulation, not a hardware rating.** Analog Devices specifies **350 mA maximum continuous output** for the [LT8606](https://www.analog.com/media/en/technical-documentation/data-sheets/lt8606-8606b.pdf). The model settling at 500 mA does not establish that the real part can deliver that current continuously."
+  ],
+  "tools": [
+    {
+      "id": "call_dc680f1b1cf94bb8955f4ec6ca197525|fc_095eaa76214eb6f7016b0f40c248bc87d2986cabec6e80315a",
+      "name": "load_skill",
+      "args": {
+        "name": "ltspice-simulation"
+      },
+      "status": "ok",
+      "durationMs": 205,
+      "summary": "{\"name\":\"ltspice-simulation\",\"text\":\"\\nUse `run_program` with program `ltspice-tool`; never run `ltspice` directly (blocked). Every operation writes a new run\\nfolder under `electronics-results/` and never changes the netlist, the schematic, their models or LTspice's library.\\nThe plugin runs on Windows only, with LTspice 26 or newer that the user installed from analog.com; if VERA reports it\\nas not installed, point the user to the plugin's install hint - never try to install it.\\n\\n## 1. Check the netlist or convert the schematic\\n\\n```text\\nltspice-tool validate --netlist circuits/buck.cir\\nltspice-tool convert --schematic circuits/filter.asc\\n```\\n\\n`validate` lists the files with their hashes, subcircuits, models, the analysis cards it will not run and the\\n`.options` cards. `convert` turns a schematic into a netlist with LTspice on a copy and checks it the same way. Refused\\nbefore LTspice runs: `.wave`, `.savebias`, `.loadbias`, `.savestate`, `.loadstate`; outside include cards any text\\ncontaining `file`, `scopedata`, `tbl`, `.inc`, `include`, `.lib`, `loadbias`, `savebias`, `loadstate`, `savestate`\\nor `fastaccess` (LTspice matches them by prefix -\\nrename a node such as `profile`); quoted strings outside include, library and model cards, `@`/`&` elements, `.machine`,\\nunknown cards, encrypted or non-UTF-8 files, files with U+0085/U+2028/U+2029 or invisible formatting characters, include\\nnames with `%` or not in Unicode NFC, netlists, includes and schematics whose path inside the working directory is not\\nin NFC (a folder copied from a Mac may not be), includes outside the workbench and LTspice's library, and schematic\\nsymbols named by an absolute path. Fix the input; never work around a refusal.\\n\\n## 1b. Use a part from LTspice's library\\n\\n```text\\nltspice-tool part --name LT8609\\n```\\n\\nIt gives the part's model file and the `.lib` line that loads it, its pins in netlist order with the instance line\\n(`XU1 <BST> <SW> ... LT8609`: put each node where its pin name stands), and the component values and directives of\\nLTspice's own example schematic for it (timing resistor, inductor, feedback divider, `.tran` with `startup`). Start\\nfrom those values; never look for the library or read its files with a shell command. An unknown name lists the\\nnearest names in the library.\\n\\n## 2. Declare before you run\\n\\nThe request is the same as ngspice-tool's (`ltspice-tool run --help` lists every field), so the same request can run\\non both engines:\\n\\n```json\\n{\\\"netlist\\\": \\\"circuits/filter.asc\\\",\\n \\\"analysis\\\": {\\\"kind\\\": \\\"ac\\\", \\\"sweep\\\": \\\"dec\\\", \\\"points\\\": 100, \\\"start\\\": \\\"10 Hz\\\", \\\"stop\\\": \\\"100 kHz\\\"},\\n \\\"vectors\\\": [\\\"vdb(out)\\\"],\\n \\\"measurements\\\": [{\\\"id\\\": \\\"corner\\\", \\\"kind\\\": \\\"value-at\\\", \\\"vector\\\": \\\"vdb(out)\\\", \\\"at\\\": \\\"159.155 Hz\\\"}],\\n \\\"criteria\\\": [{\\\"measurement\\\": \\\"corner\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"-3.1\\\"}]}\\n```\\n\\n- Windows start after the circuit has settled; say why you chose them. A ripple measurement requires its window.\\n- A corner frequency, a rise time or the moment a threshold is reached is a `crossing`: the frequency or time where a\\n  vector passes a level (`{\\\"id\\\": \\\"f_3db\\\", \\\"kind\\\": \\\"crossing\\\", \\\"vector\\\": \\\"vdb(out)\\\", \\\"level\\\": \\\"-3.01 dB\\\", \\\"direction\\\":\\n  \\\"falling\\\"}`), never a value read off the series by hand or with a script. A switching frequency is the time between\\n  two rising crossings of the switch node (`occurrence` 1 and 2).\\n- A transient's point count is stop/step from 0, also with `start`: a fine step over a long start-up needs a larger\\n  step or `\\\"profile\\\": \\\"long\\\"`.\\n- A library section needs a quoted file name: `.lib \\\"models/corners.lib\\\" TT` (LTspice reads an unquoted\\n  `.lib models/corners.lib TT` as one file name).\\n- Analysis, `.step`, `.temp`, `.save` and `.meas` cards of the netlist or schematic are not run; the request's\\n  analysis, parameters and temperature are. A parameter must be assigned in a top-level `.param` card.\\n- Average power integrates v(t) x i(t) over the window; positive means the element absorbs power.\\n\\n## 3. Run and read\\n\\n```text\\nltspice-tool run --input sim/filter-request.json\\n```\\n\\n`status: ok` with criteria `pass`/`fail`; `failed` (exit 3) with a problem kind - `model` or `subckt` (LTspice found no\\ndefinition), `singular`, `convergence`, `vector`, `partial` or `limit` - and every criterion `not-evaluated`; `timeout`\\n(exit 3) when the time limit runs out. A run that does not converge is never retried with relaxed settings: report it\\nand fix the circuit or the model. ltspice-tool adds no `.options`. LTspice's library models (`.lib LTC.lib`, standard\\nparts) are read in place and listed by name and hash.\\n\\n## 4. Steps, Monte Carlo, comparison\\n\\n```text\\nltspice-tool sweep --json '{\\\"netlist\\\": \\\"...\\\", ..., \\\"sweep\\\": {\\\"parameter\\\": \\\"RLOAD\\\", \\\"values\\\": [\\\"1k\\\", \\\"3k\\\"]}}'\\nltspice-tool sweep --json '{..., \\\"monteCarlo\\\": {\\\"seed\\\": 7, \\\"runs\\\": 50, \\\"tolerances\\\": {\\\"RLOAD\\\": {\\\"nominal\\\": \\\"1k\\\", \\\"percent\\\": 5, \\\"distribution\\\": \\\"uniform\\\"}}}}'\\nltspice-tool compare --run electronics-results/<a> --run electronics-results/<b>\\n```\\n\\nA sweep needs at least two distinct values (LTspice refuses a single step); all points run in one LTspice `.step`\\nrun. Keep the seed: the same seed gives the same draws. To check a result against ngspice, run the same request\\nwith `ngspice-tool` and compare the measurements; a difference between engines is a model or dialect question until\\nanalysed, not an engine bug.\\n\\n## 5. Report\\n\\nGive the analysis, the windows, each measurement with its value and the criteria, the LTspice version and the run\\nfolder. A simulation is not a measurement of hardware: say which models and assumptions the result rests on.\\n\"}"
+    },
+    {
+      "id": "call_931bdec689b1441cbc4a8fff8dc70e28|fc_095eaa76214eb6f7016b0f40c51be087d28534a285b505ca6e",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "part",
+          "--name",
+          "LT8606"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 2423,
+      "summary": "{\"exitCode\":0,\"durationMs\":2219,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.1.0\\\"},\\n  \\\"operation\\\": \\\"part\\\",\\n  \\\"runId\\\": \\\"20261201T214855Z-be4a37ab\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:48:55.008Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"part\\\": \\\"LT8606\\\",\\n  \\\"symbol\\\": \\\"lib/sym/PowerProducts/LT8606.asy\\\",\\n  \\\"description\\\": \\\"42V, 350mA Step-Down Regulator with 2.5µA Quiescent Current\\\",\\n  \\\"prefix\\\": \\\"X\\\",\\n  \\\"value\\\": \\\"LT8606\\\",\\n  \\\"model\\\": {\\\"file\\\": \\\"LT8606.sub\\\", \\\"found\\\": [\\\"lib/sub/LT8606.sub\\\"], \\\"include\\\": \\\".lib LT8606.sub\\\"},\\n  \\\"pins\\\": [{\\\"order\\\": 1, \\\"name\\\": \\\"BST\\\"}, {\\\"order\\\": 2, \\\"name\\\": \\\"SW\\\"}, {\\\"order\\\": 3, \\\"name\\\": \\\"INTVcc\\\"}, {\\\"order\\\": 4, \\\"name\\\": \\\"Rt\\\"}, {\\\"order\\\": 5, \\\"name\\\": \\\"Sync\\\"}, {\\\"order\\\": 6, \\\"name\\\": \\\"FB\\\"}, {\\\"order\\\": 7, \\\"name\\\": \\\"TR/SS\\\"}, {\\\"order\\\": 8, \\\"name\\\": \\\"PG\\\"}, {\\\"order\\\": 9, \\\"name\\\": \\\"Vin\\\"}, {\\\"order\\\": 10, \\\"name\\\": \\\"EN/UV\\\"}, {\\\"order\\\": 11, \\\"name\\\": \\\"GND\\\"}],\\n  \\\"instance\\\": \\\"XU1 <BST> <SW> <INTVcc> <Rt> <Sync> <FB> <TR/SS> <PG> <Vin> <EN/UV> <GND> LT8606\\\",\\n  \\\"examples\\\": [\\\"examples/Applications/LT8606.asc\\\"],\\n  \\\"example\\\": {\\\"file\\\": \\\"examples/Applications/LT8606.asc\\\", \\\"components\\\": [{\\\"symbol\\\": \\\"res\\\", \\\"inst\\\": \\\"R1\\\", \\\"value\\\": \\\"18.2K\\\"}, {\\\"symbol\\\": \\\"cap\\\", \\\"inst\\\": \\\"C1\\\", \\\"value\\\": \\\"0.001µ\\\"}, {\\\"symbol\\\": \\\"voltage\\\", \\\"inst\\\": \\\"V1\\\", \\\"value\\\": \\\"12\\\"}, {\\\"symbol\\\": \\\"cap\\\", \\\"inst\\\": \\\"C2\\\", \\\"value\\\": \\\"1µ\\\"}, {\\\"symbol\\\": \\\"ind\\\", \\\"inst\\\": \\\"L1\\\", \\\"value\\\": \\\"6.8µ\\\", \\\"spiceLine\\\": \\\"Rser=3m\\\"}, {\\\"symbol\\\": \\\"cap\\\", \\\"inst\\\": \\\"C3\\\", \\\"value\\\": \\\"0.1µ\\\"}, {\\\"symbol\\\": \\\"cap\\\", \\\"inst\\\": \\\"C4\\\", \\\"value\\\": \\\"10µ\\\", \\\"spiceLine\\\": \\\"V=6.3 Irms=0 Rser=0.002 Lser=0 mfg=\\\\\\\"TDK\\\\\\\" pn=\\\\\\\"C4532X5ROJ47@M\\\\\\\" type=\\\\\\\"X5R\\\\\\\"\\\"}, {\\\"symbol\\\": \\\"res\\\", \\\"inst\\\": \\\"R2\\\", \\\"value\\\": \\\"1Meg\\\"}, {\\\"symbol\\\": \\\"res\\\", \\\"inst\\\": \\\"R3\\\", \\\"value\\\": \\\"310K\\\"}, {\\\"symbol\\\": \\\"cap\\\", \\\"inst\\\": \\\"C5\\\", \\\"value\\\": \\\"10p\\\"}, {\\\"symbol\\\": \\\"res\\\", \\\"inst\\\": \\\"Rload\\\", \\\"value\\\": \\\"15\\\"}, {\\\"symbol\\\": \\\"PowerProducts\\\\\\\\\\\\\\\\LT8606\\\", \\\"inst\\\": \\\"U1\\\"}], \\\"directives\\\": [\\\".tran 500u startup\\\"]}\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SSA24C3E7HD4P0S8BSK0QK.log\"}"
+    },
+    {
+      "id": "call_bb9e32e4d73446d880e12bf60bf2c87b|fc_095eaa76214eb6f7016b0f40c66df887d2a792f1a2d3f22d52",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--help"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 387,
+      "summary": "{\"exitCode\":0,\"durationMs\":210,\"risk\":\"safe\",\"output\":\"usage: ltspice-tool run [-h] (--json TEXT | --input FILE) [--run-id ID]\\n                        [--results-dir DIR]\\n\\nrun one analysis and write a new run folder\\n\\noptions:\\n  -h, --help         show this help message and exit\\n  --json TEXT\\n  --input FILE\\n  --run-id ID\\n  --results-dir DIR\\n\\nrequest (the same as ngspice-tool's): {\\\"netlist\\\": FILE (.cir/.net/... or an .asc schematic), \\\"analysis\\\": {\\\"kind\\\": op |\\n  dc {source, start, stop, step} | ac {sweep: dec|oct|lin, points, start, stop} | tran {step, stop, start?, maxStep?} |\\n  noise {output, source, sweep, points, start, stop}}, \\\"vectors\\\": [v(n) | v(n,m) | i(Xname) | vdb(n) | vm(n) | vp(n) |\\n  vr(n) | vi(n)], \\\"temperature\\\"?: \\\"27 °C\\\", \\\"parameters\\\"?: {NAME: value}, \\\"measurements\\\"?: [{\\\"id\\\", \\\"kind\\\": min|max|\\n  average|rms|peak-to-peak|ripple|overshoot|settling {band}|value-at {at}|final|ripple (window required)|crossing {level,\\n  direction?: rising|falling|either, occurrence?}, \\\"vector\\\",\\n  \\\"window\\\"?: {\\\"from\\\", \\\"to\\\"}} | {\\\"id\\\", \\\"kind\\\": \\\"average-power\\\", \\\"voltage\\\": v(a,b), \\\"current\\\": i(Vsense), \\\"window\\\"?}],\\n  \\\"criteria\\\"?: [{\\\"measurement\\\", \\\"op\\\": <=|>=|==, \\\"value\\\", \\\"tolerance\\\"?}], \\\"profile\\\"?: standard|long, \\\"timeLimit\\\"?: \\\"120 s\\\"}\\nsweep adds exactly one of \\\"sweep\\\": {\\\"parameter\\\": NAME|temperature, \\\"values\\\": [2..100 distinct]} and \\\"monteCarlo\\\":\\n  {\\\"seed\\\", \\\"runs\\\" (2..200), \\\"tolerances\\\": {NAME: {\\\"nominal\\\", \\\"percent\\\", \\\"distribution\\\": uniform|gaussian}}}; every point\\n  runs in one LTspice .step run.\\nmeasure takes {\\\"measurements\\\", \\\"criteria\\\"?} for an existing --run folder.\\nIds: lower-case letters, digits, - and _. Quantities: a number with an optional prefix (p n u µ m k M G) and unit\\n(s Hz V A °C K Ω W % dB).\\nBefore LTspice runs, the netlist and its includes are checked: no .wave, .savebias, .loadbias, .savestate, .loadstate\\ncards; outside include cards no text containing file, scopedata, tbl, .inc, include, .lib, loadbias, savebias, loadstate,\\nsavestate or fastaccess (LTspice matches them by prefix); no quoted strings outside include, library and model cards,\\nno @/& elements, no unknown cards; UTF-8 only, without U+0085/U+2028/U+2029 or invisible formatting characters; include\\nnames without '%', in NFC; netlists, includes and schematics at workbench paths in NFC; includes inside the working\\ndirectory or LTspice's library. A library section needs a quoted\\nfile name: .lib \\\"file\\\" SECTION.\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SSA4FBHK4AGVR9XY3F81N4.log\"}"
+    },
+    {
+      "id": "call_0bb5d2735a0f414c954a7e1c5f3039a1|fc_095eaa76214eb6f7016b0f40c66df887d2b089096e86dc5e24",
+      "name": "list",
+      "args": {},
+      "status": "ok",
+      "durationMs": 10,
+      "summary": "{\"entries\":[{\"name\":\"app\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"arduino-iot-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"blink_counter\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"build\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"captures-session1\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuitpython\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"circuits\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"embedded-lab-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"esp32-COM14-flash-backup.bin\",\"type\":\"file\",\"bytes\":4194304},{\"name\":\"firmware-quality-results\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hello_vera\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"hil\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"logs\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pico-button\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"pio_blink\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"rust_crc8\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"rust_ringbuf\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"serial_cmd\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"sim\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"tests\",\"type\":\"directory\",\"bytes\":0}]}"
+    },
+    {
+      "id": "call_c17a485ae3a84919aa13c93b9ffc9a52|fc_095eaa76214eb6f7016b0f40cbed5087d289ff91faa2ff4eae",
+      "name": "list",
+      "args": {
+        "path": "circuits",
+        "depth": 2
+      },
+      "status": "ok",
+      "durationMs": 34,
+      "summary": "{\"entries\":[{\"name\":\"circuits/aa-filter-step-test.cir\",\"type\":\"file\",\"bytes\":149},{\"name\":\"circuits/aa-filter.cir\",\"type\":\"file\",\"bytes\":124},{\"name\":\"circuits/buck-12v-5v-500khz.cir\",\"type\":\"file\",\"bytes\":310},{\"name\":\"circuits/lt8609-12v-3v3.cir\",\"type\":\"file\",\"bytes\":395},{\"name\":\"circuits/pico-adc-rc.cir\",\"type\":\"file\",\"bytes\":104},{\"name\":\"circuits/pico-led-dc.cir\",\"type\":\"file\",\"bytes\":396},{\"name\":\"circuits/rc-filter.asc\",\"type\":\"file\",\"bytes\":390}]}"
+    },
+    {
+      "id": "call_f0eb2df159564eb0ba6163a19e5cb475|fc_095eaa76214eb6f7016b0f40cd912887d2b34b320101685ba2",
+      "name": "list",
+      "args": {
+        "path": "sim",
+        "depth": 2
+      },
+      "status": "ok",
+      "durationMs": 36,
+      "summary": "{\"entries\":[{\"name\":\"sim/aa-filter-1meg-ac.json\",\"type\":\"file\",\"bytes\":265},{\"name\":\"sim/aa-filter-1meg.cir\",\"type\":\"file\",\"bytes\":146},{\"name\":\"sim/buck-12v-5v-500khz.json\",\"type\":\"file\",\"bytes\":1046},{\"name\":\"sim/lt8609-12v-3v3.json\",\"type\":\"file\",\"bytes\":1052},{\"name\":\"sim/pico-adc-rc.json\",\"type\":\"file\",\"bytes\":563},{\"name\":\"sim/pico-battery-divider.cir\",\"type\":\"file\",\"bytes\":140},{\"name\":\"sim/pico-battery-mc.json\",\"type\":\"file\",\"bytes\":455}]}"
+    },
+    {
+      "id": "call_b29a096275b1423487d9ba5b9211373c|fc_095eaa76214eb6f7016b0f40cd912887d2af8bb0980a2781c7",
+      "name": "web_search",
+      "args": {
+        "query": "site:analog.com LT8606 datasheet 500mA peak 350mA continuous 5V 18.2k 2MHz application"
+      },
+      "status": "ok",
+      "durationMs": 1150,
+      "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-01T21:49:02.881Z\",\"sources\":[{\"title\":\"LT8606LT8606B Datasheet and Product Info | Analog Devices\",\"url\":\"https://www.analog.com/en/products/lt8606.html\",\"content\":\"- Wide\\n\\n...\\n\\n- Output Ripple <10mV P-P \\n- High Efficiency 2MHz Synchronous Operation: \\n\\n- >92% Efficiency at 0.35A, 12V IN to 5V OUT \\n- 350mA Maximum Continuous Output\\n- Fast Minimum Switch-On Time: 35ns\\n- Adjustable and Synchronizable: 200kHz to 2.2MHz\"},{\"title\":\"350mA Synchronous Step-Down DC/DC Converter Delivers 92% Efficiency at 2MHz & Operates from 3.0V to 42V Inputs\",\"url\":\"https://www.analog.com/media/en/news-marketing-collateral/press-releases/LT8606.pdf\",\"content\":\"Its 3.0V to 42V input voltage range makes it suitable for automotive \\napplications which must\\n\\n...\\n\\ninput voltage as low as 3.0V and load dump transients in excess of 40V. Its internal 650mA \\nswitches deliver up to 350mA of continuous output current.\"},{\"title\":\"DC2564A - LT860642V, 0.35A Micropower Synchronous Step-Down Regulator\",\"url\":\"https://www.analog.com/media/en/technical-documentation/user-guides/DC2564AF.PDF\",\"content\":\"| SYMBOL | PARAMETER | CONDITIONS | MIN | TYP | MAX | UNITS |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| VIN | Input Voltage Range | | 5.5 | | 42 | V |\\n| VOUT | Output Voltage | | 4.8 | 5 | 5.2 | V |\\n\\n...\\n\\n| fSW | Switching Frequency | | 1.85 | 2 |\"},{\"title\":\"42V Monolithic Synchronous Step-Down Regulators with 2.5µA Quiescent Current and Ultralow EMI | Analog Devices\",\"url\":\"https://www.analog.com/en/resources/design-notes/42v-monolithic-synchronous-step-down-regulators-with-2-5ua-quiescent-current.html\",\"content\":\"| LT8606 | 350 mA | 10-lead MSE | Burst Mode Operation;\\n\\n...\\n\\nFigure 1 shows a 5V output power supply based on the 10-lead LT8607 regulator. The input voltage extends up to 42V and the output is set to 5V at 750mA with 2MHz switching frequency.\"},{\"title\":\"LT8606/LT8606B (Rev. D)\",\"url\":\"https://www.analog.com/media/en/technical-documentation/data-sheets/lt8606-8606b.pdf\",\"content\":\"## 42V, 350mA Synchronous\\n\\n## Step-Down Regulator with\\n\\n## 2.5µA Quiescent Current\\n\\n## FEATURES\\n\\n## DESCRIPTION\\n\\nn Wide Input Voltage Range: 3.0V to 42V n Ultralow Quiescent Current Burst Mode ® Operation: n\\n\\n<3µA IQ Regulating 12VIN to 3.3VOUT\\n\\nn\\n\\nOutput Ripple <10mVP-P n High Efficiency 2MHz Synchronous Operation: n\\n\\nThe LT ®8606 is a compact, high efficiency, high speed synchronous monolithic step-down switching regulator that consumes only 1.7µA of non-switching quiescent current. The LT8606 can deliver 350mA of continuous current. Low ripple Burst Mode operation enables high efficiency down to very low output currents while keeping the output ripple below 10mVP-P. Internal compensation with peak current mode topology allows the use of small inductors and results in fast transient response and good loop stability. The EN/UV pin has an accurate 1V threshold and can be used to program VIN undervoltage lockout or to shut down the LT8606. The PG pin signals when VOUT is within ±8.5% of the programmed output voltage as well as fault conditions.\\n\\n>92% Efficiency at 0.35A, 12VIN to 5VOUT n 350mA Maximum Continuous Output n Fast Minimum Switch-On Time: 35ns n Adjustable and Synchronizable: 200kHz to 2.2MHz n Spread Spectrum Frequency Modulation for Low EMI n Allows Use of Small Inductors n Low Dropout n Peak Current Mode Operation n Accurate 1V Enable Pin Threshold n Internal Compensation n Output Soft-Start and Tracking n Small Thermally Enhanced 10-Lead MSOP Package or 8-Pin 2mm × 2mm DFN Package n AEC-Q100 Qualified for Automotive Applications\\n\\nThe MSOP package includes a SYNC pin to synchronize to an external clock, or to select Burst Mode operation or pulse-skipping with or without spread-spectrum; the TR/SS pin programs soft-start or tracking. The DFN pack age omits these pins and can be purchased in pulse-skip ping or Burst Mode operation variety.\\n\\n...\\n\\n## TYPICAL APPLICATION\\n\\n12VIN to 5VOUT Efficiency\\n\\n100\\n\\n5V, 2MHz Step-Down\\n\\nL = 10µH\\n\\n95\\n\\nfSW = 2MHz\\n\\nVIN\\n\\nEFFICIENCY (%)\\n\\n90\\n\\nL1 10µH\\n\\n85\\n\\nVOUT \\n5V \\n350mA \\nPOWER GOOD \\n\\n80\\n\\nR4 100k\\n\\n75\\n\\n| 5.5V TO 42V | C2 | | | VIN EN/UV | | | BST C1 |\\n| --- | --- | --- | --- | --- | --- | --- | --- |\\n| | 1µF | | | SYNC | | LT8606 | 0.1µF SW |\\n| | C3 | | | INTVCC | | | PG |\\n| | 1µF | | | | | | |\\n| | | C6 | | TR/SS | | | |\\n| | | 10nF | | | | | |\\n| | | | | RT | | GND | FB |\\n| | | | R1 18.2k | | | | R3 187k |\\n\\nC5 10pF\\n\\n70\\n\\n65\\n\\n60\\n\\nR2 1M\\n\\nC4 10µF X7R 0805\\n\\n55\\n\\n0 50 100 150 200 250 300 350\\n\\nfSW = 2MHz\\n\\n8606 TA01a\\n\\nIOUT (mA)\\n\\nL1 = XFL3010-103ME\\n\\n8606 TA01b\\n\\nRev. D\\n\\nDocument Feedback\\n\\n...\\n\\nThe l denotes the specifications which apply over the full operating temperature range, otherwise specifications are at TA = 25°C.ELECTRICAL CHARACTERISTICS\\n\\n| PARAMETER | CONDITIONS | | MIN | TYP | MAX | UNITS |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| Minimum Input Voltage | | l | | 2.5 | 3.0 3.2 | V |\\n| VIN Quiescent Current | VEN/UV = 0V | | | 1 | 5 | µA |\\n| | VEN/UV = 2V, Not Switching, VSYNC = | l ≤ 36V 0V or LT8606 DFN, VIN | | | | |\\n| | | | | 1.7 | 12 | µA |\\n| VIN Current in Regulation | VIN = = 2.7V, Output Load = 6V, VOUT VIN = = 2.7V, Output Load = 6V, VOUT | l 100µA l 1mA | | 56 500 | 90 700 | µA µA |\\n\\n...\\n\\n| Feedback Pin Input Current | = 1V VFB | | | | ±20 | nA |\\n| Minimum On-Time | = 300mA, SYNC = 0V or LT8606 DFN ILOAD ILOAD = 300mA, SYNC = 1.9V or LT8606B DFN | l l | | 35 35 | 65 60 | ns ns |\\n| Minimum Off Time | = 300mA ILOAD | l | | 93 | 130 | ns |\\n| Oscillator Frequency | MSOP Package | | | | | |\\n\"}],\"truncated\":true}"
+    },
+    {
+      "id": "call_ebeba2a48b0a455385f0b566d7a6596f|fc_095eaa76214eb6f7016b0f40d3ba3c87d2a6bc7a2e48cfdcd2",
+      "name": "web_read",
+      "args": {
+        "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/lt8606-8606b.pdf",
+        "maxCharacters": 6800
+      },
+      "status": "ok",
+      "durationMs": 694,
+      "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-01T21:49:09.706Z\",\"sources\":[{\"title\":\"LT8606/LT8606B (Rev. D)\",\"url\":\"https://www.analog.com/media/en/technical-documentation/data-sheets/lt8606-8606b.pdf\",\"content\":\"## 42V, 350mA Synchronous\\n\\n## Step-Down Regulator with\\n\\n## 2.5µA Quiescent Current\\n\\n## FEATURES\\n\\n## DESCRIPTION\\n\\nn Wide Input Voltage Range: 3.0V to 42V n Ultralow Quiescent Current Burst Mode ® Operation: n\\n\\n<3µA IQ Regulating 12VIN to 3.3VOUT\\n\\nn\\n\\nOutput Ripple <10mVP-P n High Efficiency 2MHz Synchronous Operation: n\\n\\nThe LT ®8606 is a compact, high efficiency, high speed synchronous monolithic step-down switching regulator that consumes only 1.7µA of non-switching quiescent current. The LT8606 can deliver 350mA of continuous current. Low ripple Burst Mode operation enables high efficiency down to very low output currents while keeping the output ripple below 10mVP-P. Internal compensation with peak current mode topology allows the use of small inductors and results in fast transient response and good loop stability. The EN/UV pin has an accurate 1V threshold and can be used to program VIN undervoltage lockout or to shut down the LT8606. The PG pin signals when VOUT is within ±8.5% of the programmed output voltage as well as fault conditions.\\n\\n>92% Efficiency at 0.35A, 12VIN to 5VOUT n 350mA Maximum Continuous Output n Fast Minimum Switch-On Time: 35ns n Adjustable and Synchronizable: 200kHz to 2.2MHz n Spread Spectrum Frequency Modulation for Low EMI n Allows Use of Small Inductors n Low Dropout n Peak Current Mode Operation n Accurate 1V Enable Pin Threshold n Internal Compensation n Output Soft-Start and Tracking n Small Thermally Enhanced 10-Lead MSOP Package or 8-Pin 2mm × 2mm DFN Package n AEC-Q100 Qualified for Automotive Applications\\n\\nThe MSOP package includes a SYNC pin to synchronize to an external clock, or to select Burst Mode operation or pulse-skipping with or without spread-spectrum; the TR/SS pin programs soft-start or tracking. The DFN pack age omits these pins and can be purchased in pulse-skip ping or Burst Mode operation variety.\\n\\n## APPLICATIONS\\n\\nPACKAGE SYNC FUNCTIONALITY n General Purpose Step-Down Converter n Low EMI Step Down\\n\\n| LT8606MSE | MSE | Programmable |\\n| --- | --- | --- |\\n| LT8606DFN | DFN | Burst Mode Operation |\\n| LT8606BDFN | DFN | Pulse-Skipping Mode |\\n\\nAll registered trademarks and trademarks are the property of their respective owners.\\n\\n## TYPICAL APPLICATION\\n\\n12VIN to 5VOUT Efficiency\\n\\n100\\n\\n5V, 2MHz Step-Down\\n\\nL = 10µH\\n\\n95\\n\\nfSW = 2MHz\\n\\nVIN\\n\\nEFFICIENCY (%)\\n\\n90\\n\\nL1 10µH\\n\\n85\\n\\nVOUT \\n5V \\n350mA \\nPOWER GOOD \\n\\n80\\n\\nR4 100k\\n\\n75\\n\\n| 5.5V TO 42V | C2 | | | VIN EN/UV | | | BST C1 |\\n| --- | --- | --- | --- | --- | --- | --- | --- |\\n| | 1µF | | | SYNC | | LT8606 | 0.1µF SW |\\n| | C3 | | | INTVCC | | | PG |\\n| | 1µF | | | | | | |\\n| | | C6 | | TR/SS | | | |\\n| | | 10nF | | | | | |\\n| | | | | RT | | GND | FB |\\n| | | | R1 18.2k | | | | R3 187k |\\n\\nC5 10pF\\n\\n70\\n\\n65\\n\\n60\\n\\nR2 1M\\n\\nC4 10µF X7R 0805\\n\\n55\\n\\n0 50 100 150 200 250 300 350\\n\\nfSW = 2MHz\\n\\n8606 TA01a\\n\\nIOUT (mA)\\n\\nL1 = XFL3010-103ME\\n\\n8606 TA01b\\n\\nRev. D\\n\\nDocument Feedback\\n\\n## ABSOLUTE MAXIMUM RATINGS\\n\\n(Note 1)\\n\\nOperating Junction Temperature Range (Note 2)\\n\\nVIN, EN/UV, PG ... 42V \\nFB, TR/SS . ... 4V \\nSYNC Voltage ... 6V \\nLT8606E ... –40°C to 125°C \\nLT8606I ... –40°C to 125°C \\nLT8606J ... –40°C to 150°C \\nLT8606H ... –40°C to 150°C \\n\\nStorage Temperature Range ... –65°C to 150°C\\n\\n## PIN CONFIGURATION\\n\\n| | TOP VIEW 1 BST 2 SW 11 3 INTVCC GND RT 4 SYNC 5 MSE PACKAGE 10-LEAD PLASTIC MSOP θJA = 40°C/W EXPOSED PAD (PIN 11) IS GND, MUST BE SOLDERED TO PCB | 10 EN/UV 9 VIN PG 8 TR/SS 7 FB 6 | BST SW INTVCC 8-LEAD (2mm × 2mm) PLASTIC DFN EXPOSED PAD (PIN 9) IS GND, MUST BE SOLDERED TO PCB | TOP VIEW 8 1 EN/UV 2 7 VIN 9 GND 3 PG 6 FB RT 4 5 DC PACKAGE θJA = 102°C/W |\\n| --- | --- | --- | --- | --- |\\n| ORDER INFORMATION | | | | |\\n| LEAD FREE FINISH | TAPE AND REEL | PART MARKING* | PACKAGE DESCRIPTION | TEMPERATURE RANGE |\\n| LT8606EMSE#PBF | LT8606EMSE#TRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 125°C |\\n| LT8606IMSE#PBF | LT8606IMSE#TRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 125°C |\\n| LT8606HMSE#PBF | LT8606HMSE#TRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 150°C |\\n| LT8606EDC#TRMPBF | LT8606EDC#TRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 125°C |\\n| LT8606IDC#TRMPBF | LT8606IDC#TRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 125°C |\\n| LT8606HDC#TRMPBF | LT8606HDC#TRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 150°C |\\n| LT8606BEDC#TRMPBF | LT8606BEDC#TRPBF | LGXW | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 125°C |\\n| LT8606BIDC#TRMPBF | LT8606BIDC#TRPBF | LGXW | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 125°C |\\n| LT8606BHDC#TRMPBF | LT8606BHDC#TRPBF | LGXW | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 150°C |\\n| AUTOMOTIVE PRODUCTS** | | | | |\\n| LT8606EMSE#WPBF | LT8606EMSE#WTRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 125°C |\\n| LT8606IMSE#WPBF | LT8606IMSE#WTRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 125°C |\\n| LT8606JMSE#WPBF | LT8606JMSE#WTRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 150°C |\\n| LT8606HMSE#WPBF | LT8606HMSE#WTRPBF | LTGXT | 10-Lead Plastic MSOP | –40°C to 150°C |\\n| LT8606EDC#WTRMPBF | LT8606EDC#WTRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 125°C |\\n| LT8606IDC#WTRMPBF | LT8606IDC#WTRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 125°C |\\n| LT8606JDC#WTRMPBF | LT8606JDC#WTRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 150°C |\\n| LT8606HDC#WTRMPBF | LT8606HDC#WTRPBF | LGXV | 8-Lead Plastic 2mm × | 2mm DFN –40°C to 150°C |\\n\\nContact the factory for parts specified with wider operating temperature ranges. *The temperature grade is identified by a label on the shipping container. Tape and reel specifications. Some packages are available in 500 unit reels through designated sales channels with #TRMPBF suffix. **Versions of this part are available with controlled manufacturing to support the quality and reliability requirements of automotive applications. These models are designated with a #W suffix. Only the automotive grade products shown are available for use in automotive applications. Contact your local Analog Devices account representative for specific product ordering information and to obtain the specific Automotive Reliability reports for\\n\\nthese models.\\n\\nRev. D\\n\\nThe l denotes the specifications which apply over the full operating temperature range, otherwise specifications are at TA = 25°C.ELECTRICAL CHARACTERISTICS\\n\\n| PARAMETER | CONDITIONS | | MIN | TYP | MAX | UNITS |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| Minimum Input Voltage | | l | | 2.5 | 3.0 3.2 | V |\\n| VIN Quiescent Current | VEN/UV = 0V | | | 1 | 5 | µA |\\n| | VEN/UV = 2V, Not Switching, VSYNC = | l ≤ 36V 0V or LT8606 DFN, VIN | | | | |\\n| | | | | 1.7 | 12 | µA |\\n| VIN Current in Regulation | VIN = = 2.7V, Output Load = 6V, VOUT VIN = = 2.7V, Output Load = 6V, VOUT | l 100µA l 1mA | | 56 500 | 90 700 | µA µA |\\n| Feedback Reference Voltage | MSOP Package | | | | | |\\n| | = = 100mA VIN 6V, \"}],\"truncated\":true,\"nextOffset\":6800,\"totalCharacters\":59033}"
+    },
+    {
+      "id": "call_fe388894d20e4d64b761136e428f2ee5|fc_095eaa76214eb6f7016b0f40d4db6487d29af9fe99a1805dcc",
+      "name": "read",
+      "args": {
+        "path": "sim/lt8609-12v-3v3.json"
+      },
+      "status": "ok",
+      "durationMs": 34,
+      "summary": "{\"text\":\"1: {\\n2:   \\\"netlist\\\": \\\"circuits/lt8609-12v-3v3.cir\\\",\\n3:   \\\"analysis\\\": {\\\"kind\\\":\\\"tran\\\",\\\"step\\\":\\\"2 ns\\\",\\\"stop\\\":\\\"6 ms\\\",\\\"start\\\":\\\"5.7 ms\\\",\\\"maxStep\\\":\\\"2 ns\\\"},\\n4:   \\\"profile\\\": \\\"long\\\",\\n5:   \\\"temperature\\\": \\\"25 °C\\\",\\n6:   \\\"vectors\\\": [\\\"v(out)\\\",\\\"v(in)\\\",\\\"v(sw)\\\",\\\"i(Vinput)\\\",\\\"i(Vsense)\\\"],\\n7:   \\\"measurements\\\": [\\n8:     {\\\"id\\\":\\\"vout\\\",\\\"kind\\\":\\\"average\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"299 us\\\"}},\\n9:     {\\\"id\\\":\\\"ripple\\\",\\\"kind\\\":\\\"ripple\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"299 us\\\"}},\\n10:     {\\\"id\\\":\\\"pin-source\\\",\\\"kind\\\":\\\"average-power\\\",\\\"voltage\\\":\\\"v(in)\\\",\\\"current\\\":\\\"i(Vinput)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"299 us\\\"}},\\n11:     {\\\"id\\\":\\\"pout\\\",\\\"kind\\\":\\\"average-power\\\",\\\"voltage\\\":\\\"v(out)\\\",\\\"current\\\":\\\"i(Vsense)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"299 us\\\"}},\\n12:     {\\\"id\\\":\\\"vout-prior\\\",\\\"kind\\\":\\\"average\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"100 us\\\",\\\"to\\\":\\\"199 us\\\"}},\\n13:     {\\\"id\\\":\\\"ripple-prior\\\",\\\"kind\\\":\\\"ripple\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"100 us\\\",\\\"to\\\":\\\"199 us\\\"}},\\n14:     {\\\"id\\\":\\\"pin-prior\\\",\\\"kind\\\":\\\"average-power\\\",\\\"voltage\\\":\\\"v(in)\\\",\\\"current\\\":\\\"i(Vinput)\\\",\\\"window\\\":{\\\"from\\\":\\\"100 us\\\",\\\"to\\\":\\\"199 us\\\"}}\\n15:   ]\\n16: }\",\"totalLines\":16,\"truncated\":false,\"ref\":\"sim/lt8609-12v-3v3.json#L1-L16\",\"sha256\":\"d854cbf88640caa674efa085b679b47254dab7fada5e5e790271dd46eb8e542c\"}"
+    },
+    {
+      "id": "call_3cad6579fc314f08ab5f5447ad02b032|fc_095eaa76214eb6f7016b0f40d4db6487d28e094da87cffbf3d",
+      "name": "read",
+      "args": {
+        "path": "circuits/lt8609-12v-3v3.cir"
+      },
+      "status": "ok",
+      "durationMs": 32,
+      "summary": "{\"text\":\"1: * LT8609 12 V to nominal 3.3 V, 2 MHz, 1 A\\n2: .lib LT8609.sub\\n3: Vinput in 0 12\\n4: Cin in 0 4.7u\\n5: XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8609\\n6: Cbst bst sw 0.1u\\n7: Cvcc intvcc 0 1u\\n8: Rrt rt 0 18.2k\\n9: Css ss 0 10n\\n10: Rpg out pg 100k\\n11: Rtop out fb 1Meg\\n12: Rbot fb 0 309k\\n13: Cff out fb 10p\\n14: Lout sw out 2.2u Rser=21.35m\\n15: Cout out 0 47u Rser=2m\\n16: Vsense out load 0\\n17: Iload load 0 PWL(0 0 4.5m 0 4.55m 1)\\n18: .options plotwinsize=0\\n19: .end\",\"totalLines\":19,\"truncated\":false,\"ref\":\"circuits/lt8609-12v-3v3.cir#L1-L19\",\"sha256\":\"c1b0956052168e4609c1094d917880f0e68a57624a5c02f8c2f6091d34dee14e\"}"
+    },
+    {
+      "id": "call_b7209f9d5531496ab1a94ca27a37ef4b|fc_095eaa76214eb6f7016b0f40d9f39487d2a6611b6783546fa1",
+      "name": "web_search",
+      "args": {
+        "query": "site:coilcraft.com XFL3010-103ME 10 uH DCR XFL3010-103"
+      },
+      "status": "ok",
+      "durationMs": 459,
+      "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-01T21:49:15.435Z\",\"sources\":[{\"title\":\"XFL3010 Shielded Power Inductors\",\"url\":\"https://www.coilcraft.com/getmedia/0118859e-f2e2-4063-93cf-e50ed636ea4e/xfl3010.pdf\",\"content\":\"© Coilcraft Inc. 2026 \\nThis product may not be used in medical or high \\nrisk applications without prior Coilcraft approval. \\nSpecification subject to change without notice. \\nPlease check web site for latest information. \\n\\nAECQ200 +125°C\\n\\n#### Halogen Free\\n\\n## Shielded Power Inductors – XFL3010\\n\\nDesigner’s Kit C440 contains 5 of each XFL3010 and XFL3012 value \\nCore material Composite \\nEnvironmental RoHS compliant, halogen free \\nTerminations RoHS compliant tin-silver-copper (96.5/3/0.5) over tin over \\nnickel over silver-platinum. Other terminations available at additional cost. \\nWeight 44 mg \\nOperating voltage 40 V7 \\nAmbient temperature –40°C to +125°C with (40°C rise) Irms current. \\nMaximum part temperature +165°C (ambient + temp rise). Derating.\\n\\n...\\n\\n• AEC-Q200 qualified \\n• High current, magnetically shielded power inductors \\n• Only 1 mm high with a 3 mm × 3 mm footprint \\n\\n### Typical L vs Frequency\\n\\n0.1\\n\\n1\\n\\n1000\\n\\n100\\n\\n10\\n\\n0.1 1 10 100\\n\\nFrequency (MHz)\\n\\nInductance (µH)\\n\\n3.3 µH\\n\\n33 µH\\n\\n1.0 µH\\n\\n10 µH\\n\\n100 µH\\n\\n220 µH\\n\\nInductance2 DCR (Ohms)3 SRF typ4 Isat (A)5 Irms (A)6 Part number1 ±20% (µH) nom max (MHz) 10% drop 20% drop 30% drop 20°C rise 40°C rise\\n\\n#### Halogen Free\\n\\n| XFL3010-601ME_ | 0.60 | 0.030 | 0.033 | 180 | 1.8 | 2.4 | 2.7 | 1.8 | 2.5 |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| XFL3010-102ME_ | 1.0 | 0.043 | 0.049 | 128 | 1.5 | 2.1 | 2.4 | 1.6 | 2.3 |\\n\\n...\\n\\n| XFL3010-472ME_ | 4.7 | 0.217 | 0.230 | 57.0 | 0.71 | 0.97 | 1.1 | 0.84 | 1.1 |\\n| XFL3010-682ME_ | 6.8 | 0.315 | 0.346 | 42.0 | 0.56 | 0.78 | 0.92 | 0.72 | 0.95 |\\n| XFL3010-103ME_ | 10 | 0.472 | 0.519 | 35.0 | 0.44 | 0.61 | 0.71 | 0.62 | 0.82 |\\n\\n...\\n\\nAECQ200 +125°C\\n\\n...\\n\\n2. Inductance tested at 1 MHz, 0.1 Vrms, 0 Adc. \\n3. DCR measured on a micro-ohmmeter. \\n4. SRF measured using Agilent/HP 4395A or equivalent. \\n5. DC current at 25°C that causes the specified inductance drop from its value without current. Click for temperature derating information. \\n6. Current that causes the specified temperature rise from 25°C ambient. This information is for reference only and does not represent absolute maximum ratings. Temperature rise is highly dependent on many factors including pcb land pattern, trace size, air flow, and proximity to other components. Therefore temperature rise should be verified in application conditions. Click for temperature derating information. \\n7. Voltage capability varies by part number and in many cases may be higher than the listed voltage. \\n8. Electrical specifications at 25°C. Refer to Doc 362 “Soldering Surface Mount Components” before soldering. \\n\\n1. When ordering, please specify termination and packaging codes: XFL3010-224MEC Termination: E = RoHS compliant tin-silver-copper (96.5/3/0.5) over tin over nickel over silver-platinum.\"},{\"title\":\"XFL3010-103  | Molded Inductors | Coilcraft\",\"url\":\"https://www.coilcraft.com/en-us/products/power/shielded-inductors/molded-inductor/xfl/xfl3010/xfl3010-103/\",\"content\":\"# XFL3010-103\\n\\n## XFL3010-103MEC \\n\\nFor more information and specification about the part.\\n\\n...\\n\\n## Selected configuration not available\\n\\nThe selected configuration is not available for purchase.\\n\\n...\\n\\n## Specifications\\n\\n Electrical specifications at 25°C. Operating voltage 0 – 40 V** \\n\\n| Part number 1 | Inductance (µH) 2 (Tolerance: ±20%) | DCR (Ω) 3 | | SRF typ (MHz) 4 | Isat (A) 5 | | | Irms (A) 6 | | Analyze Losses |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| | | typ | max | | 10% drop | 20% drop | 30% drop | 20°C rise | 40°C rise | |\\n| XFL3010-103MEC | 10 | 0.47 | 0.52 | 35.0 | 0.44 | 0.61 | 0.71 | 0.62 | 0.82 | |\\n\\nNotes\\n\\n1. When ordering, please specify termination and packaging codes: e.g. XFL3010-224M EC\\n2. Inductance tested at 1 MHz, 0.1 Vrms, 0 Adc.\\n3. DCR measured at 25°C on a micro-ohmmeter. For other operating temperatures, use this DCR at Temperature calculator.\\n4. SRF measured using an Agilent/HP 4395A or equivalent\\n5. Isat: DC current at 25°C that causes the specified inductance drop from its value without current. Temperature derating curves.\\n6. Irms: Current that causes the specified temperature rise from 25°C ambient. This information is for reference only and does not represent absolute maximum ratings. Temperature rise is highly dependent on many factors including pcb land pattern, trace size, air flow, and proximity to other components. Therefore temperature rise should be verified in application conditions. Temperature derating curves.\\n\\n#### Termination:\\n\\n- E = RoHS compliant tin-silver-copper (96.5/3/0.5) over tin over nickel over silver-platinum.\\n- S = non-RoHS tin-lead (63/37). (Special order, added cost)\\n\\n#### Packaging:\\n\\n- C = 7″ machine-ready reel. EIA-481 embossed plastic tape (2000 parts per full reel).\\n\\n...\\n\\n- B = Less than full reel. In an effort to simplify our part numbering system, Coilcraft is eliminating the need for multiple packaging codes. When ordering, simply change the last letter of your part number from B to C.\\n\\n...\\n\\nEnvironmental\\n\\nEnvironmental: RoHS compliant , halogen free \\n\\nAmbient temperature range: –40°C to +125°C with (40°C rise) Irms current \\n\\nStorage temperature range:\\n\\n Component: –55°C to +165°C. Tape and reel packaging: –55°C to +80°C \\n\\nMaximum part temperature: +165°C (ambient + temp rise).\"},{\"title\":\"C440 Shielded Power Inductors | Coilcraft\",\"url\":\"https://www.coilcraft.com/en-us/kits/power/c440/\",\"content\":\"### XFL3010 Series Ultra-Low DCR Shielded Power Inductors \\n\\n Datasheet \\n\\n| Product | Units included | Inductance (µH) | Tolerance (%) | SRF (MHz) | Isat (A) | Irms (A) |\\n| --- | --- | --- | --- | --- | --- | --- |\\n\\n...\\n\\n| XFL3010-103MEC | 5 | 10 | 20 | 35.0 | 0.71 | 0.82 |\"},{\"title\":\"XFL3010 Series Ultra-Low DCR Shielded Power Inductors | Molded Inductors | Coilcraft\",\"url\":\"https://www.coilcraft.com/en-us/products/power/shielded-inductors/molded-inductor/xfl/xfl3010/\",\"content\":\"# XFL3010 Series\\n\\n## Ultra-Low DCR Shielded Power Inductors\\n\\n \\n\\n XFL3010 power inductors have the lowest profiles of our molded power inductors. They provide high current handling with low DCR and low AC losses. \\n\\n- Only 1 mm high with a 3 mm × 3 mm footprint\\n- Low profile with traditional saturation\\n- High current handling with low DCR\\n- Magnetically shielded\\n- Composite construction minimizes audible buzzing\\n- No thermal-aging and perfect for high-temperature applications\\n- AEC-Q200 qualified with a 165°C maximum part temperature\\n\\n...\\n\\n## Specifications\\n\\n Electrical specifications at 25°C. Operating voltage 0 – 40 V** \\n\\n| Part number 1 | Inductance (µH) 2 (Tolerance: ±20%) | DCR (Ω) 3 | | SRF typ (MHz) 4 | Isat (A) 5 | | | Irms (A) 6 | | Analyze Losses |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| | | typ | max | | 10% drop | 20% drop | 30% drop | 20°C rise | 40°C rise | |\\n| XFL3010-601MEC | 0.60 | 0.030 | 0.033 | 180 | 1.8 | 2.4 | 2.7 | 1.8 | 2.5 | |\\n\\n...\\n\\n| XFL3010-682MEC | 6.8 | 0.32 | 0.35 | 42.0 | 0.56 | 0.78 | 0.92 | 0.72 | 0.95 | |\\n| XFL3010-103MEC | 10 | 0.47 | 0.52 | 35.0 | 0.44 | 0.61 | 0.71 | 0.62 | 0.82 | |\\n\\n...\\n\\nNotes\\n\\n1. When ordering, please specify termination and packaging codes: e.g. XFL3010-224M EC\\n2. Inductance tested at 1 MHz, 0.1 Vrms, 0 Adc.\\n3. DCR measured at 25°C on a micro-ohmmeter. For other operating temperatures, use this DCR at Temperature calculator.\\n4. SRF measured using an Agilent/HP 4395A or equivalent\\n5. Isat: DC current at 25°C that causes the specified inductance drop from its value without current. Temperature derating curves.\\n6. Irms: Current that causes the specified temperature rise from 25°C ambient. This information is for reference only and does not represent absolute maximum ratings. Temperature rise is highly dependent on many factors including pcb land pattern, trace size, air flow, and proximity to other components. Therefore temperature rise should be verified in application conditions. Temperature derating curves.\\n\\n**Operating voltage: Voltage capability varies by part number and in many cases may be higher than the listed voltage.\\n\\n#### Termination:\\n\\n- E = RoHS compliant tin-silver-copper (96.5/3/0.5) over tin over nickel over silver-platinum.\"},{\"title\":\"XFL3012 Shielded Power Inductors\",\"url\":\"https://www.coilcraft.com/getmedia/f76a3c9b-4fff-4397-8028-ef8e043eb200/xfl3012.pdf\",\"content\":\"## Shielded Power\\n\\n...\\n\\nInductance2 DCR (Ohms)3 SRF typ4 Isat (A)5 Irms (A)6 Part number1 ±20% (µH) nom max (MHz) 10% drop 20% drop 30% drop 20°C rise 40°C rise\\n\\n...\\n\\n| XFL3012-103ME_ | 10 | 0.255 | 0.306 | 34.6 | 0.50 | 0.65 | 0.74 | 0.90 | 1.2 |\"}],\"truncated\":false}"
+    },
+    {
+      "id": "call_8755b62938a74c91a11b4d33e3773024|fc_095eaa76214eb6f7016b0f40dacb3487d284caf55d532609ed",
+      "name": "list",
+      "args": {
+        "path": "electronics-results",
+        "depth": 1
+      },
+      "status": "ok",
+      "durationMs": 26,
+      "summary": "{\"entries\":[{\"name\":\"electronics-results/20261201T204951Z-c2f9495f\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205051Z-a8d52137\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205225Z-888bce28\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205342Z-b8fbfd8f\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205514Z-b8474fff\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T210024Z-03c0d748\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T210024Z-8a9cd225\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T213614Z-9766e568\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T213826Z-a58610e3\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T213923Z-01980118\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214147Z-e2c13c89\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214148Z-07029f56\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214149Z-0a01752a\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214158Z-2ac65e9e\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214159Z-f3991ad8\",\"type\":\"directory\",\"bytes\":0}]}"
+    },
+    {
+      "id": "call_b2ecdf22bf5041f3b600b51910d55025|fc_095eaa76214eb6f7016b0f40dea8a487d2a50d3538ddd7ce90",
+      "name": "write",
+      "args": {
+        "path": "circuits/lt8606-12v-5v-500ma.cir",
+        "content": "* LT8606 Rev. D TA01a 5 V buck, overload test\n.lib LT8606.sub\nVinput in 0 12\nCin in 0 1u\nXU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8606\nCbst bst sw 0.1u\nCvcc intvcc 0 1u\nRrt rt 0 18.2k\nCss ss 0 10n\nRpg out pg 100k\nRtop out fb 1Meg\nRbot fb 0 187k\nCff out fb 10p\n* Coilcraft XFL3010-103ME, linear L with nominal DCR only\nLout sw out 10u Rser=0.472\n* Nominal capacitance; ESR from the LTspice example\nCout out 0 10u Rser=2m\nVsense out load 0\nIload load 0 PWL(0 0 2m 0 2.05m 0.5)\n.options plotwinsize=0\n.end\n"
+      },
+      "status": "ok",
+      "durationMs": 382,
+      "summary": "{\"path\":\"circuits/lt8606-12v-5v-500ma.cir\",\"bytes\":504,\"created\":true}"
+    },
+    {
+      "id": "call_e83e0ebf2ef64de98fb5b3898c5455ff|fc_095eaa76214eb6f7016b0f40eee12887d2a139b3384f6417c2",
+      "name": "write",
+      "args": {
+        "path": "sim/lt8606-12v-5v-500ma.json",
+        "content": "{\n  \"netlist\": \"circuits/lt8606-12v-5v-500ma.cir\",\n  \"analysis\": {\"kind\":\"tran\",\"step\":\"2 ns\",\"stop\":\"4 ms\",\"start\":\"3.6 ms\",\"maxStep\":\"2 ns\"},\n  \"profile\": \"long\",\n  \"temperature\": \"25 °C\",\n  \"vectors\": [\"v(out)\",\"v(in)\",\"v(sw)\",\"i(Vinput)\",\"i(Vsense)\"],\n  \"measurements\": [\n    {\"id\":\"vout\",\"kind\":\"average\",\"vector\":\"v(out)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n    {\"id\":\"ripple\",\"kind\":\"ripple\",\"vector\":\"v(out)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n    {\"id\":\"pin-source\",\"kind\":\"average-power\",\"voltage\":\"v(in)\",\"current\":\"i(Vinput)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n    {\"id\":\"pout\",\"kind\":\"average-power\",\"voltage\":\"v(out)\",\"current\":\"i(Vsense)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n    {\"id\":\"vout-prior\",\"kind\":\"average\",\"vector\":\"v(out)\",\"window\":{\"from\":\"1 us\",\"to\":\"199 us\"}},\n    {\"id\":\"ripple-prior\",\"kind\":\"ripple\",\"vector\":\"v(out)\",\"window\":{\"from\":\"1 us\",\"to\":\"199 us\"}},\n    {\"id\":\"pin-source-prior\",\"kind\":\"average-power\",\"voltage\":\"v(in)\",\"current\":\"i(Vinput)\",\"window\":{\"from\":\"1 us\",\"to\":\"199 us\"}},\n    {\"id\":\"sw-rise-1\",\"kind\":\"crossing\",\"vector\":\"v(sw)\",\"level\":\"6 V\",\"direction\":\"rising\",\"occurrence\":1,\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n    {\"id\":\"sw-rise-2\",\"kind\":\"crossing\",\"vector\":\"v(sw)\",\"level\":\"6 V\",\"direction\":\"rising\",\"occurrence\":2,\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}}\n  ]\n}\n"
+      },
+      "status": "ok",
+      "durationMs": 1580,
+      "summary": "{\"path\":\"sim/lt8606-12v-5v-500ma.json\",\"bytes\":1358,\"created\":true}"
+    },
+    {
+      "id": "call_8f27be3b64b541348bbe1a2856511825|fc_095eaa76214eb6f7016b0f40f3eb6c87d2a619f4a4c4595dde",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "validate",
+          "--netlist",
+          "circuits/lt8606-12v-5v-500ma.cir"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 435,
+      "summary": "{\"exitCode\":0,\"durationMs\":224,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.1.0\\\"},\\n  \\\"operation\\\": \\\"validate\\\",\\n  \\\"runId\\\": \\\"20261201T214941Z-79ef0833\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:49:41.106Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"title\\\": \\\"* LT8606 Rev. D TA01a 5 V buck, overload test\\\",\\n  \\\"inputs\\\": [{\\\"path\\\": \\\"circuits/lt8606-12v-5v-500ma.cir\\\", \\\"role\\\": \\\"netlist\\\", \\\"bytes\\\": 504, \\\"sha256\\\": \\\"820ea4a72ea759d7ec052985a300e095656a9744aa6c641b130c9a1101cdb06b\\\"}, {\\\"path\\\": \\\"<LTspice library>/sub/LT8606.sub\\\", \\\"role\\\": \\\"library\\\", \\\"bytes\\\": 4736, \\\"sha256\\\": \\\"73fc0d79ad3660b768a00538f416f9a86acd3da67a8b7301be0d4f53f4b0ab8e\\\"}],\\n  \\\"subckts\\\": {},\\n  \\\"models\\\": [],\\n  \\\"droppedCards\\\": [],\\n  \\\"options\\\": [\\\".options plotwinsize=0\\\"],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SSBF4Y6QSGJEPTK9ER7Y4M.log\"}"
+    },
+    {
+      "id": "call_f68d5a7bd85f4bfd91f46666975aa008|fc_095eaa76214eb6f7016b0f40f7acc887d288cc53601eb02fe6",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--input",
+          "sim/lt8606-12v-5v-500ma.json"
+        ],
+        "timeout": 145
+      },
+      "status": "ok",
+      "durationMs": 120754,
+      "summary": "{\"exitCode\":3,\"durationMs\":120547,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.1.0\\\"},\\n  \\\"operation\\\": \\\"run\\\",\\n  \\\"runId\\\": \\\"20261201T214944Z-c7052f9f\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:49:44.834Z\\\",\\n  \\\"status\\\": \\\"timeout\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"file\\\", \\\"path\\\": \\\"sim/lt8606-12v-5v-500ma.json\\\", \\\"sha256\\\": \\\"de99ea63d3c39ff3ed21dee2e93328c7b50c75826ba722ab5f7113cdfd296bcf\\\"},\\n  \\\"folder\\\": \\\"electronics-results/20261201T214944Z-c7052f9f\\\",\\n  \\\"artifacts\\\": [{\\\"kind\\\": \\\"report-markdown\\\", \\\"path\\\": \\\"electronics-results/20261201T214944Z-c7052f9f/report.md\\\", \\\"bytes\\\": 1361, \\\"sha256\\\": \\\"def234d5b554e0b31491d9b474142a31b1b05c0e6b49fb3646aa8a33c37c26cd\\\"}],\\n  \\\"engine\\\": {\\\"status\\\": \\\"timeout\\\", \\\"exit\\\": 1, \\\"seconds\\\": 120.144, \\\"problems\\\": [{\\\"kind\\\": \\\"timeout\\\", \\\"line\\\": \\\"LTspice was stopped after the time limit of 120 s.\\\"}], \\\"loaded\\\": []},\\n  \\\"measurements\\\": [{\\\"id\\\": \\\"vout\\\", \\\"kind\\\": \\\"average\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"ripple\\\", \\\"kind\\\": \\\"ripple\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"pin-source\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"pout\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"vout-prior\\\", \\\"kind\\\": \\\"average\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"ripple-prior\\\", \\\"kind\\\": \\\"ripple\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"pin-source-prior\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"sw-rise-1\\\", \\\"kind\\\": \\\"crossing\\\", \\\"status\\\": \\\"not-evaluated\\\"}, {\\\"id\\\": \\\"sw-rise-2\\\", \\\"kind\\\": \\\"crossing\\\", \\\"status\\\": \\\"not-evaluated\\\"}],\\n  \\\"criteria\\\": [],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SSBJSZS4MVEE63H3DBS0KG.log\"}"
+    },
+    {
+      "id": "call_516aaa3c955a46eb8fa2336c49188bab|fc_095eaa76214eb6f7016b0f417657f087d2a4548615b0f5b835",
+      "name": "list",
+      "args": {
+        "path": "electronics-results/20261201T214944Z-c7052f9f"
+      },
+      "status": "ok",
+      "durationMs": 38,
+      "summary": "{\"entries\":[{\"name\":\"electronics-results/20261201T214944Z-c7052f9f/effective.log\",\"type\":\"file\",\"bytes\":477},{\"name\":\"electronics-results/20261201T214944Z-c7052f9f/effective.net\",\"type\":\"file\",\"bytes\":646},{\"name\":\"electronics-results/20261201T214944Z-c7052f9f/effective.raw\",\"type\":\"file\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214944Z-c7052f9f/input\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214944Z-c7052f9f/report.md\",\"type\":\"file\",\"bytes\":1361},{\"name\":\"electronics-results/20261201T214944Z-c7052f9f/result.json\",\"type\":\"file\",\"bytes\":3028}]}"
+    },
+    {
+      "id": "call_5e68dd7798eb41dfa60ace2d6c345e90|fc_095eaa76214eb6f7016b0f4178af1887d291efddcea1d2336a",
+      "name": "read",
+      "args": {
+        "path": "sim/lt8606-12v-5v-500ma.json"
+      },
+      "status": "ok",
+      "durationMs": 35,
+      "summary": "{\"text\":\"1: {\\n2:   \\\"netlist\\\": \\\"circuits/lt8606-12v-5v-500ma.cir\\\",\\n3:   \\\"analysis\\\": {\\\"kind\\\":\\\"tran\\\",\\\"step\\\":\\\"2 ns\\\",\\\"stop\\\":\\\"4 ms\\\",\\\"start\\\":\\\"3.6 ms\\\",\\\"maxStep\\\":\\\"2 ns\\\"},\\n4:   \\\"profile\\\": \\\"long\\\",\\n5:   \\\"temperature\\\": \\\"25 °C\\\",\\n6:   \\\"vectors\\\": [\\\"v(out)\\\",\\\"v(in)\\\",\\\"v(sw)\\\",\\\"i(Vinput)\\\",\\\"i(Vsense)\\\"],\\n7:   \\\"measurements\\\": [\\n8:     {\\\"id\\\":\\\"vout\\\",\\\"kind\\\":\\\"average\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"399 us\\\"}},\\n9:     {\\\"id\\\":\\\"ripple\\\",\\\"kind\\\":\\\"ripple\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"399 us\\\"}},\\n10:     {\\\"id\\\":\\\"pin-source\\\",\\\"kind\\\":\\\"average-power\\\",\\\"voltage\\\":\\\"v(in)\\\",\\\"current\\\":\\\"i(Vinput)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"399 us\\\"}},\\n11:     {\\\"id\\\":\\\"pout\\\",\\\"kind\\\":\\\"average-power\\\",\\\"voltage\\\":\\\"v(out)\\\",\\\"current\\\":\\\"i(Vsense)\\\",\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"399 us\\\"}},\\n12:     {\\\"id\\\":\\\"vout-prior\\\",\\\"kind\\\":\\\"average\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"1 us\\\",\\\"to\\\":\\\"199 us\\\"}},\\n13:     {\\\"id\\\":\\\"ripple-prior\\\",\\\"kind\\\":\\\"ripple\\\",\\\"vector\\\":\\\"v(out)\\\",\\\"window\\\":{\\\"from\\\":\\\"1 us\\\",\\\"to\\\":\\\"199 us\\\"}},\\n14:     {\\\"id\\\":\\\"pin-source-prior\\\",\\\"kind\\\":\\\"average-power\\\",\\\"voltage\\\":\\\"v(in)\\\",\\\"current\\\":\\\"i(Vinput)\\\",\\\"window\\\":{\\\"from\\\":\\\"1 us\\\",\\\"to\\\":\\\"199 us\\\"}},\\n15:     {\\\"id\\\":\\\"sw-rise-1\\\",\\\"kind\\\":\\\"crossing\\\",\\\"vector\\\":\\\"v(sw)\\\",\\\"level\\\":\\\"6 V\\\",\\\"direction\\\":\\\"rising\\\",\\\"occurrence\\\":1,\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"399 us\\\"}},\\n16:     {\\\"id\\\":\\\"sw-rise-2\\\",\\\"kind\\\":\\\"crossing\\\",\\\"vector\\\":\\\"v(sw)\\\",\\\"level\\\":\\\"6 V\\\",\\\"direction\\\":\\\"rising\\\",\\\"occurrence\\\":2,\\\"window\\\":{\\\"from\\\":\\\"200 us\\\",\\\"to\\\":\\\"399 us\\\"}}\\n17:   ]\\n18: }\",\"totalLines\":18,\"truncated\":false,\"ref\":\"sim/lt8606-12v-5v-500ma.json#L1-L18\",\"sha256\":\"de99ea63d3c39ff3ed21dee2e93328c7b50c75826ba722ab5f7113cdfd296bcf\"}"
+    },
+    {
+      "id": "call_50051baeee464258a97f0f1a1308751f|fc_095eaa76214eb6f7016b0f4178af1c87d291cb19f823ecbdff",
+      "name": "read",
+      "args": {
+        "path": "circuits/lt8606-12v-5v-500ma.cir"
+      },
+      "status": "ok",
+      "durationMs": 33,
+      "summary": "{\"text\":\"1: * LT8606 Rev. D TA01a 5 V buck, overload test\\n2: .lib LT8606.sub\\n3: Vinput in 0 12\\n4: Cin in 0 1u\\n5: XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8606\\n6: Cbst bst sw 0.1u\\n7: Cvcc intvcc 0 1u\\n8: Rrt rt 0 18.2k\\n9: Css ss 0 10n\\n10: Rpg out pg 100k\\n11: Rtop out fb 1Meg\\n12: Rbot fb 0 187k\\n13: Cff out fb 10p\\n14: * Coilcraft XFL3010-103ME, linear L with nominal DCR only\\n15: Lout sw out 10u Rser=0.472\\n16: * Nominal capacitance; ESR from the LTspice example\\n17: Cout out 0 10u Rser=2m\\n18: Vsense out load 0\\n19: Iload load 0 PWL(0 0 2m 0 2.05m 0.5)\\n20: .options plotwinsize=0\\n21: .end\",\"totalLines\":21,\"truncated\":false,\"ref\":\"circuits/lt8606-12v-5v-500ma.cir#L1-L21\",\"sha256\":\"820ea4a72ea759d7ec052985a300e095656a9744aa6c641b130c9a1101cdb06b\"}"
+    },
+    {
+      "id": "call_6d2808d799684851a1b0fbfb85a13a37|fc_095eaa76214eb6f7016b0f4178af1c87d2befefe4fa14238e5",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T214944Z-c7052f9f/report.md"
+      },
+      "status": "ok",
+      "durationMs": 36,
+      "summary": "{\"text\":\"1: # ltspice-tool run - timeout\\n2: \\n3: Run `20261201T214944Z-c7052f9f`, 2026-12-01T21:49:44.834Z.\\n4: Engine: LTspice 26.1.1 (other installation).\\n5: \\n6: Analysis: `.tran 2e-09 0.004 0.0036 2e-09`, temperature 25.0 °C\\n7: \\n8: ## Inputs\\n9: \\n10: | File | Role | Bytes | SHA-256 |\\n11: |---|---|---|---|\\n12: | circuits/lt8606-12v-5v-500ma.cir | netlist | 504 | 820ea4a72ea759d7... |\\n13: | <LTspice library>/sub/LT8606.sub | library | 4736 | 73fc0d79ad3660b7... |\\n14: \\n15: Netlist options (as written): `.options plotwinsize=0`\\n16: \\n17: ## Engine: timeout\\n18: \\n19: - timeout: LTspice was stopped after the time limit of 120 s.\\n20: \\n21: ## Measurements\\n22: \\n23: | Id | Kind | Value | Unit | Window / reason |\\n24: |---|---|---|---|---|\\n25: | vout | average | unknown | |  |\\n26: | ripple | ripple | unknown | |  |\\n27: | pin-source | average-power | unknown | |  |\\n28: | pout | average-power | unknown | |  |\\n29: | vout-prior | average | unknown | |  |\\n30: | ripple-prior | ripple | unknown | |  |\\n31: | pin-source-prior | average-power | unknown | |  |\\n32: | sw-rise-1 | crossing | unknown | |  |\\n33: | sw-rise-2 | crossing | unknown | |  |\\n34: \\n35: ## Limits\\n36: \\n37: - Results hold for the netlist, models and analysis given; they are not a measurement of hardware.\\n38: - ltspice-tool sets no solver option; a run that does not converge is reported, never retried with other settings.\\n39: - Models of LTspice's own library are used as installed; ltspice-tool records their names and hashes but does not check them.\",\"totalLines\":39,\"truncated\":false,\"ref\":\"electronics-results/20261201T214944Z-c7052f9f/report.md#L1-L39\",\"sha256\":\"def234d5b554e0b31491d9b474142a31b1b05c0e6b49fb3646aa8a33c37c26cd\"}"
+    },
+    {
+      "id": "call_03a540dbf7c84f278b0098c8cc3995a9|fc_095eaa76214eb6f7016b0f417b25e487d2b83bd3268ba1f41c",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T214944Z-c7052f9f/effective.log"
+      },
+      "status": "ok",
+      "durationMs": 17,
+      "summary": "{\"text\":\"1: LTspice 26.1.1 for Windows\\n2: Circuit: D:\\\\TEMP\\\\vera-esp\\\\idf-wb\\\\electronics-results\\\\20261201T214944Z-c7052f9f\\\\effective.net\\n3: Start Time: Tue Dec  1 23:49:45 2026\\n4: Options:plotwinsize=0\\n5: solver = Normal\\n6: Maximum thread count: 24\\n7: tnom = 27\\n8: temp = 25\\n9: method = trap\\n10: Direct Newton iteration failed to find operating point.\\n11: Starting Gmin stepping\\n12: Gmin stepping failed to find operating point. Use\\\".option gminsteps=0\\\" to skip all Gmin stepping.\\n13: Starting source stepping with srcstepmethod=0\",\"totalLines\":13,\"truncated\":false,\"ref\":\"electronics-results/20261201T214944Z-c7052f9f/effective.log#L1-L13\",\"sha256\":\"8f6054554abb5eba0eaf4fff8b6f99de0b1129057f479220364176d0a318978a\"}"
+    },
+    {
+      "id": "call_46dfa23876f549098cf9224dc0453c47|fc_095eaa76214eb6f7016b0f41800d7887d2a26980b0354032b8",
+      "name": "edit",
+      "args": {
+        "path": "circuits/lt8606-12v-5v-500ma.cir",
+        "oldString": "Vinput in 0 12",
+        "newString": "Vinput in 0 PWL(0 0 10u 12)"
+      },
+      "status": "ok",
+      "durationMs": 1453,
+      "summary": "{\"path\":\"circuits/lt8606-12v-5v-500ma.cir\",\"replacements\":1,\"added\":1,\"removed\":1}"
+    },
+    {
+      "id": "call_f805782866f84d0a89493a7aa6cc733a|fc_095eaa76214eb6f7016b0f41858e7087d28a448bf053b02eac",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--input",
+          "sim/lt8606-12v-5v-500ma.json"
+        ],
+        "timeout": 145,
+        "background": true
+      },
+      "status": "ok",
+      "durationMs": 262,
+      "summary": "{\"handle\":\"01M8SSFXH1EDKVWW27Q2QRAMZF\",\"risk\":\"safe\",\"log\":\".vera/runs/01M8SSFXH1EDKVWW27Q2QRAMZF.log\"}"
+    },
+    {
+      "id": "call_9a61d7acc2de4b63969fe14a0743cc8a|fc_095eaa76214eb6f7016b0f41895a7c87d28fd71525ff4baf54",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8SSFXH1EDKVWW27Q2QRAMZF",
+        "waitMs": 15000,
+        "until": "\"status\": \"(ok|failed|timeout)\""
+      },
+      "status": "ok",
+      "durationMs": 18644,
+      "summary": "{\"output\":\"\",\"truncated\":false,\"running\":true,\"matched\":false}"
+    },
+    {
+      "id": "call_785411a27f3148a4a163323fd0bee371|fc_095eaa76214eb6f7016b0f419f271c87d28dbd5a264a878aa7",
+      "name": "list",
+      "args": {
+        "path": "electronics-results",
+        "depth": 1
+      },
+      "status": "ok",
+      "durationMs": 35,
+      "summary": "{\"entries\":[{\"name\":\"electronics-results/20261201T204951Z-c2f9495f\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205051Z-a8d52137\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205225Z-888bce28\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205342Z-b8fbfd8f\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T205514Z-b8474fff\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T210024Z-03c0d748\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T210024Z-8a9cd225\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T213614Z-9766e568\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T213826Z-a58610e3\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T213923Z-01980118\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214147Z-e2c13c89\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214148Z-07029f56\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214149Z-0a01752a\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214158Z-2ac65e9e\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214159Z-f3991ad8\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T214944Z-c7052f9f\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electronics-results/20261201T215206Z-f6203592\",\"type\":\"directory\",\"bytes\":0}]}"
+    },
+    {
+      "id": "call_dd75921af37346e5ae6ac907e289a14e|fc_095eaa76214eb6f7016b0f41a2679887d2ad7418632d801f55",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T215206Z-f6203592/effective.log"
+      },
+      "status": "ok",
+      "durationMs": 28,
+      "summary": "{\"text\":\"1: LTspice 26.1.1 for Windows\\n2: Circuit: D:\\\\TEMP\\\\vera-esp\\\\idf-wb\\\\electronics-results\\\\20261201T215206Z-f6203592\\\\effective.net\\n3: Start Time: Tue Dec  1 23:52:07 2026\\n4: Options:plotwinsize=0\\n5: solver = Normal\\n6: Maximum thread count: 24\\n7: tnom = 27\\n8: temp = 25\\n9: method = trap\\n10: Direct Newton iteration succeeded in finding operating point.\",\"totalLines\":10,\"truncated\":false,\"ref\":\"electronics-results/20261201T215206Z-f6203592/effective.log#L1-L10\",\"sha256\":\"056053e55af5b93927fc2ef915364b465bd8e9722250d04e1b089be76c38d5b6\"}"
+    },
+    {
+      "id": "call_52d8136e123641aba93ec042b0100236|fc_095eaa76214eb6f7016b0f41a529f887d28fb50ac68ae0421b",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8SSFXH1EDKVWW27Q2QRAMZF",
+        "waitMs": 35000,
+        "until": "\"status\": \"(ok|failed|timeout)\""
+      },
+      "status": "ok",
+      "durationMs": 11774,
+      "summary": "{\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.1.0\\\"},\\n  \\\"operation\\\": \\\"run\\\",\\n  \\\"runId\\\": \\\"20261201T215206Z-f6203592\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:52:06.934Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"file\\\", \\\"path\\\": \\\"sim/lt8606-12v-5v-500ma.json\\\", \\\"sha256\\\": \\\"de99ea63d3c39ff3ed21dee2e93328c7b50c75826ba722ab5f7113cdfd296bcf\\\"},\\n  \\\"folder\\\": \\\"electronics-results/20261201T215206Z-f6203592\\\",\\n  \\\"artifacts\\\": [{\\\"kind\\\": \\\"series-csv\\\", \\\"path\\\": \\\"electronics-results/20261201T215206Z-f6203592/series.csv\\\", \\\"bytes\\\": 36093719, \\\"sha256\\\": \\\"f0b511385269aedc5371337c4944a212be0ad959656d3674f7755990bb12a41d\\\"}, {\\\"kind\\\": \\\"plot-svg\\\", \\\"path\\\": \\\"electronics-results/20261201T215206Z-f6203592/plot.svg\\\", \\\"bytes\\\": 120055, \\\"sha256\\\": \\\"757438033a9966671254b069502dfc6a7efdb5496c509a9b428a47392aa1bd2a\\\"}, {\\\"kind\\\": \\\"report-markdown\\\", \\\"path\\\": \\\"electronics-results/20261201T215206Z-f6203592/report.md\\\", \\\"bytes\\\": 1970, \\\"sha256\\\": \\\"bda06cc74025b7c004aa9d6b85419699bac095e47facf0f7876edf58b1389203\\\"}],\\n  \\\"engine\\\": {\\\"status\\\": \\\"ok\\\", \\\"exit\\\": 0, \\\"seconds\\\": 40.512, \\\"problems\\\": [], \\\"loaded\\\": [\\\"electronics-results/20261201T215206Z-f6203592/effective.net\\\", \\\"<LTspice library>/sub/LT8606.sub\\\"]},\\n  \\\"measurements\\\": [{\\\"id\\\": \\\"vout\\\", \\\"kind\\\": \\\"average\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 4.903361565881972, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [0.00019999999999999998, 0.000399]}, {\\\"id\\\": \\\"ripple\\\", \\\"kind\\\": \\\"ripple\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.14060163497924805, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [0.00019999999999999998, 0.000399]}, {\\\"id\\\": \\\"pin-source\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -2.7037281572636545, \\\"unit\\\": \\\"W\\\", \\\"window\\\": [0.00019999999999999998, 0.000399], \\\"peakInstantaneous\\\": -68.66816139221191, \\\"convention\\\": \\\"p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\\"}, {\\\"id\\\": \\\"pout\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 2.451680782940986, \\\"unit\\\": \\\"W\\\", \\\"window\\\": [0.00019999999999999998, 0.000399], \\\"peakInstantaneous\\\": 2.471423387527466, \\\"convention\\\": \\\"p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\\"}, {\\\"id\\\": \\\"vout-prior\\\", \\\"kind\\\": \\\"average\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 4.676188515508687, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [1e-06, 0.00019899999999999999]}, {\\\"id\\\": \\\"ripple-prior\\\", \\\"kind\\\": \\\"ripple\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.25110387802124023, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [1e-06, 0.00019899999999999999]}, {\\\"id\\\": \\\"pin-source-prior\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -2.6174285903635455, \\\"unit\\\": \\\"W\\\", \\\"window\\\": [1e-06, 0.00019899999999999999], \\\"peakInstantaneous\\\": -68.67784309387207, \\\"convention\\\": \\\"p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\\"}, {\\\"id\\\": \\\"sw-rise-1\\\", \\\"kind\\\": \\\"crossing\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.000200459021260883, \\\"unit\\\": \\\"s\\\", \\\"level\\\": 6.0, \\\"levelUnit\\\": \\\"V\\\", \\\"direction\\\": \\\"rising\\\", \\\"occurrence\\\": 1, \\\"window\\\": [0.00019999999999999998, 0.000399]}, {\\\"id\\\": \\\"sw-rise-2\\\", \\\"kind\\\": \\\"crossing\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.00020096259871047617, \\\"unit\\\": \\\"s\\\", \\\"level\\\": 6.0, \\\"levelUnit\\\": \\\"V\\\", \\\"direction\\\": \\\"rising\\\", \\\"occurrence\\\": 2, \\\"window\\\": [0.00019999999999999998, 0.000399]}],\\n  \\\"criteria\\\": [],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"running\":true,\"matched\":true}"
+    },
+    {
+      "id": "call_2dd64e02a9b340cbbda6dfd1c159e474|fc_095eaa76214eb6f7016b0f41b97b2887d29f118e1207aeb1de",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T215206Z-f6203592/series.csv",
+        "limit": 3
+      },
+      "status": "ok",
+      "durationMs": 72,
+      "summary": "{\"text\":\"1: time,v(out),v(in),v(sw),i(Vinput),i(Vsense)\\n2: 0.0,4.549596786499023,12.0,-0.0525401271879673,-0.006589370779693127,0.5\\n3: 2.0000000006820118e-10,4.549595832824707,12.0,-0.052529048174619675,-0.006582436617463827,0.5\",\"totalLines\":397033,\"truncated\":true,\"nextOffset\":4,\"ref\":\"electronics-results/20261201T215206Z-f6203592/series.csv#L1-L3\",\"sha256\":\"f0b511385269aedc5371337c4944a212be0ad959656d3674f7755990bb12a41d\"}"
+    },
+    {
+      "id": "call_5ba02c19317d40eeb57e73737f458aba|fc_095eaa76214eb6f7016b0f41bb168887d2acab7d089c4ff005",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T215206Z-f6203592/report.md"
+      },
+      "status": "ok",
+      "durationMs": 24,
+      "summary": "{\"text\":\"1: # ltspice-tool run - ok\\n2: \\n3: Run `20261201T215206Z-f6203592`, 2026-12-01T21:52:06.934Z.\\n4: Engine: LTspice 26.1.1 (other installation).\\n5: \\n6: Analysis: `.tran 2e-09 0.004 0.0036 2e-09`, temperature 25.0 °C\\n7: \\n8: ## Inputs\\n9: \\n10: | File | Role | Bytes | SHA-256 |\\n11: |---|---|---|---|\\n12: | circuits/lt8606-12v-5v-500ma.cir | netlist | 517 | 5092c7a121ce0de7... |\\n13: | <LTspice library>/sub/LT8606.sub | library | 4736 | 73fc0d79ad3660b7... |\\n14: \\n15: Netlist options (as written): `.options plotwinsize=0`\\n16: \\n17: ## Engine: ok\\n18: \\n19: \\n20: Files LTspice loaded: `electronics-results/20261201T215206Z-f6203592/effective.net`, `<LTspice library>/sub/LT8606.sub`\\n21: \\n22: ## Measurements\\n23: \\n24: | Id | Kind | Value | Unit | Window / reason |\\n25: |---|---|---|---|---|\\n26: | vout | average | 4.90336 | V | [0.00019999999999999998, 0.000399] |\\n27: | ripple | ripple | 0.140602 | V | [0.00019999999999999998, 0.000399] |\\n28: | pin-source | average-power | -2.70373 | W | [0.00019999999999999998, 0.000399] |\\n29: | pout | average-power | 2.45168 | W | [0.00019999999999999998, 0.000399] |\\n30: | vout-prior | average | 4.67619 | V | [1e-06, 0.00019899999999999999] |\\n31: | ripple-prior | ripple | 0.251104 | V | [1e-06, 0.00019899999999999999] |\\n32: | pin-source-prior | average-power | -2.61743 | W | [1e-06, 0.00019899999999999999] |\\n33: | sw-rise-1 | crossing | 0.000200459 | s | [0.00019999999999999998, 0.000399] |\\n34: | sw-rise-2 | crossing | 0.000200963 | s | [0.00019999999999999998, 0.000399] |\\n35: \\n36: Power sign convention: p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\n37: \\n38: ## Limits\\n39: \\n40: - Results hold for the netlist, models and analysis given; they are not a measurement of hardware.\\n41: - ltspice-tool sets no solver option; a run that does not converge is reported, never retried with other settings.\\n42: - Models of LTspice's own library are used as installed; ltspice-tool records their names and hashes but does not check them.\",\"totalLines\":42,\"truncated\":false,\"ref\":\"electronics-results/20261201T215206Z-f6203592/report.md#L1-L42\",\"sha256\":\"bda06cc74025b7c004aa9d6b85419699bac095e47facf0f7876edf58b1389203\"}"
+    },
+    {
+      "id": "call_0f2c48d5a36b488c8a4948e6c5a2076a|fc_095eaa76214eb6f7016b0f41bb168887d2b77191695a3bc60e",
+      "name": "program_stop",
+      "args": {
+        "handle": "01M8SSFXH1EDKVWW27Q2QRAMZF"
+      },
+      "status": "ok",
+      "durationMs": 19,
+      "summary": "{\"exitCode\":0,\"stopped\":false,\"timedOut\":false,\"durationMs\":43238,\"output\":\"\",\"truncated\":false,\"log\":\".vera/runs/01M8SSFXH1EDKVWW27Q2QRAMZF.log\"}"
+    },
+    {
+      "id": "call_ee1295f2cdd246e7be02cf4da7573cd2|fc_095eaa76214eb6f7016b0f41bf0c0087d2af24e14889345135",
+      "name": "edit",
+      "args": {
+        "path": "sim/lt8606-12v-5v-500ma.json",
+        "oldString": "\"analysis\": {\"kind\":\"tran\",\"step\":\"2 ns\",\"stop\":\"4 ms\",\"start\":\"3.6 ms\",\"maxStep\":\"2 ns\"},\n  \"profile\": \"long\",",
+        "newString": "\"analysis\": {\"kind\":\"tran\",\"step\":\"5 ns\",\"stop\":\"12 ms\",\"start\":\"11.6 ms\",\"maxStep\":\"5 ns\"},\n  \"profile\": \"long\",\n  \"timeLimit\": \"180 s\","
+      },
+      "status": "ok",
+      "durationMs": 1052,
+      "summary": "{\"path\":\"sim/lt8606-12v-5v-500ma.json\",\"replacements\":1,\"added\":2,\"removed\":1}"
+    },
+    {
+      "id": "call_0f102d29555940918e2c79bf37f8daef|fc_095eaa76214eb6f7016b0f41c5075087d296938d03d9ed79d4",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--input",
+          "sim/lt8606-12v-5v-500ma.json"
+        ],
+        "timeout": 195,
+        "background": true
+      },
+      "status": "ok",
+      "durationMs": 204,
+      "summary": "{\"handle\":\"01M8SSHVE0FFVP9C3PPAJVCP1J\",\"risk\":\"safe\",\"log\":\".vera/runs/01M8SSHVE0FFVP9C3PPAJVCP1J.log\"}"
+    },
+    {
+      "id": "call_9d07ac4a40b847b5893efa46df3d10be|fc_095eaa76214eb6f7016b0f41ca591087d2b35dc274c3ea4405",
+      "name": "program_output",
+      "args": {
+        "handle": "01M8SSHVE0FFVP9C3PPAJVCP1J",
+        "waitMs": 85000,
+        "until": "\"status\": \"(ok|failed|timeout)\""
+      },
+      "status": "ok",
+      "durationMs": 98865,
+      "summary": "{\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.1.0\\\"},\\n  \\\"operation\\\": \\\"run\\\",\\n  \\\"runId\\\": \\\"20261201T215310Z-105e73ff\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:53:10.287Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"file\\\", \\\"path\\\": \\\"sim/lt8606-12v-5v-500ma.json\\\", \\\"sha256\\\": \\\"d35849c151a0d31ebad08b5a2a22181bdd5a80150f033bfe04c1721818999ef4\\\"},\\n  \\\"folder\\\": \\\"electronics-results/20261201T215310Z-105e73ff\\\",\\n  \\\"artifacts\\\": [{\\\"kind\\\": \\\"series-csv\\\", \\\"path\\\": \\\"electronics-results/20261201T215310Z-105e73ff/series.csv\\\", \\\"bytes\\\": 26041158, \\\"sha256\\\": \\\"b892c73206ad6bdffe6ecba4150b281ee66e0da18d6b5e57837152dcab9acbf7\\\"}, {\\\"kind\\\": \\\"plot-svg\\\", \\\"path\\\": \\\"electronics-results/20261201T215310Z-105e73ff/plot.svg\\\", \\\"bytes\\\": 120322, \\\"sha256\\\": \\\"bc05386752d25afb9155e7ff93a6f91631322c584985e62a63be965712139ec3\\\"}, {\\\"kind\\\": \\\"report-markdown\\\", \\\"path\\\": \\\"electronics-results/20261201T215310Z-105e73ff/report.md\\\", \\\"bytes\\\": 1972, \\\"sha256\\\": \\\"3a3eb10916e1dc209aec79f3bd475681fce838f309ce25430c4c9b5e9313c79a\\\"}],\\n  \\\"engine\\\": {\\\"status\\\": \\\"ok\\\", \\\"exit\\\": 0, \\\"seconds\\\": 102.258, \\\"problems\\\": [], \\\"loaded\\\": [\\\"electronics-results/20261201T215310Z-105e73ff/effective.net\\\", \\\"<LTspice library>/sub/LT8606.sub\\\"]},\\n  \\\"measurements\\\": [{\\\"id\\\": \\\"vout\\\", \\\"kind\\\": \\\"average\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 4.941697159045192, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [0.00019999999999999998, 0.000399]}, {\\\"id\\\": \\\"ripple\\\", \\\"kind\\\": \\\"ripple\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.0009560585021972656, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [0.00019999999999999998, 0.000399]}, {\\\"id\\\": \\\"pin-source\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -2.683595603625062, \\\"unit\\\": \\\"W\\\", \\\"window\\\": [0.00019999999999999998, 0.000399], \\\"peakInstantaneous\\\": -56.15799522399902, \\\"convention\\\": \\\"p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\\"}, {\\\"id\\\": \\\"pout\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 2.470848579522596, \\\"unit\\\": \\\"W\\\", \\\"window\\\": [0.00019999999999999998, 0.000399], \\\"peakInstantaneous\\\": 2.4710774421691895, \\\"convention\\\": \\\"p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\\"}, {\\\"id\\\": \\\"vout-prior\\\", \\\"kind\\\": \\\"average\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 4.9416978801964815, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [1e-06, 0.00019899999999999999]}, {\\\"id\\\": \\\"ripple-prior\\\", \\\"kind\\\": \\\"ripple\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.0009560585021972656, \\\"unit\\\": \\\"V\\\", \\\"window\\\": [1e-06, 0.00019899999999999999]}, {\\\"id\\\": \\\"pin-source-prior\\\", \\\"kind\\\": \\\"average-power\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -2.6790326587118978, \\\"unit\\\": \\\"W\\\", \\\"window\\\": [1e-06, 0.00019899999999999999], \\\"peakInstantaneous\\\": -56.15800666809082, \\\"convention\\\": \\\"p = v x i averaged over the window; positive means the element absorbs power when the current flows into the node that the voltage names first (i(Vsense) of a sense source in series, oriented from that node).\\\"}, {\\\"id\\\": \\\"sw-rise-1\\\", \\\"kind\\\": \\\"crossing\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.00020005989137240041, \\\"unit\\\": \\\"s\\\", \\\"level\\\": 6.0, \\\"levelUnit\\\": \\\"V\\\", \\\"direction\\\": \\\"rising\\\", \\\"occurrence\\\": 1, \\\"window\\\": [0.00019999999999999998, 0.000399]}, {\\\"id\\\": \\\"sw-rise-2\\\", \\\"kind\\\": \\\"crossing\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": 0.00020056314928045566, \\\"unit\\\": \\\"s\\\", \\\"level\\\": 6.0, \\\"levelUnit\\\": \\\"V\\\", \\\"direction\\\": \\\"rising\\\", \\\"occurrence\\\": 2, \\\"window\\\": [0.00019999999999999998, 0.000399]}],\\n  \\\"criteria\\\": [],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"running\":true,\"matched\":true}"
+    },
+    {
+      "id": "call_4ab2b11891ba4a4699903ea19ebe71d0|fc_095eaa76214eb6f7016b0f4231665487d29b299cf645ffcfbb",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T215310Z-105e73ff/report.md",
+        "offset": 1,
+        "limit": 34
+      },
+      "status": "ok",
+      "durationMs": 31,
+      "summary": "{\"text\":\"1: # ltspice-tool run - ok\\n2: \\n3: Run `20261201T215310Z-105e73ff`, 2026-12-01T21:53:10.287Z.\\n4: Engine: LTspice 26.1.1 (other installation).\\n5: \\n6: Analysis: `.tran 5e-09 0.012 0.0116 5e-09`, temperature 25.0 °C\\n7: \\n8: ## Inputs\\n9: \\n10: | File | Role | Bytes | SHA-256 |\\n11: |---|---|---|---|\\n12: | circuits/lt8606-12v-5v-500ma.cir | netlist | 517 | 5092c7a121ce0de7... |\\n13: | <LTspice library>/sub/LT8606.sub | library | 4736 | 73fc0d79ad3660b7... |\\n14: \\n15: Netlist options (as written): `.options plotwinsize=0`\\n16: \\n17: ## Engine: ok\\n18: \\n19: \\n20: Files LTspice loaded: `electronics-results/20261201T215310Z-105e73ff/effective.net`, `<LTspice library>/sub/LT8606.sub`\\n21: \\n22: ## Measurements\\n23: \\n24: | Id | Kind | Value | Unit | Window / reason |\\n25: |---|---|---|---|---|\\n26: | vout | average | 4.9417 | V | [0.00019999999999999998, 0.000399] |\\n27: | ripple | ripple | 0.000956059 | V | [0.00019999999999999998, 0.000399] |\\n28: | pin-source | average-power | -2.6836 | W | [0.00019999999999999998, 0.000399] |\\n29: | pout | average-power | 2.47085 | W | [0.00019999999999999998, 0.000399] |\\n30: | vout-prior | average | 4.9417 | V | [1e-06, 0.00019899999999999999] |\\n31: | ripple-prior | ripple | 0.000956059 | V | [1e-06, 0.00019899999999999999] |\\n32: | pin-source-prior | average-power | -2.67903 | W | [1e-06, 0.00019899999999999999] |\\n33: | sw-rise-1 | crossing | 0.00020006 | s | [0.00019999999999999998, 0.000399] |\\n34: | sw-rise-2 | crossing | 0.000200563 | s | [0.00019999999999999998, 0.000399] |\",\"totalLines\":42,\"truncated\":true,\"nextOffset\":35,\"ref\":\"electronics-results/20261201T215310Z-105e73ff/report.md#L1-L34\",\"sha256\":\"3a3eb10916e1dc209aec79f3bd475681fce838f309ce25430c4c9b5e9313c79a\"}"
+    },
+    {
+      "id": "call_37fceef612e44414a90c70fb3d5535de|fc_095eaa76214eb6f7016b0f4233667c87d2a6d161ca3d7d27b8",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T215310Z-105e73ff/effective.net"
+      },
+      "status": "ok",
+      "durationMs": 33,
+      "summary": "{\"text\":\"1: * ltspice-tool effective netlist\\n2: .lib \\\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\LTspice\\\\lib\\\\sub\\\\LT8606.sub\\\"\\n3: Vinput in 0 PWL(0 0 10u 12)\\n4: Cin in 0 1u\\n5: XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8606\\n6: Cbst bst sw 0.1u\\n7: Cvcc intvcc 0 1u\\n8: Rrt rt 0 18.2k\\n9: Css ss 0 10n\\n10: Rpg out pg 100k\\n11: Rtop out fb 1Meg\\n12: Rbot fb 0 187k\\n13: Cff out fb 10p\\n14: * Coilcraft XFL3010-103ME, linear L with nominal DCR only\\n15: Lout sw out 10u Rser=0.472\\n16: * Nominal capacitance; ESR from the LTspice example\\n17: Cout out 0 10u Rser=2m\\n18: Vsense out load 0\\n19: Iload load 0 PWL(0 0 2m 0 2.05m 0.5)\\n20: .options plotwinsize=0\\n21: * ltspice-tool: .end\\n22: .temp 25\\n23: .save V(out) V(in) V(sw) I(Vinput) I(Vsense)\\n24: .tran 5e-09 0.012 0.0116 5e-09\\n25: .end\",\"totalLines\":25,\"truncated\":false,\"ref\":\"electronics-results/20261201T215310Z-105e73ff/effective.net#L1-L25\",\"sha256\":\"b2251d4b4ee7229031ab0a1c4f640805591f04805768cf03caf65af62437db5a\"}"
+    },
+    {
+      "id": "call_f4fcba3ee16f4d3ab96d74ee05be007f|fc_095eaa76214eb6f7016b0f4233667c87d2a53a63ce7ed2067f",
+      "name": "program_stop",
+      "args": {
+        "handle": "01M8SSHVE0FFVP9C3PPAJVCP1J"
+      },
+      "status": "ok",
+      "durationMs": 25,
+      "summary": "{\"exitCode\":0,\"stopped\":false,\"timedOut\":false,\"durationMs\":104206,\"output\":\"\",\"truncated\":false,\"log\":\".vera/runs/01M8SSHVE0FFVP9C3PPAJVCP1J.log\"}"
+    }
+  ],
+  "approvals": [
+    {
+      "at": "2026-12-01T21:49:35.335Z",
+      "tSec": 51,
+      "approvalId": "apv_01M8SSB9F2P1VA25EHN1YHTZDB",
+      "tool": "write",
+      "path": "circuits/lt8606-12v-5v-500ma.cir",
+      "bytes": 504,
+      "diff": "Index: circuits/lt8606-12v-5v-500ma.cir\n===================================================================\n--- circuits/lt8606-12v-5v-500ma.cir\n+++ circuits/lt8606-12v-5v-500ma.cir\n@@ -0,0 +1,21 @@\n+* LT8606 Rev. D TA01a 5 V buck, overload test\n+.lib LT8606.sub\n+Vinput in 0 12\n+Cin in 0 1u\n+XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8606\n+Cbst bst sw 0.1u\n+Cvcc intvcc 0 1u\n+Rrt rt 0 18.2k\n+Css ss 0 10n\n+Rpg out pg 100k\n+Rtop out fb 1Meg\n+Rbot fb 0 187k\n+Cff out fb 10p\n+* Coilcraft XFL3010-103ME, linear L with nominal DCR only\n+Lout sw out 10u Rser=0.472\n+* Nominal capacitance; ESR from the LTspice example\n+Cout out 0 10u Rser=2m\n+Vsense out load 0\n+Iload load 0 PWL(0 0 2m 0 2.05m 0.5)\n+.options plotwinsize=0\n+.end\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T21:49:35.411Z"
+    },
+    {
+      "at": "2026-12-01T21:49:36.924Z",
+      "tSec": 52,
+      "approvalId": "apv_01M8SSB9TDSNC53NHS7QQDDEH6",
+      "tool": "write",
+      "path": "sim/lt8606-12v-5v-500ma.json",
+      "bytes": 1358,
+      "diff": "Index: sim/lt8606-12v-5v-500ma.json\n===================================================================\n--- sim/lt8606-12v-5v-500ma.json\n+++ sim/lt8606-12v-5v-500ma.json\n@@ -0,0 +1,18 @@\n+{\n+  \"netlist\": \"circuits/lt8606-12v-5v-500ma.cir\",\n+  \"analysis\": {\"kind\":\"tran\",\"step\":\"2 ns\",\"stop\":\"4 ms\",\"start\":\"3.6 ms\",\"maxStep\":\"2 ns\"},\n+  \"profile\": \"long\",\n+  \"temperature\": \"25 °C\",\n+  \"vectors\": [\"v(out)\",\"v(in)\",\"v(sw)\",\"i(Vinput)\",\"i(Vsense)\"],\n+  \"measurements\": [\n+    {\"id\":\"vout\",\"kind\":\"average\",\"vector\":\"v(out)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n+    {\"id\":\"ripple\",\"kind\":\"ripple\",\"vector\":\"v(out)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n+    {\"id\":\"pin-source\",\"kind\":\"average-power\",\"voltage\":\"v(in)\",\"current\":\"i(Vinput)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n+    {\"id\":\"pout\",\"kind\":\"average-power\",\"voltage\":\"v(out)\",\"current\":\"i(Vsense)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n+    {\"id\":\"vout-prior\",\"kind\":\"average\",\"vector\":\"v(out)\",\"window\":{\"from\":\"1 us\",\"to\":\"199 us\"}},\n+    {\"id\":\"ripple-prior\",\"kind\":\"ripple\",\"vector\":\"v(out)\",\"window\":{\"from\":\"1 us\",\"to\":\"199 us\"}},\n+    {\"id\":\"pin-source-prior\",\"kind\":\"average-power\",\"voltage\":\"v(in)\",\"current\":\"i(Vinput)\",\"window\":{\"from\":\"1 us\",\"to\":\"199 us\"}},\n+    {\"id\":\"sw-rise-1\",\"kind\":\"crossing\",\"vector\":\"v(sw)\",\"level\":\"6 V\",\"direction\":\"rising\",\"occurrence\":1,\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n+    {\"id\":\"sw-rise-2\",\"kind\":\"crossing\",\"vector\":\"v(sw)\",\"level\":\"6 V\",\"direction\":\"rising\",\"occurrence\":2,\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}}\n+  ]\n+}\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T21:49:36.993Z"
+    },
+    {
+      "at": "2026-12-01T21:52:02.619Z",
+      "tSec": 198,
+      "approvalId": "apv_01M8SSFR7EJ9DGP9F3KBGZ0R3P",
+      "tool": "edit",
+      "path": "circuits/lt8606-12v-5v-500ma.cir",
+      "bytes": 517,
+      "diff": "Index: circuits/lt8606-12v-5v-500ma.cir\n===================================================================\n--- circuits/lt8606-12v-5v-500ma.cir\n+++ circuits/lt8606-12v-5v-500ma.cir\n@@ -1,7 +1,7 @@\n * LT8606 Rev. D TA01a 5 V buck, overload test\n .lib LT8606.sub\n-Vinput in 0 12\n+Vinput in 0 PWL(0 0 10u 12)\n Cin in 0 1u\n XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8606\n Cbst bst sw 0.1u\n Cvcc intvcc 0 1u\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T21:52:02.677Z"
+    },
+    {
+      "at": "2026-12-01T21:53:06.468Z",
+      "tSec": 262,
+      "approvalId": "apv_01M8SSHPZN5ZGZZRWJ6FX21QSX",
+      "tool": "edit",
+      "path": "sim/lt8606-12v-5v-500ma.json",
+      "bytes": 1384,
+      "diff": "Index: sim/lt8606-12v-5v-500ma.json\n===================================================================\n--- sim/lt8606-12v-5v-500ma.json\n+++ sim/lt8606-12v-5v-500ma.json\n@@ -1,8 +1,9 @@\n {\n   \"netlist\": \"circuits/lt8606-12v-5v-500ma.cir\",\n-  \"analysis\": {\"kind\":\"tran\",\"step\":\"2 ns\",\"stop\":\"4 ms\",\"start\":\"3.6 ms\",\"maxStep\":\"2 ns\"},\n+  \"analysis\": {\"kind\":\"tran\",\"step\":\"5 ns\",\"stop\":\"12 ms\",\"start\":\"11.6 ms\",\"maxStep\":\"5 ns\"},\n   \"profile\": \"long\",\n+  \"timeLimit\": \"180 s\",\n   \"temperature\": \"25 °C\",\n   \"vectors\": [\"v(out)\",\"v(in)\",\"v(sw)\",\"i(Vinput)\",\"i(Vsense)\"],\n   \"measurements\": [\n     {\"id\":\"vout\",\"kind\":\"average\",\"vector\":\"v(out)\",\"window\":{\"from\":\"200 us\",\"to\":\"399 us\"}},\n",
+      "policy": "approve",
+      "via": "ui",
+      "decidedAt": "2026-12-01T21:53:06.526Z"
+    }
+  ],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [
+    {
+      "approvalId": "apv_01M8SSB9F2P1VA25EHN1YHTZDB",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SSB9TDSNC53NHS7QQDDEH6",
+      "tool": "write",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SSFR7EJ9DGP9F3KBGZ0R3P",
+      "tool": "edit",
+      "decision": "approved",
+      "by": "user"
+    },
+    {
+      "approvalId": "apv_01M8SSHPZN5ZGZZRWJ6FX21QSX",
+      "tool": "edit",
+      "decision": "approved",
+      "by": "user"
+    }
+  ],
+  "usage": {
+    "inputTokens": 532501,
+    "outputTokens": 3089,
+    "promptIds": [
+      "01M8SS9TDNZ6ZH72R3BBGB5G98"
+    ],
+    "contextTokens": 36502,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 36502,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.19778449380857743
+    }
+  }
+}

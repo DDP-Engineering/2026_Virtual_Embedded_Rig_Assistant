@@ -1,0 +1,6 @@
+{"format": 1, "title": "auto columns", "decisionRule": "simple", "missingData": "incomplete",
+ "sources": {"logic": {"importer": "sigrok-csv", "path": "captures/req-tim-01-pico.csv"}},
+ "signals": {"GP4": {"source": "logic", "channel": "D0"}, "GP5": {"source": "logic", "channel": "D2"}},
+ "measurements": [{"id": "f", "signal": "GP4", "metric": "frequency", "window": {"from": "16 ms", "to": "28 ms"}},
+                  {"id": "d", "signal": "GP5", "metric": "delay", "reference": "GP4", "window": {"from": "16 ms", "to": "28 ms"}}],
+ "criteria": [{"id": "C1", "value": "d", "op": "<=", "limit": "10 us"}]}

@@ -535,6 +535,9 @@
     "message": "Message",
     "send": "Envoyer",
     "invalidCitation": "La citation n’a pas pu être vérifiée",
+    "fileLinkReveal": "Afficher dans le dossier : {{path}}",
+    "fileLinkFailed": "Impossible d’ouvrir {{path}} : le fichier n’est pas dans ce workbench ou n’existe plus.",
+    "fileLinkActions": "Actions pour {{path}}",
     "transcript": "Transcription",
     "scrollConversation": "Faire défiler la conversation",
     "navigator": {

@@ -157,6 +157,8 @@ def _open(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> d
     from . import drc, kicad, operations  # kicad-python from here on
 
     held = kicad.answering()
+    if held is not None and _close_own_windows(results):
+        held = kicad.answering()
     if held is not None:
         names = ", ".join(held) or "a board"
         raise refuse("binding", "kicad", f"Another KiCad window holds the KiCad API ({names} open). Close it, then open the candidate again.")
@@ -351,6 +353,39 @@ def _checks(api: Any, board: Any, folder: Path, started: str, state: dict[str, A
     state = {**state, "objectives": {"status": objectives["status"]}}
     states.write_json(folder / "state.json", state)
     return doc
+
+
+def _close_own_windows(results: Path) -> int:
+    """Close the PCB editors earlier runs opened on their candidates and left open (a turn stopped or failed before
+    `close`), as `close` does: only while the editor runs and its board has no edits the tool did not make."""
+    from . import kicad
+
+    closed = 0
+    if not results.is_dir():
+        return 0
+    for folder in sorted((p for p in results.iterdir() if p.is_dir()), key=lambda p: p.name, reverse=True)[:50]:
+        try:
+            state = states.read_state(folder)
+            candidate = states.candidate_path(folder, state)
+            pid = int(state["editor"]["pid"])
+            if not kicad.editor_running(pid):
+                continue
+            api = kicad.connect(kicad.wait_seconds(10))
+            if kicad.memory_hash(api, api.board(candidate)) != state["candidate"]["memorySha256"]:
+                continue
+        except Exception:  # noqa: BLE001 - not this tool's window, or not a run folder: leave it alone
+            continue
+        kicad.stop(pid)
+        deadline = time.monotonic() + 15
+        while kicad.editor_running(pid) and time.monotonic() < deadline:
+            time.sleep(0.2)
+        for lock in candidates.lock_files(candidate.parent):
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+        closed += 1
+    return closed
 
 
 def _close(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> dict[str, Any]:

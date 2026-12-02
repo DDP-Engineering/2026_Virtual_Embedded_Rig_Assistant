@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- A link in a message to a file of the workbench is clickable: a document opens in its default application, any other file (an STL, a FreeCAD model, a source file) is shown selected in its folder; its right-click menu has the Files actions (Attach, Open in, Show in Explorer, Copy, Properties).
+- ltspice 1.1.0: `ltspice-tool part --name LT8609` gives a library part's model file, its pins in netlist order and the component values of LTspice's example schematic for it, and the `crossing` measurement of ngspice runs on LTspice too, so one request still runs on both engines.
 - ngspice 0.4.0: the `crossing` measurement gives the frequency or time where a signal passes a level, such as a filter's -3 dB corner, a 10-90 % rise time or the moment a threshold is reached.
 - micropython 0.4.0: `flash-uf2` puts MicroPython, CircuitPython or any UF2 firmware on a Raspberry Pi Pico (RP2040/RP2350) without the BOOTSEL button, checks the image is for the board's chip and reports the new port; circuitpython 0.2.3 points to it for installing CircuitPython.
 - platformio 0.3.0: uploads to an ESP32 over its serial port with esptool (`platformio-upload upload --port COM5`); espressif32 6.13.0 with the Arduino framework is verified on a real board.
@@ -206,6 +208,14 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - A model provider error now shows the provider's reason (for example a content refusal) instead of an empty "Provider error:".
+- freecad 0.3.1: a board fit checks only real mounting holes (MountingHole footprints, H1, MH2), not DNP parts, logos or test points left out of the BOM; an STL export is named after its object and checks that the mesh is closed, manifold, consistently oriented and holds the solid's volume.
+- kicad-layout 0.3.2: a candidate window left open by a turn that stopped or failed is closed by the next `open`, instead of asking the user to close it.
+- freerouting 0.3.2: routes of a board whose copper layers have names of their own (`top_copper`) are applied with KiCad's layer names, so kicad-layout no longer refuses them.
+- kicad 0.4.1: `pinmap`'s C header gives each GPIO as numbers (`UART_RX_PORT 1`, `UART_RX_PIN 9`) and lists reset and debug pins in a comment, so firmware can include it; `diff` also lists the project files that differ and warns when the schematic changed but the board did not.
+- lab-validation 0.3.2: a sigrok CSV export needs no `columns`: its channels come from the file, and logic channels are named as states 0/1; a condition may be 400 characters long instead of 120.
+- parts-search 0.4.1: the agent compares candidates with parts-compare also without supplier results, from their datasheet values, instead of writing the comparison by hand.
+- A plugin package read from a folder leaves out `.ruff_cache`, `.pytest_cache` and `.mypy_cache` as it leaves out `__pycache__`.
+- ltspice 1.1.0: measurement ids may contain `_`, a refused transient says how to stay within the point limit, and a sweep report gives its summary first, as in ngspice.
 - ngspice 0.4.0: measurement ids may contain `_`, a refused transient says how to stay within the point limit, and a sweep report gives its summary before the list of points.
 - sigrok 0.2.2: describing a saved capture, a decoder or a file format (`--show` without a driver) runs without an approval; the skills measure frequency, duty cycle, pulse widths and edge delays with sigrok's `pwm`, `timing`, `jitter` and `counter` decoders instead of shell scripts, and create a missing `captures/` folder without a shell command.
 - sigrok 0.2.1: sigrok-cli is downloaded from the public GitHub release of DDP PulseView (v0.5.0, the same files and SHA-256) instead of a LAN server, so it installs on any network.

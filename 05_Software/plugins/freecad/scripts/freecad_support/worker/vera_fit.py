@@ -1,5 +1,6 @@
 """Fit of a KiCad board in an enclosure (spec REQ-DATA-e160bb28; runs inside FreeCAD). The board comes from a kicad-tool
 STEP export: the body `<board>_PCB`, component instances at their footprint positions (x, -y) and copper groups."""
+import re
 import os
 
 import FreeCAD
@@ -204,7 +205,9 @@ def fit(req):
     for footprint in footprints:
         lib = str(footprint.get("libId") or "")
         ref = footprint.get("reference")
-        hole = "MountingHole" in lib or (footprint.get("excludeFromBom") and ref not in modelled)
+        # A mounting hole: KiCad's MountingHole library or a hole reference (H1, MH2). A part left out of the BOM (a DNP
+        # resistor, a logo, a test point, a pin header) is not one, with or without a 3D model.
+        hole = "MountingHole" in lib or bool(re.fullmatch(r"M?H\d+", str(ref or ""), re.IGNORECASE))
         if not hole:
             continue
         point = placement.multVec(Vector(footprint["x"], -footprint["y"], bb.ZMin))

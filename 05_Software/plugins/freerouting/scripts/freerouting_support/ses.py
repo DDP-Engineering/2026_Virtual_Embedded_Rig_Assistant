@@ -60,6 +60,26 @@ def _kept(node: list[Any]) -> bool:
     return kind is not None and len(kind) > 1 and kind[1] in ("protect", "fix")
 
 
+_LAYER = re.compile(r'^\s*\(\s*\d+\s+"([^"]+)"\s+\w+\s+"([^"]+)"\s*\)\s*$')
+
+
+def layer_names(board_text: str) -> dict[str, str]:
+    """A board's own names of its layers (`(0 "F.Cu" signal "top_copper")`) to KiCad's: KiCad's DSN export and
+    Freerouting's session use the board's names, kicad-layout takes KiCad's."""
+    names: dict[str, str] = {}
+    lines = board_text.splitlines()
+    start = next((i for i, line in enumerate(lines[:400]) if line.strip() == "(layers"), None)
+    if start is None:
+        return names
+    for line in lines[start + 1:start + 200]:
+        if line.strip() == ")":
+            break
+        match = _LAYER.match(line)
+        if match and match.group(2) != match.group(1):
+            names[match.group(2)] = match.group(1)
+    return names
+
+
 def routes(ses_text: str, nets: set[str] | None) -> tuple[list[dict[str, Any]], list[str]]:
     """kicad-layout track and via operations (mm, KiCad's Y axis) for the wires and vias Freerouting added."""
     try:

@@ -29,7 +29,7 @@ Publication exclusively writes and fsyncs a UUID staging directory, verifies ord
 
 ## Key behaviors
 
-The successful transcript tool shows a compact localized saved status and an Open PDF card with name/source/date. Technical result JSON stays expandable. Completed download approval details collapse to their decision. Docs exposes the same local history. Downloads open in a document tab of the chat area. en/ro/de/fr translations cover new UI and tool descriptions. Host disclosure scrubs every metadata string, dropping unusable redacted identities while preserving binary PDFs through the existing viewer boundary.
+The successful transcript tool shows a compact localized saved status and an Open PDF card with name/source/date. Technical result JSON stays expandable. Completed download approval details collapse to their decision. The right panel's Artifacts tab of every session of the workbench lists the same local history under Downloaded files, below the session artifacts; the Files tab does not. Downloads open in a document tab of the chat area. en/ro/de/fr translations cover new UI and tool descriptions. Host disclosure scrubs every metadata string, dropping unusable redacted identities while preserving binary PDFs through the existing viewer boundary.
 
 ## Files
 
@@ -37,7 +37,7 @@ The successful transcript tool shows a compact localized saved status and an Ope
 - core/src/web/{download-transfer,downloads,configured-provider,provider}.ts: wire/storage/authorization/public URL checks.
 - core/src/tools/{web-download,registry,context,changes}.ts, sessions/service.ts, agent/approvals.ts: prepared permission and session lifetime.
 - desktop main/{index,sessions,document-viewer,download-transfer}.ts and cli/{run,approval-prompt}.ts: host composition, Chromium HTTPS transfer and disclosure.
-- renderer/components/documents/{downloads,docs-tab,viewer-context,pdf-viewer}, session/{transcript,approval-card}, workbench-tools and locales: UI.
+- renderer/components/documents/{downloads,viewer-context,pdf-viewer}, session/{transcript,approval-card,artifacts-tab}, workbench-tools and locales: UI.
 
 ## Change map
 

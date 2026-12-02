@@ -211,6 +211,8 @@ def _verdict(operation: str, response: dict[str, Any]) -> str:
         return "unknown"
     if operation in ("generate", "modify", "validate", "fit", "fea"):
         return "pass" if operation in ("validate", "fit", "fea") or response.get("files") else "fail"
+    if operation == "export" and response.get("checks"):
+        return "pass"
     return "not-evaluated"
 
 

@@ -132,3 +132,96 @@ it("shows kind icons/compact labels/full refs and keeps invalid or malformed chi
     container.remove();
   }
 });
+it("opens a workbench file a message links to: a document in its app, any other file shown in its folder", async () => {
+  const { workbenchLinkPath } = await import("./markdown.js");
+  expect(workbenchLinkPath("mechanical/print/Case%20Base.stl")).toBe("mechanical/print/Case Base.stl");
+  expect(workbenchLinkPath("./results/report.md#L1-L5")).toBe("results/report.md");
+  for (const href of [
+    "../secret.txt",
+    "/etc/passwd",
+    "C:/Windows/x.pdf",
+    "\\serversharea.pdf",
+    "file:///a",
+    "#top",
+    "a//b.stl",
+    "",
+  ])
+    expect(workbenchLinkPath(href), href).toBeUndefined();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    vi.mocked(api.invoke).mockClear();
+    await act(async () =>
+      root.render(
+        createElement(Markdown, {
+          text: "[Base STL](mechanical/print/Base.stl) [Report](results/report.pdf) [Up](../outside.pdf)",
+        }),
+      ),
+    );
+    const stl = container.querySelector<HTMLButtonElement>(
+      '[data-workbench-file="mechanical/print/Base.stl"]',
+    );
+    const pdf = container.querySelector<HTMLButtonElement>('[data-workbench-file="results/report.pdf"]');
+    expect(container.querySelectorAll("[data-workbench-file]")).toHaveLength(2);
+    await act(async () => stl!.click());
+    expect(api.invoke).toHaveBeenLastCalledWith("app.revealPath", { path: "mechanical/print/Base.stl" });
+    await act(async () => pdf!.click());
+    expect(api.invoke).toHaveBeenLastCalledWith("app.openPath", { path: "results/report.pdf" });
+    // A file VERA refuses (outside the workbench, ignored, gone) says so instead of doing nothing.
+    vi.mocked(api.invoke).mockRejectedValueOnce(new Error("denied"));
+    await act(async () => stl!.click());
+    expect(stl!.hasAttribute("data-failed")).toBe(true);
+    expect(stl!.title).toContain("could not be opened");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+it("offers the Files tree's actions on a linked workbench file by right click", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+  const client = new QueryClient();
+  try {
+    vi.mocked(api.invoke).mockImplementation(async (channel: string) =>
+      channel === "docs.openers" ? { apps: ["vscode"] } : {},
+    );
+    await act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(Markdown, { text: "[Lid STL](mechanical/print/Lid.stl)", workbenchId: "wb_1" }),
+        ),
+      ),
+    );
+    const link = container.querySelector<HTMLButtonElement>(
+      '[data-workbench-file="mechanical/print/Lid.stl"]',
+    )!;
+    expect(link.getAttribute("aria-haspopup")).toBe("menu");
+    await act(async () =>
+      link.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 40, clientY: 50 })),
+    );
+    const menu = document.querySelector('[role="menu"]');
+    expect(menu?.getAttribute("aria-label")).toBe("Actions for mechanical/print/Lid.stl");
+    const labels = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["Copy", "Properties"]));
+    expect(labels.some((label) => label?.startsWith("Show in"))).toBe(true);
+    const reveal = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) =>
+      item.textContent?.includes("Show in"),
+    );
+    await act(async () => reveal!.click());
+    expect(api.invoke).toHaveBeenCalledWith("docs.reveal", {
+      workbenchId: "wb_1",
+      path: "mechanical/print/Lid.stl",
+    });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  } finally {
+    vi.mocked(api.invoke).mockReset();
+    vi.mocked(api.invoke).mockResolvedValue({});
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});

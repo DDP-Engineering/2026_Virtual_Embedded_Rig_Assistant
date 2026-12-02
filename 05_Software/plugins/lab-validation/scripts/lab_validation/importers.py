@@ -24,6 +24,7 @@ RESULT_LIMIT = 4 * 1024 * 1024
 CSV_LIMIT = 64 * 1024 * 1024
 ROW_LIMIT = 2_000_000
 CHANNEL = re.compile(r"[A-Za-z0-9_-]{1,16}")
+CHANNELS = re.compile(r";\s*Channels\s*\(\d+/\d+\):\s*(.+?)\s*$")
 SAMPLERATE = re.compile(r";\s*[Ss]amplerate:\s*(\d+(?:\.\d+)?)\s*([kKmMgG]?)[Hh][Zz]\s*$")
 MISSING = {"", "nan", "-nan", "+nan"}
 VALUE_LIMIT = 1e30  # larger magnitudes are refused: their squares must stay finite
@@ -426,6 +427,22 @@ def _column(header: list[str] | None, ref: Any, field_name: str) -> tuple[int, s
     raise Refused("request", f"{field_name}: name a header column or give a 1-based index.")
 
 
+def _sigrok_columns(text: str, header: list[str] | None, prefix: str) -> dict[str, dict[str, Any]]:
+    """A sigrok-csv source without `columns`: every channel its '; Channels (n/m): D0, D2' comment names, in column
+    order. A logic column (header `logic`) holds the states 0 and 1, read as 0/1 V; an analog column holds volts."""
+    for line in text.splitlines()[:50]:
+        match = CHANNELS.match(line.strip())
+        if match:
+            names = [name.strip() for name in match.group(1).split(",") if name.strip()]
+            break
+    else:
+        raise Refused("request", f"{prefix}: the file names no channels ('; Channels (n/m): ...'); declare columns.")
+    if not 1 <= len(names) <= 32 or len(set(names)) != len(names):
+        raise Refused("request", f"{prefix}: the file names {len(names)} channels; declare columns for 1-32 distinct channels.")
+    logic = [index < len(header or []) and (header or [])[index].strip().lower() == "logic" for index in range(len(names))]
+    return {name: {"column": index + 1, "unit": "V", "factor": 1.0, "base": "V", "logic": logic[index]} for index, name in enumerate(names)}
+
+
 def _csv(source_id: str, spec: dict[str, Any], ctx: Context, sigrok: bool) -> Source:
     prefix = f"sources.{source_id}"
     _, data, record = _file(ctx, spec["path"], f"{prefix}.path", CSV_LIMIT)
@@ -471,11 +488,12 @@ def _csv(source_id: str, spec: dict[str, Any], ctx: Context, sigrok: bool) -> So
     else:
         times = [start + i / rate for i in range(len(rows))]
         time_text = f"{units.show(rate, 'Hz')} sample rate from {rate_origin}, starting at {units.show(start, 's')}"
-    if len(rows) * len(spec["columns"]) > POINT_LIMIT:
-        raise Refused("limit", f"{prefix}: {len(rows)} rows x {len(spec['columns'])} channels exceed {POINT_LIMIT} samples.")
+    columns_spec = spec["columns"] if spec["columns"] is not None else _sigrok_columns(text, header, prefix)
+    if len(rows) * len(columns_spec) > POINT_LIMIT:
+        raise Refused("limit", f"{prefix}: {len(rows)} rows x {len(columns_spec)} channels exceed {POINT_LIMIT} samples.")
     channels: dict[str, Channel] = {}
     uniform = spec.get("uniform", True)
-    for name, column in spec["columns"].items():
+    for name, column in columns_spec.items():
         index, shown = _column(header, column["column"], f"{prefix}.columns.{name}.column")
         factor, base = column["factor"], column["base"]
         low, high = column.get("clipLow"), column.get("clipHigh")
@@ -497,7 +515,7 @@ def _csv(source_id: str, spec: dict[str, Any], ctx: Context, sigrok: bool) -> So
             clip.append((low is not None and value <= low) or (high is not None and value >= high))
             kept_lines.append(line)
         _increasing(t, kept_lines, record["path"])
-        mapping = {"column": shown, "unit": column["unit"], "time": time_text if time_spec is None else {"column": time_text.split(" (")[0], "unit": time_spec["unit"]}}
+        mapping = {"column": shown, "unit": column["unit"], **({"states": "logic 0/1 of a sigrok logic export, read as 0/1 V"} if column.get("logic") else {}), "time": time_text if time_spec is None else {"column": time_text.split(" (")[0], "unit": time_spec["unit"]}}
         if low is not None or high is not None:
             mapping["clip"] = {"low": column.get("clip", {}).get("low"), "high": column.get("clip", {}).get("high")}
         channels[name] = Channel(t, v, clip, base, bool(uniform), missing, mapping)

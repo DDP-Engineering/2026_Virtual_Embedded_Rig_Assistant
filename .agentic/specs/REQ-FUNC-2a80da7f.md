@@ -38,7 +38,8 @@ connect; probed: zero sockets). Output goes to `freerouting.log`. Past `--max-se
 SES `routes` resolution `um R`: millimetres = value / (1000 R), KiCad's Y = -Y. In `network_out`, wires and vias
 typed `protect` or `fix` are existing copper and skipped; for the nets of `--nets` (all when absent):
 - each wire path -> `{"op":"track","net","layer","width","points"}`, split into tracks of at most 64 points that
-  share their end points;
+  share their end points; `layer` is KiCad's name (`F.Cu`) also when the board gives its layers names of its own
+  (`(0 "F.Cu" signal "top_copper")`), which the DSN and SES carry;
 - each via -> `{"op":"via","net","at","diameter","drill"}` from its padstack name `..._<diameter>:<drill>_um`.
 
 `request.json` = `{"format":1,"candidate":<state sha256>,"units":"mm","operations":[...]}` (at most 1024

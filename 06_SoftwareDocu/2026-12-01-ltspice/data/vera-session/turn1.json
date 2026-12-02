@@ -1,0 +1,134 @@
+{
+  "n": 1,
+  "prompt": "Simulate my LTspice schematic circuits/rc-filter.asc and tell me its -3 dB frequency and the phase there.",
+  "sessionId": "ses_01M8SRHZD4HE47TFQAW65C580E",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-01T21:35:49.510Z",
+  "endedAt": "2026-12-01T21:36:45.152Z",
+  "wallSeconds": 55.642,
+  "turn": {
+    "turnId": "01M8SRJ5VYKYH9T6GFTRVP0JGK",
+    "steps": 7,
+    "stopReason": "end"
+  },
+  "finalAnswer": "The LTspice simulation of `circuits/rc-filter.asc` gave **−3.000 dB at 1,587.77 Hz**, where the output **lags the input by 44.93°**. [[electronics-results/20261201T213614Z-9766e568/report.md#L1-L33]]\n\nThe conventional half-power cutoff is slightly higher: **1,591.55 Hz**, with **−3.0103 dB** gain and **−45.00°** phase. Both values come from the 10 Hz–100 kHz AC sweep in LTspice 26.1.1. [[electronics-results/20261201T213614Z-9766e568/report.md#L1-L33]]",
+  "assistantMessages": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "The LTspice simulation of `circuits/rc-filter.asc` gave **−3.000 dB at 1,587.77 Hz**, where the output **lags the input by 44.93°**. [[electronics-results/20261201T213614Z-9766e568/report.md#L1-L33]]\n\nThe conventional half-power cutoff is slightly higher: **1,591.55 Hz**, with **−3.0103 dB** gain and **−45.00°** phase. Both values come from the 10 Hz–100 kHz AC sweep in LTspice 26.1.1. [[electronics-results/20261201T213614Z-9766e568/report.md#L1-L33]]"
+  ],
+  "tools": [
+    {
+      "id": "call_861822bba5dd48c9ae78791b310483f2|fc_07bf321a33e26724016b0f3dbaa55487d2a657210e9f77afe8",
+      "name": "load_skill",
+      "args": {
+        "name": "ltspice-simulation"
+      },
+      "status": "ok",
+      "durationMs": 211,
+      "summary": "{\"name\":\"ltspice-simulation\",\"text\":\"\\nUse `run_program` with program `ltspice-tool`; never run `ltspice` directly (blocked). Every operation writes a new run\\nfolder under `electronics-results/` and never changes the netlist, the schematic, their models or LTspice's library.\\nThe plugin runs on Windows only, with LTspice 26 or newer that the user installed from analog.com; if VERA reports it\\nas not installed, point the user to the plugin's install hint - never try to install it.\\n\\n## 1. Check the netlist or convert the schematic\\n\\n```text\\nltspice-tool validate --netlist circuits/buck.cir\\nltspice-tool convert --schematic circuits/filter.asc\\n```\\n\\n`validate` lists the files with their hashes, subcircuits, models, the analysis cards it will not run and the\\n`.options` cards. `convert` turns a schematic into a netlist with LTspice on a copy and checks it the same way. Refused\\nbefore LTspice runs: `.wave`, `.savebias`, `.loadbias`, `.savestate`, `.loadstate`; outside include cards any text\\ncontaining `file`, `scopedata`, `tbl`, `.inc`, `include`, `.lib`, `loadbias`, `savebias`, `loadstate`, `savestate`\\nor `fastaccess` (LTspice matches them by prefix -\\nrename a node such as `profile`); quoted strings outside include, library and model cards, `@`/`&` elements, `.machine`,\\nunknown cards, encrypted or non-UTF-8 files, files with U+0085/U+2028/U+2029 or invisible formatting characters, include\\nnames with `%` or not in Unicode NFC, netlists, includes and schematics whose path inside the working directory is not\\nin NFC (a folder copied from a Mac may not be), includes outside the workbench and LTspice's library, and schematic\\nsymbols named by an absolute path. Fix the input; never work around a refusal.\\n\\n## 2. Declare before you run\\n\\nThe request is the same as ngspice-tool's (`ltspice-tool run --help` lists every field), so the same request can run\\non both engines:\\n\\n```json\\n{\\\"netlist\\\": \\\"circuits/filter.asc\\\",\\n \\\"analysis\\\": {\\\"kind\\\": \\\"ac\\\", \\\"sweep\\\": \\\"dec\\\", \\\"points\\\": 100, \\\"start\\\": \\\"10 Hz\\\", \\\"stop\\\": \\\"100 kHz\\\"},\\n \\\"vectors\\\": [\\\"vdb(out)\\\"],\\n \\\"measurements\\\": [{\\\"id\\\": \\\"corner\\\", \\\"kind\\\": \\\"value-at\\\", \\\"vector\\\": \\\"vdb(out)\\\", \\\"at\\\": \\\"159.155 Hz\\\"}],\\n \\\"criteria\\\": [{\\\"measurement\\\": \\\"corner\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"-3.1\\\"}]}\\n```\\n\\n- Windows start after the circuit has settled; say why you chose them. A ripple measurement requires its window.\\n- A library section needs a quoted file name: `.lib \\\"models/corners.lib\\\" TT` (LTspice reads an unquoted\\n  `.lib models/corners.lib TT` as one file name).\\n- Analysis, `.step`, `.temp`, `.save` and `.meas` cards of the netlist or schematic are not run; the request's\\n  analysis, parameters and temperature are. A parameter must be assigned in a top-level `.param` card.\\n- Average power integrates v(t) x i(t) over the window; positive means the element absorbs power.\\n\\n## 3. Run and read\\n\\n```text\\nltspice-tool run --input sim/filter-request.json\\n```\\n\\n`status: ok` with criteria `pass`/`fail`; `failed` (exit 3) with a problem kind - `model` or `subckt` (LTspice found no\\ndefinition), `singular`, `convergence`, `vector`, `partial` or `limit` - and every criterion `not-evaluated`; `timeout`\\n(exit 3) when the time limit runs out. A run that does not converge is never retried with relaxed settings: report it\\nand fix the circuit or the model. ltspice-tool adds no `.options`. LTspice's library models (`.lib LTC.lib`, standard\\nparts) are read in place and listed by name and hash.\\n\\n## 4. Steps, Monte Carlo, comparison\\n\\n```text\\nltspice-tool sweep --json '{\\\"netlist\\\": \\\"...\\\", ..., \\\"sweep\\\": {\\\"parameter\\\": \\\"RLOAD\\\", \\\"values\\\": [\\\"1k\\\", \\\"3k\\\"]}}'\\nltspice-tool sweep --json '{..., \\\"monteCarlo\\\": {\\\"seed\\\": 7, \\\"runs\\\": 50, \\\"tolerances\\\": {\\\"RLOAD\\\": {\\\"nominal\\\": \\\"1k\\\", \\\"percent\\\": 5, \\\"distribution\\\": \\\"uniform\\\"}}}}'\\nltspice-tool compare --run electronics-results/<a> --run electronics-results/<b>\\n```\\n\\nA sweep needs at least two distinct values (LTspice refuses a single step); all points run in one LTspice `.step`\\nrun. Keep the seed: the same seed gives the same draws. To check a result against ngspice, run the same request\\nwith `ngspice-tool` and compare the measurements; a difference between engines is a model or dialect question until\\nanalysed, not an engine bug.\\n\\n## 5. Report\\n\\nGive the analysis, the windows, each measurement with its value and the criteria, the LTspice version and the run\\nfolder. A simulation is not a measurement of hardware: say which models and assumptions the result rests on.\\n\"}"
+    },
+    {
+      "id": "call_d2d529fc50a44a94911e173adcba925c|fc_07bf321a33e26724016b0f3dbb62c487d2b85f74c532ced01f",
+      "name": "read",
+      "args": {
+        "path": "circuits/rc-filter.asc"
+      },
+      "status": "ok",
+      "durationMs": 32,
+      "summary": "{\"text\":\"1: Version 4\\n2: SHEET 1 880 680\\n3: WIRE 112 96 32 96\\n4: WIRE 240 96 192 96\\n5: WIRE 240 128 240 96\\n6: WIRE 32 128 32 96\\n7: FLAG 32 208 0\\n8: FLAG 240 192 0\\n9: FLAG 240 96 out\\n10: FLAG 32 96 in\\n11: SYMBOL voltage 32 112 R0\\n12: SYMATTR InstName V1\\n13: SYMATTR Value AC 1\\n14: SYMBOL res 208 80 R90\\n15: WINDOW 0 0 56 VBottom 2\\n16: WINDOW 3 32 56 VTop 2\\n17: SYMATTR InstName R1\\n18: SYMATTR Value 10k\\n19: SYMBOL cap 224 128 R0\\n20: SYMATTR InstName C1\\n21: SYMATTR Value 10n\",\"totalLines\":21,\"truncated\":false,\"ref\":\"circuits/rc-filter.asc#L1-L21\",\"sha256\":\"5453138263592fc4d532eec1fa887aa4c46422efb0e076accb7a976032bb7716\"}"
+    },
+    {
+      "id": "call_c4808db368ca419faa49a74c487c363d|fc_07bf321a33e26724016b0f3dbe5ee487d2aadb9315f4e50a91",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--help"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 416,
+      "summary": "{\"exitCode\":0,\"durationMs\":225,\"risk\":\"safe\",\"output\":\"usage: ltspice-tool run [-h] (--json TEXT | --input FILE) [--run-id ID]\\n                        [--results-dir DIR]\\n\\nrun one analysis and write a new run folder\\n\\noptions:\\n  -h, --help         show this help message and exit\\n  --json TEXT\\n  --input FILE\\n  --run-id ID\\n  --results-dir DIR\\n\\nrequest (the same as ngspice-tool's): {\\\"netlist\\\": FILE (.cir/.net/... or an .asc schematic), \\\"analysis\\\": {\\\"kind\\\": op |\\n  dc {source, start, stop, step} | ac {sweep: dec|oct|lin, points, start, stop} | tran {step, stop, start?, maxStep?} |\\n  noise {output, source, sweep, points, start, stop}}, \\\"vectors\\\": [v(n) | v(n,m) | i(Xname) | vdb(n) | vm(n) | vp(n) |\\n  vr(n) | vi(n)], \\\"temperature\\\"?: \\\"27 °C\\\", \\\"parameters\\\"?: {NAME: value}, \\\"measurements\\\"?: [{\\\"id\\\", \\\"kind\\\": min|max|\\n  average|rms|peak-to-peak|ripple|overshoot|settling {band}|value-at {at}|final|ripple (window required), \\\"vector\\\",\\n  \\\"window\\\"?: {\\\"from\\\", \\\"to\\\"}} | {\\\"id\\\", \\\"kind\\\": \\\"average-power\\\", \\\"voltage\\\": v(a,b), \\\"current\\\": i(Vsense), \\\"window\\\"?}],\\n  \\\"criteria\\\"?: [{\\\"measurement\\\", \\\"op\\\": <=|>=|==, \\\"value\\\", \\\"tolerance\\\"?}], \\\"profile\\\"?: standard|long, \\\"timeLimit\\\"?: \\\"120 s\\\"}\\nsweep adds exactly one of \\\"sweep\\\": {\\\"parameter\\\": NAME|temperature, \\\"values\\\": [2..100 distinct]} and \\\"monteCarlo\\\":\\n  {\\\"seed\\\", \\\"runs\\\" (2..200), \\\"tolerances\\\": {NAME: {\\\"nominal\\\", \\\"percent\\\", \\\"distribution\\\": uniform|gaussian}}}; every point\\n  runs in one LTspice .step run.\\nmeasure takes {\\\"measurements\\\", \\\"criteria\\\"?} for an existing --run folder.\\nQuantities: a number with an optional prefix (p n u µ m k M G) and unit (s Hz V A °C K Ω W %).\\nBefore LTspice runs, the netlist and its includes are checked: no .wave, .savebias, .loadbias, .savestate, .loadstate\\ncards; outside include cards no text containing file, scopedata, tbl, .inc, include, .lib, loadbias, savebias, loadstate,\\nsavestate or fastaccess (LTspice matches them by prefix); no quoted strings outside include, library and model cards,\\nno @/& elements, no unknown cards; UTF-8 only, without U+0085/U+2028/U+2029 or invisible formatting characters; include\\nnames without '%', in NFC; netlists, includes and schematics at workbench paths in NFC; includes inside the working\\ndirectory or LTspice's library. A library section needs a quoted\\nfile name: .lib \\\"file\\\" SECTION.\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SRJCF5PBN8B1X4YF2N8Y37.log\"}"
+    },
+    {
+      "id": "call_b5999bce31664c2c8aab6274c3f60e76|fc_07bf321a33e26724016b0f3dc3368087d2b0a804cb02cab23d",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--json",
+          "{\"netlist\":\"circuits/rc-filter.asc\",\"analysis\":{\"kind\":\"ac\",\"sweep\":\"dec\",\"points\":200,\"start\":\"10 Hz\",\"stop\":\"100 kHz\"},\"vectors\":[\"vdb(out)\",\"vp(out)\"],\"measurements\":[{\"id\":\"gain_at_minus3\",\"kind\":\"value-at\",\"vector\":\"vdb(out)\",\"at\":\"1587.774 Hz\"},{\"id\":\"phase_at_minus3\",\"kind\":\"value-at\",\"vector\":\"vp(out)\",\"at\":\"1587.774 Hz\"},{\"id\":\"gain_at_half_power\",\"kind\":\"value-at\",\"vector\":\"vdb(out)\",\"at\":\"1591.549 Hz\"},{\"id\":\"phase_at_half_power\",\"kind\":\"value-at\",\"vector\":\"vp(out)\",\"at\":\"1591.549 Hz\"}]}"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 417,
+      "summary": "{\"exitCode\":2,\"durationMs\":215,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.0.0\\\"},\\n  \\\"operation\\\": \\\"run\\\",\\n  \\\"runId\\\": \\\"20261201T213607Z-003e7512\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:36:07.476Z\\\",\\n  \\\"status\\\": \\\"error\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"inline\\\", \\\"sha256\\\": \\\"622f7dbf08840762295afce43834b8d3167ea4e804f4eebba001d4816d082aec\\\"},\\n  \\\"errors\\\": [{\\\"code\\\": \\\"schema\\\", \\\"path\\\": \\\"measurements.0.id\\\", \\\"message\\\": \\\"Use a unique id of lower-case letters, digits and hyphens.\\\"}, {\\\"code\\\": \\\"schema\\\", \\\"path\\\": \\\"measurements.1.id\\\", \\\"message\\\": \\\"Use a unique id of lower-case letters, digits and hyphens.\\\"}, {\\\"code\\\": \\\"schema\\\", \\\"path\\\": \\\"measurements.2.id\\\", \\\"message\\\": \\\"Use a unique id of lower-case letters, digits and hyphens.\\\"}, {\\\"code\\\": \\\"schema\\\", \\\"path\\\": \\\"measurements.3.id\\\", \\\"message\\\": \\\"Use a unique id of lower-case letters, digits and hyphens.\\\"}]\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SRJMK9NR0GHYXYSEVNJHCB.log\"}"
+    },
+    {
+      "id": "call_4b75932edd284600921d8bf64bf735ab|fc_07bf321a33e26724016b0f3dca840c87d284e3e63aed303caa",
+      "name": "run_program",
+      "args": {
+        "program": "ltspice-tool",
+        "args": [
+          "run",
+          "--json",
+          "{\"netlist\":\"circuits/rc-filter.asc\",\"analysis\":{\"kind\":\"ac\",\"sweep\":\"dec\",\"points\":200,\"start\":\"10 Hz\",\"stop\":\"100 kHz\"},\"vectors\":[\"vdb(out)\",\"vp(out)\"],\"measurements\":[{\"id\":\"gain-at-minus3\",\"kind\":\"value-at\",\"vector\":\"vdb(out)\",\"at\":\"1587.774 Hz\"},{\"id\":\"phase-at-minus3\",\"kind\":\"value-at\",\"vector\":\"vp(out)\",\"at\":\"1587.774 Hz\"},{\"id\":\"gain-at-half-power\",\"kind\":\"value-at\",\"vector\":\"vdb(out)\",\"at\":\"1591.549 Hz\"},{\"id\":\"phase-at-half-power\",\"kind\":\"value-at\",\"vector\":\"vp(out)\",\"at\":\"1591.549 Hz\"}]}"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 19337,
+      "summary": "{\"exitCode\":0,\"durationMs\":19108,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"ltspice-tool-result\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"ltspice-tool\\\", \\\"version\\\": \\\"1.0.0\\\"},\\n  \\\"operation\\\": \\\"run\\\",\\n  \\\"runId\\\": \\\"20261201T213614Z-9766e568\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T21:36:14.907Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"inline\\\", \\\"sha256\\\": \\\"c8b7732f610916af9f0d75e6a5d809cf5548b25415b5d4812f194b669ed8c489\\\"},\\n  \\\"folder\\\": \\\"electronics-results/20261201T213614Z-9766e568\\\",\\n  \\\"artifacts\\\": [{\\\"kind\\\": \\\"series-csv\\\", \\\"path\\\": \\\"electronics-results/20261201T213614Z-9766e568/series.csv\\\", \\\"bytes\\\": 47579, \\\"sha256\\\": \\\"4998fabc4b28bf0a18d719d8124fbb880730ea85f72cf1d9c3728181c9f7aad5\\\"}, {\\\"kind\\\": \\\"plot-svg\\\", \\\"path\\\": \\\"electronics-results/20261201T213614Z-9766e568/plot.svg\\\", \\\"bytes\\\": 19238, \\\"sha256\\\": \\\"4ffa2310746611603cf52e57ade2e7331362222f7821342a9716e5aa623e8263\\\"}, {\\\"kind\\\": \\\"report-markdown\\\", \\\"path\\\": \\\"electronics-results/20261201T213614Z-9766e568/report.md\\\", \\\"bytes\\\": 1136, \\\"sha256\\\": \\\"a3cac5b3b7e8b6e4c391a15b8f36183c6ef69663fb510d2de4d11645b21d06f2\\\"}],\\n  \\\"engine\\\": {\\\"status\\\": \\\"ok\\\", \\\"exit\\\": 0, \\\"seconds\\\": 0.512, \\\"problems\\\": [], \\\"loaded\\\": [\\\"electronics-results/20261201T213614Z-9766e568/effective.net\\\"]},\\n  \\\"measurements\\\": [{\\\"id\\\": \\\"gain-at-minus3\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -2.9999977392299453, \\\"unit\\\": \\\"dB\\\", \\\"at\\\": 1587.774}, {\\\"id\\\": \\\"phase-at-minus3\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -0.7842062711520025, \\\"unit\\\": \\\"rad\\\", \\\"at\\\": 1587.774}, {\\\"id\\\": \\\"gain-at-half-power\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -3.0102987110111004, \\\"unit\\\": \\\"dB\\\", \\\"at\\\": 1591.549}, {\\\"id\\\": \\\"phase-at-half-power\\\", \\\"kind\\\": \\\"value-at\\\", \\\"status\\\": \\\"ok\\\", \\\"value\\\": -0.7853903527483587, \\\"unit\\\": \\\"rad\\\", \\\"at\\\": 1591.549}],\\n  \\\"criteria\\\": [],\\n  \\\"warnings\\\": []\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SRJVVDGPE70KMZYYMCFB6D.log\"}"
+    },
+    {
+      "id": "call_14be9906c5544e138ff95d11dcf87f73|fc_07bf321a33e26724016b0f3de4a37487d2987a99ea79d6991e",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T213614Z-9766e568/report.md"
+      },
+      "status": "ok",
+      "durationMs": 17,
+      "summary": "{\"text\":\"1: # ltspice-tool run - ok\\n2: \\n3: Run `20261201T213614Z-9766e568`, 2026-12-01T21:36:14.907Z.\\n4: Engine: LTspice 26.1.1 (other installation).\\n5: \\n6: Analysis: `.ac dec 200 10 100000`\\n7: \\n8: ## Inputs\\n9: \\n10: | File | Role | Bytes | SHA-256 |\\n11: |---|---|---|---|\\n12: | circuits/rc-filter.asc | schematic | 390 | 5453138263592fc4... |\\n13: | circuits/rc-filter.net | converted | 199 | d6a7dda0bb565e8c... |\\n14: \\n15: ## Engine: ok\\n16: \\n17: \\n18: Files LTspice loaded: `electronics-results/20261201T213614Z-9766e568/effective.net`\\n19: \\n20: ## Measurements\\n21: \\n22: | Id | Kind | Value | Unit | Window / reason |\\n23: |---|---|---|---|---|\\n24: | gain-at-minus3 | value-at | -3 | dB | 1587.774 |\\n25: | phase-at-minus3 | value-at | -0.784206 | rad | 1587.774 |\\n26: | gain-at-half-power | value-at | -3.0103 | dB | 1591.549 |\\n27: | phase-at-half-power | value-at | -0.78539 | rad | 1591.549 |\\n28: \\n29: ## Limits\\n30: \\n31: - Results hold for the netlist, models and analysis given; they are not a measurement of hardware.\\n32: - ltspice-tool sets no solver option; a run that does not converge is reported, never retried with other settings.\\n33: - Models of LTspice's own library are used as installed; ltspice-tool records their names and hashes but does not check them.\",\"totalLines\":33,\"truncated\":false,\"ref\":\"electronics-results/20261201T213614Z-9766e568/report.md#L1-L33\",\"sha256\":\"a3cac5b3b7e8b6e4c391a15b8f36183c6ef69663fb510d2de4d11645b21d06f2\"}"
+    },
+    {
+      "id": "call_61cbcc7e039e4e648b0102b2d05a51f3|fc_07bf321a33e26724016b0f3de5eb1087d2aa109bdf3ff04455",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T213614Z-9766e568/effective.log",
+        "limit": 8
+      },
+      "status": "ok",
+      "durationMs": 19,
+      "summary": "{\"text\":\"1: LTspice 26.1.1 for Windows\\n2: Circuit: D:\\\\TEMP\\\\vera-esp\\\\idf-wb\\\\electronics-results\\\\20261201T213614Z-9766e568\\\\effective.net\\n3: Start Time: Tue Dec  1 23:36:33 2026\\n4: solver = Normal\\n5: Maximum thread count: 24\\n6: tnom = 27\\n7: temp = 27\\n8: method = trap\",\"totalLines\":16,\"truncated\":true,\"nextOffset\":9,\"ref\":\"electronics-results/20261201T213614Z-9766e568/effective.log#L1-L8\",\"sha256\":\"f7d88bb5c4113d7f2ccdfe1e04c983228619e540b2180e93735d39c477da05d3\"}"
+    }
+  ],
+  "approvals": [],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [],
+  "usage": {
+    "inputTokens": 68901,
+    "outputTokens": 800,
+    "promptIds": [
+      "01M8SRJ5VYXJZ9X34Q2T26ZDW6"
+    ],
+    "contextTokens": 14903,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 14903,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.19953444387866442
+    }
+  }
+}

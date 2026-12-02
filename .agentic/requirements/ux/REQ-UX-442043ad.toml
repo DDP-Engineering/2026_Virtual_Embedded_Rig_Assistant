@@ -6,7 +6,7 @@ title = "Expose web tools and source links in the desktop"
 
 status = "active"
 
-requirement = "When web tools or web source links are presented, VERA shall expose localized per-workbench tool toggles and open a valid HTTP or HTTPS source link in the system browser through app.openExternal on one click, showing a dialog to retry or cancel when that open fails, while other links stay inert."
+requirement = "When web tools or web source links are presented, VERA shall expose localized per-workbench tool toggles and open a valid HTTP or HTTPS source link in the system browser through app.openExternal on one click, showing a dialog to retry or cancel when that open fails; open a link to a workbench file through app.openPath for an allowlisted document or app.revealPath for any other file, saying so when the file cannot be opened, and offering the Files tree's file actions in its context menu; while other links stay inert."
 
 verification = "Renderer en/ro/de/fr descriptions and toggle persistence; native replay search/read activity and source link; a click opens through app.openExternal once; after a failed open the dialog's cancel sends no further open request and its Open retries."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-30
-updated = 2026-11-30
+updated = 2026-12-02

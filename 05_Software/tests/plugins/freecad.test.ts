@@ -544,7 +544,13 @@ describe.runIf(freecad)("with FreeCAD", () => {
     for (const v of volumes) expect(v).toBeCloseTo(total, 3);
     const stl = run(dir, ["export", "--model", fcstd, "--format", "stl", "--object", "Lid"]);
     expect(stl.code, stl.stdout).toBe(0);
-    expect(((await folder(dir, stl.doc)).export as { triangles: number }).triangles).toBeGreaterThan(10);
+    const printed = await folder(dir, stl.doc);
+    expect((printed.export as { triangles: number }).triangles).toBeGreaterThan(10);
+    // A printable mesh: named after its object, closed, manifold, consistently oriented, enclosing the solid's volume.
+    expect(stl.doc.verdict).toBe("pass");
+    expect(String((stl.doc.files as string[])[0])).toMatch(/-Lid\.stl$/);
+    for (const id of ["stl-closed", "stl-manifold", "stl-oriented", "stl-volume"])
+      expect(check(printed as Result, id)?.status, id).toBe("pass");
     expect(run(dir, ["export", "--model", fcstd, "--format", "svg"]).code).toBe(0);
     const unknown = run(dir, ["export", "--model", fcstd, "--format", "step", "--object", "Nope"]);
     expect(unknown.code).toBe(2);
@@ -657,6 +663,11 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
       expect(check(passing, `hole-${ref}`)?.status, ref).toBe("pass");
       expect(Number(check(passing, `hole-${ref}`)?.measured)).toBeLessThan(0.001);
     }
+    // Only mounting holes are aligned with the enclosure's screw axes, never a part left out of the BOM.
+    const holes = (passing.checks as { id: string }[])
+      .filter((c) => c.id.startsWith("hole-"))
+      .map((c) => c.id);
+    expect(holes.sort()).toEqual(["hole-H1", "hole-H2", "hole-H3", "hole-H4"]);
   });
 
   it("reports the component without a 3D model and the tolerance band as unknown (REQ-FUNC-69195bee)", async () => {

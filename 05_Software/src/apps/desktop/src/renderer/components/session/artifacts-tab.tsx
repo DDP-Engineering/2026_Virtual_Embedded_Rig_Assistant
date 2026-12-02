@@ -1,10 +1,11 @@
-// REQ-UX-76d958ce REQ-REL-da260a86
+// REQ-UX-76d958ce REQ-REL-da260a86 REQ-UX-b93197aa
 import { useQuery } from "@tanstack/react-query";
 import { veraError } from "@vera/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { useSessionView } from "../../hooks/session-view.js";
+import { DownloadsList } from "../documents/downloads.js";
 import { ArtifactBody } from "../documents/viewer-context.js";
 import { ErrorMessage } from "../error-message.js";
 
@@ -124,6 +125,8 @@ function ArtifactsView({ workbenchId, sessionId }: { workbenchId: string; sessio
           )}
         </>
       )}
+      {/* Downloads belong to the workbench, so every session of it lists them below its own artifacts. */}
+      <DownloadsList workbenchId={workbenchId} />
     </section>
   );
 }

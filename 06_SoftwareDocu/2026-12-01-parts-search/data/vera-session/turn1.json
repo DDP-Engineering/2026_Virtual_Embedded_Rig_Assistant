@@ -1,0 +1,106 @@
+{
+  "n": 1,
+  "prompt": "I exported the BOM of my sensor board from KiCad to hardware/sensor-board-bom.csv. I'm building 25 boards with 5 % attrition. Import it and tell me how many of each part to buy and which lines I can't order as they are.",
+  "sessionId": "ses_01M8SYEQCAP0PBMC4TP1BYFSAS",
+  "modelRef": null,
+  "mode": "ask",
+  "startedAt": "2026-12-01T23:18:54.448Z",
+  "endedAt": "2026-12-01T23:19:18.691Z",
+  "wallSeconds": 24.243,
+  "turn": {
+    "turnId": "01M8SYEY4WDPHDE4JX902Y7CYN",
+    "steps": 5,
+    "stopReason": "end"
+  },
+  "finalAnswer": "Imported `hardware/sensor-board-bom.csv` for **25 boards with 5% attrition**. **Two populated lines have exact manufacturer part numbers, six need a part selected before ordering, and one is marked do not populate (DNP).** [[hardware/sensor-board-bom.csv#L1-L10]]\n\nThe quantities below are rounded up **per BOM line** after applying attrition. They’re the quantities you need, before any supplier minimums or pack multiples. [[electronics-results/20261201T231904Z-f7277474/bom-lines.md#L1-L13]]\n\n| References | Part | Qty to buy | Ordering status |\n|---|---|---:|---|\n| C1–C3 | 100 nF, 0402 | 79 | **Select a part:** confirm voltage rating, dielectric, and tolerance. |\n| C4 | 10 µF, 0805 | 27 | **Select a part:** confirm voltage rating, dielectric, and required effective capacitance at operating bias. |\n| R1–R2 | 1.8 kΩ, 0402 | 53 | **Select a part:** confirm tolerance and power rating. |\n| R3 | 121 kΩ, 0402 | 27 | **Select a part:** confirm tolerance and power rating. |\n| R4 | 30.1 kΩ, 0402 | 27 | **Select a part:** confirm tolerance and power rating. |\n| U1 | Diodes Incorporated `AP2112K-3.3TRG1` | 27 | Exact MPN provided. |\n| U2 | Bosch Sensortec `BME280` | 27 | Exact MPN provided. |\n| D1 | Red LED, 0603 | 27 | **Select a part:** confirm polarity/footprint match and brightness at the intended drive current. |\n| J1 | 4-pin connector | 0 | **Do not buy:** marked DNP. |\n\nSupplier stock, pricing, and order multiples were not checked.",
+  "assistantMessages": [
+    "",
+    "I’ll import the CSV with 25 boards and 5% attrition, then check which populated lines already identify an exact part.",
+    "",
+    "Imported `hardware/sensor-board-bom.csv` for **25 boards with 5% attrition**. **Two populated lines have exact manufacturer part numbers, six need a part selected before ordering, and one is marked do not populate (DNP).** [[hardware/sensor-board-bom.csv#L1-L10]]\n\nThe quantities below are rounded up **per BOM line** after applying attrition. They’re the quantities you need, before any supplier minimums or pack multiples. [[electronics-results/20261201T231904Z-f7277474/bom-lines.md#L1-L13]]\n\n| References | Part | Qty to buy | Ordering status |\n|---|---|---:|---|\n| C1–C3 | 100 nF, 0402 | 79 | **Select a part:** confirm voltage rating, dielectric, and tolerance. |\n| C4 | 10 µF, 0805 | 27 | **Select a part:** confirm voltage rating, dielectric, and required effective capacitance at operating bias. |\n| R1–R2 | 1.8 kΩ, 0402 | 53 | **Select a part:** confirm tolerance and power rating. |\n| R3 | 121 kΩ, 0402 | 27 | **Select a part:** confirm tolerance and power rating. |\n| R4 | 30.1 kΩ, 0402 | 27 | **Select a part:** confirm tolerance and power rating. |\n| U1 | Diodes Incorporated `AP2112K-3.3TRG1` | 27 | Exact MPN provided. |\n| U2 | Bosch Sensortec `BME280` | 27 | Exact MPN provided. |\n| D1 | Red LED, 0603 | 27 | **Select a part:** confirm polarity/footprint match and brightness at the intended drive current. |\n| J1 | 4-pin connector | 0 | **Do not buy:** marked DNP. |\n\nSupplier stock, pricing, and order multiples were not checked."
+  ],
+  "tools": [
+    {
+      "id": "call_3ea3176038534fa29dadf3a823d95c92|fc_04205a8090dfaf74016b0f55e3389887d2a02562ccb403ab0f",
+      "name": "load_skill",
+      "args": {
+        "name": "component-selection"
+      },
+      "status": "ok",
+      "durationMs": 346,
+      "summary": "{\"name\":\"component-selection\",\"text\":\"\\nThe host tool `parts_search` searches the supplier catalogs the user enabled in the parts-search plugin's Configuration on the Plugins page; the\\nprogram `parts-compare` (through `run_program`) compares candidates offline. Neither orders anything, and neither\\nchanges a schematic or BOM. Load the skill `component-families` for the checks of each part family.\\n\\n## 1. Write the request first\\n\\nBefore searching, write down with the user:\\n\\n- **Hard constraints** - limits a part must meet, each with its conditions: for a MOSFET switching 5 A from 24 V\\n  with a 3.3 V gate drive, `VDS >= 30 V`, `RDS(on) <= 40 mΩ at VGS <= 3.3 V`, `ID >= 5 A at Tc 25 °C`, package.\\n  An operating range is one constraint with `covers`: `Topr covers -40..85 °C`, `VIN covers 9 V to 24 V`. A value\\n  with a tolerance is `==` with `±`: `Vout == 3.3 V ± 2 %`.\\n- **Preferences** - what ranks the parts that pass, in priority order (lower RDS(on), price, stock, lifecycle).\\n- **Quantity** - pieces, or per board, boards and attrition (`perBoard`, `boards`, `attrition`) - and the currency\\n  prices are compared in. A replacement also names the part it replaces with its pinout and footprint.\\n\\nAsk when a hard constraint or its condition is missing; do not invent a margin or a drive voltage. Anything else\\nmissing takes a default that parts-compare lists under assumptions - report those to the user.\\n\\n## 2. Search\\n\\n```text\\nparts_search {\\\"query\\\": \\\"N-channel MOSFET 30 V SOT-23\\\", \\\"limit\\\": 10, \\\"quantity\\\": 100, \\\"inStock\\\": true}\\nparts_search {\\\"mpn\\\": \\\"BSS806NE\\\", \\\"quantity\\\": 100}\\nparts_search {\\\"mpn\\\": \\\"LM317DCYR\\\", \\\"alternates\\\": true}\\n```\\n\\nOnly the query or part number, the manufacturer and the in-stock wish leave VERA. `quantity` prices each offer at\\nthat quantity (`pricing`: order quantity after MOQ, multiple and a cheaper larger break, unit and extended price,\\nwhether stock covers it). `manufacturer` keeps one maker; `alternates` (with `mpn`) adds DigiKey's substitutes - a\\ncross-reference to check, never a drop-in claim. Each supplier reports a status: `key-required`, `auth`,\\n`rate-limited`, `timeout`, `unavailable` or `failed` mean no offers from it - never fill the gap yourself; a\\n`partial` message says what was left out. Offers are a snapshot at `retrievedAt` without taxes or shipping;\\nsupplier parameters are unconfirmed. `lifecycleStatus` (active, nrnd, eol, obsolete, unknown) is the worst the\\nsuppliers state. Show a supplier's `notice` with its data (TME: \\\"powered by TME.eu Data; no guarantee of data\\naccuracy\\\"). If the tool is not offered, the user must enable Web access, this plugin for the workbench and a\\nsupplier in the parts-search plugin's Configuration on the Plugins page.\\n\\n## 3. Confirm critical values in the datasheet\\n\\nFor each candidate, first look for its datasheet among the documents VERA has indexed (`search_docs`, `read_doc`),\\nthen on the web (web_read, web_download). Record each critical value with its page or table, its basis (`min`,\\n`typ`, `max`, `nominal`, `rating`, or `limit` for the end of an operating range) and its test conditions (VGS, ID,\\ntemperature, frequency); a range can be one value (`-40..125 °C`). For an indexed document give\\n`datasheet.document` (its path) instead of a URL. A value is `confirmed` only after you checked it on that page; a\\nvalue taken from text extraction or a supplier page stays `proposed`. Never read a value off a curve or a scanned\\npage - ask the user to read it and confirm it. A different parameter is never evidence: VGS(th) says nothing about\\nRDS(on) at your drive voltage.\\n\\n## 4. Compare\\n\\nWrite the request as JSON (`parts-compare compare --help` lists every field) and run:\\n\\n```text\\nparts-compare compare --input <request>.json\\n```\\n\\nA `parts_search` device or offer goes into `candidates` as it is; `parts-compare scaffold --input <saved\\nresult>.json` turns saved search results into a draft request (`request.json`) to complete. It decides each\\ncandidate from the hard constraints alone: `eligible` (all pass), `unknown` (a value is not proven under the right\\nconditions - the reasons say which), `rejected` (one fails). Only eligible parts are ranked by the preferences,\\nand an nrnd, eol or obsolete part ranks after the active ones, so a cheaper part that fails or is unproven is\\nnever proposed. Offers of one manufacturer and MPN are one device, whatever the suppliers call the maker or the\\npackage. The purchase plan buys from an offer whose stock covers the order, else splits it over offers in stock;\\nprices compare in one currency (give `rates` to include others). Offers older than 24 hours are marked stale.\\n\\nFor a whole board: `parts-compare bom-import --input <KiCad BOM>.csv --boards N --attrition 5%` gives one line per\\nvalue and footprint with its references, quantity, a search and a draft request; compare each line, then\\n`parts-compare bom-merge --from <run> <run> ...` writes one project `bom.csv`.\\n\\n## 5. Report\\n\\nGive the proposed part (or say none is proven), the checks with their datasheet pages and conditions, the\\nunknowns and what would settle them, the risks (lifecycle, stock, single source, lead time), the purchase plan\\nand the alternates, the offers with their capture time, and the assumptions parts-compare made. `bom.csv`\\n(UTF-8 with a byte order mark; comma or, where Windows uses it, semicolon) is a proposal for the user:\\nnever present it as ordered or as an update of the project BOM. Call a part a drop-in replacement only when\\nparts-compare says `dropIn: yes` (pinout and footprint confirmed on datasheet pages).\\n\"}"
+    },
+    {
+      "id": "call_4941b799d1224fb6b46588309a6752b2|fc_04205a8090dfaf74016b0f55e44d1487d2961ae9466cb37fe3",
+      "name": "load_skill",
+      "args": {
+        "name": "component-families"
+      },
+      "status": "ok",
+      "durationMs": 342,
+      "summary": "{\"name\":\"component-families\",\"text\":\"\\nWrite each check as a `parts-compare` constraint with the conditions it needs. A value is evidence only at the\\nstated conditions and with a guaranteed basis (`max` for an upper limit, `min` for a lower one, `rating` for an\\nabsolute maximum); a typical value is context, not proof. An operating range (input voltage, temperature, supply)\\nis a capability, not a spread: write it as one range value (`4.5..36 V`, basis `limit`) or as `Vin min` / `Vin max`\\nrows, and check it with `covers` (`VIN covers 9 V to 24 V`). A spread with a tolerance uses `==` with `±` or\\n`within` (`Vout within 3.234..3.366 V`).\\n\\n## MOSFET\\n\\n- `VDS >=` bus voltage plus margin (rating); `ID` at the case temperature the datasheet states.\\n- `RDS(on) <=` limit **at VGS <= the real gate drive** and at the junction temperature you expect: take the max\\n  value of the table row with that VGS. VGS(th) is not evidence of conduction at 3.3 V.\\n- Linear or pulsed operation: the SOA curve at the pulse width - curves are read by a person and recorded as\\n  confirmed only after that.\\n- Gate charge `Qg` at the drive voltage for switching losses; body-diode `trr` for synchronous use.\\n\\n## Regulator\\n\\n- Linear: dropout `max` at the load current and temperature; `Vin` rating; quiescent current; thermal resistance\\n  (`°C/W` and `K/W` compare) and the dissipation `(Vin - Vout) * Iout` (elec-calc `losses`).\\n- Switching: input range (`covers`), output current, switching frequency, minimum on-time at the input/output\\n  ratio, and the inductor and capacitor requirements of the datasheet's application section.\\n- Output voltage: `Vout == 3.3 V ± 2 %` checks the min and max rows; a typical value alone is not a tolerance.\\n\\n## Op-amp\\n\\n- Supply range (`covers`); input common-mode range and output swing **at your supply and load** (rail-to-rail\\n  claims have conditions); GBW and slew rate (`V/µs`, also `mV/µs`); offset `max` and its drift; input bias\\n  current at temperature; stability with a capacitive load.\\n\\n## Resistor\\n\\n- Value and tolerance (nominal; `4k7`, `10K` and `10 kOhms` read as kΩ), power rating with its derating\\n  temperature, voltage rating, TCR (`ppm/°C`, the same unit as `ppm/K`), pulse capability for surge paths.\\n\\n## Capacitor\\n\\n- MLCC: capacitance **under DC bias** at your voltage (the manufacturer's DC-bias data; a person reads curves),\\n  dielectric (C0G, X7R), voltage rating, temperature range (`covers`). Case sizes compare as packages: `0603` is\\n  `0603 (1608 Metric)`. Electrolytic: ripple current at frequency and temperature, ESR, lifetime at temperature.\\n\\n## Diode\\n\\n- `VRRM` rating; `IF(AV)`; `VF` max at the current and temperature (a row stated over `-40..125 °C` meets a\\n  condition `Tj >= 125 °C`); reverse leakage at temperature; `trr` or the Schottky capacitance for switching;\\n  surge `IFSM`.\\n\\n## Inductor\\n\\n- Inductance at the operating current; `Isat` (with its definition, a drop in %) and `Irms` (temperature rise)\\n  from the datasheet; DCR max; shielding; self-resonant frequency.\\n\\n## Before calling a part a replacement\\n\\nCompare pinout and footprint with the replaced part from datasheet pages; pinout variants have different MPNs and\\nare different devices. Package names compare by their aliases (SOT-23 = SOT-23-3 = TO-236AB, SO-8 = SOIC-8,\\nDPAK = TO-252); a DigiKey alternate is a candidate to check, not a replacement.\\n\"}"
+    },
+    {
+      "id": "call_ccf729faebd54b25a155bcc0fdacc874|fc_04205a8090dfaf74016b0f55e44d1487d281fff4e8d54ef11f",
+      "name": "read",
+      "args": {
+        "path": "hardware/sensor-board-bom.csv"
+      },
+      "status": "ok",
+      "durationMs": 32,
+      "summary": "{\"text\":\"1: \\\"Reference\\\",\\\"Value\\\",\\\"Footprint\\\",\\\"Qty\\\",\\\"DNP\\\",\\\"Manufacturer\\\",\\\"MPN\\\"\\n2: \\\"C1,C2,C3\\\",\\\"100n\\\",\\\"Capacitor_SMD:C_0402_1005Metric\\\",\\\"3\\\",\\\"\\\",\\\"\\\",\\\"\\\"\\n3: \\\"C4\\\",\\\"10u\\\",\\\"Capacitor_SMD:C_0805_2012Metric\\\",\\\"1\\\",\\\"\\\",\\\"\\\",\\\"\\\"\\n4: \\\"R1,R2\\\",\\\"1k8\\\",\\\"Resistor_SMD:R_0402_1005Metric\\\",\\\"2\\\",\\\"\\\",\\\"\\\",\\\"\\\"\\n5: \\\"R3\\\",\\\"121k\\\",\\\"Resistor_SMD:R_0402_1005Metric\\\",\\\"1\\\",\\\"\\\",\\\"\\\",\\\"\\\"\\n6: \\\"R4\\\",\\\"30k1\\\",\\\"Resistor_SMD:R_0402_1005Metric\\\",\\\"1\\\",\\\"\\\",\\\"\\\",\\\"\\\"\\n7: \\\"U1\\\",\\\"AP2112K-3.3\\\",\\\"Package_TO_SOT_SMD:SOT-23-5\\\",\\\"1\\\",\\\"\\\",\\\"Diodes Incorporated\\\",\\\"AP2112K-3.3TRG1\\\"\\n8: \\\"U2\\\",\\\"BME280\\\",\\\"Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering\\\",\\\"1\\\",\\\"\\\",\\\"Bosch Sensortec\\\",\\\"BME280\\\"\\n9: \\\"D1\\\",\\\"LED red\\\",\\\"LED_SMD:LED_0603_1608Metric\\\",\\\"1\\\",\\\"\\\",\\\"\\\",\\\"\\\"\\n10: \\\"J1\\\",\\\"Conn_01x04\\\",\\\"Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal\\\",\\\"1\\\",\\\"DNP\\\",\\\"\\\",\\\"\\\"\",\"totalLines\":10,\"truncated\":false,\"ref\":\"hardware/sensor-board-bom.csv#L1-L10\",\"sha256\":\"43a9356879147d14961120cc24a07e8827e99a265d26b6e8c97f6322c6a0b1ae\"}"
+    },
+    {
+      "id": "call_52503878a2004b69ab39658d17c7f4df|fc_04205a8090dfaf74016b0f55e767b087d297e6116ca15b145c",
+      "name": "run_program",
+      "args": {
+        "program": "parts-compare",
+        "args": [
+          "bom-import",
+          "--input",
+          "hardware/sensor-board-bom.csv",
+          "--boards",
+          "25",
+          "--attrition",
+          "5%"
+        ]
+      },
+      "status": "ok",
+      "durationMs": 521,
+      "summary": "{\"exitCode\":0,\"durationMs\":238,\"risk\":\"safe\",\"output\":\"{\\n  \\\"format\\\": 1,\\n  \\\"kind\\\": \\\"parts-compare-summary\\\",\\n  \\\"tool\\\": {\\\"name\\\": \\\"parts-compare\\\", \\\"version\\\": \\\"0.4.0\\\"},\\n  \\\"operation\\\": \\\"bom-import\\\",\\n  \\\"runId\\\": \\\"20261201T231904Z-f7277474\\\",\\n  \\\"startedAt\\\": \\\"2026-12-01T23:19:04.728Z\\\",\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"request\\\": {\\\"origin\\\": \\\"file\\\", \\\"path\\\": \\\"hardware/sensor-board-bom.csv\\\", \\\"sha256\\\": \\\"43a9356879147d14961120cc24a07e8827e99a265d26b6e8c97f6322c6a0b1ae\\\"},\\n  \\\"artifacts\\\": [{\\\"kind\\\": \\\"bom-lines-json\\\", \\\"path\\\": \\\"electronics-results/20261201T231904Z-f7277474/bom-lines.json\\\", \\\"bytes\\\": 5719, \\\"sha256\\\": \\\"9df26b75a8e12213650ed08da2076b10c0672afceaf40444c5abdcef9214c7ba\\\"}, {\\\"kind\\\": \\\"bom-lines-markdown\\\", \\\"path\\\": \\\"electronics-results/20261201T231904Z-f7277474/bom-lines.md\\\", \\\"bytes\\\": 853, \\\"sha256\\\": \\\"8cfa438ffe916a8670cff65667773b914c5263b26032cbc9fd2c07087e762c66\\\"}],\\n  \\\"lines\\\": [{\\\"line\\\": 1, \\\"references\\\": \\\"C1, C2, C3\\\", \\\"quantity\\\": 79, \\\"search\\\": {\\\"query\\\": \\\"capacitor 100n 0402\\\"}}, {\\\"line\\\": 2, \\\"references\\\": \\\"C4\\\", \\\"quantity\\\": 27, \\\"search\\\": {\\\"query\\\": \\\"capacitor 10u 0805\\\"}}, {\\\"line\\\": 3, \\\"references\\\": \\\"R1, R2\\\", \\\"quantity\\\": 53, \\\"search\\\": {\\\"query\\\": \\\"resistor 1k8 0402\\\"}}, {\\\"line\\\": 4, \\\"references\\\": \\\"R3\\\", \\\"quantity\\\": 27, \\\"search\\\": {\\\"query\\\": \\\"resistor 121k 0402\\\"}}, {\\\"line\\\": 5, \\\"references\\\": \\\"R4\\\", \\\"quantity\\\": 27, \\\"search\\\": {\\\"query\\\": \\\"resistor 30k1 0402\\\"}}, {\\\"line\\\": 6, \\\"references\\\": \\\"U1\\\", \\\"quantity\\\": 27, \\\"search\\\": {\\\"mpn\\\": \\\"AP2112K-3.3TRG1\\\"}}, {\\\"line\\\": 7, \\\"references\\\": \\\"U2\\\", \\\"quantity\\\": 27, \\\"search\\\": {\\\"mpn\\\": \\\"BME280\\\"}}, {\\\"line\\\": 8, \\\"references\\\": \\\"D1\\\", \\\"quantity\\\": 27, \\\"search\\\": {\\\"query\\\": \\\"diode LED red 0603\\\"}}, {\\\"line\\\": 9, \\\"references\\\": \\\"J1\\\", \\\"quantity\\\": 0, \\\"search\\\": {\\\"query\\\": \\\"connector Conn_01x04\\\"}}],\\n  \\\"assumptions\\\": []\\n}\\n\",\"truncated\":false,\"log\":\".vera/runs/01M8SYF51SMKH09EKZP768YAPK.log\"}"
+    },
+    {
+      "id": "call_da5b2faf522c4640ad56fba06f5e061d|fc_04205a8090dfaf74016b0f55ea967487d2aa8265f742f19e99",
+      "name": "read",
+      "args": {
+        "path": "electronics-results/20261201T231904Z-f7277474/bom-lines.md"
+      },
+      "status": "ok",
+      "durationMs": 21,
+      "summary": "{\"text\":\"1: # BOM lines for 25 board(s) with 5 % attrition\\n2: \\n3: | Line | References | Per board | Quantity | Value | Package | MPN | Search |\\n4: |---|---|---|---|---|---|---|---|\\n5: | 1 | C1, C2, C3 | 3 | 79 | 100n | 0402 | - | query 'capacitor 100n 0402' |\\n6: | 2 | C4 | 1 | 27 | 10u | 0805 | - | query 'capacitor 10u 0805' |\\n7: | 3 | R1, R2 | 2 | 53 | 1k8 | 0402 | - | query 'resistor 1k8 0402' |\\n8: | 4 | R3 | 1 | 27 | 121k | 0402 | - | query 'resistor 121k 0402' |\\n9: | 5 | R4 | 1 | 27 | 30k1 | 0402 | - | query 'resistor 30k1 0402' |\\n10: | 6 | U1 | 1 | 27 | AP2112K-3.3 | SOT-23-5 | AP2112K-3.3TRG1 | mpn AP2112K-3.3TRG1 |\\n11: | 7 | U2 | 1 | 27 | BME280 | LGA-8 | BME280 | mpn BME280 |\\n12: | 8 | D1 | 1 | 27 | LED red | 0603 | - | query 'diode LED red 0603' |\\n13: | 9 | J1 | 1 | DNP | Conn_01x04 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | - | query 'connector Conn_01x04' |\",\"totalLines\":13,\"truncated\":false,\"ref\":\"electronics-results/20261201T231904Z-f7277474/bom-lines.md#L1-L13\",\"sha256\":\"8cfa438ffe916a8670cff65667773b914c5263b26032cbc9fd2c07087e762c66\"}"
+    }
+  ],
+  "approvals": [],
+  "questions": [],
+  "errors": [],
+  "approvalsInSnapshot": [],
+  "usage": {
+    "inputTokens": 48869,
+    "outputTokens": 620,
+    "promptIds": [
+      "01M8SYEY4WXYEFNPDM3NA8RF4A"
+    ],
+    "contextTokens": 15030,
+    "contextWindow": 500000,
+    "inputBudgetTokens": 458616,
+    "reservedOutputTokens": 16384,
+    "safetyMarginTokens": 25000,
+    "estimated": true,
+    "compactionStatus": "none",
+    "requestViewTokens": 15030,
+    "calibration": {
+      "modelRef": "chatgpt/gpt-6.2-sol",
+      "ratio": 0.21120320528505016
+    }
+  }
+}

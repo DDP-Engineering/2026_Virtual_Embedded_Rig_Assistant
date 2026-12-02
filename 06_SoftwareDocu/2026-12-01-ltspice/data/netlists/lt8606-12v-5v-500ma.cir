@@ -1,0 +1,21 @@
+* LT8606 Rev. D TA01a 5 V buck, overload test
+.lib LT8606.sub
+Vinput in 0 PWL(0 0 10u 12)
+Cin in 0 1u
+XU1 bst sw intvcc rt 0 fb ss pg in in 0 LT8606
+Cbst bst sw 0.1u
+Cvcc intvcc 0 1u
+Rrt rt 0 18.2k
+Css ss 0 10n
+Rpg out pg 100k
+Rtop out fb 1Meg
+Rbot fb 0 187k
+Cff out fb 10p
+* Coilcraft XFL3010-103ME, linear L with nominal DCR only
+Lout sw out 10u Rser=0.472
+* Nominal capacitance; ESR from the LTspice example
+Cout out 0 10u Rser=2m
+Vsense out load 0
+Iload load 0 PWL(0 0 2m 0 2.05m 0.5)
+.options plotwinsize=0
+.end

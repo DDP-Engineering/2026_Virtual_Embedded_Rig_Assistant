@@ -1,0 +1,42 @@
+{
+  "title":"U1 — fixed 3.3 V LDO datasheet comparison (electrical and package screening)","references":["U1"],"quantity":1,
+  "constraints":[
+    {"id":"output","parameter":"Nominal output voltage","op":"==","value":"3.3 V"},
+    {"id":"input","parameter":"Operating input range","op":"covers","value":"5..5 V"},
+    {"id":"load","parameter":"Output current capability","op":">=","value":"300 mA"},
+    {"id":"iq","parameter":"Enabled no-load quiescent current","op":"<=","value":"100 uA","conditions":{"VIN":"5 V","Guaranteed ambient span":"-40..85 °C","IOUT":"0 mA"}},
+    {"id":"dropout","parameter":"Dropout voltage","op":"<=","value":"400 mV","conditions":{"IOUT":"300 mA","Guaranteed ambient span":"-40..85 °C"}},
+    {"id":"package","parameter":"Package","op":"in","value":["SOT-23-5","SOT-23-3"]},
+    {"id":"temperature","parameter":"Operating ambient range","op":"covers","value":"-40..85 °C"}
+  ],
+  "candidates":[
+    {"manufacturer":"Diodes Incorporated","mpn":"AP2112K-3.3TRG1","package":"SOT-23-5","datasheet":{"url":"https://www.diodes.com/datasheet/download/AP2112.pdf","revision":"DS39724 Rev. 2-2"},"parameters":[
+      {"name":"Nominal output voltage","value":"3.3 V","basis":"nominal","source":{"kind":"datasheet","page":"12","table":"Ordering Information"},"status":"confirmed"},
+      {"name":"Operating input range","value":"2.5..6.0 V","basis":"limit","source":{"kind":"datasheet","page":"3","table":"Recommended Operating Conditions"},"status":"confirmed"},
+      {"name":"Output current capability","value":"600 mA","basis":"min","conditions":{"VIN":"4.3 V","CIN":"1 uF","COUT":"1 uF"},"source":{"kind":"datasheet","table":"AP2112-3.3 Electrical Characteristics, Note 6"},"status":"confirmed"},
+      {"name":"Enabled no-load quiescent current","value":"80 uA","basis":"max","conditions":{"VIN":"4.3 V","IOUT":"0 mA"},"source":{"kind":"datasheet","table":"AP2112-3.3 Electrical Characteristics, Note 6"},"status":"confirmed"},
+      {"name":"Dropout voltage","value":"200 mV","basis":"max","conditions":{"IOUT":"300 mA","TA":"25 °C"},"source":{"kind":"datasheet","table":"AP2112-3.3 Electrical Characteristics, Note 6: production test at 25 °C; over-temperature specifications by design only, no row-specific temperature range stated"},"status":"confirmed"},
+      {"name":"Package","value":"SOT-23-5","basis":"nominal","source":{"kind":"datasheet","page":"1, 12","table":"Description and Ordering Information (Diodes calls it SOT25)"},"status":"confirmed"},
+      {"name":"Operating ambient range","value":"-40..85 °C","basis":"limit","source":{"kind":"datasheet","page":"3","table":"Recommended Operating Conditions"},"status":"confirmed"}
+    ]},
+    {"manufacturer":"Microchip Technology","mpn":"MCP1700T-3302E/TT","package":"SOT-23-3","datasheet":{"url":"https://www.microchip.com/content/dam/mchp/documents/APID/ProductDocuments/DataSheets/MCP1700-Data-Sheet-20001826F.pdf","revision":"DS20001826F"},"parameters":[
+      {"name":"Nominal output voltage","value":"3.3 V","basis":"nominal","source":{"kind":"datasheet","table":"Product Identification System"},"status":"confirmed"},
+      {"name":"Operating input range","value":"2.3..6.0 V","basis":"limit","source":{"kind":"datasheet","table":"Section 1.0, DC Characteristics, Note 1: the input must also satisfy the headroom requirement"},"status":"confirmed"},
+      {"name":"Output current capability","value":"250 mA","basis":"rating","conditions":{"VIN":"4.3 V","VR":"3.3 V"},"source":{"kind":"datasheet","page":"1","table":"Features and Section 1.0 DC Characteristics"},"status":"confirmed"},
+      {"name":"Enabled no-load quiescent current","value":"4 uA","basis":"max","conditions":{"VIN":"4.3 V","IOUT":"0 mA"},"source":{"kind":"datasheet","table":"Section 1.0, DC Characteristics"},"status":"confirmed"},
+      {"name":"Dropout voltage","value":"350 mV","basis":"max","conditions":{"IOUT":"250 mA","VR":">2.5 V"},"source":{"kind":"datasheet","table":"Section 1.0, DC Characteristics, Notes 1 and 5"},"status":"confirmed"},
+      {"name":"Package","value":"SOT-23-3","basis":"nominal","source":{"kind":"datasheet","page":"1","table":"Package Types and Product Identification System (/TT)"},"status":"confirmed"},
+      {"name":"Operating ambient range","value":"-40..125 °C","basis":"limit","source":{"kind":"datasheet","table":"Section 1.0, Temperature Specifications (specified TA; operating TJ also -40..125 °C)"},"status":"confirmed"}
+    ]},
+    {"manufacturer":"Torex Semiconductor","mpn":"XC6220B331MR-G","package":"SOT-23-5","datasheet":{"url":"https://product.torexsemi.com/system/files/series/xc6220.pdf","revision":"ETR03041-016b"},"parameters":[
+      {"name":"Nominal output voltage","value":"3.3 V","basis":"nominal","source":{"kind":"datasheet","page":"2, 8","table":"Ordering Information and Voltage Chart 2"},"status":"confirmed"},
+      {"name":"Operating input range","value":"1.6..6.0 V","basis":"limit","source":{"kind":"datasheet","page":"1, 5","table":"Features and Electrical Characteristics"},"status":"confirmed"},
+      {"name":"Output current capability","value":"1000 mA","basis":"min","conditions":{"VIN":"4.3 V","TA":"25 °C","VCE":"4.3 V"},"source":{"kind":"datasheet","page":"5","table":"Electrical Characteristics"},"status":"confirmed"},
+      {"name":"Power-save supply current","value":"18 uA","basis":"max","conditions":{"VIN":"4.3 V","VCE":"4.3 V","IOUT":"0.1 mA","TA":"25 °C"},"source":{"kind":"datasheet","page":"5","table":"Electrical Characteristics, ISS2 (A/B)"},"status":"confirmed"},
+      {"name":"High-speed supply current","value":"108 uA","basis":"max","conditions":{"VIN":"4.3 V","VCE":"4.3 V","IOUT":"10 mA","TA":"25 °C"},"source":{"kind":"datasheet","page":"5","table":"Electrical Characteristics, ISS1 (A/B)"},"status":"confirmed"},
+      {"name":"Dropout voltage","value":"95 mV","basis":"max","conditions":{"IOUT":"300 mA","TA":"25 °C"},"source":{"kind":"datasheet","page":"5, 6, 8","table":"Electrical Characteristics Vdif1, Note 3, Voltage Chart 2 (E-1)"},"status":"proposed"},
+      {"name":"Package","value":"SOT-23-5","basis":"nominal","source":{"kind":"datasheet","page":"2–3","table":"Ordering Information (MR-G = SOT-25) and Pin Configuration (five leads)"},"status":"confirmed"},
+      {"name":"Operating ambient range","value":"-40..85 °C","basis":"limit","source":{"kind":"datasheet","page":"4","table":"Operating Ambient Temperature"},"status":"confirmed"}
+    ]}
+  ]
+}

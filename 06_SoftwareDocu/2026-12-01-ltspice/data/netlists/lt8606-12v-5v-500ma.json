@@ -1,0 +1,19 @@
+{
+  "netlist": "circuits/lt8606-12v-5v-500ma.cir",
+  "analysis": {"kind":"tran","step":"5 ns","stop":"12 ms","start":"11.6 ms","maxStep":"5 ns"},
+  "profile": "long",
+  "timeLimit": "180 s",
+  "temperature": "25 °C",
+  "vectors": ["v(out)","v(in)","v(sw)","i(Vinput)","i(Vsense)"],
+  "measurements": [
+    {"id":"vout","kind":"average","vector":"v(out)","window":{"from":"200 us","to":"399 us"}},
+    {"id":"ripple","kind":"ripple","vector":"v(out)","window":{"from":"200 us","to":"399 us"}},
+    {"id":"pin-source","kind":"average-power","voltage":"v(in)","current":"i(Vinput)","window":{"from":"200 us","to":"399 us"}},
+    {"id":"pout","kind":"average-power","voltage":"v(out)","current":"i(Vsense)","window":{"from":"200 us","to":"399 us"}},
+    {"id":"vout-prior","kind":"average","vector":"v(out)","window":{"from":"1 us","to":"199 us"}},
+    {"id":"ripple-prior","kind":"ripple","vector":"v(out)","window":{"from":"1 us","to":"199 us"}},
+    {"id":"pin-source-prior","kind":"average-power","voltage":"v(in)","current":"i(Vinput)","window":{"from":"1 us","to":"199 us"}},
+    {"id":"sw-rise-1","kind":"crossing","vector":"v(sw)","level":"6 V","direction":"rising","occurrence":1,"window":{"from":"200 us","to":"399 us"}},
+    {"id":"sw-rise-2","kind":"crossing","vector":"v(sw)","level":"6 V","direction":"rising","occurrence":2,"window":{"from":"200 us","to":"399 us"}}
+  ]
+}

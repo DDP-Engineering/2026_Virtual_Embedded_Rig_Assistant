@@ -2,8 +2,8 @@
 
 Every pin comes from KiCad's netlist (KiCad 8 and later list unconnected pins on `unconnected-(...)` nets), with
 its number, name, electrical type and net. Without `--ref` the part with the most pins (an IC first) is taken and
-the choice recorded. The header names each signal net's pin (`#define LED_PIN "PA5"  /* pin 12 */`), leaving out
-power, ground and unconnected pins. The pin table is what a datasheet's pinout is compared with.
+the choice recorded. The header gives each signal net's GPIO as numbers (`#define LED_PORT 0`, `#define LED_PIN 5  /* PA5, pin 12 */`),
+lists signal pins that are not GPIO in a comment, and leaves out power, ground and unconnected pins. The pin table is what a datasheet's pinout is compared with.
 """
 
 from __future__ import annotations
@@ -58,24 +58,63 @@ def _macro(net: str) -> str:
     return f"N_{name}" if name[0].isdigit() else name
 
 
+# A pin name's GPIO as (port, pin): nRF `P1.09`, STM32 or AVR `PA5` (port A = 0), RP2040 or ESP32 `GPIO5` / `IO5`.
+_GPIO = (
+    (re.compile(r"^P(\d+)\.(\d+)$"), lambda m: (int(m[1]), int(m[2]))),
+    (re.compile(r"^P([A-K])(\d{1,2})$"), lambda m: (ord(m[1]) - ord("A"), int(m[2]))),
+    (re.compile(r"^(?:GPIO|IO)(\d{1,3})$", re.IGNORECASE), lambda m: (0, int(m[1]))),
+)
+
+
+def gpio(name: str) -> tuple[int, int, str] | None:
+    """The GPIO a pin name holds among its alternate functions (`P1.11/AIN4`), with the part that named it."""
+    for part in re.split(r"[/,\s]+", name.replace("\\", "/")):
+        for pattern, read in _GPIO:
+            match = pattern.match(part.strip())
+            if match:
+                port, number = read(match)
+                return port, number, part.strip()
+    return None
+
+
+def _signal(pin: dict[str, Any]) -> str:
+    """The macro name: the net's label, or for an unnamed net (`Net-(U1-P1.01{slash}XL2)`) the pin's other function."""
+    net = pin["net"]
+    if not net.startswith("Net-("):
+        return _macro(net)
+    others = [part for part in re.split(r"[/,\s]+", (pin["name"] or "").replace("\\", "/")) if part and not gpio(part)]
+    return _macro(others[-1] if others else (pin["name"] or pin["pin"]))
+
+
 def header(reference: str, value: str, project: str, table: list[dict[str, Any]], power: set[str]) -> str:
     guard = f"PINMAP_{_macro(reference)}_H"
     lines = [
-        f"/* Pin map of {reference} ({value}) in {project}, from KiCad's netlist by kicad-tool. Regenerate, do not edit. */",
+        f"/* Pin map of {reference} ({value}) in {project}, from KiCad's netlist by kicad-tool. Regenerate, do not edit.",
+        "   <NAME>_PORT and <NAME>_PIN are numbers: P1.09 is port 1 pin 9, PA5 port 0 (A) pin 5, GPIO5 port 0 pin 5. */",
         f"#ifndef {guard}",
         f"#define {guard}",
         "",
     ]
     used: dict[str, int] = {}
+    other: list[str] = []
     for pin in table:
         if pin["reference"] != reference or not pin["net"] or pin["net"] in power or ground(pin["net"]) or pin["type"] in ("power_in", "power_out"):
             continue
-        macro = f"{_macro(pin['net'])}_PIN"
+        name = (pin["name"] or pin["pin"]).replace("\\", "/").replace("*/", "* /")
+        where = f'pin {pin["pin"]}, net {pin["net"].replace("*/", "* /")}'
+        found = gpio(pin["name"] or "")
+        if found is None:
+            other.append(f"   {name}: {where}")
+            continue
+        macro = _signal(pin)
         used[macro] = used.get(macro, 0) + 1
         if used[macro] > 1:
             macro = f"{macro}_{used[macro]}"
-        name = (pin["name"] or pin["pin"]).replace("\\", "/").replace('"', "'")
-        lines.append(f'#define {macro} "{name}"  /* pin {pin["pin"]}, net {pin["net"].replace("*/", "* /")} */')
+        port, number, part = found
+        lines.append(f"#define {macro}_PORT {port}")
+        lines.append(f"#define {macro}_PIN {number}  /* {part}, {where} */")
+    if other:
+        lines += ["", "/* Signal pins that are not GPIO:", *other, "*/"]
     lines += ["", f"#endif /* {guard} */", ""]
     return "\n".join(lines)
 

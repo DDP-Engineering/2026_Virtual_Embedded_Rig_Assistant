@@ -8,7 +8,6 @@ import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 import { DocsTree, useTreeExpansion } from "./docs-tree.js";
 import { useIndexedDocuments } from "./document-index-queries.js";
-import { DownloadsList } from "./downloads.js";
 import { useDescribeDocument } from "./file-actions.js";
 import { FilesIndexControls } from "./files-index-controls.js";
 import { GitStatusControls, useGitStatus } from "./git-status.js";
@@ -95,7 +94,6 @@ export function DocsTab({
   }, [query]);
   return (
     <section className="docs-tab" aria-label={t("panel.docs")}>
-      <DownloadsList workbenchId={workbenchId} />
       <FilesIndexControls
         workbenchId={workbenchId}
         indexLease={indexLease}

@@ -118,14 +118,14 @@ def markdown(result: dict[str, Any]) -> str:
     if result.get("criteria"):
         lines += ["## Criteria", "", "| Measurement | Requirement | Status |", "|---|---|---|"]
         lines += [f"| {c['measurement']} | {c['op']} {c['given']} | {c['status']} |" for c in result["criteria"]] + [""]
+    if result.get("summary"):
+        lines += ["## Summary", ""] + [f"- {k}: min {v['min']:.6g}, max {v['max']:.6g}, mean {v['mean']:.6g} ({v['count']} values)" for k, v in result["summary"].items()] + [""]
     if result.get("points"):
         lines += ["## Points", "", "| # | Inputs | Status | Measurements |", "|---|---|---|---|"]
         for p in result["points"]:
             values = ", ".join(f"{m['id']}={m['value']:.4g}" if m["status"] == "ok" else f"{m['id']}=unknown" for m in p["measurements"])
             lines.append(f"| {p['index']} | {json.dumps(p['inputs'])} | {p['status']} | {values} |")
         lines.append("")
-    if result.get("summary"):
-        lines += ["## Summary", ""] + [f"- {k}: min {v['min']:.6g}, max {v['max']:.6g}, mean {v['mean']:.6g} ({v['count']} values)" for k, v in result["summary"].items()] + [""]
     if result.get("differences") is not None:
         lines += ["## Differences", ""] + ([f"- {d['field']}: {d['a']} -> {d['b']}" for d in result["differences"]] or ["- none"]) + [""]
     if result.get("warnings"):

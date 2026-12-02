@@ -104,11 +104,21 @@ const refused = (code: VeraError["code"], detail: string) => {
 export const pluginFailureDetail = (error: unknown): string | undefined =>
   typeof error === "object" && error !== null ? failureDetails.get(error) : undefined;
 /**
- * Left out of a package read from a draft folder: version control, compiled caches, a virtual environment
- * and desktop files turn up while a plugin is written and are no part of it. An installed plugin is read
+ * Left out of a package read from a draft folder: version control, compiled caches, the caches of Python
+ * linters and test runners, a virtual environment and desktop files turn up while a plugin is written and
+ * are no part of it. An installed plugin is read
  * whole, so nothing placed in its folder escapes the integrity hash.
  */
-const DRAFT_LEFT_OUT = new Set([".git", "__pycache__", ".venv", ".DS_Store", "Thumbs.db"]);
+const DRAFT_LEFT_OUT = new Set([
+  ".git",
+  "__pycache__",
+  ".ruff_cache",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".venv",
+  ".DS_Store",
+  "Thumbs.db",
+]);
 const UNPORTABLE =
   'is not a name a package can hold (no trailing dot or space, none of \\ : * ? " < > |, no device name)';
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;

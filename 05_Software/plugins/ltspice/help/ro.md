@@ -1,6 +1,6 @@
 # Simulare de circuite LTspice
 
-Acest plugin îi permite agentului să simuleze circuite în mod batch cu propria ta copie de LTspice pe Windows. Rulează analize de punct de funcționare, DC, AC, tranzitorii și de zgomot pentru un netlist SPICE sau o schemă LTspice .asc, variază parametri și temperatura, rulează Monte Carlo cu seed, face măsurători pe ferestre declarate (riplu, supracreștere, stabilizare, RMS, putere medie) și verifică criterii de trecere/picare. Cererile folosesc același format ca pluginul ngspice, așa că o cerere poate rula pe ambele motoare, iar rezultatele pot fi comparate. Fiecare rulare scrie un folder nou în `electronics-results/` cu intrările, logul și fișierul raw ale LTspice, un grafic și un raport.
+Acest plugin îi permite agentului să simuleze circuite în mod batch cu propria ta copie de LTspice pe Windows. Rulează analize de punct de funcționare, DC, AC, tranzitorii și de zgomot pentru un netlist SPICE sau o schemă LTspice .asc, variază parametri și temperatura, rulează Monte Carlo cu seed, face măsurători pe ferestre declarate (riplu, supracreștere, stabilizare, RMS, putere medie, frecvența sau momentul în care un semnal trece printr-un nivel) și verifică criterii de trecere/picare. Cererile folosesc același format ca pluginul ngspice, așa că o cerere poate rula pe ambele motoare, iar rezultatele pot fi comparate. Fiecare rulare scrie un folder nou în `electronics-results/` cu intrările, logul și fișierul raw ale LTspice, un grafic și un raport.
 
 ## Ce necesită
 
@@ -17,6 +17,7 @@ Agentul folosește skill-ul `ltspice-simulation`.
 - „Rulează o analiză tranzitorie a convertorului buck și măsoară riplul de ieșire după ce s-a stabilizat.”
 - „Rulează 50 de rulări Monte Carlo cu toleranță de 5 % pe RLOAD, seed 7.”
 - „Rulează aceeași cerere cu ngspice și compară măsurătorile.”
+- „Simulează LT8609 din biblioteca LTspice ca buck de la 12 V la 3,3 V la 1 A.”
 
 ## Risc și aprobări
 

@@ -338,16 +338,43 @@ def pinmap_operation(run: Run, references: list[str], header: bool) -> dict[str,
     }
 
 
+def _project_files(run: Run) -> dict[str, tuple[str, str | None]]:
+    """Each project file by its path inside the project folder (a library outside it by its workbench path)."""
+    files: dict[str, tuple[str, str | None]] = {}
+    for source in run.project.files:
+        try:
+            name = source.path.relative_to(run.project.folder).as_posix()
+        except ValueError:
+            name = source.rel
+        files[name] = (source.role, source.sha256)
+    return files
+
+
 def diff_operation(run: Run, other: Run, against: str) -> dict[str, Any]:
     old = netlist_data(other) if other.project.schematic is not None else None
     new = netlist_data(run) if run.project.schematic is not None else None
     changes = diff.schematic(old, new)
+    schematic_changes = len(changes)
     moved, totals = diff.layout(other.project.board_facts, run.project.board_facts)
     changes += moved
     counted: dict[str, int] = {}
     for item in changes:
         counted[item["change"]] = counted.get(item["change"], 0) + 1
-    return {"against": against, "counts": {"changes": len(changes), **counted}, "boardTotals": totals, "changes": changes}
+    # Which files differ, by SHA-256: a schematic change whose board file is the same is not on the PCB yet.
+    before, after = _project_files(other), _project_files(run)
+    file_changes = []
+    for name in sorted(set(before) | set(after), key=str.casefold):
+        if name not in before:
+            file_changes.append({"file": name, "role": after[name][0], "change": "added"})
+        elif name not in after:
+            file_changes.append({"file": name, "role": before[name][0], "change": "removed"})
+        elif None not in (before[name][1], after[name][1]) and before[name][1] != after[name][1]:
+            file_changes.append({"file": name, "role": after[name][0], "change": "changed"})
+    boards = [name for name, (role, _) in after.items() if role == "board"]
+    if schematic_changes and boards and all(name in before and before[name][1] == after[name][1] for name in boards):
+        run.warnings.append("The schematic changed but the board file is the same as in the other revision: the PCB does not have these changes yet (update the PCB from the schematic).")
+    return {"against": against, "counts": {"changes": len(changes), **counted, "filesChanged": len(file_changes)}, "boardTotals": totals,
+            "changes": changes, "fileChanges": file_changes}
 
 
 def jobset_operation(run: Run, file: Path, data: dict[str, Any], only: str | None) -> dict[str, Any]:

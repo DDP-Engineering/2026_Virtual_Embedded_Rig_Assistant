@@ -308,6 +308,8 @@ it("leaves work files out of the package and says so", async () => {
   await writeFile(join(f.draft, ".git/objects/ab"), "object");
   await mkdir(join(f.draft, "scripts/__pycache__"), { recursive: true });
   await writeFile(join(f.draft, "scripts/__pycache__/tool.cpython-312.pyc"), "compiled");
+  await mkdir(join(f.draft, "scripts/.ruff_cache/0.16.1"), { recursive: true });
+  await writeFile(join(f.draft, "scripts/.ruff_cache/0.16.1/123"), "lint cache");
   await writeFile(join(f.draft, ".DS_Store"), "desktop");
   const result = await f.registry.execute(
     f.ctx,
@@ -323,6 +325,7 @@ it("leaves work files out of the package and says so", async () => {
   expect(warnings.filter(({ code }) => code === "left-out").map(({ path }) => path)).toEqual([
     ".DS_Store",
     ".git",
+    "scripts/.ruff_cache",
     "scripts/__pycache__",
   ]);
   const ctx = { ...f.ctx, change: change() };
