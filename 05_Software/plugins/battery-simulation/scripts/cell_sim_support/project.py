@@ -22,6 +22,7 @@ ID = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$")
 SOURCE_KINDS = ("datasheet", "standard", "drawing", "measurement", "user", "calculation", "other")
 MODES = {"current": "current", "power": "power", "c-rate": "ratio", "rest": None}
 SWEEP = ("ambientTemperature", "initialSoc", "profileScale")
+MAX_STEPS = 2000  # steps run in all, repeats included
 
 
 @dataclass
@@ -142,10 +143,18 @@ class _Reader:
         return result
 
 
-def _steps(reader: _Reader, value: Any) -> list[Step]:
+def _steps(reader: _Reader, value: Any, where: str = "profile.steps", nested: bool = False) -> list[Step]:
+    """The steps of the profile, a group {repeat, steps} expanded in place (one level): a duty cycle repeated, after
+    any lead-in steps. At most MAX_STEPS steps run in all, which bounds PyBaMM's memory (it keeps every step)."""
     steps: list[Step] = []
-    for index, entry in enumerate(reader.array(value, "profile.steps", 1, 100)):
-        path = f"profile.steps[{index}]"
+    for index, entry in enumerate(reader.array(value, where, 1, 100)):
+        path = f"{where}[{index}]"
+        if isinstance(entry, dict) and "repeat" in entry and not nested:
+            group = reader.obj(entry, path, ("repeat", "steps"))
+            count = reader.integer(group.get("repeat"), f"{path}.repeat", 1, MAX_STEPS) if group else None
+            inner = _steps(reader, group.get("steps"), f"{path}.steps", nested=True) if group else []
+            steps += inner * (count or 1)
+            continue
         item = reader.obj(entry, path, ("mode", "duration"), ("value",))
         if item is None:
             continue
@@ -162,6 +171,10 @@ def _steps(reader: _Reader, value: Any) -> list[Step]:
                 amount = reader.quantity(item["value"], f"{path}.value", MODES[mode] or "ratio") or 0.0
         if mode is not None and seconds is not None:
             steps.append(Step(mode, amount, seconds * 60))
+    if not nested and len(steps) > MAX_STEPS:
+        reader.problem(where, f"runs {len(steps)} steps with its repeats; at most {MAX_STEPS} (PyBaMM keeps every step "
+                              "in memory): run the quiet part as one step at its average current and repeat only the "
+                              "cycles near the end.")
     return steps
 
 
@@ -316,7 +329,7 @@ def load(cwd: Path, spelled: Path, raw: str) -> Project:
     if len(data) > MAX_PROJECT:
         raise Refused(f"--project {raw[:120]} is larger than 4 MiB.")
     try:
-        doc = json.loads(data.decode("utf-8"))
+        doc = json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise Refused(f"--project {raw[:120]} is not UTF-8 JSON: {error}.") from error
     reader, out = _check(doc)

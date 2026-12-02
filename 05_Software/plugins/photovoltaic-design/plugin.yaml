@@ -1,6 +1,6 @@
 format: 1
 id: photovoltaic-design
-version: 0.1.0
+version: 0.2.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Photovoltaic yield (pvlib)
 summary: PV yield with pvlib - weather checks, DC/AC power and clipping, string and inverter limits, load matching with the electrical model.

@@ -1,0 +1,14 @@
+{
+  "kind": "vera-pv-project",
+  "format": 1,
+  "id": "pvp-sinaia",
+  "name": "Sinaia Mini 50: array DC yield; inverter slot is a modeling proxy only",
+  "site": {"latitude": 45.35, "longitude": 25.55, "altitude": 900, "timeZone": "Europe/Bucharest"},
+  "weather": {"path": "sinaia-pvgis-tmy.json", "format": "pvgis-tmy", "label": "center", "scenario": "EU JRC PVGIS v5.3 TMY"},
+  "design": {"albedo": 0.2},
+  "method": {"transposition": "perez", "iam": "ashrae"},
+  "losses": {"soiling": 0, "shading": 0, "snow": 0, "mismatch": 0, "wiring": 0, "connections": 0, "lid": 0, "nameplate": 0, "age": 0, "availability": 0},
+  "modules": [{"id": "mod-mini", "name": "Mini 50", "source": "docs/pv-datasheets.md#L1-L44", "pmax": 50, "voc": 22.3, "isc": 2.95, "vmp": 18.2, "imp": 2.75, "gammaPmax": -0.40, "betaVoc": -0.30, "alphaIsc": 0.05}],
+  "inverters": [{"id": "inv-proxy", "name": "Model placeholder; use DC only", "source": "docs/pv-datasheets.md#L1-L44", "acPower": 100, "efficiency": 98, "maxDcVoltage": 75, "mpptMin": null, "mpptMax": null, "maxDcCurrent": 13, "inputs": 1}],
+  "arrays": [{"id": "pva-mini", "name": "One Mini 50 facing south at 60 degrees", "module": "mod-mini", "inverter": "inv-proxy", "input": 1, "modulesPerString": 1, "strings": 1, "tilt": 60, "azimuth": 180, "mounting": "open_rack_glass_polymer"}]
+}

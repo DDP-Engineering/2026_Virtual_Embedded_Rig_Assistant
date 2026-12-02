@@ -28,7 +28,9 @@ A run folder holds `result.json` (a format 1 `vera-electrical-result`, producer 
 
 Solar position (NREL SPA), Perez/Hay-Davies/isotropic transposition, ASHRAE IAM on the beam, SAPM cell temperature by
 mounting, PVWatts DC with the PVWatts loss components and the PVWatts inverter clipped at its AC power. Time stamps
-are placed by their interval label; the sun position is computed at interval centers. Gaps stay unknown.
+are placed by their interval label; the sun position is computed at interval centers. Gaps stay unknown. Results
+list the AC and DC energy per calendar month of the site's local time. The Vmp limit checks move Vmp with
+gammaPmax - alphaIsc, not betaVoc.
 
 ## Evidence (2026-12-01)
 

@@ -1,0 +1,17 @@
+{
+  "kind": "vera-pv-project",
+  "format": 1,
+  "id": "pvp-bucharest",
+  "name": "Bucharest 5.16 kWp rooftop, two independent strings",
+  "site": {"latitude": 44.43, "longitude": 26.10, "altitude": 80, "timeZone": "Europe/Bucharest"},
+  "weather": {"path": ".vera/downloads/50e5d09f-b584-44d3-9227-b5ab8260e0d0/bucharest-pvgis-tmy.json", "format": "pvgis-tmy", "label": "center", "scenario": "EU JRC PVGIS v5.3 TMY"},
+  "design": {"minimumTemperature": -20, "albedo": 0.2},
+  "method": {"transposition": "perez", "iam": "ashrae"},
+  "losses": {"soiling": 2, "shading": 0, "snow": 0, "mismatch": 2, "wiring": 2, "connections": 0.5, "lid": 1.5, "nameplate": 0, "age": 0, "availability": 1},
+  "modules": [{"id": "mod-sunroof", "name": "SunRoof 430", "source": "docs/pv-datasheets.md#L1-L44", "pmax": 430, "voc": 39, "isc": 13.9, "vmp": 32.6, "imp": 13.2, "gammaPmax": -0.34, "betaVoc": -0.25, "alphaIsc": 0.045}],
+  "inverters": [{"id": "inv-gridone", "name": "GridOne 5K", "source": "docs/pv-datasheets.md#L1-L44", "acPower": 5000, "efficiency": 97, "maxDcVoltage": 600, "mpptMin": 90, "mpptMax": 520, "maxDcCurrent": 16, "inputs": 2}],
+  "arrays": [
+    {"id": "pva-first", "name": "Six modules on MPPT 1", "module": "mod-sunroof", "inverter": "inv-gridone", "input": 1, "modulesPerString": 6, "strings": 1, "tilt": 30, "azimuth": 200, "mounting": "open_rack_glass_polymer"},
+    {"id": "pva-second", "name": "Six modules on MPPT 2", "module": "mod-sunroof", "inverter": "inv-gridone", "input": 2, "modulesPerString": 6, "strings": 1, "tilt": 30, "azimuth": 200, "mounting": "open_rack_glass_polymer"}
+  ]
+}

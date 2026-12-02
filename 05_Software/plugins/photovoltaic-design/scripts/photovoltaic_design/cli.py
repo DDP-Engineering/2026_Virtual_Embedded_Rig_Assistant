@@ -190,7 +190,9 @@ def simulate_yield(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
         messages=gap_messages(gaps, stamp, weather.step_minutes),
         summary={"columns": ["Inverter", "DC kWp", "DC/AC", "AC energy (kWh)", "Clipped (kWh)", "Peak AC (kW)"],
                  "rows": rows})
-    totals = {"acKwh": round(sim.energy(sim.ac), 3), "gaps": len(gaps)}
+    totals = {"acKwh": round(sim.energy(sim.ac), 3), "gaps": len(gaps),
+              "months": [{key: round(value, 4) if isinstance(value, float) else value for key, value in entry.items()}
+                         for entry in engine.monthly(sim)]}
     return _finish(folder, "simulate-yield", status, doc, _engine_columns(sim), weather.frame.index, totals)
 
 

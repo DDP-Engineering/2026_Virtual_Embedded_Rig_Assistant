@@ -79,7 +79,9 @@ override or a `parameter:` sweep of one of them is refused.
 - `limits` (optional): `voltageMin` not below the set's lower cut-off (default that cut-off), `voltageMax` not above
   the upper cut-off, `socMin` 0..100 %, `temperatureMax` (lumped only, else refused).
 - `profile`, one of: `steps` (1..100: `mode` current|power|c-rate|rest, `value` (A, W or ratio 1; positive =
-  discharge; absent for rest), `duration` (time)); `csv` {`path`, `quantity` current|power, `timeUnit` s|min|h}: a
+  discharge; absent for rest), `duration` (time)); an entry may instead be a group {`repeat` 1..2000, `steps` 1..100
+  steps}: a duty cycle run that many times in a row, after any lead-in steps (no group inside a group); at most 2000
+  steps run in all, repeats included (PyBaMM keeps every step in memory: about 0.7 MB per DFN step); `csv` {`path`, `quantity` current|power, `timeUnit` s|min|h}: a
   file with a header `time,value` (2..100000 rows, time strictly increasing from 0, finite values), read as a drive
   cycle; `sizingExport` {`run`: a battery-ups-sizing export run folder, `parallelCells` 1..1000 (cells in parallel at
   each series position of a block, default 1)}: its `profile.csv` steps, divided by `parallelCells`, and its identity
@@ -91,7 +93,7 @@ override or a `parameter:` sweep of one of them is refused.
   current as a drive cycle from `initialSoc`; when the measurement ended within 50 mV of `voltageMin`, the last
 current continues so that the capacities to the cut-off are compared in both directions.
 
-A file that is not UTF-8 JSON, larger than 4 MiB, of another kind or format, with an unknown key, a missing field, a
+A file that is not UTF-8 JSON (a byte-order mark is accepted), larger than 4 MiB, of another kind or format, with an unknown key, a missing field, a
 unit of the wrong dimension, an out-of-range number, a parameter the set does not have, or a combination outside the
 matrix is refused with exit 2 and at most 20 problems with their JSON paths.
 
@@ -110,12 +112,17 @@ refused; an initial state from which PyBaMM cannot start the first step is a sol
 The model is `pybamm.lithium_ion.<type>(options={"thermal": thermal})`; parameters are the set's values, then the
 matrix voltage window (open-circuit voltages at 0 and 100 % SOC and both cut-offs, so SOC spans the cell's rated
 window), then the overrides, with `Ambient temperature [K]` and `Initial temperature [K]` from the ambient. Steps become one PyBaMM
-experiment: current, power and C-rate steps for their duration, rest steps; a CSV is one drive-cycle step (current
+experiment: current, power and C-rate steps for their duration, rest steps, groups expanded; a CSV is one drive-cycle step (current
 or power). Every step terminates at `voltageMin` (and `voltageMax` while charging), at `socMin` and at
 `temperatureMax` through custom terminations. SOC = initialSoc − discharged capacity / nominal capacity. The solver is
 PyBaMM's default for the experiment; its failure is caught. Hashes: the model hash is SHA-256 of the canonical JSON of
 {type, thermal, pybamm version}; the parameter hash of the sorted resolved scalar parameters (functions by their
-name); the profile hash of the steps or of the CSV file bytes.
+name); the profile hash of the expanded steps or of the CSV file bytes.
+
+PyBaMM skips a step whose termination already holds at its start (a burst whose instant voltage drop crosses
+`voltageMin`) and runs the next one; such a skip ends the run before that step with the limit that held (`voltage-max`
+for a charge; `soc-min` or `temperature-max` when the cell is at them; else `voltage-min`), and the diagnostic names
+the step.
 
 Events: `profile-end` (every step ran), `voltage-min`, `voltage-max`, `soc-min`, `temperature-max`, `model-event`
 (a PyBaMM model event other than a declared limit; never counted as the profile's end), or `solver-error`.

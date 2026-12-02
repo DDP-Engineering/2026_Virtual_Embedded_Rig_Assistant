@@ -229,7 +229,7 @@ def load(cwd: Path, spelled: Path, ident: str) -> Catalog:
     if len(data) > MAX_CATALOG:
         raise Refused(f"The catalog {raw} is larger than 32 MiB.")
     try:
-        doc = json.loads(data.decode("utf-8"))
+        doc = json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise Refused(f"The catalog {raw} is not UTF-8 JSON.") from error
     if not isinstance(doc, dict) or doc.get("kind") != "vera-industrial-catalog" or doc.get("format") != 1:

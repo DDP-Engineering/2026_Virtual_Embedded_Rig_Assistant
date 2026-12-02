@@ -22,10 +22,18 @@ extrapolation, and say so. There is no ageing model: never claim cycle life or l
 "overrides"?: [{name (an existing numeric parameter, e.g. "Total heat transfer coefficient [W.m-2.K-1]"), value,
 source: {id}}]}, "initialSoc": {value, "%"}, "conditions"?: {"ambientTemperature": {value, "°C"}}, "limits"?:
 {voltageMin, voltageMax, socMin, temperatureMax (lumped only)}, "profile": {"steps": [{mode current|power|c-rate|rest,
-value (A, W or 1; positive = discharge), duration}]} | {"csv": {path, quantity current|power, timeUnit s|min|h}} |
+value (A, W or 1; positive = discharge), duration} | {repeat, steps: [...]}]} | {"csv": {path, quantity current|power, timeUnit s|min|h}} |
 {"sizingExport": {"run": "electrical-automation-results/<export run>"}}, "extrapolate"?: false, "sweep"?: {variable
 ambientTemperature|initialSoc|profileScale|parameter:<name>, values, maxCases, maxSeconds}, "measured"?: {path (CSV
-time,current,voltage), timeUnit, source, conditions, tolerance: {voltageRmse, capacity}}}`. Values are per cell.
+time,current,voltage), timeUnit, source, conditions, tolerance: {voltageRmse, capacity}}}`. Values are per cell;
+every value, duration, limit and tolerance is a quantity `{"value": 1.2, "unit": "A"}`, never a bare number.
+
+A duty cycle (an IoT node's wake, radio burst and sleep) is a group `{"repeat": n, "steps": [wake, burst, sleep]}`
+in `steps`; at most 2000 steps run in all. For a runtime of weeks, put one lead-in step at the cycle's average current
+for a little less than the expected runtime (capacity / average current), then the group repeated for the rest: the
+run stops at the first limit, so the end time is the runtime and the minimum voltage the last burst's. A burst that
+cannot start above voltageMin also ends the run (`voltage-min`, the diagnostic names the step). Do not generate
+steps or CSV rows with a shell command.
 
 From a battery-ups-sizing project: run `ups-sizing export-cell-profile --project <sizing.json> --system <id>` and
 name that run folder under `profile.sizingExport` with `parallelCells` = the cells in parallel at each series

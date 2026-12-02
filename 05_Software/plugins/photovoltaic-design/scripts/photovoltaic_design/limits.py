@@ -25,8 +25,8 @@ def criteria(sim: Simulation) -> tuple[list[dict[str, Any]], list[str]]:
     project = sim.project
     tmin, assumption = design_minimum(sim)
     assumptions = [assumption] if assumption else []
-    if any(project.module(array["module"]).get("betaVoc") is not None for array in project.data["arrays"]):
-        assumptions.append("The maximum-power voltage follows the open-circuit voltage coefficient betaVoc.")
+    assumptions.append("The maximum-power voltage follows gammaPmax - alphaIsc (%/K), the usual estimate of its "
+                       "coefficient when the datasheet gives none; it falls faster with temperature than Voc.")
     # Short-circuit current per inverter input: every array on the input with its own module and cell temperature.
     inputs: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for array in project.data["arrays"]:
@@ -49,6 +49,8 @@ def criteria(sim: Simulation) -> tuple[list[dict[str, Any]], list[str]]:
         inverter = project.inverter(array["inverter"])
         count = array["modulesPerString"]
         beta = module.get("betaVoc")
+        # Vmp = Pmax / Imp: its coefficient is about gammaPmax - alphaImp, with alphaIsc standing in for alphaImp.
+        beta_mp = module["gammaPmax"] - (module.get("alphaIsc") or 0.0)
         hot = sim.tcell_max(array["id"])
         current, current_needs, current_note = input_current((array["inverter"], array.get("input", 1)))
         cases = [
@@ -56,11 +58,11 @@ def criteria(sim: Simulation) -> tuple[list[dict[str, Any]], list[str]]:
              {"betaVoc": beta, "design minimum temperature": tmin}, (count * module["voc"], beta, tmin),
              "maxDcVoltage", "V", True, f"{count} modules x {module['voc']} V at {tmin} °C."),
             ("string-vmp-min", "String maximum-power voltage at the hottest cell temperature",
-             {"betaVoc": beta, "hottest cell temperature": hot}, (count * module["vmp"], beta, hot),
+             {"hottest cell temperature": hot}, (count * module["vmp"], beta_mp, hot),
              "mpptMin", "V", False,
              f"{count} modules x {module['vmp']} V at {hot if hot is None else round(hot, 1)} °C cell temperature."),
             ("string-vmp-max", "String maximum-power voltage at the design minimum temperature",
-             {"betaVoc": beta, "design minimum temperature": tmin}, (count * module["vmp"], beta, tmin),
+             {"design minimum temperature": tmin}, (count * module["vmp"], beta_mp, tmin),
              "mpptMax", "V", True, f"{count} modules x {module['vmp']} V at {tmin} °C."),
             ("input-isc-max", "Short-circuit current of all strings on the inverter input",
              current_needs, (current or 0.0, 0.0 if current is not None else None, 25.0),

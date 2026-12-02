@@ -1,6 +1,6 @@
 format: 1
 id: battery-simulation
-version: 0.1.0
+version: 0.2.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Battery cell simulation (PyBaMM)
 summary: Lithium-ion cell simulation with PyBaMM - voltage, SOC and temperature over a profile, limit events, bounded sweeps, comparison with measured data.

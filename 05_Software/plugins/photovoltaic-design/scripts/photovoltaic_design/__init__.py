@@ -2,4 +2,4 @@
 datasheet values, load matching with the electrical model, offline (spec REQ-DATA-0bd14a9e). `workspace.py` is a
 byte-identical copy of the shared path rules."""
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"

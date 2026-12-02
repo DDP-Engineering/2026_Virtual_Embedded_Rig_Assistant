@@ -1,6 +1,6 @@
 format: 1
 id: battery-ups-sizing
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: UPS and battery sizing
 summary: UPS and battery autonomy from manufacturer discharge tables - limit checks, candidate sizing and comparison with the electrical model loads.

@@ -215,9 +215,19 @@ def simulate(project: Project, profile: Profile, ambient: float, *, scale: float
                 break
         if event != "profile-end":
             break
+    note = ""
     if event == "profile-end" and ran < count:
-        last = _event(str(solution.termination))
-        event = last or "solver-error"
+        skipped = _skipped(project, profile, kept, scale)
+        if skipped is not None:
+            # PyBaMM skips a step whose limit is already reached at its start (a burst whose instant voltage drop
+            # crosses voltageMin) and goes on with the next one: the cell could not carry the profile from here.
+            index, before = skipped
+            kept = kept[:before]
+            event = _limit_at_start(project, profile, index, kept, soc)
+            note = (f" Step {index + 1} of the profile could not start: the {event} limit was already reached at its "
+                    "start, so the run ends before it.")
+        else:
+            event = _event(str(solution.termination)) or "solver-error"
     if not kept:
         return Outcome("error", "solver-error", f"PyBaMM stopped before any step: {solution.termination}",
                        lumped=lumped)
@@ -247,9 +257,56 @@ def simulate(project: Project, profile: Profile, ambient: float, *, scale: float
     }
     if lumped:
         figures["Maximum cell temperature"] = (max(row["temperature_c"] for row in rows), "°C")
-    diagnostic = (f"Solver {type(simulation.solver).__name__}: {ran} of {count} steps, {len(rows)} output points, "
-                  f"{elapsed:.2f} s; PyBaMM termination: {solution.termination}.")
+    diagnostic = (f"Solver {type(simulation.solver).__name__}: {len(kept)} of {count} steps, {len(rows)} output "
+                  f"points, {elapsed:.2f} s; PyBaMM termination: {solution.termination}.{note}")
     return Outcome("completed", event, diagnostic, rows, figures, lumped)
+
+
+def _planned(profile: Profile, scale: float) -> list[tuple[str, float]]:
+    return [(step.mode, step.value * scale) for step in profile.steps or []]
+
+
+def _matches(project: Project, planned: tuple[str, float], step) -> bool:
+    """Whether a solved PyBaMM step is the planned one (its mean current, power or C-rate)."""
+    mode, value = planned
+    if mode == "power":
+        actual = float(step["Power [W]"].entries.mean())
+    else:
+        actual = float(step["Current [A]"].entries.mean())
+        value = 0.0 if mode == "rest" else value * (project.set["cell"]["capacityAh"] if mode == "c-rate" else 1.0)
+    return abs(actual - value) <= max(1e-6, 1e-3 * abs(value))
+
+
+def _skipped(project: Project, profile: Profile, kept: list, scale: float) -> tuple[int, int] | None:
+    """(index of the first planned step PyBaMM skipped, solved steps before it), or None when none was skipped or a
+    drive cycle ran."""
+    if profile.drive is not None:
+        return None
+    # Every planned step before the first skipped one was solved, so plan and solution align index for index.
+    for index, (entry, step) in enumerate(zip(_planned(profile, scale), kept, strict=False)):
+        if not _matches(project, entry, step):
+            return index, index
+    return None
+
+
+def _limit_at_start(project: Project, profile: Profile, index: int, kept: list, soc: float | None) -> str:
+    """The limit that kept a step from starting: a charge meets voltageMax; a discharge socMin, temperatureMax when the
+    cell is at them, else voltageMin."""
+    mode, value = _planned(profile, 1.0)[index]
+    if mode != "rest" and value < 0:
+        return "voltage-max"
+    if kept:
+        last = kept[-1]
+        if project.soc_min is not None:
+            start = project.soc if soc is None else soc
+            used = float(last["Discharge capacity [A.h]"].entries[-1]) / project.set["cell"]["capacityAh"]
+            if start - used <= project.soc_min + 0.005:
+                return "soc-min"
+        hot = (float(last["X-averaged cell temperature [K]"].entries[-1]) - 273.15
+               if project.thermal == "lumped" else None)
+        if project.temperature_max is not None and hot is not None and hot >= project.temperature_max - 0.5:
+            return "temperature-max"
+    return "voltage-min"
 
 
 def _worker(queue, project: Project, profile: Profile, ambient: float, options: dict[str, Any]) -> None:

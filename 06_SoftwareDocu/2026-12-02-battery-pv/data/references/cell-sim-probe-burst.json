@@ -1,0 +1,17 @@
+{
+  "kind": "vera-cell-simulation",
+  "format": 1,
+  "id": "sim-ltem-m50",
+  "title": "LG M50 LTE-M discharge with exact near-cutoff cycles",
+  "model": {"type": "SPMe", "thermal": "lumped"},
+  "parameters": {"set": "ORegan2022"},
+  "initialSoc": {"value": 100, "unit": "%"},
+  "conditions": {"ambientTemperature": {"value": 25, "unit": "°C"}},
+  "limits": {"voltageMin": {"value": 3.0, "unit": "V"}},
+  "profile": {"steps": [
+    {"mode":"current", "value":{"value":0.007648333333333333,"unit":"A"}, "duration":{"value":620,"unit":"h"}},
+    {"mode":"current", "value":{"value":0.12,"unit":"A"}, "duration":{"value":18,"unit":"s"}},
+    {"mode":"current", "value":{"value":1.2,"unit":"A"}, "duration":{"value":2,"unit":"s"}},
+    {"mode":"current", "value":{"value":0.00005,"unit":"A"}, "duration":{"value":580,"unit":"s"}}
+  ]}
+}
