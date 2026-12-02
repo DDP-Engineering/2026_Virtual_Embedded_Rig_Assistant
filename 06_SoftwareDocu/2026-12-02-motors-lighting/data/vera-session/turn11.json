@@ -1,0 +1,543 @@
+{
+ "n": 11,
+ "prompt": "Pump motor M2 on our 400 V 50 Hz network: 15 kW, 400 V delta, 28.5 A, 1465 rpm, 6 terminals, Ist/In 7.5, Tst/Tn 2.4, Tu/Tn 2.0, Tk/Tn 3.1, rotor inertia 0.09 kg·m², the pump adds 0.35 kg·m² at the motor shaft. It starts against a closed valve: quadratic load torque 30 Nm at rated speed with 8 Nm breakaway. Locked-rotor time 15 s, 6 starts per hour (the motor allows 10). The utility allows at most 110 A starting current and the pump must be up to speed within 10 s. I want a star-delta starter: size it from the starter catalog (LC1D18P7, LC1D12P7, LRD21, C10G32 fuses) and give me the connection and interlock scheme, and say whether the overload relay holds the start. Panel 35 °C, 200 m.",
+ "sessionId": "ses_01M8VM5WYSRKJW20KK8KWQ4XJH",
+ "modelRef": null,
+ "mode": "ask",
+ "startedAt": "2026-12-02T14:57:45.944Z",
+ "endedAt": "2026-12-02T14:59:35.915Z",
+ "wallSeconds": 109.971,
+ "turn": {
+  "turnId": "01M8VM60BD07QSDNJ8PR0GZSW8",
+  "steps": 24,
+  "stopReason": "end"
+ },
+ "finalAnswer": "**The requested parts fit an open-transition star–delta starter for M2, and the LRD21 is expected to hold the modeled cold start. The unresolved issue is the utility’s 110 A limit at the star-to-delta changeover.** The default 80% changeover fails the current check. A later changeover looks promising, but its reconnection transient must be verified before putting the starter into service.\n\n### Starting performance\n\nM2 is suitable for star–delta wiring: it has six terminals and is rated to **run in delta at 400 V**. From your nameplate data, direct-on-line locked-rotor current is \\(7.5 \\times 28.5 = 213.75\\) A. In star it is approximately **71.25 A line RMS**. Rated torque is 97.8 N·m; the ideal star locked-rotor torque is about 78 N·m, and the acceleration model uses a conservative **65.2 N·m** pull-up torque in star, well above the pump’s 8 N·m breakaway torque. Total shaft inertia is **0.44 kg·m²**. [ABB star–delta application guide](https://library.e.abb.com/public/15e87a4a627c26d2c1256f0800219d52/1SBC009500R1002.pdf)\n\n| Changeover case | Modeled result | Decision |\n|---|---|---|\n| **80% of rated speed** — 1,172 rpm | About 1.11 s total, but **214 A** estimated on entering delta, even before the reconnection transient | **Fails 110 A.** [[electrical-automation-results/20261202-145832-92e1/result.json#L546-L546]] |\n| **97% of rated speed** — 1,421 rpm | About **1.26 s in star**, **1.28 s total** before adding the open-transition pause, and **74.7 A** estimated on entering delta, excluding the transient | **Candidate only.** The modeled time is comfortably below 10 s, but the actual transition current is unverified. [[electrical-automation-results/20261202-145845-4aa4/result.json#L288-L288]] [[electrical-automation-results/20261202-145845-4aa4/result.json#L294-L294]] [[electrical-automation-results/20261202-145845-4aa4/result.json#L895-L895]] |\n\nThe later case is close to the model’s **1,438 rpm maximum in star**, so treat 1.26 s as a model result, not a timer setting. The model uses an approximate motor current–speed curve and does not simulate open-transition reconnection. Verify actual changeover speed, time to speed and line current using the utility’s measurement definition and window. The modeled start passes the motor’s 15 s locked-rotor thermal screen, and six starts per hour is below the stated motor allowance of ten; neither check establishes hot-restart margin for the relay. [[electrical-automation-results/20261202-145832-92e1/result.json#L553-L553]] [ABB on changeover transients](https://library.e.abb.com/public/451760e552194a239c7fec9ebde3fd4a/1SDC007106G0201.pdf)\n\n### Starter sizing and overload\n\nFrom starter catalog **`cat-vera-starter`, version `2026-12-02.1`**, for the split-feed, inside-delta wiring below:\n\n| Position | Selection | Sizing basis |\n|---|---|---|\n| KM1 main and KM2 delta | **2 × LC1D18P7** | Each is **18 A AC-3** versus \\(28.5/\\sqrt3 = 16.45\\) A running branch current. |\n| KM3 star | **1 × LC1D12P7** | **12 A AC-3** versus \\(28.5/3 = 9.5\\) A on the star-contactor selection basis. This is a sizing factor, not the actual star inrush. |\n| KM2–KM3 interlock | **LAD9V2** | Mechanical interlock for the D18/D12 pair, in addition to the electrical interlock. |\n| F1 overload | **LRD21**, class **10A**, **12–18 A** | Set to **16.45 A** (about **16.5 A** on the dial) in the winding branch. Do not mount it upstream of the split feed, where it would need to be set for 28.5 A. |\n| Incoming fuses | **3 × C10G32**, one per phase | **32 A gG, 400 V AC, 120 kA** fuse breaking capacity. This is a fuse rating, not a verified starter assembly rating. |\n\n[Schneider 400 V starter selection and interlock guide](https://download.se.com/files?p_Doc_Ref=CPTG009_EN&p_enDocType=Other+technical+guide) · [LRD21 datasheet](https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF) · [Eaton C10G32 data](https://www.eaton.com/us/en-us/skuPage.C10G32.html)\n\nThe contactor and relay sizing uses the stated **35 °C panel ambient and 200 m altitude**. The **P7 coils require 230 V AC, 50/60 Hz**; provide a suitable protected control supply, not 400 V phase-to-phase. The catalog has **no applicable Type 1 or Type 2 coordination entry** for this exact fused assembly. Before release, check the available fault current, fuse-holder and cable ratings, fuse ride-through, and manufacturer coordination for the complete assembly. [LC1D18P7 datasheet](https://iportal.se.com/Contents/docs/SQD-LC1D18P7_DATASHEET.PDF)\n\n**Will the LRD21 hold? Expected from cold, not verified hot.** With F1 in the KM1 winding branch, it sees the full **71.25 A** at initial star energization, or **4.33×** its 16.45 A setting. At the later changeover, the modeled non-transient relay current is about **43 A** in delta (\\(74.7/\\sqrt3\\)). That roughly 1.3 s duty passes the cold-start screen against the Class 10A cold reference of **2–10 s at 7.2× setting**. That reference is not a hot-trip curve or a guarantee against the actual transition pulse. Check the measured current trace against Schneider’s hot trip envelope for the worst restart at six starts per hour. [[electrical-automation-results/20261202-145845-4aa4/result.json#L821-L821]] [Schneider Class 10A data](https://download.se.com/files?p_Doc_Ref=B11+-+Overload+relays_EN&p_enDocType=Catalog) · [LRD cold and hot curves](https://www.se.com/us/en/faqs/FA284601/)\n\n### Logical power and control scheme\n\n- **Power:** After the three fuses, split the feed. Route **L1/L2/L3 → KM1 → LRD21 → U1/V1/W1**. Route the second branch **L1/L2/L3 → KM2 → W2/U2/V2**. Wire **KM3** to join **U2, V2 and W2** when closed. Remove any fixed motor-terminal links and bond the motor frame to PE. This places F1 where it senses winding current in **both** star and delta.\n- **Start and transfer:** Put STOP and the LRD21’s normally closed trip contact in the common control permissive. START establishes a seal-in run command and starts the star–delta timer. **KM1 and KM3 are closed in star**. At transfer, the timer drops KM3, allows a **break-before-make pause**, then permits KM2 to close while KM1 remains on. Choose the pause from the actual timer and contactor data; it is separate from the star dwell time.\n- **Interlocks:** Put a **KM3 NC auxiliary** in series with the KM2 coil and a **KM2 NC auxiliary** in series with the KM3 coil. Fit **LAD9V2** between KM2 and KM3. STOP or overload trip drops all coils and resets the timer; overload reset alone must not restart M2. [Schneider wiring and interlocking guide](https://download.se.com/files?p_Doc_Ref=CPTG009_EN&p_enDocType=Other+technical+guide) · [ABB transfer sequence](https://library.e.abb.com/public/15e87a4a627c26d2c1256f0800219d52/1SBC009500R1002.pdf)\n\nIf the actual changeover cannot be shown to stay within **110 A**, use a current-limited softstarter instead. The preliminary model gives **85.5 A and about 3.9 s** at a 3× motor-current limit; the specific softstarter would still need to be checked for six starts per hour at 35 °C.",
+ "assistantMessages": [
+  "",
+  "",
+  "",
+  "I’ll add M2 and its supply data to the workbench model, then import the starter catalog to check the requested assembly.",
+  "",
+  "",
+  "",
+  "**The requested parts fit an open-transition star–delta starter for M2, and the LRD21 is expected to hold the modeled cold start. The unresolved issue is the utility’s 110 A limit at the star-to-delta changeover.** The default 80% changeover fails the current check. A later changeover looks promising, but its reconnection transient must be verified before putting the starter into service.\n\n### Starting performance\n\nM2 is suitable for star–delta wiring: it has six terminals and is rated to **run in delta at 400 V**. From your nameplate data, direct-on-line locked-rotor current is \\(7.5 \\times 28.5 = 213.75\\) A. In star it is approximately **71.25 A line RMS**. Rated torque is 97.8 N·m; the ideal star locked-rotor torque is about 78 N·m, and the acceleration model uses a conservative **65.2 N·m** pull-up torque in star, well above the pump’s 8 N·m breakaway torque. Total shaft inertia is **0.44 kg·m²**. [ABB star–delta application guide](https://library.e.abb.com/public/15e87a4a627c26d2c1256f0800219d52/1SBC009500R1002.pdf)\n\n| Changeover case | Modeled result | Decision |\n|---|---|---|\n| **80% of rated speed** — 1,172 rpm | About 1.11 s total, but **214 A** estimated on entering delta, even before the reconnection transient | **Fails 110 A.** [[electrical-automation-results/20261202-145832-92e1/result.json#L546-L546]] |\n| **97% of rated speed** — 1,421 rpm | About **1.26 s in star**, **1.28 s total** before adding the open-transition pause, and **74.7 A** estimated on entering delta, excluding the transient | **Candidate only.** The modeled time is comfortably below 10 s, but the actual transition current is unverified. [[electrical-automation-results/20261202-145845-4aa4/result.json#L288-L288]] [[electrical-automation-results/20261202-145845-4aa4/result.json#L294-L294]] [[electrical-automation-results/20261202-145845-4aa4/result.json#L895-L895]] |\n\nThe later case is close to the model’s **1,438 rpm maximum in star**, so treat 1.26 s as a model result, not a timer setting. The model uses an approximate motor current–speed curve and does not simulate open-transition reconnection. Verify actual changeover speed, time to speed and line current using the utility’s measurement definition and window. The modeled start passes the motor’s 15 s locked-rotor thermal screen, and six starts per hour is below the stated motor allowance of ten; neither check establishes hot-restart margin for the relay. [[electrical-automation-results/20261202-145832-92e1/result.json#L553-L553]] [ABB on changeover transients](https://library.e.abb.com/public/451760e552194a239c7fec9ebde3fd4a/1SDC007106G0201.pdf)\n\n### Starter sizing and overload\n\nFrom starter catalog **`cat-vera-starter`, version `2026-12-02.1`**, for the split-feed, inside-delta wiring below:\n\n| Position | Selection | Sizing basis |\n|---|---|---|\n| KM1 main and KM2 delta | **2 × LC1D18P7** | Each is **18 A AC-3** versus \\(28.5/\\sqrt3 = 16.45\\) A running branch current. |\n| KM3 star | **1 × LC1D12P7** | **12 A AC-3** versus \\(28.5/3 = 9.5\\) A on the star-contactor selection basis. This is a sizing factor, not the actual star inrush. |\n| KM2–KM3 interlock | **LAD9V2** | Mechanical interlock for the D18/D12 pair, in addition to the electrical interlock. |\n| F1 overload | **LRD21**, class **10A**, **12–18 A** | Set to **16.45 A** (about **16.5 A** on the dial) in the winding branch. Do not mount it upstream of the split feed, where it would need to be set for 28.5 A. |\n| Incoming fuses | **3 × C10G32**, one per phase | **32 A gG, 400 V AC, 120 kA** fuse breaking capacity. This is a fuse rating, not a verified starter assembly rating. |\n\n[Schneider 400 V starter selection and interlock guide](https://download.se.com/files?p_Doc_Ref=CPTG009_EN&p_enDocType=Other+technical+guide) · [LRD21 datasheet](https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF) · [Eaton C10G32 data](https://www.eaton.com/us/en-us/skuPage.C10G32.html)\n\nThe contactor and relay sizing uses the stated **35 °C panel ambient and 200 m altitude**. The **P7 coils require 230 V AC, 50/60 Hz**; provide a suitable protected control supply, not 400 V phase-to-phase. The catalog has **no applicable Type 1 or Type 2 coordination entry** for this exact fused assembly. Before release, check the available fault current, fuse-holder and cable ratings, fuse ride-through, and manufacturer coordination for the complete assembly. [LC1D18P7 datasheet](https://iportal.se.com/Contents/docs/SQD-LC1D18P7_DATASHEET.PDF)\n\n**Will the LRD21 hold? Expected from cold, not verified hot.** With F1 in the KM1 winding branch, it sees the full **71.25 A** at initial star energization, or **4.33×** its 16.45 A setting. At the later changeover, the modeled non-transient relay current is about **43 A** in delta (\\(74.7/\\sqrt3\\)). That roughly 1.3 s duty passes the cold-start screen against the Class 10A cold reference of **2–10 s at 7.2× setting**. That reference is not a hot-trip curve or a guarantee against the actual transition pulse. Check the measured current trace against Schneider’s hot trip envelope for the worst restart at six starts per hour. [[electrical-automation-results/20261202-145845-4aa4/result.json#L821-L821]] [Schneider Class 10A data](https://download.se.com/files?p_Doc_Ref=B11+-+Overload+relays_EN&p_enDocType=Catalog) · [LRD cold and hot curves](https://www.se.com/us/en/faqs/FA284601/)\n\n### Logical power and control scheme\n\n- **Power:** After the three fuses, split the feed. Route **L1/L2/L3 → KM1 → LRD21 → U1/V1/W1**. Route the second branch **L1/L2/L3 → KM2 → W2/U2/V2**. Wire **KM3** to join **U2, V2 and W2** when closed. Remove any fixed motor-terminal links and bond the motor frame to PE. This places F1 where it senses winding current in **both** star and delta.\n- **Start and transfer:** Put STOP and the LRD21’s normally closed trip contact in the common control permissive. START establishes a seal-in run command and starts the star–delta timer. **KM1 and KM3 are closed in star**. At transfer, the timer drops KM3, allows a **break-before-make pause**, then permits KM2 to close while KM1 remains on. Choose the pause from the actual timer and contactor data; it is separate from the star dwell time.\n- **Interlocks:** Put a **KM3 NC auxiliary** in series with the KM2 coil and a **KM2 NC auxiliary** in series with the KM3 coil. Fit **LAD9V2** between KM2 and KM3. STOP or overload trip drops all coils and resets the timer; overload reset alone must not restart M2. [Schneider wiring and interlocking guide](https://download.se.com/files?p_Doc_Ref=CPTG009_EN&p_enDocType=Other+technical+guide) · [ABB transfer sequence](https://library.e.abb.com/public/15e87a4a627c26d2c1256f0800219d52/1SBC009500R1002.pdf)\n\nIf the actual changeover cannot be shown to stay within **110 A**, use a current-limited softstarter instead. The preliminary model gives **85.5 A and about 3.9 s** at a 3× motor-current limit; the specific softstarter would still need to be checked for six starts per hour at 35 °C."
+ ],
+ "tools": [
+  {
+   "id": "call_c37ee15e30d040cdae05c052e0cf2084|fc_0a1c30d7b1c444b2016b1031ee844087d29d8bff865afa1bc6",
+   "name": "load_skill",
+   "args": {
+    "name": "motor-starting"
+   },
+   "status": "ok",
+   "durationMs": 58,
+   "summary": "{\"name\":\"motor-starting\",\"text\":\"\\nThe host tool `motor_drives` evaluates and stores a result; it never changes the model and never configures or\\nparameterises a device. It needs the electrical model and an industrial catalog. A `protection_coordination` result\\nis optional: named in `protection`, its protective-device and starter-coordination verdicts are copied; without it\\nthose stay not evaluated and the nominal voltage comes from the model's source.\\n\\n## 1. Protection verdicts, when wanted\\n\\n`electrical_model {\\\"view\\\": \\\"results\\\"}`: take the newest `protection-coordination` result. A stale one is used with a\\nwarning in the result; offer to run `electrical_network` and `protection_coordination` again (skills\\n`network-sizing`, `protection-selection`). Name the motor circuit's protective device as a candidate there, and the\\nstarter pair (protection + contactor, type 1 or 2) when the user wants coordination. Skip this step when the user\\nonly wants the method comparison.\\n\\n## 2. Agree the process function and limits with the user\\n\\nNever choose these yourself: `reversing`, `speedControl`, `inching`, the network or utility `startingCurrentMax`\\n(A, line), `accelerationTimeMax` and `stopTimeMax` (s), and the panel `ambientTemperature` (°C) and `altitude` (m).\\nWhen the user has already chosen the method (\\\"use a VFD\\\", \\\"size a star-delta starter\\\"), pass it as `method`: its\\nassembly is sized even when a simpler method passes, and the comparison still lists every method.\\nThe star-delta `switchover` (share of rated speed) and the softstarter `currentLimit` (x In) may stay unstated: the\\ntool then assumes 80 % and the lowest limit that accelerates the load, and lists both as assumptions.\\n\\n## 3. Complete the motor data\\n\\nThe motor needs a supply path in the model: a `source` (with `ratedVoltage`), a `circuit` fed by it and a `feeds`\\nrelation from the circuit to the motor (a `cable` that `routes` the circuit gives the motor cable length). Then,\\nfrom the motor and machine datasheets, through `electrical_model_change` approved by the user: nameplate\\n(`ratedPower`, `ratedVoltage` with attribute `connection`, `ratedCurrent` or `efficiency` and `powerFactor`, `speed`,\\n`frequency`, `terminals`), the torque and current ratios (`startingCurrentRatio`, `startingTorqueRatio`,\\n`pullUpTorqueRatio`, `breakdownTorqueRatio`), `inertia`, `loadInertia`, `loadTorque`, `breakawayTorque`, attribute\\n`loadCharacteristic`, `lockedRotorTime`, `startsPerHour` and `startsPerHourMax`. A missing value stays unknown and\\nkeeps the dependent checks open - never fill it with a typical value. A VFD start needs only the nameplate, the\\ninertias (`inertia` from the motor datasheet, `loadInertia` referred to the motor shaft) and the load torque; the\\nDOL, star-delta and softstarter starts also need the torque and current ratios.\\n\\n## 4. Pick catalog items and run\\n\\n`industrial_catalog` items of categories `contactor`, `overload-relay`, `softstarter` and `variable-speed-drive`\\n(drives with `ratedCurrent` and `overloadCurrent` per `dutyClass`); name them by order code or item ID. Call\\n`motor_drives` with 1..4 motors (ID, reference or name), then explain:\\n\\n- per motor the voltage check and the method table: function, eligibility, starting current (star-delta: also the\\n  current at the switch-over to delta), accelerating torque (stall), acceleration time against the limit and the\\n  locked-rotor time, starts per hour, and why each method passes, fails or stays open;\\n- the assumptions the tool made (derived rated current, switch-over, current limit, nominal voltage from the model);\\n- the proposal and whether it is conditional, with the open or failing assembly checks (contactor per position and\\n  utilisation category, interlock accessory, overload relay setting and band, softstarter or drive current and\\n  overload, protective device and starter coordination from the protection result);\\n- the curve points (`motorTorque:<method>@<pct>`, `lo"
+  },
+  {
+   "id": "call_a183a6e948fd4c38832999e31a562f40|fc_0a1c30d7b1c444b2016b1031f1cc4487d2aae2314ed0673920",
+   "name": "load_skill",
+   "args": {
+    "name": "industrial-selection"
+   },
+   "status": "ok",
+   "durationMs": 56,
+   "summary": "{\"name\":\"industrial-selection\",\"text\":\"\\nThe host tool `industrial_catalog` reads the catalogs in `electrical-automation-catalogs/`;\\n`industrial_catalog_import` writes a new one after approval. Neither looks anything up live, orders or changes a\\nschematic. Live supplier offers come from `parts_search` (parts-search plugin) and are commercial information only.\\n\\n## 1. Have a catalog\\n\\n`industrial_catalog {\\\"view\\\": \\\"list\\\"}` lists the catalogs. With none:\\n\\n- `industrial_catalog_import {\\\"starter\\\": true}` writes the starter catalog: TeSys D contactors, GV2ME breakers,\\n  LRD relay, Acti9 iC60N, Bussmann C10G fuses, Altistart 22, Altivar 930 and VarPlus PFC parts, values typed from\\n  public product pages with their source and licence terms. It is a sample, not a range.\\n- `industrial_catalog_import {\\\"path\\\": \\\"<table>.csv|xlsx|ods\\\", \\\"manufacturer\\\": \\\"...\\\", \\\"category\\\": \\\"...\\\"}` imports a\\n  table in the header convention of [catalog-format.md](catalog-format.md) (load it with\\n  `load_skill {\\\"name\\\": \\\"industrial-selection\\\", \\\"file\\\": \\\"catalog-format.md\\\"}`). Imported values are `extracted`: they\\n  never decide until the user has checked them against the source and you ran\\n  `industrial_catalog_import {\\\"confirm\\\": \\\"<catalog id>\\\", \\\"source\\\": \\\"<source id>\\\"}`.\\n- Writing the JSON by hand also works; catalog-format.md has the format and the parameter names per device class.\\n\\n`industrial_catalog {\\\"view\\\": \\\"check\\\"}` shows what a catalog read with a warning (an unknown key, a unit of another\\ndimension, a missing reference: set aside, the rest stays usable) and which parameters each device class lacks for\\nprotection_coordination, motor_drives and power_quality.\\n\\n## 2. Select\\n\\nRun the tool first with what the request gives; do not stop to ask. Every argument is optional and read tolerantly\\n(`\\\"9 A\\\"`, `a`, `kVAr`, `degC`, `>`, an order code for an item ID, \\\"Contactors\\\" for the category). Where a value depends\\non a condition the request does not name, the tool takes a stated default and lists it under `assumed`: the voltage\\n(the model's source rated voltage, else 400 V), AC-3 for a contactor's current or power, the circuit a coordination\\ntable states. Report the assumptions; ask the user only when two readings are equally plausible.\\n\\n```text\\nindustrial_catalog {\\\"view\\\": \\\"select\\\", \\\"category\\\": \\\"contactor\\\", \\\"conditions\\\": {\\\"voltage\\\": \\\"400 V\\\"},\\n  \\\"requirements\\\": [{\\\"parameter\\\": \\\"ratedCurrent\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"9 A\\\"},\\n                   {\\\"parameter\\\": \\\"controlVoltage\\\", \\\"op\\\": \\\"==\\\", \\\"value\\\": \\\"230 V\\\"}]}\\nindustrial_catalog {\\\"view\\\": \\\"select\\\", \\\"category\\\": \\\"motor circuit breaker\\\", \\\"requirements\\\": [\\n  {\\\"parameter\\\": \\\"ultimateBreakingCapacity\\\", \\\"op\\\": \\\">=\\\", \\\"value\\\": \\\"20 kA\\\"},\\n  {\\\"parameter\\\": \\\"settingCurrent\\\", \\\"op\\\": \\\"covers\\\", \\\"value\\\": \\\"8.5 A\\\"}]}\\n```\\n\\n`conditions` applies to every requirement; a requirement's own conditions win. `covers` holds when the item's\\n`<parameter>Min`..`Max` range (a setting range, a coil voltage range) contains the value.\\n\\nRead `counts` and `summary` first, then the items. An answer is cut to fit the tool result: when it has `next`, call\\nagain with `offset` set to it. Sources are listed once under `sources`; a criterion names its source id with page or\\ntable. Report every item with its outcome:\\n\\n- **eligible** - every requirement passed on confirmed values; quote each value with its conditions and source.\\n- **unknown** - name the reason: `absent` (no such value), `conditions` (values exist only under other conditions;\\n  `available` shows them, `silentOn` the conditions no value names), `unconfirmed` (an extracted value: ask the user\\n  to confirm it in the source) or `unit` (values in a unit of another dimension). Unknown is never a pass and never\\n  zero.\\n- **eliminated** - name the failing requirement with the value and the limit.\\n\\nA criterion may carry `unevaluated` (a condition the value "
+  },
+  {
+   "id": "call_5718d2cd26d645ae93a46b70eb4b70ab|fc_0a1c30d7b1c444b2016b1031f4b3d087d2b9037d76946f653d",
+   "name": "electrical_model",
+   "args": {
+    "view": "summary"
+   },
+   "status": "ok",
+   "durationMs": 24,
+   "summary": "{\"exists\":false,\"path\":\"electrical-automation-model.json\"}"
+  },
+  {
+   "id": "call_9663d9bbf26c48f7a718c90cd4093de8|fc_0a1c30d7b1c444b2016b1031f5b3b887d29fb7d5244ddc6678",
+   "name": "electrical_model",
+   "args": {
+    "view": "results"
+   },
+   "status": "ok",
+   "durationMs": 25,
+   "summary": "{\"path\":\"electrical-automation-results\",\"results\":[]}"
+  },
+  {
+   "id": "call_6caa9a5e61344804a6a123598f95fa9f|fc_0a1c30d7b1c444b2016b1031f5b3b887d2a3b7ccec83711a16",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "list"
+   },
+   "status": "ok",
+   "durationMs": 23,
+   "summary": "{\"path\":\"electrical-automation-catalogs\",\"catalogs\":[],\"note\":\"No catalog yet: import a CSV, XLSX or ODS table or the starter catalog with industrial_catalog_import, or write one (skill industrial-selection, file catalog-format.md).\"}"
+  },
+  {
+   "id": "call_c4bb98e7f6d5409c90d3011394dd7bc8|fc_0a1c30d7b1c444b2016b1031f9b48087d2aff220867c102431",
+   "name": "electrical_model_change",
+   "args": {
+    "operations": [
+     {
+      "op": "set-project",
+      "name": "M2 pump starter"
+     },
+     {
+      "op": "add-source",
+      "source": {
+       "id": "src-m2",
+       "kind": "user",
+       "title": "M2 pump and supply data from user"
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "supply-m2",
+       "type": "source",
+       "ref": "400 V supply",
+       "properties": {
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "input"
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "input"
+        }
+       }
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "circuit-m2",
+       "type": "circuit",
+       "ref": "M2 feeder"
+      }
+     },
+     {
+      "op": "add-object",
+      "object": {
+       "id": "motor-m2",
+       "type": "motor",
+       "ref": "M2",
+       "name": "Pump motor",
+       "attributes": {
+        "connection": "delta",
+        "loadCharacteristic": "quadratic"
+       },
+       "properties": {
+        "ratedPower": {
+         "value": 15,
+         "unit": "kW",
+         "basis": "input"
+        },
+        "ratedVoltage": {
+         "value": 400,
+         "unit": "V",
+         "basis": "input"
+        },
+        "ratedCurrent": {
+         "value": 28.5,
+         "unit": "A",
+         "basis": "input"
+        },
+        "speed": {
+         "value": 1465,
+         "unit": "rpm",
+         "basis": "input"
+        },
+        "frequency": {
+         "value": 50,
+         "unit": "Hz",
+         "basis": "input"
+        },
+        "terminals": {
+         "value": 6,
+         "unit": "1",
+         "basis": "input"
+        },
+        "startingCurrentRatio": {
+         "value": 7.5,
+         "unit": "1",
+         "basis": "input"
+        },
+        "startingTorqueRatio": {
+         "value": 2.4,
+         "unit": "1",
+         "basis": "input"
+        },
+        "pullUpTorqueRatio": {
+         "value": 2,
+         "unit": "1",
+         "basis": "input"
+        },
+        "breakdownTorqueRatio": {
+         "value": 3.1,
+         "unit": "1",
+         "basis": "input"
+        },
+        "inertia": {
+         "value": 0.09,
+         "unit": "kg·m²",
+         "basis": "input"
+        },
+        "loadInertia": {
+         "value": 0.35,
+         "unit": "kg·m²",
+         "basis": "input"
+        },
+        "loadTorque": {
+         "value": 30,
+         "unit": "Nm",
+         "basis": "input"
+        },
+        "breakawayTorque": {
+         "value": 8,
+         "unit": "Nm",
+         "basis": "input"
+        },
+        "lockedRotorTime": {
+         "value": 15,
+         "unit": "s",
+         "basis": "input"
+        },
+        "startsPerHour": {
+         "value": 6,
+         "unit": "1/h",
+         "basis": "input"
+        },
+        "startsPerHourMax": {
+         "value": 10,
+         "unit": "1/h",
+         "basis": "input"
+        }
+       }
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "type": "feeds",
+       "from": "supply-m2",
+       "to": "circuit-m2"
+      }
+     },
+     {
+      "op": "add-relation",
+      "relation": {
+       "type": "feeds",
+       "from": "circuit-m2",
+       "to": "motor-m2"
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 960,
+   "summary": "{\"path\":\"electrical-automation-model.json\",\"sha256\":\"e8680a7c9a3900ef1246ea4badb5c912a209c418c53591521b7c7851739adab4\",\"bytes\":3227,\"ids\":[\"prj-2e3de3db\",\"rel-1e163046\",\"rel-a634ca1f\"]}"
+  },
+  {
+   "id": "call_5b3078f379cd4e0b9f0bb64fd15998da|fc_0a1c30d7b1c444b2016b103207202487d29c9d841950f0b82d",
+   "name": "industrial_catalog_import",
+   "args": {
+    "starter": true
+   },
+   "status": "ok",
+   "durationMs": 4183,
+   "summary": "{\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\",\"sha256\":\"8034010c713e0024adee64fca0a0ae53833bc4da1201135b999d694b133909a4\",\"bytes\":122404,\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-12-02.1\"},\"items\":21,\"families\":12,\"next\":\"Values are extracted: check them against their source, then confirm them with industrial_catalog_import {confirm, source}.\"}"
+  },
+  {
+   "id": "call_0bb81fd60a3d405ea456a89b2bda33a9|fc_0a1c30d7b1c444b2016b103207202487d28c22cebd3df4d3e2",
+   "name": "web_search",
+   "args": {
+    "query": "Schneider Electric star delta 15 kW LC1D18 LC1D12 LRD21 star delta 400V selection wiring overload trip curve LRD21 class 10A TeSys"
+   },
+   "status": "ok",
+   "durationMs": 945,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:21.414Z\",\"sources\":[{\"title\":\"Complementary technical informationTeSys\",\"url\":\"https://se.my.site.com/ckmContent/sfc/servlet.shepherd/document/download/069Kj00000btqjZIAQ\",\"content\":\"Low voltage Extract from TeSys Catalogue | 2022\\n\\n...\\n\\nA5/4\\n\\n0.06 to 55 kW at 400/415 V: type 1 coordination Standard power ratings of 3-phase motors 50/60 Hz in category AC-3\\n\\nFuse carrier (1) (basic block)\\n\\naM fuses Contactor Thermal overload relay \\nclasse 10 \\n400/415 V 440 V 500 V Reference Size Rating Reference (2) Reference Setting \\nrange P Ie P Ie P Ie \\n\\n| kW 5.5 | A 11.5 | kW 5.5 | A 10.4 | kW 7.5 | A 12.4 | LS1D32 | A 10 x 38 16 | LC1K12 | LR2K0321 | A 10…14 |\\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\\n| 7.5 | 15.5 | 7.5 | 13.7 | 9 | 13.9 | LS1D32 | 10 x 38 16 | LC1D18 | LRD21 | 12…18 |\\n| – | – | 9 | 16.9 | – | – | LS1D32 | 10 x 38 20 | LC1D25 | LRD21 | 12…18 |\\n| 9 11 | 18.1 22 | – 11 | – 20.1 | 11 15 | 17.6 23 | GK1EK | 14 x 51 25 | LC1D25 | LRD22 | 16…24 |\\n| 15 | 29 | 15 | 26.5 | 18.5 | 28 | GK1EK | 14 x 51 32 | LC1D32 | LRD32 |\\n\\n...\\n\\n(1) For breaking under load, add a rotary switch-disconnector. \\n(2) For reversing operation, replace the prefix LC1 with LC2. \\n(3) 400 V maximum. \\n\\nA5/5\\n\\n0.06 to 315 kW at 400/415 V: type 2 coordination Standard power ratings of 3-phase motors 50/60 Hz in category AC-3\\n\\nSwitch disconnector\\n\\naM fuses Contactor Thermal overload relay \\nclasse 10 \\n400/415 V 440 V 500 V Reference (1) Size Rating Reference (2) Reference Setting \\nrange P Ie P Ie P Ie\\n\\n...\\n\\n| 5.5 standards | 11.5 | 5.5 | 10.4 | 7.5 | 12.4 | GS1DD | 10 x 38 | 16 | LC1D12 | LRD16 | 9…13 |\\n| 7.5 | 15.5 | 7.5 | 13.7 | 9 | 13.9 | GS1DD | 10 x 38 | 16 | LC1D18 | LRD21 | 12…18 |\\n| – | – | 9 | 16.9 | – | – | GSpF | 14 x 51 | 20 | LC1D25 | LRD21 | 12…18 |\"},{\"title\":\"Product DataSheet\",\"url\":\"https://default.assets-hunzicker-prod.roccommercecloud.com/assets%2Fc5150c4265a30dd5e5ccb2a19957cef0/Schneider_Electric_LRD21_Specification_Sheet.pdf\",\"content\":\"## Product data sheet Specifications\\n\\nDisclaimer: This documentation is not intended as a substitute for and is not to be used for determining suitability or reliability of these products for specific user applications\\n\\n### Thermal overload relay,TeSys Deca,\\n\\n### 12-18A,1NO+1NC,class 10A,screw\\n\\n### clamp\\n\\nLRD21\\n\\nMain Range TeSys TeSys Deca\\n\\nProduct name TeSys LRD TeSys Deca\\n\\nProduct or component type Differential thermal overload relay\\n\\nDevice short name LRD\\n\\nRelay application Motor protection\\n\\nProduct compatibility LC1D32 \\nLC1D18 \\nLC1D25 \\nLC1D38 \\n\\nNetwork type AC DC\\n\\nThermal overload class Class 10A conforming to IEC 60947-4-1\\n\\n12…18 A\\n\\nThermal protection adjustment range\\n\\n[Ui] rated insulation voltage Power circuit: 600 V conforming to CSA Power circuit: 600 V conforming to UL Power circuit: 690 V conforming to IEC 60947-4-1\\n\\n#### Complementary\\n\\n| Network frequency | 0...400 Hz |\\n| --- | --- |\\n| Mounting support | Plate, with specific accessories Rail, with specific accessories Under contactor |\\n| Tripping threshold Auxiliary contact composition [Ith] conventional free air thermal current | 1.14 +/- 0.06 Ir conforming to IEC 60947-4-1 1 NO + 1 NC 5 A for signalling circuit |\\n| Permissible current | 1.5 A at 240 V AC-15 for signalling circuit 0.1 A at 250 V DC-13 for signalling circuit |\\n| [Ue] rated operational voltage | 690 V AC 0...400 Hz for power circuit conforming to IEC 60947-4-1 |\\n| Associated fuse rating | 4 A gG for signalling circuit 4 A BS for signalling circuit |\\n| [Uimp] rated impulse withstand voltage Phase failure sensitivity | 6 kV Tripping current 130 % of Ir on two phase, the last one at 0 |\\n| Control type | Red push-button: stop Blue push-button: reset |\\n| Temperature compensation | -20…60 °C |\\n\\nConnections - terminals Control circuit: screw clamp terminals 2 cable(s) 1…2.5 mm² flexible without cable \\nend \\nControl circuit: "
+  },
+  {
+   "id": "call_35c01186c74b4effa9756c9577c15f6b|fc_0a1c30d7b1c444b2016b103207202487d29997b9c5c975ca51",
+   "name": "web_search",
+   "args": {
+    "query": "ABB Schneider star delta open transition current peak changeover 80 percent motor application guide star delta"
+   },
+   "status": "ok",
+   "durationMs": 1023,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:21.491Z\",\"sources\":[{\"title\":\"Starting Combinations\",\"url\":\"https://library.e.abb.com/public/15e87a4a627c26d2c1256f0800219d52/1SBC009500R1002.pdf\",\"content\":\"### Star-Delta Starting\\n\\n### of Three-Phase Asynchronous Motors\\n\\n##### General\\n\\nOn starting, the motor has to overcome the resistive torque and inertia of the driven machine. During this phase, current must remain within the limits acceptable by the mains.\\n\\nInertia, resistive torque and mains are commonly fixed data.\\n\\nAlthough the type of starting reduces the inrush current as required, it also reduces the torque supplied by the motor. The result is a speed build up time that varies according to the starting process used.\\n\\n##### Star-delta starting\\n\\nI/In C/Cn\\n\\n| 7 | | | | |\\n| --- | --- | --- | --- | --- |\\n| | = current; I = torque; C | = nominal current In = nominal torque Cn | | |\\n| 6 5 4 3 | I (delta) | | | |\\n| | | C (motor) | | |\\n| 2 1 | (motor) C | I (star) | | E0899DG |\\n| Cr (resistive torque) | | | | |\\n| 0 10 | 30 | 60 80 | | 100 |\\n\\nTechnical Data \\nOn starting: \\n– current inrush is reduced to a third of direct starting current, \\n– motor torque is reduced to a third of direct starting torque. \\nHigh transient currents are commonly read during star-delta switching. \\nUtilization \\nDuring the initial starting phase (\\\"star\\\" connection), the resistive torque of \\nthe driven machine must remain, irrespective of speed, less than the \\\"star\\\" \\nmotor torque until \\\"star-delta\\\" switching occurs. \\nThis starting mode is therefore ideal for machines with no-load starting and \\nlittle inertia: \\n– machine-tools, \\n– centrifugal compressors, \\n– wood working machines, etc. \\nIn order to prevent an over high current peak, at least 80% of nominal \\nspeed must be reached on \\\"star-delta\\\" switching . \\nPrecautions \\nMotor nominal voltage in delta connection must be equal to that of the \\nmains. \\nExample: \\nA motor for 380 V star-delta starting must be designed for 380 V in \\\"delta\\\" \\nconnection. Its usual designation is \\\"380 V/660 V motor\\\". The motor must \\nbe constructed with 6 terminal windings. \\n\\nMotor speed (%)\\n\\n##### Operation\\n\\nStarting is a three-stage process: \\n1st stage - \\\"Star\\\" connection \\nPress the \\\"On\\\" button on the control circuit to close the KM2 \\\"star\\\" contactor. The KM1 \\\"line\\\" contactor then closes and the motor starts. Countdown \\nof programmed starting time (normally 6 to 10 s) then begins. \\n2nd stage - \\\"Star\\\" to \\\"delta\\\" switching \\nWhen the programmed starting time is up, the KM2 \\\"star\\\" contactor opens. \\n3rd stage - \\\"Delta\\\" connection \\nAfter 50 ms have elapsed, the KM3 \\\"delta\\\" contactor closes, and the motor accelerates until it reaches nominal speed. \\nNote: the 50 ms period elapsing between opening of the \\\"star\\\" contactor and closing of the \\\"delta\\\" contactor prevents arc short-circuits.\"},{\"title\":\"ABB Novolink brochure\",\"url\":\"https://library.e.abb.com/public/86d98d43ec394d63841658bf28be428c/1SFC100125C0346_en_A_Solution%20Guide_%20Motor%20Starting%20Solutions.pdf\",\"content\":\"When to use a star-delta starter\\n\\n• When the load has a low to moderate inertia \\n• When only a gradual acceleration is required during start-up \\n• When DOL starting is not permitted by the utility \\n• When current peaks are still acceptable \\n• When a simple, reliable, and cost-effective starting method is needed \\n• When the use of a softstarter or VFD is not desired \\n\\nStar phase (start-up) During the starting phase, the motor windings are connected in a star configuration, reducing the voltage to 1/√3 (~ 58%) of the full line voltage. This lower voltage decreases inrush and starting currents, allowing the motor to accelerate with minimal current draw and mechanical stress. Once the motor approaches its rated torque, the star connection switches to delta. This phase must last long enough for the motor to nearly reach steady-state speed; if too short, it may not effec"
+  },
+  {
+   "id": "call_b22ecca6fca3442288b13e6d8f5d6563|fc_0a1c30d7b1c444b2016b103207202487d2b05e6da9d30e5e04",
+   "name": "web_search",
+   "args": {
+    "query": "Eaton Bussmann C10G32 32A gG fuse time current datasheet"
+   },
+   "status": "ok",
+   "durationMs": 915,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:21.384Z\",\"sources\":[{\"title\":\"Bussmann series Cylindrical fuse links data sheet No. 720115\",\"url\":\"https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/fuses/data-sheets/bus-iec-ds-720115-cylindricalfuselinks.pdf\",\"content\":\"### BUSSMANN SERIES\\n\\n#### Product description\\n\\nEaton’s Bussmann series cylindrical class gG/ gL and aM fuse links are suitable for industrial applications.\\n\\n#### Standard features\\n\\n• Compact design \\n• Tool free installation \\n• Low temperature rise \\n• Available with strikers and indicators \\n• Compatible with Eaton’s Bussmann series modular fuse holders \\n\\n## Bussmann series\\n\\n## Cylindrical fuse links\\n\\nTechnical Data 720115 \\nEffective February 2015 \\nSupersedes September 2014 \\n\\nTable 1. Catalogue Symbol:\\n\\nWith indicator (example)\\n\\nWith striker* (example)\\n\\nSize (mm) Without indicator (example)\\n\\n| Class gG/gL | | | |\\n| --- | --- | --- | --- |\\n| 8 x 31 | C08G (amps) | C08G(amps)I | N/A |\\n| | (C08G4) | (C08G4I) | |\\n| 10 x 38 | C10G(amps) | C10G(amps)I | N/A |\\n| | C10G4) | (C10G4I) | |\\n\\n...\\n\\n* Striker fuse links can operate a microswitch for remote fuse link operated indication\\n\\nFuse size: • 8 x 31, 10 x 38, 14 x 51 and 22 x 58 mm\\n\\nTechnical data:\\n\\n• Volts: 400 to 690 V a.c. \\n• Amps: 0.25 to 125 A \\n• Breaking capacity: 20 to 120 kA AC \\n• Class of operation: gG/gL and aM \\n\\nStandards/Approvals: • IEC 60269\\n\\nPackaging: • 10 per carton\\n\\nDimensions - mm Fuse links with or without indicator\\n\\nFuse links with striker\\n\\nSize (mm) A B 8 x 31 mm 8 31 10 x 38 mm 10 38 14 x 51 mm 14 51 22 x 58 mm 22 58\\n\\nSize (mm) A B C D E 14 x 51 14 51 13 8 4 22 x 58 22 58 16 8 4 * For striker fuse links applications use CH14(# of poles) DMSU-F or CH22(# of poles)DMSU-F fuse holders with microswitch auxil iary contacts\\n\\nTable 2. Catalogue Numbers gG/gL 8 x 31, 10 x 38 and 14 x 51 mm\\n\\nSize (mm)\\n\\nClass Current (A)\\n\\nVoltage (V a.c.)\\n\\nCatalogue Numbers\\n\\nPack Quantity\\n\\nFuse Holders*\\n\\nCatalogue Numbers\\n\\nPack Quantity\\n\\nFuse Holders*\\n\\nSize (mm)\\n\\nClass Current (A)\\n\\nVoltage (V a.c.)\\n\\nBreaking Capacity (kA)\\n\\nBreaking Capacity (kA)\\n\\n...\\n\\n| 10 x 38 mm Without indicator | | | | | | 14 x 51 gG/gL | 10 | 690 | 80 | C14G10I | 10 | CH14 |\\n| gG/gL 10 x 38 | 0.5 500 | 120 | C10G0-5 | 10 | CHM | 14 x 51 gG/gL | 12 | 690 | 80 | C14G12I | 10 | CH14 |\\n\\n...\\n\\n| gG/gL 10 x 38 | 12 500 | 120 | C10G12 | 10 | CHM | 14 x 51 mm With striker | | | | | | |\\n| gG/gL 10 x 38 | 16 500 | 120 | C10G16 | 10 | CHM | gG/gL 14 x 51 | 2 | 500 | 120 | C14G2S | 10 | CH14 |\\n| gG/gL 10 x 38 | 20 500 | 120 | C10G20 | 10 | CHM | gG/gL 14 x 51 | 4 | 500 | 120 | C14G4S | 10 | CH14 |\\n| gG/gL 10 x 38 | 25 500 | 120 | C10G25 | 10 | CHM | gG/gL 14 x 51 | 6 | 500 | 120 | C14G6S | 10 | CH14 |\\n| gG/gL 10 x 38 | 32 400 | 120 | C10G32 | 10 | CHM | gG/gL 14 x 51 | 8 | 500 | 120 | C14G8S | 10 | CH14 |\\n| 10 x 38 mm With indicator | | | | | | gG/gL 14 x 51 | 10 | 500 | 120 | C14G10S | 10 | CH14 |\\n\\n...\\n\\n| gG/gL 10 x 38 | 25 500 | 120 | C10G25I | 10 | CHM | | | | | | | |\\n| gG/gL 10 x 38 | 32 500 | 120 | C10G32I | 10 | CHM | | | | | | | |\\n| gG/gL 10 x 38 | 40 500 | 120 | C10G40I | 10 | CHM | | | | | | | |\\n\\n...\\n\\nTable 3. Catalogue Numbers 22 x 58 mm\\n\\n| Size | Class Current | Voltage | Breaking | Catalogue | Pack | Fuse |\\n| --- | --- | --- | --- | --- | --- | --- |\\n| (mm) | (A) | (V a.c.) | Capacity | Numbers | Quantity | Holders* |\\n| | | | (kA) | | | |\\n\\n...\\n\\nTime-current curves - Class gG/gL\\n\\nCurrent in Amps (A)\\n\\nTime in seconds (s)\\n\\nCut-off characteristics - Class gG/gL\\n\\nCurrent in Amps (A)\\n\\nTime in seconds (s)\\n\\nI 2t Values - Class gG/gL\\n\\nI2t values (A2s)\\n\\nCurrent in Amps (A)\\n\\nClass gG/gL - Watts loss values\\n\\n| Amp | Size mm 8 x 31 | 10 x 38 | 14 x 51 | 22 x 58 |\\n| --- | --- | --- | --- | --- |\\n| 0.5 | 1.2 | 1.43 | - | - |\\n| 1 | 2 | 2.77 | 3.\"},{\"title\":\"Eaton Bussmann IEC Cylindrical fuses dat"
+  },
+  {
+   "id": "call_a668314b46fa4a858cb53c1c0b160a85|fc_0a1c30d7b1c444b2016b10320ff7e087d2bb79dc52944036b8",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 35,
+    "altitude": 200,
+    "motors": [
+     {
+      "motor": "M2",
+      "method": "star-delta",
+      "startingCurrentMax": 110,
+      "accelerationTimeMax": 10,
+      "contactor": "LC1D18P7",
+      "starContactor": "LC1D12P7",
+      "overloadRelay": "LRD21",
+      "protection": "C10G32"
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 2599,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"runId\":\"20261202-145832-92e1\",\"sha256\":\"e161c790fadb355c52111eefbd148b30dba3d13394d744e5cdde7b31e16a2b85\",\"bytes\":28278,\"status\":\"incomplete\",\"criteria\":{\"pass\":22,\"fail\":5,\"not-evaluated\":4,\"unknown\":6},\"report\":\"# Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme\\n\\nRun 20261202-145832-92e1 - motor-drives motor-starting - status **incomplete** - 2026-12-02T14:58:32Z\\n\\nCriteria: 22 pass, 5 fail, 4 not-evaluated, 6 unknown.\\n\\n## Needs attention\\n\\n- fail: M2 (motor-m2) starting-current:dol - Line starting current of the direct-on-line start.\\n- fail: M2 (motor-m2) method:dol - Fails: starting-current fail.\\n- fail: M2 (motor-m2) switchover-current:star-delta - Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1438.47 rpm at most, where this current is 56…\\n- fail: M2 (motor-m2) method:star-delta - Fails: switchover-current fail.\\n- fail: M2 (motor-m2) proposal - star-delta for M2 feeder (circuit-m2), the method chosen in the request (conditional). Method fails: switchover-current fail.\\n- unknown: M2 (motor-m2) starts-per-hour:softstarter - Not cited: softstarter startsPerHourMax.\\n- unknown: M2 (motor-m2) method:softstarter - Not established: starts-per-hour unknown.\\n- unknown: M2 (motor-m2) starting-current:vfd - Line current unknown. No drive named.\\n- unknown: M2 (motor-m2) starting-torque:vfd - Not modelled without the method data. No drive named.\\n- unknown: M2 (motor-m2) acceleration-time:vfd - Against accelerationTimeMax 10 s. Time unknown.\\n- unknown: M2 (motor-m2) method:vfd - Not established: starting-current unknown, starting-torque unknown, acceleration-time unknown.\\n- not-evaluated: M2 (motor-m2) function:reversing - Reversing is not required.\\n- not-evaluated: M2 (motor-m2) method:reversing - Reversing is not required.\\n- not-evaluated: M2 (motor-m2) starts-per-hour:vfd - The drive limits the current; starts are not limited by this check.\\n- not-evaluated: M2 (motor-m2) protection:C10G32 - No protection result named: the protective device and the starter coordination are not evaluated.\\n\\n## Messages\\n\\n- No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.\\n\\n## Assumptions\\n\\n- Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.\\n- Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).\\n- Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.\\n- Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.\\n- Softstarter: torque Tm x (current limit / direct-on-line current)².\\n- Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.\\n- VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 gives at least k x Tn at rated flux); line current = the drive's cited maximum input current.\\n- Drive current needed = max(1, (largest load torque + J x rated angular speed / accelerationTimeMax) / Tn) x In.\\n- Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta (both fed from the protective device) and In/3 star (AC-3), In for an external so"
+  },
+  {
+   "id": "call_d51745564b094b19b3b64841330eee3b|fc_0a1c30d7b1c444b2016b103217e36c87d290450b9065c4d7ee",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "coordination",
+    "catalog": "cat-vera-starter",
+    "items": [
+     "LC1D18P7",
+     "LC1D12P7",
+     "LRD21",
+     "C10G32"
+    ],
+    "conditions": {
+     "voltage": {
+      "value": 400,
+      "unit": "V"
+     }
+    }
+   },
+   "status": "ok",
+   "durationMs": 19,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-12-02.1\",\"sha256\":\"8034010c713e0024adee64fca0a0ae53833bc4da1201135b999d694b133909a4\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"items\":[\"itm-c10g32\",\"itm-lc1d12p7\",\"itm-lc1d18p7\",\"itm-lrd21\"],\"conditions\":{\"voltage\":{\"value\":400,\"unit\":\"V\"},\"circuit\":{\"text\":\"power\"}},\"applicable\":[],\"notApplicable\":[{\"table\":\"tbl-lc1d-fuse-type1\",\"items\":[\"itm-lc1d12p7\"],\"reason\":\"other-products\"},{\"table\":\"tbl-lc1d-fuse-type1\",\"items\":[\"itm-lc1d18p7\"],\"reason\":\"other-products\"},{\"table\":\"tbl-lc1d-fuse-type2\",\"items\":[\"itm-lc1d12p7\"],\"reason\":\"other-products\"},{\"table\":\"tbl-lc1d-fuse-type2\",\"items\":[\"itm-lc1d18p7\"],\"reason\":\"other-products\"}],\"assumed\":[\"LC1D18P7 read as item itm-lc1d18p7 (LC1D18P7).\",\"LC1D12P7 read as item itm-lc1d12p7 (LC1D12P7).\",\"LRD21 read as item itm-lrd21 (LRD21).\",\"C10G32 read as item itm-c10g32 (C10G32).\",\"circuit power, as table tbl-lc1d-fuse-type1 states it: the request names none.\"]}"
+  },
+  {
+   "id": "call_6e8235820a7d43caa1fe1f7dfc24273b|fc_0a1c30d7b1c444b2016b103217e36c87d296bd630d477e4c10",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "catalog": "cat-vera-starter",
+    "orderCode": "LC1D18P7"
+   },
+   "status": "ok",
+   "durationMs": 15,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-12-02.1\",\"sha256\":\"8034010c713e0024adee64fca0a0ae53833bc4da1201135b999d694b133909a4\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"total\":1,\"offset\":0,\"sources\":{\"src-se-lc1d18p7\":{\"id\":\"src-se-lc1d18p7\",\"kind\":\"datasheet\",\"title\":\"LC1D18P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D18P7/tesys-d-contactor-3p3-no-ac3-440-v-18-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lc1d18p7\",\"orderCode\":\"LC1D18P7\",\"match\":\"order-code\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-deca-lc1d\",\"category\":\"contactor\",\"name\":\"TeSys D contactor 3P (3 NO), AC-3 <= 440 V 18 A, 230 V AC 50/60 Hz coil\",\"variant\":{\"base\":\"LC1D18\",\"label\":\"230 V AC 50/60 Hz coil\"},\"attributes\":{\"poles\":\"3P\",\"auxiliaryContacts\":\"1 NO + 1 NC\",\"deviceShortName\":\"LC1D\"},\"accessories\":[{\"item\":\"itm-ladn11\",\"orderCode\":\"LADN11\",\"role\":\"front-mounted auxiliary contact block\"},{\"item\":\"itm-lad9v2\",\"orderCode\":\"LAD9V2\",\"role\":\"mechanical-interlock\",\"note\":\"LAD9V2 product page, Main: product compatibility LC1D09...LC1D38, electrical circuit type reversing/changeover.\"}],\"parameters\":[{\"name\":\"ratedVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":18,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":32,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-1\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Main\"},{\"name\":\"controlVoltage\",\"value\":230,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"frequency\":{\"text\":\"50/60 Hz\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Main\"},{\"name\":\"ratedPower\",\"value\":4,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":220,\"unit\":\"V\"},\"voltageMax\":{\"value\":230,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":7.5,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":380,\"unit\":\"V\"},\"voltageMax\":{\"value\":400,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":9,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":415,\"unit\":\"V\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":10,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltage\":{\"value\":500,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":10,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":660,\"unit\":\"V\"},\"voltageMax\":{\"value\":690,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"ratedInsulationVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"circuit\":{\"text\":\"power\"},\"standard\":{\"text\":\"IEC 60947-4-1\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"ratedImpulseVoltage\",\"value\":6,\"unit\":\"kV\",\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"Complementary\"},{\"name\":\"powerLossPerPole\",\"value\":0.8,\"unit\":\"W\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d18p7\",\"table\":\"C"
+  },
+  {
+   "id": "call_848dc3e9b0874da9a54a320d21c6d8ce|fc_0a1c30d7b1c444b2016b103217e36c87d2b0c807a1bfcc4a76",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "catalog": "cat-vera-starter",
+    "orderCode": "LC1D12P7"
+   },
+   "status": "ok",
+   "durationMs": 17,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-12-02.1\",\"sha256\":\"8034010c713e0024adee64fca0a0ae53833bc4da1201135b999d694b133909a4\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"total\":1,\"offset\":0,\"sources\":{\"src-se-lc1d12p7\":{\"id\":\"src-se-lc1d12p7\",\"kind\":\"datasheet\",\"title\":\"LC1D12P7 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LC1D12P7/tesys-d-contactor-3p3-no-ac3-440-v-12-a-230-v-ac-coil/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lc1d12p7\",\"orderCode\":\"LC1D12P7\",\"match\":\"order-code\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-deca-lc1d\",\"category\":\"contactor\",\"name\":\"TeSys D contactor 3P (3 NO), AC-3 <= 440 V 12 A, 230 V AC 50/60 Hz coil\",\"variant\":{\"base\":\"LC1D12\",\"label\":\"230 V AC 50/60 Hz coil\"},\"attributes\":{\"poles\":\"3P\",\"auxiliaryContacts\":\"1 NO + 1 NC\",\"deviceShortName\":\"LC1D\"},\"accessories\":[{\"item\":\"itm-ladn11\",\"orderCode\":\"LADN11\",\"role\":\"front-mounted auxiliary contact block\"},{\"item\":\"itm-lad9v2\",\"orderCode\":\"LAD9V2\",\"role\":\"mechanical-interlock\",\"note\":\"LAD9V2 product page, Main: product compatibility LC1D09...LC1D38, electrical circuit type reversing/changeover.\"}],\"parameters\":[{\"name\":\"ratedVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":12,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Main\"},{\"name\":\"ratedCurrent\",\"value\":25,\"unit\":\"A\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-1\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"},\"ambientTemperatureMax\":{\"value\":60,\"unit\":\"°C\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Main\"},{\"name\":\"controlVoltage\",\"value\":230,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"frequency\":{\"text\":\"50/60 Hz\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Main\"},{\"name\":\"ratedPower\",\"value\":3,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":220,\"unit\":\"V\"},\"voltageMax\":{\"value\":230,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":5.5,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":380,\"unit\":\"V\"},\"voltageMax\":{\"value\":400,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":5.5,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":415,\"unit\":\"V\"},\"voltageMax\":{\"value\":440,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":7.5,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltage\":{\"value\":500,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"ratedPower\",\"value\":7.5,\"unit\":\"kW\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"},\"voltageMin\":{\"value\":660,\"unit\":\"V\"},\"voltageMax\":{\"value\":690,\"unit\":\"V\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"ratedInsulationVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"circuit\":{\"text\":\"power\"},\"standard\":{\"text\":\"IEC 60947-4-1\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"ratedImpulseVoltage\",\"value\":6,\"unit\":\"kV\",\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"table\":\"Complementary\"},{\"name\":\"powerLossPerPole\",\"value\":0.36,\"unit\":\"W\",\"conditions\":{\"utilisationCategory\":{\"text\":\"AC-3\"}},\"status\":\"confirmed\",\"source\":\"src-se-lc1d12p7\",\"tabl"
+  },
+  {
+   "id": "call_d5d518e6ce7442a8bf069fe243c0d7df|fc_0a1c30d7b1c444b2016b103217e36c87d29d33c3f03226cfc3",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "catalog": "cat-vera-starter",
+    "orderCode": "LRD21"
+   },
+   "status": "ok",
+   "durationMs": 19,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-12-02.1\",\"sha256\":\"8034010c713e0024adee64fca0a0ae53833bc4da1201135b999d694b133909a4\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"total\":1,\"offset\":0,\"sources\":{\"src-se-lrd21\":{\"id\":\"src-se-lrd21\",\"kind\":\"datasheet\",\"title\":\"LRD21 product page, Specifications\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/product/LRD21/thermal-overload-relay-tesys-lrd-12-18-a-class-10a/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"},\"src-se-fa22893\":{\"id\":\"src-se-fa22893\",\"kind\":\"datasheet\",\"title\":\"FAQ FA22893 - differences between the tripping classes of thermal overload (Tripping Class Table, from IEC 60947-4-1)\",\"publisher\":\"Schneider Electric (se.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.se.com/uk/en/faqs/FA22893/\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-lrd21\",\"orderCode\":\"LRD21\",\"match\":\"order-code\",\"manufacturer\":\"Schneider Electric\",\"family\":\"fam-tesys-lrd\",\"category\":\"overload-relay\",\"name\":\"TeSys LRD thermal overload relay 12...18 A, class 10A\",\"attributes\":{\"thermalOverloadClass\":\"Class 10A conforming to IEC 60947-4-1\",\"productCompatibility\":\"LC1D18, LC1D25, LC1D32, LC1D38\",\"deviceShortName\":\"LRD\"},\"parameters\":[{\"name\":\"settingCurrentMin\",\"value\":12,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Main\"},{\"name\":\"settingCurrentMax\",\"value\":18,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Main\"},{\"name\":\"ratedVoltage\",\"value\":690,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"},\"circuit\":{\"text\":\"power\"}},\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Complementary\"},{\"name\":\"ambientTemperatureMin\",\"value\":-20,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Environment\"},{\"name\":\"ambientTemperatureMax\",\"value\":60,\"unit\":\"°C\",\"status\":\"confirmed\",\"source\":\"src-se-lrd21\",\"table\":\"Environment\"},{\"name\":\"tripTimeMin\",\"value\":2,\"unit\":\"s\",\"conditions\":{\"currentMultiple\":{\"value\":7.2,\"unit\":\"1\"},\"thermalState\":{\"text\":\"cold\"}},\"status\":\"confirmed\",\"source\":\"src-se-fa22893\",\"table\":\"Tripping Class Table, class 10A, normal tolerance\"},{\"name\":\"tripTimeMax\",\"value\":10,\"unit\":\"s\",\"conditions\":{\"currentMultiple\":{\"value\":7.2,\"unit\":\"1\"},\"thermalState\":{\"text\":\"cold\"}},\"status\":\"confirmed\",\"source\":\"src-se-fa22893\",\"table\":\"Tripping Class Table, class 10A, normal tolerance\"}]}]}"
+  },
+  {
+   "id": "call_a1d75fb13aa346d39df737e8211adcfd|fc_0a1c30d7b1c444b2016b103217e36c87d2af3a09cf18e6b99f",
+   "name": "industrial_catalog",
+   "args": {
+    "view": "items",
+    "catalog": "cat-vera-starter",
+    "orderCode": "C10G32"
+   },
+   "status": "ok",
+   "durationMs": 20,
+   "summary": "{\"catalog\":{\"id\":\"cat-vera-starter\",\"version\":\"2026-12-02.1\",\"sha256\":\"8034010c713e0024adee64fca0a0ae53833bc4da1201135b999d694b133909a4\",\"path\":\"electrical-automation-catalogs/cat-vera-starter.json\"},\"total\":1,\"offset\":0,\"sources\":{\"src-eaton-c10g32\":{\"id\":\"src-eaton-c10g32\",\"kind\":\"datasheet\",\"title\":\"C10G32 product page, Specifications\",\"publisher\":\"Eaton (eaton.com UK)\",\"revision\":\"web page as read 2026-11-15; no document revision shown\",\"date\":\"2026-11-15\",\"uri\":\"https://www.eaton.com/gb/en-gb/skuPage.C10G32.html\",\"license\":\"Public manufacturer product page; individual values quoted with citation, no copy of the catalogue\"}},\"items\":[{\"id\":\"itm-c10g32\",\"orderCode\":\"C10G32\",\"match\":\"order-code\",\"manufacturer\":\"Eaton\",\"family\":\"fam-bussmann-c10g\",\"category\":\"fuse-link\",\"name\":\"Eaton Bussmann 10 x 38 mm cylindrical fuse 32 A gG 400 V AC\",\"attributes\":{\"fuseClass\":\"gG\",\"size\":\"10 x 38 mm\"},\"parameters\":[{\"name\":\"ratedCurrent\",\"value\":32,\"unit\":\"A\",\"status\":\"confirmed\",\"source\":\"src-eaton-c10g32\",\"table\":\"Electrical data\"},{\"name\":\"ratedVoltage\",\"value\":400,\"unit\":\"V\",\"conditions\":{\"currentKind\":{\"text\":\"AC\"}},\"status\":\"confirmed\",\"source\":\"src-eaton-c10g32\",\"table\":\"Electrical data\"},{\"name\":\"ratedBreakingCapacity\",\"value\":120,\"unit\":\"kA\",\"conditions\":{\"voltageMax\":{\"value\":400,\"unit\":\"V\"},\"standard\":{\"text\":\"IEC 60269\"}},\"status\":\"confirmed\",\"source\":\"src-eaton-c10g32\",\"table\":\"Electrical data\"}]}]}"
+  },
+  {
+   "id": "call_fa8325ece4704f6bb29bc0887d9a1168|fc_0a1c30d7b1c444b2016b103217e36c87d2b9aa48f9bf031d53",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com TeSys Deca 15 kW LC1D18 LC1D12 LRD21 star delta 15 29 LC3D18 wiring 400 LC1D18P7 LC1D12P7 mechanical interlock LAD9V2"
+   },
+   "status": "ok",
+   "durationMs": 791,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:35.486Z\",\"sources\":[{\"title\":\"TeSys - Motor Starter Solutions with Fast and Reliable SNAP IN Connections up to 15 kW - Catalog 2025\",\"url\":\"https://download.se.com/files?amp%3Bp_enDocType=Catalog&p_Doc_Ref=LVCATSNAP_EN\",\"content\":\"Catalog 2025\\n\\n...\\n\\nAugust, 2025\\n\\n...\\n\\nA2/2\\n\\n3-pole contactors - Motor control up to 15 kW at 400 V, in category AC-3/AC-3e \\nStandard power ratings of 3-phase motors \\n50-60 Hz in category AC-3/AC-3e (2) \\n(θ y 60 °C) \\n\\nInstantaneous auxiliary contacts\\n\\nBasic reference, to be completed by adding the control voltage code Fixing (1)\\n\\nRated \\noperational \\ncurrent in \\nAC-3/AC-3e \\n440 V \\nup to \\n\\n1000 V\\n\\n220 V \\n230 V \\n380 V \\n400 V \\n\\n415 V 440 V 500 V 660 V 690 V\\n\\nLC1D09AP7\\n\\n| kW kW Power and control connections by SNAP IN terminals 2.2 4 | kW kW 4 4 | kW 5.5 | kW kW A LC1D09App 5.5 9 1 1 |\\n| --- | --- | --- | --- |\\n| 3 5.5 | 5.5 5.5 | 7.5 | LC1D12App 7.5 12 1 1 |\\n| 4 7.5 | 9 9 | 10 | LC1D18App 10 18 1 1 |\\n| 5.5 11 | 11 11 | 15 | LC1D25App 15 25 1 1 |\\n| 7.5 15 Separate components Auxiliary contact blocks and add-on modules: see pages A2/6 to A2/7. Standard control circuit voltages (for other voltages, please consult your Regional Sales Office) a.c. supply Volts LC1D09A…D32A | 15 15 12 | 18.5 24 32 | LC1D32App 18.5 32 1 1 42 48 100 110 115 120 127 200 208 220 230 240 277 380 400 415 440 480 500 600 690 |\\n| 50/60 Hz d.c. supply Volts LC1D09A…D32A (coils with integral suppression device fitted as standard, by bi-directional peak limiting diode) | J7 12 | B7 C7 24 36 | D7 E7 K7 F7 FE7 G7 FC7 L7 LE7 M7 P7 U7 W7 Q7 V7 N7 R7 T7 S7 X7 Y7 48 60 72 100 110 125 220 250 440 |\\n| 0.7…1.25 Uc | JD | BD CD | ED ND SD KD FD GD MD UD RD |\\n| Low consumption d.c. supply | | | |\\n| Volts c | 12 | 20 24 | 48 72 110 220 250 |\\n| LC1D09A…D32A (coils with integral suppression device fitted as standard, by bi-directional peak limiting diode) | | | |\\n| 0.8…1.25 Uc | JL | ZL BL | EL SL FL ML UL |\\n| a.c./d.c.\\n\\n...\\n\\n| Volts | 24-60 | 48-130\\n\\n...\\n\\n| 0.85…1.1 Uc | BNE | EHE | KUE |\\n\\n...\\n\\n(1) LC1D09A to D32A: clip-on mounting on 35 mm 5 rail NSYSDR or screw fixing.\\n\\n...\\n\\nA2/7\\n\\nTeSys Control Deca Contactors - Assembly Kits\\n\\nFor 3-pole reversing contactors for motor control\\n\\nContactors with SNAP IN terminals. Horizontally mounted, assembled by customer. Description For contactors (2 identical contactors)\\n\\nReference\\n\\nInterlocks Mechanical interlock without integral electrical interlocking\\n\\nLC1D09A to D32A LAD9V2\\n\\nLAD9V0A\\n\\nLAD9V21A\\n\\n| Electrical interlock Sets of power connections Comprising: b a set of parallel bars b a set of reverser bars. For star-delta starter Contactors with SNAP IN terminals. Description Interlocks Mechanical interlock without integral electrical interlocking | LC1D09A to D32A LC1D09A...D32A with SNAP IN terminal connections For contactors LC1D09A to D32A | LAD9V0A LAD9V21A Reference LAD9V2 |\\n| --- | --- | --- |\\n| Electrical interlock Sets of power connections Comprising: b a set of parallel bars b a set of reverser bars b a set of star jumpers. | LC1D09A to D32A LC1D09A to D32A same frame | LAD9V0A (1) LAD91218A |\\n| For 3-pole changeover contactor pairs Contactors with SNAP IN terminals. Horizontally mounted, assembled by customer. Description Interlocks Mechanical interlock without integral electrical interlocking | For contactors (2 identical contactors) LC1D09A to D32A | Reference LAD9V2 |\\n| Electrical interlock Set of power connections Comprising a set of parallel bars | LC1D09A to D32A LC1D09A to D32A | LAD9V0A LAD9V19A |\\n\\nLAD9V19A\\n\\n(1) For assembly of 3 contactors of the same size.\"},{\"title\":\"What are the separate parts required to build up star delta starters for motors 7.5kW through to 132kW suitable for mounting on DIN rail? | Schneider Electric UK\",\"url\":\"https://www.se.com/uk/en/faqs/FA136856/\",\"content\":\"# What are the separate parts required to build up star delta starters"
+  },
+  {
+   "id": "call_2516b6ac7b694ae7b4a2b24a81b0a3c3|fc_0a1c30d7b1c444b2016b103217e36c87d29e54793146243551",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com LRD21 trip curves hot cold TeSys LRD class 10A 7.2 tripping curve"
+   },
+   "status": "ok",
+   "durationMs": 1047,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:35.743Z\",\"sources\":[{\"title\":\"LRD21\",\"url\":\"https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF\",\"content\":\"Product datasheet \\nCharacteristics LRD21 \\nTeSys LRD thermal overload relays - 12...18 A - \\nclass 10A \\n\\nDisclaimer: This documentation is not intended as a substitute for and is not to be used for determining suitability or reliability of these products for specific user applications\\n\\n| Main | |\\n| --- | --- |\\n| Range | TeSys |\\n| Product name | TeSys LRD |\\n| Product or component type | Differential thermal overload relay |\\n| Device short name | LRD |\\n| Relay application | Motor protection |\\n| Product compatibility | LC1D18 LC1D25 LC1D32 LC1D38 |\\n| Network type | AC DC |\\n| Thermal protection adjustment range | 12...18 A |\\n| [Ui] rated insulation voltage | 600 V power circuit conforming to CSA 600 V power circuit conforming to UL 690 V power circuit conforming to IEC 60947-4-1 |\\n| Complementary | |\\n| Network frequency | 0...400 Hz |\\n| Mounting support | Plate with specific accessories Rail with specific accessories Under contactor |\\n| Tripping threshold | 1.14 +/- 0.06 Ir conforming to IEC 60947-4-1 |\\n| [Ith] conventional free air thermal current | 5 A for signalling circuit |\\n| Permissible current | 1.5 A at 240 V AC-15 for signalling circuit 0.1 A at 250 V DC-13 for signalling circuit |\\n| [Ue] rated operational voltage | 690 V AC 0...400 Hz |\\n| [Uimp] rated impulse withstand voltage | 6 kV |\\n| Phase failure sensitivity | Tripping current 130 % of Ir on two phase, the last one at 0 |\\n| Control type | Red push-button stop Blue push-button for reset mode |\\n| | |\\n\\n26 Apr, 2019\\n\\n| Temperature compensation | -20...60 °C |\\n| --- | --- |\\n\\n...\\n\\n| Ambient air temperature for operation | -20...60 °C without derating conforming to IEC 60947-4-1 |\\n| Ambient air temperature for storage | -60...70 °C |\"},{\"title\":\"Can you please provide LRD overload relay's Cold state and Hot state tripping curve with tolerance? | Schneider Electric USA\",\"url\":\"https://www.se.com/us/en/faqs/FA284601/\",\"content\":\"Can you please provide LRD overload relay's Cold state and Hot state tripping curve with tolerance? | Schneider Electric USA\\n\\n# Can you please provide LRD overload relay's Cold state and Hot state tripping curve with tolerance?\\n\\nThe LRD tripping curve is provided in the catalog with the 3 phase Cold(1) state, 3phase Hot(3) state, and 2 phase cold(2) state operation. The same is attached herewith for your information and the specific information is highlighted. If you need higher resolution curve, you will have to use the envelop curve attached herewith, which give you the tripping range time for each current setting point. The tolerances of these curves and the tolerance given for the individual relay curves is +-20%. \\n\\n## Released for: Schneider Electric USA\\n\\nLRD Overload relay - Tripping curve.pdf\\n\\n [92.58 KB]\\n\\nLRD envelop curve.pdf\\n\\n [11.23 KB]\\n\\nPublished on: 4/19/2016 Last Modified on: 8/12/2026\\n\\nRange:\\n\\nTeSys Deca overload relays\\n\\nTeSys Deca overload relays\\n\\nTeSys Deca overload relays\"},{\"title\":\"TeSys Protect - LRK, Deca, Giga Overload relays\",\"url\":\"https://download.se.com/files?p_Doc_Ref=B11+-+Overload+relays_EN&p_enDocType=Catalog\",\"content\":\"Thermal overload relays Class 10 A - For use with TeSys Deca contactors\\n\\n...\\n\\nTechnical Data for Designers B11/21\\n\\n...\\n\\n3-pole thermal overload relays for TeSys K contactors\\n\\n...\\n\\nClass 10 A (the standard specifies a tripping time of between 2 and 10 seconds at 7.2 In)\\n\\n...\\n\\n3-pole differential thermal overload relays for Deca contactors - Class 10A b for use with fuses or magnetic circuit breakers ref. GV2L and GV3L b compensated relays with manual or automatic reset b with relay trip indicator b for a.c. or d.c. Relay setting range (A)\\n\\nFuses to be used with selected relay For use with contactor LC1\\n\\nReference Weight kg aM (A) gG (A) BS88 (A)\\n\\nClass 10 A"
+  },
+  {
+   "id": "call_f81f01466d7741bda329d307528f3d74|fc_0a1c30d7b1c444b2016b103221982c87d2b8977d296517b215",
+   "name": "motor_drives",
+   "args": {
+    "catalog": "cat-vera-starter",
+    "ambientTemperature": 35,
+    "altitude": 200,
+    "motors": [
+     {
+      "motor": "M2",
+      "method": "star-delta",
+      "switchover": 0.97,
+      "startingCurrentMax": 110,
+      "accelerationTimeMax": 10,
+      "contactor": "LC1D18P7",
+      "starContactor": "LC1D12P7",
+      "overloadRelay": "LRD21",
+      "protection": "C10G32"
+     }
+    ]
+   },
+   "status": "ok",
+   "durationMs": 921,
+   "summary": "{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"runId\":\"20261202-145845-4aa4\",\"sha256\":\"bbbc4e9300307e65d9ca83214d590327f667192f05f3936bf8517a672187686d\",\"bytes\":28011,\"status\":\"incomplete\",\"criteria\":{\"pass\":25,\"fail\":2,\"not-evaluated\":4,\"unknown\":6},\"report\":\"# Motor starting and drives: method comparison, acceleration model, starter assembly and connection scheme\\n\\nRun 20261202-145845-4aa4 - motor-drives motor-starting - status **incomplete** - 2026-12-02T14:58:45Z\\n\\nCriteria: 25 pass, 2 fail, 4 not-evaluated, 6 unknown.\\n\\n## Needs attention\\n\\n- fail: M2 (motor-m2) starting-current:dol - Line starting current of the direct-on-line start.\\n- fail: M2 (motor-m2) method:dol - Fails: starting-current fail.\\n- unknown: M2 (motor-m2) starts-per-hour:softstarter - Not cited: softstarter startsPerHourMax.\\n- unknown: M2 (motor-m2) method:softstarter - Not established: starts-per-hour unknown.\\n- unknown: M2 (motor-m2) starting-current:vfd - Line current unknown. No drive named.\\n- unknown: M2 (motor-m2) starting-torque:vfd - Not modelled without the method data. No drive named.\\n- unknown: M2 (motor-m2) acceleration-time:vfd - Against accelerationTimeMax 10 s. Time unknown.\\n- unknown: M2 (motor-m2) method:vfd - Not established: starting-current unknown, starting-torque unknown, acceleration-time unknown.\\n- not-evaluated: M2 (motor-m2) function:reversing - Reversing is not required.\\n- not-evaluated: M2 (motor-m2) method:reversing - Reversing is not required.\\n- not-evaluated: M2 (motor-m2) starts-per-hour:vfd - The drive limits the current; starts are not limited by this check.\\n- not-evaluated: M2 (motor-m2) protection:C10G32 - No protection result named: the protective device and the starter coordination are not evaluated.\\n\\n## Messages\\n\\n- No protection result named: the protective-device and starter-coordination verdicts are not evaluated; run protection_coordination and name its run in protection to have them.\\n\\n## Assumptions\\n\\n- Motor torque: Kloss curve through the rated point from breakdown speed to synchronous speed; below breakdown speed the pull-up torque Tu (the smallest torque there) or, when Tu is not stated, the starting torque Tst.\\n- Acceleration: t = (J + JL) 2 pi / 60 x integral of dn / (Tm - Tl) by the midpoint rule over 2000 steps, from standstill to 98 % of the steady speed (VFD: to rated speed).\\n- Direct-on-line current over speed: Ist up to breakdown speed, then falling linearly to In at rated speed.\\n- Star-delta: Tm/3 and Ist/3 in star up to the switch-over speed, then Tm and the direct-on-line current of that speed; the reconnection transient is not modelled and can exceed it.\\n- Softstarter: torque Tm x (current limit / direct-on-line current)².\\n- Locked-rotor time of a reduced-current start: adiabatic I²t in the winding, t allowed = t locked x (I direct / I start)²; a softstarter gains (Ist / current limit)², the star stage counts a third of its time (winding current 1/sqrt(3) of the direct start) and the delta stage in full.\\n- VFD: constant torque min(drive transient current / In, Tk/Tn) x Tn up to rated speed (a current of k x In with k >= 1 gives at least k x Tn at rated flux); line current = the drive's cited maximum input current.\\n- Drive current needed = max(1, (largest load torque + J x rated angular speed / accelerationTimeMax) / Tn) x In.\\n- Contactor currents: In (DOL, reversing; AC-3, AC-4 with inching), In/sqrt(3) line and delta (both fed from the protective device) and In/3 star (AC-3), In for an external softstarter bypass (AC-1, it switches after the ramp at rated current).\\n- Braking: the drive decelerates linearly from rated speed within stopTimeMax; the load torque helps, losses do not.\\n- Nominal voltage 400 V taken from the model's source 400 V supply (supply-m2), because no network result states it.\\n- M2 (motor-m2): softstarter current limit 3 x In assumed, because currentLimit is not stated: the lowest multiple from 2 x In in steps of 0.5 u"
+  },
+  {
+   "id": "call_772ab0a556ed4fc1a2452395ec152f36|fc_0a1c30d7b1c444b2016b1032255ad887d2a95dfafea5146023",
+   "name": "list",
+   "args": {
+    "path": "electrical-automation-results",
+    "depth": 3
+   },
+   "status": "ok",
+   "durationMs": 13,
+   "summary": "{\"entries\":[{\"name\":\"electrical-automation-results/20261202-145832-92e1\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"type\":\"file\",\"bytes\":28278},{\"name\":\"electrical-automation-results/20261202-145845-4aa4\",\"type\":\"directory\",\"bytes\":0},{\"name\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"type\":\"file\",\"bytes\":28011}]}"
+  },
+  {
+   "id": "call_7bafc31a6ab54475904e88a32858c586|fc_0a1c30d7b1c444b2016b1032255ad887d281a3605363621f49",
+   "name": "web_read",
+   "args": {
+    "url": "https://www.se.com/us/en/faqs/FA284601/",
+    "maxCharacters": 4500
+   },
+   "status": "ok",
+   "durationMs": 268,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:46.718Z\",\"sources\":[{\"title\":\"Can you please provide LRD overload relay's Cold state and Hot state tripping curve with tolerance? | Schneider Electric USA\",\"url\":\"https://www.se.com/us/en/faqs/FA284601/\",\"content\":\"Can you please provide LRD overload relay's Cold state and Hot state tripping curve with tolerance? | Schneider Electric USA\\n\\n# Can you please provide LRD overload relay's Cold state and Hot state tripping curve with tolerance?\\n\\nThe LRD tripping curve is provided in the catalog with the 3 phase Cold(1) state, 3phase Hot(3) state, and 2 phase cold(2) state operation. The same is attached herewith for your information and the specific information is highlighted. If you need higher resolution curve, you will have to use the envelop curve attached herewith, which give you the tripping range time for each current setting point. The tolerances of these curves and the tolerance given for the individual relay curves is +-20%. \\n\\n## Released for: Schneider Electric USA\\n\\nLRD Overload relay - Tripping curve.pdf\\n\\n [92.58 KB]\\n\\nLRD envelop curve.pdf\\n\\n [11.23 KB]\\n\\nPublished on: 4/19/2016 Last Modified on: 8/12/2026\\n\\nRange:\\n\\nTeSys Deca overload relays\\n\\nTeSys Deca overload relays\\n\\nTeSys Deca overload relays\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_870002572734472a91ed976a37f7a50d|fc_0a1c30d7b1c444b2016b1032255ad887d297948a64b26c4425",
+   "name": "web_search",
+   "args": {
+    "query": "site:se.com LC1D18P7 operating altitude 3000 m 60 LC1D12P7"
+   },
+   "status": "ok",
+   "durationMs": 898,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:47.349Z\",\"sources\":[{\"title\":\"LC1D18P7\",\"url\":\"https://iportal.se.com/Contents/docs/SQD-LC1D18P7_DATASHEET.PDF\",\"content\":\"Product data sheet \\nCharacteristics LC1D18P7 \\nTeSys D contactor - 3P(3 NO) - AC-3 - <= 440 V \\n18 A - 230 V AC coil \\n\\nDisclaimer: This documentation is not intended as a substitute for and is not to be used for determining suitability or reliability of these products for specific user applications\\n\\n| Main | |\\n| --- | --- |\\n| Range | TeSys |\\n| Product name | TeSys D |\\n| Product or component type | Contactor |\\n| Device short name | LC1D |\\n| Contactor application | Motor control Resistive load |\\n| Utilisation category | AC-3 AC-1 AC-4 |\\n| Poles description | 3P |\\n| Power pole contact composition | 3 NO |\\n| [Ue] rated operational voltage | Power circuit: <= 690 V AC 25...400 Hz Power circuit: <= 300 V DC |\\n| [Ie] rated operational current | 18 A (at <60 °C) at <= 440 V AC AC-3 for power circuit 32 A (at <60 °C) at <= 440 V AC AC-1 for power circuit |\\n| Motor power kW | 4 kW at 220...230 V AC 50/60 Hz (AC-3) 7.5 kW at 380...400 V AC 50/60 Hz (AC-3) 9 kW at 415...440 V AC 50/60 Hz (AC-3) 10 kW at 500 V AC 50/60 Hz (AC-3) 10 kW at 660...690 V AC 50/60 Hz (AC-3) 4 kW at 400 V AC 50/60 Hz (AC-4) |\\n| Motor power HP (UL / CSA) | 1 hp at 115 V AC 50/60 Hz for 1 phase motors 3 ... at 230/ ... 4 ... V AC 50/60 Hz ... 1 phase motors 5 ... at 200/ ... 08 V AC 50 ... 6 ... for 3 phases ... hp ... 230 ... 24 ... V AC 50/60 Hz for 3 phases motors 10 hp ... 460/48 ... V AC 50 ... 60 Hz for 3 phases motors 15 hp at 575/600 V AC 5 ... /60 Hz for 3 phases motors |\\n| Control circuit type | AC at 50/60 Hz |\\n| [Uc] control circuit voltage | 230 V AC 50/60 Hz |\\n\\n...\\n\\nSep 21, 2020\\n\\n| Overvoltage category | III |\\n| --- | --- |\\n| [Ith] conventional free air thermal current | 10 A (at 60 °C) for signalling circuit 32 A (at 60 °C) for power circuit |\\n\\n...\\n\\n| Maximum operating rate | 3600 cyc/h 60 °C |\\n| --- | --- |\\n| Complementary | |\\n| Coil technology | Without built-in suppressor module |\\n| Control circuit voltage limits | 0.3...0.6 Uc (-40…70 °C):drop-out AC 50/60 Hz 0.8...1.1 Uc (-40…60 °C):operational AC 50 Hz 0.85...1.1 Uc (-40…60 °C):operational AC 60 Hz 1...1.1 Uc (60…70 °C):operational AC 50/60 Hz |\\n\\n...\\n\\n| Contact compatibility | M2 |\\n| Compatibility code | LC1D |\\n| Motor power range | 4…6 kW at 200…240 V 3 phases 7…11 kW at 380…440 V 3 phases 7…11 kW at 480…500 V 3 phases |\\n| Motor starter type | Direct on-line contactor |\\n| Contactor coil voltage | 230 V AC standard |\\n| Environment | |\\n| IP degree of protection | IP20 front face conforming to IEC 60529 |\\n| Protective treatment | TH conforming to IEC 60068-2-30 |\\n| Pollution degree | 3 |\\n| Ambient air temperature for operation | -40…60 °C 60…70 °C with derating |\\n| Ambient air temperature for storage | -60…80 °C |\\n| Operating altitude | 0...3000 m |\\n| Fire resistance | 850 °C conforming to IEC 60695-2-1 |\\n| Flame retardance | V1 conforming to UL 94 |\"},{\"title\":\"LC1D12F7.pdf\",\"url\":\"https://iportal.se.com/Contents/docs/SQD-LC1D12F7.PDF\",\"content\":\"The information provided in this documentation contains general descriptions and/or technical characteristics of the performance of the products contained herein.\\n\\n...\\n\\nMain\\n\\n| Range | TeSys |\\n| --- | --- |\\n| Product name | TeSysD |\\n| Product or component type | Contactor |\\n| Device short name | LC1D |\\n| Contactor application | Motor control Resistive load |\\n| Utilisation category | AC-1 AC-3 |\\n| Poles description | 3P |\\n| Power pole contact composition | 3 NO |\\n| [Ue] rated operational voltage | <= 300 V DC for power circuit <= 690 V AC 25...400 Hz for power circuit |\\n| [Ie] rated operational current | 12 A (<= 60 °C) at <= 440 V AC AC-3 for power cir cuit 25 A (<= 60 °C) at <= 440 V AC AC-1 for power cir cuit |\\n| Motor power kW | 7.5 kW at 660...690 V AC 50/60 Hz 7.5 kW at 500 V AC 50/60 Hz 5.5 kW at 415...440 V "
+  },
+  {
+   "id": "call_4e43c13f43ab4d688568e9c93c5733af|fc_0a1c30d7b1c444b2016b1032255ad887d2abd693afe39ccc40",
+   "name": "web_read",
+   "args": {
+    "url": "https://www.se.com/uk/en/faqs/FA22893/",
+    "maxCharacters": 4500
+   },
+   "status": "ok",
+   "durationMs": 715,
+   "summary": "{\"provider\":\"exa\",\"retrievedAt\":\"2026-12-02T14:58:47.166Z\",\"sources\":[{\"title\":\"What are the differences between the various tripping classes of thermal overload? | Schneider Electric UK\",\"url\":\"https://www.se.com/uk/en/faqs/FA22893/\",\"content\":\"What are the differences between the various tripping classes of thermal overload? | Schneider Electric UK\\n\\n# What are the differences between the various tripping classes of thermal overload?\\n\\nOne of the characteristics of a Thermal Overload Relay (e.g. our LRD** range) is the class setting. There are multiple class settings available, depending on the range. \\n\\nThese class numbers indicate the trip characteristics from cold state, and should be selected according to the starting characteristics of the motor and its application. Below is a table giving the characteristics for each class. Note that this table is taken from the IEC 60947-4-1 standard. Please refer there for full information regarding tripping classes. \\n\\nIr = Current setting of overload relay. This should be the Full Load Current (FLC or FLA) shown on motor rating plate. For the vast majority of applications 10 or 10A will be the first choice.\\n\\n \\n\\nReleased for: Schneider Electric UK\\n\\n- Published on: 11/12/2010\\n- Last Modified on: 6/26/2025\\n\\nRange:\\n\\n- TeSys LT3\\n- TeSys B\\n- TeSys GV3\\n- TeSys Giga circuit-breakers\\n- TeSys GV2\\n\\n- TeSys LT3\\n- TeSys B\\n- TeSys GV3\\n- TeSys Giga circuit-breakers\\n- TeSys GV2\"}],\"truncated\":false}"
+  },
+  {
+   "id": "call_b67b3099afd94da2950d66d8810089a5|fc_0a1c30d7b1c444b2016b10322a9ac487d29a902c21e6308783",
+   "name": "grep",
+   "args": {
+    "path": "electrical-automation-results",
+    "pattern": "74\\.707|213\\.75|1\\.278|1438\\.47|overload-start|LAD9V2|1\\.263",
+    "maxResults": 28
+   },
+   "status": "ok",
+   "durationMs": 96,
+   "summary": "{\"matches\":[{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":241,\"text\":\"      \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L241-L241\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":295,\"text\":\"      \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L295-L295\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":436,\"text\":\"        \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L436-L436\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":546,\"text\":\"        \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L546-L546\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":553,\"text\":\"      \\\"note\\\": \\\"Direct-on-line current at the switch-over speed; the reconnection transient can exceed it. The star stage reaches 1438.47 rpm at most, where this current is 56.3937 A. Switch-over at 1172 rpm (assumed).\\\"\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L553-L553\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":796,\"text\":\"      \\\"note\\\": \\\"LAD9V2 listed as mechanical-interlock accessory of LC1D12P7.\\\"\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L796-L796\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":810,\"text\":\"      \\\"id\\\": \\\"overload-start:LRD21\\\",\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L810-L810\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":878,\"text\":\"          \\\"orderCode\\\": \\\"LAD9V2\\\"\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L878-L878\"},{\"path\":\"electrical-automation-results/20261202-145832-92e1/result.json\",\"line\":980,\"text\":\"          \\\"note\\\": \\\"LAD9V2 mechanical interlock between KM2 and KM3.\\\"\",\"ref\":\"electrical-automation-results/20261202-145832-92e1/result.json#L980-L980\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":240,\"text\":\"      \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L240-L240\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":288,\"text\":\"      \\\"value\\\": 1.27813,\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L288-L288\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":294,\"text\":\"      \\\"value\\\": 74.7074,\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L294-L294\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":435,\"text\":\"        \\\"value\\\": 213.75,\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L435-L435\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":545,\"text\":\"        \\\"value\\\": 74.7074,\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L545-L545\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":575,\"text\":\"        \\\"value\\\": 1.27813,\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L575-L575\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":795,\"text\":\"      \\\"note\\\": \\\"LAD9V2 listed as mechanical-interlock accessory of LC1D12P7.\\\"\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L795-L795\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":809,\"text\":\"      \\\"id\\\": \\\"overload-start:LRD21\\\",\",\"ref\":\"electrical-automation-results/20261202-145845-4aa4/result.json#L809-L809\"},{\"path\":\"electrical-automation-results/20261202-145845-4aa4/result.json\",\"line\":814,\"text\":\"        \\\"value\\\": 1.27813,\",\"ref\":\"electrical-automation-results/20261202-145845-4"
+  }
+ ],
+ "approvals": [
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "bytes": 3227,
+   "at": "2026-12-02T14:58:16.225Z"
+  },
+  {
+   "tool": "industrial_catalog_import",
+   "path": "electrical-automation-catalogs/cat-vera-starter.json",
+   "bytes": 122404,
+   "at": "2026-12-02T14:58:20.409Z"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-145832-92e1/result.json",
+   "bytes": 28278,
+   "at": "2026-12-02T14:58:34.645Z"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-145845-4aa4/result.json",
+   "bytes": 28011,
+   "at": "2026-12-02T14:58:46.388Z"
+  }
+ ],
+ "questions": [],
+ "errors": [],
+ "approvalsInSnapshot": [
+  {
+   "tool": "electrical_model_change",
+   "path": "electrical-automation-model.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "industrial_catalog_import",
+   "path": "electrical-automation-catalogs/cat-vera-starter.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-145832-92e1/result.json",
+   "decision": "approved",
+   "by": "user"
+  },
+  {
+   "tool": "motor_drives",
+   "path": "electrical-automation-results/20261202-145845-4aa4/result.json",
+   "decision": "approved",
+   "by": "user"
+  }
+ ],
+ "usage": [
+  {
+   "inputTokens": 216551,
+   "outputTokens": 3668,
+   "contextTokens": 13342,
+   "contextWindow": 500000,
+   "estimated": true
+  }
+ ]
+}

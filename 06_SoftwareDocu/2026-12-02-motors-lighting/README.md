@@ -16,17 +16,17 @@ values the model wrote in natural places — reflectances inside `room`, a type'
 open-area check that passed. The model noticed each time and repaired the input, at the cost of a shell command, a
 copied file and extra runs. A proposed layout also placed 15 luminaires where 12 were enough. After the fixes, five
 confirmation turns ran the same prompts with no refused tool call, no shell command and no copied file: the conveyor
-got a sized VFD for a 5.5 kW motor, and the office and workshop took 53 s and 109 s instead of 73 s and 248 s. No turn
-asked a question.
+got a sized VFD for a 5.5 kW motor, and the office and workshop took 53 s and 109 s instead of 73 s and 248 s. A sixth, the pump against a closed valve, got a star-delta
+assembly from the starter catalog with its interlock and overload relay checked. No turn asked a question.
 
 ## Setup
 
 | Item | Value |
 |---|---|
 | Host | Windows 11 Enterprise 10.0.26300 |
-| Plugins | `motor-drives` 0.2.0 → 0.3.0, `lighting-design` 0.2.0 → 0.2.1, with `industrial-catalog` 0.2.0 (starter catalog `cat-vera-starter` 2026-11-29.1) |
+| Plugins | `motor-drives` 0.2.0 → 0.3.0, `lighting-design` 0.2.0 → 0.2.1, `industrial-catalog` 0.2.1 → 0.2.2 (starter catalog `cat-vera-starter` 2026-11-29.1 → 2026-12-02.1); `parts-search` 0.4.1 → 0.4.2 (French help only) |
 | Model | `chatgpt/gpt-6.2-sol` through the ChatGPT subscription; mode Ask |
-| Workbench | "Motors and lighting", empty but for two fictional photometry files in `photometry/`; a new session per turn; the confirmation turns in two more clean workbenches with the same files (the second after LD-4 to LD-6) |
+| Workbench | "Motors and lighting", empty but for two fictional photometry files in `photometry/`; a new session per turn; the confirmation turns in two more clean workbenches with the same files (the second after LD-4 to LD-6), turn 11 in a third after MD-7 |
 | Photometry | Written for this review with closed forms, so the engines can be checked: `panel-3600.ies` (LM-63-2002, Lambertian, I = 1145.9 cd x cos γ, 3600 lm, 30 W, 0.6 x 0.6 m) and `HB-20k.ldt` (EULUMDAT, I = 9549.3 cd x cos² γ, 20000 lm, 140 W) |
 | Driver | Playwright `_electron`; it approved every card, as a user would |
 
@@ -49,6 +49,7 @@ Confirmation turns after the fixes, in a clean workbench with the same prompts:
 | 8 | turn 5 | `room.reflectances`, `types[].mountingHeight` and the `polyline` route read as written; the LDT read in `photometry/`; no shell command, no copied file; the proposed layout was 5 x 3 = 15 (LD-4), so the model also ran a 12-luminaire variant | **12 high-bays 4 x 3** at 3/9/15/21 x 2.5/7.5/12.5 m: **360 lx, U0 0.67, UGR 28.8**; escape route at 10 %: **12.9 lx**, 2.0 : 1 — 129 s instead of 248 s, 23 steps |
 | 9 | turn 5, after LD-4 to LD-6 | The proposed layout is **4 x 3 = 12** at once; the escape project's scenario dimming gets the new message and the model moves it to `emergencyFactor` | **360 lx, U0 0.67, UGR 28.8**; escape route **12.90 lx**, 2.01 : 1 — **109 s instead of 248 s, 21 steps, 7 approvals instead of 13** |
 | 10 | turn 2 | The model builds source, circuit and motor itself; `motor_drives` stores at the first call; a second run with `method: "star-delta"` and `LC1D18P7`, `LC1D12P7`, `LRD21` by order code | The same verdicts: DOL 213.75 A, star-delta fails on ~214 A at the switch-over, softstarter at 3.85 x In = 109.7 A stalls; the star-delta assembly is sized (LC1D18P7 line and delta, LC1D12P7 star, LRD21 at 16.45 A) and the chosen method fails the proposal. The answer's "54.6 N·m" pump torque at 75 % speed is the model's own slip (97 x 0.75²); the engine's 60.48 N·m is right — 125 s, no refusal |
+| 11 | turn 2 with the valve closed (30 Nm), star-delta asked for, after MD-7 | Imports the starter catalog 2026-12-02.1; `motor_drives` with `method: "star-delta"` and `LC1D18P7`, `LC1D12P7`, `LRD21`, `C10G32` by order code; a second run with `switchover: 0.97` | **Mechanical interlock pass** (LAD9V2 between KM2 and KM3) and **overload relay against the start pass**: 1.28 s at 4.33 x Ir below the 2 s minimum at 7.2 x Ir (class 10A). At the default 80 % switch-over the 214 A step fails the 110 A limit; at 97 % (74.7 A) star-delta passes and is proposed — 110 s, 24 steps, no refusal |
 
 Checked by hand or with independent code ([`data/checks/`](data/checks/)):
 
@@ -89,7 +90,9 @@ Checked by hand or with independent code ([`data/checks/`](data/checks/)):
 | LD-4 | The proposed regular layout took the arrangement with the squarest cells and counted a spare place as almost nothing: 12 needed high-bays became 5 x 3 = 15, 447 lx for a 300 lx target and 25 % more power; the model noticed and ran its own 12-luminaire variant (turn 8) | A spare place weighs its share of N like a stretch of the cells: 12 in 24 x 15 m is 4 x 3 |
 | LD-5 | In the emergency profile a scenario's `dimming` (the model's first way to say "10 % on battery") was ignored silently; one run was wasted before `emergencyFactor` (turns 5, 8) | A message names `emergencyFactor` when a scenario is dimmed in an emergency project |
 | LD-6 | A project file without an `id` got the warning "id lgt-office differs from the file name office" (turns 7, 8) | Only a stated id that differs is a warning |
-| H-1 | The French help of both plugins had the control character U+0001 in place of 30 `;`, `:` and `?` (also `parts-search`, not changed here) | Replaced with the punctuation of the English text |
+| M-1 | `electrical_model_change` refused unit spellings the unit table already lists as aliases: `kgm2` (turn 1) and `N·m` (turn 6), one refused call each | The change stores a known alias in the table's spelling (`kg·m²`, `Nm`) before it validates: the same path as fix GP-1 of the grid review (`edit.ts`), with a test for these aliases; the stored file keeps one spelling per unit and an unknown unit is still refused |
+| MD-7 | The starter catalog listed LAD9V2 but no contactor named it as its `mechanical-interlock` accessory, and LRD21 had no tripping band: every reversing and star-delta assembly from the starter stayed "not established" on both (turn 10) | LC1D09B7, LC1D09P7, LC1D12P7 and LC1D18P7 list LAD9V2; LRD21 carries the class 10A band (2–10 s at 7.2 x Ir, cold) from Schneider FAQ FA22893, as the test fixture already did; catalog 2026-12-02.1, `industrial-catalog` 0.2.2 |
+| H-1 | The French help of both plugins had the control character U+0001 in place of 30 `;`, `:` and `?`; `parts-search` 0.4.1 had 10 more, also in place of the closing `»` of its prompt examples | Replaced with the punctuation of the English text; parts-search is 0.4.2 |
 
 ## What is not covered
 
@@ -112,9 +115,9 @@ Checked by hand or with independent code ([`data/checks/`](data/checks/)):
 | 3 | A motor curve between pull-up and breakdown torque (interpolated, or points from a datasheet curve) instead of the flat minimum below breakdown speed, which makes the softstarter and star-delta verdicts very conservative (turn 2) | small–medium |
 | 4 | Overload-relay start check by I²t scaling of the cited tripping band when the start multiple differs from the cited one (now "not established") | small |
 | 5 | Emergency checks inside an interior project (an `emergency` block evaluated beside the interior scenarios), so the escape route does not need a second project with copied positions (turn 5) | small–medium |
-| 6 | Accept `kgm2`, `N·m` and the other unit spellings of the unit table in `electrical_model_change`, as the catalog reader already does: each cost a refused call (turns 1 and 6); not fixed here because the model code is shared by every electrical plugin | small |
+| 6 | Done as finding M-1 | — |
 | 7 | A requested drive `dutyClass`, or heavy duty preferred for frequent starts: the engine takes the first passing class (normal for the conveyor), while the model itself recommended heavy duty for 30 starts per hour (turn 6) | small |
-| 8 | Starter catalog: list the TeSys D mechanical interlock as a `mechanical-interlock` accessory of LC1D09…D38 and cite the LRD class 10A tripping band; without them every reversing and star-delta assembly from the starter catalog stays "not established" (turn 10) | small |
+| 8 | Done as finding MD-7 | — |
 
 ## Data
 
@@ -122,7 +125,7 @@ Checked by hand or with independent code ([`data/checks/`](data/checks/)):
 |---|---|
 | [`data/vera-session/turn*.json`](data/vera-session/) | Per turn: prompt, final answer, every tool call with arguments, status and duration, approvals, wall time |
 | [`data/vera-session/screenshots/`](data/vera-session/screenshots/) | Each turn and its approval cards |
-| [`data/workbench/`](data/workbench/) | The two photometry files, the lighting projects and the electrical model the sessions wrote, the stored results of turns 1–5 (`round1-results/`) and of turns 6, 9 and 10 (`confirmation-results/`) |
+| [`data/workbench/`](data/workbench/) | The two photometry files, the lighting projects and the electrical model the sessions wrote, the stored results of turns 1–5 (`round1-results/`) and of turns 6, 9, 10 and 11 (`confirmation-results/`) |
 | [`data/checks/`](data/checks/) | `motorcheck.py`, `lightcheck.py` (independent checks) and `make_photometry.py` (the test photometry; the sessions used CRLF copies, stored here with LF, so their sha256 differ from the results) |
 
 User names in paths are replaced by `<user>`.
@@ -131,8 +134,9 @@ User names in paths are replaced by `<user>`.
 
 1. Install `industrial-catalog`, `motor-drives` and `lighting-design` and enable them in an empty workbench; put
    `panel-3600.ies` and `HB-20k.ldt` (from `make_photometry.py`) in `photometry/`.
-2. In Ask mode send the prompts of turns 1, 2, 4 and 5, each in a new session.
+2. In Ask mode send the prompts of turns 1, 2, 4 and 5 and `data/vera-session/turn11-prompt.txt`, each in a new session.
 3. Check: `motor_drives` runs first time with order codes and sizes the VFD (`method: vfd`); turn 2 gives 213.75 A
    DOL, a star stage stuck near 1175 rpm and a softstarter stall at 913 rpm; no shell command or copy of a photometry
    file; the office 591 lx / U0 0.82 / UGR 20.7 / LENI 18.9; the workshop about 320 lx with 0.5/0.3/0.2 and 6.5 m; the
-   escape route about 16.8 lx.
+   escape route about 16.8 lx; turn 11's star-delta assembly with the mechanical interlock and the overload relay
+   against the start both passing.

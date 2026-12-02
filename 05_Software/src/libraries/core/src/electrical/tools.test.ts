@@ -178,6 +178,39 @@ describe("electrical_model views (REQ-FUNC-4437aa41)", () => {
 });
 
 describe("electrical_model_change (REQ-FUNC-46374a53)", () => {
+  it("writes a unit alias in the table's spelling and still refuses an unknown unit", async () => {
+    await install();
+    const inertia = {
+      op: "update-object",
+      id: "mot-p1",
+      properties: {
+        inertia: { value: 0.012, unit: "kgm2", basis: "input" },
+        loadTorque: {
+          value: 36,
+          unit: "N·m",
+          basis: "input",
+          conditions: { speed: { value: 1450, unit: "1/min" } },
+        },
+      },
+    };
+    await (await prepare([inertia])).apply(signal());
+    const written = await model();
+    expect(written).toContain('"unit": "kg·m²"');
+    expect(written).toContain('"unit": "Nm"');
+    expect(written).not.toContain("kgm2");
+    expect(written).not.toContain("N·m");
+    expect(written).toContain('"unit": "rpm"');
+    await expect(
+      prepare([
+        {
+          op: "update-object",
+          id: "mot-p1",
+          properties: { loadTorque: { value: 36, unit: "furlong", basis: "input" } },
+        },
+      ]),
+    ).rejects.toThrow(/loadTorque\.unit: unit furlong is not a unit of torque \(Nm\)/);
+  });
+
   it("prepares one write-class change with both hashes and a diff, and writes canonical bytes", async () => {
     await install();
     expect(api.electricalModelChangeTool).toMatchObject({ name: "electrical_model_change", class: "write" });

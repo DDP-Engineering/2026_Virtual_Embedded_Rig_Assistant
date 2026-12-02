@@ -1,6 +1,6 @@
 # Starter catalog
 
-The industrial catalog `cat-vera-starter`, version `2026-11-29.1`: 21 items with only the
+The industrial catalog `cat-vera-starter`, version `2026-12-02.1`: 21 items with only the
 values typed from public manufacturer product pages (se.com product pages, eaton.com SKU pages, read 2026-11-15),
 each with its source and licence terms. It is a sample for trying the selection workflow, not a product range: check
 a value against the current page before relying on it. `industrial_catalog_import {"starter": true}` writes the JSON
@@ -11,7 +11,7 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
  "kind": "vera-industrial-catalog",
  "format": 1,
  "id": "cat-vera-starter",
- "version": "2026-11-29.1",
+ "version": "2026-12-02.1",
  "title": "VERA starter catalog: Schneider Electric TeSys, Acti9, Altistart, Altivar, VarPlus and Eaton Bussmann C10G (values from public product pages, read 2026-11-15)",
  "sources": [
   {
@@ -102,6 +102,16 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
    "revision": "web page as read 2026-11-15; no document revision shown",
    "date": "2026-11-15",
    "uri": "https://www.se.com/uk/en/product/BLRCH125A150B48/",
+   "license": "Public manufacturer product page; individual values quoted with citation, no copy of the catalogue"
+  },
+  {
+   "id": "src-se-fa22893",
+   "kind": "datasheet",
+   "title": "FAQ FA22893 - differences between the tripping classes of thermal overload (Tripping Class Table, from IEC 60947-4-1)",
+   "publisher": "Schneider Electric (se.com UK)",
+   "revision": "web page as read 2026-11-15; no document revision shown",
+   "date": "2026-11-15",
+   "uri": "https://www.se.com/uk/en/faqs/FA22893/",
    "license": "Public manufacturer product page; individual values quoted with citation, no copy of the catalogue"
   },
   {
@@ -3106,6 +3116,11 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
     {
      "item": "itm-ladn11",
      "role": "front-mounted auxiliary contact block"
+    },
+    {
+     "item": "itm-lad9v2",
+     "role": "mechanical-interlock",
+     "note": "LAD9V2 product page, Main: product compatibility LC1D09...LC1D38, electrical circuit type reversing/changeover."
     }
    ]
   },
@@ -3383,6 +3398,11 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
     {
      "item": "itm-ladn11",
      "role": "front-mounted auxiliary contact block"
+    },
+    {
+     "item": "itm-lad9v2",
+     "role": "mechanical-interlock",
+     "note": "LAD9V2 product page, Main: product compatibility LC1D09...LC1D38, electrical circuit type reversing/changeover."
     }
    ]
   },
@@ -3660,6 +3680,11 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
     {
      "item": "itm-ladn11",
      "role": "front-mounted auxiliary contact block"
+    },
+    {
+     "item": "itm-lad9v2",
+     "role": "mechanical-interlock",
+     "note": "LAD9V2 product page, Main: product compatibility LC1D09...LC1D38, electrical circuit type reversing/changeover."
     }
    ]
   },
@@ -3937,6 +3962,11 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
     {
      "item": "itm-ladn11",
      "role": "front-mounted auxiliary contact block"
+    },
+    {
+     "item": "itm-lad9v2",
+     "role": "mechanical-interlock",
+     "note": "LAD9V2 product page, Main: product compatibility LC1D09...LC1D38, electrical circuit type reversing/changeover."
     }
    ]
   },
@@ -4152,6 +4182,46 @@ below as `electrical-automation-catalogs/cat-vera-starter.json`.
      "source": {
       "id": "src-se-lrd21",
       "table": "Environment"
+     },
+     "status": "confirmed"
+    },
+    {
+     "name": "tripTimeMin",
+     "value": 2,
+     "unit": "s",
+     "basis": "input",
+     "conditions": {
+      "currentMultiple": {
+       "value": 7.2,
+       "unit": "1"
+      },
+      "thermalState": {
+       "text": "cold"
+      }
+     },
+     "source": {
+      "id": "src-se-fa22893",
+      "table": "Tripping Class Table, class 10A, normal tolerance"
+     },
+     "status": "confirmed"
+    },
+    {
+     "name": "tripTimeMax",
+     "value": 10,
+     "unit": "s",
+     "basis": "input",
+     "conditions": {
+      "currentMultiple": {
+       "value": 7.2,
+       "unit": "1"
+      },
+      "thermalState": {
+       "text": "cold"
+      }
+     },
+     "source": {
+      "id": "src-se-fa22893",
+      "table": "Tripping Class Table, class 10A, normal tolerance"
      },
      "status": "confirmed"
     }

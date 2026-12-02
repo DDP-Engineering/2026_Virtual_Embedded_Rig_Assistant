@@ -557,9 +557,23 @@ describe("starter catalog (N9)", () => {
     const { catalog } = checked;
     expect(catalog.items.length).toBe(21);
     for (const source of catalog.sources) {
-      expect(source.uri).toMatch(/\/product\/|skuPage\./);
+      expect(source.uri).toMatch(/\/product\/|skuPage\.|\/faqs\/FA22893\/$/);
       expect(source.license).toContain("Public manufacturer product page");
     }
+    // Reversing and star-delta from the starter: LAD9V2 on the LC1D contactors, the class 10A band on LRD21.
+    const item = (code: string) => catalog.items.find((entry) => entry.orderCode === code);
+    for (const code of ["LC1D09B7", "LC1D09P7", "LC1D12P7", "LC1D18P7"])
+      expect(item(code)?.accessories).toContainEqual(
+        expect.objectContaining({ item: "itm-lad9v2", role: "mechanical-interlock" }),
+      );
+    expect(
+      item("LRD21")
+        ?.parameters.filter((parameter) => parameter.name.startsWith("tripTime"))
+        .map((parameter) => [parameter.name, parameter.value, parameter.conditions?.currentMultiple]),
+    ).toEqual([
+      ["tripTimeMin", 2, { value: 7.2, unit: "1" }],
+      ["tripTimeMax", 10, { value: 7.2, unit: "1" }],
+    ]);
     expect(catalog.items.every((item) => !item.distributors)).toBe(true);
     expect(Buffer.byteLength(starter)).toBeLessThan(256 * 1024);
   });

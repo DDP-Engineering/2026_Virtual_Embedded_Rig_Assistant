@@ -1,6 +1,6 @@
 format: 1
 id: industrial-catalog
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Industrial catalog and documented selection
 summary: Keep manufacturer data for LV switchgear, protection and drives with cited values, import it from tables and select on firm requirements.

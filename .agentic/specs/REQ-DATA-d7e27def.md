@@ -275,7 +275,9 @@ The result: `{path, sha256, bytes, catalog: {id, version}, items, families, note
 skills and documentation only and installs without a review), catalog `cat-vera-starter` in its JSON block: the items of the test fixtures
 (industrial-catalog, protection-coordination, motor-drives, power-quality-pfc) with only the parameters cited from
 public manufacturer product pages (se.com `/product/`, eaton.com `skuPage`), their sources and licence terms;
-guide-wiki and FAQ citations and distributor entries are left out. It reads without a warning and is under the
+guide-wiki and FAQ citations and distributor entries are left out, except the class 10A tripping band of LRD21
+(Schneider FAQ FA22893, its tripping class table) so the overload relay is checked against the start. Each
+LC1D contactor that LAD9V2 lists as compatible names it as its `mechanical-interlock` accessory. It reads without a warning and is under the
 256 KiB skill file limit.
 
 ## Examples
