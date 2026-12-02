@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// REQ-UX-76d958ce REQ-REL-da260a86
+// REQ-UX-76d958ce REQ-REL-da260a86 REQ-UX-b93197aa
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ArtifactContent, Channel, Request, SessionEvent } from "@vera/shared";
+import type { ArtifactContent, Channel, Request, SessionEvent, WebDownload } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -76,6 +76,9 @@ function reads(rows: ArtifactContent[]) {
       return rows.find((a) => a.artifactId === (raw as Request<"artifacts.open">).artifactId);
     if (channel === "artifacts.reveal") return {};
     if (channel === "artifacts.export") return { exported: true };
+    // The tab also lists the workbench downloads; these fixtures use workbench ids the mock does not know.
+    if (channel === "downloads.list")
+      return { workbenchId: (raw as Request<"downloads.list">).workbenchId, downloads: [] };
     return original(channel, raw);
   }) as typeof api.invoke);
 }
@@ -88,6 +91,52 @@ it("connects Artifacts to the selected session empty state", async () => {
   await act(async () => button("Artifacts").click());
   await settle();
   expect(container.querySelector("#panel-artifacts")?.textContent).toContain("No artifacts in this session.");
+});
+function download(sessionId: string): WebDownload {
+  const downloadId = "f203834e-881c-40da-940d-432276c10d04";
+  return {
+    downloadId,
+    name: "firmware.uf2",
+    path: `.vera/downloads/${downloadId}/firmware.uf2`,
+    sessionId,
+    callId: "download-1",
+    sourceUrl: "https://example.org/firmware.uf2",
+    finalUrl: "https://example.org/firmware.uf2",
+    mime: "application/octet-stream",
+    bytes: 6,
+    sha256: "a".repeat(64),
+    createdAt: "2026-10-30T12:00:00.000Z",
+  };
+}
+it("lists the workbench downloads below the session artifacts, also when the session has none", async () => {
+  const s = await session(),
+    other = await api.invoke("session.create", {});
+  const original = api.invoke.bind(api);
+  let failList = true;
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: Channel, raw: Request<Channel>) => {
+    if (channel === "artifacts.list") return [];
+    if (channel === "downloads.list") {
+      if (failList) throw new Error("list failed");
+      return { workbenchId: "wb", downloads: [download(other.id)] };
+    }
+    return original(channel, raw);
+  }) as typeof api.invoke);
+  await mount(createElement(ArtifactsTab, { workbenchId: "wb", sessionId: s.id }));
+  await settle();
+  // A failed download list keeps the artifact history and retries on its own.
+  expect(container.textContent).toContain("No artifacts in this session.");
+  failList = false;
+  await act(async () => button("Retry").click());
+  await settle();
+  const heading = [...container.querySelectorAll("h3")].find((h) => h.textContent === "Downloaded files");
+  expect(heading).toBeTruthy();
+  const empty = [...container.querySelectorAll("p")].find(
+    (p) => p.textContent === "No artifacts in this session.",
+  );
+  expect(empty?.compareDocumentPosition(heading as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  // A download made in another session of the workbench is listed too.
+  expect(container.querySelector("[data-download] strong")?.textContent).toBe("firmware.uf2");
+  expect(button("Show in Explorer: firmware.uf2")).toBeTruthy();
 });
 it("shows name/size/time and safe Markdown/plain viewer with export/reveal actions", async () => {
   const s = await session();

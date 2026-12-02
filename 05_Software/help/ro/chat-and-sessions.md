@@ -116,7 +116,7 @@ Marcajele salvate ale mesajelor rămân în exporturile JSON; Markdown indică m
 
 ## Panoul din dreapta
 
-**Arată sau ascunde panoul din dreapta** afișează file pentru sesiunea deschisă: **Instrucțiuni și skill-uri** (instrucțiunile workbench-ului și skill-urile disponibile), **Fișiere**, **Modificări**, **Artefacte** (rezultatele text salvate de agent, cu **Exportă** și **Arată în folder**), **Plan** (lista de sarcini a agentului) și **Rulări** (rulările de programe ale pluginurilor).
+**Arată sau ascunde panoul din dreapta** afișează file pentru sesiunea deschisă: **Instrucțiuni și skill-uri** (instrucțiunile workbench-ului și skill-urile disponibile), **Fișiere**, **Modificări**, **Artefacte** (rezultatele text salvate de agent, cu **Exportă** și **Arată în folder**, urmate de **Fișiere descărcate** ale workbench-ului), **Plan** (lista de sarcini a agentului) și **Rulări** (rulările de programe ale pluginurilor).
 
 Selectează o editare din **Modificări** pentru a-i deschide diferențele într-un tab lângă Chat.
 

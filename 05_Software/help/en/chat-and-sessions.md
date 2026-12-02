@@ -116,7 +116,7 @@ Saved message bookmarks stay in JSON exports; Markdown marks bookmarked user mes
 
 ## The right panel
 
-**Toggle right panel** shows tabs for the open session: **Instructions and skills** (workbench instructions and available skills), **Files**, **Changes**, **Artifacts** (text results the agent saved, with **Export** and **Reveal in folder**), **Plan** (the agent's task list) and **Runs** (program runs of plugins).
+**Toggle right panel** shows tabs for the open session: **Instructions and skills** (workbench instructions and available skills), **Files**, **Changes**, **Artifacts** (text results the agent saved, with **Export** and **Reveal in folder**, followed by the workbench's **Downloaded files**), **Plan** (the agent's task list) and **Runs** (program runs of plugins).
 
 Select an edit in **Changes** to open its recorded diff in a tab beside Chat.
 
