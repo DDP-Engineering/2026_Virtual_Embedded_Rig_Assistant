@@ -50,7 +50,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `industrial-catalog` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
+- `industrial-catalog` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
   catalog and selection, default on; activity `design`), Windows x64/Linux x64, no program. Skill
   `industrial-selection`: firm requirements with conditions, selection through VERA's `industrial_catalog` tool,
   eliminations and unknowns explained, coordination only for the exact products and voltage, and a proposal
@@ -60,7 +60,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   Loading it enables `electrical_model`, `electrical_model_change` and its own `industrial_catalog` and
   `industrial_catalog_import`; each other electrical plugin tool needs its own plugin. Live supplier offers stay with parts-search; this plugin holds no
   credentials. Format and tool: [electrical model](electrical-model.md), spec REQ-DATA-d7e27def.
-- `electrical-network` 0.3.0, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
+- `electrical-network` 0.3.1, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
   sizing and short circuit, default on; activity `design`), Windows x64/Linux x64, no program. Skill
   `network-sizing`: the tool run first with what the model has (every argument optional, defaults listed as
   assumptions; the user is asked only for a missing length, a source rating or a choice between several tables),
@@ -74,13 +74,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   disconnection times and settings default as listed assumptions; the user is asked only when two choices are equally
   plausible) and every unknown or not-evaluated criterion explained. Engine and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-a5673202.
-- `motor-drives` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Motor starting and
+- `motor-drives` 0.3.0, ecosystem `electrical` (pack Electrical power and distribution, group Motor starting and
   drives, default on; activity `design`), Windows x64/Linux x64, no program. Requires industrial-catalog. Skill
   `motor-starting`: a protection result used when there is one, the process function and limits agreed with the user, motor and load data
   completed through `electrical_model_change`, cited contactors, relays, softstarters or drives picked, VERA's
   `motor_drives` tool run and the comparison, proposal, assembly and scheme explained; no device configured, no
   safety function claimed. Engine and tool: [electrical model](electrical-model.md), spec REQ-DATA-79118f9a.
-- `power-quality-pfc` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Power quality and
+- `power-quality-pfc` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Power quality and
   reactive compensation, default on; activity `design`), Windows x64/Linux x64, no program. Requires
   industrial-catalog. Skill `power-factor-correction`: measurements imported as exported, the target asked (and the
   step limit and non-linear load when known), the fault level from shortCircuitPower, a network result or the
@@ -88,7 +88,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `power_quality` tool run and displacement versus total power factor, the bank, overcompensation, equipment and
   resonance explained; no step switched, no regulator set, no filter designed. Engine and tool:
   [electrical model](electrical-model.md), spec REQ-DATA-4dc5e2c7.
-- `lighting-design` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Lighting design,
+- `lighting-design` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Lighting design,
   default on; activity `design`), Windows x64/Linux x64, no program. Skill `lighting-design`: the lighting project
   written from what the user has, defaults taken and listed (not asked), IES/LDT files collected, VERA's
   `lighting_design` tool run with its summary, estimates, layout proposal, catalog ranking, emergency (EN 1838) and
@@ -96,7 +96,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   read_doc) (same room and photometry built in DIALux by the engineer, report exported, record mapped and verified); no
   DIALux automation, no proprietary file written. Engine and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-affb2e6b.
-- `photovoltaic-design` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Photovoltaic
+- `photovoltaic-design` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Photovoltaic
   yield, default off; activity `design`), Windows x64/Linux x64, program `pv-design`, every operation safe and
   offline. `validate-site-data` (time step, gaps, value ranges, irradiance timing against the sun; writes nothing),
   `simulate-yield` (pvlib solar position, Perez/Hay-Davies/isotropic transposition, ASHRAE IAM, SAPM cell temperature,
@@ -107,7 +107,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   incomplete. Runs write `electrical-automation-results/<run-id>/` (format 1 electrical result, series.csv,
   report.md) that VERA lists and marks stale through `electrical_model`. Skill `pv-yield`. Proven: WSL Ubuntu suite,
   PVGIS PVcalc comparison (AC +2.8 %, POA -0.4 %), a live VERA session. Pending: native Ubuntu run.
-- `battery-ups-sizing` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group UPS and battery
+- `battery-ups-sizing` 0.1.1, ecosystem `electrical` (pack Electrical power and distribution, group UPS and battery
   sizing, default off; activity `design`), Windows x64/Linux x64, program `ups-sizing` (standard library only), every
   operation safe and offline. Project file `vera-ups-project` format 1: sourced battery discharge tables (W or A per
   block or cell to an end voltage at a temperature), UPS ratings and battery-mode efficiency, load steps from
@@ -128,7 +128,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `export-cell-profile --project --system` writes profile.csv (per-cell battery power per step up to the required
   autonomy, after UPS efficiency) and a result naming the battery, chemistry, cells per string, strings and ambient,
   for battery-simulation.
-- `battery-simulation` 0.1.0, ecosystem `electrical` (pack Electrical power and distribution, group Battery cell
+- `battery-simulation` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Battery cell
   simulation, default off; activity `design`), Windows x64/Linux x64, program `cell-sim` (pybamm 26.11.0.1, numpy
   2.5.5, scipy 1.18.1, casadi 3.8.1, pybammsolvers 0.13.0, sympy 1.14.0), every operation safe and offline, PyBaMM
   telemetry off, no data loader. Project `vera-cell-simulation` format 1: model SPM|SPMe|DFN, thermal

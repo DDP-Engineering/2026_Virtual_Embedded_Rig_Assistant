@@ -8,6 +8,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- battery-simulation 0.2.0: a duty cycle that repeats (wake, burst, sleep for weeks) is written once as a group `{repeat, steps}` after its lead-in steps, up to 2000 steps in all.
+- photovoltaic-design 0.2.0: the AC and DC energy per calendar month, with their daily means, so "how much in December" is read from the result.
+- motor-drives 0.3.0: a request may name the starting `method` the user chose (for example a VFD); that method is proposed and its assembly sized, while every method is still compared.
+- plc-engineering 0.1.1 and plc-testing 0.1.1: hand-written Structured Text in a folder is checked by `plc-tool check` and tested by `plc-test-tool` without a design run; the parser and the simulator read enumerations, several names per declaration, TP, TOF, R_TRIG and F_TRIG.
 - A link in a message to a file of the workbench is clickable: a document opens in its default application, any other file (an STL, a FreeCAD model, a source file) is shown selected in its folder; its right-click menu has the Files actions (Attach, Open in, Show in Explorer, Copy, Properties).
 - ltspice 1.1.0: `ltspice-tool part --name LT8609` gives a library part's model file, its pins in netlist order and the component values of LTspice's example schematic for it, and the `crossing` measurement of ngspice runs on LTspice too, so one request still runs on both engines.
 - ngspice 0.4.0: the `crossing` measurement gives the frequency or time where a signal passes a level, such as a filter's -3 dB corner, a 10-90 % rise time or the moment a threshold is reached.
@@ -207,6 +211,17 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- The sidebar lists a workbench once when its recent entry was written with another letter case than the folder (`D:\Temp\…` and `D:\TEMP\…` on Windows).
+- `program_output` accepts an `until` pattern that starts with Python-style inline flags such as `(?m)` or `(?i)`.
+- wireshark-dumpcap 0.3.1 and wireshark-tshark 0.12.1: a stopped background or rolling capture keeps the segment that was running; a fourth parallel analysis waits for a free slot instead of failing; a refused input names the inputs its operation does not take; a next traffic page may ask for another page size; the skills explain the rolling segment budget, create a missing `captures/` folder and capture with `tshark -w` when the user wants a file.
+- plc-engineering 0.1.1, industrial-catalog 0.2.1: the skill writes hand-made programs as ST files and checks them instead of answering in the chat; the catalog format lists every PLC value plc-tool reads, and the skill says when the starter catalog has no part of a category.
+- battery-simulation 0.2.0: a step PyBaMM skips because its limit already holds ends the run with that limit (`voltage-min`) and names the step, instead of a completed run with a solver error.
+- photovoltaic-design 0.2.0: the string voltage checks move Vmp with gammaPmax − alphaIsc instead of the Voc coefficient, so a hot string is no longer judged too optimistic.
+- battery-simulation 0.2.0, battery-ups-sizing 0.1.1, photovoltaic-design 0.2.0 read JSON files with a UTF-8 byte-order mark, as Windows PowerShell writes them.
+- electrical-network 0.3.1: a proposed cable section of a final TN circuit up to 32 A meets its 0.4 s disconnection length; a model change accepts unit spellings such as `degC`.
+- power-quality-pfc 0.2.1: a date and a time in two columns are read together, catalog steps are found by order code too, the skill shows a complete measurement descriptor, and a run without a chosen step product says its intervals use the exact need.
+- motor-drives 0.3.0: items are found by order code too; a VFD start uses the drive's transient current and the IEC 60034-1 breakdown minimum; a missing inertia leaves the need unknown instead of ignoring acceleration; a motor without a feeding circuit says what to add; the scope (three-phase induction motors) is stated.
+- lighting-design 0.2.1: a photometry file anywhere in the workbench is read; room reflectances, mounting heights and route polylines are read instead of ignored; a regular layout no longer adds spare luminaires (12 needed, 12 proposed); a dimmed emergency scenario points to `emergencyFactor`; the French help has its punctuation back.
 - A model provider error now shows the provider's reason (for example a content refusal) instead of an empty "Provider error:".
 - freecad 0.3.1: a board fit checks only real mounting holes (MountingHole footprints, H1, MH2), not DNP parts, logos or test points left out of the BOM; an STL export is named after its object and checks that the mesh is closed, manifold, consistently oriented and holds the solid's volume.
 - kicad-layout 0.3.2: a candidate window left open by a turn that stopped or failed is closed by the next `open`, instead of asking the user to close it.

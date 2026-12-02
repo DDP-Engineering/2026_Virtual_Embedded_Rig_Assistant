@@ -36,7 +36,7 @@ helper on plc-tool's two-pump design and the plugin's example plan) and the "plc
 
 ## Purpose and boundaries
 
-`plc-engineering` 0.1.0 (ecosystem `automation`, which also offers the `electrical_model` tools; pack `automation`
+`plc-engineering` 0.1.1 (ecosystem `automation`, which also offers the `electrical_model` tools; pack `automation`
 "PLC and HMI", group "PLC engineering and I/O", default on; activity design; Windows x64 and Linux x64) runs one
 program, `plc-tool` (`scripts/plc_tool.py`, PEP 723, standard library only, no `resources`, timeout 120 s). It turns
 a design request into a vendor-neutral engineering candidate in one run folder of `electrical-automation-results/`.
@@ -55,7 +55,7 @@ agent-written code. Engineering calls work on a copy of the project in their own
 `electrical-automation-results/` and never reach a runtime; runtime calls act only on a declared lab soft PLC. It
 installs nothing, starts no service and never adopts an imported copy as the user's project.
 
-`plc-testing` 0.1.0 (ecosystem `automation`; pack `automation` group "PLC application tests", default on; activity
+`plc-testing` 0.1.1 (ecosystem `automation`; pack `automation` group "PLC application tests", default on; activity
 testing; Windows x64 and Linux x64) runs one program, `plc-test-tool` (`scripts/plc_test_tool.py`, PEP 723, standard
 library only, timeout 3600 s, every form safe, no `resources`). It reads one plc-engineering run folder and never
 contacts a PLC, opens no socket and starts no process. Soft-PLC runs are codesys's `test` (device-write). No
