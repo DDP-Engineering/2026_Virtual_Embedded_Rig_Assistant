@@ -355,7 +355,8 @@ describe("package", () => {
   });
 });
 
-describe("discovery and refusals before CODESYS starts", { timeout: 60_000 }, () => {
+// Discovery reads the Windows Program Files folder; on another system it finds no install by design.
+describe.skipIf(!windows)("discovery and refusals before CODESYS starts", { timeout: 60_000 }, () => {
   it("lists installs with version, profiles and scripting, and selects the pinned or the only one", async () => {
     const b = await bench();
     await install(b.programFiles, "3.5.21.0", {

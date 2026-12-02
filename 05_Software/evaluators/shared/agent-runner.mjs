@@ -350,7 +350,8 @@ export async function runAgentFamily(spec, options) {
       for (let repeat = 1; repeat <= options.repeats; repeat++) {
         const place = join(scratch, "runs", `${item.id}.${repeat}`);
         const workbench = join(place, "workbench");
-        await cp(prepared.get(keyOf(item)), workbench, { recursive: true });
+        // Keep the modification times: Linux copies get new ones and the index would see changed sources.
+        await cp(prepared.get(keyOf(item)), workbench, { recursive: true, preserveTimestamps: true });
         const data = sharedData ?? join(place, "data");
         // Earlier turns of the same session, replayed; the measured turn continues that session.
         let session;

@@ -81,9 +81,18 @@ export class TailBuffer {
     const last = start.charCodeAt(start.length - 1);
     if (last >= 0xd800 && last <= 0xdbff) start = start.slice(0, -1);
     const note = (omitted: number) => `[${omitted} characters omitted here; the log has all of them]\n`;
-    const end = this.suffix(this.limit - start.length - note(this.count).length - 1);
+    const separator = start.endsWith("\n") ? "" : "\n";
+    // The note counts what is left out, so a shorter count leaves room for more of the end.
+    let size = this.limit - start.length - separator.length - note(this.count).length;
+    for (;;) {
+      const room =
+        this.limit - start.length - separator.length - size - note(this.count - start.length - size).length;
+      if (room <= 0) break;
+      size += room;
+    }
+    const end = this.suffix(size);
     const omitted = this.count - start.length - end.length;
-    return `${start}${start.endsWith("\n") ? "" : "\n"}${note(omitted)}${end}`;
+    return `${start}${separator}${note(omitted)}${end}`;
   }
 
   /** A deferred read acknowledges only the output present in this snapshot. */

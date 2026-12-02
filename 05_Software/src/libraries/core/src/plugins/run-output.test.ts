@@ -66,6 +66,14 @@ describe("TailBuffer", () => {
     short.push("one\ntwo\n");
     expect(short.text()).toBe("one\ntwo\n");
   });
+  it("fills the limit when the omitted count has fewer digits than the total", () => {
+    const tail = new TailBuffer(12000);
+    tail.push("x".repeat(14000));
+    const text = tail.text();
+    expect(text.length).toBe(12000);
+    const note = /\n\[(\d+) characters omitted here; the log has all of them\]\n/.exec(text);
+    expect(Number(note?.[1]) + text.replace(note?.[0] ?? "", "").length).toBe(14000);
+  });
   it("never starts with a lone low surrogate", () => {
     const tail = new TailBuffer(2);
     tail.push("a😀");

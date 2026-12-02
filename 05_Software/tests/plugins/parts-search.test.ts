@@ -150,7 +150,7 @@ it("publishes the official parts-search package, its pack group, activity and tw
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "parts-search",
-    version: "0.4.1",
+    version: "0.4.2",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -1265,7 +1265,7 @@ it.skipIf(!uv)(
       const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
-      await store.install(join(root, "release/parts-search-0.4.1.zip"));
+      await store.install(join(root, "release/parts-search-0.4.2.zip"));
       provisioner = new core.Provisioner({
         store,
         root: join(root, "runtime"),

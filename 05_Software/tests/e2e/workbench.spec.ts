@@ -47,6 +47,8 @@ test("Welcome creates, restarts, reopens recent, edits pinned and closes with va
     expect(existsSync(join(folder, ".vera/lock"))).toBe(true);
     expect(existsSync(join(folder, ".vera/vera.db"))).toBe(true);
     await page.locator('[data-action="edit-workbench-overview"]').focus();
+    // Under a full parallel run the key can arrive before focus settles; press only once focused.
+    await expect(page.locator('[data-action="edit-workbench-overview"]')).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator(".workbench-editor")).toBeVisible();
     await page.keyboard.press("Escape");
