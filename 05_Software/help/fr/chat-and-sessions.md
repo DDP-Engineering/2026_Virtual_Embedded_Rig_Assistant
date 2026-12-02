@@ -116,7 +116,7 @@ Les signets enregistrés restent dans les exports JSON ; Markdown indique les me
 
 ## Le panneau droit
 
-**Afficher/masquer le panneau droit** affiche des onglets pour la session ouverte : **Instructions et compétences** (instructions du banc de travail et compétences disponibles), **Fichiers**, **Modifications**, **Artefacts** (résultats texte enregistrés par l’agent, avec **Exporter** et **Afficher dans le dossier**), **Plan** (la liste de tâches de l’agent) et **Exécutions** (exécutions de programmes des plugins).
+**Afficher/masquer le panneau droit** affiche des onglets pour la session ouverte : **Instructions et compétences** (instructions du banc de travail et compétences disponibles), **Fichiers**, **Modifications**, **Artefacts** (résultats texte enregistrés par l’agent, avec **Exporter** et **Afficher dans le dossier**, suivis des **Fichiers téléchargés** du banc de travail), **Plan** (la liste de tâches de l’agent) et **Exécutions** (exécutions de programmes des plugins).
 
 Sélectionnez une modification dans **Modifications** pour ouvrir son diff dans un onglet à côté du Chat.
 

@@ -81,7 +81,7 @@ Les grands fichiers sont lus par fenêtres. La barre tout à droite choisit une 
 
 ## Téléchargements
 
-Lorsque **Accès web** est activé, l’agent peut télécharger un fichier public dans le dossier `.vera/downloads/` du banc de travail. En modes **Demander** et **Modification auto**, il demande d’abord une approbation et affiche l’adresse source et la taille maximale. Un PDF téléchargé reçoit une carte **Ouvrir le PDF** dans la conversation et apparaît sous **Fichiers téléchargés** dans l’onglet **Fichiers**. Les téléchargements ne sont pas indexés automatiquement ; pour rendre un téléchargement consultable par la recherche, copiez-le dans un dossier indexé. Consultez [Paramètres](settings.md) pour l’accès web et [Autorisations](permissions.md) pour les approbations.
+Lorsque **Accès web** est activé, l’agent peut télécharger un fichier public dans le dossier `.vera/downloads/` du banc de travail. En modes **Demander** et **Modification auto**, il demande d’abord une approbation et affiche l’adresse source et la taille maximale. Un PDF téléchargé reçoit une carte **Ouvrir le PDF** dans la conversation et apparaît sous **Fichiers téléchargés** dans l’onglet **Artefacts** de chaque session du banc de travail. Les téléchargements ne sont pas indexés automatiquement ; pour rendre un téléchargement consultable par la recherche, copiez-le dans un dossier indexé. Consultez [Paramètres](settings.md) pour l’accès web et [Autorisations](permissions.md) pour les approbations.
 
 ## Vue hexadécimale
 

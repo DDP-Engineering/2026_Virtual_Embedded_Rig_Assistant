@@ -54,6 +54,8 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
 
 ## Key behaviors
 
+The Artifacts tab ends with the workbench's Downloaded files (`DownloadsList`, [pdf-downloads](pdf-downloads.md)), loaded, emptied and retried independently of the artifact list (REQ-UX-b93197aa).
+
 The save-artifact replay fixture matches save prompts about artifacts or summaries. Other replay/auto prompts retain their matching scenarios, including pathological and normal grep.
 
 REQ-FUNC-bf809842 save/bounds;REQ-DATA-e3d4d5ba metadata/events;REQ-FUNC-997412a4 refs;REQ-FUNC-b3d37df6 reads;REQ-SEC-86010eb5 confinement/lifecycle;REQ-FUNC-5ece91b7 reveal;REQ-FUNC-8c00fdea export;REQ-UX-76d958ce viewer;REQ-REL-da260a86 refresh/isolation.
