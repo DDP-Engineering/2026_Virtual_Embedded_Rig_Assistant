@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -42,7 +42,8 @@ export async function evaluate(software, scratch, modelId) {
       const doc = repository.save({
         ...source,
         kind: source.path.endsWith(".pdf") ? "pdf" : source.path.endsWith(".md") ? "markdown" : "text",
-        mtime: "2026-10-12T00:00:00Z",
+        // Search omits a source whose file no longer matches the index, so record the real time.
+        mtime: (await stat(join(workbench, source.path))).mtime.toISOString(),
         pages: null,
         status: "indexed",
         error: null,
