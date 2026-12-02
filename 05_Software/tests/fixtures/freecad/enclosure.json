@@ -19,7 +19,15 @@
     { "x": 56.5, "y": 36.5 }
   ],
   "cutouts": [
-    { "id": "usb", "wall": "front", "shape": "rect", "position": 30, "elevation": 2, "width": 9.5, "height": 3.5 },
+    {
+      "id": "usb",
+      "wall": "front",
+      "shape": "rect",
+      "position": 30,
+      "elevation": 2,
+      "width": 9.5,
+      "height": 3.5
+    },
     { "id": "led", "wall": "lid", "shape": "round", "x": 50, "y": 30, "diameter": 3 }
   ]
 }

@@ -65,6 +65,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
     }),
     "errors.PROVIDER": t("errors.PROVIDER", options),
     "errors.OFFLINE": t("errors.OFFLINE", options),
+    "errors.providerOffline": t("errors.providerOffline"),
     "errors.INTERNAL": t("errors.INTERNAL", options),
     "runs.stopUnconfirmed": t("runs.stopUnconfirmed"),
     "terminal.inputTooLong": t("terminal.inputTooLong", { limit: terminalInputLimit }),

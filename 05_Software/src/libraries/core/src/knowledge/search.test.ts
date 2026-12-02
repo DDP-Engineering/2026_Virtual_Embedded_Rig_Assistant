@@ -143,7 +143,7 @@ it("validates all issued document kinds against current extraction bounds indepe
   try {
     expect(h.knowledge.validDocumentRef).toBeTypeOf("function");
     await h.add("docs/a.pdf", "fixture PDF source", ["first page ".repeat(1400), "second page content"]);
-    await h.add("docs/a.md", "# Alimentare ă\n3.3 V\n# Alimentare ă\n" + "large section ".repeat(1100));
+    await h.add("docs/a.md", `# Alimentare ă\n3.3 V\n# Alimentare ă\n${"large section ".repeat(1100)}`);
     await h.add("docs/a.html", "<h1>Reset</h1><p>Assert.</p><h1>Reset</h1><p>Release.</p>");
     await h.add("docs/a.log", "first\r\nsecond\r\n");
     const valid = [
@@ -544,7 +544,7 @@ it("pins one-based fusion ties/dedup, modes, pre-top50 glob filtering and bounde
       results: [],
       message: expect.stringMatching(/grep/),
     });
-    await h.add("docs/a.txt", "prefix ".repeat(90) + "I2C1_CR1 defining page");
+    await h.add("docs/a.txt", `${"prefix ".repeat(90)}I2C1_CR1 defining page`);
     await h.add("docs/b.txt", "I2C1_CR1 unrelated peripheral");
     const hits = await h.knowledge.search({ query: "I2C1_CR1" }, h.signal);
     expect(hits.results).toHaveLength(2);
@@ -575,8 +575,8 @@ it("returns full extraction with exact reduced refs; rejects mixed/out-of-range/
   const h = await harness();
   try {
     await h.add("docs/a.pdf", "fixture PDF source", [
-      "First page " + "a".repeat(7000),
-      "Second page " + "b".repeat(7000),
+      `First page ${"a".repeat(7000)}`,
+      `Second page ${"b".repeat(7000)}`,
     ]);
     expect(await h.knowledge.read({ path: "docs/a.pdf", page: 1, pageEnd: 2 }, h.signal)).toMatchObject({
       ref: "docs/a.pdf#p=1",

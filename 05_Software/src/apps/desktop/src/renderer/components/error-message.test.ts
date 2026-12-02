@@ -49,3 +49,10 @@ it("distinguishes a provider size refusal from the local file limit", async () =
     await shown({ code: "IMAGE_TOO_LARGE", messageKey: "errors.IMAGE_TOO_LARGE", params: { maxMB: 41 } }),
   ).toMatchObject({ text: "An image can be at most 41 MiB." });
 });
+
+it("says an unreachable model provider is offline, not a generic network error", async () => {
+  expect(await shown({ code: "OFFLINE", messageKey: "errors.providerOffline" })).toMatchObject({
+    key: "errors.providerOffline",
+    text: "The model provider cannot be reached. Check your internet connection, then retry.",
+  });
+});

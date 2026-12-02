@@ -42,7 +42,7 @@ const page = (text: string, n = 1): Chunk => ({ text, locator: { type: "page", p
 it("finds whole underscore words and qualifying fragments and ranks the defining page first", () => {
   add("docs/reference.pdf", [page("I2C1_CR1 control register. I2C1_CR1 defines enable bits.", 2)]);
   add("docs/application.pdf", [
-    page("For bring-up, see the I2C1_CR1 register. " + "Additional context. ".repeat(25), 8),
+    page(`For bring-up, see the I2C1_CR1 register. ${"Additional context. ".repeat(25)}`, 8),
   ]);
   for (const query of ["I2C1_CR1", "C1_CR"]) {
     const hits = search.search(query);
@@ -130,7 +130,7 @@ it("applies a path filter per document, keeping the cap of 50 for the accepted o
 });
 it("preserves bm25 order for ordinary words and returns every stored locator kind", () => {
   add("docs/locators.pdf", [
-    page("supply " + "unrelated ".repeat(30), 3),
+    page(`supply ${"unrelated ".repeat(30)}`, 3),
     {
       text: "supply supply",
       locator: { type: "heading", path: ["Board", "Power"], slug: "power", start: 2, end: 4 },

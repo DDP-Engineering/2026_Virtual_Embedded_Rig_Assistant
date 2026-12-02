@@ -255,10 +255,7 @@
       },
       "statistics": {
         "copperLayers": 2,
-        "copperLayerNames": [
-          "F.Cu",
-          "B.Cu"
-        ],
+        "copperLayerNames": ["F.Cu", "B.Cu"],
         "minTrackWidth": null,
         "trackWidthsByNetClass": [],
         "viaKinds": {},
@@ -289,10 +286,7 @@
           "x": 103.5,
           "y": 136.5,
           "rotation": 0.0,
-          "attributes": [
-            "exclude_from_pos_files",
-            "exclude_from_bom"
-          ],
+          "attributes": ["exclude_from_pos_files", "exclude_from_bom"],
           "excludeFromPos": true,
           "excludeFromBom": true,
           "dnp": false
@@ -305,10 +299,7 @@
           "x": 156.5,
           "y": 136.5,
           "rotation": 0.0,
-          "attributes": [
-            "exclude_from_pos_files",
-            "exclude_from_bom"
-          ],
+          "attributes": ["exclude_from_pos_files", "exclude_from_bom"],
           "excludeFromPos": true,
           "excludeFromBom": true,
           "dnp": false
@@ -321,10 +312,7 @@
           "x": 103.5,
           "y": 103.5,
           "rotation": 0.0,
-          "attributes": [
-            "exclude_from_pos_files",
-            "exclude_from_bom"
-          ],
+          "attributes": ["exclude_from_pos_files", "exclude_from_bom"],
           "excludeFromPos": true,
           "excludeFromBom": true,
           "dnp": false
@@ -337,10 +325,7 @@
           "x": 156.5,
           "y": 103.5,
           "rotation": 0.0,
-          "attributes": [
-            "exclude_from_pos_files",
-            "exclude_from_bom"
-          ],
+          "attributes": ["exclude_from_pos_files", "exclude_from_bom"],
           "excludeFromPos": true,
           "excludeFromBom": true,
           "dnp": false
@@ -353,9 +338,7 @@
           "x": 130.0,
           "y": 136.0,
           "rotation": 180.0,
-          "attributes": [
-            "smd"
-          ],
+          "attributes": ["smd"],
           "excludeFromPos": false,
           "excludeFromBom": false,
           "dnp": false
@@ -368,9 +351,7 @@
           "x": 143.25,
           "y": 120.0,
           "rotation": 0.0,
-          "attributes": [
-            "through_hole"
-          ],
+          "attributes": ["through_hole"],
           "excludeFromPos": false,
           "excludeFromBom": false,
           "dnp": false
@@ -383,9 +364,7 @@
           "x": 120.0,
           "y": 120.0,
           "rotation": 0.0,
-          "attributes": [
-            "smd"
-          ],
+          "attributes": ["smd"],
           "excludeFromPos": false,
           "excludeFromBom": false,
           "dnp": false

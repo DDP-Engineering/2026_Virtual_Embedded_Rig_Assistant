@@ -698,7 +698,7 @@ it("rebuilds chunks when workbench embedding settings change without source edit
   );
   await writeFile(
     join(h.folder, "docs/board.md"),
-    "# Board\n" + "Power supply measurement reference. ".repeat(120),
+    `# Board\n${"Power supply measurement reference. ".repeat(120)}`,
   );
   await h.service.reindexDocuments();
   const before = h.db.prepare("SELECT count(*) FROM chunks").pluck().get() as number;

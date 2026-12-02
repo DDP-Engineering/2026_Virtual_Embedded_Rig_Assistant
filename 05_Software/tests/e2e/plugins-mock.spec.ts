@@ -47,7 +47,7 @@ test("installs through the review screen, enables the plugin and stops a run, wi
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
   test.setTimeout(180_000);
-  const url = rendererUrl + "/";
+  const url = `${rendererUrl}/`;
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 

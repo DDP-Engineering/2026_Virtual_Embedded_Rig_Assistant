@@ -75,12 +75,12 @@ import {
   pluginCatalogViewSchema,
 } from "./plugin-catalog.js";
 import {
+  codesysCredentialSaveSchema,
   mqttCredentialSaveSchema,
   pluginCredentialListSchema,
   pluginCredentialRemoveSchema,
   pluginCredentialSaveResultSchema,
   wokwiCredentialSaveSchema,
-  codesysCredentialSaveSchema,
 } from "./plugin-credentials.js";
 import { pluginConfigurationRequestSchema, pluginConfigurationSchema } from "./plugin-settings.js";
 import {

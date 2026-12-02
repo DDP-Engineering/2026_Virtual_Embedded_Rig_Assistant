@@ -59,7 +59,7 @@ afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 async function save(value: unknown = definition()) {
-  await fs.writeFile(join(root, args.definitionPath), JSON.stringify(value, null, 2) + "\n");
+  await fs.writeFile(join(root, args.definitionPath), `${JSON.stringify(value, null, 2)}\n`);
 }
 async function call(
   overrides: Record<string, unknown> = {},
@@ -120,7 +120,7 @@ it("refuses wide and deep JSON before the YAML duplicate-key pass", async () => 
   const yaml = vi.mocked(parseDocument);
   for (const text of [
     `{${Array.from({ length: 30000 }, (_, i) => `"k${i}":0`).join(",")}}`,
-    "[".repeat(10000) + "0" + "]".repeat(10000),
+    `${"[".repeat(10000)}0${"]".repeat(10000)}`,
     JSON.stringify(definition()).replace(
       '"schemaVersion":1',
       Array(10000).fill('"schemaVersion":1').join(","),
@@ -358,9 +358,7 @@ it("enforces device identity, expected SHA and source byte encodings", async () 
   failure(await call({ expectedSha256: "0".repeat(64) }), "CONFLICT", "source_changed");
   await fs.appendFile(join(root, args.definitionPath), " ");
   failure(await call({ expectedSha256: original.source.sha256 }), "CONFLICT", "source_changed");
-  const bytes = Buffer.from(
-    "\ufeff" + JSON.stringify(definition(), null, 2).replaceAll("\n", "\r\n") + "\r\n",
-  );
+  const bytes = Buffer.from(`\ufeff${JSON.stringify(definition(), null, 2).replaceAll("\n", "\r\n")}\r\n`);
   await fs.writeFile(join(root, args.definitionPath), bytes);
   expect((await call()).value.source.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
 });
@@ -530,7 +528,7 @@ it("accepts exact size and cardinality ceilings, numeric enums and full64bit enu
   await save(invalid);
   failure(await call(), "INVALID", "invalid_definition");
   await save();
-  failure(await call({ expectedSha256: "0".repeat(64) + "\n" }), "INVALID", "invalid_arguments");
+  failure(await call({ expectedSha256: `${"0".repeat(64)}\n` }), "INVALID", "invalid_arguments");
 });
 it("denies canonical aliases outside the workbench", async () => {
   const outside = await fs.mkdtemp(join(tmpdir(), "vera-decode-outside-"));

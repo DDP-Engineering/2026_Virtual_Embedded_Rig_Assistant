@@ -22,7 +22,7 @@ async function session(page: Page, url: string) {
 test("approves a device-write run on the card and an irreversible run only with the typed word", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
-  const url = rendererUrl + "/?mock=chat";
+  const url = `${rendererUrl}/?mock=chat`;
 
   const input = await session(page, url);
   await input.fill("flash the board");
@@ -113,7 +113,7 @@ test("approves a device-write run on the card and an irreversible run only with 
 test("lists irreversible plugin rules in the bypass warning, then runs the command without a prompt", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
-  const url = rendererUrl + "/?mock=chat";
+  const url = `${rendererUrl}/?mock=chat`;
 
   const input = await session(page, url);
   await page.evaluate(async () => {

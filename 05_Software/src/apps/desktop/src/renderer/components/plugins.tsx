@@ -358,58 +358,56 @@ export function Programs({
   const labels = useLabels();
   if (!statuses.length) return <p className="muted">{t("plugins.noPrograms")}</p>;
   return (
-    <>
-      <ul className="plugin-programs" aria-label={t("plugins.programs")}>
-        {statuses.map((status) => (
-          <li
-            key={status.name}
-            data-program={status.name}
-            data-state={status.state}
-            data-automatic={automaticProgram(status)}
-          >
-            <div className="plugin-program-heading">
-              <code>{status.name}</code>
-              <strong>{labels.state[status.state]}</strong>
-              {status.optional && (
-                <span className="muted" data-program-optional>
-                  {t("plugins.optionalProgram")}
-                </span>
-              )}
-              {status.version && <span>{status.version}</span>}
-              {status.range && <span className="muted">{t("plugins.range", { range: status.range })}</span>}
-            </div>
-            {status.path ? (
-              <p className="muted" data-program-path>
-                {t("plugins.dependencies.foundAt", { path: status.path })}
-              </p>
-            ) : (
-              automaticProgram(status) && <p className="muted">{t("plugins.dependencies.programFolder")}</p>
+    <ul className="plugin-programs" aria-label={t("plugins.programs")}>
+      {statuses.map((status) => (
+        <li
+          key={status.name}
+          data-program={status.name}
+          data-state={status.state}
+          data-automatic={automaticProgram(status)}
+        >
+          <div className="plugin-program-heading">
+            <code>{status.name}</code>
+            <strong>{labels.state[status.state]}</strong>
+            {status.optional && (
+              <span className="muted" data-program-optional>
+                {t("plugins.optionalProgram")}
+              </span>
             )}
-            {status.problem && <p className="plugin-problem">{labels.problem[status.problem]}</p>}
-            {(status.kind === "find" || status.external) && (
-              <p className="muted">{t("plugins.externalManaged")}</p>
-            )}
-            {status.hint && <VendorGuide guide={status.hint} link={status.link} />}
-            {status.detail && (
-              <details className="plugin-technical">
-                <summary>{t("plugins.technicalDetails")}</summary>
-                <pre>{status.detail}</pre>
-              </details>
-            )}
-            {archive && status.kind === "download" && status.problem !== "platform" && (
-              <button
-                type="button"
-                data-action="plugin-install-archive"
-                disabled={busy}
-                onClick={() => archive(status.name)}
-              >
-                {t("plugins.installArchive")}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
+            {status.version && <span>{status.version}</span>}
+            {status.range && <span className="muted">{t("plugins.range", { range: status.range })}</span>}
+          </div>
+          {status.path ? (
+            <p className="muted" data-program-path>
+              {t("plugins.dependencies.foundAt", { path: status.path })}
+            </p>
+          ) : (
+            automaticProgram(status) && <p className="muted">{t("plugins.dependencies.programFolder")}</p>
+          )}
+          {status.problem && <p className="plugin-problem">{labels.problem[status.problem]}</p>}
+          {(status.kind === "find" || status.external) && (
+            <p className="muted">{t("plugins.externalManaged")}</p>
+          )}
+          {status.hint && <VendorGuide guide={status.hint} link={status.link} />}
+          {status.detail && (
+            <details className="plugin-technical">
+              <summary>{t("plugins.technicalDetails")}</summary>
+              <pre>{status.detail}</pre>
+            </details>
+          )}
+          {archive && status.kind === "download" && status.problem !== "platform" && (
+            <button
+              type="button"
+              data-action="plugin-install-archive"
+              disabled={busy}
+              onClick={() => archive(status.name)}
+            >
+              {t("plugins.installArchive")}
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 function PluginCard({

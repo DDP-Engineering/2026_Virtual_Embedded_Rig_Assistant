@@ -172,7 +172,7 @@ it("uses shared scope for all electrical input families while fixed model storag
 });
 
 it("terminates an outside log worker on downgrade and does not revive its result on re-entry", async () => {
-  await writeFile(join(outside, "log.txt"), "a".repeat(12000) + "!\n");
+  await writeFile(join(outside, "log.txt"), `${"a".repeat(12000)}!\n`);
   const pending = call("parse_log", {
     path: join(outside, "log.txt"),
     pattern: "(?<level>error)(?<message>x)|(?<stall>(a+)+$)",
