@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-c4be21a4"
+
+title = "Export a diagnostic bundle with coverage and correlated results"
+
+status = "active"
+
+requirement = """
+When the user exports a stopped capture, VERA Desktop shall write one local ZIP holding manifest.json (interval, VERA version, workbench id, sources with included, omitted, truncated, masked and lost counts, completeness and the sources not collected), summary.md and timeline.jsonl, in which each tool call is joined to its run by the recorded tool call identifier and shows separately the program result, the result VERA recorded and what the model received, and any link or stage that was not observed is written as unknown.
+"""
+
+verification = "Build a bundle from a fixture capture, database rows and run records: the manifest lists the sources and states plugin-internal logs as not collected; the call-to-run join gives exit code 3 with recorded ok and modelChars; a call whose run record is missing has run unknown; the ZIP unpacks to the three files."
+
+affected_paths = ["05_Software/src/libraries/core/src/diagnostics/bundle.ts", "05_Software/src/libraries/core/src/diagnostics/events.ts", "05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/libraries/shared/src/diagnostics.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/diagnostics/bundle.test.ts", "05_Software/src/libraries/core/src/diagnostics/events.test.ts", "05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/tests/e2e/diagnostic-capture.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

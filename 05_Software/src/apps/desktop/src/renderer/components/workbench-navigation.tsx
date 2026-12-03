@@ -4,8 +4,10 @@ import { Activity, ChevronDown, ChevronRight } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDiagnosticCaptures } from "../hooks/use-diagnostic-captures.js";
 import { useTurnCapacity } from "../hooks/use-turn-capacity.js";
 import { reorderOffset } from "../lib/shortcuts.js";
+import { DiagnosticCaptureMarker } from "./diagnostic-capture.js";
 import { WorkbenchActivity } from "./workbench-activity.js";
 
 export function WorkbenchNavigation({
@@ -51,6 +53,7 @@ export function WorkbenchNavigation({
   const { t } = useTranslation();
   const navigation = useRef<HTMLElement>(null);
   const { capacity } = useTurnCapacity();
+  const captures = useDiagnosticCaptures();
   const menuSelector = ".workbench-menu,.session-options,.workbench-activity";
   const closeMenus = useCallback((except: Element | null = null, restoreFocus = false) => {
     for (const menu of navigation.current?.querySelectorAll<HTMLDetailsElement>(
@@ -229,6 +232,10 @@ export function WorkbenchNavigation({
                 {entry.name}
               </button>
               {active && indexingStatus}
+              {(() => {
+                const capture = captures.find((item) => item.folder === entry.folder);
+                return capture ? <DiagnosticCaptureMarker deadline={capture.deadline} /> : null;
+              })()}
               {busy && busy.sessions.length > 0 && (
                 <WorkbenchActivity
                   activity={busy}

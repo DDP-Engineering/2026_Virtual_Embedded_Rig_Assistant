@@ -1860,7 +1860,8 @@
       "documents": "Dokumente",
       "providers": "Anbieter und Browser",
       "dictation": "Diktat",
-      "interface": "Oberfläche und Wartung"
+      "interface": "Oberfläche und Wartung",
+      "diagnostics": "Protokolle und Diagnose"
     },
     "reset": "Zurücksetzen",
     "inherited": "{{value}} ({{source}})",
@@ -1931,7 +1932,9 @@
       "logDays": "Aufbewahrung der Logs (Tage)",
       "transcriptRows": "Zuerst gezeigte Verlaufszeilen",
       "transcriptChunkRows": "Verlaufszeilen pro Nachladen",
-      "pageSize": "Zeilen pro Seite"
+      "pageSize": "Zeilen pro Seite",
+      "extendedLogging": "Erweiterte Protokollierung",
+      "keepSuccessfulRunLogs": "Ausgabe erfolgreicher Läufe behalten"
     },
     "about": {
       "imagesPerMessage": "Höchstzahl der Anhänge pro Nachricht und der Bilder, die der Agent in einem Schritt prüfen kann.",
@@ -1985,7 +1988,9 @@
       "logDays": "Tägliche Logdateien, die behalten werden; ältere werden gelöscht.",
       "transcriptRows": "Neueste Nachrichten, die beim Öffnen einer Unterhaltung sofort erscheinen; ältere kommen danach im Hintergrund hinzu.",
       "transcriptChunkRows": "Ältere Nachrichten, die jeweils im Hintergrund hinzukommen, bis die ganze Unterhaltung angezeigt ist.",
-      "pageSize": "Zeilen, die eine Liste pro Seite zeigt, bis Sie es ändern."
+      "pageSize": "Zeilen, die eine Liste pro Seite zeigt, bis Sie es ändern.",
+      "extendedLogging": "Schreibt strukturierte Ereignisse zu Sitzungen, Modellanfragen, Werkzeugaufrufen und Läufen ins Tagesprotokoll: Kennungen, Dauern und Ergebnisse, nie Nachrichten oder Programmausgaben.",
+      "keepSuccessfulRunLogs": "Aus: Ein Lauf mit Exitcode 0 behält ein einzeiliges Log. Fehlgeschlagene, gestoppte und abgelaufene Läufe behalten ihre ganze Ausgabe, und jeder Lauf behält sie, solange eine Diagnoseaufzeichnung läuft."
     },
     "session": "Erweiterte Einstellungen",
     "sessionTitle": "Erweiterte Einstellungen für diese Unterhaltung",
@@ -2016,5 +2021,33 @@
     "password": "Passwort",
     "save": "Gerätebenutzer speichern",
     "saved": "Gespeichert."
+  },
+  "diagnostics": {
+    "title": "Diagnoseaufzeichnung",
+    "start": "Aufzeichnung starten",
+    "stop": "Aufzeichnung stoppen",
+    "duration": "Dauer",
+    "minutes": "{{value}} min",
+    "active": "Aufzeichnung läuft bis {{time}}",
+    "last": "Letzte Aufzeichnung {{from}} – {{to}}: {{reason}}.",
+    "incomplete": "Unvollständig.",
+    "exported": "Exportiert.",
+    "exportChoose": "Exportieren…",
+    "export": "ZIP exportieren",
+    "excerpts": "Ausgabe von Läufen einschließen",
+    "noRuns": "Keine Läufe in dieser Aufzeichnung.",
+    "exit": "Exitcode {{code}}",
+    "end": {
+      "stopped": "gestoppt",
+      "timedOut": "Zeit überschritten",
+      "running": "läuft"
+    },
+    "reason": {
+      "user": "gestoppt",
+      "expired": "Zeit abgelaufen",
+      "interrupted": "durch Neustart unterbrochen",
+      "limit": "Größenlimit erreicht",
+      "shutdown": "VERA beendet"
+    }
   }
 }

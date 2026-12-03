@@ -54,6 +54,21 @@ Dacă `settings.json` este invalid, VERA afișează la pornire calea fișierului
 
 VERA scrie câte un fișier jurnal pe zi, `vera-YYYY-MM-DD.log`, în folderul `logs` din folderul său de date și le păstrează pe cele mai noi șapte sau câte sunt setate la **Păstrarea logurilor** în [Setări avansate](advanced-settings.md). Cheile și alte secrete cunoscute sunt eliminate din jurnale. Ieșirea programelor pluginurilor nu se află în aceste jurnale, ci în `.vera/runs/` din workbench.
 
+Logul zilnic are mereu câte o linie când o tură a agentului sau o rulare de program ori comandă începe și se termină, cu identificatorii, rezultatul, durata și codul de ieșire, iar **Jurnalizare extinsă** din [Setări avansate](advanced-settings.md) adaugă linii `diag.` detaliate. Niciuna nu conține mesaje sau ieșirea programelor.
+
+## Captura de diagnostic
+
+O captură de diagnostic adună, pentru scurt timp, dovezile necesare ca să înțelegi ce s-a întâmplat într-un workbench: ce cereri către model, apeluri de instrumente, aprobări și rulări au avut loc, în sesiunile lui directe și delegate, și cum s-a încheiat fiecare.
+
+1. Activează **Arată setările avansate** în **Setări** → **Avansat**.
+2. Deschide **Editează workbench-ul** → **Avansat**, alege o **Durată** între 15 minute și 4 ore și selectează **Pornește captura**. Editorul și un punct lângă workbench în bara laterală arată că rulează și până când.
+3. Reproduce problema.
+4. Selectează **Oprește captura**, apoi **Exportă…**. Bifează rulările al căror final de ieșire vrei să-l incluzi: fiecare este afișată întâi exact cum o va conține exportul, cu secretele înlocuite. Selectează **Exportă ZIP** și alege unde să-l salvezi.
+
+O captură nu modifică nicio setare, niciun mod de permisiune și niciun nivel de **Nivel de detaliu**. Înregistrează doar workbench-ul ales; căderile întregii aplicații, de exemplu fereastra care nu mai răspunde, sunt adăugate și marcate ca globale. Se oprește singură la sfârșitul duratei, când atinge limita de 32 MiB sau când VERA se închide; o captură întreruptă de o cădere apare ca întreruptă. Editorul marchează captura ca incompletă când s-a pierdut ceva.
+
+ZIP-ul conține `manifest.json` (intervalul, versiunea VERA, sursele și ce a fost omis, tăiat, mascat sau pierdut), `summary.md` și `timeline.jsonl`. Pentru fiecare apel de instrument arată separat ce a făcut programul, ce a înregistrat VERA și ce a primit modelul; ce VERA nu a putut observa este scris ca `unknown`. Conține identificatori, momente și rezultate, niciodată prompturi, mesaje, documente, chei sau ieșirea programelor, în afara finalurilor de ieșire bifate. Secretele cunoscute sunt înlocuite, iar folderul workbench-ului și cel personal devin `<workbench>` și `~`. Exportul rămâne pe calculatorul tău; VERA nu trimite nimic. Fișierele de log pe care pluginurile le scriu singure nu sunt colectate.
+
 ## Unde își păstrează VERA datele
 
 Datele aplicației se află într-un singur folder:

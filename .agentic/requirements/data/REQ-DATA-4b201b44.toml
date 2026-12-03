@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-4b201b44"
+
+title = "Keep or reduce successful run output by an explicit setting"
+
+status = "active"
+
+requirement = """
+When a program or command run ends with exit code 0 while the application Advanced switch Keep output of successful runs is off and no diagnostic capture is active for its workbench, the runner shall replace that run's log in .vera/runs with one line saying the output was not kept, and it shall keep the full log, up to Run log size and Run logs kept, for every other run and for every run while the switch is on (the default).
+"""
+
+verification = "Run exit-0 and exit-3 programs through ProgramRunner with keep=false: the exit-0 log holds only the note, the exit-3 log holds the output; with keep=true or with the capture override both keep their output; a timed-out run keeps its output."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/shared/src/plugins.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/diagnostics.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/runner.test.ts", "05_Software/src/apps/desktop/src/main/diagnostics.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

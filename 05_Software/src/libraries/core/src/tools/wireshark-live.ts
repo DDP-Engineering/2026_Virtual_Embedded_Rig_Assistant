@@ -179,6 +179,8 @@ async function prepareCapture(ctx: ToolContext, input: LiveCaptureStart, signal:
             const admission = AbortSignal.any([applySignal, stop]);
             return host.runner.start({
               sessionId,
+              toolCallId: callId,
+              turnId,
               workbench: ctx.root,
               privateCwd: profile,
               executable: resolved.executable,

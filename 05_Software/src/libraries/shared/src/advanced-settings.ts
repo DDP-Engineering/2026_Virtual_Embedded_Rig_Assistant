@@ -150,6 +150,10 @@ export const advancedSettings = {
   catalogInterval: int(1, 168, 24, ["app"]),
   /** Daily log files kept. */
   logDays: int(1, 90, 7, ["app"]),
+  /** Structured diag.* entries for sessions, model requests, tool calls and runs in the daily log (REQ-FUNC-bc5072f7). */
+  extendedLogging: toggle(false, ["app"]),
+  /** Off: a run that exits with code 0 keeps a one-line log; every other run keeps its output (REQ-DATA-4b201b44). */
+  keepSuccessfulRunLogs: toggle(true, ["app"]),
   /** Newest transcript rows mounted when a session is shown. */
   transcriptRows: int(20, 200, 40, ["app"], "new"),
   /** Older transcript rows mounted in each later idle chunk. */

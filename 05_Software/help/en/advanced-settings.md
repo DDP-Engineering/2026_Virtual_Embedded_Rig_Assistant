@@ -75,6 +75,8 @@ Each setting appears only at the levels listed. A switch offers **Inherit**, **O
 | Update check interval (h) | application | 1–168 | 6 | Right away |
 | Plugin catalog check interval (h) | application | 1–168 | 24 | Right away |
 | Log retention (days) | application | 1–90 | 7 | Right away |
+| Extended logging | application | On / Off | Off | Right away |
+| Keep output of successful runs | application | On / Off | On | Right away |
 | Transcript rows first shown | application | 20–200 | 40 | For the next terminal, worker, run or opened session |
 | Transcript rows per load | application | 50–500 | 100 | For the next terminal, worker, run or opened session |
 | Rows per page | application | 10, 20, 50 | 10 | Right away |
@@ -98,6 +100,8 @@ Each setting appears only at the levels listed. A switch offers **Inherit**, **O
 **Tools, programs and web.** **Tool result size** bounds every tool result the model receives; a size below the **Read output size** also shortens reads. **Read window**, **Grep results**, **Web search results** and **Web read size** are both the amount used when the agent asks for none and the most it can ask for. Grep skips files larger than **Grep file size**. **Worker deadline** bounds each text search, log analysis or register decode; one already running keeps its deadline. **Download size** is shown in the download approval and stays bound to it: a later change does not alter an approved download, and a larger file stops with "Download exceeds the size limit." **Download time limit** bounds the transfer; reading the text of a downloaded PDF keeps its own deadline. **Default program timeout** applies when neither the plugin rule nor the program sets a timeout; **Shell command timeout ceiling** caps every foreground shell command and is shown in its approval. **Background programs per session** limits background runs of one conversation; a further one is refused as busy.
 
 **Model discovery timeout** covers the LM Studio or curated provider catalog, including loading all pages. The connection test uses the model’s response timeout or the application’s no-output timeout for each model probe. **Browser navigation timeout** covers opening pages and following links. Automatic uses 35 s for opening (including startup) and 12 s for following. The browser’s proxy still applies its own limit to each request. **Transcription timeout** includes loading Whisper and processing the recording.
+
+**Logs and diagnostics.** The daily log always holds VERA's errors and warnings and one line when an agent turn or a program or command run starts and ends: the workbench, session, turn and run identifiers, the result, the duration and the exit code, timeout or stop. It never holds messages, tool arguments, command text or program output. **Extended logging** adds structured `diag.` lines for model requests, tool calls, approvals and messages: identifiers, sizes, durations and outcomes, still without their text. The output of a program or command is kept apart, in `.vera/runs/` of the workbench, and **Runs** → **Open log** shows it. **Keep output of successful runs** decides whether a run that ends with exit code 0 keeps it: off, its log holds one line saying the output was not kept; failed, stopped and timed-out runs always keep their whole output. While a diagnostic capture runs in a workbench, every run there keeps its output. **Log retention**, **Run logs kept** and **Run log size** apply in every combination. Extended logging copies no program output into the daily log.
 
 ## Compact now
 

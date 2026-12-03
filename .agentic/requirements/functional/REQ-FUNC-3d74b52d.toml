@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-3d74b52d"
+
+title = "Log turn and run lifecycle metadata in the application log"
+
+status = "active"
+
+requirement = """
+When an agent turn or a program or command run of an open workbench starts or ends, VERA Desktop shall append one info entry to the daily application log carrying the workbench, session and turn or run identifiers and, at the end, the stop reason or end state, the duration and the exit code or start error, without message text, tool arguments, command text or program output.
+"""
+
+verification = "Drive a turn with a failing run through the sessions host and the runner observer; read the parsed log lines: turn.started, turn.ended {stopReason, durationMs}, run.started and run.ended {exitCode, end, durationMs, toolCallId}; a secret-bearing command and its output appear in none of them."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/diagnostics/events.ts", "05_Software/src/libraries/core/src/plugins/runner.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/libraries/core/src/plugins/runner.test.ts", "05_Software/tests/e2e/diagnostic-capture.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

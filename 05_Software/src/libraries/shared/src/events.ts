@@ -65,6 +65,8 @@ export const appEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("session.notification.clicked"), token: z.uuid() }),
   /** A turn was admitted or ended, or the Concurrent turns limit changed (REQ-FUNC-33cd5f9f). */
   z.strictObject({ type: z.literal("session.capacity"), ...turnCapacitySchema.shape }),
+  /** A workbench's diagnostic capture started, stopped or expired: read diagnostics.capture.status. */
+  z.strictObject({ type: z.literal("diagnostics.capture"), workbenchId: workbenchIdSchema }),
 ]);
 export type AppEvent = z.infer<typeof appEventSchema>;
 /** Settings with no masking policy and no credential behind them. */

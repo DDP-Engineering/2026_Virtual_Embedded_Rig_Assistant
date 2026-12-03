@@ -196,6 +196,14 @@ export function AdvancedField({
       about: t("advanced.about.catalogInterval"),
     },
     logDays: { name: t("advanced.settings.logDays"), about: t("advanced.about.logDays") },
+    extendedLogging: {
+      name: t("advanced.settings.extendedLogging"),
+      about: t("advanced.about.extendedLogging"),
+    },
+    keepSuccessfulRunLogs: {
+      name: t("advanced.settings.keepSuccessfulRunLogs"),
+      about: t("advanced.about.keepSuccessfulRunLogs"),
+    },
     transcriptRows: {
       name: t("advanced.settings.transcriptRows"),
       about: t("advanced.about.transcriptRows"),

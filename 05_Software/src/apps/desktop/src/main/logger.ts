@@ -2,6 +2,9 @@ import { appendFile, mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Clock, Logger } from "@vera/core";
 
+/** Debug entries that may wait to be written; later ones are dropped and counted until the queue drains. */
+export const MAX_PENDING_DEBUG = 5000;
+
 /**
  * `keep` is the resolved Log retention (daily files kept; seven without a getter). The desktop builds the
  * logger before its settings service, so the getter is read only while an entry is written; while it throws,
@@ -41,9 +44,66 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
     // Redact content rather than JSON syntax; quotes and slashes stay valid.
     return JSON.stringify(scrub(JSON.parse(serialized)));
   }
+  // Entries wait here until the single drain appends them, one write per day and batch, so a burst of
+  // Extended logging lines costs one file operation instead of one per line. Debug entries beyond the
+  // bound are dropped and counted in one warning line; other levels are always kept.
+  let pending: { day: string; text: string }[] = [];
+  let pendingDebug = 0;
+  let droppedDebug = 0;
+  let scheduled = false;
+  async function prune(day: string): Promise<void> {
+    const count = retained();
+    if (count === undefined || (day === prunedDay && count === prunedKeep)) return;
+    const daily = (await readdir(directory))
+      .filter((file) => /^vera-\d{4}-\d{2}-\d{2}\.log$/.test(file))
+      .sort()
+      .reverse();
+    for (const file of daily.slice(count)) await rm(join(directory, file));
+    prunedDay = day;
+    prunedKeep = count;
+  }
+  async function drain(): Promise<void> {
+    while (pending.length) {
+      const batch = pending;
+      pending = [];
+      pendingDebug = 0;
+      if (droppedDebug) {
+        const timestamp = clock.now().toISOString();
+        batch.push({
+          day: timestamp.slice(0, 10),
+          text: JSON.stringify({
+            timestamp,
+            level: "warn",
+            message: "log.debug.dropped",
+            data: { count: droppedDebug },
+          }),
+        });
+        droppedDebug = 0;
+      }
+      for (let index = 0; index < batch.length; ) {
+        const day = batch[index]?.day ?? "";
+        let next = index;
+        let text = "";
+        while (next < batch.length && batch[next]?.day === day)
+          text += `${redact(batch[next++]?.text ?? "{}")}\n`;
+        index = next;
+        try {
+          await mkdir(directory, { recursive: true });
+          await appendFile(join(directory, `vera-${day}.log`), text, { mode: 0o600 });
+          await prune(day);
+        } catch (error) {
+          failure ??= error;
+        }
+      }
+    }
+  }
   return {
     log(level, message, data) {
       const timestamp = clock.now().toISOString();
+      if (level === "debug" && pendingDebug >= MAX_PENDING_DEBUG) {
+        droppedDebug++;
+        return;
+      }
       // Capture now so callers cannot mutate queued entries. Redact again at write time.
       let serialized: string;
       try {
@@ -53,22 +113,14 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
       } catch {
         serialized = JSON.stringify({ timestamp, level, message: "log.serialization.failed" });
       }
+      pending.push({ day: timestamp.slice(0, 10), text: serialized });
+      if (level === "debug") pendingDebug++;
+      if (scheduled) return;
+      scheduled = true;
       queue = queue
         .then(async () => {
-          await mkdir(directory, { recursive: true });
-          await appendFile(join(directory, `vera-${timestamp.slice(0, 10)}.log`), `${redact(serialized)}\n`, {
-            mode: 0o600,
-          });
-          const day = timestamp.slice(0, 10);
-          const count = retained();
-          if (count === undefined || (day === prunedDay && count === prunedKeep)) return;
-          const daily = (await readdir(directory))
-            .filter((file) => /^vera-\d{4}-\d{2}-\d{2}\.log$/.test(file))
-            .sort()
-            .reverse();
-          for (const file of daily.slice(count)) await rm(join(directory, file));
-          prunedDay = day;
-          prunedKeep = count;
+          scheduled = false;
+          await drain();
         })
         .catch((error: unknown) => {
           failure ??= error;

@@ -5238,6 +5238,62 @@ fieldset.workbench-capabilities {
 }
 
 /* Advanced settings: label, timing icon, value with the inherited placeholder, Reset (ADV-01). */
+.diagnostic-capture {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.diagnostic-capture h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.diagnostic-capture-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.diagnostic-capture-row p {
+  margin: 0;
+}
+.diagnostic-capture-runs {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 22rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.diagnostic-capture-runs label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.diagnostic-capture-runs code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 28rem;
+}
+.diagnostic-capture-runs pre {
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0.25rem 0 0.5rem 1.5rem;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--muted);
+  white-space: pre-wrap;
+  font-size: 0.85em;
+}
+.diagnostic-capture-marker {
+  color: var(--destructive);
+  font-size: 0.7rem;
+  padding: 0 0.25rem;
+  cursor: default;
+}
 .advanced-settings {
   display: grid;
   gap: 0.75rem;

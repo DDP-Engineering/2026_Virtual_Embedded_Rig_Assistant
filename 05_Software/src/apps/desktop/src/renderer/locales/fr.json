@@ -1860,7 +1860,8 @@
       "documents": "Documents",
       "providers": "Fournisseurs et navigateur",
       "dictation": "Dictée",
-      "interface": "Interface et maintenance"
+      "interface": "Interface et maintenance",
+      "diagnostics": "Journaux et diagnostic"
     },
     "reset": "Réinitialiser",
     "inherited": "{{value}} ({{source}})",
@@ -1931,7 +1932,9 @@
       "logDays": "Conservation des journaux (jours)",
       "transcriptRows": "Lignes de conversation affichées d’abord",
       "transcriptChunkRows": "Lignes de conversation par chargement",
-      "pageSize": "Lignes par page"
+      "pageSize": "Lignes par page",
+      "extendedLogging": "Journalisation étendue",
+      "keepSuccessfulRunLogs": "Conserver la sortie des exécutions réussies"
     },
     "about": {
       "imagesPerMessage": "Nombre maximal de pièces jointes par message et d’images que l’agent peut examiner en une étape.",
@@ -1985,7 +1988,9 @@
       "logDays": "Fichiers journaux quotidiens conservés ; les plus anciens sont supprimés.",
       "transcriptRows": "Messages les plus récents affichés à l’ouverture d’une conversation ; les plus anciens sont ensuite ajoutés en arrière-plan.",
       "transcriptChunkRows": "Messages plus anciens ajoutés à chaque fois en arrière-plan jusqu’à afficher toute la conversation.",
-      "pageSize": "Lignes qu’une liste affiche par page tant que vous ne la changez pas."
+      "pageSize": "Lignes qu’une liste affiche par page tant que vous ne la changez pas.",
+      "extendedLogging": "Ajoute au journal quotidien des événements structurés sur les sessions, les requêtes au modèle, les appels d’outils et les exécutions : identifiants, durées et résultats, jamais de messages ni de sortie de programme.",
+      "keepSuccessfulRunLogs": "Désactivé : une exécution terminée avec le code 0 garde un journal d’une ligne. Les exécutions en échec, arrêtées ou expirées gardent toute leur sortie, et toutes la gardent tant qu’une capture de diagnostic est active."
     },
     "session": "Paramètres avancés",
     "sessionTitle": "Paramètres avancés de cette conversation",
@@ -2016,5 +2021,33 @@
     "password": "Mot de passe",
     "save": "Enregistrer l’utilisateur d’équipement",
     "saved": "Enregistré."
+  },
+  "diagnostics": {
+    "title": "Capture de diagnostic",
+    "start": "Démarrer la capture",
+    "stop": "Arrêter la capture",
+    "duration": "Durée",
+    "minutes": "{{value}} min",
+    "active": "Capture en cours jusqu’à {{time}}",
+    "last": "Dernière capture {{from}} – {{to}} : {{reason}}.",
+    "incomplete": "Incomplète.",
+    "exported": "Exportée.",
+    "exportChoose": "Exporter…",
+    "export": "Exporter le ZIP",
+    "excerpts": "Inclure la sortie des exécutions",
+    "noRuns": "Aucune exécution dans cette capture.",
+    "exit": "code de sortie {{code}}",
+    "end": {
+      "stopped": "arrêtée",
+      "timedOut": "délai dépassé",
+      "running": "en cours"
+    },
+    "reason": {
+      "user": "arrêtée",
+      "expired": "durée écoulée",
+      "interrupted": "interrompue par un redémarrage",
+      "limit": "limite de taille atteinte",
+      "shutdown": "VERA fermé"
+    }
   }
 }

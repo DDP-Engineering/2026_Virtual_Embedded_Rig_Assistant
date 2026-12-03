@@ -1,6 +1,20 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Capture what happens in one workbench for a while and export it as a local ZIP to analyse.
+      ro: Capturează ce se întâmplă într-un workbench o vreme și exportă totul ca ZIP local de analizat.
+      de: Zeichnen Sie eine Weile auf, was in einer Workbench geschieht, und exportieren Sie ein lokales ZIP.
+      fr: Capturez un moment ce qui se passe dans un banc de travail et exportez-le en ZIP local à analyser.
+  - category: new
+    topic: { en: Logs, ro: Loguri, de: Protokolle, fr: Journaux }
+    text:
+      en: Turn on extended logging, and choose whether successful runs keep their output.
+      ro: Activează jurnalizarea extinsă și alege dacă rulările reușite își păstrează ieșirea.
+      de: Erweiterte Protokollierung einschalten und wählen, ob erfolgreiche Läufe ihre Ausgabe behalten.
+      fr: Activez la journalisation étendue et choisissez si les exécutions réussies gardent leur sortie.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
     text:

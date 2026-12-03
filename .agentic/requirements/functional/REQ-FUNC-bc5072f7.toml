@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-bc5072f7"
+
+title = "Write structured diagnostic events when extended logging is on"
+
+status = "active"
+
+requirement = """
+While the application Advanced switch Extended logging is on, VERA Desktop shall append structured debug entries named diag.<event> for model requests, tool calls, approvals, user and delegated messages and errors of every open workbench to the daily application log, carrying identifiers, counts, durations and outcomes but no prompt, message, document, argument or output text; while it is off (the default) it shall append none of them.
+"""
+
+verification = "Feed the same session events and model requests to the diagnostics hub with the switch off and on: off writes no diag.* entry, on writes diag.model.request.end with requestId and durationMs, diag.tool.end with callId, ok and modelChars, and no line contains the message or output text."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/main/logger.ts", "05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/diagnostics/events.ts", "05_Software/src/libraries/core/src/diagnostics/gateway.ts", "05_Software/src/apps/desktop/src/renderer/components/advanced-settings-panel.tsx", "05_Software/src/apps/desktop/src/renderer/components/advanced-field.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/libraries/core/src/diagnostics/events.test.ts", "05_Software/src/libraries/core/src/diagnostics/gateway.test.ts", "05_Software/src/apps/desktop/src/main/logger.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

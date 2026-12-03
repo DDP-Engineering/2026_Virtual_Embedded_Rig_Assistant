@@ -7,6 +7,13 @@ import { chatgptLoginSchema, chatgptStatusSchema } from "./chatgpt.js";
 import { commandPrefixDisplaySchema, commandPrefixIdsSchema, commandPrefixSchema } from "./command-prefix.js";
 import { composerImageSchema, composerImageSourceSchema, rasterFormatSchema } from "./composer-images.js";
 import {
+  diagnosticActiveCapturesSchema,
+  diagnosticCaptureResponseSchema,
+  diagnosticIpc,
+  diagnosticPreviewSchema,
+  diagnosticRunsResponseSchema,
+} from "./diagnostics.js";
+import {
   dictationBeginSchema,
   dictationChangeSchema,
   dictationJobSchema,
@@ -565,6 +572,47 @@ export const channels = {
     "runs.stop",
     z.strictObject({ workbenchId: workbenchIdSchema, id: programRunIdSchema }),
     z.strictObject({}),
+  ),
+  /** The open workbench's active or latest diagnostic capture (REQ-FUNC-c3ab7fe5). */
+  "diagnostics.capture.status": defineChannel(
+    "diagnostics.capture.status",
+    diagnosticIpc.status,
+    diagnosticCaptureResponseSchema,
+  ),
+  /** Active captures of every open workbench, shown beside each workbench in the sidebar. */
+  "diagnostics.capture.active": defineChannel(
+    "diagnostics.capture.active",
+    z.strictObject({}),
+    diagnosticActiveCapturesSchema,
+  ),
+  /** CONFLICT when the workbench already has an active capture or is read-only. */
+  "diagnostics.capture.start": defineChannel(
+    "diagnostics.capture.start",
+    diagnosticIpc.start,
+    diagnosticCaptureResponseSchema,
+  ),
+  "diagnostics.capture.stop": defineChannel(
+    "diagnostics.capture.stop",
+    diagnosticIpc.stop,
+    diagnosticCaptureResponseSchema,
+  ),
+  /** The runs of a stopped capture's interval, for choosing output excerpts. */
+  "diagnostics.capture.runs": defineChannel(
+    "diagnostics.capture.runs",
+    diagnosticIpc.runs,
+    diagnosticRunsResponseSchema,
+  ),
+  /** The masked end of one run's output, exactly as an export would carry it (REQ-SEC-e7d03547). */
+  "diagnostics.capture.preview": defineChannel(
+    "diagnostics.capture.preview",
+    diagnosticIpc.preview,
+    diagnosticPreviewSchema,
+  ),
+  /** Writes the bundle ZIP where the user chooses; false when the save dialog is cancelled (REQ-DATA-c4be21a4). */
+  "diagnostics.capture.export": defineChannel(
+    "diagnostics.capture.export",
+    diagnosticIpc.export,
+    z.strictObject({ exported: z.boolean() }),
   ),
   "docs.list": defineChannel(
     "docs.list",

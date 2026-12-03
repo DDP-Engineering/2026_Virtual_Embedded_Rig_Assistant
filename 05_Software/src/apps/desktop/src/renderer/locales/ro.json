@@ -1860,7 +1860,8 @@
       "documents": "Documente",
       "providers": "Furnizori și browser",
       "dictation": "Dictare",
-      "interface": "Interfață și întreținere"
+      "interface": "Interfață și întreținere",
+      "diagnostics": "Loguri și diagnostic"
     },
     "reset": "Resetează",
     "inherited": "{{value}} ({{source}})",
@@ -1931,7 +1932,9 @@
       "logDays": "Păstrarea logurilor (zile)",
       "transcriptRows": "Rânduri de conversație afișate la început",
       "transcriptChunkRows": "Rânduri de conversație pe încărcare",
-      "pageSize": "Rânduri pe pagină"
+      "pageSize": "Rânduri pe pagină",
+      "extendedLogging": "Jurnalizare extinsă",
+      "keepSuccessfulRunLogs": "Păstrează ieșirea rulărilor reușite"
     },
     "about": {
       "imagesPerMessage": "Numărul maxim de atașamente per mesaj și de imagini pe care agentul le poate inspecta într-un pas.",
@@ -1985,7 +1988,9 @@
       "logDays": "Câte fișiere zilnice de log sunt păstrate; cele mai vechi sunt șterse.",
       "transcriptRows": "Mesajele cele mai noi afișate imediat când se deschide o conversație; cele mai vechi sunt adăugate apoi în fundal.",
       "transcriptChunkRows": "Câte mesaje mai vechi sunt adăugate odată, în fundal, până se afișează toată conversația.",
-      "pageSize": "Câte rânduri arată o listă pe pagină până când o schimbi."
+      "pageSize": "Câte rânduri arată o listă pe pagină până când o schimbi.",
+      "extendedLogging": "Adaugă în logul zilnic evenimente structurate despre sesiuni, cereri către model, apeluri de instrumente și rulări: identificatori, durate și rezultate, niciodată mesaje sau ieșirea programelor.",
+      "keepSuccessfulRunLogs": "Oprit: o rulare încheiată cu codul de ieșire 0 păstrează un log de o linie. Rulările eșuate, oprite sau expirate își păstrează toată ieșirea, iar toate rulările o păstrează cât timp rulează o captură de diagnostic."
     },
     "session": "Setări avansate",
     "sessionTitle": "Setări avansate pentru această conversație",
@@ -2016,5 +2021,33 @@
     "password": "Parolă",
     "save": "Salvează utilizatorul de dispozitiv",
     "saved": "Salvat."
+  },
+  "diagnostics": {
+    "title": "Captură de diagnostic",
+    "start": "Pornește captura",
+    "stop": "Oprește captura",
+    "duration": "Durată",
+    "minutes": "{{value}} min",
+    "active": "Captură activă până la {{time}}",
+    "last": "Ultima captură {{from}} – {{to}}: {{reason}}.",
+    "incomplete": "Incompletă.",
+    "exported": "Exportată.",
+    "exportChoose": "Exportă…",
+    "export": "Exportă ZIP",
+    "excerpts": "Include ieșirea rulărilor",
+    "noRuns": "Nicio rulare în această captură.",
+    "exit": "cod de ieșire {{code}}",
+    "end": {
+      "stopped": "oprită",
+      "timedOut": "expirată",
+      "running": "în curs"
+    },
+    "reason": {
+      "user": "oprită",
+      "expired": "durata s-a încheiat",
+      "interrupted": "întreruptă de o repornire",
+      "limit": "limita de dimensiune atinsă",
+      "shutdown": "VERA s-a închis"
+    }
   }
 }

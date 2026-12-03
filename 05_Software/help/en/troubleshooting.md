@@ -54,6 +54,21 @@ If `settings.json` is invalid, VERA shows its path and the affected settings in 
 
 VERA writes one log file per day, `vera-YYYY-MM-DD.log`, in the `logs` folder of its data folder, and keeps the newest seven, or the number set as **Log retention** in [Advanced settings](advanced-settings.md). Keys and other known secrets are removed from the logs. Program output of plugins is not in these logs but in `.vera/runs/` of the workbench.
 
+The daily log always has one line when an agent turn or a program or command run starts and ends, with its identifiers, result, duration and exit code, and **Extended logging** in [Advanced settings](advanced-settings.md) adds detailed `diag.` lines. Neither holds messages or program output.
+
+## Diagnostic capture
+
+A diagnostic capture collects, for a short time, the evidence needed to understand what happened in one workbench: which model requests, tool calls, approvals and runs took place, in its direct and delegated sessions, and how each ended.
+
+1. Turn on **Show advanced settings** in **Settings** → **Advanced**.
+2. Open **Edit workbench** → **Advanced**, choose a **Duration** from 15 minutes to 4 hours and select **Start capture**. The editor and a dot next to the workbench in the sidebar show that it runs and until when.
+3. Reproduce the problem.
+4. Select **Stop capture**, then **Export…**. Check the runs whose output end you want to include: each one is first shown exactly as the export will carry it, with secrets replaced. Select **Export ZIP** and choose where to save it.
+
+A capture changes no setting, no permission mode and no **Detail level**. It records only the chosen workbench; failures of the whole application, such as the window no longer responding, are added and marked as global. It stops by itself at the end of its duration, when its 32 MiB limit is reached, or when VERA closes; a capture cut by a crash is shown as interrupted. The editor marks a capture as incomplete when something was lost.
+
+The ZIP holds `manifest.json` (interval, VERA version, the sources and what was left out, cut, masked or lost), `summary.md` and `timeline.jsonl`. For each tool call it shows separately what the program did, what VERA recorded and what the model received; what VERA could not observe is written as `unknown`. It holds identifiers, times and results, never prompts, messages, documents, keys or program output, except the output ends you checked. Known secrets are replaced, and the workbench and home folders become `<workbench>` and `~`. The export stays on your computer; VERA sends nothing. Log files that plugins write themselves are not collected.
+
 ## Where VERA keeps its data
 
 Application data is in one folder:
