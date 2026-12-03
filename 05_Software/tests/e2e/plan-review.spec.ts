@@ -446,6 +446,7 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
               text: comment.text.replaceAll("fake-secret", "[REDACTED]"),
             }),
           );
+        Reflect.set(window, "planServed", (Reflect.get(window, "planServed") ?? 0) + 1);
         return response;
       }
       return invoke(channel, request);
@@ -454,8 +455,12 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
   const panel = page.locator("#panel-plan"),
     dialog = page.locator("dialog[open]"),
     input = dialog.getByRole("textbox", { name: "Feedback", exact: true });
-  const refresh = (masked: boolean, hold = false) =>
-    page.evaluate(
+  const served = () => page.evaluate(() => (Reflect.get(window, "planServed") as number | undefined) ?? 0);
+  let shownMasked = false;
+  // A changed mask refetches the session; the next step needs the new projection on screen.
+  const refresh = async (masked: boolean, hold = false) => {
+    const before = await served();
+    await page.evaluate(
       async ({ masked, hold }) => {
         await (
           window as unknown as { planRefresh(masked: boolean, hold: boolean): Promise<void> }
@@ -463,6 +468,14 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
       },
       { masked, hold },
     );
+    const changed = masked !== shownMasked;
+    shownMasked = masked;
+    if (!changed || hold) return;
+    await expect.poll(served).toBeGreaterThan(before);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  };
   const release = () => page.evaluate(() => (window as unknown as { planRelease(): void }).planRelease());
   await panel.getByRole("button", { name: "Add comment to step 2", exact: true }).click();
   await input.fill("fake-secret\n Vérifier 😀 ");

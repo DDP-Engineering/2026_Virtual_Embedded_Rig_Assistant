@@ -95,8 +95,15 @@ test("native command prefix approval persists across restart and removal restore
       await invoke(page, "session.model.set", { sessionId: id, modelRef: `replay/${name}` });
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await expect(input).toBeEnabled();
-      await input.fill(`Run ${name}`);
+      // The composer can resync its draft while the session loads, and sending stays off while a mode
+      // or model change saves: fill again until the text holds and sending is on, then send once.
+      const sendButton = page.locator('[data-action="send-message"]');
+      await expect(async () => {
+        if ((await input.inputValue()) !== `Run ${name}`) await input.fill(`Run ${name}`);
+        await expect(sendButton).toBeEnabled({ timeout: 2000 });
+      }).toPass({ timeout: 20_000 });
       await input.press("Enter");
+      await expect(input).toHaveValue("");
     };
     const card = () =>
       page
@@ -105,7 +112,8 @@ test("native command prefix approval persists across restart and removal restore
         .last();
     await page.locator(".composer [data-permission-picker]").selectOption("auto-edit");
     await send("test");
-    await expect(card().locator("[data-approval-command]")).toHaveText("npm test");
+    // The first turn of a fresh app starts the session's workers; under load that takes longer than 5 s.
+    await expect(card().locator("[data-approval-command]")).toHaveText("npm test", { timeout: 20_000 });
     await expect(card()).toContainText(folder);
     await expect(card()).toContainText(process.platform === "win32" ? ".exe" : "bash");
     await expect(card().locator("[data-command-prefix]")).toHaveValue("npm test");

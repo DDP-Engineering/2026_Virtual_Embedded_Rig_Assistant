@@ -135,8 +135,15 @@ test("native additional folder grants persist, authorize Ask operations and revo
       await invoke(page, "session.model.set", { sessionId: id, modelRef: `replay/${name}` });
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await expect(input).toBeEnabled();
-      await input.fill(name);
+      // The composer can resync its draft while the session loads, and sending stays off while a mode
+      // or model change saves: fill again until the text holds and sending is on, then send once.
+      const sendButton = page.locator('[data-action="send-message"]');
+      await expect(async () => {
+        if ((await input.inputValue()) !== name) await input.fill(name);
+        await expect(sendButton).toBeEnabled({ timeout: 2000 });
+      }).toPass({ timeout: 20_000 });
       await input.press("Enter");
+      await expect(input).toHaveValue("");
     };
     const card = () =>
       page

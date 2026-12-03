@@ -52,8 +52,8 @@ python ../02_Tools/environment/npmw.py npx vitest run <test-files>
 python ../02_Tools/environment/npmw.py node --version
 ```
 
-Full `npm run verify` belongs to a milestone gate, owned once by the last ticket
-or coordinator. See [verification and handover policy](verification-policy.md).
+The full `npm run verify:all` and the complete E2E suite run at a milestone or before a release,
+not for every change. See the [verification policy](verification-policy.md).
 
 The AEGIS commands in `.agentic/aegis.toml` use the same wrapper, so they do not depend on the
 Node.js installed on the system, if any.
@@ -105,6 +105,8 @@ as the software. `runtime/` and `cache/` are never linted.
 |---|---|---|
 | `package.mjs` | Prepares resources, builds the desktop, assembles native dependencies and produces the platform installers; checks payload and build separation and reports sizes without a limit | `npm run package` for release, `npm run package:test` for the instrumented build. Staging in `05_Software/release_tmp/`, artifacts and `package-report.json` in `release_tmp/{release,test}/`. Publishes nothing. |
 | `package-checks.mjs` | Reusable checks for PDF.js resources, native files, test hooks and payload content | Imported by packaging, the update probe and packaging tests. |
+| `embedding-payload.mjs` | The packaged members of the registered embedding models from their source pins, and the check of installed paths against those pins | Imported by `package.mjs` and `delivery/verify-embedding-archive.mjs`. |
+| `third-party.mjs` | The third-party libraries in the desktop bundle with version and license, from `package-lock.json` | Imported by the desktop build (Settings → About) and packaging (`THIRD-PARTY-NOTICES.txt`); tests in `05_Software/tests/tooling/third-party.test.ts`. |
 | `update-config.mjs` | Validates the update-feed URL and builds the electron-builder publish configuration | Imported by the desktop Vite configuration and `package.mjs`. Release requires HTTPS; the instrumented build also allows loopback HTTP. |
 | [catalog-release.md](release/catalog-release.md) | Plugin catalog release per VERA version: channel indexes, Ed25519 index signing, where the private key lives, publishing | Read before publishing a catalog; `catalog-signing-key.pub.pem` is the public key the desktop build pins (`pluginCatalogKey` in `update-config.mjs`). |
 | `update-feed.mjs` | Serves a local update feed and records its requests | `startUpdateFeed(directory, port)`, loopback only; used by the update probe and its tests. |
@@ -123,8 +125,9 @@ package smoke and update probe that check built artifacts are tests, in
 
 ## Delivery
 
-Three independent deliverables, collected with checksums in `07_Delivery/vera-<version>/`: VERA for
-Windows, VERA for Linux, and the plugins with their offline dependency kits. `<version>` is the desktop
+Independent parts, collected with checksums in `07_Delivery/vera-<version>/`: VERA for Windows, VERA
+for Linux, the plugins, their offline dependency kits per platform and the offline components
+(Chromium and Whisper). All parts of a release come from the same commit. `<version>` is the desktop
 package version (`src/apps/desktop/package.json`); while it is `0.0.0` the folder is
 `vera-0.0.0-<short commit>`. Run from `05_Software`, each with
 `python ../02_Tools/environment/npmw.py npm run …`.
@@ -135,9 +138,10 @@ package version (`src/apps/desktop/package.json`); while it is `0.0.0` the folde
 | `build-plugin-packages.mjs` | Runs `prepare:plugins`, signs the channel indexes when a key is given, adds one archive of the whole catalog | `npm run delivery:plugins [-- --signing-key <pem>]`; writes `plugins/`. Without a key `delivery.json` records `signed: false`. Any host. |
 | `build-vera-installers.mjs` | Runs `npm run package` (release mode only) with the public update feed (`update-config.mjs` `releaseFeed`, the latest GitHub release) and copies the installers and update feed files (`*.yml`, `*.blockmap`) that `package-report.json` names | `npm run delivery:vera -- --platform windows-x64\|linux-x64`; writes `vera-<platform>/` and records `updateFeed` in `delivery.json`. `VERA_UPDATE_URL` names another feed; set empty, the installers have none. On Linux, `VERA_APT_KEY` (a GnuPG secret key) adds the signed apt repository next to the deb (`apt-repository.mjs`) and records its fingerprint as `aptKey`; a key that names no or several secret keys fails before packaging. Only on that platform's host. |
 | `apt-repository.mjs` | The flat apt repository of the deb (`deb [signed-by=...] <feed> /`): Packages from `dpkg-deb --field` plus file name, size and SHA-256, Packages.gz, Release, InRelease and Release.gpg signed with SHA-512, the public key `vera-archive-keyring.gpg`; and its check with `gpgv` | Used by `build-vera-installers.mjs` and `verify-delivery.mjs`. Tests in `05_Software/tests/tooling/apt-repository.test.ts`; on Linux with dpkg-deb and apt they run unprivileged `apt-get update`, a simulated upgrade and a download through a GitHub-like redirect. |
-| `build-plugin-deps-kit.mjs` | Runs `vera catalog kit` into a temporary folder and zips it | `npm run delivery:plugin-deps -- --platform windows-x64\|linux-x64 [--skip <ids>]` (default `--skip sigrok`); writes `plugin-deps/vera-plugin-deps-<version>-<platform>.zip`. Needs network (~1 GB) and the pinned uv; only on that platform's host. |
+| `build-plugin-deps-kit.mjs` | Runs `vera catalog kit` into a temporary folder and zips it | `npm run delivery:plugin-deps -- --platform windows-x64\|linux-x64 [--skip <ids>]` (default `--skip sigrok`); writes `plugin-deps/vera-plugin-deps-<version>-<platform>.zip`. Needs network (~1.7 GB) and the pinned uv; only on that platform's host. On Windows use `--skip sigrok,freecad`: with FreeCAD the kit passes GitHub's 2 GiB asset limit. |
 | `components.mjs`, `build-components.mjs` | Fetch the Chrome for Testing ZIP of both platforms and the Whisper files from the pins in the Desktop source, zip each model, write `THIRD-PARTY-NOTICES.md` (with `licenses/Apache-2.0.txt`) and `SHA256SUMS` | `npm run delivery:components`; writes `components/`. Needs network (~730 MB). Any host. Tests in `05_Software/tests/tooling/components.test.ts`. |
 | `verify-delivery.mjs` | Checks every `SHA256SUMS` and `delivery.json` entry, both model manifests, their pinned assets and notices inside each desktop artifact, one version throughout, the expected files per part, the plugin zips against the indexes, every index signature that is present and the components against the Desktop pins. A missing signature is a mismatch only when `delivery.json` records the plugins as signed; an unsigned catalog, unsigned Windows installers, installers without an update feed, parts built from different commits and parts built from a tree with local changes pass, each with a line under `WARNING`. Each channel file (`latest.yml`, …) must be of its platform, name the desktop version and list only installers of its part with their size and SHA-512. An apt repository in the Linux part must be complete, signed by the `aptKey` of `delivery.json` (gpgv with the part's keyring) and list the part's deb with its size and SHA-256; a Linux part without one warns | `npm run delivery:verify [-- <folder> --7zip <path> --gpgv <path>]`, default the folder of this checkout. Desktop parts require full 7-Zip (`7z` on Windows or `7zz` on Linux, or its path via `--7zip`); the apt check needs `gpgv` (on PATH or from Git for Windows, else `--gpgv`). Lists present and missing parts; exit 1 on a mismatch. Publishes nothing. |
+| `verify-embedding-archive.mjs` | Checks the embedding model files inside a desktop archive against the source pins, reading archive members only | Imported by `verify-delivery.mjs`; installers are never launched. |
 | `publish-github-release.mjs` | Publishes a verified delivery as the GitHub release `v<version>` of the public repository, whose latest release is the update feed. Refuses a `0.0.0-*` delivery, a missing desktop part, parts from different commits or a dirty tree, and installers built for another feed. Uploads the desktop parts (with the apt repository when the Linux part has one), the plugin catalog zip, dependency kits and offline component archives with their notices when present, `LICENSE.txt` and one combined `SHA256SUMS`. The parts' release notes become the release text with a downloads table | `npm run delivery:release [-- <folder> --7zip <path> --gpgv <path>]` runs `delivery:verify`, then creates or completes a draft (a rerun uploads only missing or changed files) and checks every asset's size and digest. `npm run delivery:release -- --publish` publishes that draft as the latest release and waits until the feed serves it. Needs `gh` signed in with write access; `--repo owner/name` for another repository. Tests in `05_Software/tests/tooling/github-release.test.ts`. |
 
 Every build script refuses an existing part; `--replace` rebuilds only that part. A part is built in
@@ -158,6 +162,8 @@ prints the part folder, its files with sizes and the next step.
     plugins/                 <id>-<version>.zip, index.json, index-stable.json, index-pre-release.json,
                              (*.sig when signed), vera-plugins-<version>.zip, LICENSE.txt, SHA256SUMS
     plugin-deps/             vera-plugin-deps-<version>-windows-x64.zip, …-linux-x64.zip, SHA256SUMS
+    components/              chrome-win64.zip, chrome-linux64.zip, whisper-base.zip, whisper-small.zip,
+                             THIRD-PARTY-NOTICES.md, SHA256SUMS
     delivery.json            version, commit, host, update feed and apt key per part, files with SHA-256 and size
 ```
 

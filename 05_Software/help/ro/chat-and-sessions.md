@@ -100,7 +100,7 @@ Pentru modelele care îl acceptă, **Nivel de reasoning** oferă **Implicit** ș
 
 Indicatorul de context afișează **Context utilizat** ca procent din fereastra de context a modelului; selectează-l pentru utilizare și limite. Când o sesiune devine prea lungă pentru model, VERA rezumă istoricul mai vechi (**Se rezumă istoricul…**). Între timp indicatorul se rotește și păstrează ultimul procent, care se actualizează când următoarea cerere este pregătită. Transcriptul complet rămâne salvat și vizibil.
 
-Dacă ultima tură eșuează din cauza unei erori temporare a furnizorului, alege **Reîncearcă** pentru a retrimite mesajul. La o eroare de limită de context, alege **Compactează acum** când butonul este disponibil. Un răspuns tăiat la limita de răspuns a modelului continuă singur de cel mult două ori. Dacă tura tot atinge limita de răspuns, sau atinge limita de apeluri ale instrumentelor, **Continuă** pornește o tură nouă.
+Dacă ultima tură eșuează din cauza unei erori temporare a furnizorului, alege **Reîncearcă** pentru a retrimite mesajul. La o eroare de limită de context, alege **Compactează acum** când butonul este disponibil. Când un răspuns se oprește la limita de ieșire a modelului, conversația arată că răspunsul este incomplet; mărește **Ieșire maximă** a modelului în **Furnizori** sau alege **Continuă** pentru o tură nouă. **Continuă** apare și după limita de apeluri ale instrumentelor. Dacă modelul încheie o tură fără niciun răspuns, conversația o spune; alege **Reîncearcă** sau verifică setările modelului.
 
 Dacă furnizorul refuză cererea din cauza dimensiunii, alege **Schimbă imaginile și reîncearcă**, debifează atașamentele de scos și alege **Retrimite mesajul**. Atașamentele inițiale rămân vizibile în conversație.
 

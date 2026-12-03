@@ -113,6 +113,13 @@ export function Transcript({
   const [start, setStart] = useState<number | null>(null);
   /** The reader reached the top of the mounted rows: after mounting the rest, show the first message. */
   const toTop = useRef(false);
+  /**
+   * The reader neared the oldest mounted row, so the rest mounts now: chunk after chunk, each an ordinary
+   * render. One transition of a 2,000-message history restarted from scratch on every scroll or focus
+   * update meanwhile (two or three times the work), and one ordinary render froze input for seconds.
+   */
+  const mountAll = useRef(false);
+  const latestShown = useRef(false);
   // App keys the workspace by session, so this only guards a Transcript reused for another session.
   useLayoutEffect(() => {
     if (shownSession.current === sessionId) return;
@@ -120,6 +127,7 @@ export function Transcript({
     rowCounts.current = windowRows();
     clearTimeout(highlightTimer.current);
     suspended.current = null;
+    mountAll.current = false;
     setHighlight(null);
     setStart(null);
   }, [sessionId]);
@@ -151,9 +159,16 @@ export function Transcript({
       return;
     }
     if (!start) return;
-    // A transition keeps input and streaming responsive while a chunk renders.
     const chunk = rowCounts.current.chunk;
-    return whenIdle(() => startTransition(() => setStart(Math.max(0, first - chunk))));
+    if (mountAll.current) {
+      // The next chunk after the browser has handled input and painted the previous one.
+      const timer = setTimeout(() => setStart(Math.max(0, first - chunk)), 0);
+      return () => clearTimeout(timer);
+    }
+    // A transition keeps input and streaming responsive while a chunk renders.
+    return whenIdle(() => {
+      if (!mountAll.current) startTransition(() => setStart(Math.max(0, first - chunk)));
+    });
   }, [search, start, first, hasRows, revealIndex]);
   const shownFirst = useRef(first);
   // The reader scrolled up and then sent a message: the workspace asks for the end, so the message is
@@ -165,6 +180,7 @@ export function Transcript({
       suspended.current = null;
       following.current = true;
       node.scrollTop = node.scrollHeight;
+      latestShown.current = false;
       setShowLatest(false);
     };
     node.addEventListener(TRANSCRIPT_FOLLOW, follow);
@@ -180,7 +196,8 @@ export function Transcript({
     const prepended = shownFirst.current !== first;
     shownFirst.current = first;
     if (toTop.current) {
-      toTop.current = false;
+      // At the top while chunks mount: stay there until the first message is in.
+      if (!first) toTop.current = false;
       node.scrollTop = 0;
     } else if (
       // A scroll event is dispatched on the next frame, after this commit may have added content: a
@@ -199,6 +216,7 @@ export function Transcript({
     const element = anchors.get(id);
     if (!node) return false;
     if (!element?.isConnected) {
+      mountAll.current = true;
       setStart(0);
       return false;
     }
@@ -286,13 +304,18 @@ export function Transcript({
           onScroll={(e) => {
             const node = e.currentTarget;
             const atEnd = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
-            setShowLatest(!atEnd);
+            if (latestShown.current !== !atEnd) {
+              latestShown.current = !atEnd;
+              setShowLatest(!atEnd);
+            }
             settledMax.current = node.scrollHeight - node.clientHeight;
-            // Within a screen of the oldest mounted row (scrolling, Home, the rail): mount the rest now,
-            // as a transition so input stays responsive while it renders.
+            // Within a screen of the oldest mounted row (scrolling, Home, the rail): mount the rest now.
             if (first > 0 && !atEnd && node.scrollTop < node.clientHeight) {
               toTop.current = node.scrollTop < 1;
-              startTransition(() => setStart(0));
+              if (!mountAll.current) {
+                mountAll.current = true;
+                setStart(Math.max(0, first - rowCounts.current.chunk));
+              }
             }
             if (suspended.current !== null && (!atEnd || Math.abs(node.scrollTop - suspended.current) < 2))
               return;

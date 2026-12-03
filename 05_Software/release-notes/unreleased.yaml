@@ -15,3 +15,24 @@ entries:
       ro: Activează jurnalizarea extinsă și alege dacă rulările reușite își păstrează ieșirea.
       de: Erweiterte Protokollierung einschalten und wählen, ob erfolgreiche Läufe ihre Ausgabe behalten.
       fr: Activez la journalisation étendue et choisissez si les exécutions réussies gardent leur sortie.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: A reply cut at the output limit says it is incomplete and points to the model's maximum output.
+      ro: Un răspuns tăiat la limita de ieșire spune că e incomplet și indică ieșirea maximă a modelului.
+      de: Eine am Ausgabelimit abgeschnittene Antwort meldet sich als unvollständig und nennt die Ausgabe.
+      fr: Une réponse coupée à la limite de sortie se dit incomplète et renvoie à la sortie maximale.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: A turn in which the model gives no answer at all now says so instead of ending silently.
+      ro: O tură în care modelul nu dă niciun răspuns o spune acum, în loc să se încheie în tăcere.
+      de: Ein Durchlauf, in dem das Modell gar nicht antwortet, meldet das jetzt, statt still zu enden.
+      fr: Un tour où le modèle ne répond pas du tout le signale désormais au lieu de finir en silence.
+  - category: improved
+    topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
+    text:
+      en: The start of a long session opens faster, and the app stays responsive meanwhile.
+      ro: Începutul unei sesiuni lungi se deschide mai repede, iar aplicația răspunde între timp.
+      de: Der Anfang einer langen Sitzung öffnet schneller, und die App reagiert währenddessen.
+      fr: Le début d’une longue session s’ouvre plus vite et l’application reste réactive.

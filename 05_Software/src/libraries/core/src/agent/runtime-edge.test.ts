@@ -197,36 +197,40 @@ it("never executes truncated model tool arguments", async () => {
   expect(executions).toBe(0);
   expect(f.runtime.messages().at(-1)).toMatchObject({ role: "toolResult", isError: true });
 });
-it("continues a text reply cut at the output limit by itself and ends normally", async () => {
+it("stops a reply cut at the output limit at once, with the output notice", async () => {
   let n = 0;
   const f = fixture(async function* () {
     n++;
-    const text = n === 1 ? "Steps 1 to 12" : "steps 13 to 25.";
-    yield { type: "text", delta: text };
-    yield { type: "done", message: message([{ type: "text", text }], n === 1 ? "length" : "stop") };
+    yield { type: "text", delta: "Steps 1 to 12" };
+    yield { type: "done", message: message([{ type: "text", text: "Steps 1 to 12" }], "length") };
   });
-  expect((await f.runtime.send("Write 25 steps")).stopReason).toBe("end");
-  expect(n).toBe(2);
-  const continued = f.requests[1]?.messages.at(-1);
-  expect(continued).toMatchObject({ role: "user" });
-  expect(JSON.stringify(continued)).toContain("Continue exactly where it stopped");
-  // The request is the model's only: the user sees no new message, only the reply going on.
-  expect(f.events.filter((e) => e.type === "message.user")).toHaveLength(1);
-  expect(f.events.filter((e) => e.type === "message.done").map((e) => e.text)).toEqual([
-    "Steps 1 to 12",
-    "steps 13 to 25.",
-  ]);
-  expect(f.events.at(-1)).toEqual({ type: "turn.done", turnId: "id1", stopReason: "end" });
-});
-it("stops at the output limit with Continue after two automatic continuations", async () => {
-  let n = 0;
-  const f = fixture(async function* () {
-    n++;
-    yield { type: "done", message: message([{ type: "text", text: `part ${n}` }], "length") };
-  });
-  expect((await f.runtime.send("Write a long answer")).stopReason).toBe("limit");
-  expect(n).toBe(3);
+  expect((await f.runtime.send("Write 25 steps")).stopReason).toBe("limit");
+  expect(n).toBe(1);
   expect(f.events.at(-1)).toMatchObject({ type: "turn.done", stopReason: "limit", limit: "output" });
+});
+it("tells the user when the model ends a turn without any answer", async () => {
+  const f = fixture(async function* () {
+    yield { type: "done", message: message([{ type: "thinking", thinking: "..." }], "stop") };
+  });
+  expect((await f.runtime.send("Hello")).stopReason).toBe("error");
+  expect(f.events).toContainEqual({
+    type: "error",
+    code: "PROVIDER",
+    messageKey: "provider.emptyReply",
+    retryable: true,
+  });
+});
+it("ends normally when the model's last step is empty after tool work", async () => {
+  let n = 0;
+  const f = fixture(async function* () {
+    n++;
+    yield {
+      type: "done",
+      message: n === 1 ? message([call], "toolUse") : message([], "stop"),
+    };
+  });
+  expect((await f.runtime.send("Do it")).stopReason).toBe("end");
+  expect(f.events.some((e) => e.type === "error")).toBe(false);
 });
 it("provider context rejection ends limit without retries and keeps actual usage separate", async () => {
   let n = 0;

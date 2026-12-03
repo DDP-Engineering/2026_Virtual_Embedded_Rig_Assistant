@@ -96,7 +96,7 @@ test("chat copy controls are compact, localized and keyboard accessible in four 
 });
 
 test("native chat runs a multiline block exactly once, creates and selects terminals and copies original replies", async () => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   const scratch = await mkdtemp(join(tmpdir(), "vera-chat-actions-"));
   const folder = join(scratch, "bench"),
     scripts = join(scratch, "scripts");
@@ -202,6 +202,11 @@ test("native chat runs a multiline block exactly once, creates and selects termi
     await expect(page.locator(`#terminal-${pending.id}`)).toBeVisible();
     await page.locator(`#terminal-${pending.id}`).click();
     await expect(page.locator(`[data-terminal-id="${pending.id}"] textarea`)).toBeFocused();
+    // Keys typed before a starting shell shows its prompt can be dropped; under load startup takes seconds.
+    await expect(page.locator(`[data-terminal-id="${pending.id}"] .xterm-rows`)).toContainText(
+      powershell ? /PS .*>/ : /\$/,
+      { timeout: 20_000 },
+    );
     const pendingCommand = powershell
       ? "Add-Content -LiteralPath pending.txt -Value pending"
       : "printf pending >> pending.txt";

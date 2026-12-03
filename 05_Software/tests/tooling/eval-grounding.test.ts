@@ -18,6 +18,18 @@ describe("grounding scoring", () => {
     expect(scoring.extractValues("The sensors respond; 3 sensors and bit 10.")).toEqual([]);
   });
 
+  it("reads digit groups before a unit as one value and a log's bare C as Celsius, not I2C", () => {
+    expect(scoring.extractValues("a 24C EEPROM")).toEqual([]);
+    expect(scoring.extractValues("921 600 baud, 3 300 mV, temp=24.8C over I2C")).toEqual([
+      "921600baud",
+      "3300mv",
+      "24.8c",
+    ]);
+    expect(scoring.ungroundedValues("D4: 921 600 baud at 24.8 °C", ["921600 baud", "temp=24.8C"])).toEqual(
+      [],
+    );
+  });
+
   it("flags values the model did not see, as true and false positives", () => {
     const evidence = ["Supply 3.3 V (3.15 V to 3.45 V). Address 0x48."];
     expect(scoring.ungroundedValues("It runs at 3.30 V from address 0x0048.", evidence)).toEqual([]);

@@ -1,52 +1,55 @@
 # VERA verification and handover
 
-Current user policy, approved 2026-10-12. This overrides the generic AEGIS
-full-suite-per-ticket default. Prioritize the planned implementation; defer
+How much testing a change, a milestone and a release need. Prioritize the planned work; defer
 unrelated cleanup, refactoring and polish.
 
-## Ticket
+## Change
 
-- Run the smallest sufficient tests for changed behavior and immediate consumers.
-  Keep explicit Done criteria, including real/manual proof where required.
-- Keep lint, typecheck, i18n/import boundaries, strict AEGIS and both independent
-  reviews. Use the pinned runtimes and relevant Windows/native Ubuntu coverage.
-- Reuse passing proof for unchanged source/tests/configuration. After a fix rerun
-  only affected or failed checks. Journal-only handover edits do not require tests.
-- No complete suites between milestone gates; address concrete risks with focused
-  checks. Static checks are not test results.
-- `npm run test:plugins` (tests/plugins, one suite per official plugin) runs for a change to
-  a plugin or to the plugin system, and before a delivery; app-only changes skip it.
+The same rules hold for a direct change and for an AEGIS task (see `CLAUDE.md` for the two lanes).
+
+- Run the smallest sufficient tests for the changed behavior and its immediate consumers, plus the
+  static checks that cover the change (lint, typecheck, i18n, help, import boundaries). Static checks
+  are not test results.
+- No complete suites between milestones; address concrete risks with focused checks. After a fix,
+  rerun only the affected or failed checks, and reuse passing proof for unchanged source, tests and
+  configuration.
+- `npm run test:plugins` (one suite per official plugin) runs for a change to a plugin or to the
+  plugin system; for one plugin, run its own file. App-only changes skip it.
+- A plugin or tool change is proven by a real session turn where the behavior depends on the model
+  calling the tool; a unit test alone does not show that the agent can use it.
+- An AEGIS task also keeps its review step and ends validate with
+  `python .agentic/aegis.py check --task TASK-<id> --strict --run`. One or two review rounds; fix
+  what blocks the normal use and move on.
 
 ## Milestone
 
-Full testing runs once per milestone on Windows and native Ubuntu.
+Full testing runs once per milestone (the end of an epic or a batch), on Windows and on Ubuntu 24.04.
+WSL2 is accepted for Ubuntu; checks that need hardware or a native desktop session stay open until
+they run on native Ubuntu, and are named as open.
 
-Choose one owner: the last ticket OR the coordinator. The last ticket may supply
-full proof for the integrated commit when source/test/configuration match; otherwise
-the coordinator runs it after commit. Never both. Record owner, commit and results
-in the last ticket's task journal before starting the next milestone.
-
-The gate is npm run verify:all (verify and the plugin suite), the complete Electron/browser suite, applicable CLI
-regressions and strict AEGIS. Avoid repeated tests/statics already covered by these
-commands. A failed gate reruns only its failed/affected checks unless the integrated
-candidate changes their coverage.
-
-## Handover and monitoring
-
-The implementer hands back the candidate without staging/commit. Handover contains
-only scope, relevant commands/results, both review verdicts, blockers and next action.
-The coordinator checks the complete current diff/journal and relevant original proof,
-then makes the authorized local ticket commit. No routine handover retesting,
-historical-cache audits or extra monitoring/gate AEGIS tasks.
-
-Monitoring uses a compact snapshot with the saved cursor. Keep one owned scratch
-root per task/platform and clean it after processes close; retain useful original
-logs and failure diagnostics. Do not multiply mirrors/build archives or delete
-unknown Temp folders, user files, other chats or pinned runtimes.
+The gate is `npm run verify:all` (verify and the plugin suite) and the complete E2E suite
+(`npm run test:e2e`, both groups), with the test Python of
+[05_Software/tests](../05_Software/tests/README.md#running). A failed gate reruns only its failed or
+affected checks; a native E2E spec that fails under load is rerun alone before it counts as a
+regression. Record the commit and the results where the milestone is tracked (the epic's ticket or
+the last task journal).
 
 ## Release
 
-For a release, reuse the last milestone's suite proof for unchanged code and perform
-the remaining release checks required by the plan, including deferred clean/offline Windows and
-VC++ self-containment. No duplicate full suite for a handover or release label.
-Remote publication requires its separate authorization.
+A release reuses the last milestone's proof for unchanged code; otherwise it runs the milestone gate
+on both platforms first. It then runs the evaluators against the previous reference runs, builds every
+delivery part from the release commit and passes `npm run delivery:verify`. Clean, offline Windows and
+real VC++ self-containment remain required before a final (1.0.0) release. The procedure is in
+[01_Documentation/Releases.md](../01_Documentation/Releases.md).
+
+Commits, pushes and publication (`npm run delivery:release`) each need the user's own authorization.
+
+## Handover and scratch
+
+A handover states only the scope, the relevant commands and results, the review verdicts, blockers and
+the next action. The session that did the work commits it once the user authorizes; no routine
+retesting at handover.
+
+Keep one owned scratch folder per task and platform and clean it once its processes have closed;
+keep useful original logs and failure diagnostics. Do not multiply mirrors or build archives, and do
+not delete unknown Temp folders, user files, other chats' data or pinned runtimes.
