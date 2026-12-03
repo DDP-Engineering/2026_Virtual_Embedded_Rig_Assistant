@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-e7d03547"
+
+title = "Export only sanitized metadata unless excerpts are selected"
+
+status = "active"
+
+requirement = """
+When VERA Desktop exports a diagnostic bundle, it shall include only identifiers, timings, counts, outcomes and error text scrubbed of known secrets and with the workbench and home folders replaced by placeholders, no prompt, message, title, document, credential or program output, and run output excerpts only for runs the user selected after a masked preview, and it shall send nothing over the network.
+"""
+
+verification = "Bundle from data containing a registered fictive secret, a token-shaped value and the workbench path in a tool error and in a run log: no output file contains them; with no selection there is no excerpts folder; the selected run's excerpt equals the masked preview."
+
+affected_paths = ["05_Software/src/libraries/core/src/diagnostics/bundle.ts", "05_Software/src/libraries/core/src/diagnostics/sanitize.ts", "05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/renderer/components/diagnostic-capture.tsx"]
+
+linked_tests = ["05_Software/src/libraries/core/src/diagnostics/sanitize.test.ts", "05_Software/src/libraries/core/src/diagnostics/bundle.test.ts", "05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/apps/desktop/src/renderer/components/diagnostic-capture.test.ts", "05_Software/tests/e2e/diagnostic-capture.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

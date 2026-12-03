@@ -34,8 +34,6 @@ const keysByGroup = {
     "globResults",
     "workerDeadline",
     "backgroundPrograms",
-    "runLogsKept",
-    "runLogMB",
     "programTimeout",
     "commandTimeout",
     "terminals",
@@ -64,14 +62,8 @@ const keysByGroup = {
     "downloadTimeout",
   ],
   dictation: ["dictationTranscriptionTimeout"],
-  interface: [
-    "updateInterval",
-    "catalogInterval",
-    "logDays",
-    "transcriptRows",
-    "transcriptChunkRows",
-    "pageSize",
-  ],
+  interface: ["updateInterval", "catalogInterval", "transcriptRows", "transcriptChunkRows", "pageSize"],
+  diagnostics: ["logDays", "extendedLogging", "keepSuccessfulRunLogs", "runLogsKept", "runLogMB"],
 } as const satisfies Record<string, readonly AdvancedKey[]>;
 
 /** Settings > Advanced: the Show advanced settings switch and the application values, saved with Save. */
@@ -99,6 +91,7 @@ export function AdvancedSettingsPanel({
     { id: "providers", name: t("advanced.groups.providers") },
     { id: "dictation", name: t("advanced.groups.dictation") },
     { id: "interface", name: t("advanced.groups.interface") },
+    { id: "diagnostics", name: t("advanced.groups.diagnostics") },
   ] as const;
   const visible = groups
     .map((group) => ({

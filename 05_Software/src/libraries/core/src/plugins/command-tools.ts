@@ -36,6 +36,8 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
     throw Error("Shell commands are unavailable.");
   if (ctx.permissionMode?.() === "read-only") throw Error("Shell commands are unavailable in Read-only.");
   const consume = programs.consume;
+  // The run record names the call and turn that prepared it (REQ-DATA-a539f49a).
+  const origin = { toolCallId: programs.callId, turnId: programs.turnId };
   const epoch = ctx.permissionMode?.() === "bypass" ? ctx.bypassSignal?.() : undefined;
   if (epoch) signal = AbortSignal.any([signal, epoch]);
   const background = args.background === true;
@@ -95,6 +97,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
       const lifetime = background ? revocation : admission;
       const run = await programs.host.runner.start({
         command: args.command,
+        ...origin,
         sessionId: programs.sessionId,
         workbench: ctx.root,
         excludedRoots: toolExcludedRoots(ctx),

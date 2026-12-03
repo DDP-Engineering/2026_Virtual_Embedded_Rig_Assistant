@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-c828aa3b"
+
+title = "Confine a capture to its workbench and mark global events"
+
+status = "active"
+
+requirement = """
+While a diagnostic capture is active, VERA Desktop shall record into it only events of its own workbench's direct and delegated sessions, model requests and runs, plus application-wide failures marked with scope global, and never events of another workbench.
+"""
+
+verification = "Two workbenches, a capture on the first; feed events, runs and a renderer failure for both: the timeline holds the first workbench's sessions including a delegated child, the global entry with scope global, and no identifier of the second workbench."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/libraries/core/src/diagnostics/bundle.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/libraries/core/src/diagnostics/bundle.test.ts", "05_Software/tests/e2e/diagnostic-capture.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

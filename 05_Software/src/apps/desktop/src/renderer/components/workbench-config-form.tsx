@@ -175,7 +175,12 @@ export function WorkbenchConfigForm({
         <fieldset disabled={(readOnly && section !== "instructions" && section !== "plugins") || disabled}>
           {section === "interface" && <WorkbenchInterface config={config} setConfig={setConfig} />}
           {section === "advanced" && advanced && (
-            <WorkbenchAdvanced config={config} setConfig={setConfig} disabled={disabled || readOnly} />
+            <WorkbenchAdvanced
+              config={config}
+              setConfig={setConfig}
+              disabled={disabled || readOnly}
+              saved={workbenchId ? { workbenchId, readOnly } : undefined}
+            />
           )}
           {section === "privacy" && (
             <WorkbenchPrivacy

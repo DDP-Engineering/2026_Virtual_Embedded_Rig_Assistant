@@ -11,6 +11,7 @@ import {
   channels,
   compareVersions,
   configWarnings,
+  type DiagnosticCaptureStatus,
   type DictationModelId,
   type DictationSnapshot,
   type DocumentIndexStatus,
@@ -226,6 +227,7 @@ export function createMockApi(
     if (!entry || entry.owner !== owner) throw veraError("NOT_FOUND");
     return entry.snapshot;
   };
+  const diagnosticCaptures = new Map<string, DiagnosticCaptureStatus>();
   function workbenchRuns(workbenchId: string) {
     if (workbenchId !== current().snapshot.config.id) throw veraError("CONFLICT");
     let list = runs.get(workbenchId);
@@ -1138,6 +1140,86 @@ What this plugin does.
       case "plugins.installArchive": {
         channels["plugins.installArchive"].request.parse(input.data);
         value = null;
+        break;
+      }
+      case "diagnostics.capture.active": {
+        channels["diagnostics.capture.active"].request.parse(input.data);
+        value = {
+          captures: [...diagnosticCaptures.entries()]
+            .filter(([, capture]) => capture.active)
+            .map(([workbenchId, capture]) => ({
+              workbenchId,
+              folder: current().snapshot.folder,
+              deadline: capture.deadline,
+            })),
+        };
+        break;
+      }
+      case "diagnostics.capture.status": {
+        const { workbenchId } = channels["diagnostics.capture.status"].request.parse(input.data);
+        workbenchRuns(workbenchId);
+        value = { capture: diagnosticCaptures.get(workbenchId) ?? null };
+        break;
+      }
+      case "diagnostics.capture.start": {
+        const { workbenchId, minutes } = channels["diagnostics.capture.start"].request.parse(input.data);
+        workbenchRuns(workbenchId);
+        if (diagnosticCaptures.get(workbenchId)?.active) throw veraError("CONFLICT");
+        const startedAt = new Date();
+        const capture: DiagnosticCaptureStatus = {
+          id: "01JDCAPTRE0000000000000000",
+          workbenchId,
+          veraVersion: mockAppInfo.version,
+          minutes,
+          startedAt: startedAt.toISOString(),
+          deadline: new Date(startedAt.getTime() + minutes * 60_000).toISOString(),
+          incomplete: false,
+          counts: { events: 0, global: 0, lost: 0, bytes: 0, writeErrors: 0 },
+          active: true,
+        };
+        diagnosticCaptures.set(workbenchId, capture);
+        emitAppEvent({ type: "diagnostics.capture", workbenchId });
+        value = { capture };
+        break;
+      }
+      case "diagnostics.capture.stop": {
+        const { workbenchId } = channels["diagnostics.capture.stop"].request.parse(input.data);
+        workbenchRuns(workbenchId);
+        const current = diagnosticCaptures.get(workbenchId);
+        if (current?.active) {
+          diagnosticCaptures.set(workbenchId, {
+            ...current,
+            active: false,
+            stoppedAt: new Date().toISOString(),
+            stopReason: "user",
+          });
+          emitAppEvent({ type: "diagnostics.capture", workbenchId });
+        }
+        value = { capture: diagnosticCaptures.get(workbenchId) ?? null };
+        break;
+      }
+      case "diagnostics.capture.runs": {
+        const { workbenchId } = channels["diagnostics.capture.runs"].request.parse(input.data);
+        value = {
+          runs: workbenchRuns(workbenchId).map(({ run }) => ({
+            id: run.id,
+            label: `${run.plugin ?? "?"}/${run.program ?? "?"}`,
+            startedAt: run.startedAt,
+            end: run.state === "running" ? "running" : (run.end ?? "exited"),
+            exitCode: run.exitCode ?? null,
+          })),
+        };
+        break;
+      }
+      case "diagnostics.capture.preview": {
+        const { workbenchId, runId } = channels["diagnostics.capture.preview"].request.parse(input.data);
+        value = { text: workbenchRun(workbenchId, runId).log.slice(-4000), truncated: false, masked: false };
+        break;
+      }
+      case "diagnostics.capture.export": {
+        const { workbenchId } = channels["diagnostics.capture.export"].request.parse(input.data);
+        workbenchRuns(workbenchId);
+        value = { exported: true };
         break;
       }
       case "runs.list": {

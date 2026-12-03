@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-219254cd"
+
+title = "End a capture at its deadline and after a restart"
+
+status = "active"
+
+requirement = """
+When an active capture reaches its deadline, VERA Desktop shall stop it with reason expired and announce the change, and when a capture is found active on disk without a recorder in this process (after a restart or crash), it shall mark it stopped with reason interrupted and incomplete before reporting its status.
+"""
+
+verification = "Advance a fake clock past the deadline: the capture stops as expired and the change event fires; write an active capture.json, create a new hub and read status: interrupted, incomplete, no recorder running."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/libraries/core/src/diagnostics/recorder.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

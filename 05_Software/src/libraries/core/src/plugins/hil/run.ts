@@ -194,6 +194,8 @@ export async function prepareHilCall(input: HilCallInput): Promise<PreparedChang
           background,
           claims: current.compiled.claims,
           label: { plugin: current.current.plugin.manifest.id, program: args.program, args: argv },
+          ...(programs.callId ? { toolCallId: programs.callId } : {}),
+          ...(programs.turnId ? { turnId: programs.turnId } : {}),
           onStop: () => execution.stop("stopped"),
         });
       } catch (error) {

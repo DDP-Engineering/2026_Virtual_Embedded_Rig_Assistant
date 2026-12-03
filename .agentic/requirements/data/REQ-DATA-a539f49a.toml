@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-a539f49a"
+
+title = "Link each run record to its tool call and turn"
+
+status = "active"
+
+requirement = """
+When a program or command run starts from an agent tool call, the runner shall write that call's tool call identifier and turn identifier into the run record in .vera/runs, and at the end whether its log reached Run log size.
+"""
+
+verification = "Start runs with toolCallId and turnId through run_program (program-tools.test.ts) and run_command (e2e) contexts and a HIL plan hold; the parsed format-1 record holds both ids and logTruncated false; a run past the log limit records logTruncated true; a run without a call keeps the fields absent."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/libraries/shared/src/plugins.ts", "05_Software/src/libraries/core/src/plugins/program-tools.ts", "05_Software/src/libraries/core/src/plugins/command-tools.ts", "05_Software/src/libraries/core/src/plugins/hil/run.ts", "05_Software/src/libraries/core/src/tools/wireshark-live.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/runner.test.ts", "05_Software/src/libraries/core/src/plugins/program-tools.test.ts", "05_Software/tests/e2e/diagnostic-capture.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

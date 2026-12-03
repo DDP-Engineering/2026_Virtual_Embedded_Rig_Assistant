@@ -491,6 +491,8 @@ export function startCall(
       : (options.signal ?? revocation);
   return programs.host.runner.start({
     sessionId: programs.sessionId,
+    ...(programs.callId ? { toolCallId: programs.callId } : {}),
+    ...(programs.turnId ? { turnId: programs.turnId } : {}),
     workbench: ctx.root,
     excludedRoots: toolExcludedRoots(ctx),
     pathGuard,

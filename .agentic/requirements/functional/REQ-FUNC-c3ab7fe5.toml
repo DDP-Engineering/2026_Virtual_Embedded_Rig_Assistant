@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c3ab7fe5"
+
+title = "Start, show and stop a workbench diagnostic capture"
+
+status = "active"
+
+requirement = """
+When the user starts a diagnostic capture for a writable workbench in Edit workbench > Advanced with a duration of 15, 30, 60, 120 or 240 minutes, VERA Desktop shall record that workbench's diagnostic events until the user stops it, show the capture as active with its end time in the editor and beside the workbench in the sidebar, and leave application settings, workbench settings, permission modes and Chat detail unchanged, while what it records does not depend on the Chat detail level; a second start for a workbench with an active capture shall return CONFLICT.
+"""
+
+verification = "IPC start/status/stop through the hub and the renderer component: status shows active with deadline, the sidebar marker appears beside the capturing folder, settings.json and workbench.yaml are byte-identical before and after, a second or simultaneous start is CONFLICT, a status read during stop returns the stopped capture, stop shows reason user; the same delegated scenario captured under Verbose and under Minimal gives timelines with the same entry types and fields."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/diagnostics.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/renderer/components/diagnostic-capture.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-advanced.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-config-form.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-navigation.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/use-diagnostic-captures.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/apps/desktop/src/renderer/components/diagnostic-capture.test.ts", "05_Software/tests/e2e/diagnostic-capture.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

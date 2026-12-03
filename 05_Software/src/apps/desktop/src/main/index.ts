@@ -2,8 +2,8 @@
 import "./inference-telemetry.js";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rename, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerBunOAuthFlows } from "@earendil-works/pi-ai/bun-oauth";
@@ -35,7 +35,7 @@ import {
   type WorkbenchHost,
   WorkbenchService,
 } from "@vera/core";
-import type { ActivitySessionTarget, AdvancedKey } from "@vera/shared";
+import type { ActivitySessionTarget, AdvancedKey, DiagnosticCapture } from "@vera/shared";
 import {
   type BrowserSessionView,
   type EventEnvelope,
@@ -81,6 +81,7 @@ import { CatalogChecks } from "./catalog-checks.js";
 import { ChatgptAuth } from "./chatgpt-auth.js";
 import { CredentialFile } from "./credentials.js";
 import { configureDataLocations } from "./data-locations.js";
+import { DiagnosticsHub } from "./diagnostics.js";
 import { CaptureJobs } from "./dictation/capture-jobs.js";
 import { DictationModels } from "./dictation/models.js";
 import { transcribeInWorker } from "./dictation/worker-host.js";
@@ -553,6 +554,39 @@ const terminals = new TerminalService({
     agentChars: appAdvanced("terminalAgentChars"),
   }),
 });
+/**
+ * Baseline and extended logging and the per-workbench diagnostic captures (REQ-FUNC-3d74b52d,
+ * REQ-FUNC-c3ab7fe5): sessions, model requests and runs of every open workbench pass through it.
+ */
+const diagnostics = new DiagnosticsHub({
+  logger,
+  extended: () => appAdvanced("extendedLogging"),
+  keepSuccessfulRuns: () => appAdvanced("keepSuccessfulRunLogs"),
+  version: app.getVersion(),
+  platform: process.platform,
+  changed: (workbenchId) =>
+    emitAppEvent({ topic: "app", id: "app", event: { type: "diagnostics.capture", workbenchId } }),
+  secrets: () => credentials.knownSecrets(),
+  home: homedir(),
+  userData: dataLocations.paths.userData,
+  logs: dataLocations.paths.logs,
+});
+// A monitor only observes: the runtime's own handling of an uncaught exception (or of an unhandled rejection
+// it reports as one) stays unchanged.
+process.on("uncaughtExceptionMonitor", (error, origin) =>
+  diagnostics.global("app.uncaughtException", "main.uncaughtException", {
+    name: error instanceof Error ? error.name : typeof error,
+    origin,
+  }),
+);
+app.on("child-process-gone", (_event, details) => {
+  if (details.reason === "clean-exit") return;
+  diagnostics.global("app.child.gone", "child.gone", {
+    type: details.type,
+    reason: details.reason,
+    exitCode: details.exitCode,
+  });
+});
 /** Plugin program runs; session stop, workbench close and app exit kill their process trees. */
 const programs = new ProgramRunner({
   host: processHost,
@@ -573,6 +607,9 @@ const programs = new ProgramRunner({
     logsKept: appAdvanced("runLogsKept"),
     logBytes: appAdvanced("runLogMB") * 1024 * 1024,
   }),
+  // A successful run keeps its output unless the user turned that off and no capture is running (REQ-DATA-4b201b44).
+  keepLog: (workbench) => diagnostics.keepRunLog(workbench),
+  observe: (run) => diagnostics.run(run),
 });
 /** The pinned uv of the package, or the one prepare:uv placed in the source tree for development. */
 const uvBinary = join(
@@ -762,7 +799,8 @@ const sessionOptions: Omit<
   ConstructorParameters<typeof SessionsHost>[0],
   "workbench" | "settled" | "emit" | "activity"
 > = {
-  log: (message) => logger.log("error", "agent.turn.failed", { message }),
+  log: (message, owner) => diagnostics.agentFailure(owner, message),
+  diagnostics,
   admission: turnLimit,
   liveActivity: (owner, id, event) => {
     if (event.type === "turn.completed") {
@@ -933,6 +971,12 @@ function browserIpcError(error: unknown): never {
 
 const emptyBrowserView = { busy: false, open: false, currentUrl: null, failure: null };
 
+/** The shown workbench as a diagnostic owner; another workbench id is CONFLICT. */
+function diagnosticOwner(workbenchId: string) {
+  const snapshot = workbench().getSnapshot();
+  if (snapshot.config.id !== workbenchId) throw veraError("CONFLICT");
+  return { folder: snapshot.folder, workbenchId, readOnly: snapshot.readOnly };
+}
 /** The folder of the open workbench when `workbenchId` names it; CONFLICT otherwise. */
 function openWorkbenchFolder(workbenchId: string): string {
   const snapshot = workbench().getSnapshot();
@@ -1414,6 +1458,48 @@ ipcMain.handle(
       "runs.stop": async ({ workbenchId, id }) => {
         await programs.stopRun(openWorkbenchFolder(workbenchId), id);
         return {};
+      },
+      "diagnostics.capture.active": () => ({ captures: diagnostics.activeCaptures() }),
+      "diagnostics.capture.status": async ({ workbenchId }) => ({
+        capture: await diagnostics.captureStatus(diagnosticOwner(workbenchId)),
+      }),
+      "diagnostics.capture.start": async ({ workbenchId, minutes }) => ({
+        capture: await diagnostics.start(
+          diagnosticOwner(workbenchId),
+          minutes as DiagnosticCapture["minutes"],
+        ),
+      }),
+      "diagnostics.capture.stop": async ({ workbenchId }) => ({
+        capture: await diagnostics.stop(diagnosticOwner(workbenchId)),
+      }),
+      "diagnostics.capture.runs": async ({ workbenchId, captureId }) => ({
+        runs: await diagnostics.runs(diagnosticOwner(workbenchId), captureId),
+      }),
+      "diagnostics.capture.preview": ({ workbenchId, captureId, runId }) =>
+        diagnostics.preview(diagnosticOwner(workbenchId), captureId, runId),
+      "diagnostics.capture.export": async ({ workbenchId, captureId, excerpts }) => {
+        const owner = diagnosticOwner(workbenchId);
+        // Refused before the dialog opens when the capture is unknown or still running.
+        const bundle = await diagnostics.exportBundle(
+          { ...owner, db: workbench().getDatabase() },
+          captureId,
+          excerpts,
+        );
+        const path = await chooseSavePath({
+          defaultPath: bundle.name,
+          filters: [{ name: "ZIP", extensions: ["zip"] }],
+        });
+        if (path === null) return { exported: false };
+        const temporary = `${path}.${randomUUID()}.tmp`;
+        try {
+          await writeFile(temporary, bundle.bytes);
+          await rename(temporary, path);
+        } catch (error) {
+          await rm(temporary, { force: true }).catch(() => {});
+          throw error;
+        }
+        await bundle.finish();
+        return { exported: true };
       },
       "docs.list": ({ workbenchId }) => display.list(workbenchId),
       "docs.tree": ({ workbenchId, path }) => display.tree(workbenchId, path),
@@ -2131,7 +2217,7 @@ async function createWindow(state: WindowState): Promise<void> {
   created.on("blur", () => capture.interrupt());
   recoverRenderer(created, (reason, reloading) => {
     capture.interrupt();
-    logger.log("error", "window.renderer.gone", { reason, reloading });
+    diagnostics.global("window.renderer.gone", "renderer.gone", { reason, reloading });
     clearSubscriptions();
   });
   let closing = false;
@@ -2149,6 +2235,12 @@ async function createWindow(state: WindowState): Promise<void> {
       .catch(() => logger.log("error", "window.state.save.failed"))
       .finally(() => created.destroy());
   });
+  window.webContents.on("unresponsive", () =>
+    diagnostics.global("window.renderer.unresponsive", "renderer.unresponsive", {}),
+  );
+  window.webContents.on("responsive", () =>
+    diagnostics.global("window.renderer.responsive", "renderer.responsive", {}, "info"),
+  );
   window.webContents.on("render-process-gone", () => {
     shownSession = undefined;
     gitStatus.stop();
@@ -2223,6 +2315,7 @@ if (!firstInstance) {
         ["credentials", () => credentials.close()],
         ["dictation capture", () => captureClosed],
         ["dictation", () => dictation.close()],
+        ["diagnostics", () => diagnostics.close()],
         ["settings", () => settings.close()],
         ["log", () => logger.flush()],
       ],

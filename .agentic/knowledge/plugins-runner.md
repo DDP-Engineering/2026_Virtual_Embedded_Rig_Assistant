@@ -44,7 +44,10 @@ before spawning. Ordinary program calls use PathGuard.
   {runId, exitCode, signal, error?, durationMs, output, truncated, log, timedOut, stopped, physical?, cleanup?}`,
   `hold(request)` (plan hold, see bench resources), `get(handle)`, `stopSession(id)`, `stopWorkbench(root)`, `stopAll()`, `list(root)` → `ProgramRunInfo[]`
   (newest 50), `log(root, id, maxBytes=RUN_LOG_BYTES)` → `{id, text, truncated, running}`, `stopRun(root, id)`;
-  `RunRequest.label {plugin, program, args}` names a run in its record; helpers
+  `RunRequest.label {plugin, program, args}` names a run in its record; `RunRequest.toolCallId`/`turnId` (set by
+  run_program and run_command) are written into it; `keepLog(workbench)` (read when a run ends) and
+  `observe(RunObservation)` (start after the first record write, end after the last) are optional options
+  ([diagnostics](diagnostics.md)); helpers
   `programEnvironment`, `serialPorts`, `launcherArgs(launcher, command, "argv" | "string", platform?)`
   and `programInvocation(resolved, args)`. `RunRequest.programArgs` carries original tokens for serial locking.
 - Built-in command records carry optional strict `command: {text,cwd}` metadata in format 1; only the command tool supplies it and the runner captures canonical cwd. Declared plugin names never classify commands. Runs shows actual command/folder, a scrolling last-12000-character output tail polling each second, elapsed/final duration and exit code, retaining current-session filtering. Running logs retain the existing live dialog; finished logs open a `runId` target in the existing text viewer through full=true. Full and tail reads fill the stat-sized byte window even across short reads, keep workbench-owned ULID identity and refuse linked/nonregular logs. UI Stop uses the existing tree kill; subsequent session-owned program_output includes stopped=true. Local raw logs remain unchanged. Focused acceptance: command-tools/runner/shared IPC/Runs/document-tabs tests, native `tests/e2e/command-runs.spec.ts` and `tests/support/command-runs-platform-probe.ts` for pinned WSL2 Linux.
@@ -117,7 +120,10 @@ before spawning. Ordinary program calls use PathGuard.
   truncated log tail starts after its first line break.
 - A run record holds the agent's arguments only, never the executable, download prefix or program prefix.
   It is written right before spawn and rewritten at the end before `done` settles (through a temporary file
-  and a rename), so a list after Stop reads `stopped`; the last stop check follows the first write. Record writes are best effort; pruning removes a run's log and record
+  and a rename), so a list after Stop reads `stopped`; the last stop check follows the first write. The end record also holds
+  `logTruncated` and, for a run that exited 0 while `keepLog` answered false, `logKept: false`: its log was replaced by the
+  one line `RUN_LOG_NOT_KEPT`; any other run, and any run when `keepLog` is absent or throws, keeps its log.
+  Observer errors never affect a run. Record writes are best effort; pruning removes a run's log and record
   together and never an unfinished run's. A run that never spawned (a failed `beforeSpawn`) has a log only.
 
 ## Change map

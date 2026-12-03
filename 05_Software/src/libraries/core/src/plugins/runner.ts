@@ -78,6 +78,9 @@ export interface RunRequest {
   beforeSpawn?: () => Promise<void>;
   /** What the Runs list shows: the plugin, the program and the agent's arguments (never the executable). */
   label?: { plugin: string; program: string; args: readonly string[] };
+  /** The agent tool call and turn that start this run, written into its record (REQ-DATA-a539f49a). */
+  toolCallId?: string;
+  turnId?: string;
   /**
    * The id of an unfinished plan hold (`ProgramRunner.hold`) of the same session whose operation this run is: the
    * hold's reservations never refuse it, and its lease claims borrow the hold's lease files.
@@ -98,6 +101,8 @@ export interface RunRequest {
 /** The physical state of a supervised run's resources when it ended. */
 export type PhysicalState = "unchanged" | "confirmed" | "unknown";
 export const RUN_STOP_UNCONFIRMED = "STOP_UNCONFIRMED";
+const endState = (result: Pick<RunResult, "stopped" | "timedOut">) =>
+  result.stopped ? ("stopped" as const) : result.timedOut ? ("timedOut" as const) : ("exited" as const);
 const WINDOWS_EXIT_GRACE_MS = 2500;
 export interface RunResult {
   runId: string;
@@ -184,9 +189,50 @@ export interface ProgramRunnerOptions {
    * and prune (REQ-FUNC-dd50ebed, REQ-FUNC-ddcd96b8, REQ-FUNC-1e7d6449); invalid values keep the previous ones.
    */
   limits?: () => Partial<Pick<RunnerSettings, "maxBackground" | "logsKept" | "logBytes">>;
+  /**
+   * Whether a run of this workbench that exits with code 0 keeps its log, read when the run ends; absent or
+   * throwing means it does (REQ-DATA-4b201b44). Every other run always keeps its log.
+   */
+  keepLog?: (workbench: string) => boolean;
+  /** Sees each run's start and end once its record is written (REQ-FUNC-3d74b52d); a throw is ignored. */
+  observe?: (event: RunObservation) => void;
 }
-type RunnerSettings = Required<Omit<ProgramRunnerOptions, "id" | "leases" | "limits">> &
-  Pick<ProgramRunnerOptions, "leases">;
+/** A run's metadata as an observer sees it: identifiers and outcome, never arguments, command text or output. */
+export interface RunObservation {
+  kind: "start" | "end";
+  /** The workbench root the request named. */
+  workbench: string;
+  runId: string;
+  sessionId: string;
+  toolCallId?: string;
+  turnId?: string;
+  plugin?: string;
+  program?: string;
+  /** A built-in shell command rather than a plugin program. */
+  command: boolean;
+  background: boolean;
+  startedAt: string;
+  /** The fields below are present at the end only. */
+  end?: "exited" | "stopped" | "timedOut";
+  exitCode?: number | null;
+  error?: string;
+  durationMs?: number;
+  /** Characters the program printed, and whether the text returned to the agent left some out. */
+  outputChars?: number;
+  resultTruncated?: boolean;
+  logTruncated?: boolean;
+  logKept?: boolean;
+}
+type RunnerSettings = Required<
+  Omit<ProgramRunnerOptions, "id" | "leases" | "limits" | "keepLog" | "observe">
+> &
+  Pick<ProgramRunnerOptions, "leases"> & {
+    keepLog: ProgramRunnerOptions["keepLog"] | undefined;
+    observe: ProgramRunnerOptions["observe"] | undefined;
+  };
+/** The whole log of a successful run when Keep output of successful runs is off. */
+export const RUN_LOG_NOT_KEPT =
+  "[VERA] The output of this successful run was not kept (Settings > Advanced > Keep output of successful runs).\n";
 
 /** Variables copied from the host environment (plugins architecture §3.2), plus every LC_* variable. */
 // APPDATA and LOCALAPPDATA are where Windows tools keep their per-user data (arduino-cli logs "Unable to get Local App
@@ -410,6 +456,9 @@ class Run implements ActiveRun {
   private startedAt: string | undefined;
   private writing = Promise.resolve();
   private logged = 0;
+  /** False once a successful run's log was reduced to one line. */
+  private logKept = true;
+  private observedStart = false;
   private readonly decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
   private readonly tail: TailBuffer;
   private readonly abort = () => this.kill("stopped");
@@ -500,6 +549,7 @@ class Run implements ActiveRun {
       return;
     }
     await this.record();
+    this.observe("start");
     try {
       await this.request.beforeSpawn?.();
     } catch (error) {
@@ -758,9 +808,65 @@ class Run implements ActiveRun {
     await this.writing;
     await this.file?.close().catch(() => {});
     this.result = this.snapshot(this.stopUnconfirmed ? { ...exit, error: RUN_STOP_UNCONFIRMED } : exit);
+    await this.reduceLog(this.result);
     await this.record(this.result);
+    this.observe("end", this.result);
     this.runner.release(this.id);
     this.settle(this.result);
+  }
+
+  /** A successful run's log becomes one line when the host keeps no successful output (REQ-DATA-4b201b44). */
+  private async reduceLog(result: RunResult): Promise<void> {
+    if (!this.folder || result.exitCode !== 0 || endState(result) !== "exited" || result.error !== undefined)
+      return;
+    let keep = true;
+    try {
+      keep = this.settings.keepLog?.(this.request.workbench) ?? true;
+    } catch {}
+    if (keep) return;
+    try {
+      await writeFile(join(this.folder, `${this.id}.log`), RUN_LOG_NOT_KEPT);
+      this.logKept = false;
+    } catch {}
+  }
+
+  /** Tells the host's observer about the run's start or end; it never affects the run. */
+  private observe(kind: "start" | "end", result?: RunResult): void {
+    const observer = this.settings.observe;
+    if (!observer) return;
+    this.startedAt ??= this.settings.now().toISOString();
+    // A run stopped before its first record still reports a start, so every end has one.
+    if (kind === "end" && !this.observedStart) this.observe("start");
+    if (kind === "start") this.observedStart = true;
+    const { label, toolCallId, turnId } = this.request;
+    try {
+      observer({
+        kind,
+        workbench: this.request.workbench,
+        runId: this.id,
+        sessionId: this.request.sessionId,
+        ...(toolCallId ? { toolCallId } : {}),
+        ...(turnId ? { turnId } : {}),
+        ...(label ? { plugin: label.plugin, program: label.program } : {}),
+        command: this.request.command !== undefined,
+        background: this.background,
+        startedAt: this.startedAt,
+        ...(result
+          ? {
+              end: endState(result),
+              exitCode: result.exitCode,
+              ...(result.error === undefined ? {} : { error: result.error.slice(0, 256) }),
+              durationMs: result.durationMs,
+              outputChars: this.tail.total,
+              resultTruncated: result.truncated,
+              logTruncated: this.logged > this.settings.logBytes,
+              logKept: this.logKept,
+            }
+          : {}),
+      });
+    } catch {
+      /* observers never affect the run */
+    }
   }
 
   /** Writes `<id>.json` beside the log; best effort, like the log, so it never fails the run. */
@@ -776,13 +882,17 @@ class Run implements ActiveRun {
       args: [...(label?.args ?? [])],
       ...(this.request.command && this.cwd ? { command: { text: this.request.command, cwd: this.cwd } } : {}),
       background: this.background,
+      ...(this.request.toolCallId ? { toolCallId: this.request.toolCallId.slice(0, 256) } : {}),
+      ...(this.request.turnId ? { turnId: this.request.turnId.slice(0, 256) } : {}),
       startedAt: this.startedAt,
       ...(result
         ? {
-            end: result.stopped ? "stopped" : result.timedOut ? "timedOut" : "exited",
+            end: endState(result),
             exitCode: result.exitCode,
             ...(result.error === undefined ? {} : { error: result.error.slice(0, 256) }),
             durationMs: result.durationMs,
+            logTruncated: this.logged > this.settings.logBytes,
+            ...(this.logKept ? {} : { logKept: false as const }),
           }
         : {}),
     };
@@ -825,6 +935,9 @@ export interface HoldRequest {
   /** Taken in the lease folder for the hold's whole life; child runs borrow them. */
   claims: readonly LeaseClaim[];
   label?: { plugin: string; program: string; args: readonly string[] };
+  /** The agent tool call and turn that started the plan, written into its record (REQ-DATA-a539f49a). */
+  toolCallId?: string;
+  turnId?: string;
   /** Called once when the hold is asked to stop (program_stop, Runs tab, session stop, app exit). */
   onStop(): void;
 }
@@ -901,6 +1014,7 @@ class Hold implements ActiveRun, RunHold {
     await this.runner.prune(runs);
     this.started = performance.now();
     await this.record();
+    this.observe("start");
   }
 
   abandon(): void {
@@ -943,6 +1057,7 @@ class Hold implements ActiveRun, RunHold {
     await this.file?.close().catch(() => {});
     this.result = this.snapshot(end.exitCode, end);
     await this.record(this.result);
+    this.observe("end", this.result);
     await this.held?.release();
     this.runner.release(this.id);
     this.settle(this.result);
@@ -965,6 +1080,32 @@ class Hold implements ActiveRun, RunHold {
     };
   }
 
+  /** A plan hold's start and end for the host's observer; it never affects the hold. */
+  private observe(kind: "start" | "end", result?: RunResult): void {
+    const observer = this.settings.observe;
+    if (!observer || !this.startedAt) return;
+    const { label, toolCallId, turnId } = this.request;
+    try {
+      observer({
+        kind,
+        workbench: this.request.workbench,
+        runId: this.id,
+        sessionId: this.request.sessionId,
+        ...(toolCallId ? { toolCallId } : {}),
+        ...(turnId ? { turnId } : {}),
+        ...(label ? { plugin: label.plugin, program: label.program } : {}),
+        command: false,
+        background: this.background,
+        startedAt: this.startedAt,
+        ...(result
+          ? { end: endState(result), exitCode: result.exitCode, durationMs: result.durationMs, logKept: true }
+          : {}),
+      });
+    } catch {
+      /* observers never affect the hold */
+    }
+  }
+
   private async record(result?: RunResult): Promise<void> {
     if (!this.folder) return;
     this.startedAt ??= this.settings.now().toISOString();
@@ -976,10 +1117,12 @@ class Hold implements ActiveRun, RunHold {
       ...(label ? { plugin: label.plugin, program: label.program } : {}),
       args: [...(label?.args ?? [])],
       background: this.background,
+      ...(this.request.toolCallId ? { toolCallId: this.request.toolCallId.slice(0, 256) } : {}),
+      ...(this.request.turnId ? { turnId: this.request.turnId.slice(0, 256) } : {}),
       startedAt: this.startedAt,
       ...(result
         ? {
-            end: result.stopped ? "stopped" : result.timedOut ? "timedOut" : "exited",
+            end: endState(result),
             exitCode: result.exitCode,
             durationMs: result.durationMs,
           }
@@ -1060,6 +1203,8 @@ export class ProgramRunner {
       now: options.now ?? (() => new Date()),
       devicePath: options.devicePath ?? ((path) => realpathSync(path)),
       leases: options.leases,
+      keepLog: options.keepLog,
+      observe: options.observe,
     };
     this.nextId = options.id ?? monotonicFactory();
   }

@@ -155,6 +155,14 @@ describe("run_program foreground (REQ-FUNC-bce7d786)", () => {
     expect(value.log).toMatch(/^\.vera\/runs\/[0-9A-HJKMNP-TV-Z]{26}\.log$/);
     expect(typeof value.durationMs).toBe("number");
     expect(consumed).toHaveLength(1);
+    // REQ-DATA-a539f49a: the run record names the call and turn that started it.
+    expect(
+      JSON.parse(await readFile(join(root, String(value.log).replace(/\.log$/, ".json")), "utf8")),
+    ).toMatchObject({
+      toolCallId: "call_1",
+      turnId: "turn_1",
+      exitCode: 3,
+    });
   });
   it("keeps both ends of a long output within 12 000 characters", async () => {
     const prepared = await prepare({ program: "echo", args: ["version"] });

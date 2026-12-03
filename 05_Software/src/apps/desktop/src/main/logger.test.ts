@@ -163,3 +163,23 @@ it("retains the resolved number of daily files, from the next entry after a chan
     await rm(fallback, { recursive: true, force: true });
   }
 });
+// REQ-NFR-935d7356: a burst of Extended logging lines is written in batches and its waiting debug lines are bounded.
+it("bounds waiting debug entries, keeps every other level and reports the dropped count", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vera-log-bound-"));
+  try {
+    const { MAX_PENDING_DEBUG } = await import("./logger.js");
+    const logger = createLogger(dir, { now: () => new Date("2026-12-03T10:00:00Z"), sleep: async () => {} });
+    for (let n = 0; n < MAX_PENDING_DEBUG + 25; n++) logger.log("debug", "diag.tool.ended", { n });
+    logger.log("error", "kept");
+    await logger.flush();
+    const lines = (await readFile(join(dir, "vera-2026-12-03.log"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(lines.filter((line) => line.level === "debug")).toHaveLength(MAX_PENDING_DEBUG);
+    expect(lines.some((line) => line.message === "kept")).toBe(true);
+    expect(lines.at(-1)).toMatchObject({ level: "warn", message: "log.debug.dropped", data: { count: 25 } });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

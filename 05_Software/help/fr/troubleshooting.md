@@ -54,6 +54,21 @@ Si le fichier `settings.json` est invalide, VERA affiche son chemin et les param
 
 VERA écrit un fichier journal par jour, `vera-YYYY-MM-DD.log`, dans le dossier `logs` de son dossier de données, et conserve les sept plus récents, ou le nombre fixé par **Conservation des journaux** dans les [paramètres avancés](advanced-settings.md). Les clés et les autres secrets connus sont retirés des journaux. La sortie des programmes des plugins ne figure pas dans ces journaux, mais dans `.vera/runs/` du banc de travail.
 
+Le journal quotidien contient toujours une ligne quand un tour de l’agent ou une exécution de programme ou de commande commence et se termine, avec ses identifiants, son résultat, sa durée et son code de sortie, et **Journalisation étendue** dans les [paramètres avancés](advanced-settings.md) ajoute des lignes `diag.` détaillées. Aucune ne contient de messages ni de sortie de programme.
+
+## Capture de diagnostic
+
+Une capture de diagnostic rassemble, pendant peu de temps, les éléments nécessaires pour comprendre ce qui s’est passé dans un banc de travail : quelles requêtes au modèle, quels appels d’outils, approbations et exécutions ont eu lieu dans ses sessions directes et déléguées, et comment chacun s’est terminé.
+
+1. Activez **Afficher les paramètres avancés** dans **Paramètres** → **Avancé**.
+2. Ouvrez **Modifier le banc** → **Avancé**, choisissez une **Durée** de 15 minutes à 4 heures et sélectionnez **Démarrer la capture**. L’éditeur et un point à côté du banc dans la barre latérale montrent qu’elle est active et jusqu’à quand.
+3. Reproduisez le problème.
+4. Sélectionnez **Arrêter la capture**, puis **Exporter…**. Cochez les exécutions dont vous voulez inclure la fin de sortie : chacune est d’abord affichée exactement telle que l’export la contiendra, avec les secrets remplacés. Sélectionnez **Exporter le ZIP** et choisissez où l’enregistrer.
+
+Une capture ne modifie aucun paramètre, aucun mode d’autorisation ni aucun niveau de **Niveau de détail**. Elle n’enregistre que le banc choisi ; les défaillances de toute l’application, par exemple une fenêtre qui ne répond plus, sont ajoutées et marquées comme globales. Elle s’arrête d’elle-même à la fin de sa durée, quand sa limite de 32 Mio est atteinte ou quand VERA se ferme ; une capture coupée par un plantage apparaît comme interrompue. L’éditeur marque une capture comme incomplète quand quelque chose a été perdu.
+
+Le ZIP contient `manifest.json` (intervalle, version de VERA, les sources et ce qui a été omis, tronqué, masqué ou perdu), `summary.md` et `timeline.jsonl`. Pour chaque appel d’outil, il montre séparément ce que le programme a fait, ce que VERA a enregistré et ce que le modèle a reçu ; ce que VERA n’a pas pu observer est écrit `unknown`. Il contient des identifiants, des heures et des résultats, jamais de prompts, de messages, de documents, de clés ni de sortie de programme, sauf les fins de sortie cochées. Les secrets connus sont remplacés, et les dossiers du banc et personnel deviennent `<workbench>` et `~`. L’export reste sur votre ordinateur ; VERA n’envoie rien. Les fichiers journaux que les plugins écrivent eux-mêmes ne sont pas collectés.
+
 ## Où VERA conserve ses données
 
 Les données de l’application se trouvent dans un seul dossier :

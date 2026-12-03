@@ -41,6 +41,7 @@ import {
   type PermissionMode,
   partsSearchDefaults,
   type QuestionReply,
+  type SessionEvent,
   type SessionSummary,
   sessionSubscriptionSchema,
   sessionUnsubscriptionSchema,
@@ -50,6 +51,7 @@ import {
   type WorkbenchSnapshot,
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
+import type { DiagnosticOwner, DiagnosticsHub } from "./diagnostics.js";
 import { authorizedSender, type InvokeSender, type RendererTarget } from "./ipc-router.js";
 import type { ProviderGateway } from "./provider-gateway.js";
 import { createSessionTransport } from "./session-events.js";
@@ -129,7 +131,10 @@ export class SessionsHost {
       modelCalibrations?: ModelCalibrationStore;
       gateway: () => ProviderGateway;
       credentials: CredentialFile;
-      log?: (message: string) => void;
+      /** A swallowed turn failure, already scrubbed, with the workbench it happened in. */
+      log?: (message: string, owner: DiagnosticOwner) => void;
+      /** Diagnostic routing: every published session event and model request of the workbench. */
+      diagnostics?: Pick<DiagnosticsHub, "sessionEvent" | "gateway">;
       clock: Clock;
       workers: WorkerPool;
       embeddings?: (model: EmbeddingModelId) => EmbeddingPort;
@@ -298,6 +303,8 @@ export class SessionsHost {
         const partsProvider = options.parts;
         const browser = options.browser;
         const workbenchId = snapshot.config.id;
+        const owner: DiagnosticOwner = { folder: snapshot.folder, workbenchId };
+        const diagnostics = options.diagnostics;
         await this.refreshShell();
         const prompt = (mode: PermissionMode, review: boolean) => {
           void this.refreshShell();
@@ -331,6 +338,9 @@ export class SessionsHost {
           root: snapshot.folder,
           ...(options.settled ? { onWorkSettled: options.settled } : {}),
           ...(options.activity ? { onActivity: options.activity } : {}),
+          ...(diagnostics && {
+            observeEvent: (id: string, event: SessionEvent) => diagnostics.sessionEvent(owner, id, event),
+          }),
           ...(options.liveActivity && {
             onLiveActivity: (id, event) => options.liveActivity?.(snapshot, id, event),
           }),
@@ -365,7 +375,7 @@ export class SessionsHost {
           get mode() {
             return self.config?.agent.permission_mode ?? "ask";
           },
-          gateway: options.gateway().api,
+          gateway: diagnostics ? diagnostics.gateway(owner, options.gateway().api) : options.gateway().api,
           ...(options.modelCalibrations ? { modelCalibrations: options.modelCalibrations } : {}),
           ...(options.web ? { web: options.web } : {}),
           ...(browser ? { browser: (sessionId: string) => browser(snapshot, sessionId) } : {}),
@@ -448,7 +458,7 @@ export class SessionsHost {
             options.workbench.assertSessionWritable();
           },
           scrub: (text) => options.credentials.scrub(text),
-          ...(options.log ? { log: options.log } : {}),
+          ...(options.log ? { log: (message: string) => options.log?.(message, owner) } : {}),
           knownSecrets: () => options.credentials.knownSecrets(),
           masking: (area) => {
             assertCurrent();

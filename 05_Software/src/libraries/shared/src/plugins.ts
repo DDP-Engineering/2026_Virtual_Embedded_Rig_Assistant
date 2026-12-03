@@ -795,11 +795,18 @@ export const programRunRecordSchema = z.strictObject({
     })
     .optional(),
   background: z.boolean(),
+  /** The agent tool call and turn that started the run (REQ-DATA-a539f49a); absent for runs without one. */
+  toolCallId: z.string().min(1).max(256).optional(),
+  turnId: z.string().min(1).max(256).optional(),
   startedAt: z.iso.datetime(),
   end: z.enum(["exited", "stopped", "timedOut"]).optional(),
   exitCode: z.number().int().nullable().optional(),
   error: z.string().min(1).max(256).optional(),
   durationMs: z.number().int().min(0).optional(),
+  /** The log reached Run log size and stopped growing. */
+  logTruncated: z.boolean().optional(),
+  /** This successful run's log was reduced to one line (Keep output of successful runs off, REQ-DATA-4b201b44). */
+  logKept: z.literal(false).optional(),
 });
 export type ProgramRunRecord = z.infer<typeof programRunRecordSchema>;
 /** A run as the Runs tab lists it: running, ended, or interrupted (a record the app never finished). */

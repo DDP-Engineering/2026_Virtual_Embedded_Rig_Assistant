@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeHost, FakeProcess } from "./fake-process-host.test-support.js";
-import { ProgramRunner, type ProgramRunnerOptions, programEnvironment, type RunRequest } from "./runner.js";
+import {
+  ProgramRunner,
+  type ProgramRunnerOptions,
+  programEnvironment,
+  RUN_LOG_NOT_KEPT,
+  type RunRequest,
+} from "./runner.js";
 
 // REQ-PLAT-2ab2eb65: EIM/PowerShell needs executable extensions even for a known launcher.
 it("preserves only Windows PATHEXT case-insensitively for plugin launchers", () => {
@@ -893,4 +899,164 @@ it("rechecks application-data cwd exclusion after asynchronous pre-spawn work", 
     ),
   ).rejects.toThrow(/VERA application data/);
   expect(host.programs).toHaveLength(0);
+});
+
+describe("diagnostic metadata", () => {
+  const records = async (id: string) =>
+    JSON.parse(await readFile(join(root, ".vera", "runs", `${id}.json`), "utf8")) as Record<string, unknown>;
+
+  // REQ-DATA-a539f49a
+  it("writes the starting tool call and turn into the record, and whether the log reached its limit", async () => {
+    runner = make({ host, clock: { sleep: async () => {} }, logBytes: 10 });
+    const linked = await runner.start(request({ toolCallId: "call_7", turnId: "01TURN" }));
+    host.programs[0]?.print("x".repeat(40));
+    host.programs[0]?.finish({ code: 3, signal: null });
+    await linked.done;
+    expect(await records(linked.id)).toMatchObject({
+      toolCallId: "call_7",
+      turnId: "01TURN",
+      end: "exited",
+      exitCode: 3,
+      logTruncated: true,
+    });
+    const plain = await runner.start(request());
+    host.programs[1]?.finish({ code: 0, signal: null });
+    await plain.done;
+    const record = await records(plain.id);
+    expect(record).toMatchObject({ logTruncated: false });
+    expect(record).not.toHaveProperty("toolCallId");
+    expect(record).not.toHaveProperty("turnId");
+  });
+
+  // REQ-FUNC-3d74b52d: the observer sees identifiers and outcomes, never arguments or output.
+  it("tells its observer about each start and end without arguments or output", async () => {
+    const seen: unknown[] = [];
+    runner = make({ host, clock: { sleep: async () => {} }, observe: (event) => seen.push(event) });
+    const run = await runner.start(
+      request({
+        toolCallId: "call_1",
+        turnId: "t1",
+        args: ["--token=abc"],
+        label: { plugin: "p", program: "q", args: ["--token=abc"] },
+      }),
+    );
+    host.programs[0]?.print("secret output");
+    host.programs[0]?.finish({ code: 2, signal: null });
+    await run.done;
+    expect(seen).toEqual([
+      expect.objectContaining({
+        kind: "start",
+        runId: run.id,
+        toolCallId: "call_1",
+        turnId: "t1",
+        plugin: "p",
+      }),
+      expect.objectContaining({
+        kind: "end",
+        runId: run.id,
+        exitCode: 2,
+        end: "exited",
+        outputChars: 13,
+        logKept: true,
+      }),
+    ]);
+    expect(JSON.stringify(seen)).not.toContain("abc");
+    expect(JSON.stringify(seen)).not.toContain("secret output");
+  });
+
+  it("reports a start before the end of a run stopped before it spawned", async () => {
+    const seen: string[] = [];
+    runner = make({ host, clock: { sleep: async () => {} }, observe: (event) => seen.push(event.kind) });
+    const controller = new AbortController();
+    controller.abort();
+    await runner.run(request({ signal: controller.signal }));
+    expect(seen).toEqual(["start", "end"]);
+  });
+
+  // REQ-DATA-a539f49a REQ-FUNC-3d74b52d: a HIL plan hold names its call and turn and is observed like a run.
+  it("links and observes a plan hold", async () => {
+    const seen: unknown[] = [];
+    runner = make({ host, clock: { sleep: async () => {} }, observe: (event) => seen.push(event) });
+    const plan = await runner.hold({
+      sessionId: "s1",
+      workbench: root,
+      claims: [],
+      label: { plugin: "hil-testing", program: "hil", args: ["run", "plan.json"] },
+      toolCallId: "call_plan",
+      turnId: "t_plan",
+      onStop: () => {},
+    });
+    await plan.finish({ exitCode: 1 });
+    expect(await records(plan.id)).toMatchObject({
+      toolCallId: "call_plan",
+      turnId: "t_plan",
+      exitCode: 1,
+      end: "exited",
+    });
+    expect(seen).toEqual([
+      expect.objectContaining({
+        kind: "start",
+        runId: plan.id,
+        toolCallId: "call_plan",
+        plugin: "hil-testing",
+      }),
+      expect.objectContaining({ kind: "end", runId: plan.id, exitCode: 1, end: "exited" }),
+    ]);
+  });
+
+  it("ignores an observer that throws", async () => {
+    runner = make({
+      host,
+      clock: { sleep: async () => {} },
+      observe: () => {
+        throw Error("broken");
+      },
+    });
+    const run = await runner.start(request());
+    host.programs[0]?.finish({ code: 0, signal: null });
+    expect(await run.done).toMatchObject({ exitCode: 0 });
+  });
+
+  // REQ-DATA-4b201b44
+  it("reduces only a successful run's log, and only when its workbench keeps no successful output", async () => {
+    let keep = false;
+    runner = make({ host, clock: { sleep: async () => {} }, keepLog: () => keep });
+    const finished = async (exit: { code: number | null; signal: string | null }, timeout = false) => {
+      const run = await runner.start(request(timeout ? { timeoutMs: 1 } : {}));
+      const program = host.programs.at(-1);
+      program?.print("built firmware.elf\n");
+      if (timeout) await new Promise((resolve) => setTimeout(resolve, 20));
+      program?.finish(exit);
+      const result = await run.done;
+      return { result, log: await readFile(join(root, result.log), "utf8"), record: await records(run.id) };
+    };
+    const success = await finished({ code: 0, signal: null });
+    expect(success.log).toBe(RUN_LOG_NOT_KEPT);
+    expect(success.record).toMatchObject({ exitCode: 0, logKept: false });
+    expect(success.result.output).toBe("built firmware.elf\n");
+    const failure = await finished({ code: 3, signal: null });
+    expect(failure.log).toBe("built firmware.elf\n");
+    expect(failure.record).not.toHaveProperty("logKept");
+    const timedOut = await finished({ code: 0, signal: null }, true);
+    expect(timedOut.result.timedOut).toBe(true);
+    expect(timedOut.log).toContain("built firmware.elf");
+    keep = true;
+    const kept = await finished({ code: 0, signal: null });
+    expect(kept.log).toBe("built firmware.elf\n");
+  });
+
+  it("keeps the log when the keep decision throws", async () => {
+    runner = make({
+      host,
+      clock: { sleep: async () => {} },
+      keepLog: () => {
+        throw Error("settings unavailable");
+      },
+    });
+    const run = await runner.start(request());
+    host.programs[0]?.print("ok\n");
+    host.programs[0]?.finish({ code: 0, signal: null });
+    const result = await run.done;
+    expect(await readFile(join(root, result.log), "utf8")).toBe("ok\n");
+  });
 });

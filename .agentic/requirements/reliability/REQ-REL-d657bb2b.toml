@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-d657bb2b"
+
+title = "Log renderer and process failures"
+
+status = "active"
+
+requirement = """
+When the renderer becomes unresponsive or gone, a child process is gone abnormally, or the main process meets an uncaught exception (including an unhandled rejection the runtime reports as one), VERA Desktop shall observe it without changing the runtime's own handling, and append an error entry with the event name and reason to the application log and add it with scope global to every active capture.
+"""
+
+verification = "Call the hub's global failure entry points for unresponsive, child-process-gone and an uncaught error: the log holds error entries without stack text beyond the error name and the active capture's timeline holds them with scope global."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/core/src/diagnostics/bundle.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/libraries/core/src/diagnostics/bundle.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

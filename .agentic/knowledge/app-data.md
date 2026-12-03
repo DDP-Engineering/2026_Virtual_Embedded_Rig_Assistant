@@ -111,7 +111,11 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   instance lock; otherwise explicit user-data-dir precedes installed userData. Selected override
   directories are created recursively before Electron setPath, whose contract requires existence.
 - Logs contain ISO UTC timestamp, debug/info/warn/error level, message and optional data in
-  userData/logs/vera-YYYY-MM-DD.log. registerSecret returns idempotent unregistration.
+  userData/logs/vera-YYYY-MM-DD.log. registerSecret returns idempotent unregistration. Entries wait in one
+  queue that drains with one append per day and batch; at most `MAX_PENDING_DEBUG` (5000) debug entries
+  wait, further ones are dropped and reported by one `log.debug.dropped` warning with their count; other
+  levels are always kept. What the turn, run, Extended logging and failure lines contain is
+  [diagnostics](diagnostics.md).
 
 Renderer preferences consume this snapshot through Query and i18next; [renderer foundation](renderer-foundation.md) owns a separate versioned localStorage geometry record. Main applies nativeTheme after loading and confirmed updates.
 

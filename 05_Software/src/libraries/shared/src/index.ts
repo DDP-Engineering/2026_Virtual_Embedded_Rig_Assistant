@@ -9,6 +9,7 @@ export * from "./changes.js";
 export * from "./chatgpt.js";
 export * from "./command-prefix.js";
 export * from "./composer-images.js";
+export * from "./diagnostics.js";
 export * from "./dictation.js";
 export * from "./documents.js";
 export * from "./downloads.js";

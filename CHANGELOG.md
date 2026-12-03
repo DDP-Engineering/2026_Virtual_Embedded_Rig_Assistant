@@ -6,6 +6,13 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Diagnostic capture in Edit workbench > Advanced: records one workbench's turns, tool calls and runs as a local ZIP.
+- Settings > Advanced > Extended logging (off by default) writes structured diagnostic lines to the daily log.
+- Keep output of successful runs (on by default) can reduce the log of a run that exits with code 0 to one line.
+- The daily log notes each turn and run with its ids, result, duration and exit code, and window or process failures.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

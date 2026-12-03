@@ -1859,7 +1859,8 @@
       "documents": "Documents",
       "providers": "Providers and browser",
       "dictation": "Dictation",
-      "interface": "Interface and maintenance"
+      "interface": "Interface and maintenance",
+      "diagnostics": "Logs and diagnostics"
     },
     "reset": "Reset",
     "inherited": "{{value}} ({{source}})",
@@ -1930,7 +1931,9 @@
       "logDays": "Log retention (days)",
       "transcriptRows": "Transcript rows first shown",
       "transcriptChunkRows": "Transcript rows per load",
-      "pageSize": "Rows per page"
+      "pageSize": "Rows per page",
+      "extendedLogging": "Extended logging",
+      "keepSuccessfulRunLogs": "Keep output of successful runs"
     },
     "about": {
       "imagesPerMessage": "Maximum attachments per message and images the agent can inspect in one step.",
@@ -1984,7 +1987,9 @@
       "logDays": "Daily log files kept; older ones are removed.",
       "transcriptRows": "Newest messages shown at once when a conversation opens; older ones are then added in the background.",
       "transcriptChunkRows": "Older messages added at a time in the background until the whole conversation is shown.",
-      "pageSize": "Rows a list shows per page before you change it."
+      "pageSize": "Rows a list shows per page before you change it.",
+      "extendedLogging": "Adds structured events for sessions, model requests, tool calls and runs to the daily log: identifiers, durations and outcomes, never messages or program output.",
+      "keepSuccessfulRunLogs": "Off: a run that ends with exit code 0 keeps a one-line log. Failed, stopped and timed-out runs keep their whole output, and every run does while a diagnostic capture runs."
     },
     "session": "Advanced settings",
     "sessionTitle": "Advanced settings for this conversation",
@@ -2015,5 +2020,33 @@
     "password": "Password",
     "save": "Save device user",
     "saved": "Saved."
+  },
+  "diagnostics": {
+    "title": "Diagnostic capture",
+    "start": "Start capture",
+    "stop": "Stop capture",
+    "duration": "Duration",
+    "minutes": "{{value}} min",
+    "active": "Capture running until {{time}}",
+    "last": "Last capture {{from}} – {{to}}: {{reason}}.",
+    "incomplete": "Incomplete.",
+    "exported": "Exported.",
+    "exportChoose": "Export…",
+    "export": "Export ZIP",
+    "excerpts": "Include run output",
+    "noRuns": "No runs in this capture.",
+    "exit": "exit code {{code}}",
+    "end": {
+      "stopped": "stopped",
+      "timedOut": "timed out",
+      "running": "running"
+    },
+    "reason": {
+      "user": "stopped",
+      "expired": "time limit reached",
+      "interrupted": "interrupted by a restart",
+      "limit": "size limit reached",
+      "shutdown": "VERA closed"
+    }
   }
 }

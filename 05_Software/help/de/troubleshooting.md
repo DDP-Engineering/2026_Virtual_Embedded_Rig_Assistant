@@ -54,6 +54,21 @@ Ist die Datei `settings.json` ungültig, zeigt VERA beim Start ihren Pfad und di
 
 VERA schreibt eine Protokolldatei pro Tag, `vera-YYYY-MM-DD.log`, in den Ordner `logs` seines Datenordners und behält die neuesten sieben oder die unter **Aufbewahrung der Logs** in den [erweiterten Einstellungen](advanced-settings.md) gesetzte Zahl. Schlüssel und andere bekannte Geheimnisse werden aus den Protokollen entfernt. Die Programmausgabe von Plugins steht nicht in diesen Protokollen, sondern in `.vera/runs/` des Workbenchs.
 
+Das Tagesprotokoll hat immer eine Zeile, wenn ein Agentenzug oder ein Programm- oder Befehlslauf beginnt und endet, mit Kennungen, Ergebnis, Dauer und Exitcode, und **Erweiterte Protokollierung** in den [erweiterten Einstellungen](advanced-settings.md) fügt ausführliche `diag.`-Zeilen hinzu. Keine davon enthält Nachrichten oder Programmausgaben.
+
+## Diagnoseaufzeichnung
+
+Eine Diagnoseaufzeichnung sammelt für kurze Zeit die Belege, um zu verstehen, was in einer Workbench geschah: welche Modellanfragen, Werkzeugaufrufe, Freigaben und Läufe in ihren direkten und delegierten Sitzungen stattfanden und wie jeder endete.
+
+1. Schalten Sie **Erweiterte Einstellungen anzeigen** unter **Einstellungen** → **Erweitert** ein.
+2. Öffnen Sie **Workbench bearbeiten** → **Erweitert**, wählen Sie eine **Dauer** von 15 Minuten bis 4 Stunden und wählen Sie **Aufzeichnung starten**. Der Editor und ein Punkt neben der Workbench in der Seitenleiste zeigen, dass sie läuft und bis wann.
+3. Reproduzieren Sie das Problem.
+4. Wählen Sie **Aufzeichnung stoppen**, dann **Exportieren…**. Markieren Sie die Läufe, deren Ausgabeende Sie einschließen möchten: Jeder wird zuerst genau so gezeigt, wie der Export ihn enthält, mit ersetzten Geheimnissen. Wählen Sie **ZIP exportieren** und den Speicherort.
+
+Eine Aufzeichnung ändert keine Einstellung, keinen Berechtigungsmodus und keine **Detailgrad**. Sie erfasst nur die gewählte Workbench; Ausfälle der ganzen Anwendung, etwa ein Fenster, das nicht mehr reagiert, werden hinzugefügt und als global markiert. Sie stoppt von selbst am Ende ihrer Dauer, beim Erreichen ihres Limits von 32 MiB oder wenn VERA beendet wird; eine durch einen Absturz abgebrochene Aufzeichnung erscheint als unterbrochen. Der Editor markiert eine Aufzeichnung als unvollständig, wenn etwas verloren ging.
+
+Das ZIP enthält `manifest.json` (Zeitraum, VERA-Version, die Quellen und was ausgelassen, gekürzt, maskiert oder verloren wurde), `summary.md` und `timeline.jsonl`. Für jeden Werkzeugaufruf zeigt es getrennt, was das Programm tat, was VERA aufzeichnete und was das Modell erhielt; was VERA nicht beobachten konnte, steht als `unknown`. Es enthält Kennungen, Zeiten und Ergebnisse, nie Prompts, Nachrichten, Dokumente, Schlüssel oder Programmausgaben, außer den markierten Ausgabeenden. Bekannte Geheimnisse werden ersetzt, und der Workbench- und der Benutzerordner werden zu `<workbench>` und `~`. Der Export bleibt auf Ihrem Computer; VERA sendet nichts. Logdateien, die Plugins selbst schreiben, werden nicht erfasst.
+
 ## Wo VERA seine Daten ablegt
 
 Die Anwendungsdaten liegen in einem Ordner:

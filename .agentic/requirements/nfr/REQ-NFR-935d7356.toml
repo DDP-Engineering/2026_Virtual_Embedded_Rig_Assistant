@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-NFR-935d7356"
+
+title = "Bound the capture queue and volume without blocking turns"
+
+status = "active"
+
+requirement = """
+While a diagnostic capture is active, VERA shall record its events through a non-blocking queue of at most 1000 pending entries and a timeline of at most 32 MiB, and if the queue overflows or a write fails it shall count the lost entries and mark the capture incomplete without failing the turn, and if the timeline limit is reached it shall stop the capture with reason limit.
+"""
+
+verification = "Recorder with a stalled writer: 1500 pushes return synchronously and 500 are counted lost; a writer that throws marks writeErrors and incomplete while push keeps returning; a 1 KiB byte limit stops with reason limit; a session turn with a failing writer still ends normally."
+
+affected_paths = ["05_Software/src/libraries/core/src/diagnostics/recorder.ts", "05_Software/src/apps/desktop/src/main/diagnostics.ts", "05_Software/src/apps/desktop/src/main/logger.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/diagnostics/recorder.test.ts", "05_Software/src/apps/desktop/src/main/diagnostics.test.ts", "05_Software/src/apps/desktop/src/main/logger.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "Real use must be diagnosable from local evidence without sending anything."
+
+created = 2026-12-03
+updated = 2026-12-03

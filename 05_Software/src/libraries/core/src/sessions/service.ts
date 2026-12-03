@@ -211,6 +211,11 @@ export interface SessionHost {
   allowDelegatedFullAccess?: () => boolean;
   /** Optional live-only observation of committed completion, approval and question activity. */
   onLiveActivity?: (sessionId: string, activity: LiveSessionActivity) => void;
+  /**
+   * Sees every published event once, in order, after it is stored (live text included); diagnostics use it.
+   * It runs on the turn's path: it must return at once, and its errors are contained.
+   */
+  observeEvent?: (sessionId: string, event: SessionEvent) => void;
   scrub?: (text: string) => string;
   /** Receives swallowed turn failures, already scrubbed. */
   log?: (message: string) => void;
@@ -315,8 +320,13 @@ export class SessionService {
     this.hub = new SessionHub(
       host.db,
       () => this.now(),
-      host.onActivity || host.onLiveActivity
+      host.onActivity || host.onLiveActivity || host.observeEvent
         ? (id, event) => {
+            try {
+              host.observeEvent?.(id, event);
+            } catch {
+              /* diagnostics never affect the session */
+            }
             try {
               this.observeLiveActivity(id, event);
             } finally {
