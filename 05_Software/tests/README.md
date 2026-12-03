@@ -50,11 +50,8 @@ Files/Find UI selection, colliding labels, live settings/workbench choices and r
 Browser `e2e/i18n-hmr.spec.ts` checks live translation-catalog replacement on mounted tool activity,
 preserving the selected language and expanded plan without a page reload.
 
-Plugin acceptance uses `VERA_TEST_PYTHON` when set. On Windows an isolated environment can live at
-`02_Tools/runtime/test-python`; create it with `python -m venv`, then install `paho-mqtt==2.1.0`,
-`cryptography==49.0.0`, `asyncssh==2.24.1`, `flatbuffers==25.12.19` and `PyYAML==6.0.3` with its pip.
-Set `VERA_TEST_PYTHON` to that environment's absolute `Scripts/python.exe` path before running the
-plugin suite. The Raspberry Pi SSH fixture additionally uses the default WSL Linux shell on Windows.
+Plugin acceptance uses `VERA_TEST_PYTHON` when set; the packages it needs are listed under
+[Running](#running).
 
 Native `e2e/privacy-settings.spec.ts` covers both privacy pages in en/ro/de/fr, unsaved confirmation,
 live inherited defaults, new-workbench choices, independent owners and process restart persistence.
@@ -95,8 +92,8 @@ data beside the executable.
 
 ## Vitest test inventory
 
-TERM-05 adds `packaging/terminal-runtime.test.ts` for native PTY architecture/helper closure,
-and `e2e/terminal.spec.ts` for actual typed input, resize/reflow, per-terminal agent consent,
+`packaging/terminal-runtime.test.ts` checks the native PTY architecture and helper closure, and
+`e2e/terminal.spec.ts` checks actual typed input, resize/reflow, per-terminal agent consent,
 Linux background-job cleanup on close/workbench replacement/shutdown,
 revocation, close/switch cleanup and CSP under native or extracted packaged Electron. Set
 `VERA_TERMINAL_APP` to an explicitly extracted app binary and `VERA_TERMINAL_EVIDENCE_DIR` to owned
@@ -106,14 +103,19 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 
 | File | What it checks |
 |---|---|
+| [apt-repository.test.ts](tooling/apt-repository.test.ts) | The flat apt repository of the deb: Packages entry, signed Release files and, on Linux, a real `apt-get` update and download. |
 | [boundaries.test.ts](tooling/boundaries.test.ts) | Module separation through the import rules. |
 | [build-mode.test.ts](tooling/build-mode.test.ts) | The identity and the hooks compiled in release and instrumented modes. |
+| [components.test.ts](tooling/components.test.ts) | The offline components part: pinned Chrome ZIPs, one ZIP per Whisper model, notices and the check against the Desktop pins. |
 | [delivery.test.ts](tooling/delivery.test.ts) | The version, SHA-256 sums, part replacement and release notes of a delivery. |
 | [demo-documents.test.ts](tooling/demo-documents.test.ts) | The fixture PDF generator and the match between the inventory and the files. |
+| `eval-*.test.ts` | The scoring of each evaluator family (analysis-skills, compaction, grounding, models, performance load, routing, safety, wireshark) and the shared case files and event extraction, on recorded inputs. |
+| [github-release.test.ts](tooling/github-release.test.ts) | Which deliveries become a GitHub release, its assets and text, and the update feed address. |
 | [help.test.ts](tooling/help.test.ts) | The help page checker on fixtures: the same pages in four languages and valid links. `npm run verify` runs it on the repository. |
 | [help-shortcuts.test.ts](tooling/help-shortcuts.test.ts) | The shortcuts help page, generated from the command registry. |
 | [i18n.test.ts](tooling/i18n.test.ts) | The translation catalog checker on fixtures. `npm run verify` runs it on the catalogs. |
 | [network-guard.test.ts](tooling/network-guard.test.ts) | Blocking of outside connections in the test environment. |
+| [plugin-catalogue.test.ts](tooling/plugin-catalogue.test.ts) | The printable plugin catalogue: every manifest with its version, dependencies and dependants. |
 | [plugin-license.test.ts](tooling/plugin-license.test.ts) | The license declared by each official plugin. |
 | [release-version.test.ts](tooling/release-version.test.ts) | Version order, `set-version` and the release notes check. |
 | [session-performance.test.ts](tooling/session-performance.test.ts) | The fixtures, report and comparison of the performance harness. |
@@ -229,21 +231,25 @@ Run it when a plugin or the plugin system changes and before a delivery; `npm ru
 runs `verify` and then the plugin suite.
 
 
-The MQTT and Raspberry Pi suites need Python 3.11+ with `paho-mqtt==2.1.0`, `asyncssh==2.24.1`
-and `cryptography==49.0.0`. Install these in an owned test virtual environment and set `VERA_TEST_PYTHON`
-to its Python executable; the suites otherwise use `python` on Windows or `python3` on Linux.
-For example, from `05_Software` in PowerShell:
+Several plugin suites run their helpers with a test Python 3.11+ instead of the plugin's own
+environment: MQTT (`paho-mqtt`), Raspberry Pi (`asyncssh`, `cryptography`), Modbus, OPC UA and
+commissioning (`pymodbus`, `pyserial`, `asyncua`), bus-tools (`flatbuffers`) and Zephyr (`PyYAML`).
+Install the pins in an owned virtual environment and set `VERA_TEST_PYTHON` to its Python
+executable; the suites otherwise use `python` on Windows or `python3` on Linux. From `05_Software`
+in PowerShell:
 
 ```powershell
 python -m venv test-outputs/plugin-test-python
-./test-outputs/plugin-test-python/Scripts/python.exe -m pip install paho-mqtt==2.1.0 asyncssh==2.24.1 cryptography==49.0.0
+./test-outputs/plugin-test-python/Scripts/python.exe -m pip install paho-mqtt==2.1.0 asyncssh==2.24.1 cryptography==49.0.0 flatbuffers==25.12.19 PyYAML==6.0.3 pymodbus==3.16.2 pyserial==3.5 asyncua==2.1.0
 $env:VERA_TEST_PYTHON = (Resolve-Path test-outputs/plugin-test-python/Scripts/python.exe).Path
 python ../02_Tools/environment/npmw.py npm run test:plugins
 ```
 
-These match the helpers' declared dependency pins. Retain `pip freeze` with run evidence when recording a milestone.
-MQTT uses a local fixture broker; Raspberry Pi SSH tests use the local Linux shell, or the default
-WSL distribution on Windows. This is protocol/kernel evidence, not physical Raspberry Pi evidence.
+On Linux create the environment outside the repository (for example `~/vera-test-py`) and put
+`~/.local/bin` on `PATH`, so the suites that call `uv` find it. These match the helpers' declared
+dependency pins. MQTT uses a local fixture broker, Modbus and OPC UA local simulators; Raspberry Pi
+SSH tests use the local Linux shell, or the default WSL distribution on Windows. This is protocol
+evidence, not physical device evidence.
 
 For a single file:
 
@@ -274,7 +280,9 @@ python ../02_Tools/environment/npmw.py npm run test:e2e -- tests/e2e/workbench.s
 ```
 
 Tests that use instrumentation hooks need a build made with `VERA_TEST=1`. The runner sets
-`VERA_TEST=1` unless the variable is already set.
+`VERA_TEST=1` unless the variable is already set. The runner stops after the first failing group;
+run `-- --browser-only` and `-- --serial-only` separately to see both. A few native specs depend on
+the host's load: rerun a failing file alone before treating it as a regression.
 
 The E2E build rewrites `src/apps/desktop/out`, which development also uses. Close the development
 instance before these tests: modules that an open process has not loaded yet can end up using
@@ -317,6 +325,8 @@ Right-panel visibility coverage:
 | [fuzz-units.py](support/fuzz-units.py), [rust-units.py](support/rust-units.py), [static-analysis-units.py](support/static-analysis-units.py) | Unit checks of the firmware quality plugins' Python support packages on recorded inputs. | Run by the `firmware-fuzzing`, `firmware-rust-quality` and `firmware-static-analysis` suites. |
 | [mqtt-test-broker.py](support/mqtt-test-broker.py), [mqtt-fixture-device.py](support/mqtt-fixture-device.py), [make-mqtt-certs.py](support/make-mqtt-certs.py) | A local MQTT broker, a fixture device and the test certificates. | `plugins/mqtt-tools.test.ts`. |
 | [pi-test-sshd.py](support/pi-test-sshd.py), [pi-test-agent.py](support/pi-test-agent.py) | A local SSH server standing in for a Raspberry Pi's sshd and an SSH agent holding one generated key. | `plugins/raspberry-pi-linux.test.ts`. |
+| [modbus-test-sim.py](support/modbus-test-sim.py), [opcua-test-server.py](support/opcua-test-server.py) | A local Modbus TCP/RTU device simulator and a local OPC UA server. | `plugins/modbus.test.ts`, `plugins/opcua.test.ts`, `plugins/commissioning.test.ts`. |
+| [fake-codesys/](support/fake-codesys/) | A scripted stand-in of the CODESYS executable and the script that builds it as an `.exe`. | `plugins/codesys.test.ts` (Windows). |
 | [build_networking.py](support/build_networking.py), [build_automotive.py](support/build_automotive.py), [build_media.py](support/build_media.py), [make-capture-comparison-fixtures.py](support/make-capture-comparison-fixtures.py) | Write the synthetic Wireshark captures. | Run by hand; output in `fixtures/wireshark-tshark/` (see its README). |
 | [dumpcap-native.ts](support/dumpcap-native.ts), [wireshark-window.ps1](support/wireshark-window.ps1) | Native Dumpcap inventory, activity and capture proof; inspect or close a Wireshark window on Windows. | `plugins/wireshark-dumpcap.test.ts`, `e2e/wireshark-frame.spec.ts`. |
 | [make-freecad-fixtures.py](support/make-freecad-fixtures.py), [make-freecad-fit-board.py](support/make-freecad-fit-board.py) | Write the FreeCAD fixtures with FreeCAD 1.1 and the fit board from KiCad 10's footprint libraries. | Run by hand; output in `fixtures/freecad/` (see its README). |
@@ -361,8 +371,8 @@ code, not a general test to run after every change. It needs the platform tools 
 its own; it fingerprints its build inputs with `git ls-files`; it can run installers and
 uninstallers for its test identities. Its build inputs include `05_Software` and the tools in
 `02_Tools/{environment,build,release}`. The probe does not check data migration, nor that settings,
-history or recovery survive an update; data safety on upgrade is deferred until the first public
-release.
+history or recovery survive an update; data safety on upgrade is deferred until 1.0.0, since
+versions below it carry no data migration.
 
 The launchers of the release environments (offline Linux VM, offline Windows and Windows Sandbox)
 are in [02_Tools/release](../../02_Tools/README.md#release).

@@ -2,7 +2,7 @@
 
 **An AI agent workbench for electronics and embedded engineering, on your desktop.**
 
-![Version](https://img.shields.io/badge/version-0.3.0%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.5.0%20pre--release-orange)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-lightgrey)
 
@@ -32,7 +32,8 @@ instruments.
   the machine, with local embeddings. Answers cite pages, headings or lines, and a citation opens
   the built-in viewer at that place.
 - **Chat and files.** View an open document or Git diff beside the chat. Pin tabs, reopen a closed
-  tab or search by title or path. Dictation with Whisper works offline.
+  tab or search by title or path. A file named in a reply opens with one click. A reply cut at the
+  model's output limit goes on by itself. Dictation with Whisper works offline.
 - **Agent tools.** Read, search (`grep`, `glob`, `list`), write and edit files, read documents, parse
   logs, decode registers, keep a to-do plan, save artifacts and run shell commands, plus optional
   web search and parts search. Open plans from the chat and get an alert when a plan needs a decision
@@ -40,9 +41,11 @@ instruments.
 - **Permission modes.** Read-only, Ask, Auto-edit and Bypass. Every write and every program run
   follows the mode, and plugin rules give each command a risk level (safe, device-read,
   device-write, irreversible or blocked).
-- **Plugins for bench tools.** 43 official plugins wrap tools such as esptool, STM32CubeProgrammer,
-  probe-rs, PlatformIO, Zephyr, KiCad, ngspice, LTspice, Renode, sigrok and SCPI instruments. Install
-  them from the bundled catalog or a local archive and enable the ones you need in each workbench.
+- **Plugins for bench tools.** 61 official plugins in 16 packs wrap tools such as esptool, ESP-IDF,
+  STM32CubeProgrammer, probe-rs, PlatformIO, Arduino CLI, MicroPython, Zephyr, KiCad, ngspice, LTspice,
+  FreeCAD, Renode, sigrok, Wireshark, Modbus, OPC UA, CODESYS and SCPI instruments, and add calculators
+  for electronics, electrical networks, lighting, photovoltaics and batteries. Install them from the
+  bundled catalog or a local archive and enable the ones you need in each workbench.
 - **Model providers.** Connect to hosted APIs, a ChatGPT subscription or a local server such as
   LM Studio or Ollama. Choose which models appear in chat and set a default.
 - **Privacy controls.** Stored credentials are masked in what the agent sees, in program output, on
@@ -53,7 +56,7 @@ instruments.
 
 ## Status
 
-VERA is **pre-release**. The current release is **0.3.0** (2026-11-25).
+VERA is **pre-release**. The current release is **0.5.0** (2026-12-03).
 Stored formats can still change between versions, and no migrations are provided yet. See the
 [changelog](CHANGELOG.md) for what changed and [project.md](.agentic/context/project.md) for the product
 definition.
@@ -63,12 +66,13 @@ definition.
 ### Install a release package
 
 Download the package for your platform from the
-[VERA 0.3.0 release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/tag/v0.3.0).
+[VERA 0.5.0 release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/tag/v0.5.0).
 
 - **Windows x64.** Run the installer or extract the portable ZIP and open `vera.exe`.
 - **Linux x64.** Install the `.deb` package or make the AppImage executable and run it.
 
 The release also includes separate offline archives for Chromium, Whisper and plugin dependencies.
+The Windows plugin dependency kit leaves out sigrok and FreeCAD, which VERA downloads when a plugin needs them.
 Download the archives you need from the release assets and follow the
 [offline installation guide](07_Delivery/README.md#install-on-a-bench-without-network).
 
@@ -150,7 +154,7 @@ src/apps/desktop/     Electron application and React interface
 src/apps/cli/         Command-line application
 src/libraries/core/   Product logic: agent, tools, sessions, indexing, plugins
 src/libraries/shared/ Validated contracts and data types
-plugins/              The 43 official plugins and the catalog source
+plugins/              The 61 official plugins and the catalog source
 help/                 In-app help pages in four languages
 tests/                e2e, integration, packaging, plugin and tooling tests
 evaluators/           Evaluation harnesses, cases and baselines
@@ -161,7 +165,9 @@ evaluators/           Evaluation harnesses, cases and baselines
 A plugin is a folder with a `plugin.yaml` manifest, optional skills and optional helper scripts. The
 manifest declares the programs a plugin may run and a rule for each command form, and the rule's risk
 level decides whether VERA runs it, asks first or refuses. Plugins are grouped into packs, such as
-ESP32, STM32, Arduino, electronics, lab and electrical power.
+ESP32, STM32, Arduino, electronics design, embedded lab, electrical power, industrial communications
+and PLC. The [plugin catalogue](06_SoftwareDocu/plugin-catalogue.html) lists every plugin and its
+commands.
 
 To write or change a plugin, read
 [05_Software/plugins/CONTRIBUTING.md](05_Software/plugins/CONTRIBUTING.md).
