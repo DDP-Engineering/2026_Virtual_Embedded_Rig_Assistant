@@ -61,9 +61,17 @@ const RANGE = new RegExp(
   "g",
 );
 
+/** "921 600 baud" is one value: digit groups split by spaces before a unit. */
+const GROUPED = new RegExp(String.raw`(?<![\d.])\d{1,3}(?: \d{3})+(?=\s*(?:${UNITS})(?![a-z0-9]))`, "g");
+/** A log's "temp=24.8C" is a temperature, like "24.8 °C"; elsewhere "24C" names a part (24C02 EEPROMs). */
+const BARE_CELSIUS = /(?<=[=:] ?)(\d+(?:\.\d+)?)c(?![a-z0-9])/g;
+
 /** The technical values a text states (hex, pins, quantities with units), canonical and unique. */
 export function extractValues(text) {
-  const clean = normalize(text).replace(/\[\[[^\]]*\]\]/g, " ");
+  const clean = normalize(text)
+    .replace(/\[\[[^\]]*\]\]/g, " ")
+    .replace(GROUPED, (group) => group.replaceAll(" ", ""))
+    .replace(BARE_CELSIUS, "$1 °c");
   const values = [...clean.matchAll(VALUE)].map((m) => canonical(m[0]));
   for (const [, low, high, unit] of clean.matchAll(RANGE))
     values.push(canonical(`${low}${unit}`), canonical(`${high}${unit}`));

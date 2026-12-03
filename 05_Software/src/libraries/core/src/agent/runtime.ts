@@ -67,11 +67,6 @@ export function zeroUsage(): AssistantMessage["usage"] {
 /** The instruction of the final request after a turn reaches its tool-call limit (REQ-FUNC-0a886b84). */
 const TOOL_LIMIT_SUMMARY =
   "This turn reached its tool-call limit, so no tools are available now. Do not call tools. In two or three sentences, tell the user what you completed and what remains, so they can continue in their next message.";
-/** How many times one turn goes on by itself after a reply is cut at the model's output limit. */
-const OUTPUT_CONTINUATIONS = 2;
-/** The model-only request that continues a reply cut at the output limit; the user never sees it. */
-const CONTINUE_OUTPUT =
-  "Your previous reply was cut off at the output limit. Continue exactly where it stopped, without repeating or summarizing what you already wrote.";
 
 export function toolResult(
   call: ToolCall,
@@ -361,7 +356,8 @@ export class ReferenceRuntime implements AgentRuntime {
     initialPromptId: string,
   ): Promise<StopReason> {
     let callsUsed = 0;
-    let continuations = 0;
+    // Whether this turn has shown the user any text or tool work; a turn that ends with neither says so.
+    let answered = false;
     const maxCalls = init.maxToolCallsPerTurn ?? advancedSettings.toolCallsPerTurn.default;
     const maxImages = init.maxImagesPerStep ?? advancedSettings.imagesPerMessage.default;
     // After the tool-call limit, one last request without tools lets the model say what is done and what remains.
@@ -588,6 +584,7 @@ export class ReferenceRuntime implements AgentRuntime {
       this.emit({ type: "message.done", messageId, text, message: final });
       reportUsage(final);
       const calls = final.content.filter((c): c is ToolCall => c.type === "toolCall");
+      if (text.trim() || calls.length) answered = true;
       if (summarizing) {
         for (const call of calls)
           this.transcript.push(
@@ -605,18 +602,16 @@ export class ReferenceRuntime implements AgentRuntime {
           this.transcript.push(
             toolResult(call, "Not executed: incomplete model response.", true, this.host.now()),
           );
-        // A reply cut at the output limit, with no tool call in it, goes on by itself a few times
-        // before the turn stops and offers Continue.
-        if (final.stopReason === "length" && !calls.length && continuations < OUTPUT_CONTINUATIONS) {
-          continuations++;
-          this.transcript.push(userMessage({ text: CONTINUE_OUTPUT, timestamp: this.host.now() }));
-          continue;
-        }
         if (final.stopReason === "length") this.outputLimit = true;
         return final.stopReason === "length" ? "limit" : final.stopReason;
       }
       if (!calls.length) {
         if (pending().length) continue;
+        // A model that ends the turn without a word (only reasoning, or nothing) left the user no answer.
+        if (!answered) {
+          this.emit({ type: "error", code: "PROVIDER", messageKey: "provider.emptyReply", retryable: true });
+          return "error";
+        }
         return "end";
       }
       const results = new Map<string, ToolResultMessage>();

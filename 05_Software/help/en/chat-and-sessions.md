@@ -100,7 +100,7 @@ For models that support it, **Reasoning level** offers **Default** and the level
 
 The context indicator shows **Context used** as a percentage of the model's context window; select it for usage and limits. When a session grows too long for the model, VERA summarizes older history (**Summarizing history…**). Meanwhile the indicator spins and keeps the last percentage, which updates when the next request is ready. The full transcript stays saved and visible.
 
-If the latest turn fails with a temporary provider error, select **Retry** to resend its message. On a context-limit error, use **Compact now** when available. A reply cut at the model's output limit goes on by itself up to two times. When a turn still reaches the output limit, or reaches the tool-call limit, **Continue** starts another turn.
+If the latest turn fails with a temporary provider error, select **Retry** to resend its message. On a context-limit error, use **Compact now** when available. When a reply stops at the model's output limit, the chat says the answer is incomplete; raise the model's **Maximum output** in **Providers**, or select **Continue** to start another turn. **Continue** also follows the tool-call limit. If the model ends a turn without any answer, the chat says so; select **Retry**, or check the model's settings.
 
 If the provider rejects the request because of its size, select **Change images and retry**, uncheck the attachments to remove, and select **Resend message**. The original attachments stay visible in the conversation.
 

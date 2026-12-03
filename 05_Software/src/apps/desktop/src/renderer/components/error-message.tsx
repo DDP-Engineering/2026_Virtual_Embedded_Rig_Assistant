@@ -90,6 +90,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
       : t("provider.rateLimit"),
     "provider.context": t("provider.context", options),
     "provider.requestTooLarge": t("provider.requestTooLarge"),
+    "provider.emptyReply": t("provider.emptyReply"),
     // A provider can fail without a message; "Provider error:" alone would say nothing.
     "provider.failure": options.message.trim()
       ? t("provider.failure", options)
@@ -112,7 +113,12 @@ export function ErrorMessage({ error }: { error: unknown }) {
       ? `errors.${parsed.data.code}`
       : "errors.INTERNAL";
   // These errors are fixed on one page; the button takes the user there.
-  const providers = ["provider.noModel", "provider.auth", "provider.modelUnavailable"].includes(key);
+  const providers = [
+    "provider.noModel",
+    "provider.auth",
+    "provider.modelUnavailable",
+    "provider.emptyReply",
+  ].includes(key);
   return (
     <>
       <p role="alert" data-i18n={key}>

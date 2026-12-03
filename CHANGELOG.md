@@ -6,6 +6,12 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- A reply cut at the model's output limit stops at once and says it is incomplete; VERA no longer continues it by itself.
+- A turn in which the model gives no answer at all (only reasoning or nothing) ends with an error that says so.
+- Going to the top of a long session mounts its history in chunks: 2,000 messages in 3.3 s, not up to 4.8 s.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

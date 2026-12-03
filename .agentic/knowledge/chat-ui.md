@@ -128,7 +128,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 - Each sidebar session row has one ellipsis menu: Markdown/JSON export of that row,
   rename, confirmed delete, archive/restore. Mutations lock for read-only workbenches and active/approval turns.
   Archived sessions remain accessible in a collapsible section and can be restored.
-- When the idle session's latest turn ended with `limit: "toolCalls"` or `limit: "output"`, the transcript shows a neutral status (`chatDetail.toolLimit` or `chatDetail.outputLimit`) and a Continue button that sends the localized `chatDetail.continueMessage` through the workspace send path (REQ-UX-a1584354); the output notice appears only after the runtime's two automatic continuations; a context limit shows none. Test: transcript-detail.test.ts.
+- When the idle session's latest turn ended with `limit: "toolCalls"` or `limit: "output"`, the transcript shows a neutral status (`chatDetail.toolLimit` or `chatDetail.outputLimit`) and a Continue button that sends the localized `chatDetail.continueMessage` through the workspace send path (REQ-UX-a1584354); the output notice says the answer is incomplete and points to the model's maximum output in Providers; a context limit shows none. `provider.emptyReply` (a turn without any answer) shows the error with Retry and Open Providers. Test: transcript-detail.test.ts.
 - SessionList builds one tree per section (main list, Archived, or the given search results): a session nests
   under its `delegation.parentSessionId` when shared `visibleParent` finds that parent in the same section,
   else it is top-level; unreachable rows from inconsistent metadata become top-level (REQ-UX-a6ba4f23). A
@@ -172,8 +172,10 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   one per `requestIdleCallback` (250 ms timeout) inside `startTransition`, until all are mounted; the window
   start is pinned once rows exist, so later rows never unmount older ones, and resets on session change.
   A search mounts every row (matches are outlined in all of them). Scrolling within one screen of the oldest
-  mounted row (wheel, Home, the rail) mounts the rest at once; at scroll position 0 the view then shows the
-  first message. While following, prepended chunks keep the end in view; a reader who scrolled up keeps
+  mounted row (wheel, Home, the rail) mounts the rest now: one chunk per task (`setTimeout` 0), each an
+  ordinary render, not a transition (a transition of the whole history restarted on every scroll or focus
+  update and took 2-3× as long; one render of 2,000 messages froze input for ~2 s). At scroll position 0
+  the view stays at the top until the first message is in. While following, prepended chunks keep the end in view; a reader who scrolled up keeps
   the place through Chromium's native scroll anchoring. Navigator markers appear as their rows mount.
   Rows do not use `content-visibility`: its estimated heights would resize rows as they scroll into view
   and move the navigator anchors and the rail.
