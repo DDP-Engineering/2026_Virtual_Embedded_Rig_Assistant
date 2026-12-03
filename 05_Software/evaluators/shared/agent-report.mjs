@@ -106,6 +106,14 @@ export function agentReportModel(run, spec = {}, runPath = "run.json") {
           ]
         : []),
       ["Reasoning", id.reasoning],
+      ...(id.contextWindow || id.maxOutputTokens
+        ? [
+            [
+              "Context / output",
+              `${id.contextWindow ?? "default"} / ${id.maxOutputTokens ?? "default"} tokens`,
+            ],
+          ]
+        : []),
       ["Approvals", id.approve],
       [
         "Web tools",

@@ -95,13 +95,10 @@ test("native command prefix approval persists across restart and removal restore
       await invoke(page, "session.model.set", { sessionId: id, modelRef: `replay/${name}` });
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await expect(input).toBeEnabled();
-      // The composer can resync its draft while the session loads, and sending stays off while a mode
-      // or model change saves: fill again until the text holds and sending is on, then send once.
-      const sendButton = page.locator('[data-action="send-message"]');
-      await expect(async () => {
-        if ((await input.inputValue()) !== `Run ${name}`) await input.fill(`Run ${name}`);
-        await expect(sendButton).toBeEnabled({ timeout: 2000 });
-      }).toPass({ timeout: 20_000 });
+      await input.fill(`Run ${name}`);
+      // Sending stays off while a mode or model change saves and the session reloads; under load
+      // that outlasts the steps above.
+      await expect(page.locator('[data-action="send-message"]')).toBeEnabled({ timeout: 15_000 });
       await input.press("Enter");
       await expect(input).toHaveValue("");
     };

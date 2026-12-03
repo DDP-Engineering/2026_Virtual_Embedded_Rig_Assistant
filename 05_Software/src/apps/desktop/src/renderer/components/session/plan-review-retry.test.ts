@@ -194,17 +194,21 @@ it("does not restore in archived or read-only workbenches and drops an old-scope
 it("retains the unsent composer through a hidden privacy projection without retaining disclosed history", async () => {
   await mount(false);
   const input = container.querySelector<HTMLTextAreaElement>("#chat-message") as HTMLTextAreaElement;
+  const send = () => container.querySelector<HTMLButtonElement>('[data-action="send-message"]');
   await act(async () => userEvent.setup().type(input, "Preserved unsent draft"));
   shared.state = undefined;
   await render();
   expect(input.isConnected).toBe(true);
-  expect(input.disabled).toBe(true);
+  // The draft stays editable; only sending waits for the view.
+  expect(input.disabled).toBe(false);
+  expect(send()?.disabled).toBe(true);
   expect(container.querySelector("[data-message-kind]")).toBeNull();
   shared.state = fixtureState(false);
   await render();
   expect(container.querySelector("#chat-message")).toBe(input);
   expect(input.value).toBe("Preserved unsent draft");
   expect(input.disabled).toBe(false);
+  expect(send()?.disabled).toBe(false);
 });
 
 it("preserves ordinary Retry image attachments instead of restoring Plan feedback", async () => {

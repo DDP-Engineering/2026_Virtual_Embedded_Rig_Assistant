@@ -148,6 +148,8 @@ export async function runTurn(
             slug: "cli",
             model: options.model,
             baseUrl: options.baseUrl,
+            ...(options.contextWindow ? { contextWindow: options.contextWindow } : {}),
+            ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
           }),
         ];
       else config.providers.openai.model = options.model;

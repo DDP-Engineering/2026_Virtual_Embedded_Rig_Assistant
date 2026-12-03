@@ -16,7 +16,9 @@ import { api } from "../api/index.js";
 import i18n from "../i18n.js";
 import { WorkbenchEditor } from "./workbench-editor.js";
 
-vi.mock("../api/index.js", () => ({ api: { invoke: vi.fn(), getSettings: vi.fn() } }));
+vi.mock("../api/index.js", () => ({
+  api: { invoke: vi.fn(), getSettings: vi.fn(), subscribe: vi.fn(() => () => {}) },
+}));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 let root: Root;
 let container: HTMLDivElement;

@@ -156,6 +156,8 @@ function providerArgs(options, item, proxy, replay) {
     replay?.model ?? options.model,
     "--base-url",
     proxy.url,
+    ...(options.contextWindow && !replay ? ["--context-window", String(options.contextWindow)] : []),
+    ...(options.maxOutputTokens && !replay ? ["--max-output", String(options.maxOutputTokens)] : []),
     ...(options.keyEnv ? ["--key-env", options.keyEnv] : []),
   ];
 }
@@ -261,6 +263,8 @@ export async function runAgentFamily(spec, options) {
         server:
           options.provider === "custom" ? await describeServerModel(options.baseUrl, options.model) : null,
         reasoning: options.reasoning ?? "server default",
+        ...(options.contextWindow ? { contextWindow: options.contextWindow } : {}),
+        ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
         approve: options.approve,
         webTools: web,
         plugins: options.plugins ?? [],

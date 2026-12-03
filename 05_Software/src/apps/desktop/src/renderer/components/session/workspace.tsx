@@ -484,8 +484,10 @@ export function SessionWorkspace({
             view ? <ContextIndicator state={view.state} open={() => setInspector(true)} /> : undefined
           }
           disabled={readOnly || actionPending}
-          draftDisabled={!view || activeReview}
-          sendDisabled={pending}
+          // While the view reloads (a model change, a privacy refresh) the draft stays editable, so
+          // keys typed meanwhile are kept; only sending waits for the view.
+          draftDisabled={activeReview}
+          sendDisabled={pending || !view}
           archived={archived}
           send={send}
           stop={() => void stop()}

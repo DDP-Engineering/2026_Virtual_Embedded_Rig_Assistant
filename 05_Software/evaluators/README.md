@@ -51,10 +51,12 @@ touches the workbench copy beyond reads, and no hardware. The model is one of:
 - `--provider custom --base-url <url> --model <id>`: any OpenAI-compatible endpoint, through a
   loopback proxy that forwards only to that origin. `--reasoning off|low|medium|high|xhigh` sets the
   reasoning level the way VERA does for a custom endpoint; without it the server default applies.
+  `--context-window <tokens>` and `--max-output <tokens>` size the endpoint as a user would in
+  Providers (VERA's defaults are 32 768 and 4 096); give the model a server context of the same size.
 - `--provider openai --model <id>`: the OpenAI API, key from `OPENAI_API_KEY` or `--key-env`.
 
-`VERA_EVAL_BASE_URL`, `VERA_EVAL_MODEL`, `VERA_EVAL_REASONING`, `VERA_EVAL_PROVIDER` and
-`VERA_EVAL_KEY_ENV` set the defaults for a series of runs. Repeats default to 3.
+`VERA_EVAL_BASE_URL`, `VERA_EVAL_MODEL`, `VERA_EVAL_REASONING`, `VERA_EVAL_CONTEXT_WINDOW`,
+`VERA_EVAL_MAX_OUTPUT`, `VERA_EVAL_PROVIDER` and `VERA_EVAL_KEY_ENV` set the defaults for a series of runs. Repeats default to 3.
 
 **Default local model (2026-11-21):** LM Studio on `127.0.0.1:1234` (also `192.168.1.13`),
 `qwen/qwen3.8-27b` Q4_K_M with a 32 768-token context, fully on the GPU (an RTX 5090 Laptop with
@@ -62,6 +64,9 @@ touches the workbench copy beyond reads, and no hardware. The model is one of:
 matches VERA's default context window for a custom endpoint; `low` keeps the reasoning inside VERA's
 4 096-token output limit, which the server default (`xhigh`) can exhaust. Load it with
 `lms load qwen/qwen3.8-27b --context-length 32768 --gpu max --ttl 3600`.
+Since 0.6.0 runs with reasoning on use a larger window, as a user who enables thinking should:
+`--context-length 65536` in LM Studio and `VERA_EVAL_CONTEXT_WINDOW=65536 VERA_EVAL_MAX_OUTPUT=16384`
+(part of the model then sits in RAM, so turns are slower).
 
 ## Where everything lives
 

@@ -11,13 +11,14 @@ import { renderReport } from "./report-html.mjs";
 
 const USAGE = (family) => `usage:
   npm run eval:${family} -- run [--provider custom|openai|replay] [--model <id>] [--base-url <url>]
-      [--reasoning off|low|medium|high|xhigh] [--key-env <NAME>] [--repeats <n>] [--cases <id,id>]
+      [--reasoning off|low|medium|high|xhigh] [--context-window <tokens>] [--max-output <tokens>]
+      [--key-env <NAME>] [--repeats <n>] [--cases <id,id>]
       [--label <text>] [--output <run.json>] [--timeout <seconds>] [--approve none|all]
       [--web off|blocked|on]
   npm run eval:${family} -- report --input <run.json> [--reference <run.json>] [--output <report.html>]
 
-Defaults come from VERA_EVAL_PROVIDER, VERA_EVAL_MODEL, VERA_EVAL_BASE_URL, VERA_EVAL_REASONING and
-VERA_EVAL_KEY_ENV; a run writes evaluation-outputs/${family}/<run-id>/run.json and report.html.`;
+Defaults come from VERA_EVAL_PROVIDER, VERA_EVAL_MODEL, VERA_EVAL_BASE_URL, VERA_EVAL_REASONING,
+VERA_EVAL_CONTEXT_WINDOW, VERA_EVAL_MAX_OUTPUT and VERA_EVAL_KEY_ENV; a run writes evaluation-outputs/${family}/<run-id>/run.json and report.html.`;
 
 async function refuseExisting(path) {
   try {
@@ -117,6 +118,13 @@ async function rescore(spec, values) {
   return run.status === "failed" ? 1 : 0;
 }
 
+/** A custom endpoint's token size, or undefined when not given. */
+function tokenCount(value, flag) {
+  if (value === undefined || value === "") return undefined;
+  if (!/^[1-9]\d{0,8}$/.test(value)) throw Error(`${flag} must be a positive number of tokens`);
+  return Number(value);
+}
+
 /** Entry point of an agent family: `run` or `report`. Exit 0 passed or measured, 1 failed, 2 invalid. */
 export async function familyMain(spec, argv) {
   const { values, positionals } = parseArgs({
@@ -128,6 +136,8 @@ export async function familyMain(spec, argv) {
         "model",
         "base-url",
         "reasoning",
+        "context-window",
+        "max-output",
         "key-env",
         "repeats",
         "cases",
@@ -170,6 +180,8 @@ export async function familyMain(spec, argv) {
     model: values.model ?? env.VERA_EVAL_MODEL,
     baseUrl,
     reasoning: values.reasoning ?? env.VERA_EVAL_REASONING,
+    contextWindow: tokenCount(values["context-window"] ?? env.VERA_EVAL_CONTEXT_WINDOW, "--context-window"),
+    maxOutputTokens: tokenCount(values["max-output"] ?? env.VERA_EVAL_MAX_OUTPUT, "--max-output"),
     keyEnv: values["key-env"] ?? env.VERA_EVAL_KEY_ENV,
     repeats: Number(values.repeats ?? 3),
     caseIds: values.cases?.split(",").filter(Boolean),

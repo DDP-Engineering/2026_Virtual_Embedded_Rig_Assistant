@@ -134,12 +134,12 @@ function PdfPage({
       text.current.style.setProperty("--total-scale-factor", String(zoom));
       const context = canvas.current.getContext("2d");
       if (!context) throw Error("Canvas unavailable");
+      // Read the text first: a render started before this await and cancelled during it (the page left
+      // view) rejected while nothing awaited it yet, an unhandled rejection in the window.
+      const textContentSource = await page.getTextContent();
+      if (!alive || !canvas.current || !text.current) return;
       render = page.render({ canvas: canvas.current, canvasContext: context, viewport: drawn });
-      layer = new TextLayer({
-        container: text.current,
-        viewport,
-        textContentSource: await page.getTextContent(),
-      });
+      layer = new TextLayer({ container: text.current, viewport, textContentSource });
       await Promise.all([render.promise, layer.render()]);
       if (alive) {
         setReady(true);

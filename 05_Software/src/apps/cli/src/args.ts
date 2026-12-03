@@ -17,7 +17,7 @@ export const USAGE = `Usage: vera run --workbench <dir> --prompt <text>
   [--advanced <key>=<value>]... (session Advanced settings, e.g. toolCallsPerTurn=100, autoCompaction=off)
   --provider replay --script <file>
   --provider openai --model <id>
-  --provider custom --base-url <url> --model <id>
+  --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
   vera plugin install --path <folder|zip> --data <dir>
   vera plugin list --workbench <dir> --data <dir>
   vera plugin review --id <id> --workbench <dir> --data <dir>
@@ -51,6 +51,9 @@ export interface RunOptions {
   keyEnv?: string;
   script?: string;
   baseUrl?: string;
+  /** A custom endpoint's context window and output limit in tokens; the connection defaults otherwise. */
+  contextWindow?: number;
+  maxOutputTokens?: number;
   /** Session-scope Advanced values for this run (REQ-FUNC-181db660). */
   advanced?: Record<string, AdvancedValue>;
   approve?: "all" | "none";
@@ -335,6 +338,8 @@ export function parseCommand(
           "script",
           "model",
           "base-url",
+          "context-window",
+          "max-output",
           "format",
           "approve",
         ]
@@ -368,6 +373,16 @@ export function parseCommand(
       data = text("data"),
       keyFile = text("key-file"),
       keyEnv = text("key-env");
+    const tokenCount = (key: string): number | undefined => {
+      const value = text(key);
+      if (value === undefined) return undefined;
+      if (!/^[1-9]\d{0,8}$/.test(value)) throw new UsageError(`Invalid --${key}.`);
+      return Number(value);
+    };
+    const contextWindow = tokenCount("context-window"),
+      maxOutputTokens = tokenCount("max-output");
+    if ((contextWindow || maxOutputTokens) && provider !== "custom")
+      throw new UsageError("--context-window and --max-output need --provider custom.");
     if (keyEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(keyEnv))
       throw new UsageError("Invalid --key-env.");
     if (keyFile && keyEnv) throw new UsageError("Use --key-file or --key-env, not both.");
@@ -392,7 +407,16 @@ export function parseCommand(
       !modelReferenceSchema.safeParse(`${provider === "custom" ? "custom:cli" : provider}/${model}`).success
     )
       throw new UsageError("Invalid --model.");
-    if (provider === "custom" && !customConfigSchema.safeParse({ name: "CLI", baseUrl, model }).success)
+    if (
+      provider === "custom" &&
+      !customConfigSchema.safeParse({
+        name: "CLI",
+        baseUrl,
+        model,
+        ...(contextWindow ? { contextWindow } : {}),
+        ...(maxOutputTokens ? { maxOutputTokens } : {}),
+      }).success
+    )
       throw new UsageError("Invalid custom provider configuration.");
     return {
       workbench: resolve(workbench),
@@ -402,6 +426,8 @@ export function parseCommand(
       model: model ?? "script",
       ...(script ? { script: resolve(script) } : {}),
       ...(baseUrl ? { baseUrl } : {}),
+      ...(contextWindow ? { contextWindow } : {}),
+      ...(maxOutputTokens ? { maxOutputTokens } : {}),
       ...(session ? { session } : {}),
       ...(data ? { data: resolve(data) } : {}),
       ...(keyFile ? { keyFile: resolve(keyFile) } : {}),

@@ -2300,3 +2300,39 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   expect(confirm).toHaveBeenCalledTimes(4);
   confirm.mockRestore();
 });
+
+test("the draft stays editable and keeps what is typed while a model change reloads the session", async () => {
+  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  await mount();
+  await act(async () => button("New session").click());
+  await settle();
+  const id = container
+    .querySelector('[data-session][aria-current="page"]')
+    ?.getAttribute("data-session") as string;
+  const textarea = () => container.querySelector<HTMLTextAreaElement>("#chat-message") as HTMLTextAreaElement;
+  const sendButton = () =>
+    container.querySelector<HTMLButtonElement>('[data-action="send-message"]') as HTMLButtonElement;
+  // Hold the snapshot the reload asks for, so the view stays away while the user types.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const invoke = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation(async (channel, request) => {
+    if (channel === "session.get") await held;
+    return invoke(channel, request);
+  });
+  await act(async () => {
+    await invoke("session.model.set", { sessionId: id, modelRef: "replay/other" });
+  });
+  await settle();
+  expect(textarea().disabled).toBe(false);
+  const user = userEvent.setup();
+  await act(async () => user.type(textarea(), "Typed during the reload"));
+  expect(textarea().value).toBe("Typed during the reload");
+  expect(sendButton().disabled).toBe(true);
+  await act(async () => release());
+  await settle();
+  expect(textarea().value).toBe("Typed during the reload");
+  expect(sendButton().disabled).toBe(false);
+});
