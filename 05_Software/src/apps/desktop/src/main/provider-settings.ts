@@ -134,7 +134,7 @@ export class ProviderSettings {
               i !== found && (c.name.toLowerCase() === input.config.name.toLowerCase() || c.slug === slug),
           )
         )
-          throw veraError("CONFLICT");
+          throw { ...veraError("CONFLICT"), messageKey: "providers.nameUsed" };
         id = `custom:${slug}`;
         const changes = JSON.parse(JSON.stringify(input.config)) as typeof input.config;
         const config = { ...previous, ...changes, slug };

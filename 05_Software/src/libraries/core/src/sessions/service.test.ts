@@ -600,7 +600,7 @@ it("delivers steering sent between ordered tools once before the next model disp
   }
 });
 
-it("retains undelivered queue through stop and restart and refuses undecided approval admission", async () => {
+it("withdraws the undelivered queue on Stop and refuses undecided approval admission", async () => {
   const { service, gateway, handle, host } = await setup({ registry: new core.ToolRegistry([]) });
   const session = service.create();
   let enter: () => void = () => {};
@@ -624,9 +624,8 @@ it("retains undelivered queue through stop and restart and refuses undecided app
   await service.close();
   const restarted = new core.SessionService(host);
   try {
-    expect(restarted.get(session.id).snapshot.items).toContainEqual(
-      expect.objectContaining({ id: queued.messageId, pending: true }),
-    );
+    // Stop ended what the user asked for, the waiting message included: it is not delivered later.
+    expect(restarted.get(session.id).snapshot.items.map((item) => item.id)).not.toContain(queued.messageId);
     const requests: core.LlmRequest[] = [];
     gateway.stream = async function* (request) {
       requests.push(request);
@@ -648,7 +647,6 @@ it("retains undelivered queue through stop and restart and refuses undecided app
     expect(await restarted.waitIdle(session.id)).toEqual({ stopReason: "end" });
     expect(requests[0]?.messages.filter((m) => m.role === "user").map((m) => m.content)).toEqual([
       "Start",
-      "Use old steering",
       "New instruction",
     ]);
     expect(restarted.get(session.id).snapshot.items.filter((i) => i.kind === "user" && i.pending)).toEqual(

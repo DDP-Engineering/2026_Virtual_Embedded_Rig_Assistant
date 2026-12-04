@@ -251,6 +251,26 @@ const INHERITED = [
   // Where rustup keeps its toolchains and cargo its home: a moved Rust install is found on PATH but runs only with them.
   "RUSTUP_HOME",
   "CARGO_HOME",
+  // Behind a corporate proxy a tool reaches its package index or device cloud only with these; they are
+  // read in either case, so both spellings are listed for the platforms that tell them apart.
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "ALL_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+  "all_proxy",
+  "SSL_CERT_FILE",
+  "REQUESTS_CA_BUNDLE",
+  "CURL_CA_BUNDLE",
+  // Where an installed SDK or runtime lives: its tools are found on PATH but run only with these.
+  "JAVA_HOME",
+  "ZEPHYR_BASE",
+  "ZEPHYR_SDK_INSTALL_DIR",
+  "IDF_PATH",
+  "IDF_TOOLS_PATH",
+  "PICO_SDK_PATH",
 ];
 /** The desktop session variables a program that opens windows needs (manifest `gui: true`), and only such a program. */
 export const DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] as const;

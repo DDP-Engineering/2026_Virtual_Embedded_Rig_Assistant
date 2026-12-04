@@ -102,9 +102,10 @@ export async function scanDocuments(
     (path) => {
       const slash = path.indexOf("/");
       const kind = scanKind(path);
-      if (slash < 0 || !kind) return undefined;
+      if (!kind) return undefined;
       return (bytes) => {
-        const name = path.slice(0, slash);
+        // Documents directly in the workbench folder are the row ".", selected by the pattern `*`.
+        const name = slash < 0 ? "." : path.slice(0, slash);
         const folder = folders.get(name) ?? { bytes: 0, kinds: {} };
         folder.bytes += bytes;
         folder.kinds[kind] = (folder.kinds[kind] ?? 0) + 1;

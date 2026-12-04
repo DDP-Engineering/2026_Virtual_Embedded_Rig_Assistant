@@ -1,7 +1,7 @@
 // REQ-SEC-1b68aa62
 import { spawn } from "node:child_process";
 import { lstat, mkdtemp, realpath, rm } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import type { GitComparison, GitDiffResult, GitHistoryEligibility, GitHistoryResult } from "@vera/shared";
 import { readPathDiff } from "./diff.js";
 import { historyEligibility, historyReadFailure, readPathHistory } from "./history.js";
@@ -91,7 +91,10 @@ function readProcess(
   });
 }
 
-/** Uses OS-managed Git locations and never looks in CWD, a repository or PATH. */
+/**
+ * Uses the installer's own Git locations, for all users or for this user, then the absolute folders of
+ * PATH, where a package manager or a portable Git puts it. Never looks in CWD or a repository.
+ */
 export async function installedGit(cwd: string, signal: AbortSignal): Promise<string | undefined> {
   const locations = windows ? [] : ["/usr/bin/git"];
   if (windows) {
@@ -99,24 +102,31 @@ export async function installedGit(cwd: string, signal: AbortSignal): Promise<st
       ["ucrt64", "mingw64"].map((folder) => join(base, folder, "bin", "git.exe"));
     const programFiles = process.env.ProgramW6432 ?? process.env.ProgramFiles;
     if (programFiles) locations.push(...candidates(join(programFiles, "Git")));
-    if (localAbsolute(systemRoot)) {
-      try {
-        const registry = await readProcess(
-          join(systemRoot, "System32", "reg.exe"),
-          ["query", "HKLM\\SOFTWARE\\GitForWindows", "/v", "InstallPath"],
-          cwd,
-          signal,
-          4096,
-        );
-        const installed = /^\s*InstallPath\s+REG_SZ\s+([^\r\n]+)\s*$/im
-          .exec(registry.toString())?.[1]
-          ?.trim();
-        if (installed && localAbsolute(installed)) locations.push(...candidates(installed));
-      } catch {
-        signal.throwIfAborted();
+    // Git for Windows installed without administrator rights goes to the user's Programs folder.
+    const userPrograms = process.env.LOCALAPPDATA;
+    if (userPrograms && localAbsolute(userPrograms))
+      locations.push(...candidates(join(userPrograms, "Programs", "Git")));
+    if (localAbsolute(systemRoot))
+      for (const hive of ["HKLM", "HKCU"]) {
+        try {
+          const registry = await readProcess(
+            join(systemRoot, "System32", "reg.exe"),
+            ["query", `${hive}\\SOFTWARE\\GitForWindows`, "/v", "InstallPath"],
+            cwd,
+            signal,
+            4096,
+          );
+          const installed = /^\s*InstallPath\s+REG_SZ\s+([^\r\n]+)\s*$/im
+            .exec(registry.toString())?.[1]
+            ?.trim();
+          if (installed && localAbsolute(installed)) locations.push(...candidates(installed));
+        } catch {
+          signal.throwIfAborted();
+        }
       }
-    }
   }
+  for (const folder of (process.env.PATH ?? "").split(delimiter))
+    if (folder && localAbsolute(folder)) locations.push(join(folder, windows ? "git.exe" : "git"));
   for (const location of locations) {
     signal.throwIfAborted();
     try {

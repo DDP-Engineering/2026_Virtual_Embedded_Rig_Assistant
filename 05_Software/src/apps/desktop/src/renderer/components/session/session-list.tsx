@@ -532,6 +532,13 @@ export function SessionList({
                 maxLength={60}
                 required
                 onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  // Kept from the chat's own Escape, which offers to stop a running turn.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  finishEdit();
+                }}
               />
             </label>
             <button type="submit" disabled={disabled || !title.trim()}>

@@ -57,6 +57,7 @@ export function App() {
   const [editor, setEditor] = useState<WorkbenchSnapshot>();
   const [editorRequest, setEditorRequest] = useState<{ section: ConfigSection }>();
   const [createdCount, setCreatedCount] = useState(0);
+  const [createFolder, setCreateFolder] = useState<{ path: string; request: number }>();
   const editorDirty = useRef(false);
   const attentionNavigation = useRef(false);
   const editorOrigin = useRef<HTMLElement | null>(null);
@@ -458,7 +459,8 @@ export function App() {
       setHelp(undefined);
       setNewWorkbench(false);
       setEditor(undefined);
-      if (!value) setChat(false);
+      // Settings is a detour: leaving it shows the conversation again when one was open.
+      if (!value && !settings) setChat(false);
       return true;
     },
     [leaveEditor, settings],
@@ -539,11 +541,22 @@ export function App() {
     if (sessionPending || !leaveEditor()) return;
     void operation(async () => {
       const result = await api.invoke("app.chooseFolder", {});
-      if (result.folder) {
-        benchChanged(await api.invoke("workbench.open", { folder: result.folder }));
+      if (!result.folder) return;
+      const found = await api.invoke("workbench.inspect", { folder: result.folder });
+      if (!found.existing) {
+        // A plain project folder is not a workbench yet: New Workbench continues with it.
+        setCreateFolder((current) => ({ path: found.folder, request: (current?.request ?? 0) + 1 }));
+        setNewWorkbench(true);
+        setEditor(undefined);
         setSettings(false);
-        await recent.refetch();
+        setPlugins(false);
+        setHelp(undefined);
+        setChat(false);
+        return;
       }
+      benchChanged(await api.invoke("workbench.open", { folder: found.folder }));
+      setSettings(false);
+      await recent.refetch();
     });
   }, [sessionPending, operation, benchChanged, recent.refetch, leaveEditor]);
   const bindings = snapshot.data?.settings.keyboardShortcuts;
@@ -803,6 +816,7 @@ export function App() {
               >
                 <Shell
                   workbenchId={benchId}
+                  panelAvailable={!!benchId && !settings}
                   showFilesRequest={
                     filesRequest?.indexLease === indexLease ? filesRequest?.sequence : undefined
                   }
@@ -917,7 +931,11 @@ export function App() {
                     benchId && !settings ? <TerminalTab key={benchId} workbenchId={benchId} /> : undefined
                   }
                 >
-                  <UpdateBanner />
+                  <UpdateBanner
+                    onOpen={() => {
+                      if (navigate(true)) setSection("updates");
+                    }}
+                  />
                   <div
                     className={`page-content${settings ? " settings-content" : ""}`}
                     hidden={(chat && !settings) || emptyCanvas}
@@ -979,6 +997,7 @@ export function App() {
                     <div hidden={settings || plugins || help !== undefined || !newWorkbench}>
                       <WorkbenchCreate
                         key={createdCount}
+                        folder={createFolder}
                         shown={!settings && !plugins && help === undefined && newWorkbench}
                         created={(value) => {
                           setCreatedCount((count) => count + 1);
@@ -1071,7 +1090,7 @@ export function App() {
                   )}
                   {emptyCanvas && noModel && (
                     <div className="empty-workbench-setup" data-empty-setup>
-                      <ErrorMessage error={{ code: "INVALID", messageKey: "provider.noModel" }} />
+                      <ErrorMessage error={{ code: "INVALID", messageKey: "provider.noProvider" }} />
                     </div>
                   )}
                   {chat && !settings && !plugins && help === undefined && benchId && (

@@ -60,11 +60,14 @@ export function Shell({
   terminal,
   workbenchId,
   visibleTabs = defaultRightPanelTabs,
+  panelAvailable = true,
   configurePanelTabs,
   showFilesRequest,
   showPlanRequest,
 }: {
   workbenchId?: string | undefined;
+  /** False on pages whose tabs have nothing to show (no workbench, Settings): the panel and its toggle stay away. */
+  panelAvailable?: boolean | undefined;
   visibleTabs?: readonly RightPanelTab[] | undefined;
   configurePanelTabs?: (() => void) | undefined;
   showFilesRequest?: number | undefined;
@@ -405,7 +408,7 @@ export function Shell({
             <CircleQuestionMark aria-hidden="true" />
           </button>
         )}
-        {tabs.length > 0 && (
+        {tabs.length > 0 && panelAvailable && (
           <button
             ref={panelToggle}
             type="button"
@@ -528,7 +531,7 @@ export function Shell({
           )}
           {children}
         </main>
-        {!layout.rightCollapsed && tabs.length > 0 && (
+        {!layout.rightCollapsed && tabs.length > 0 && panelAvailable && (
           <aside
             id="right-panel"
             data-panel="right"

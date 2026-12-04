@@ -16,7 +16,7 @@ Folosește un folder de pe un disc local. Folderele partajate în rețea nu sunt
 
 ## Workbench-uri deschise, recente și fixate
 
-- **Deschide workbench** deschide un folder care conține deja `.vera/workbench.yaml`.
+- **Deschide workbench** deschide un folder care conține deja `.vera/workbench.yaml`. Pentru orice alt folder continuă în **Workbench nou** cu acel folder ales.
 - Bara laterală listează workbench-urile recente. Workbench-urile fixate rămân în partea de sus.
 - Fiecare rând are un meniu **Acțiuni workbench**: **Fixează** sau **Anulează fixarea**, **Mută mai sus**, **Mută mai jos**, **Editează workbench-ul**, **Deschide în Explorer**, **Închide workbench-ul** și **Elimină din listă**.
 - **Elimină din listă** elimină doar intrarea; niciun fișier nu este șters.

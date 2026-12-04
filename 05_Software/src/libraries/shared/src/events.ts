@@ -200,6 +200,8 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     timestamp: count,
   }),
   z.strictObject({ type: z.literal("message.delivered"), messageIds: z.array(z.string()).min(1) }),
+  /** The user stopped the turn before these queued messages were delivered; they leave the transcript. */
+  z.strictObject({ type: z.literal("message.withdrawn"), messageIds: z.array(z.string()).min(1) }),
   z.strictObject({ type: z.literal("message.delta"), messageId: z.string(), text: z.string() }),
   z.strictObject({ type: z.literal("reasoning.delta"), messageId: z.string(), text: z.string() }),
   z.strictObject({

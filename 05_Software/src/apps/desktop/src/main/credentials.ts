@@ -23,8 +23,11 @@ type Entry = { encoding: "safeStorage" | "unprotected"; value: string; weak: boo
  * be read is kept as found, so a keyring that works again at the next start can still read it.
  */
 type Document = { schemaVersion: 1; entries: Record<string, unknown> };
-/** A shorter value is an ordinary word ("admin", "1234"); masking it would hide it in every text. */
-const SECRET_MIN_LENGTH = 6;
+/**
+ * A shorter value is an ordinary word ("ollama", "public", "lm-studio"), not a generated key: masking it
+ * would hide it in every text and refuse every name that contains it.
+ */
+const SECRET_MIN_LENGTH = 16;
 /** Credential fields that hold a public identifier, not a secret. */
 const identifierFields = new Set(["username", "user", "id"]);
 function object(value: unknown): value is Record<string, unknown> {
@@ -115,12 +118,9 @@ export class CredentialFile implements CredentialStore {
   get redactionRevision(): number {
     return this.secrets.size;
   }
-  /** Compare public data values, not protocol/schema field names. Low-entropy keys match whole values. */
+  /** Compare public data values, not protocol/schema field names. */
   containsSecret(value: unknown): boolean {
-    if (typeof value === "string")
-      return [...this.secrets].some((secret) =>
-        secret.length <= 7 ? value === secret : value.includes(secret),
-      );
+    if (typeof value === "string") return [...this.secrets].some((secret) => value.includes(secret));
     if (Array.isArray(value)) return value.some((item) => this.containsSecret(item));
     if (object(value)) return Object.values(value).some((item) => this.containsSecret(item));
     return false;

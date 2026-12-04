@@ -130,8 +130,12 @@ describe("application settings persistence", () => {
       code: "INVALID",
     });
     expect(h.files.get("/data/settings.json")).toBe(stored);
-    const invalid = harness(JSON.stringify({ ...before, privacy: { mask: { display: "on" } } }));
-    await expect(invalid.service.load()).rejects.toMatchObject({ code: "INVALID" });
+    // A stored setting with an invalid value takes its default; the other preferences stay.
+    const invalid = harness(
+      JSON.stringify({ ...before, language: "fr", privacy: { mask: { display: "on" } } }),
+    );
+    await invalid.service.load();
+    expect(invalid.service.get().settings).toEqual({ ...before, language: "fr" });
   });
   it("persists and resets the shell selection at format version one", async () => {
     const h = harness();
@@ -293,24 +297,31 @@ describe("application settings persistence", () => {
     await Promise.all([update, closed]);
     expect(h.service.get().settings.theme).toBe("dark");
   });
-  it("refuses stored settings outside the current format and leaves them untouched", async () => {
-    const defaults = (await import("@vera/shared")).defaultSettings("00000000-0000-4000-8000-000000000001");
+  it("repairs stored settings that do not fit the current format and keeps the file as found beside them", async () => {
+    const shared = await import("@vera/shared");
+    const defaults = { ...shared.defaultSettings("00000000-0000-4000-8000-000000000001"), language: "de" };
     const { webAccess: _webAccess, ...withoutWebAccess } = defaults;
-    // Version 1 is the only format during development; other versions are invalid data (AGENTS.md).
+    // One stale, unknown or mistyped key must not stop the application: it starts with every valid
+    // stored value and defaults for the rest.
     for (const raw of [
-      "invalid-json",
-      JSON.stringify({ ...defaults, schemaVersion: 0 }),
-      JSON.stringify({ ...defaults, schemaVersion: 4 }),
       JSON.stringify({ ...defaults, schemaVersion: 99 }),
       JSON.stringify({ ...defaults, extension: { kept: true } }),
       JSON.stringify({ ...defaults, theme: "bad" }),
       JSON.stringify(withoutWebAccess),
     ]) {
       const h = harness(raw);
-      await expect(h.service.load(), raw).rejects.toMatchObject({ code: "INVALID" });
-      expect(h.files.get("/data/settings.json")).toBe(raw);
-      expect(h.fileAccess.writeAtomic).not.toHaveBeenCalled();
+      await h.service.load();
+      const loaded = h.service.get().settings;
+      expect(shared.settingsSchema.safeParse(loaded).success, raw).toBe(true);
+      expect(loaded.language, raw).toBe("de");
+      expect(loaded.installationId, raw).toBe(defaults.installationId);
+      expect(h.files.get("/data/settings.json.damaged")).toBe(raw);
+      expect(JSON.parse(h.files.get("/data/settings.json") ?? "")).toEqual(loaded);
     }
+    const unreadable = harness("invalid-json");
+    await unreadable.service.load();
+    expect(shared.settingsSchema.safeParse(unreadable.service.get().settings).success).toBe(true);
+    expect(unreadable.files.get("/data/settings.json.damaged")).toBe("invalid-json");
   });
 });
 

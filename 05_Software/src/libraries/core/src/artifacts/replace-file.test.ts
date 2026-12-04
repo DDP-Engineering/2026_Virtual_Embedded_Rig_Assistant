@@ -27,9 +27,7 @@ it("renames again when another program lets go of the artifact within moments", 
 it("names a file that stays open as the cause, without the system's message or paths", async () => {
   rename.mockReset().mockRejectedValue(refused("EPERM"));
   const error = await replaceFile("a.tmp", "a.md").catch((caught: Error) => caught);
-  expect(String(error)).toBe(
-    "Error: The artifact is open in another program. Close it there and save again.",
-  );
+  expect(String(error)).toBe("Error: The file is open in another program. Close it there and try again.");
   expect(rename).toHaveBeenCalledTimes(3);
 });
 

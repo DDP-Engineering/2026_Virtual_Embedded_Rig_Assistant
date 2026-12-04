@@ -236,3 +236,16 @@ describe("program prefixes", () => {
     expect(programPrefixMatches("git", ["commit"], "git commit; rm x")).toBe(false);
   });
 });
+
+it("saves bench commands whose -f, -c and -e are ordinary options, and still asks where they force or run code", () => {
+  for (const command of [
+    "openocd -f interface/stlink.cfg -f target/stm32f4x.cfg",
+    "avrdude -c usbasp -p m328p",
+    "gcc -c main.c",
+    "tar -xf sdk.tar",
+    "make -f Makefile.bench flash",
+  ])
+    expect(commandPrefixes(command).at(-1)).toBe(command);
+  for (const command of ["git push -f", "cp -f a b", "mv -f a b", "python3 -c x", "perl -e x", "gdb -ex run"])
+    expect(commandPrefixes(command)).toEqual([]);
+});

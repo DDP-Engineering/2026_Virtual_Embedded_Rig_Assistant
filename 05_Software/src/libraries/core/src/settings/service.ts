@@ -3,11 +3,11 @@ import { join } from "node:path";
 import {
   defaultSettings,
   mergeSettings,
+  type Settings,
   type SettingsServicePatch,
   type SettingsSnapshot,
   settingsSchema,
   settingsServicePatchSchema,
-  type VeraError,
   veraError,
 } from "@vera/shared";
 import { z } from "zod";
@@ -24,6 +24,30 @@ export function delegatedFullAccessEnabled(userData: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The stored settings with every problem removed: an unknown key is dropped and a top-level setting
+ * with an invalid value takes its default. Anything that is not a settings object gives the defaults.
+ */
+export function repairSettings(stored: unknown, defaults: Settings): Settings {
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return defaults;
+  const fallback: Record<string, unknown> = defaults;
+  let candidate: Record<string, unknown> = { ...defaults, ...stored, schemaVersion: defaults.schemaVersion };
+  for (let pass = 0; pass < 4; pass++) {
+    const parsed = settingsSchema.safeParse(candidate);
+    if (parsed.success) return parsed.data;
+    const next = { ...candidate };
+    for (const issue of parsed.error.issues) {
+      const [top] = issue.path;
+      if (typeof top === "string") {
+        if (top in fallback) next[top] = fallback[top];
+        else delete next[top];
+      } else if (issue.code === "unrecognized_keys") for (const key of issue.keys) delete next[key];
+    }
+    candidate = next;
+  }
+  return defaults;
 }
 
 export class SettingsService {
@@ -62,23 +86,19 @@ export class SettingsService {
     try {
       stored = JSON.parse(raw);
     } catch {
-      throw this.unreadable("not valid JSON");
+      stored = undefined;
     }
-    // The current format only: any other schemaVersion is invalid data (AGENTS.md).
     const parsed = settingsSchema.safeParse(stored);
-    if (!parsed.success)
-      throw this.unreadable(
-        parsed.error.issues
-          .slice(0, 8)
-          .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.code}`)
-          .join("; "),
-      );
-    this.state = { settings: parsed.data };
-  }
-
-  /** Names the file and the offending keys, never their values, so startup can say what to repair. */
-  private unreadable(detail: string): VeraError {
-    return { ...veraError("INVALID"), params: { file: this.host.paths.settings, detail } };
+    if (parsed.success) {
+      this.state = { settings: parsed.data };
+      return;
+    }
+    // One stale or mistyped key must not keep the application from starting: the file as found is kept
+    // beside the repaired one, which holds every valid stored value and defaults for the rest.
+    const repaired = repairSettings(stored, defaultSettings(this.host.uuid()));
+    await this.host.files.writeAtomic(`${this.host.paths.settings}.damaged`, raw);
+    await this.host.files.writeAtomic(this.host.paths.settings, JSON.stringify(repaired, null, 2));
+    this.state = { settings: repaired };
   }
 
   get(): SettingsSnapshot {

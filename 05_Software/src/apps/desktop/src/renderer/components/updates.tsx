@@ -23,10 +23,27 @@ function useUpdates() {
   });
   return { state, action };
 }
-export function UpdateBanner() {
+export function UpdateBanner({ onOpen }: { onOpen?: (() => void) | undefined }) {
   const { t } = useTranslation(),
     { state, action } = useUpdates();
+  const [dismissed, setDismissed] = useState<string>();
   const phase = state.data?.phase;
+  const offer = state.data?.offer;
+  // Notify mode: the offer is announced here; downloading stays a choice made on the Updates page.
+  if (phase === "available" && offer && dismissed !== offer.version)
+    return (
+      <div className="update-banner" data-update-banner="available" role="status">
+        <span>{t("updates.available", { version: offer.version })}</span>
+        {onOpen && (
+          <button type="button" data-i18n="settings.updates" onClick={onOpen}>
+            {t("settings.updates")}
+          </button>
+        )}
+        <button type="button" data-i18n="updates.later" onClick={() => setDismissed(offer.version)}>
+          {t("updates.later")}
+        </button>
+      </div>
+    );
   if (phase !== "ready" && phase !== "deferred") return null;
   return (
     <div className="update-banner" data-update-banner role="status">

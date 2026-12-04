@@ -433,6 +433,11 @@ export class MockSessions {
         row.active = false;
         delete row.live;
         row.summary.status = "idle";
+        const waiting = foldSessionEvents(row.events).items.filter(
+          (item) => item.kind === "user" && item.pending && !item.parentSessionId,
+        );
+        if (waiting.length)
+          this.emit(id, { type: "message.withdrawn", messageIds: waiting.map((item) => item.id) });
         this.emit(id, { type: "turn.done", turnId: "stream-turn", stopReason: "aborted" });
         this.turns.changed();
         return { stopped: true };

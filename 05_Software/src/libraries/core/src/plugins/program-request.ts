@@ -232,11 +232,9 @@ async function namedPath(
     if (read.stream !== undefined) {
       const base = resolve(cwd, read.stream);
       await guard.assertNotExcluded(base);
-      // A stream holds other bytes than the file the approval could hash. A folder's name followed by a space,
-      // as in a log pattern `blink_counter: Counter`, is text: it names no stream a program would open.
-      const colon = value.search(/(?<!^[A-Za-z]):/);
-      const text = /\s/.test(value[colon + 1] ?? "");
-      if (read.stream && (await exists(base)) && !(text && (await lstat(base)).isDirectory()))
+      // A stream holds other bytes than the file the approval could hash. After a folder's name the colon is
+      // text, as in `arduino:avr:uno` or a log pattern `blink_counter: Counter`: no program opens that as a stream.
+      if (read.stream && (await exists(base)) && !(await lstat(base)).isDirectory())
         throw denied({ reason: "stream", index });
       return undefined;
     }

@@ -1639,3 +1639,61 @@ it.each(["app", "workbench"])(
     expect(f.view.textContent).toContain("[REDACTED]");
   },
 );
+
+it("loads a file tab again when its file changed while another tab was shown, and not otherwise", async () => {
+  const original = api.invoke.bind(api);
+  let modified = "2026-10-13T00:00:00.000Z";
+  let loads = 0;
+  vi.spyOn(api, "invoke").mockImplementation(async (channel, request) => {
+    const data = request as { path?: string };
+    const reply = await original(channel as never, request as never);
+    if (data?.path !== "board.txt") return reply;
+    if (channel !== "docs.stat") {
+      loads += 1;
+      return reply;
+    }
+    const stat = reply as { properties: Record<string, unknown> };
+    return { ...stat, properties: { ...stat.properties, modified } } as never;
+  });
+  const h = await mount();
+  await h.open("board");
+  const first = loads;
+  expect(first).toBeGreaterThan(0);
+  await act(async () => h.tab("Chat")?.click());
+  await act(async () => h.tab("board.txt")?.click());
+  await settle();
+  expect(loads).toBe(first);
+  // The agent or another program wrote the file meanwhile.
+  modified = "2026-10-13T00:05:00.000Z";
+  await act(async () => h.tab("Chat")?.click());
+  await act(async () => h.tab("board.txt")?.click());
+  await settle();
+  expect(loads).toBeGreaterThan(first);
+});
+
+it("follows the file of the shown tab while it stays shown", async () => {
+  const original = api.invoke.bind(api);
+  let modified = "2026-10-13T00:00:00.000Z";
+  let loads = 0;
+  vi.spyOn(api, "invoke").mockImplementation(async (channel, request) => {
+    const data = request as { path?: string };
+    const reply = await original(channel as never, request as never);
+    if (data?.path !== "board.txt") return reply;
+    if (channel !== "docs.stat") {
+      loads += 1;
+      return reply;
+    }
+    const stat = reply as { properties: Record<string, unknown> };
+    return { ...stat, properties: { ...stat.properties, modified } } as never;
+  });
+  const h = await mount();
+  await h.open("board");
+  const first = loads;
+  // The agent writes the file while its tab is shown, for example beside Chat.
+  modified = "2026-10-13T00:05:00.000Z";
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 2600));
+  });
+  await settle();
+  expect(loads).toBeGreaterThan(first);
+}, 15000);

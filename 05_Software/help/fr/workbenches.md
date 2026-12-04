@@ -16,7 +16,7 @@ Utilisez un dossier sur un disque local. Les partages réseau ne sont pas pris e
 
 ## Bancs de travail ouverts, récents et épinglés
 
-- **Ouvrir un banc** ouvre un dossier qui contient déjà `.vera/workbench.yaml`.
+- **Ouvrir un banc** ouvre un dossier qui contient déjà `.vera/workbench.yaml`. Pour tout autre dossier, il continue dans **Nouveau banc** avec ce dossier choisi.
 - La barre latérale liste vos bancs de travail récents. Les bancs de travail épinglés restent en haut.
 - Chaque ligne a un menu **Actions du banc de travail** : **Épingler** ou **Désépingler**, **Monter**, **Descendre**, **Modifier le banc**, **Ouvrir dans l’Explorateur**, **Fermer le banc de travail** et **Retirer de la liste**.
 - **Retirer de la liste** retire uniquement l’entrée ; aucun fichier n’est supprimé.

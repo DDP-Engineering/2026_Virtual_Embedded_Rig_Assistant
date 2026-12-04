@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readFile, realpath, rename, stat, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readFile, realpath, stat, unlink } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type Database from "better-sqlite3";
 import { formatPatch, parsePatch, structuredPatch } from "diff";
 import { z } from "zod";
+import { replaceFile } from "../artifacts/store.js";
 import type { ProgramChangeRequest } from "../plugins/program-request.js";
 import { type GuardedPath, PathGuard } from "../workbench/path-guard.js";
 import type { WriteQueue } from "../workbench/write-queue.js";
@@ -361,7 +362,7 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
         }
         await check();
         currentGuard?.assertAuthorized();
-        await rename(temporary, target.absolute);
+        await replaceFile(temporary, target.absolute);
         renamed = true;
         ctx.lastReads.set(target.key, { sha256: afterSha256, mtimeMs });
         let publish: (() => void) | undefined;

@@ -36,6 +36,20 @@ export function createBridge(
     }
     return parsedEnvelope;
   };
+  // One transport listener serves every subscription: a listener per subscription passed Node's
+  // limit of ten and made each event cross the bridge once per subscriber.
+  type EventListener = (event: unknown, payload: unknown) => void;
+  const listeners = new Set<EventListener>();
+  const dispatch: EventListener = (event, payload) => {
+    for (const listener of [...listeners]) listener(event, payload);
+  };
+  const listen = (listener: EventListener) => {
+    if (!listeners.size) transport.on("vera:event", dispatch);
+    listeners.add(listener);
+  };
+  const unlisten = (listener: EventListener) => {
+    if (listeners.delete(listener) && !listeners.size) transport.removeListener("vera:event", dispatch);
+  };
   function subscribe(topic: "app", on: (event: AppEvent) => void): () => void;
   function subscribe(topic: "workbench", id: string, on: (event: WorkbenchEvent) => void): () => void;
   function subscribe(
@@ -70,28 +84,28 @@ export function createBridge(
         )
           sessionOn(envelope.data.event);
       };
-      transport.on("vera:event", listener);
+      listen(listener);
       void transport
         .invoke("vera:subscription", "subscribe", input.data)
         .then((result) => {
           if (!active) return;
           if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true) {
             active = false;
-            transport.removeListener("vera:event", listener);
+            unlisten(listener);
             sessionOn({ type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false });
           }
         })
         .catch(() => {
           if (active) {
             active = false;
-            transport.removeListener("vera:event", listener);
+            unlisten(listener);
             sessionOn({ type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false });
           }
         });
       return () => {
         if (!active) return;
         active = false;
-        transport.removeListener("vera:event", listener);
+        unlisten(listener);
         void transport.invoke("vera:subscription", "unsubscribe", { subscriptionId }).catch(() => {});
       };
     }
@@ -112,11 +126,11 @@ export function createBridge(
       if (topic === "workbench" && envelope.data.topic === "workbench" && envelope.data.id === idOrOn)
         on?.(envelope.data.event);
     };
-    transport.on("vera:event", listener);
+    listen(listener);
     return () => {
       if (!active) return;
       active = false;
-      transport.removeListener("vera:event", listener);
+      unlisten(listener);
     };
   }
   return {

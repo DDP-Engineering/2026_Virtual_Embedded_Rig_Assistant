@@ -80,8 +80,14 @@ export function DocsTab({
     });
     window.addEventListener("focus", refreshSoon);
     refresh();
+    // Nothing announces a file the agent or a command wrote, so the shown tree is read again regularly.
+    const follow = window.setInterval(() => {
+      if (document.hidden) return;
+      void client.invalidateQueries({ queryKey: ["docs.tree", workbenchId] });
+    }, 5000);
     return () => {
       clearTimeout(timer);
+      window.clearInterval(follow);
       window.removeEventListener("focus", refreshSoon);
       off();
       offApp();

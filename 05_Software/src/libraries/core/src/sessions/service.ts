@@ -1,4 +1,5 @@
-import { isAbsolute } from "node:path";
+import { rm } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
 import type { Message, ToolCall, ToolResultMessage } from "@earendil-works/pi-ai";
 import {
   type AdvancedKey,
@@ -1368,6 +1369,8 @@ export class SessionService {
       await this.writeQueue.run(async () => {
         this.writable();
         await this.artifacts.removeSession(id);
+        // The originals of images attached to its messages live only for the session.
+        await rm(join(this.host.root, ".vera", "attachments", id), { recursive: true, force: true });
         this.writable();
         this.host.db.transaction(() => {
           this.delegations.forgetDeletedChildren(id);
@@ -2288,7 +2291,10 @@ export class SessionService {
         }
         return;
       }
-      const transcript = runtime.messages();
+      // A streamed delta persists nothing: copying the whole transcript for each one made long
+      // sessions slower with every token.
+      const transcript =
+        event.type === "message.delta" || event.type === "tool.delta" ? [] : runtime.messages();
       const program = event.type === "tool.done" ? programPaths.get(event.callId) : undefined;
       if (event.type === "tool.done") programPaths.delete(event.callId);
       const captureContext =
@@ -2584,8 +2590,28 @@ export class SessionService {
     this.row(id);
     this.writable();
     const turn = this.active.get(id);
-    if (turn) turn.accepting = false;
+    if (turn) {
+      turn.accepting = false;
+      // Stop ends everything the user asked for in this turn, the messages still waiting included:
+      // left pending, they would be delivered unseen with the next prompt. A parent session's queued
+      // instruction is its own request and stays for the child's next turn.
+      const waiting = this.hub
+        .get(id)
+        .snapshot.items.flatMap((item) =>
+          item.kind === "user" && item.pending && !item.parentSessionId ? [item.id] : [],
+        );
+      if (waiting.length)
+        this.hub.publish(
+          id,
+          this.host.db.transaction(() =>
+            this.hub.record(id, { type: "message.withdrawn", messageIds: waiting }),
+          )(),
+        );
+    }
     turn?.runtime.abort();
+    // The sessions this one delegated to work for it: they stop with it instead of running on unseen.
+    for (const child of this.delegations.children(id))
+      if (this.active.has(child.child_session_id)) this.stop(child.child_session_id);
     this.compactors.get(id)?.abort();
     // Background program runs of the session end with it; the foreground run ends with the turn's abort.
     if (turn?.kind !== "plan-review") {

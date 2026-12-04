@@ -6,6 +6,12 @@ const dispatch =
   /^(?:bash|sh|dash|zsh|fish|ksh|pwsh|powershell|cmd|command|exec|eval|env|sudo|su|doas|xargs|busybox|wsl|ssh|source|start|invoke-expression|iex|time|nohup|nice|timeout|stdbuf|setsid|chroot|runuser)$/i;
 const destructive =
   /^(?:rm|rmdir|rd|del|erase|remove-item|ri|clear-content|clear-item|format|diskpart|diskmgmt|diskutil|fsutil|chkdsk|fdisk|sfdisk|cfdisk|parted|partprobe|wipefs|mkfs(?:[.-].*)?|mkswap|dd|shred|truncate|blkdiscard|sgdisk|gdisk|mount|umount|losetup|destroy|[a-z]+-(?:disk|partition|volume))$/i;
+// Tools whose short -f means "force": it overwrites, replaces or pushes over what is there.
+const forcing =
+  /^(?:git|cp|mv|ln|install|rsync|scp|sftp|docker|podman|kubectl|touch|chmod|chown|gzip|gunzip|bzip2|xz|zip|unzip)$/;
+// Tools that run the text after -c or -e as code, and Git, where -c sets configuration.
+const interpreter =
+  /^(?:git|python[\d.]*|py|pypy[\d.]*|node|deno|bun|perl|ruby|php|lua[\d.]*|tclsh|wish|julia|rscript|osascript|awk|gawk|mawk|sed|sqlite3|psql|mysql|gdb|lldb)$/;
 const destructiveOptions = ["force", "hard", "delete", "recursive", "mirror", "prune", "discard"];
 // Long options whose value is a program the tool then runs.
 const programOptions = ["to-command", "use-compress-program", "checkpoint-action", "rsh", "script-shell"];
@@ -76,18 +82,18 @@ function words(command: string): string[] | undefined {
   if (tokens.some(destructiveOption)) return;
   if (tokens[0]?.toLowerCase() === "git" && gitNeedsApproval(tokens)) return;
   if (tokens.some((word) => programOptions.includes(longOption(word)))) return;
-  if (tokens.some((word) => /^-[A-Za-z]*f[A-Za-z]*$/.test(word) || word.startsWith("+"))) return;
+  const program = tokens[0]?.toLowerCase().replace(/\.exe$/, "") ?? "";
+  // A short -f forces only in the tools that overwrite or push; elsewhere it names a file
+  // (`openocd -f interface/stlink.cfg`, `tar -xf`, `make -f`), which bench commands use all the time.
+  if (forcing.test(program) && tokens.some((word) => /^-[A-Za-z]*f[A-Za-z]*$/.test(word))) return;
+  if (tokens.some((word) => word.startsWith("+"))) return;
   // Code/config dispatch can reinterpret otherwise literal suffixes as shell code.
   if (tokens.some((word) => /^(?:--eval|--execute|--exec|--config-env)/i.test(word))) return;
-  // Only the known build forms may reuse -c/-e option spellings.
-  const program = tokens[0]?.toLowerCase();
+  // -c and -e carry code or configuration only for interpreters and Git; for other tools they are
+  // ordinary options (`avrdude -c usbasp`, `gcc -c`, `pio run -e`).
   if (
-    tokens.some(
-      (word) =>
-        /^-[ce]/i.test(word) &&
-        !(word === "-C" && (program === "make" || program === "ninja" || program === "git")) &&
-        !(word === "-e" && program === "pio" && tokens[1] === "run"),
-    )
+    interpreter.test(program) &&
+    tokens.some((word) => /^-[ce]/i.test(word) && !(word === "-C" && program === "git"))
   )
     return;
   return tokens;

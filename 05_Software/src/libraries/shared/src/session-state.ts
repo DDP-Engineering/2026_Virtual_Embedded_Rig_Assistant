@@ -416,6 +416,14 @@ function reduce(d: Draft, event: SessionEvent): void {
         }
       }
       break;
+    case "message.withdrawn": {
+      const withdrawn = (id: string) => event.messageIds.includes(id);
+      const kept = s.items.filter((item) => !(item.kind === "user" && item.pending && withdrawn(item.id)));
+      if (kept.length !== s.items.length) d.replaceItems(kept);
+      if (s.bookmarkedMessageIds.some(withdrawn))
+        s.bookmarkedMessageIds = s.bookmarkedMessageIds.filter((id) => !withdrawn(id));
+      break;
+    }
     case "reasoning.delta":
       break; // ephemeral reasoning has no durable projection
     case "message.delta": {

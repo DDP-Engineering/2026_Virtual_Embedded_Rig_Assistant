@@ -225,3 +225,46 @@ it("offers the Files tree's actions on a linked workbench file by right click", 
     container.remove();
   }
 });
+
+it("shows one cited line as the valid chip of its one-line range", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const onCitation = vi.fn();
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Markdown, {
+          text: "See [[firmware/main.c#L17]].",
+          onCitation,
+          citations: [{ ref: "firmware/main.c#L17-L17", valid: true }],
+        }),
+      ),
+    );
+    const chip = container.querySelector<HTMLButtonElement>("[data-citation]");
+    expect(chip?.dataset.citation).toBe("valid");
+    expect(chip?.title).toBe("firmware/main.c#L17-L17");
+    await act(async () => chip?.click());
+    expect(onCitation).toHaveBeenCalledExactlyOnceWith("firmware/main.c#L17-L17");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
+it("shows a citation of a reply that is still arriving without the warning", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(createElement(Markdown, { text: "See [[docs/a.pdf#p=3]]", streaming: true })),
+    );
+    const chip = container.querySelector<HTMLButtonElement>("[data-citation]");
+    expect(chip?.dataset.citation).toBe("unchecked");
+    expect(chip?.classList.contains("invalid")).toBe(false);
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});

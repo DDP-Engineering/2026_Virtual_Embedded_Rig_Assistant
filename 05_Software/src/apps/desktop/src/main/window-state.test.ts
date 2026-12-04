@@ -35,6 +35,11 @@ describe("window geometry storage", () => {
     expect(await state.loadWindowState(path, displays)).toEqual({ bounds });
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({ schemaVersion: 1, bounds });
   });
+  it("restores a maximized window as maximized over its normal bounds", async () => {
+    const path = await file();
+    await state.saveWindowState(path, bounds, true);
+    expect(await state.loadWindowState(path, displays)).toEqual({ bounds, maximized: true });
+  });
 
   it.each([
     "{broken",

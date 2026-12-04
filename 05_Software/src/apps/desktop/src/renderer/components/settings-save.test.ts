@@ -101,7 +101,7 @@ it("keeps the draft when a save fails and clears the preview when the page close
   expect(previews.at(-1)).toBeUndefined();
 });
 
-it("saves Advanced values and the switch only with Save", async () => {
+it("saves Advanced values only with Save and the switch at once", async () => {
   const update = vi.fn();
   await act(async () =>
     root.render(
@@ -120,5 +120,6 @@ it("saves Advanced values and the switch only with Save", async () => {
   await click("[data-settings-save]");
   expect(update).toHaveBeenLastCalledWith({ advanced: { toolCallsPerTurn: 120 } });
   await click("[data-show-advanced]");
-  expect(update).toHaveBeenCalledTimes(1);
+  expect(update).toHaveBeenCalledTimes(2);
+  expect(update).toHaveBeenLastCalledWith({ showAdvanced: false });
 });

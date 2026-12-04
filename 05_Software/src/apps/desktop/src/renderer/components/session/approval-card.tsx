@@ -359,6 +359,7 @@ export function ApprovalCard({
           <div className="workbench-actions">
             <button
               type="button"
+              className="primary"
               disabled={locked || (!!word && !typed.trim())}
               onClick={() => void decide("approved")}
             >
@@ -397,13 +398,13 @@ export function ApprovalCard({
             {approval.tool !== "web_download" &&
               approval.tool !== "plugin_install" &&
               approval.tool !== "run_command" &&
+              !program &&
               !word && (
                 <button type="button" disabled={locked} onClick={() => void decide("approved", true)}>
                   {t("approval.switch")}
                 </button>
               )}
           </div>
-          <p className="muted">{t("approval.keys")}</p>
         </>
       )}
     </fieldset>

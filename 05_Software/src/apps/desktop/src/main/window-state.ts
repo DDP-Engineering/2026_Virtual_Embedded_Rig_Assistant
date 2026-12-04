@@ -10,6 +10,8 @@ export interface Bounds {
 
 export interface WindowState {
   bounds: Pick<Bounds, "width" | "height"> & Partial<Pick<Bounds, "x" | "y">>;
+  /** The window was maximized; `bounds` is its size when restored. */
+  maximized?: boolean;
 }
 
 function validBounds(value: unknown): value is Bounds {
@@ -47,7 +49,7 @@ export async function loadWindowState(path: string, displays: Bounds[]): Promise
     const data = value as Record<string, unknown>;
     // The window-state format stays at version 1 during development (AGENTS.md).
     if (data.schemaVersion === 1 && validBounds(data.bounds) && visible(data.bounds, displays)) {
-      return { bounds: data.bounds };
+      return { bounds: data.bounds, ...(data.maximized === true && { maximized: true }) };
     }
   } catch {
     // Missing, corrupt, unreadable or other-format state uses centered defaults.
@@ -55,12 +57,16 @@ export async function loadWindowState(path: string, displays: Bounds[]): Promise
   return defaults;
 }
 
-export async function saveWindowState(path: string, bounds: Bounds): Promise<void> {
+export async function saveWindowState(path: string, bounds: Bounds, maximized = false): Promise<void> {
   if (!validBounds(bounds)) throw new Error("Invalid window bounds");
   const temporary = `${path}.tmp`;
   await mkdir(dirname(path), { recursive: true });
   try {
-    await writeFile(temporary, JSON.stringify({ schemaVersion: 1, bounds }), "utf8");
+    await writeFile(
+      temporary,
+      JSON.stringify({ schemaVersion: 1, bounds, ...(maximized && { maximized }) }),
+      "utf8",
+    );
     await rename(temporary, path);
   } finally {
     await rm(temporary, { force: true });

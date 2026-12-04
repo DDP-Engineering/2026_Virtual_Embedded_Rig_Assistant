@@ -169,7 +169,8 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
     const benchOff =
       id && workbenchId
         ? api.subscribe("workbench", workbenchId, (event) => {
-            if (event.type === "config.changed") invalidate();
+            // Saving a command grant or a skill toggle mid-turn must not reload the conversation.
+            if (event.type === "config.changed" && event.displayMaskingChanged !== false) invalidate();
           })
         : undefined;
     const check = () => void reconcile();

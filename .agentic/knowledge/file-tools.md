@@ -168,3 +168,13 @@ The host controls lifetime; the worker owns all grep discovery/read/matching and
 core/src/tools/apply-candidate.ts, core/src/tools/fcstd.ts and its test; sessions/apply-candidate.test.ts.
 
 Under05_Software: core/src/tools/{parse-log,parse-log-worker,log-failure,changes,write,edit,context,registry,read,read-window,files,binary,discovery,list,glob,grep,grep-worker}.ts and corresponding tests; core/src/workbench/path-guard.ts/test; core/src/workers/{node-host,worker.test-support}.ts and node-host.test.ts; core/src/{ports,index}.ts. shared/src/refs.ts/test/index.ts. src/apps/{cli/src,desktop/src/main}/{worker-pool,grep-worker}.ts; desktop/main/file-tool-probe.ts/index.ts and electron.vite.config.ts. tests/integration/worker-hosts.test.ts and tests/tooling/build-mode.test.ts and tests/e2e/file-tools.spec.ts. WriteQueue is core/src/workbench/write-queue.ts; write/edit tests and tests/fixtures/llm-scripts/read-then-edit.jsonl/tests/e2e/write-edit.spec.ts prove changes. diff9.0.0 is pinned in root/core package manifests and lockfile.
+
+## Search scope and managed files (2026-12-04)
+
+- A `grep` or `glob` over a workbench folder leaves out what Git ignores (`discoverFilePaths` with
+  `readGitignores`), so build output and vendored trees do not take the result. A search whose path
+  names an ignored folder, a single file path and a filesystem-scope search are not filtered.
+- `read` and `grep` admit `.vera/downloads/<id>/<name>`, the path `web_download` returns, beside
+  `.vera/runs/<id>.log` (`downloadLocation`, `runLogLocation`); the rest of `.vera/` stays closed.
+- `write` and `edit` commit through `replaceFile`: a target briefly locked on Windows is retried and a
+  file that stays open is named as the cause.

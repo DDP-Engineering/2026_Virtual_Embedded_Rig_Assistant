@@ -1060,3 +1060,24 @@ describe("diagnostic metadata", () => {
     expect(await readFile(join(root, result.log), "utf8")).toBe("ok\n");
   });
 });
+
+it("passes proxy and SDK location variables on to a plugin program, and still no credential", () => {
+  const env = programEnvironment(
+    new FakeHost("linux", {
+      PATH: "/usr/bin",
+      https_proxy: "http://proxy:8080",
+      NO_PROXY: "localhost",
+      JAVA_HOME: "/opt/java",
+      ZEPHYR_BASE: "/opt/zephyr",
+      GH_TOKEN: "secret",
+    }),
+    [],
+  );
+  expect(env).toMatchObject({
+    https_proxy: "http://proxy:8080",
+    NO_PROXY: "localhost",
+    JAVA_HOME: "/opt/java",
+    ZEPHYR_BASE: "/opt/zephyr",
+  });
+  expect(env).not.toHaveProperty("GH_TOKEN");
+});

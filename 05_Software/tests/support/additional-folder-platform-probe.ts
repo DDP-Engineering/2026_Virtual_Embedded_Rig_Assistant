@@ -48,11 +48,7 @@ export async function additionalFolderPlatformProbe(workerUrl?: URL) {
         clock: { sleep: async () => {} },
         plugins: async () => [],
         resolver: { resolve: async () => undefined },
-        shell: createCommandShellHost(
-          native,
-          () => "",
-          (value) => value,
-        ),
+        shell: createCommandShellHost(native, () => ""),
       },
     },
   };

@@ -131,8 +131,9 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - The only valid schemaVersion is 1; it is never incremented during development (root AGENTS.md
   development compatibility policy). There are no migrations, backups or read-only mode.
   [Providers](providers.md) owns strict provider writes, non-secret configurations and credential persistence.
-- An unreadable or invalid file, including any other schemaVersion, returns INVALID and stays
-  untouched; desktop startup logs app.startup.failed and exits, and the CLI fails the same way.
+- An unreadable or invalid file is repaired at load (`repairSettings`): unknown keys are dropped and a
+  top-level setting with an invalid value takes its default; text that is not JSON gives the defaults.
+  The file as found is kept as `settings.json.damaged` and the repaired settings replace it.
 - Saves use exclusive temporary files, flush/close and same-directory rename. Windows transient
   rename errors receive bounded asynchronous retries; the previous target stays valid on failure.
 - Updates serialize, merge against the latest state, and emit after successful changed saves.

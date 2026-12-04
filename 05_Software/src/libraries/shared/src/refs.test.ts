@@ -167,3 +167,23 @@ it("parses help refs of app pages and plugin pages and refuses other forms", () 
   for (const ref of ["help:../x", "help:Permissions", "help:plugin/", "help:a/b", "help:"])
     expect(api.parseRef(ref)).toBeUndefined();
 });
+
+it("reads one cited line as its one-line range and leaves every other reference as written", () => {
+  expect(api.canonicalCitationRef("firmware/main.c#L17")).toBe("firmware/main.c#L17-L17");
+  expect(api.parseRef(api.canonicalCitationRef("a.c#L17"))).toEqual({
+    kind: "lines",
+    path: "a.c",
+    start: 17,
+    end: 17,
+  });
+  for (const ref of [
+    "a.c#L1-L2",
+    "a.pdf#p=3",
+    "a.md#h=power",
+    "artifact:a.md",
+    "a.c#L0",
+    "a.c#L17x",
+    "plain",
+  ])
+    expect(api.canonicalCitationRef(ref)).toBe(ref);
+});

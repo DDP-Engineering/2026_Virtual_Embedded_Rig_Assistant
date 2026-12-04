@@ -33,6 +33,12 @@ export function customVersion(provider: Custom, model = provider.model) {
 }
 type Save = (request: ProviderSave, done: () => void) => Promise<void>;
 
+/** `http://localhost:11434` is what users copy from a server's log; its API lives under /v1. */
+export function withApiPath(url: string): string {
+  const trimmed = url.trim();
+  return /^https?:\/\/[^/?#]+\/?$/.test(trimmed) ? `${trimmed.replace(/\/$/, "")}/v1` : trimmed;
+}
+
 export function CustomEditor({
   initial,
   preset,
@@ -146,7 +152,7 @@ export function CustomEditor({
             ...(initial ? { id: initial.id as `custom:${string}` } : {}),
             config: {
               name,
-              baseUrl: binding?.inference ?? url,
+              baseUrl: binding?.inference ?? withApiPath(url),
               model,
               contextWindow: profileContext ?? Number(context),
               maxOutputTokens: profileOutput ?? Number(output),
@@ -323,7 +329,7 @@ export function CustomEditor({
           required={!!curated && !initial?.configured}
           maxLength={16384}
         />
-        {!curated && <p className="muted">{t("providers.optionalKey")}</p>}
+        {!curated && initial?.configured && <p className="muted">{t("providers.optionalKey")}</p>}
         {initial?.storage && (
           <label className="provider-checkbox">
             <input

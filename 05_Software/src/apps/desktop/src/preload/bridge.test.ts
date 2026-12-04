@@ -428,8 +428,11 @@ it("delivers only app event data, validates envelopes and cleans independent sub
   emit(envelope);
   expect(on).toHaveBeenCalledTimes(1);
   expect(second).toHaveBeenCalledTimes(2);
-  expect(transport.removeListener).toHaveBeenCalledTimes(1);
+  // Subscriptions share one transport listener, which goes with the last of them.
+  expect(listeners.size).toBe(1);
+  expect(transport.removeListener).not.toHaveBeenCalled();
   stopSecond();
+  expect(transport.removeListener).toHaveBeenCalledTimes(1);
   expect(listeners.size).toBe(0);
 });
 it("validates each event once for all of its subscribers", () => {

@@ -194,7 +194,12 @@ export default function PdfViewer({
     [error, setError] = useState(false),
     [attempt, setAttempt] = useState(0),
     [zoom, setZoom] = useState(1),
-    [current, setCurrent] = useState(kept && kept <= content.pages.length ? kept : content.page),
+    // An unindexed PDF arrives with one empty page, so its kept page cannot be checked against that count.
+    [current, setCurrent] = useState(
+      kept && (kept <= content.pages.length || (content.pages.length === 1 && content.pages[0] === ""))
+        ? kept
+        : content.page,
+    ),
     [drawn, setDrawn] = useState<ReadonlySet<number>>(new Set()),
     [finding, setFinding] = useState(false),
     [query, setQuery] = useState(""),

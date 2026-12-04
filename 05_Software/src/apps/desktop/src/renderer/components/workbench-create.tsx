@@ -9,7 +9,7 @@ import {
   workbenchSchema,
   workbenchTemplate,
 } from "@vera/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
@@ -24,8 +24,11 @@ export function WorkbenchCreate({
   created,
   busy = false,
   shown = true,
+  folder,
 }: {
   created: (snapshot: WorkbenchSnapshot) => void;
+  /** A folder chosen elsewhere (Open Workbench on a folder that is not a workbench yet); each request adopts it. */
+  folder?: { path: string; request: number } | undefined;
   busy?: boolean;
   /** While hidden the draft is kept but its fields are not rendered, so element ids stay unique. */
   shown?: boolean;
@@ -57,6 +60,50 @@ export function WorkbenchCreate({
       setPending(false);
     }
   }
+  const nameTyped = useRef(false);
+  /** Inspect a chosen folder and take it as the draft's folder. */
+  async function adopt(chosen: string) {
+    const found = await api.invoke("workbench.inspect", { folder: chosen });
+    if (!found.existing) {
+      // Detected documentation folders become the draft selection; none, or a failed scan
+      // (shown again in the Documents section), keeps the defaults.
+      const scan = await client
+        .fetchQuery({
+          queryKey: ["workbench.scanDocs", found.folder, config.docs.gitignore],
+          queryFn: () =>
+            api.invoke("workbench.scanDocs", {
+              folder: found.folder,
+              gitignore: config.docs.gitignore,
+            }),
+          staleTime: 0,
+        })
+        .catch(() => undefined);
+      setConfig((current) => ({
+        ...current,
+        docs: {
+          ...current.docs,
+          include: scan?.folders.length
+            ? scan.folders.map((entry) => documentFolderPattern(entry.path))
+            : draftDefaults().docs.include,
+        },
+      }));
+    }
+    setInspection(found);
+    // The name follows the chosen folder until the user types one.
+    if (!nameTyped.current) setName(found.name.slice(0, 80));
+    setSkillsDisabled([]);
+  }
+  const adoptLatest = useRef(adopt);
+  adoptLatest.current = adopt;
+  useEffect(() => {
+    if (!folder) return;
+    setPending(true);
+    setError(undefined);
+    adoptLatest
+      .current(folder.path)
+      .catch(setError)
+      .finally(() => setPending(false));
+  }, [folder]);
   async function done(snapshot: WorkbenchSnapshot) {
     created(snapshot);
     await client.invalidateQueries({ queryKey: ["workbench.recent"] });
@@ -107,35 +154,7 @@ export function WorkbenchCreate({
           onClick={() =>
             void perform(async () => {
               const result = await api.invoke("app.chooseFolder", {});
-              if (!result.folder) return;
-              const found = await api.invoke("workbench.inspect", { folder: result.folder });
-              if (!found.existing) {
-                // Detected documentation folders become the draft selection; none, or a failed scan
-                // (shown again in the Documents section), keeps the defaults.
-                const scan = await client
-                  .fetchQuery({
-                    queryKey: ["workbench.scanDocs", found.folder, config.docs.gitignore],
-                    queryFn: () =>
-                      api.invoke("workbench.scanDocs", {
-                        folder: found.folder,
-                        gitignore: config.docs.gitignore,
-                      }),
-                    staleTime: 0,
-                  })
-                  .catch(() => undefined);
-                setConfig((current) => ({
-                  ...current,
-                  docs: {
-                    ...current.docs,
-                    include: scan?.folders.length
-                      ? scan.folders.map((entry) => documentFolderPattern(entry.path))
-                      : draftDefaults().docs.include,
-                  },
-                }));
-              }
-              setInspection(found);
-              setName((current) => (current.trim() ? current : found.name.slice(0, 80)));
-              setSkillsDisabled([]);
+              if (result.folder) await adopt(result.folder);
             })
           }
         >
@@ -173,7 +192,10 @@ export function WorkbenchCreate({
           maxLength={80}
           required
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            nameTyped.current = true;
+            setName(event.target.value);
+          }}
           disabled={disabled}
         />
       </label>

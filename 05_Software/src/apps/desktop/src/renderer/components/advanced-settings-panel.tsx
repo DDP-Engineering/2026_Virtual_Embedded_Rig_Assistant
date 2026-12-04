@@ -80,7 +80,9 @@ export function AdvancedSettingsPanel({
 }) {
   const { t } = useTranslation();
   const [modifiedOnly, setModifiedOnly] = useState(false);
-  const saved = { showAdvanced: settings.showAdvanced === true, advanced: settings.advanced ?? {} };
+  // Showing the list is a view choice saved at once; only edited values make the page unsaved.
+  const showAdvanced = settings.showAdvanced === true;
+  const saved = { advanced: settings.advanced ?? {} };
   const { draft, dirty, set, reset } = useSettingsDraft(saved, dirtyChanged);
   const patch = advancedEditPatch(saved.advanced, draft.advanced, "app");
   const groups = [
@@ -110,25 +112,20 @@ export function AdvancedSettingsPanel({
         valid={advancedDraftValid(patch)}
         saving={disabled}
         onCancel={reset}
-        onSave={() =>
-          update({
-            ...(draft.showAdvanced !== saved.showAdvanced ? { showAdvanced: draft.showAdvanced } : {}),
-            ...(Object.keys(patch).length ? { advanced: patch } : {}),
-          })
-        }
+        onSave={() => update(Object.keys(patch).length ? { advanced: patch } : {})}
       />
       <div className="advanced-switches">
         <label className="advanced-switch">
           <input
             type="checkbox"
             data-show-advanced
-            checked={draft.showAdvanced}
+            checked={showAdvanced}
             disabled={disabled}
-            onChange={(event) => set({ showAdvanced: event.target.checked })}
+            onChange={(event) => update({ showAdvanced: event.target.checked })}
           />
           <span>{t("advanced.show")}</span>
         </label>
-        {draft.showAdvanced && (
+        {showAdvanced && (
           <label className="advanced-switch">
             <input
               type="checkbox"
@@ -140,7 +137,7 @@ export function AdvancedSettingsPanel({
           </label>
         )}
       </div>
-      {draft.showAdvanced && (
+      {showAdvanced && (
         <div className="advanced-groups" data-advanced-scroll>
           {visible.length === 0 && <p role="status">{t("advanced.noModified")}</p>}
           {visible.map(({ id, name, keys }) => (

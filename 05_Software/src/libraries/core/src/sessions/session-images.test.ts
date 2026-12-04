@@ -91,22 +91,16 @@ it("persists only paths for initial and queued images, replays the queue and kee
   expect(await service.waitIdle(id)).toEqual({ stopReason: "aborted" });
   await service.close();
   const restored = open();
-  expect(restored.get(id).snapshot.items).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ kind: "user", images: ["initial.png"] }),
-      expect.objectContaining({ kind: "user", pending: true, images: ["queued.png"] }),
-    ]),
-  );
+  // Stop withdrew the queued message with its image; the delivered one keeps its path after a restart.
+  expect(restored.get(id).snapshot.items.filter((item) => item.kind === "user")).toEqual([
+    expect.objectContaining({ kind: "user", images: ["initial.png"] }),
+  ]);
   restored.send(id, "Continue");
   expect(await restored.waitIdle(id)).toEqual({ stopReason: "end" });
-  expect(userParts(requests[1]).filter(({ type }) => type === "image_url")).toHaveLength(2);
-  const items = restored.get(id).snapshot.items;
-  expect(
-    items.find((item) => item.kind === "user" && item.images?.includes("queued.png")),
-  ).not.toHaveProperty("pending");
+  expect(userParts(requests[1]).filter(({ type }) => type === "image_url")).toHaveLength(1);
   const stored = JSON.stringify(storedRows("SELECT content_json FROM messages"));
-  expect(stored).toContain("queued.png");
-  expect(stored).not.toMatch(/base64|image\/png/);
+  expect(stored).toContain("initial.png");
+  expect(stored).not.toMatch(/queued\.png|base64|image\/png/);
 });
 
 it.each([

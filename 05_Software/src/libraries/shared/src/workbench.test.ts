@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import {
   defaultRightPanelTabs,
+  documentFolderPattern,
+  documentPatternFolder,
   mergeWorkbench,
   rightPanelTabIds,
   workbenchSchema as schema,
@@ -202,4 +204,10 @@ it("validates bounded absolute additional folders in format1", () => {
     workbenchPatchSchema.safeParse({ additional_folders: Array.from({ length: 65 }, (_, i) => `/repo${i}`) })
       .success,
   ).toBe(false);
+});
+
+it("selects the workbench folder's own documents with the pattern for the folder itself", () => {
+  expect(documentFolderPattern(".")).toBe("*");
+  expect(documentPatternFolder("*")).toBe(".");
+  expect(documentPatternFolder("**")).toBeUndefined();
 });

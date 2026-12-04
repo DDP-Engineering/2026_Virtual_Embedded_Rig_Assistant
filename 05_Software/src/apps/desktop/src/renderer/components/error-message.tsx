@@ -71,7 +71,9 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "terminal.inputTooLong": t("terminal.inputTooLong", { limit: terminalInputLimit }),
     "errors.YAML_INVALID": t("errors.YAML_INVALID", options),
     "errors.CONFIG_INVALID": t("errors.CONFIG_INVALID", options),
+    "providers.nameUsed": t("providers.nameUsed"),
     "provider.noModel": t("provider.noModel"),
+    "provider.noProvider": t("provider.noProvider"),
     "provider.modelUnavailable": t("provider.modelUnavailable"),
     "provider.auth": t("provider.auth", options),
     "provider.openCodePlan": t("provider.openCodePlan"),
@@ -100,6 +102,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "context.budget_exceeded": t("context.budget_exceeded", options),
     "approval.confirmMismatch": t("approval.confirmMismatch"),
     "documents.textBinary": t("documents.textBinary"),
+    "documents.notIndexedFile": t("documents.notIndexedFile"),
     "documents.textTooLarge": t("documents.textTooLarge"),
     "plugins.catalogError.sha256": t("plugins.catalogError.sha256"),
     "plugins.catalogError.mismatch": t("plugins.catalogError.mismatch"),
@@ -115,6 +118,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
   // These errors are fixed on one page; the button takes the user there.
   const providers = [
     "provider.noModel",
+    "provider.noProvider",
     "provider.auth",
     "provider.modelUnavailable",
     "provider.emptyReply",

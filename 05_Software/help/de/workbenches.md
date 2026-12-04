@@ -16,7 +16,7 @@ Verwenden Sie einen Ordner auf einem lokalen Laufwerk. Netzwerkfreigaben werden 
 
 ## Geöffnete, zuletzt verwendete und angeheftete Workbenches
 
-- **Workbench öffnen** öffnet einen Ordner, der bereits `.vera/workbench.yaml` enthält.
+- **Workbench öffnen** öffnet einen Ordner, der bereits `.vera/workbench.yaml` enthält. Bei jedem anderen Ordner geht es in **Neuer Workbench** mit diesem Ordner weiter.
 - Die Seitenleiste listet Ihre zuletzt verwendeten Workbenches auf. Angeheftete Workbenches bleiben oben.
 - Jede Zeile hat ein Menü **Workbench-Aktionen**: **Anheften** oder **Loslösen**, **Nach oben verschieben**, **Nach unten verschieben**, **Workbench bearbeiten**, **Im Explorer öffnen**, **Workbench schließen** und **Aus Liste entfernen**.
 - **Aus Liste entfernen** entfernt nur den Eintrag; es wird keine Datei gelöscht.

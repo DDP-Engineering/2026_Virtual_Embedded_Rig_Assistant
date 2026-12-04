@@ -54,6 +54,8 @@ it("scans first-level documentation folders by kind and size, skipping code, ign
   const scan = await scanDocuments(root, ignored);
   expect(scan).toEqual({
     folders: [
+      // The folder's own documents are the row ".".
+      { path: ".", bytes: 10, kinds: { text: 1 } },
       { path: "datasheets", bytes: 26, kinds: { pdf: 2 } },
       { path: "notes", bytes: 24, kinds: { markdown: 1, office: 2 } },
     ],

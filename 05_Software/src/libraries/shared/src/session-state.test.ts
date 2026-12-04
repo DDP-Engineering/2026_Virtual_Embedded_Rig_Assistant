@@ -334,6 +334,12 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
       for (const item of s.items)
         if (item.kind === "user" && event.messageIds.includes(item.id)) delete item.pending;
       break;
+    case "message.withdrawn":
+      s.items = s.items.filter(
+        (item) => !(item.kind === "user" && item.pending && event.messageIds.includes(item.id)),
+      );
+      s.bookmarkedMessageIds = s.bookmarkedMessageIds.filter((id) => !event.messageIds.includes(id));
+      break;
     case "reasoning.delta":
       break;
     case "message.delta": {
@@ -594,6 +600,7 @@ const mixed: shared.SessionEvent[] = [
     estimated: false,
   },
   { type: "message.delivered", messageIds: ["q1", "unknown"] },
+  { type: "message.withdrawn", messageIds: ["q1", "unknown"] },
   { type: "usage.updated", inputTokens: 14, outputTokens: 4, promptIds: ["u1", "q1"], contextTokens: 950 },
   { type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false },
   { type: "message.delta", messageId: "m2", text: "unfinalized" },
@@ -651,6 +658,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
       "context.compacted": true,
       "message.queued": true,
       "message.delivered": true,
+      "message.withdrawn": true,
       "message.delta": true,
       "reasoning.delta": true,
       "message.done": true,
@@ -876,4 +884,20 @@ it("carries the send time of a user prompt and keeps the queue time of a deliver
     { kind: "user", id: "q", text: "Next", timestamp: 5 },
     { kind: "user", id: "old", text: "Recorded before send times" },
   ]);
+});
+
+it("removes a withdrawn queued message and keeps a delivered one", () => {
+  let state = shared.emptySessionState();
+  const queue = (messageId: string): shared.SessionEvent => ({
+    type: "message.queued",
+    messageId,
+    text: messageId,
+    timestamp: 1,
+  });
+  state = shared.applySessionEvent(state, queue("sent"));
+  state = shared.applySessionEvent(state, queue("waiting"));
+  state = shared.applySessionEvent(state, { type: "message.delivered", messageIds: ["sent"] });
+  // Stop withdraws what is still pending; an already delivered message stays in the transcript.
+  state = shared.applySessionEvent(state, { type: "message.withdrawn", messageIds: ["sent", "waiting"] });
+  expect(state.items.map((item) => item.id)).toEqual(["sent"]);
 });

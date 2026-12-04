@@ -81,9 +81,12 @@ export function DictationButton({
 export function DictationStatus({
   dictation,
   running,
+  awaitingApproval,
 }: {
   dictation: ReturnType<typeof useComposerDictation>;
   running: boolean;
+  /** The turn waits for the user's decision on an approval card. */
+  awaitingApproval: boolean;
 }) {
   const { t } = useTranslation();
   const errors = {
@@ -105,7 +108,7 @@ export function DictationStatus({
     phase === "idle" && notice && notice !== "complete" && notice !== "cancelled"
       ? errors[notice]
       : undefined;
-  let message = running ? "" : t("chat.enterHint");
+  let message = "";
   if (phase !== "idle") message = phases[phase];
   else if (notice === "complete") message = t("dictation.inserted");
   else if (notice === "cancelled") message = t("dictation.cancelled");
@@ -114,7 +117,7 @@ export function DictationStatus({
     <p className="composer-hint">
       {running && (
         <span className="muted" role="status" data-chat-working="">
-          {t("chat.working")}{" "}
+          {awaitingApproval ? t("chat.awaitingApproval") : t("chat.working")}{" "}
         </span>
       )}
       {message && !error && (

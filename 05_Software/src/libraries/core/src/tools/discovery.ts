@@ -2,6 +2,7 @@ import { lstat } from "node:fs/promises";
 import { basename, isAbsolute } from "node:path";
 import picomatch from "picomatch";
 import { glob } from "tinyglobby";
+import { readGitignores } from "../knowledge/selection.js";
 import { permanentIgnoreDirectories } from "../workbench/ignore.js";
 import { type GuardedPath, type PathGuard, validateRelativePath } from "../workbench/path-guard.js";
 
@@ -68,7 +69,20 @@ export async function discoverFilePaths(
   });
   signal.throwIfAborted();
   guard.assertAuthorized();
-  return base.relative === "." ? paths : paths.map((item) => `${base.relative}/${item}`);
+  const found = base.relative === "." ? paths : paths.map((item) => `${base.relative}/${item}`);
+  // Build output and vendored trees (build/, .pio/, managed_components/) sort before the sources and
+  // would take the whole result. What Git ignores is left out of a workbench search, unless the search
+  // names such a folder itself or runs with filesystem scope.
+  if (guard.scope === "filesystem" || isAbsolute(base.relative)) return found;
+  const gitignored = readGitignores(guard.root);
+  const hidden = (path: string) => {
+    const parts = path.split("/");
+    return parts.some((_part, index) =>
+      gitignored(index < parts.length - 1 ? `${parts.slice(0, index + 1).join("/")}/` : path),
+    );
+  };
+  if (base.relative !== "." && hidden(`${base.relative}/`)) return found;
+  return found.filter((path) => !hidden(path));
 }
 
 /** Inspect the actual entry before reporting it or attempting to read it. */

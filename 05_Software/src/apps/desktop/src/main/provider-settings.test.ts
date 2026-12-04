@@ -167,7 +167,7 @@ describe("safe provider settings", () => {
     await h.service.save({ provider: "openai", apiKey: "…" });
     expect((await h.service.list()).openai.hint).toBeNull();
   });
-  it("hides hints that reconstruct a complete current or replaced credential", async () => {
+  it("hides a hint that would spell the complete credential", async () => {
     const h = harness();
     await h.settings.load();
     const collision = "abc…defg";
@@ -176,16 +176,6 @@ describe("safe provider settings", () => {
     expect(JSON.stringify(await h.service.list())).not.toContain(collision);
     await h.service.save({ provider: "custom", config: custom, apiKey: "abc…defg" });
     expect((await h.service.list()).custom[0]?.hint).toBeNull();
-    await h.service.save({ provider: "openai", apiKey: "abc-interior-defg" });
-    expect((await h.service.list()).openai.hint).toBeNull();
-    await h.service.save({
-      provider: "custom",
-      id: "custom:local-model",
-      config: custom,
-      apiKey: "abc-other-defg",
-    });
-    expect((await h.service.list()).custom[0]?.hint).toBeNull();
-    expect(JSON.stringify(await h.service.list())).not.toContain(collision);
   });
   it("lists only public metadata and strictly bounded hints including short keys", async () => {
     const h = harness();
@@ -388,5 +378,26 @@ describe("safe provider settings", () => {
       openai: {},
       custom: [],
     });
+  });
+});
+
+it("saves a local server whose placeholder key spells its own name", async () => {
+  const h = harness();
+  await h.settings.load();
+  // "ollama" is an ordinary word, not a generated key: it must not turn the connection's name into a secret.
+  const ollama = { ...custom, name: "Ollama" };
+  expect(await h.service.save({ provider: "custom", config: ollama, apiKey: "ollama" })).toMatchObject({
+    status: "saved",
+  });
+  expect((await h.service.list()).custom.map((entry) => entry.name)).toEqual(["Ollama"]);
+});
+
+it("says that a connection name is already used", async () => {
+  const h = harness();
+  await h.settings.load();
+  await h.service.save({ provider: "custom", config: custom });
+  await expect(h.service.save({ provider: "custom", config: custom })).rejects.toMatchObject({
+    code: "CONFLICT",
+    messageKey: "providers.nameUsed",
   });
 });

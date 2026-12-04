@@ -238,11 +238,14 @@ const globSpecial = /[[\](){}*?|]/g;
  * "!" (an exclusion in include lists) is written as the extglob "@(!)".
  */
 export function documentFolderPattern(folder: string): string {
+  // The workbench folder itself: its own files, not everything below it.
+  if (folder === ".") return "*";
   const escaped = folder.replace(globSpecial, (c) => `[${c}]`);
   return `${escaped.startsWith("!") ? `@(!)${escaped.slice(1)}` : escaped}/**`;
 }
 /** The literal folder a pattern from documentFolderPattern selects, or undefined for any other glob. */
 export function documentPatternFolder(pattern: string): string | undefined {
+  if (pattern === "*") return ".";
   if (!pattern.endsWith("/**")) return undefined;
   let body = pattern.slice(0, -3);
   if (body.startsWith("@(!)")) body = `!${body.slice(4)}`;

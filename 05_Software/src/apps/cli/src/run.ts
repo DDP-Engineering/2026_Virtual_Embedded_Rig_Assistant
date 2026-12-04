@@ -232,11 +232,7 @@ export async function runTurn(
     // Programs resolve through provisioning; a run never installs one (vera plugin install does).
     const programHost: ProgramHost = {
       runner: programs,
-      shell: createCommandShellHost(
-        processHost,
-        () => settings.get().settings.shell,
-        (text) => logger.scrub(text),
-      ),
+      shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
       clock: nodeClock,
       resolver: createCliProvisioner(
         new PluginStore({ root: join(location.paths.userData, "plugins"), workbench: snapshot.folder }),

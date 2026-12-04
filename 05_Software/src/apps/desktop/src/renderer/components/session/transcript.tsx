@@ -97,6 +97,9 @@ export function Transcript({
   const content = useRef<HTMLDivElement>(null);
   const transcriptId = useId();
   const following = useRef(true);
+  // The reader scrolled up while text arrived; following resumes at the very end.
+  const away = useRef(false);
+  const lastTop = useRef(0);
   const [showLatest, setShowLatest] = useState(false);
   /** scrollTop of the last marker jump; auto-follow stays off until the user returns to the end elsewhere. */
   const suspended = useRef<number | null>(null);
@@ -203,6 +206,7 @@ export function Transcript({
       // A scroll event is dispatched on the next frame, after this commit may have added content: a
       // position at the end of the previous range still follows, unless a marker jump suspended it.
       suspended.current === null &&
+      !away.current &&
       (following.current || (!prepended && node.scrollTop >= settledMax.current - 80))
     ) {
       following.current = true;
@@ -303,7 +307,12 @@ export function Transcript({
           tabIndex={0}
           onScroll={(e) => {
             const node = e.currentTarget;
-            const atEnd = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+            const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
+            const atEnd = distance < 80;
+            // The reader scrolled up: stop following until they are back at the very end.
+            if (node.scrollTop < lastTop.current - 1) away.current = true;
+            else if (distance < 2) away.current = false;
+            lastTop.current = node.scrollTop;
             if (latestShown.current !== !atEnd) {
               latestShown.current = !atEnd;
               setShowLatest(!atEnd);
@@ -320,7 +329,7 @@ export function Transcript({
             if (suspended.current !== null && (!atEnd || Math.abs(node.scrollTop - suspended.current) < 2))
               return;
             suspended.current = null;
-            following.current = atEnd;
+            following.current = atEnd && !away.current;
           }}
         >
           <div className="transcript-content" ref={content}>

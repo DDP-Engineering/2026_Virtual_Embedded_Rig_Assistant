@@ -214,7 +214,8 @@ export function WorkbenchEditor({
         if (e.key !== "Escape" || e.defaultPrevented) return;
         if ((e.target as HTMLElement).closest("dialog")) return;
         e.preventDefault();
-        if (!pending) close();
+        // Escape is easy to press by accident: unsaved edits leave only through Cancel.
+        if (!pending && !dirty) close();
       }}
     >
       <header>

@@ -1,6 +1,12 @@
 // REQ-UX-4bea0002
 
-import { opensExternally, parseRef, type Reference, referenceLabel } from "@vera/shared";
+import {
+  canonicalCitationRef,
+  opensExternally,
+  parseRef,
+  type Reference,
+  referenceLabel,
+} from "@vera/shared";
 import { CircleQuestionMark, File, Files, Hash, List, Package, TriangleAlert } from "lucide-react";
 import { memo, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +42,11 @@ function remarkCitations() {
           text.startsWith("[[") && text.endsWith("]]")
             ? {
                 type: "citation",
-                data: { hName: "vera-citation", hProperties: { dataRef: text.slice(2, -2) } },
+                // The chip, its validity and the viewer all use the canonical ref the session validated.
+                data: {
+                  hName: "vera-citation",
+                  hProperties: { dataRef: canonicalCitationRef(text.slice(2, -2)) },
+                },
               }
             : { type: "text", value: text },
         );
@@ -47,12 +57,15 @@ function remarkCitations() {
 function CitationChip({
   reference,
   valid,
+  unchecked,
   onOpen,
   captureSessionId,
   captureMessageId,
 }: {
   reference: string;
   valid: boolean;
+  /** The reply is still arriving: its citations are checked when it is complete. */
+  unchecked?: boolean | undefined;
   onOpen?: ((ref: string) => void) | undefined;
   captureSessionId?: string | undefined;
   captureMessageId?: string | undefined;
@@ -69,6 +82,20 @@ function CitationChip({
         reference={reference}
         frame={parsed.frame}
       />
+    );
+  if (unchecked && !valid && parsed && parsed.kind !== "capture")
+    return (
+      <button
+        type="button"
+        aria-disabled="true"
+        data-citation="unchecked"
+        data-citation-kind={parsed.kind}
+        className="citation"
+        title={reference}
+        aria-label={reference}
+      >
+        <CitationIcon kind={parsed.kind} /> {label}
+      </button>
     );
   if (!valid || !parsed || parsed.kind === "capture")
     return (
@@ -318,6 +345,7 @@ export const Markdown = memo(function Markdown({
             <CitationChip
               reference={reference}
               valid={options.current.citations.some((c) => c.ref === reference && c.valid)}
+              unchecked={options.current.streaming}
               onOpen={options.current.onCitation}
               captureSessionId={options.current.captureSessionId}
               captureMessageId={options.current.captureMessageId}

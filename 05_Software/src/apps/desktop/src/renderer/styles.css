@@ -552,6 +552,19 @@ main {
 .markdown ol {
   padding-left: 1.5rem;
 }
+/* The style reset removes list markers; replies need their bullets and numbers back. */
+.markdown ul {
+  list-style: disc;
+}
+.markdown ol {
+  list-style: decimal;
+}
+.markdown ul ul {
+  list-style: circle;
+}
+.markdown ul:has(> li > input[type="checkbox"]) {
+  list-style: none;
+}
 .markdown-table {
   overflow: auto;
   max-width: 100%;
@@ -3266,9 +3279,9 @@ legend {
   color: var(--destructive);
   border-color: var(--destructive);
 }
-.composer-tools .send-control {
-  color: var(--background);
-  background: var(--foreground);
+.composer-tools .send-control:not(:disabled) {
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
 .composer-hint {
   margin: 0.35rem 0 0;

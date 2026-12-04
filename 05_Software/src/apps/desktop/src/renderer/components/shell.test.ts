@@ -178,3 +178,26 @@ it("retains Home, projects and Settings in a saved collapsed rail", async () => 
     container.remove();
   }
 });
+
+it("keeps the right panel and its toggle away on a page that has nothing to show in it", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Shell, {
+          navigation: null,
+          settings: false,
+          navigate: () => {},
+          panelAvailable: false,
+        }),
+      ),
+    );
+    expect(container.querySelector('[data-panel="right"]')).toBeNull();
+    expect(container.querySelector('[data-toggle="right"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});

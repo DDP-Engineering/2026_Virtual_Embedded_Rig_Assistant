@@ -467,3 +467,28 @@ it("keeps a log citation valid for stray bytes, UTF-16 and lines appended after 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it("validates one cited line of an issued window under its canonical range", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-citations-"));
+  try {
+    const text = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`).join("\n");
+    await writeFile(join(root, "a.txt"), `${text}\n`);
+    const messages: Message[] = [
+      {
+        role: "toolResult",
+        toolName: "read",
+        toolCallId: "c",
+        content: [{ type: "text", text: JSON.stringify({ text: "...", ref: "a.txt#L3-L10" }) }],
+        isError: false,
+        timestamp: 0,
+      },
+    ];
+    // A model shortens a one-line range to `#L5`; it is the same citation as `#L5-L5`.
+    expect(await validateCitations(root, "[[a.txt#L5]] [[a.txt#L5-L5]] [[a.txt#L11]]", messages)).toEqual([
+      { ref: "a.txt#L5-L5", valid: true },
+      { ref: "a.txt#L11-L11", valid: false },
+    ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

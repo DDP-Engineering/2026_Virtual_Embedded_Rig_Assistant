@@ -33,11 +33,7 @@ const ctx: ToolContext = {
     host: {
       runner,
       clock: { sleep },
-      shell: createCommandShellHost(
-        host,
-        () => "",
-        (text) => text,
-      ),
+      shell: createCommandShellHost(host, () => ""),
       plugins: async () => [],
       resolver: { resolve: async () => undefined },
     },

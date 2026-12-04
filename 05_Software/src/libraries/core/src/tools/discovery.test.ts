@@ -197,3 +197,18 @@ it("bounds list metadata work by the response budget and keeps the glob discover
     truncated: true,
   });
 }, 60_000);
+
+it("leaves what Git ignores out of a workbench search, unless the search names that folder", async () => {
+  await writeFile(join(root, ".gitignore"), "build/\n*.o\n");
+  for (const folder of ["build/gen", "src"]) await mkdir(join(root, folder), { recursive: true });
+  await writeFile(join(root, "build/gen/compile_commands.json"), "app_main");
+  await writeFile(join(root, "src/main.c"), "app_main");
+  await writeFile(join(root, "src/main.o"), "app_main");
+  const guard = await PathGuard.create(root);
+  const names = async (path: string) =>
+    (await discoverFiles(guard, path, "**/*", signal())).map((file) => file.path).sort();
+  expect(await names(".")).toEqual(expect.arrayContaining(["src/main.c"]));
+  expect((await names(".")).filter((path) => /^build\/|\.o$/.test(path))).toEqual([]);
+  // Asking for the build folder itself is a deliberate look inside it.
+  expect(await names("build")).toEqual(["build/gen/compile_commands.json"]);
+});

@@ -137,6 +137,12 @@ const displayName = (path: string) =>
   path.replace(/__vera_(?:display|reference)_[A-Za-z0-9_-]+\.?/g, "[REDACTED]");
 const sourcePath = (path: string) => path.replace(/\/__vera_reference_[A-Za-z0-9_-]+\.$/, "");
 const fileName = (path: string) => path.split("/").at(-1) || path;
+/** The workbench path of a plain file tab; every other tab shows a fixed revision or generated content. */
+function filePath(target: ViewerTarget): string | undefined {
+  if ("textPath" in target) return target.textPath;
+  if ("path" in target) return target.path;
+  return undefined;
+}
 /** One tab per document: the workbench path, the artifact or the download (REQ-FUNC-89161a95). */
 export function documentKey(target: ViewerTarget): string {
   if ("sessionChange" in target) return `session-change:${target.sessionChange.changeId}`;
@@ -324,7 +330,74 @@ export function DocumentViewerProvider({
     },
     [scope, change, download, reveal, gitLease, sessionId],
   );
-  const select = useCallback((key: string) => change((set) => ({ ...set, active: key })), [change]);
+  // Size and time of each loaded workbench file. A tab shown again reloads when its file changed
+  // meanwhile, for example after the agent edited it; an unchanged file keeps its loaded content.
+  const stamps = useRef(new Map<string, string>());
+  const fileStamp = useCallback(
+    async (path: string) => {
+      const { properties } = await api.invoke("docs.stat", { workbenchId, path });
+      return `${properties.size}:${properties.modified}`;
+    },
+    [workbenchId],
+  );
+  /** Load a file tab again when its file is no longer the one that was loaded. */
+  const recheck = useCallback(
+    (key: string) => {
+      const tab = latestSets.current.get(scope)?.tabs.find((entry) => entry.key === key);
+      if (!tab || !(tab.content || tab.largeText || tab.hexFile || tab.imageFile)) return;
+      const path = filePath(tab.target);
+      if (path === undefined) return;
+      const stampKey = `${scope}\n${key}`;
+      void fileStamp(path).then(
+        (stamp) => {
+          const loaded = stamps.current.get(stampKey);
+          stamps.current.set(stampKey, stamp);
+          if (loaded === undefined || loaded === stamp) return;
+          setSets((map) => {
+            const set = map.get(scope);
+            if (!set) return map;
+            return new Map(map).set(scope, {
+              ...set,
+              tabs: set.tabs.map((entry) =>
+                entry.key === key
+                  ? {
+                      ...entry,
+                      content: undefined,
+                      textBytes: undefined,
+                      largeText: undefined,
+                      hexFile: undefined,
+                      imageFile: undefined,
+                      error: undefined,
+                      attempt: ++attempts.current,
+                    }
+                  : entry,
+              ),
+            });
+          });
+        },
+        // A file that is gone keeps its last content; opening it again reports the error.
+        () => {},
+      );
+    },
+    [scope, fileStamp],
+  );
+  const select = useCallback(
+    (key: string) => {
+      change((set) => ({ ...set, active: key }));
+      recheck(key);
+    },
+    [change, recheck],
+  );
+  // While a file tab is shown, also beside Chat, it follows the file: the agent or another program
+  // may write it at any time.
+  const shownKey = selectedSet.active;
+  useEffect(() => {
+    if (shownKey === CHAT) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) recheck(shownKey);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [shownKey, recheck]);
   const close = useCallback(
     (key: string) => {
       places.current.delete(`${scope}\n${key}`);
@@ -743,7 +816,8 @@ export function DocumentViewerProvider({
                 "path" in target ? target.path : target.textPath,
                 requestId,
                 tab.modeChoice ?? ("textPath" in target && target.hex ? "hex" : undefined),
-                (modeInfo) => {
+                (modeInfo, properties) => {
+                  stamps.current.set(`${scope}\n${key}`, `${properties.size}:${properties.modified}`);
                   const live = latestSets.current.get(scope)?.tabs.find((entry) => entry.key === key);
                   if (tab.rememberMode && live?.attempt === attempt && "textPath" in target) {
                     rememberFileMode(localStorage, modeInfo.extension, "hex");

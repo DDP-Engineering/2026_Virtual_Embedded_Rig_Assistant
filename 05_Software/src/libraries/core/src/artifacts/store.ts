@@ -66,8 +66,7 @@ export async function replaceFile(from: string, to: string): Promise<void> {
       return await rename(from, to);
     } catch (error) {
       if (!["EPERM", "EBUSY", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
-      if (attempt === 2)
-        throw Error("The artifact is open in another program. Close it there and save again.");
+      if (attempt === 2) throw Error("The file is open in another program. Close it there and try again.");
       await delay(100 * (attempt + 1));
     }
   }

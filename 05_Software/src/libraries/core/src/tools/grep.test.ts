@@ -78,6 +78,12 @@ it("runs all grep options inside a worker with ignored/binary/oversized skips an
   expect(await call({ pattern: "failure", path: ".vera/runs/run_01ABC.log" })).toMatchObject({
     matches: [{ path: ".vera/runs/run_01ABC.log", line: 1 }],
   });
+  // What web_download saved is readable too; the rest of .vera stays closed.
+  await mkdir(join(root, ".vera/downloads/dl_01ABC"), { recursive: true });
+  await writeFile(join(root, ".vera/downloads/dl_01ABC/pinout.csv"), "PA5,LED\n");
+  expect(await call({ pattern: "LED", path: ".vera/downloads/dl_01ABC/pinout.csv" })).toMatchObject({
+    matches: [{ path: ".vera/downloads/dl_01ABC/pinout.csv", line: 1 }],
+  });
   await writeFile(
     join(root, "docs/console.txt"),
     Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("startup ready\n", "utf16le")]),

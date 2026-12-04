@@ -67,7 +67,7 @@ export async function readFileMode(
   path: string,
   requestId: string,
   deliberate?: FileMode,
-  onInfo?: (info: FileModeInfo) => void,
+  onInfo?: (info: FileModeInfo, properties: DocsEntryProperties) => void,
   imageFormat?: RasterFormat,
 ) {
   const stat = await api.invoke("docs.stat", { workbenchId, path });
@@ -115,7 +115,17 @@ export async function readFileMode(
     modeInfo.mode = "text";
   // Binary Markdown/HTML has no meaningful automatic rendered view.
   if (binary && deliberate === undefined && !preferences(localStorage)[extension]) modeInfo.mode = "hex";
-  onInfo?.(modeInfo);
+  onInfo?.(modeInfo, properties);
+  // Only the index holds the readable form of an Office document; its bytes as hex help nobody. Hex and
+  // Text stay one click away in the mode bar.
+  if (
+    modeInfo.mode === "hex" &&
+    deliberate === undefined &&
+    viewerExtensionKind(extension) === "rendered" &&
+    properties.rendered !== true &&
+    !preferences(localStorage)[extension]
+  )
+    throw { ...veraError("NOT_FOUND"), messageKey: "documents.notIndexedFile" };
   if (modeInfo.mode === "rendered" && viewerExtensionKind(extension) === "image") {
     const result = await readHexFile(workbenchId, path);
     const imageFile: ImageFile = {

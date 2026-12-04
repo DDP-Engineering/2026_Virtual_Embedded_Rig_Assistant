@@ -353,7 +353,8 @@ export function Composer({
             const files = Array.from(event.clipboardData.files).filter(
               (file) => file.type.startsWith("image/") || rasterExtension(file.name),
             );
-            if (!files.length) return;
+            // A spreadsheet or document puts text and a picture of it on the clipboard: the text is meant.
+            if (!files.length || event.clipboardData.getData("text/plain")) return;
             event.preventDefault();
             addImages(files);
           }}
@@ -502,7 +503,11 @@ export function Composer({
           </button>
         </>
       )}
-      <DictationStatus dictation={dictation} running={running} />
+      <DictationStatus
+        dictation={dictation}
+        running={running}
+        awaitingApproval={state.status === "awaiting_approval"}
+      />
     </div>
   );
 }

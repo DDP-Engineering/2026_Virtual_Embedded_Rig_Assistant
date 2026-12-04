@@ -48,11 +48,7 @@ export async function commandPlatformProbe(root: string) {
   };
   const runner = new ProgramRunner({ host, clock: { sleep }, killGraceMs: 50 });
   let configured = "";
-  const shell = createCommandShellHost(
-    host,
-    () => configured,
-    (value) => value.replaceAll(secret, "[redacted]"),
-  );
+  const shell = createCommandShellHost(host, () => configured);
   const epoch = new AbortController();
   const ctx: ToolContext = {
     root,

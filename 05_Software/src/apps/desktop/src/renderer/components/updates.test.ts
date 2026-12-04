@@ -40,6 +40,7 @@ it("shows persisted Off controls, checks manually, renders text notes and ready 
   root = createRoot(container);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const update = vi.fn(),
+    onOpen = vi.fn(),
     invoke = vi.spyOn(api, "invoke");
   const settings = defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19");
   settings.updates.mode = "off";
@@ -52,7 +53,7 @@ it("shows persisted Off controls, checks manually, renders text notes and ready 
           "div",
           {},
           createElement(UpdatesPanel, { preferences: settings.updates, disabled: false, update }),
-          createElement(UpdateBanner),
+          createElement(UpdateBanner, { onOpen }),
         ),
       ),
     ),
@@ -76,6 +77,15 @@ it("shows persisted Off controls, checks manually, renders text notes and ready 
   await settle();
   expect(container.textContent).toContain("Update release notes");
   expect(container.textContent).toContain("0.0.1");
+  // An available update is announced outside Settings; the banner leads to the Updates page or goes away.
+  const banner = () => container.querySelector('[data-update-banner="available"]');
+  expect(banner()?.textContent).toContain("0.0.1");
+  await act(async () =>
+    user.click(banner()?.querySelector('[data-i18n="settings.updates"]') as HTMLButtonElement),
+  );
+  expect(onOpen).toHaveBeenCalledOnce();
+  await act(async () => user.click(button("updates.later")));
+  expect(banner()).toBeNull();
   await act(async () => user.click(button("updates.download")));
   await settle();
   expect(invoke).toHaveBeenCalledWith("update.download", { confirmed: true });

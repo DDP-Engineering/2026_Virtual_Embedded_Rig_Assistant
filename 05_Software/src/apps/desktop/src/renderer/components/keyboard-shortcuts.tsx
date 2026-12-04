@@ -290,6 +290,16 @@ export function KeyboardShortcuts({
                 return;
               }
               if (event.repeat || event.nativeEvent.isComposing) return;
+              // Enter alone is no shortcut: with one recorded it is the usual way to confirm.
+              if (
+                event.key === "Enter" &&
+                draft &&
+                !disabled &&
+                !(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+              ) {
+                save();
+                return;
+              }
               const value = bindingFromEvent(event.nativeEvent);
               if (value) {
                 setDraft(value);

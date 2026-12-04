@@ -16,7 +16,7 @@ Use a folder on a local disk. Network shares are not supported.
 
 ## Open, recent and pinned workbenches
 
-- **Open Workbench** opens a folder that already contains `.vera/workbench.yaml`.
+- **Open Workbench** opens a folder that already contains `.vera/workbench.yaml`. For any other folder it continues in **New Workbench** with that folder chosen.
 - The sidebar lists your recent workbenches. Pinned workbenches stay at the top.
 - Each row has a **Workbench actions** menu: **Pin** or **Unpin**, **Move up**, **Move down**, **Edit workbench**, **Open in Explorer**, **Close workbench** and **Remove from list**.
 - **Remove from list** only removes the entry; no file is deleted.

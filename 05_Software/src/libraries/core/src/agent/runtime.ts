@@ -514,6 +514,9 @@ export class ReferenceRuntime implements AgentRuntime {
                 stopReason: signal.aborted ? "aborted" : "error",
               }),
           content: [{ type: "text", text: streamed }],
+          // The gateway leaves aborted and failed replies out of later requests; the text the user saw
+          // must stay, or "continue" starts over.
+          stopReason: "stop",
         };
         this.transcript.push(message);
         this.emit({ type: "message.done", messageId, text: streamed, message });

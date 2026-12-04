@@ -29,6 +29,14 @@ export function parseLineRef(text: string): LineRef | undefined {
   const value = { path: match[1] ?? "", start: Number(match[2]), end: Number(match[3]) };
   return valid(value) ? value : undefined;
 }
+/**
+ * The canonical form of a reference as a model writes it in a reply: one cited line, `file.c#L17`, is the
+ * range `file.c#L17-L17`. Tools issue only ranges, so a model shortens a one-line range by itself.
+ */
+export function canonicalCitationRef(text: string): string {
+  const match = /^(.*)#L([1-9]\d*)$/.exec(text);
+  return match ? `${match[1]}#L${match[2]}-L${match[2]}` : text;
+}
 
 /** Portable ordinary file name for the application-managed artifact namespace. */
 export function validArtifactName(name: string): boolean {

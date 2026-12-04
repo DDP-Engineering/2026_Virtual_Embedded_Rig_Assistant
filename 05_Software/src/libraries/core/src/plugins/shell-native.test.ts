@@ -15,7 +15,7 @@ for (const option of installed) {
         const chunks: Buffer[] = [];
         const child = host.spawn(shell.executable, shellArguments(shell, command), {
           cwd: process.cwd(),
-          env: commandEnvironment(host.env, (value) => value),
+          env: commandEnvironment(host.env),
           group: false,
           ...(shell.kind === "cmd" ? { windowsVerbatimArguments: true } : {}),
           output: (_stream, data) => chunks.push(Buffer.from(data)),

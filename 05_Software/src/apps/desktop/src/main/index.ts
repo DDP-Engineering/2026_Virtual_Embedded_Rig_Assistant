@@ -518,11 +518,7 @@ const terminals = new TerminalService({
     const snapshot = workbench().getSnapshot();
     return { id: snapshot.config.id, folder: snapshot.folder };
   },
-  shell: createCommandShellHost(
-    processHost,
-    () => settings.get().settings.shell,
-    (text) => credentials.scrub(text),
-  ),
+  shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
   shellForBlock: async (kind) => {
     const installed = await detectCommandShells(processHost);
     const executable = installed.find(
@@ -863,11 +859,7 @@ const sessionOptions: Omit<
   // Instrumented builds may resolve fixture plugins from VERA_TEST_PROGRAMS for e2e; otherwise provisioning does.
   programs: {
     runner: programs,
-    shell: createCommandShellHost(
-      processHost,
-      () => settings.get().settings.shell,
-      (text) => credentials.scrub(text),
-    ),
+    shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
     // Approved runs of official plugins (mqtt-tools, wokwi, codesys) read their stored credentials here (spec REQ-DATA-96d18686 §1).
     credentials: programCredentials(credentials),
     resolver:
@@ -2206,6 +2198,7 @@ async function createWindow(state: WindowState): Promise<void> {
   secureWindow(window);
   window.removeMenu();
   restoreWindowBounds(window, state.bounds);
+  if (state.maximized) window.maximize();
   const created = window;
   created.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) {
@@ -2231,7 +2224,7 @@ async function createWindow(state: WindowState): Promise<void> {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    saveWindowState(stateFile, created.getNormalBounds())
+    saveWindowState(stateFile, created.getNormalBounds(), created.isMaximized())
       .catch(() => logger.log("error", "window.state.save.failed"))
       .finally(() => created.destroy());
   });

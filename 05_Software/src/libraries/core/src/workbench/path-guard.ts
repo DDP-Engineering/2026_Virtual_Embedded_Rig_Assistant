@@ -21,6 +21,9 @@ const sessionAttachmentLocation = (relative: string) =>
 
 // The full log of a command the agent ran: run_command returns only its tail and names this file.
 export const runLogLocation = (relative: string) => /^\.vera\/runs\/[A-Za-z0-9_-]+\.log$/.test(relative);
+// A file web_download saved: the tool returns this path so the agent can read what it fetched.
+export const downloadLocation = (relative: string) =>
+  /^\.vera\/downloads\/[A-Za-z0-9_-]+\/[^/]+$/.test(relative);
 
 const pathIdentity = (path: string) => (process.platform === "win32" ? path.toLowerCase() : path);
 
@@ -187,7 +190,7 @@ export class PathGuard {
 
   private allowed(path: string): void {
     if (this.allowSessionAttachments && sessionAttachmentLocation(path)) return;
-    if (this.allowRunLogs && runLogLocation(path)) return;
+    if (this.allowRunLogs && (runLogLocation(path) || downloadLocation(path))) return;
     if (path && (this.ignored(path) || this.ignored(`${path}/`)))
       throw Error("Path is ignored by the workbench.");
   }

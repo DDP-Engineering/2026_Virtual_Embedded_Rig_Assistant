@@ -1,5 +1,6 @@
 import type { Message } from "@earendil-works/pi-ai";
 import {
+  canonicalCitationRef,
   decodeRegisterResultSchema,
   type LineRef,
   parseLineRef,
@@ -153,7 +154,9 @@ export async function validateCitations(
           }
   for (const message of messages) addIssuedCitationRefs(message, issued);
   const found = [
-    ...new Set(Array.from(text.matchAll(/\[\[([^\]]+)\]\]/g), (match) => match[0].slice(2, -2))),
+    ...new Set(
+      Array.from(text.matchAll(/\[\[([^\]]+)\]\]/g), (match) => canonicalCitationRef(match[0].slice(2, -2))),
+    ),
   ];
   const captures = found.some((ref) => ref.startsWith("capture:"))
     ? issuedCaptureCitations(messages, captureNavigation)

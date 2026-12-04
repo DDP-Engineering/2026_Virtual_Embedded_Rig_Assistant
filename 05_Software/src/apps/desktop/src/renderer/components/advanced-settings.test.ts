@@ -64,7 +64,7 @@ it("shows the inherited value, refuses out-of-range entries and resets a set val
   expect(onChange).toHaveBeenLastCalledWith(null);
 });
 
-it("shows only the switch until Show advanced settings is on, and saves both with Save", async () => {
+it("shows only the switch until Show advanced settings is on, saves it at once and values with Save", async () => {
   const update = vi.fn();
   const settings = defaultSettings("00000000-0000-4000-8000-000000000000");
   await act(async () =>
@@ -73,14 +73,25 @@ it("shows only the switch until Show advanced settings is on, and saves both wit
   const toggle = container.querySelector<HTMLInputElement>("[data-show-advanced]") as HTMLInputElement;
   expect(toggle.checked).toBe(false);
   expect(container.querySelector("[data-advanced-field]")).toBeNull();
+  // Showing the list is a view choice: it is saved at once and never leaves the page unsaved.
   await act(async () => userEvent.setup().click(toggle));
-  expect(update).not.toHaveBeenCalled();
+  expect(update).toHaveBeenLastCalledWith({ showAdvanced: true });
+  expect(container.querySelector<HTMLButtonElement>("[data-settings-save]")?.disabled).toBe(true);
+  await act(async () =>
+    root.render(
+      createElement(AdvancedSettingsPanel, {
+        settings: { ...settings, showAdvanced: true },
+        disabled: false,
+        update,
+      }),
+    ),
+  );
   expect(input().placeholder).toBe("200 (default)");
   await act(async () => userEvent.setup().type(input(), "100"));
   await act(async () =>
     userEvent.setup().click(container.querySelector("[data-settings-save]") as HTMLButtonElement),
   );
-  expect(update).toHaveBeenLastCalledWith({ showAdvanced: true, advanced: { toolCallsPerTurn: 100 } });
+  expect(update).toHaveBeenLastCalledWith({ advanced: { toolCallsPerTurn: 100 } });
 });
 
 it("saves the application image limits from the Images group", async () => {

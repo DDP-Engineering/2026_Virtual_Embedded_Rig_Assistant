@@ -70,11 +70,7 @@ setTimeout(() => process.exit(2), 15000);
   const replies: { id: string; data: string }[] = [];
   const service = new TerminalService({
     current: () => ({ id: owner, folder: root }),
-    shell: createCommandShellHost(
-      host,
-      () => "",
-      (text) => text,
-    ),
+    shell: createCommandShellHost(host, () => ""),
     pty: createPtyFactory(host),
     scrub: (text) => text,
     maskUserOutput: () => false,

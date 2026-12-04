@@ -1,3 +1,143 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    text:
+      en: An available update is announced in a banner that opens the Updates page.
+      ro: O actualizare disponibilă este anunțată într-un banner care deschide pagina Actualizări.
+      de: Ein verfügbares Update wird in einem Banner gemeldet, das die Seite Updates öffnet.
+      fr: Une mise à jour disponible est annoncée dans un bandeau qui ouvre la page Mises à jour.
+  - category: improved
+    topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Bancs de travail }
+    text:
+      en: Open Workbench on an ordinary project folder continues in New Workbench with that folder.
+      ro: Open Workbench pe un folder obișnuit de proiect continuă în New Workbench cu acel folder.
+      de: Open Workbench auf einem gewöhnlichen Projektordner führt mit diesem Ordner zu New Workbench.
+      fr: Open Workbench sur un dossier de projet ordinaire continue dans New Workbench avec ce dossier.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: While a turn waits for your approval, the message box says so.
+      ro: Cât timp o tură așteaptă aprobarea ta, caseta de mesaj spune acest lucru.
+      de: Solange ein Durchlauf auf Ihre Freigabe wartet, sagt das Nachrichtenfeld das.
+      fr: Tant qu’un tour attend votre approbation, la zone de message l’indique.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Lists in replies show their bullets and numbers, and a citation of one line is accepted.
+      ro: Listele din răspunsuri își arată bulinele și numerele, iar citarea unei singure linii e acceptată.
+      de: Listen in Antworten zeigen Punkte und Nummern, und das Zitat einer einzelnen Zeile wird akzeptiert.
+      fr: Les listes des réponses montrent puces et numéros, et la citation d’une seule ligne est acceptée.
+  - category: fixed
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Open file tabs and the Files tree follow what the agent changes and creates.
+      ro: Taburile de fișiere deschise și arborele Files urmăresc ce schimbă și creează agentul.
+      de: Offene Datei-Tabs und der Dateibaum folgen dem, was der Agent ändert und anlegt.
+      fr: Les onglets de fichiers ouverts et l’arborescence suivent ce que l’agent modifie et crée.
+  - category: fixed
+    topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Bancs de travail }
+    text:
+      en: Escape no longer closes the workbench editor while it has unsaved changes.
+      ro: Escape nu mai închide editorul de workbench cât timp are modificări nesalvate.
+      de: Escape schließt den Workbench-Editor nicht mehr, solange er ungespeicherte Änderungen hat.
+      fr: Échap ne ferme plus l’éditeur du banc de travail tant qu’il a des modifications non enregistrées.
+  - category: fixed
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Git status also works with Git for Windows installed for the current user only.
+      ro: Starea Git funcționează și cu Git for Windows instalat doar pentru utilizatorul curent.
+      de: Der Git-Status funktioniert auch mit Git for Windows, das nur für den Benutzer installiert ist.
+      fr: L’état Git fonctionne aussi avec Git for Windows installé pour l’utilisateur courant seulement.
+  - category: fixed
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: A local server with a short placeholder key such as "ollama" can be saved.
+      ro: Un server local cu o cheie scurtă de completare, precum „ollama”, poate fi salvat.
+      de: Ein lokaler Server mit kurzem Platzhalterschlüssel wie „ollama“ lässt sich speichern.
+      fr: Un serveur local avec une clé factice courte comme « ollama » peut être enregistré.
+  - category: improved
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Commands and terminals see your whole environment; plugin programs get proxy and SDK paths.
+      ro: Comenzile și terminalele văd tot mediul tău, inclusiv token-urile și setările de proxy.
+      de: Befehle und Terminals sehen Ihre ganze Umgebung, einschließlich Tokens und Proxy-Einstellungen.
+      fr: Les commandes et terminaux voient tout votre environnement, jetons et proxy compris.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Stop also removes the messages that were still waiting to be delivered.
+      ro: Stop elimină și mesajele care încă așteptau să fie livrate.
+      de: Stopp entfernt auch die Nachrichten, die noch auf ihre Zustellung warteten.
+      fr: Arrêter retire aussi les messages qui attendaient encore d’être remis.
+  - category: fixed
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: VERA starts even when the settings file holds an unknown or invalid entry, and repairs it.
+      ro: VERA pornește chiar dacă fișierul de setări conține o intrare necunoscută sau invalidă și îl repară.
+      de: VERA startet auch mit einem unbekannten oder ungültigen Eintrag in der Einstellungsdatei.
+      fr: VERA démarre même si le fichier de paramètres contient une entrée inconnue ou invalide.
+  - category: fixed
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: Board names with colons, such as arduino:avr:uno, are accepted as program arguments on Windows.
+      ro: Numele de plăci cu două puncte, precum arduino:avr:uno, sunt acceptate ca argumente pe Windows.
+      de: Board-Namen mit Doppelpunkten wie arduino:avr:uno werden unter Windows als Argumente akzeptiert.
+      fr: Les noms de cartes avec deux-points, comme arduino:avr:uno, sont acceptés comme arguments.
+  - category: improved
+    topic: { en: Agent tools, ro: Instrumentele agentului, de: Agent-Werkzeuge, fr: Outils de l’agent }
+    text:
+      en: File search skips what Git ignores, so build output no longer hides your sources.
+      ro: Căutarea în fișiere sare peste ce ignoră Git, deci fișierele de build nu mai ascund sursele.
+      de: Die Dateisuche überspringt, was Git ignoriert; Build-Ausgaben verdecken die Quellen nicht mehr.
+      fr: La recherche de fichiers saute ce que Git ignore ; le build ne cache plus les sources.
+  - category: improved
+    topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
+    text:
+      en: Always allow now works for common bench commands such as openocd -f and avrdude -c.
+      ro: Always allow funcționează acum și pentru comenzi uzuale precum openocd -f și avrdude -c.
+      de: Always allow funktioniert jetzt auch für übliche Befehle wie openocd -f und avrdude -c.
+      fr: Always allow fonctionne aussi pour des commandes courantes comme openocd -f et avrdude -c.
+  - category: improved
+    topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Bancs de travail }
+    text:
+      en: Documents placed directly in the workbench folder can be selected for indexing.
+      ro: Documentele aflate direct în folderul workbench-ului pot fi selectate pentru indexare.
+      de: Dokumente direkt im Workbench-Ordner lassen sich für die Indexierung auswählen.
+      fr: Les documents placés directement dans le dossier du banc peuvent être choisis pour l’indexation.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: After Stop, "continue" goes on from the reply you saw, and scrolling up stays in place.
+      ro: După Stop, „continuă” pornește de la răspunsul văzut, iar derularea în sus rămâne pe loc.
+      de: Nach Stopp setzt „weiter“ an der gesehenen Antwort an, und Hochscrollen bleibt an der Stelle.
+      fr: Après Arrêter, « continue » reprend la réponse vue, et le défilement vers le haut reste en place.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Long sessions stream smoothly again, and Always allow no longer reloads the conversation.
+      ro: Sesiunile lungi curg din nou lin, iar Always allow nu mai reîncarcă conversația.
+      de: Lange Sitzungen streamen wieder flüssig, und Always allow lädt die Unterhaltung nicht neu.
+      fr: Les longues sessions restent fluides, et Always allow ne recharge plus la conversation.
+  - category: improved
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Leaving Settings brings you back to the conversation you had open.
+      ro: Când ieși din Setări revii la conversația pe care o aveai deschisă.
+      de: Beim Verlassen der Einstellungen kehren Sie zur geöffneten Unterhaltung zurück.
+      fr: En quittant les Paramètres, vous revenez à la conversation qui était ouverte.
+  - category: improved
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: A server address without /v1 is completed, and a name already in use is reported as such.
+      ro: O adresă de server fără /v1 este completată, iar un nume deja folosit este semnalat ca atare.
+      de: Eine Serveradresse ohne /v1 wird ergänzt, und ein bereits verwendeter Name wird gemeldet.
+      fr: Une adresse de serveur sans /v1 est complétée, et un nom déjà utilisé est signalé.
+  - category: fixed
+    topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
+    text:
+      en: Stop also stops delegated sessions, and deleting a session removes its attached images.
+      ro: Stop oprește și sesiunile delegate, iar ștergerea unei sesiuni îi elimină imaginile atașate.
+      de: Stopp beendet auch delegierte Sitzungen; das Löschen einer Sitzung entfernt ihre Bilder.
+      fr: Arrêter stoppe aussi les sessions déléguées ; supprimer une session retire ses images.
