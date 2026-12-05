@@ -2,14 +2,24 @@ import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { veraError } from "@vera/shared";
+import { storedWorkbenchConfig, veraError } from "@vera/shared";
 import Database from "better-sqlite3";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { electricalModelPlugin, electricalToolOffered } from "../electrical/tools.js";
 import type { EmbeddingPort } from "../knowledge/embedding.js";
 import type { DocumentProcessor } from "../knowledge/ingest.js";
 import { createDocumentProcessor } from "../knowledge/processor.js";
@@ -153,7 +163,7 @@ it("reads fresh validated config without catalog discovery while getConfig retai
   try {
     const { config } = await h.service.create(h.folder, "Initial");
     const fresh = { ...config, name: "Fresh disk name", plugins: { enabled: ["ghost"] } };
-    await writeFile(join(h.folder, ".vera/workbench.yaml"), JSON.stringify(fresh));
+    await writeFile(join(h.folder, ".vera/workbench.yaml"), JSON.stringify(storedWorkbenchConfig(fresh)));
     const names = vi.spyOn(SkillCatalog.prototype, "names"),
       ids = vi.spyOn(PluginStore.prototype, "ids"),
       load = vi.spyOn(PluginStore.prototype, "load");
@@ -211,12 +221,12 @@ it("rejects invalid and changed-identity current config without changing the sna
   try {
     const snapshot = await h.service.create(h.folder, "Valid");
     const path = join(h.folder, ".vera/workbench.yaml");
-    for (const [config, code] of [
-      [{ ...snapshot.config, format: 2 }, "INVALID"],
-      [{ ...snapshot.config, name: 123 }, "INVALID"],
-      [{ ...snapshot.config, id: "wb_01J00000000000000000000001" }, "CONFLICT"],
+    for (const [patch, code] of [
+      [{ format: 2 }, "INVALID"],
+      [{ name: 123 }, "INVALID"],
+      [{ id: "wb_01J00000000000000000000001" }, "CONFLICT"],
     ] as const) {
-      await writeFile(path, JSON.stringify(config));
+      await writeFile(path, JSON.stringify({ ...storedWorkbenchConfig(snapshot.config), ...patch }));
       await expect(h.service.readConfig()).rejects.toMatchObject({ code });
       expect(h.service.getSnapshot()).toEqual(snapshot);
     }
@@ -235,7 +245,7 @@ it.skipIf(process.platform === "win32")(
       const snapshot = await h.service.create(h.folder, "Valid");
       const path = join(h.folder, ".vera/workbench.yaml");
       const outside = join(h.root, "outside.yaml");
-      await writeFile(outside, JSON.stringify(snapshot.config));
+      await writeFile(outside, JSON.stringify(storedWorkbenchConfig(snapshot.config)));
       await rm(path);
       await symlink(outside, path);
       await expect(h.service.readConfig()).rejects.toMatchObject({ code: "DENIED" });
@@ -253,6 +263,51 @@ it("validates both registered embedding model IDs in workbench YAML", () => {
     "Xenova/multilingual-e5-small",
   );
   expect(() => parseConfig(`${yaml}Xenova/unknown`)).toThrow(expect.objectContaining({ code: "INVALID" }));
+});
+
+it("writes snake_case workbench YAML and validates the stored key names", async () => {
+  const h = await harness();
+  const path = join(h.folder, ".vera/workbench.yaml");
+  try {
+    await h.service.create(h.folder, "Review W9", {
+      config: {
+        docs: { maxFiles: 8100, maxFileMB: 40 },
+        embeddings: { model: "Xenova/bge-small-en-v1.5", chunkSize: 800, overlap: 100 },
+        advanced: { programTimeout: 900, textFileMB: 30 },
+      },
+    });
+    const raw = await readFile(path, "utf8");
+    for (const field of [
+      "max_files: 8100",
+      "max_file_mb: 40",
+      "chunk_size: 800",
+      "program_timeout: 900",
+      "text_file_mb: 30",
+    ])
+      expect(raw).toContain(field);
+    expect(raw).not.toMatch(/\b(maxFiles|maxFileMB|chunkSize|programTimeout|textFileMB):/);
+    expect(parseConfig(raw)).toMatchObject({
+      docs: { maxFiles: 8100, maxFileMB: 40 },
+      embeddings: { chunkSize: 800 },
+      advanced: { programTimeout: 900, textFileMB: 30 },
+    });
+    await writeFile(path, raw.replace("  max_files: 8100", "  max_files: 8100\n  externalFlag: true"));
+    await h.service.close();
+    await h.service.open(h.folder);
+    await h.service.updateConfig({ docs: { maxFiles: 8500 } });
+    const updated = await readFile(path, "utf8");
+    expect(updated).toContain("max_files: 8500");
+    expect(updated).toContain("externalFlag: true");
+    for (const [invalid, key] of [
+      [updated.replace("max_files: 8500", "maxFiles: 8500"), "docs.maxFiles"],
+      [updated.replace("max_files: 8500", "max_files: invalid"), "docs.max_files"],
+    ] as const)
+      expect(() => parseConfig(invalid)).toThrow(
+        expect.objectContaining({ code: "INVALID", params: expect.objectContaining({ path: key }) }),
+      );
+  } finally {
+    await h.service.close();
+  }
 });
 
 it("measures storage only for the open workbench", async () => {
@@ -1140,6 +1195,16 @@ it("Docs search verifies current source hash/status/kind/locator and rejects edi
     expect((await h.service.searchDocuments(opened.config.id, "CURRENT_DOC_TOKEN123")).results).toHaveLength(
       2,
     );
+    const source = join(h.folder, path);
+    const timestamp = new Date("2026-11-17T00:00:00Z");
+    await utimes(source, timestamp, timestamp);
+    rows.save({ ...doc, mtime: timestamp.toISOString() });
+    const search = () => h.service.searchDocuments(opened.config.id, "CURRENT_DOC_TOKEN123");
+    expect((await search()).results).toHaveLength(2);
+    expect((await search()).results).toHaveLength(2);
+    await writeFile(source, text.replaceAll("CURRENT", "REVISED"));
+    await utimes(source, timestamp, timestamp);
+    expect((await search()).results).toEqual([]);
     await writeFile(join(h.folder, path), "# Supply\nChanged source\n");
     expect((await h.service.searchDocuments(opened.config.id, "CURRENT_DOC_TOKEN123")).results).toEqual([]);
     await writeFile(join(h.folder, "replacement.md"), "# Replacement\nDifferent bytes\n");
@@ -1417,6 +1482,92 @@ it("creates the specified English template and rejects malformed YAML with line 
     params: { line: 3 },
   });
 });
+it("recreates its missing lock on both write paths without reopening the workbench", async () => {
+  const h = await harness();
+  const { config } = await h.service.create(h.folder, "Board");
+  const database = h.service.getDatabase();
+  const lock = join(h.folder, ".vera/lock");
+  const before = await readFile(lock, "utf8");
+  const other = new WorkbenchService(h.host);
+  try {
+    await rm(lock);
+    expect((await other.open(h.folder)).readOnly).toBe(true);
+    await expect(other.updatePinned("foreign update")).rejects.toMatchObject({ code: "DENIED" });
+    expect(existsSync(lock)).toBe(false);
+    await other.close();
+
+    h.host.now = () => new Date("2026-10-12T00:00:00Z");
+    await h.service.updatePinned("owner update", config.id);
+    expect(await readFile(join(h.folder, ".vera/WORKBENCH.md"), "utf8")).toBe("owner update");
+    expect(await readFile(lock, "utf8")).toBe(before);
+
+    await rm(lock);
+    expect(() => h.service.assertSessionWritable()).not.toThrow();
+    expect(await readFile(lock, "utf8")).toBe(before);
+    expect(h.service.getDatabase()).toBe(database);
+
+    const foreign = JSON.stringify({ ...JSON.parse(before), token: "foreign" });
+    await writeFile(lock, foreign);
+    await expect(h.service.updatePinned("rejected update")).rejects.toMatchObject({ code: "DENIED" });
+    expect(await readFile(lock, "utf8")).toBe(foreign);
+
+    await rm(lock);
+    expect((await h.service.open(h.folder)).readOnly).toBe(false);
+    expect(await readFile(lock, "utf8")).toBe(before);
+  } finally {
+    await other.close();
+    await h.service.close();
+  }
+  expect(existsSync(lock)).toBe(false);
+});
+it("leaves a missing marker absent while releasing its guard", async () => {
+  const h = await harness();
+  await h.service.create(h.folder, "Board");
+  const lock = join(h.folder, ".vera/lock");
+  const reading = deferred();
+  const proceed = deferred();
+  const read = h.host.files.read;
+  const spy = vi.spyOn(h.host.files, "read").mockImplementation(async (path) => {
+    if (path === lock) {
+      reading.resolve();
+      await proceed.promise;
+    }
+    return read(path);
+  });
+  const closing = h.service.close();
+  try {
+    await reading.promise;
+    await rm(lock);
+    expect(() => h.service.assertSessionWritable()).toThrow(expect.objectContaining({ code: "DENIED" }));
+    expect(existsSync(lock)).toBe(false);
+  } finally {
+    proceed.resolve();
+    await closing;
+    spy.mockRestore();
+  }
+});
+it.runIf(process.platform !== "win32")(
+  "refuses to create a lock in a replacement metadata directory",
+  async () => {
+    const h = await harness();
+    await h.service.create(h.folder, "Board");
+    const metadata = join(h.folder, ".vera");
+    const old = join(h.folder, ".vera-original");
+    try {
+      await rename(metadata, old);
+      try {
+        await mkdir(metadata);
+        expect(() => h.service.assertSessionWritable()).toThrow(expect.objectContaining({ code: "DENIED" }));
+        expect(existsSync(join(metadata, "lock"))).toBe(false);
+      } finally {
+        await rm(metadata, { recursive: true, force: true });
+        await rename(old, metadata);
+      }
+    } finally {
+      await h.service.close();
+    }
+  },
+);
 it("takes over dead lock, respects live owner without mutations, and closes only owned token", async () => {
   const h = await harness();
   await h.service.create(h.folder, "Board");
@@ -1597,7 +1748,7 @@ it("updates config preserving unknown nested keys/id and emits confirmed change;
     id: original.config.id,
     event: { type: "config.changed", config: saved.config },
   });
-  const long = "Ãƒâ€žÃ†â€™".repeat(9000);
+  const long = "ÃƒÆ’Ã¢â‚¬Å¾Ãƒâ€ Ã¢â‚¬â„¢".repeat(9000);
   expect(await h.service.updatePinned(long)).toEqual({ content: long, oversized: true });
   expect(await h.service.getPinned()).toEqual({ content: long, oversized: true });
   await expect(h.service.updateConfig({ id: "bad" } as never)).rejects.toMatchObject({ code: "INVALID" });
@@ -2022,15 +2173,28 @@ it("keeps saved capability restrictions and permission mode across plugin select
       tools: { disabled },
       plugins: { enabled: ["electrical-network"] },
     });
-    const offered = async () => {
-      const ids = (await h.service.loadPlugins(wb.config.id))
-        .filter(electricalModelPlugin)
-        .map((p) => p.manifest.id);
-      return electricalToolOffered("electrical_network", ids);
-    };
+    const offered = async () =>
+      (await h.service.loadPlugins(wb.config.id)).some(
+        (plugin) => plugin.manifest.id === "electrical-network",
+      );
     expect(await offered()).toBe(false);
     const store = new PluginStore({ root: join(h.root, "plugins") });
-    await store.install(fileURLToPath(new URL("../../../../../plugins/electrical-network", import.meta.url)));
+    const draft = join(h.root, "electrical-network");
+    await mkdir(draft);
+    await writeFile(
+      join(draft, "plugin.yaml"),
+      [
+        "format: 1",
+        "id: electrical-network",
+        "version: 0.1.0",
+        "name: Electrical network",
+        "summary: Network analysis",
+        "description: Network analysis",
+        "ecosystem: electrical",
+        "platforms: [windows-x64, linux-x64]",
+      ].join("\n"),
+    );
+    await store.install(draft);
     expect(await offered()).toBe(true);
     await h.service.updateConfig({ plugins: { enabled: [] } });
     expect(await offered()).toBe(false);
@@ -2092,7 +2256,7 @@ it("saves workbench Advanced values across reopen, clears them with null and ref
     await h.service.close();
     // A hand-edited invalid value still opens the workbench.
     const cleared = (await readFile(yaml, "utf8")).replace(/^advanced:.*\n?/m, "");
-    await writeFile(yaml, `${cleared}\nadvanced:\n  toolCallsPerTurn: 0\n`);
+    await writeFile(yaml, `${cleared}\nadvanced:\n  tool_calls_per_turn: 0\n`);
     const reopened = (await h.service.open(h.folder)).config;
     expect(reopened.advanced).toEqual({ toolCallsPerTurn: 0 });
   } finally {

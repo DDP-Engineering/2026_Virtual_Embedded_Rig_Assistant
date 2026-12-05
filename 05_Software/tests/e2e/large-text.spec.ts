@@ -341,7 +341,8 @@ test("native genuine200MiB confined log with bounded navigation and live Display
     await acceptance(page, await page.context().newCDPSession(page), "native", fixture.target);
     expect(
       (
-        await invoke(page, "mqtt.credentials.save", {
+        await invoke(page, "pluginCredentials.save", {
+          scope: "mqtt",
           ref: "view03",
           password: LARGE_TEXT_SECRET,
           storageConsent: true,

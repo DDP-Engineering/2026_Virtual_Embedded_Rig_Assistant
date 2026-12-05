@@ -16,6 +16,7 @@ import {
 } from "@vera/shared";
 import { expect, it } from "vitest";
 import { parse } from "yaml";
+import { buildOfficialPluginCatalog } from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const source = new URL("../../plugins/esp32-efuse/", import.meta.url);
@@ -206,7 +207,7 @@ it.skipIf(!uv)(
     const completed: unknown[] = [];
     let passed = false;
     try {
-      const release = await core.buildCatalogRelease(
+      const release = await buildOfficialPluginCatalog(
         fileURLToPath(new URL("../../plugins/", import.meta.url)),
         join(root, "release"),
       );

@@ -104,6 +104,8 @@ export interface ProgramRequestInput {
   platform?: NodeJS.Platform | undefined;
   /** Registry resources the call names (program-tools reads them). */
   claimed?: ClaimedResources | undefined;
+  /** Initial file bindings for a safe program the host runs without requesting approval. */
+  safeFileSnapshot?: readonly ProgramFile[] | undefined;
 }
 const denied = (params: Record<string, string | number>) => ({ ...veraError("DENIED"), params });
 const declares = (plugin: LoadedPlugin, program: string) => Object.hasOwn(plugin.manifest.programs, program);
@@ -218,7 +220,6 @@ async function namedPath(
   index: number,
   platform: NodeJS.Platform,
   signal: AbortSignal | undefined,
-  bind = true,
 ) {
   guard.assertAuthorized();
   if (!value) return undefined;
@@ -255,7 +256,8 @@ async function namedPath(
       throw denied({ reason: "unbound", index });
     target = await guard.resolve(path);
     const info = await lstat(target.absolute);
-    if (info.isDirectory() && !inside(guard.root, target.absolute)) return { path: target.relative };
+    if (info.isDirectory() && !inside(guard.root, target.absolute))
+      return { kind: "directory", path: target.relative } as const;
     if (!info.isFile()) return undefined;
   } catch (error) {
     if (error instanceof ApplicationDataAccessError) throw error;
@@ -268,9 +270,7 @@ async function namedPath(
       throw denied({ reason: "unbound", index });
     return undefined;
   }
-  if (!bind) return undefined;
-  // A bound file must be hashed: a read error fails the request instead of unbinding it.
-  return { path: target.relative, sha256: await sha256(target.absolute, signal) };
+  return { kind: "file", path: target.relative, absolute: target.absolute } as const;
 }
 /**
  * A real file in the host scope whose name the guard reserves (a device name, a trailing dot or space) cannot be
@@ -302,12 +302,13 @@ export function deviceArguments(args: readonly string[], options: readonly strin
   }
   return found;
 }
-/** Hashes the files of an approved request again; CONFLICT when any differs or cannot be read. */
+/** Verifies bound file paths and, for approved requests, hashes them again before spawn. */
 export async function verifyProgramFiles(
   request: ProgramChangeRequest,
   signal?: AbortSignal,
   excludedRoots: readonly string[] = [],
   pathGuard?: PathGuard,
+  verifyContents = true,
 ): Promise<void> {
   signal?.throwIfAborted();
   const guard =
@@ -321,19 +322,16 @@ export async function verifyProgramFiles(
       if (request.deviceArgs?.includes(arg)) continue;
       const value = /^--[^=]+=(.*)$/s.exec(text)?.[1] ?? text;
       const approved = request.files.find((file) => file.arg === arg);
-      const file = await namedPath(
-        guard,
-        directory.absolute,
-        value,
-        arg,
-        process.platform,
-        signal,
-        !!approved,
-      );
-      if (approved && (file?.path !== approved.path || file?.sha256 !== approved.sha256))
+      const file = await namedPath(guard, directory.absolute, value, arg, process.platform, signal);
+      if (
+        approved &&
+        (file?.kind !== "file" ||
+          file.path !== approved.path ||
+          (verifyContents && (await sha256(file.absolute, signal)) !== approved.sha256))
+      )
         throw veraError("CONFLICT");
       const approvedDirectory = request.directories?.find((directory) => directory.arg === arg);
-      const directoryPath = file && file.sha256 === undefined ? file.path : undefined;
+      const directoryPath = file?.kind === "directory" ? file.path : undefined;
       if (directoryPath !== approvedDirectory?.path) throw veraError("CONFLICT");
     }
   } catch (error) {
@@ -383,6 +381,8 @@ export async function prepareProgramRequest(input: ProgramRequestInput): Promise
   if (!folder?.isDirectory()) throw denied({ cwd: input.cwd ?? "." });
   const cwd = directory.relative;
   const platform = input.platform ?? process.platform;
+  const safeFiles =
+    classification.risk === "safe" && record.tier !== "trial" ? input.safeFileSnapshot : undefined;
   const files: ProgramFile[] = [];
   const directories: ProgramDirectory[] = [];
   const deviceArgs = deviceArguments(input.args, declared?.deviceOptions);
@@ -391,9 +391,14 @@ export async function prepareProgramRequest(input: ProgramRequestInput): Promise
     if (deviceArgs.includes(arg)) continue;
     const value = /^--[^=]+=(.*)$/s.exec(text)?.[1] ?? text;
     const file = await namedPath(guard, directory.absolute, value, arg, platform, input.signal);
-    if (file?.sha256) files.push(Object.freeze({ arg, path: file.path, sha256: file.sha256 }));
-    else if (file) directories.push(Object.freeze({ arg, path: file.path }));
+    if (file?.kind === "file") {
+      const previous = safeFiles?.find((entry) => entry.arg === arg);
+      if (safeFiles && previous?.path !== file.path) throw veraError("CONFLICT");
+      const digest = previous?.sha256 ?? (await sha256(file.absolute, input.signal));
+      files.push(Object.freeze({ arg, path: file.path, sha256: digest }));
+    } else if (file) directories.push(Object.freeze({ arg, path: file.path }));
   }
+  if (safeFiles && files.length !== safeFiles.length) throw veraError("CONFLICT");
   input.signal?.throwIfAborted();
   guard.assertAuthorized();
   return Object.freeze({

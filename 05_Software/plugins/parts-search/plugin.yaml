@@ -1,6 +1,6 @@
 format: 1
 id: parts-search
-version: 0.4.2
+version: 0.4.3
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Parts search and component selection
 summary: Search supplier catalogs and choose components on datasheet evidence, with a comparison and BOM.
@@ -42,3 +42,6 @@ rules:
   - match: "parts-compare bom-merge *"
     risk: safe
     note: Offline. Merges the bom.csv of earlier comparison runs into a new run folder; no project BOM is changed.
+tools:
+  module: dist/tools.mjs
+  names: [parts_search]

@@ -2,4 +2,4 @@
 
 FORMAT = 1
 TOOL = "freecad-tool"
-VERSION = "0.3.1"
+VERSION = "0.3.2"

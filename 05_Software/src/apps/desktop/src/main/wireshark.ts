@@ -3,10 +3,9 @@ import { constants } from "node:fs";
 import { access, mkdir, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import {
-  CaptureError,
   captureProfileEnvironment,
+  type PrepareCaptureFrame,
   type ProgramRunner,
-  prepareWiresharkFrame,
   type SessionService,
 } from "@vera/core";
 import { captureLimits, type VeraError, veraError, veraErrorSchema } from "@vera/shared";
@@ -103,7 +102,7 @@ const nativeDesktop = {
 
 function openingError(error: unknown, signal: AbortSignal): VeraError {
   if (signal.aborted) return report("BUSY", "wireshark.timedOut");
-  if (error instanceof CaptureError) {
+  if (error instanceof Error && "reason" in error) {
     switch (error.reason) {
       case "capture_inaccessible":
         return report("NOT_FOUND", "wireshark.fileUnavailable");
@@ -136,6 +135,7 @@ export async function openWiresharkFrame(
   filter: string | undefined,
   runner: ProgramRunner,
   snapshots: WiresharkFrameSnapshots,
+  prepareFrame: PrepareCaptureFrame,
   native = nativeDesktop,
 ) {
   const signal = AbortSignal.timeout(captureLimits.deadlineMs);
@@ -155,7 +155,7 @@ export async function openWiresharkFrame(
         ? basename(capture.source.path)
         : `${capture.sha256}.${capture.fileFormat}`;
     const path = join(input, name);
-    const { args, filterAdjusted } = await prepareWiresharkFrame(
+    const { args, filterAdjusted } = await prepareFrame(
       context,
       evidence,
       filter,

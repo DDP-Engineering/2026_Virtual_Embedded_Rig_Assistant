@@ -14,6 +14,7 @@ import { classifyCommand, type PluginManifest, validatePluginManifest } from "@v
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { installOfficialPluginFixture } from "../support/official-plugin-catalog.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
 const source = fileURLToPath(new URL("freecad/", plugins));
@@ -178,7 +179,7 @@ it("publishes the official freecad package with a pinned FreeCAD, its rules, ski
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-freecad-skill-")));
   try {
     const store = new core.PluginStore({ root: join(root, "plugins") });
-    await store.install(source);
+    await installOfficialPluginFixture(store, source);
     const installed = await store.load("freecad");
     const skills = new core.SkillCatalog({
       root,

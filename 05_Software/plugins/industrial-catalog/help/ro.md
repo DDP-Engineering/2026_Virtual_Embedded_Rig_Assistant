@@ -4,7 +4,7 @@ Catalogul industrial și selecția documentată îi permit agentului să aleagă
 
 ## Ce necesită
 
-- Niciun program și nimic de instalat: pluginul nu are. Agentul folosește instrumentele integrate `industrial_catalog` și `industrial_catalog_import` ale VERA, oferite doar cât timp pluginul este activat.
+- Activează acest plugin și **Model electric** în bancul de lucru pentru a folosi `industrial_catalog`. Instrumentul este inclus în plugin.
 - Un catalog în `electrical-automation-catalogs/` din workbench. Agentul poate importa catalogul de pornire, poate importa un tabel CSV, XLSX sau ODS exportat de tine din instrumentul de selecție al unui producător sau poate scrie unul de mână; fiecare este o scriere de fișier aprobată. O intrare defectă este pusă deoparte cu un avertisment, iar restul rămâne utilizabil.
 - Cerințele tale. Acolo unde o valoare depinde de o condiție pe care nu ai numit-o, agentul ia o valoare implicită declarată (tensiunea sursei din model, altfel 400 V; AC-3 pentru un contactor) și îți spune.
 - Fără pluginuri necesare, hardware sau configurare.

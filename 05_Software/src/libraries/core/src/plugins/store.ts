@@ -56,6 +56,8 @@ export interface LoadedPlugin {
   verify?: () => Promise<void>;
   /** Separates managed environments for portable packages with the same id in different workbenches. */
   runtimeKey?: string;
+  /** Reads the module from a single integrity-checked package snapshot. */
+  readToolModule?: () => Promise<Uint8Array>;
 }
 type Files = Map<string, Uint8Array>;
 interface Package {
@@ -290,6 +292,7 @@ const HELP_FILE = /^help\/(en|ro|de|fr)\.md$/;
 
 function skillsAndDocumentationOnly(files: Files, manifest: PluginManifest, composition: PluginComposition) {
   if (
+    manifest.tools ||
     !composition.skills.length ||
     composition.skills.some((skill) => !skill.description) ||
     Object.keys(manifest.programs).length ||
@@ -371,12 +374,7 @@ export function previewPluginZip(data: Uint8Array, source: string): PluginReview
   };
 }
 
-/** Manifest issues of a package; the manifest and its composition are returned whenever it parses, for listing. */
-function examine(
-  files: Files,
-  folder: string | undefined,
-): { manifest?: PluginManifest; composition?: PluginComposition; issues: PluginIssue[] } {
-  const raw = files.get(MANIFEST);
+function decodeManifest(raw?: Uint8Array): { manifest?: PluginManifest; issues: PluginIssue[] } {
   if (!raw || raw.length > PLUGIN_LIMITS.manifestBytes) return { issues: [{ code: "manifest" }] };
   let text: string;
   try {
@@ -394,12 +392,22 @@ function examine(
   } catch {
     return { issues: [{ code: "yaml" }] };
   }
-  const { manifest, issues } = validatePluginManifest(data);
+  return validatePluginManifest(data);
+}
+
+/** Manifest issues of a package; the manifest and its composition are returned whenever it parses, for listing. */
+function examine(
+  files: Files,
+  folder: string | undefined,
+): { manifest?: PluginManifest; composition?: PluginComposition; issues: PluginIssue[] } {
+  const { manifest, issues } = decodeManifest(files.get(MANIFEST));
   if (!manifest) return { issues };
   if (folder !== undefined && manifest.id !== folder) issues.push({ code: "id", path: "id" });
   for (const [name, program] of Object.entries(manifest.programs))
     if ("script" in program.install && !files.has(program.install.script))
       issues.push({ code: "field", path: `programs.${name}.install.script`, issue: "missing_file" });
+  if (manifest.tools && !files.has(manifest.tools.module))
+    issues.push({ code: "field", path: "tools.module", issue: "missing_file" });
   manifest.docs.forEach((doc, index) => {
     if (!/^https?:\/\//.test(doc) && !files.has(doc))
       issues.push({ code: "field", path: `docs.${index}`, issue: "missing_file" });
@@ -757,10 +765,34 @@ export class PluginStore {
     for (const id of await this.ids()) result.push(await this.summary(id));
     return result;
   }
-  /** The manifest of an installed plugin without any issue; a plugin with issues never loads. */
-  async load(id: string): Promise<LoadedPlugin> {
+  /** Inspect one installed package using the same scoped precedence and reporting as list(). */
+  async installedSummary(id: string): Promise<PluginInstalled | undefined> {
+    if (!pluginIdSchema.safeParse(id).success) return undefined;
     if (this.options.workbench) {
-      if (!(await this.scopedIds()).some((scoped) => this.sameId(scoped, id))) return this.global().load(id);
+      const scoped = (await this.scopedIds()).find((name) => this.sameId(name, id));
+      if (scoped !== undefined) return scoped === id ? this.scopedSummary(id) : undefined;
+      return this.global().installedSummary(id);
+    }
+    return (await this.ids()).includes(id) ? this.summary(id) : undefined;
+  }
+  private async declaresProgram(folder: string, program: string): Promise<boolean> {
+    try {
+      const parent = await lstat(folder);
+      if (!parent.isDirectory() || parent.isSymbolicLink()) return false;
+      const path = join(folder, MANIFEST);
+      const info = await lstat(path);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > PLUGIN_LIMITS.manifestBytes) return false;
+      const { manifest } = decodeManifest(await readSeen(path, info));
+      return manifest !== undefined && Object.hasOwn(manifest.programs, program);
+    } catch {
+      return false;
+    }
+  }
+  /** Load an issue-free plugin, optionally skipping packages whose manifests omit the requested program. */
+  async load(id: string, program?: string): Promise<LoadedPlugin> {
+    if (this.options.workbench) {
+      if (!(await this.scopedIds()).some((scoped) => this.sameId(scoped, id)))
+        return this.global().load(id, program);
       const review = await this.reviewScoped(id);
       if (review.issues.length) throw fails("DENIED");
       if ((await this.scopedTrust(id))?.sha256 !== review.sha256) throw fails("DENIED");
@@ -769,6 +801,8 @@ export class PluginStore {
         throw fails("DENIED");
       });
       if (plugin.record.sha256 !== review.sha256) throw fails("DENIED");
+      if (program !== undefined && !Object.hasOwn(plugin.manifest.programs, program))
+        throw fails("NOT_FOUND");
       return {
         ...plugin,
         runtimeKey: createHash("sha256").update(cache.root).digest("hex"),
@@ -791,9 +825,26 @@ export class PluginStore {
       };
     }
     if (!pluginIdSchema.safeParse(id).success || !(await this.ids()).includes(id)) throw fails("NOT_FOUND");
+    // The preview can only rule a package out. The complete integrity check still authorizes a match.
+    if (program !== undefined && !(await this.declaresProgram(join(this.installed, id), program)))
+      throw fails("NOT_FOUND");
     const { folder, record, manifest, issues } = await this.inspect(id);
     if (issues.length || !record || !manifest) throw fails("INVALID");
-    return { folder, record, manifest };
+    if (program !== undefined && !Object.hasOwn(manifest.programs, program)) throw fails("NOT_FOUND");
+    const module = manifest.tools?.module;
+    return {
+      folder,
+      record,
+      manifest,
+      ...(module && {
+        readToolModule: async () => {
+          const files = await readFolder(folder, true);
+          const bytes = files.get(module);
+          if (!bytes || pluginIntegrity(files) !== record.sha256) throw fails("CONFLICT");
+          return bytes;
+        },
+      }),
+    };
   }
   private sameId(a: string, b: string): boolean {
     return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;

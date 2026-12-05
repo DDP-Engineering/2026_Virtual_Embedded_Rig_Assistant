@@ -1,13 +1,83 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: Hybrid search recovers after idle. Repeat file searches are faster. Hidden PDFs release memory.
+      ro: Căutarea hibridă revine. Căutările repetate sunt mai rapide. PDF-urile ascunse eliberează memorie.
+      de: Hybridsuche erholt sich. Erneute Dateisuche ist schneller. Verborgene PDFs geben Speicher frei.
+      fr: La recherche hybride reprend. Les recherches répétées accélèrent. Les PDF libèrent la mémoire.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: See how long you have been waiting for the first part of a reply.
+      ro: Vezi de cât timp aștepți prima parte a răspunsului.
+      de: Sehen Sie, wie lange Sie auf den ersten Teil einer Antwort warten.
+      fr: Voyez depuis combien de temps vous attendez le début de la réponse.
+  - category: new
+    topic: { en: PDF indexing, ro: Indexare PDF, de: PDF-Indexierung, fr: Indexation PDF }
+    text:
+      en: PDF indexing favors line breaks to keep table rows together where possible.
+      ro: Indexarea PDF preferă sfârșiturile de rând ca să păstreze rândurile tabelelor întregi.
+      de: Die PDF-Indexierung bevorzugt Zeilenumbrüche, damit Tabellenzeilen möglichst ganz bleiben.
+      fr: L’indexation PDF privilégie les sauts de ligne pour garder les lignes des tableaux entières.
+  - category: new
+    topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostics }
+    text:
+      en: The log provides more detail about startup and update failures.
+      ro: Jurnalul oferă mai multe detalii despre erorile de pornire și de actualizare.
+      de: Das Protokoll enthält mehr Details zu Start- und Updatefehlern.
+      fr: Le journal détaille les erreurs de démarrage et de mise à jour.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: OpenAI and ChatGPT use model output budgets. Continue when a reply reaches its limit.
+      ro: OpenAI și ChatGPT folosesc bugetul de ieșire al modelului. Poți continua când atingi limita.
+      de: OpenAI und ChatGPT nutzen das Ausgabebudget des Modells. Am Limit können Sie fortsetzen.
+      fr: OpenAI et ChatGPT suivent le budget du modèle. Vous pouvez poursuivre une réponse à la limite.
+  - category: new
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Save errors stay on their page. Ctrl+/ asks once before discarding edits.
+      ro: Erorile rămân pe pagina lor. Ctrl+/ cere o singură confirmare pentru a renunța la editări.
+      de: Speicherfehler bleiben auf ihrer Seite. Strg+/ fragt einmal vor dem Verwerfen von Änderungen.
+      fr: Les erreurs restent sur leur page. Ctrl+/ demande une seule confirmation avant de quitter.
+  - category: new
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: Check during installs. Resume downloads. Uninstalling clears unused dependencies.
+      ro: Verifică în timpul instalării. Reia descărcări. Dezinstalarea curăță dependențele nefolosite.
+      de: Prüfen bei Installationen. Downloads fortsetzen. Deinstallieren räumt Abhängigkeiten auf.
+      fr: Vérifiez pendant l’installation. Reprenez les téléchargements. Nettoyage à la désinstallation.
+  - category: new
+    topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Bancs de travail }
+    text:
+      en: Pick the default model from the list. A missing workbench lock recovers on the next write.
+      ro: Alege modelul implicit din listă. Blocarea lipsă se reface la următoarea salvare.
+      de: Wählen Sie das Standardmodell. Die fehlende Sperre wird beim nächsten Schreiben wiederhergestellt.
+      fr: Choisissez le modèle par défaut. Le verrou manquant se rétablit à la prochaine écriture.
+  - category: new
+    topic: { en: Command line, ro: Linie de comandă, de: Kommandozeile, fr: Ligne de commande }
+    text:
+      en: VERA names the key-file option if it cannot read the specified file.
+      ro: VERA indică opțiunea pentru cheia din fișier dacă fișierul nu poate fi citit.
+      de: VERA nennt bei einer nicht lesbaren Schlüsseldatei die zugehörige Option.
+      fr: VERA indique l’option de fichier de clé si le fichier spécifié est illisible.
+  - category: new
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: Install and enable Electrical model to use it with electrical design plugins.
+      ro: Instalează și activează modelul electric pentru pluginurile de proiectare electrică.
+      de: Installieren und aktivieren Sie das elektrische Modell für die Elektroplanungs-Plugins.
+      fr: Installez et activez le modèle électrique pour les plugins de conception électrique.
   - category: improved
     topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
     text:
-      en: An available update is announced in a banner that opens the Updates page.
-      ro: O actualizare disponibilă este anunțată într-un banner care deschide pagina Actualizări.
-      de: Ein verfügbares Update wird in einem Banner gemeldet, das die Seite Updates öffnet.
-      fr: Une mise à jour disponible est annoncée dans un bandeau qui ouvre la page Mises à jour.
+      en: Update banners open the Updates page. If an update is deferred, you can quit without installing.
+      ro: Bannerul deschide pagina Actualizări. Poți închide aplicația fără a instala un update amânat.
+      de: Das Banner öffnet Updates. Bei Aufschub können Sie ohne Installation beenden.
+      fr: Le bandeau ouvre la page Mises à jour. Vous pouvez quitter sans installer si elle est reportée.
   - category: improved
     topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Bancs de travail }
     text:
@@ -18,10 +88,10 @@ entries:
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
     text:
-      en: While a turn waits for your approval, the message box says so.
-      ro: Cât timp o tură așteaptă aprobarea ta, caseta de mesaj spune acest lucru.
-      de: Solange ein Durchlauf auf Ihre Freigabe wartet, sagt das Nachrichtenfeld das.
-      fr: Tant qu’un tour attend votre approbation, la zone de message l’indique.
+      en: Chat flags pending approvals. In Auto-edit, approvals omit the action to switch modes.
+      ro: Chatul semnalează aprobările în așteptare. În Auto-edit dispare acțiunea de schimbare a modului.
+      de: Chat meldet offene Freigaben. In Auto-edit entfällt dabei die Aktion zum Moduswechsel.
+      fr: Le chat signale les validations en attente. En Auto-edit, l’action de changement de mode disparaît.
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
     text:
@@ -32,38 +102,38 @@ entries:
   - category: fixed
     topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
     text:
-      en: Open file tabs and the Files tree follow what the agent changes and creates.
-      ro: Taburile de fișiere deschise și arborele Files urmăresc ce schimbă și creează agentul.
-      de: Offene Datei-Tabs und der Dateibaum folgen dem, was der Agent ändert und anlegt.
-      fr: Les onglets de fichiers ouverts et l’arborescence suivent ce que l’agent modifie et crée.
+      en: Files follow the agent’s edits. Find text in a PDF before indexing it.
+      ro: Fișierele urmăresc editările agentului. Caută text în PDF înainte de indexare.
+      de: Dateien folgen Agentenänderungen. PDF-Text ist auch vor der Indexierung auffindbar.
+      fr: Les fichiers suivent les modifications de l’agent. Recherchez dans un PDF avant l’indexation.
   - category: fixed
     topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Bancs de travail }
     text:
-      en: Escape no longer closes the workbench editor while it has unsaved changes.
-      ro: Escape nu mai închide editorul de workbench cât timp are modificări nesalvate.
-      de: Escape schließt den Workbench-Editor nicht mehr, solange er ungespeicherte Änderungen hat.
-      fr: Échap ne ferme plus l’éditeur du banc de travail tant qu’il a des modifications non enregistrées.
+      en: Escape keeps unsaved edits. Workbench YAML uses snake_case keys.
+      ro: Escape păstrează editările nesalvate. YAML-ul workbench-ului folosește chei snake_case.
+      de: Escape behält ungespeicherte Änderungen. Workbench-YAML verwendet Schlüssel in snake_case.
+      fr: Échap garde les modifications en cours. Le YAML du banc utilise des clés en snake_case.
   - category: fixed
     topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
     text:
-      en: Git status also works with Git for Windows installed for the current user only.
-      ro: Starea Git funcționează și cu Git for Windows instalat doar pentru utilizatorul curent.
-      de: Der Git-Status funktioniert auch mit Git for Windows, das nur für den Benutzer installiert ist.
-      fr: L’état Git fonctionne aussi avec Git for Windows installé pour l’utilisateur courant seulement.
+      en: Git status supports linked worktrees and submodules, and flags incomplete change lists.
+      ro: Starea Git acceptă worktree-uri și submodule și semnalează listele trunchiate.
+      de: Der Git-Status unterstützt Worktrees und Submodule und kennzeichnet gekürzte Listen.
+      fr: L’état Git prend en charge les worktrees et les sous-modules et signale les listes tronquées.
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: A local server with a short placeholder key such as "ollama" can be saved.
-      ro: Un server local cu o cheie scurtă de completare, precum „ollama”, poate fi salvat.
-      de: Ein lokaler Server mit kurzem Platzhalterschlüssel wie „ollama“ lässt sich speichern.
-      fr: Un serveur local avec une clé factice courte comme « ollama » peut être enregistré.
+      en: Save short placeholder keys for local servers. ChatGPT can reuse its list during brief outages.
+      ro: Salvează chei scurte pentru servere locale. ChatGPT poate reutiliza lista în caz de întrerupere.
+      de: Kurze Platzhalterschlüssel sind erlaubt. Bei Ausfällen nutzt ChatGPT die aktuelle Modellliste.
+      fr: Enregistrez une clé factice courte. ChatGPT peut réutiliser sa liste en cas de panne brève.
   - category: improved
     topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
     text:
-      en: Commands and terminals see your whole environment; plugin programs get proxy and SDK paths.
-      ro: Comenzile și terminalele văd tot mediul tău, inclusiv token-urile și setările de proxy.
-      de: Befehle und Terminals sehen Ihre ganze Umgebung, einschließlich Tokens und Proxy-Einstellungen.
-      fr: Les commandes et terminaux voient tout votre environnement, jetons et proxy compris.
+      en: Run reuses tabs. Faster output. Commands inherit your environment. Stop in restricted PowerShell.
+      ro: Reutilizezi terminale. Afișare rapidă. Comenzile preiau mediul. Stop în PowerShell restricționat.
+      de: Terminals wiederverwenden. Schnelle Ausgabe. Befehle erben Umgebung. Stopp in begrenzter PowerShell.
+      fr: Réutilise le terminal. Affichage rapide. Hérite de l’environnement. Arrêt en PowerShell restreint.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
     text:
@@ -88,10 +158,10 @@ entries:
   - category: improved
     topic: { en: Agent tools, ro: Instrumentele agentului, de: Agent-Werkzeuge, fr: Outils de l’agent }
     text:
-      en: File search skips what Git ignores, so build output no longer hides your sources.
-      ro: Căutarea în fișiere sare peste ce ignoră Git, deci fișierele de build nu mai ascund sursele.
-      de: Die Dateisuche überspringt, was Git ignoriert; Build-Ausgaben verdecken die Quellen nicht mehr.
-      fr: La recherche de fichiers saute ce que Git ignore ; le build ne cache plus les sources.
+      en: Search skips Git-ignored files. Safe plugin commands read growing logs and start faster.
+      ro: Căutarea omite ce ignoră Git. Comenzile sigure pornesc mai repede și citesc jurnale în scriere.
+      de: Die Suche beachtet Git-Ausschlüsse. Sichere Befehle starten schneller und lesen laufende Logs.
+      fr: La recherche suit les exclusions Git. Les commandes sûres lisent les journaux en cours.
   - category: improved
     topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
     text:
@@ -109,35 +179,35 @@ entries:
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
     text:
-      en: After Stop, "continue" goes on from the reply you saw, and scrolling up stays in place.
-      ro: După Stop, „continuă” pornește de la răspunsul văzut, iar derularea în sus rămâne pe loc.
-      de: Nach Stopp setzt „weiter“ an der gesehenen Antwort an, und Hochscrollen bleibt an der Stelle.
-      fr: Après Arrêter, « continue » reprend la réponse vue, et le défilement vers le haut reste en place.
+      en: Continue after Stop. Scroll up to pause following. Send a message to return to the end.
+      ro: Continuă după Stop. Derulează în sus ca să oprești urmărirea. Trimite un mesaj ca să revii la final.
+      de: Nach Stopp fortsetzen. Hochscrollen pausiert. Senden springt wieder ans Ende.
+      fr: Reprenez après Arrêter. Remontez pour faire une pause. Envoyez pour revenir à la fin.
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
     text:
-      en: Long sessions stream smoothly again, and Always allow no longer reloads the conversation.
-      ro: Sesiunile lungi curg din nou lin, iar Always allow nu mai reîncarcă conversația.
-      de: Lange Sitzungen streamen wieder flüssig, und Always allow lädt die Unterhaltung nicht neu.
-      fr: Les longues sessions restent fluides, et Always allow ne recharge plus la conversation.
+      en: Long chats stream smoothly with saved keys. Oversized messages no longer block the chat.
+      ro: Chatul lung rămâne fluid cu chei salvate. Mesajele prea mari nu mai blochează chatul.
+      de: Lange Chats bleiben mit Zugangsdaten flüssig. Zu große Nachrichten blockieren sie nicht.
+      fr: Les longs chats restent fluides avec des clés. Les messages trop longs ne les bloquent plus.
   - category: improved
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:
-      en: Leaving Settings brings you back to the conversation you had open.
-      ro: Când ieși din Setări revii la conversația pe care o aveai deschisă.
-      de: Beim Verlassen der Einstellungen kehren Sie zur geöffneten Unterhaltung zurück.
-      fr: En quittant les Paramètres, vous revenez à la conversation qui était ouverte.
+      en: Return to chat from Settings. Save or cancel changes to dictation, skills and catalog preferences.
+      ro: Revii la chat din Setări. Salvezi sau anulezi schimbările de dictare, skill-uri și catalog.
+      de: Zurück zum Chat. Änderungen an Diktat, Skills und Katalog speichern oder verwerfen.
+      fr: Retour au chat. Enregistrez ou annulez les changements de dictée, de compétences et de catalogue.
   - category: improved
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: A server address without /v1 is completed, and a name already in use is reported as such.
-      ro: O adresă de server fără /v1 este completată, iar un nume deja folosit este semnalat ca atare.
-      de: Eine Serveradresse ohne /v1 wird ergänzt, und ein bereits verwendeter Name wird gemeldet.
-      fr: Une adresse de serveur sans /v1 est complétée, et un nom déjà utilisé est signalé.
+      en: Provider setup completes the address and identifies invalid addresses and token budgets.
+      ro: Configurarea completează adresa și indică adresele sau bugetele de tokenuri nevalide.
+      de: Die Anbietereinrichtung ergänzt die Adresse und meldet ungültige Adressen oder Tokenbudgets.
+      fr: La configuration complète l’adresse et signale les adresses ou budgets de jetons invalides.
   - category: fixed
     topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
     text:
-      en: Stop also stops delegated sessions, and deleting a session removes its attached images.
-      ro: Stop oprește și sesiunile delegate, iar ștergerea unei sesiuni îi elimină imaginile atașate.
-      de: Stopp beendet auch delegierte Sitzungen; das Löschen einer Sitzung entfernt ihre Bilder.
-      fr: Arrêter stoppe aussi les sessions déléguées ; supprimer une session retire ses images.
+      en: Stop ends delegated sessions too. VERA says when you must delete them before their parent.
+      ro: Stop oprește și sesiunile delegate. VERA indică dacă trebuie șterse înaintea sesiunii părinte.
+      de: Stopp beendet auch delegierte Sitzungen. VERA meldet, wenn sie zuerst gelöscht werden müssen.
+      fr: Arrêter stoppe les sessions déléguées. VERA indique quand les supprimer avant leur parent.

@@ -3964,6 +3964,9 @@ legend {
   gap: 1rem;
   align-items: start;
 }
+.workbench-actions.settings-form-actions {
+  justify-content: flex-end;
+}
 @media (max-width: 56rem) {
   .catalog-settings-row {
     grid-template-columns: minmax(0, 1fr);

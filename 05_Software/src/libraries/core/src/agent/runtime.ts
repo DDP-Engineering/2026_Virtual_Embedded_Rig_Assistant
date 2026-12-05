@@ -457,11 +457,13 @@ export class ReferenceRuntime implements AgentRuntime {
       // A summary that no longer fits ends the turn at its tool-call limit, without a context error.
       if (!fits && summarizing) return "limit";
       if (!fits) {
+        if (firstRequest) this.transcript.splice(currentStart, 1);
         this.emit({
           type: "error",
           code: "CONTEXT_LIMIT",
           messageKey: "context.budget_exceeded",
           retryable: false,
+          ...(firstRequest && { rejectedPrompt: true }),
         });
         return "limit";
       }

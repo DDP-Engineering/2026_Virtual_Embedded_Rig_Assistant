@@ -1,111 +1,76 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { useConfirmation } from "./confirmation-dialog.js";
 import { ErrorMessage } from "./error-message.js";
+import { useSettingsDraft } from "./settings-page-header.js";
 
 const policyKey = ["app.settings.delegatedFullAccess"];
 
-export function DelegatedAccessSetting({ disabled }: { disabled: boolean }) {
+export function useDelegatedAccessDraft() {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const { confirm, confirmation } = useConfirmation();
   const policy = useQuery({
     queryKey: policyKey,
     queryFn: () => api.invoke("app.settings.delegatedFullAccess.get", {}),
   });
-  const enabled = policy.data?.enabled === true;
-  const [confirming, setConfirming] = useState(false);
-  const [pending, setPending] = useState(false);
+  const { draft, dirty, set, reset } = useSettingsDraft({ enabled: policy.data?.enabled === true });
   const [error, setError] = useState<unknown>();
-  const toggle = useRef<HTMLInputElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
-  const warning = useId();
-  useEffect(() => {
-    if (!confirming) return;
-    const node = dialog.current;
-    node?.showModal();
-    node?.querySelector("button")?.focus();
-    return () => {
-      node?.close();
-      toggle.current?.focus();
-    };
-  }, [confirming]);
-
-  async function save(enable: boolean) {
-    setPending(true);
-    setError(undefined);
-    try {
-      const confirmed = await api.invoke(
-        "app.settings.delegatedFullAccess.set",
-        enable ? { enabled: true, acknowledged: true } : { enabled: false },
-      );
-      await client.cancelQueries({ queryKey: policyKey });
-      client.setQueryData(policyKey, confirmed);
-      setConfirming(false);
-    } catch (cause) {
-      setError(cause);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  function cancel() {
-    setConfirming(false);
-    setError(undefined);
-  }
-
-  return (
-    <div className="data-settings-group">
-      <label className="flex items-center gap-2">
-        <input
-          id="delegated-full-access"
-          ref={toggle}
-          type="checkbox"
-          role="switch"
-          checked={enabled}
-          aria-checked={enabled}
-          disabled={disabled || pending || !policy.data}
-          onChange={(event) => {
-            if (event.currentTarget.checked) setConfirming(true);
-            else void save(false);
-          }}
-        />
-        {t("settings.delegatedFullAccess")}
-      </label>
-      {policy.isError && (
-        <>
-          <ErrorMessage error={policy.error} />
-          <button type="button" onClick={() => void policy.refetch()}>
-            {t("settings.retry")}
-          </button>
-        </>
-      )}
-      {!confirming && error !== undefined && <ErrorMessage error={error} />}
-      {confirming && (
-        <dialog
-          ref={dialog}
-          className="pinned-dialog"
-          aria-labelledby={title}
-          aria-describedby={warning}
-          onCancel={(event) => {
-            event.preventDefault();
-            if (!pending) cancel();
-          }}
-        >
-          <h3 id={title}>{t("settings.delegatedFullAccess")}</h3>
-          <p id={warning}>{t("settings.delegatedFullAccessWarning")}</p>
-          {error !== undefined && <ErrorMessage error={error} />}
-          <footer className="workbench-actions">
-            <button type="button" disabled={pending} onClick={cancel}>
-              {t("workbench.cancel")}
+  return {
+    dirty,
+    confirm: () =>
+      !dirty ||
+      !draft.enabled ||
+      confirm({
+        title: t("settings.delegatedFullAccess"),
+        message: t("settings.delegatedFullAccessWarning"),
+        accept: t("settings.enableDelegatedFullAccess"),
+      }),
+    reset() {
+      reset();
+      setError(undefined);
+    },
+    async save() {
+      if (!dirty) return;
+      setError(undefined);
+      try {
+        const confirmed = await api.invoke(
+          "app.settings.delegatedFullAccess.set",
+          draft.enabled ? { enabled: true, acknowledged: true } : { enabled: false },
+        );
+        await client.cancelQueries({ queryKey: policyKey });
+        client.setQueryData(policyKey, confirmed);
+      } catch (failure) {
+        setError(failure);
+      }
+    },
+    field: (disabled: boolean) => (
+      <div className="data-settings-group">
+        <label className="flex items-center gap-2">
+          <input
+            id="delegated-full-access"
+            type="checkbox"
+            role="switch"
+            checked={draft.enabled}
+            aria-checked={draft.enabled}
+            disabled={disabled || !policy.data}
+            onChange={(event) => set({ enabled: event.currentTarget.checked })}
+          />
+          {t("settings.delegatedFullAccess")}
+        </label>
+        {policy.isError && (
+          <>
+            <ErrorMessage error={policy.error} />
+            <button type="button" onClick={() => void policy.refetch()}>
+              {t("settings.retry")}
             </button>
-            <button type="button" className="primary" disabled={pending} onClick={() => void save(true)}>
-              {t("settings.enableDelegatedFullAccess")}
-            </button>
-          </footer>
-        </dialog>
-      )}
-    </div>
-  );
+          </>
+        )}
+        {error !== undefined && <ErrorMessage error={error} />}
+        {confirmation}
+      </div>
+    ),
+  };
 }

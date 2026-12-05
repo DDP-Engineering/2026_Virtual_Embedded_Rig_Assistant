@@ -119,6 +119,7 @@ export function GitStatusControls({
             </bdi>
             <span>{t("gitStatus.changed", { count: status.changed })}</span>
             <span>{t("gitStatus.conflicts", { count: status.conflicts })}</span>
+            {status.truncated && <span>{t("gitStatus.truncated")}</span>}
           </>
         ) : (
           <span>{unavailable[status?.state ?? "loading"]}</span>

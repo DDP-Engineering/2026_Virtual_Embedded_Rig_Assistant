@@ -13,6 +13,7 @@ import { ReplayGateway } from "@vera/core/replay";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { buildOfficialPluginCatalog } from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
@@ -587,7 +588,7 @@ it.skipIf(!uv)(
       await mkdir(join(bench, "fixtures"));
       for (const name of ["board.dbc", "frames.log"])
         await copyFile(join(fixtures, name), join(bench, "fixtures", name));
-      const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
+      const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
       for (const zip of [`can-python-0.2.2.zip`, `can-dbc-0.3.1.zip`])

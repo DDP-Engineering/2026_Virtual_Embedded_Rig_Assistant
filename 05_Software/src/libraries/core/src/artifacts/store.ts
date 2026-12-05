@@ -36,6 +36,7 @@ export interface ArtifactHost {
 export class ArtifactMaskingConflict extends Error {
   constructor() {
     super("Artifact masking changed the content. Retry the save with the current export settings.");
+    this.name = "ArtifactMaskingConflict";
   }
 }
 const key = (path: string) => (process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path));

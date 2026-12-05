@@ -9,7 +9,7 @@ infrastructure. Unit and component tests stay beside the implementation, in `src
 |---|---|
 | `tooling/` | Configuration, build, import rules, translations, the test infrastructure and the evaluation tools. |
 | `integration/` | CLI, document processing, workers, retrieval evaluation and the plugin system with test plugins. |
-| `plugins/` | One suite per official plugin (`<id>.test.ts`), often with the plugin's real programs; `can.test.ts` covers `can-python` and `can-dbc`, and `subcommand-help.test.ts` checks the audited subcommands across plugins. The skills-only electrical plugins are covered by `core/src/electrical/` tests. Not part of `npm test`; run with `npm run test:plugins`. |
+| `plugins/` | One suite per official plugin (`<id>.test.ts`), often with the plugin's real programs; `can.test.ts` covers `can-python` and `can-dbc`, and `subcommand-help.test.ts` checks the audited subcommands across plugins. Native tool modules also have tests beside their sources in `plugins/<id>/src/`. Not part of `npm test`; run with `npm run test:plugins`. |
 | `packaging/` | Distribution preparation, the package smoke, the update probe and updates. |
 | `e2e/` | Complete flows in Electron and in the browser, run with Playwright. |
 | [fixtures/](fixtures/README.md) | Fictional data and input scenarios; they are not test results and hold no evaluation code. |

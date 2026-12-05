@@ -18,6 +18,7 @@ function setup(distribution: "installed" | "portable" | "managed" = "installed")
   let intervalHours: number | undefined;
   let busy = false;
   const events: AppEvent[] = [];
+  const logFailure = vi.fn();
   const check = vi.fn(async () => offer);
   const download = vi.fn(async (progress: (v: number) => void) => {
     progress(40);
@@ -31,6 +32,7 @@ function setup(distribution: "installed" | "portable" | "managed" = "installed")
     backend: { check, download, install },
     preferences: () => ({ mode, channel, ...(intervalHours === undefined ? {} : { intervalHours }) }),
     emit: (e) => events.push(e),
+    logFailure,
     beginShutdown: () => !busy,
     quit,
     openExternal,
@@ -43,6 +45,7 @@ function setup(distribution: "installed" | "portable" | "managed" = "installed")
     install,
     quit,
     events,
+    logFailure,
     openExternal,
     mode: (v: UpdateMode) => {
       mode = v;
@@ -149,15 +152,33 @@ it.each([true, false])(
     await expect(h.u.check()).rejects.toMatchObject({ code: "DENIED" });
   },
 );
+it("quits from a deferred update without installing it or retrying after the turn ends", async () => {
+  vi.useFakeTimers();
+  const h = setup();
+  await h.u.check();
+  await h.u.download();
+  expect(() => h.u.quitWithoutInstalling()).toThrow(expect.objectContaining({ code: "CONFLICT" }));
+  h.busy(true);
+  expect(h.u.requestRestart().phase).toBe("deferred");
+  h.u.quitWithoutInstalling();
+  expect(h.u.shuttingDown).toBe(true);
+  expect(h.u.finishShutdown()).toBe(false);
+  h.busy(false);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(h.quit).toHaveBeenCalledTimes(1);
+  expect(h.install).not.toHaveBeenCalled();
+});
 it("keeps failed checks/downloads recoverable and never ready after integrity failure", async () => {
   const h = setup();
-  h.check.mockRejectedValueOnce(Error("private path/token"));
+  const network = Error("private path/token");
+  h.check.mockRejectedValueOnce(network);
   expect(await h.u.check()).toMatchObject({ phase: "error", errorCode: "NETWORK", offer: null });
+  expect(h.logFailure).toHaveBeenLastCalledWith("check", network);
   await h.u.check();
-  h.download.mockRejectedValueOnce(
-    Object.assign(Error("private path"), { code: "ERR_UPDATER_INVALID_SIGNATURE" }),
-  );
+  const integrity = Object.assign(Error("private path"), { code: "ERR_UPDATER_INVALID_SIGNATURE" });
+  h.download.mockRejectedValueOnce(integrity);
   expect(await h.u.download()).toMatchObject({ phase: "error", errorCode: "INTEGRITY" });
+  expect(h.logFailure).toHaveBeenLastCalledWith("download", integrity);
   expect(h.u.hasDownloaded).toBe(false);
   expect(JSON.stringify(h.events)).not.toContain("private");
   await h.u.check();

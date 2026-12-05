@@ -20,9 +20,10 @@ import { pathToFileURL } from "node:url";
 import type { PluginSettings } from "@vera/shared";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, expect, it, vi } from "vitest";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 import { FakeHost, type FakeProcess } from "./fake-process-host.test-support.js";
 import { Provisioner, pluginPlatform } from "./provisioning.js";
+import { collectPluginRuntime, queuePluginRuntimeCleanup, registerPluginRuntime } from "./runtime-cleanup.js";
 import { PluginStore } from "./store.js";
 
 const roots: string[] = [];
@@ -611,7 +612,7 @@ async function setup(options: Setup) {
         ? { Path: "C:\\Windows", USERPROFILE: "C:\\Users\\u" }
         : { PATH: "/usr/bin", HOME: "/home/u" }),
   );
-  const served = new Map<string, () => Response | Promise<Response>>();
+  const served = new Map<string, (headers: Headers) => Response | Promise<Response>>();
   const fetches: string[] = [];
   const uv = join(root, "bundled", windows ? "uv.exe" : "uv");
   const provisionerOptions: ConstructorParameters<typeof Provisioner>[0] = {
@@ -621,10 +622,10 @@ async function setup(options: Setup) {
     host,
     clock: { sleep: async () => {} },
     platform: options.platform ?? (windows ? "windows-x64" : "linux-x64"),
-    fetch: async (url) => {
+    fetch: async (url, init) => {
       fetches.push(url);
       const respond = served.get(url);
-      return respond ? respond() : new Response("missing", { status: 404 });
+      return respond ? respond(new Headers(init.headers)) : new Response("missing", { status: 404 });
     },
     settings: () => options.settings,
     timeouts: {
@@ -804,6 +805,43 @@ function download(url: string, bytes: Uint8Array, extra: Record<string, unknown>
     version: { args: ["--version"], match: "tool (\\S+)" },
   };
 }
+
+it("collects an uninstalled plugin's environment after CLI use and keeps archives claimed by scoped packages", async () => {
+  const shared = zipSync({ "bin/tool": strToU8("shared") });
+  const unused = zipSync({ "bin/unused": strToU8("unused") });
+  const programs = {
+    tool: download("https://h.test/tool.zip", shared, { path: "bin/tool" }),
+    unused: download("https://h.test/unused.zip", unused, { path: "bin/unused" }),
+  };
+  const s = await setup({ programs });
+  const runtime = join(s.store.root, "runtime");
+  const environment = join(runtime, "tools", "tools");
+  const cached = (archive: Uint8Array) => join(runtime, "downloads", sha(archive));
+  await Promise.all(
+    [environment, cached(shared), cached(unused)].map((path) => mkdir(path, { recursive: true })),
+  );
+  const snapshot = new PluginStore({
+    root: join(s.store.root, "workbenches", "a".repeat(64), "snapshots", "b".repeat(64)),
+  });
+  const manifestPath = join(s.source, "plugin.yaml");
+  const manifest = (await s.store.load("tools")).manifest;
+  await writeFile(manifestPath, stringify({ ...manifest, programs: { tool: programs.tool } }));
+  await snapshot.install(s.source);
+  await queuePluginRuntimeCleanup(s.store, "tools");
+  await s.store.uninstall("tools");
+  const release = await registerPluginRuntime(s.root);
+  try {
+    await collectPluginRuntime(s.store);
+    expect(existsSync(environment)).toBe(true);
+    expect(existsSync(cached(unused))).toBe(true);
+  } finally {
+    await release();
+  }
+  await collectPluginRuntime(s.store);
+  expect(existsSync(environment)).toBe(false);
+  expect(existsSync(cached(unused))).toBe(false);
+  expect(existsSync(cached(shared))).toBe(true);
+});
 
 // REQ-FUNC-aa09d82e
 it("installs a zip download into downloads/<sha256> and reuses it", async () => {
@@ -1567,6 +1605,128 @@ const stalled = () =>
     }),
   );
 
+it("checks an independent plugin while a dependency download is stalled", async () => {
+  const url = "https://h.test/slow.AppImage";
+  const s = await setup({ programs: { tool: download(url, strToU8("image")) } });
+  const other = join(s.root, "src", "other-tools");
+  const manifest = parse(await readFile(join(s.source, "plugin.yaml"), "utf8"));
+  await mkdir(other);
+  const bin = join(s.root, "other-bin");
+  await mkdir(bin);
+  await writeFile(join(bin, "probe"), "fixture", { mode: 0o755 });
+  const probe = {
+    install: { find: { linux: [bin] } },
+    version: { args: ["--version"], match: "tool (\\S+)" },
+  };
+  await writeFile(
+    join(other, "plugin.yaml"),
+    stringify({ ...manifest, id: "other-tools", programs: { probe } }),
+  );
+  await s.store.install(other);
+  s.host.handle = (process) => {
+    process.print("tool 1.0\n");
+    process.finish(ok);
+  };
+
+  let started!: () => void;
+  const requested = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  s.served.set(url, () => {
+    started();
+    return stalled();
+  });
+  const cancel = new AbortController();
+  const installing = s.provisioner.install("tools", cancel.signal).catch((error: unknown) => error);
+  let sameFinished = false;
+  let same: Promise<unknown> | undefined;
+  try {
+    await requested;
+    same = s.provisioner.check("tools").then(() => {
+      sameFinished = true;
+    });
+    await expect(s.provisioner.check("other-tools", AbortSignal.timeout(2000))).resolves.toMatchObject([
+      { name: "probe", state: "ready", version: "1.0" },
+    ]);
+    expect(sameFinished).toBe(false);
+  } finally {
+    cancel.abort();
+    await expect(installing).resolves.toMatchObject({ name: "AbortError" });
+    await same;
+    await s.provisioner.drain();
+  }
+});
+
+it.each(["resumed", "full response", "bad range", "stale prefix", "cancelled"] as const)(
+  "retries an interrupted archive download at the written byte offset (%s)",
+  async (mode) => {
+    const url = "https://h.test/resumable.AppImage";
+    const bytes = strToU8("verified executable bytes");
+    const offset = 8;
+    const s = await setup({ programs: { tool: download(url, bytes, { bytes: bytes.length }) } });
+    const ranges: (string | null)[] = [];
+    const cancel = new AbortController();
+    const cancelRetry = new AbortController();
+    s.host.handle = (process) => {
+      process.print("tool 1.0\n");
+      process.finish(ok);
+    };
+    s.served.set(url, (headers) => {
+      const range = headers.get("range");
+      ranges.push(range);
+      if (ranges.length > 1) {
+        if (mode === "cancelled" && ranges.length === 2) cancelRetry.abort();
+        return range && mode !== "full response"
+          ? new Response(bytes.slice(offset), {
+              status: 206,
+              headers: {
+                "content-range": `bytes ${mode === "bad range" ? offset + 1 : offset}-${bytes.length - 1}/${bytes.length}`,
+              },
+            })
+          : new Response(bytes);
+      }
+      let first = true;
+      return new Response(
+        new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              if (first)
+                controller.enqueue(mode === "stale prefix" ? new Uint8Array(offset) : bytes.slice(0, offset));
+              else if (mode === "cancelled") cancel.abort();
+              else controller.error(Error("Transfer interrupted"));
+              first = false;
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+        { headers: { "accept-ranges": "bytes", "content-length": String(bytes.length) } },
+      );
+    });
+    const install = s.provisioner.install("tools", cancel.signal);
+    if (mode === "cancelled") await expect(install).rejects.toMatchObject({ name: "AbortError" });
+    else expect((await install)[0]).toMatchObject({ state: "missing", problem: "download" });
+    const downloads = join(s.root, "plugins", "runtime", "downloads");
+    expect(await readdir(downloads)).toEqual([".staging"]);
+    expect(await readdir(join(downloads, ".staging"))).toHaveLength(1);
+    expect(s.host.programs).toEqual([]);
+    await s.provisioner.drain();
+    const retry = s.create(s.store);
+    if (mode === "cancelled") {
+      await expect(retry.install("tools", cancelRetry.signal)).rejects.toMatchObject({ name: "AbortError" });
+      expect(await readdir(join(downloads, ".staging"))).toHaveLength(1);
+    }
+    expect((await retry.install("tools"))[0]).toMatchObject({ state: "ready" });
+    expect(ranges).toEqual([
+      null,
+      `bytes=${offset}-`,
+      ...(mode === "cancelled" ? [`bytes=${offset}-`] : []),
+      ...(mode === "bad range" || mode === "stale prefix" ? [null] : []),
+    ]);
+    expect(await readdir(join(downloads, ".staging"))).toEqual([]);
+    await retry.drain();
+  },
+);
+
 // REQ-REL-e068dcd7
 it("ends a stalled download at the install deadline and keeps nothing", async () => {
   const url = "https://h.test/slow.AppImage";
@@ -1577,11 +1737,18 @@ it("ends a stalled download at the install deadline and keeps nothing", async ()
   await mkdir(join(staging, "crashed-before"), { recursive: true });
   const hourAgo = new Date(Date.now() - 3_600_000);
   await utimes(join(staging, "crashed-before"), hourAgo, hourAgo);
+  const freshPartial = `resume-${"c".repeat(64)}.part`;
+  const expiredPartial = join(staging, `resume-${"d".repeat(64)}.part`);
+  await writeFile(join(staging, freshPartial), "unfinished");
+  await utimes(join(staging, freshPartial), hourAgo, hourAgo);
+  await writeFile(expiredPartial, "unfinished");
+  const eightDaysAgo = new Date(Date.now() - 8 * 24 * 3_600_000);
+  await utimes(expiredPartial, eightDaysAgo, eightDaysAgo);
   await mkdir(join(staging, "other-process"));
   const inAnHour = new Date(Date.now() + 3_600_000);
   await utimes(join(staging, "other-process"), inAnHour, inAnHour);
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "missing", problem: "download" });
-  expect(await readdir(staging)).toEqual(["other-process"]);
+  expect((await readdir(staging)).sort()).toEqual(["other-process", freshPartial]);
 });
 
 // REQ-FUNC-86daf060

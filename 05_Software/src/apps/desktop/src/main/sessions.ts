@@ -2,19 +2,20 @@ import {
   type AgentBrowserPort,
   buildSystemPrompt,
   type Clock,
-  type ConfiguredPartsProvider,
   createMaskingResolver,
   type EmbeddingPort,
-  electricalModelPlugin,
   gitHead,
   type HelpLibrary,
   type LiveSessionActivity,
+  loadPluginTools,
   type ModelCalibrationStore,
-  officialCandidatePlugins,
   officialCapturePlugin,
   officialDumpcapPlugin,
   officialPartsPlugin,
+  type PartsProvider,
   type PermissionEngine,
+  type PluginLifecycle,
+  type PluginProgramHook,
   type PluginStore,
   type ProgramCredentials,
   type ProgramHost,
@@ -26,6 +27,8 @@ import {
   type SettingsService,
   type SkillCatalog,
   type TerminalReader,
+  type ToolDefinition,
+  type ToolModuleTrust,
   type TurnAdmission,
   unavailablePartsTools,
   unavailableWebTools,
@@ -114,10 +117,9 @@ export class SessionsHost {
   private partsPlugin = false;
   private wiresharkPackage: string | undefined;
   private dumpcapPackage: string | undefined;
-  /** Whether the open workbench has the official kicad-layout plugin loaded (apply_candidate); refreshed by run(). */
-  private candidatePlugins: readonly string[] = [];
-  /** Whether a loaded plugin builds on the electrical model (electrical, automation); refreshed by run(). */
-  private electricalPlugins: readonly string[] = [];
+  private pluginTools: readonly ToolDefinition[] = [];
+  private pluginLifecycle: readonly PluginLifecycle[] = [];
+  private pluginPrograms: ReadonlyMap<string, PluginProgramHook> = new Map();
   private readonly subscriptions = new Map<string, () => void>();
   private queue = Promise.resolve();
   private pending = 0;
@@ -145,7 +147,7 @@ export class SessionsHost {
       web?: WebProvider;
       browser?: (workbench: WorkbenchSnapshot, sessionId: string) => AgentBrowserPort;
       /** Supplier catalog search; offered only with the official parts-search plugin of the workbench. */
-      parts?: ConfiguredPartsProvider;
+      parts?: PartsProvider;
       downloads?: (root: string) => WebDownloads;
       /** Plugin program runs; each workbench supplies its enabled plugins. */
       programs?: {
@@ -155,6 +157,7 @@ export class SessionsHost {
         shell?: ProgramHost["shell"];
       };
       pluginBuilder?: PluginStore;
+      toolModuleTrust?: ToolModuleTrust;
       managedRoots?: readonly string[];
       /** VERA's help for the agent's help tool: the app help and the interface language. */
       help?: { app: HelpLibrary; language: () => HelpLanguage };
@@ -255,20 +258,31 @@ export class SessionsHost {
         this.programHost = programs && {
           ...programs,
           clock: this.options.clock,
-          plugins: () => this.options.workbench.loadPlugins(snapshot.config.id),
+          plugins: (signal, program) =>
+            this.options.workbench.loadPlugins(snapshot.config.id, signal, program),
         };
         // Resolving loads and hashes every enabled plugin and may probe programs: reuse the entries
         // until a plugin changes (invalidatePrograms) or the workbench or its plugin skills do.
         const loaded =
-          this.programHost || this.options.parts
+          this.programHost || this.options.parts || this.options.toolModuleTrust
             ? await this.options.workbench.loadPlugins(snapshot.config.id)
             : [];
         assertCurrent();
         this.partsPlugin = loaded.some(officialPartsPlugin);
         this.wiresharkPackage = loaded.find(officialCapturePlugin)?.record.sha256;
         this.dumpcapPackage = loaded.find(officialDumpcapPlugin)?.record.sha256;
-        this.candidatePlugins = officialCandidatePlugins(loaded);
-        this.electricalPlugins = loaded.filter(electricalModelPlugin).map((plugin) => plugin.manifest.id);
+        const modules = this.options.toolModuleTrust
+          ? await loadPluginTools(loaded, this.options.toolModuleTrust, (error, plugin) =>
+              this.options.log?.(`Plugin ${plugin.manifest.id} tool module: ${String(error)}`, {
+                workbenchId: snapshot.config.id,
+                folder: snapshot.folder,
+              }),
+            )
+          : { tools: [], lifecycle: [], programs: new Map() };
+        this.pluginTools = modules.tools;
+        this.pluginLifecycle = modules.lifecycle;
+        this.pluginPrograms = modules.programs;
+        assertCurrent();
         const key = JSON.stringify([
           snapshot.folder,
           snapshot.config.id,
@@ -288,7 +302,8 @@ export class SessionsHost {
         this.programHost = {
           ...this.options.programs,
           clock: this.options.clock,
-          plugins: () => this.options.workbench.loadPlugins(snapshot.config.id),
+          plugins: (signal, program) =>
+            this.options.workbench.loadPlugins(snapshot.config.id, signal, program),
         };
       if (this.db !== db) {
         await this.drain();
@@ -297,7 +312,7 @@ export class SessionsHost {
         this.programHost = options.programs && {
           ...options.programs,
           clock: options.clock,
-          plugins: () => options.workbench.loadPlugins(snapshot.config.id),
+          plugins: (signal, program) => options.workbench.loadPlugins(snapshot.config.id, signal, program),
         };
         const self = this;
         const partsProvider = options.parts;
@@ -403,20 +418,20 @@ export class SessionsHost {
                 },
               }
             : {}),
-          get applyCandidate() {
-            return self.candidatePlugins.length > 0;
-          },
-          get candidatePlugins() {
-            return self.candidatePlugins;
-          },
           get wiresharkPackage() {
             return self.wiresharkPackage;
           },
           get dumpcapPackage() {
             return self.dumpcapPackage;
           },
-          get electricalPlugins() {
-            return self.electricalPlugins;
+          get pluginLifecycle() {
+            return self.pluginLifecycle;
+          },
+          get pluginPrograms() {
+            return self.pluginPrograms;
+          },
+          get pluginTools() {
+            return self.pluginTools;
           },
           ...(options.pluginBuilder ? { pluginBuilder: options.pluginBuilder } : {}),
           ...(options.managedRoots ? { managedRoots: options.managedRoots } : {}),

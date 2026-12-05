@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   buildSystemPrompt,
   ConfiguredWebProvider,
+  configuredPartsProvider,
   createCommandShellHost,
   createDownloadPdfExtractor,
   createMaskingResolver,
@@ -13,6 +14,7 @@ import {
   gitHead,
   type LlmGateway,
   leaseRoot,
+  loadPluginTools,
   ModelCalibrationStore,
   officialCapturePlugin,
   officialDumpcapPlugin,
@@ -22,6 +24,7 @@ import {
   ProgramRunner,
   programPromptEntries,
   ResourceLeases,
+  registerPluginRuntime,
   SessionService,
   SettingsService,
   unavailablePartsTools,
@@ -56,6 +59,9 @@ import { sessionOutput } from "./session-output.js";
 import { cliVersion } from "./version.js";
 import { createCliWorkerPool } from "./worker-pool.js";
 
+declare const __VERA_PLUGIN_CATALOG_KEY__: string;
+declare const __VERA_BUNDLED_PLUGINS__: string;
+
 export async function runTurn(
   options: RunOptions,
   logger: ConsoleLogger,
@@ -70,6 +76,7 @@ export async function runTurn(
     signal.throwIfAborted();
     const location = await createPaths(options.data);
     resources.push(location.close);
+    resources.push(await registerPluginRuntime(location.paths.userData));
     const files = createNodeFiles(nodeClock);
     const settings = new SettingsService({
       files,
@@ -116,7 +123,16 @@ export async function runTurn(
       store,
       (secret) => logger.registerSecret(secret),
     );
-    const parts = cliPartsProvider(store, partsSettings, () => config.webAccess.enabled);
+    const moduleTrust = {
+      root: join(location.paths.userData, "plugins"),
+      ...(typeof __VERA_PLUGIN_CATALOG_KEY__ === "string" && { publicKey: __VERA_PLUGIN_CATALOG_KEY__ }),
+      ...(typeof __VERA_BUNDLED_PLUGINS__ === "string" && { bundled: __VERA_BUNDLED_PLUGINS__ }),
+    };
+    const parts = configuredPartsProvider(
+      new PluginStore({ root: moduleTrust.root }),
+      moduleTrust,
+      cliPartsProvider(store, partsSettings, () => config.webAccess.enabled),
+    );
     // MQTT broker credentials and Wokwi tokens, also environment-only and in memory: approved runs of the official
     // mqtt-tools and wokwi plugins read them.
     await pluginCredentialsFromEnvironment(process.env, store, (secret) => logger.registerSecret(secret));
@@ -239,13 +255,21 @@ export async function runTurn(
         location.paths.userData,
         () => config.plugins,
       ),
-      plugins: () => workbench.loadPlugins(snapshot.config.id),
+      plugins: (signal, program) => workbench.loadPlugins(snapshot.config.id, signal, program),
       credentials: cliProgramCredentials(store),
     };
     const programEntries = await programPromptEntries(programHost, skillList);
     const plugins = await workbench.loadPlugins(snapshot.config.id);
     const partsPlugin = plugins.some(officialPartsPlugin);
+    const {
+      tools: pluginTools,
+      lifecycle: pluginLifecycle,
+      programs: pluginPrograms,
+    } = await loadPluginTools(plugins, moduleTrust);
     const service = new SessionService({
+      pluginTools,
+      pluginLifecycle,
+      pluginPrograms,
       db,
       allowDelegatedFullAccess: () => delegatedFullAccessEnabled(location.paths.userData),
       root: snapshot.folder,

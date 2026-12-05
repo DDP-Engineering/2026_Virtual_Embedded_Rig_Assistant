@@ -1,6 +1,6 @@
 format: 1
 id: freecad
-version: 0.3.1
+version: 0.3.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: FreeCAD mechanical design
 summary: Parametric enclosures and brackets, model checks, parameter changes, STEP/STL export and drawings with FreeCAD 1.1, never changing the source.
@@ -51,3 +51,6 @@ rules:
     risk: safe
     note: Host analysis. FreeCAD runs in safe mode with the adaptor's scripts on a copy of the model in a staging folder; the run creates a new run folder under the results directory in the workbench and never changes the model. A candidate replaces the source only through apply_candidate.
     timeout: 1800
+tools:
+  module: dist/tools.mjs
+  names: [apply_candidate]

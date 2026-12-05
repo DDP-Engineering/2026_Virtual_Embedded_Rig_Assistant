@@ -28,7 +28,9 @@ core. Core `program-tools.ts` gives the agent run_program (class `program`), pro
 program_stop over a `ProgramHost {runner, clock, plugins(), resolver}`: find the program, refuse a
 unresolved program, prepare the request, let the session ask the gate, then at execution
 prepare again, consume the approval and start the runner, whose `beforeSpawn` re-hashes the approved
-files. Desktop main (outside instrumented builds that set `VERA_TEST_PROGRAMS`) and the CLI compose
+files. Safe programs that the built-in gate runs without a decision reuse their initial file hashes.
+They still verify the canonical file paths during preparation and before spawn, so an input log can
+continue growing. Desktop main (outside instrumented builds that set `VERA_TEST_PROGRAMS`) and the CLI compose
 the `Provisioner` as the `ProgramResolver`. Desktop main and the CLI each compose one runner; session stop (core), workbench create/open/close and app exit (CLI: on
 closing resources) stop its runs.
 

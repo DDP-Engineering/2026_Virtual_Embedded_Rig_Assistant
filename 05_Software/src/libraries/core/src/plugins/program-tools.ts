@@ -25,11 +25,11 @@ import {
   toolPathGuard,
 } from "../tools/context.js";
 import type { PathGuard } from "../workbench/path-guard.js";
-import { prepareHilCall } from "./hil/run.js";
 import { type LauncherMode, programInvocation } from "./launcher.js";
 import {
   findProgram,
   type ProgramChangeRequest,
+  type ProgramFile,
   prepareProgramRequest,
   verifyProgramFiles,
 } from "./program-request.js";
@@ -80,8 +80,8 @@ export interface ProgramHost {
   shell?: CommandShellHost | undefined;
   runner: ProgramRunner;
   clock: Pick<Clock, "sleep">;
-  /** The enabled, issue-free plugins of the workbench, loaded now. */
-  plugins(signal?: AbortSignal): Promise<readonly LoadedPlugin[]>;
+  /** The enabled, issue-free plugins of the workbench, optionally limited to a declared program. */
+  plugins(signal?: AbortSignal, program?: string): Promise<readonly LoadedPlugin[]>;
   resolver: ProgramResolver;
   /** Stored credentials for programs that declare them; absent, such calls are refused. */
   credentials?: ProgramCredentials | undefined;
@@ -93,6 +93,8 @@ export interface ProgramContext {
   sessionId: string;
   turnId?: string;
   callId?: string;
+  /** The built-in gate runs safe, non-trial programs without a decision on file contents. */
+  autoApproveSafePrograms?: true;
   /** Consumes the approval of exactly this request; throws CONFLICT otherwise. */
   consume?(request: ProgramChangeRequest): void;
 }
@@ -231,7 +233,7 @@ function programContext(ctx: ToolContext): ProgramContext {
 async function locate(ctx: ProgramContext, program: string, signal: AbortSignal) {
   let plugin: LoadedPlugin;
   try {
-    plugin = findProgram(await ctx.host.plugins(signal), program);
+    plugin = findProgram(await ctx.host.plugins(signal, program), program);
   } catch (error) {
     throw programError(error, program);
   }
@@ -251,7 +253,12 @@ async function locate(ctx: ProgramContext, program: string, signal: AbortSignal)
 export async function prepareCall(
   ctx: ToolContext,
   programs: ProgramContext,
-  args: { program: string; args?: string[] | undefined; cwd?: string | undefined },
+  args: {
+    program: string;
+    args?: string[] | undefined;
+    cwd?: string | undefined;
+    safeFileSnapshot?: readonly ProgramFile[] | undefined;
+  },
   signal: AbortSignal,
   inputGuard?: PathGuard,
   registryLookup?: string,
@@ -294,6 +301,7 @@ export async function prepareCall(
       callId: programs.callId ?? "",
       signal,
       claimed,
+      safeFileSnapshot: args.safeFileSnapshot,
     });
     return { prepared, plugin, declared, resolved, programArgs, invocation, pathGuard };
   } catch (error) {
@@ -469,6 +477,7 @@ export function startCall(
     timeoutMs?: number | undefined;
     signal?: AbortSignal | undefined;
     verifySignal?: AbortSignal | undefined;
+    verifyFileContents?: boolean | undefined;
     /** Durable Bypass epoch captured before asynchronous admission, without the turn's lifetime. */
     revocation?: AbortSignal | undefined;
     /** A plan hold whose reservations this run uses (HIL). */
@@ -528,7 +537,13 @@ export function startCall(
     beforeSpawn: async () => {
       await options.check?.();
       await current.plugin.verify?.();
-      await verifyProgramFiles(current.prepared, options.verifySignal, toolExcludedRoots(ctx), pathGuard);
+      await verifyProgramFiles(
+        current.prepared,
+        options.verifySignal,
+        toolExcludedRoots(ctx),
+        pathGuard,
+        options.verifyFileContents,
+      );
     },
     label: {
       plugin: current.plugin.manifest.id,
@@ -565,9 +580,11 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
   if (!programs.turnId || !programs.callId || !consume) throw Error("Plugin programs are unavailable.");
   const first = await prepareCall(ctx, programs, args, signal);
   const mode = ctx.permissionMode?.() ?? "ask";
-  // A plan program's check and run are compiled and executed by VERA itself (spec REQ-DATA-5f714098 §1).
-  if (first.declared.plan === "hil" && (args.args?.[0] === "check" || args.args?.[0] === "run"))
-    return prepareHilCall({
+  if (first.declared.plan && (args.args?.[0] === "check" || args.args?.[0] === "run")) {
+    const hook = ctx.pluginPrograms?.get(first.plugin.manifest.id);
+    if (!hook || hook.packageSha256 !== first.plugin.record.sha256)
+      throw Error("The program’s verified plan module is unavailable.");
+    return hook.prepare({
       ctx,
       programs,
       args: { ...args, args: args.args },
@@ -584,9 +601,12 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
       timeoutCap: (current) => timeoutCap(current, toolLimit(ctx, "programTimeout")),
       programError,
     });
-  if (programPolicy(mode, first.prepared.risk, first.prepared.trial) === "refuse")
-    throw refusal(first.prepared, mode);
+  }
+  const policy = programPolicy(mode, first.prepared.risk, first.prepared.trial);
+  if (policy === "refuse") throw refusal(first.prepared, mode);
   const shown = await withPreview(ctx, programs, first, signal);
+  const safeFileSnapshot =
+    programs.autoApproveSafePrograms && policy === "run" ? first.prepared.files : undefined;
   if (first.declared.sshAgent && first.plugin.record.tier !== "official")
     throw Error(
       `Plugin ${first.plugin.manifest.id} asks for the system SSH agent, which only official plugins receive.`,
@@ -611,7 +631,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
       const current = await withPreview(
         ctx,
         programs,
-        await prepareCall(ctx, programs, args, applySignal),
+        await prepareCall(ctx, programs, { ...args, safeFileSnapshot }, applySignal),
         applySignal,
       );
       try {
@@ -636,6 +656,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
           timeoutMs,
           ...(background ? {} : { signal: applySignal }),
           verifySignal: applySignal,
+          verifyFileContents: !safeFileSnapshot || current.prepared.risk !== "safe" || current.prepared.trial,
           revocation,
         });
       } catch (error) {

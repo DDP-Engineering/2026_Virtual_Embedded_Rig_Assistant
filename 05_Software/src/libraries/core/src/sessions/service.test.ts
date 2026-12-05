@@ -810,12 +810,16 @@ it("long mandatory first instruction makes no provider call; model switch recalc
     return original(request);
   };
   const s = service.create();
-  service.send(s.id, "x".repeat(40000));
+  const oversized = "x".repeat(40000);
+  service.send(s.id, oversized);
   expect(await service.waitIdle(s.id)).toEqual({ stopReason: "limit" });
   expect(calls).toBe(0);
   // A context-budget stop is not a tool-call limit.
   expect(service.get(s.id).snapshot.turns.at(-1)?.limit).toBeUndefined();
-  expect(new core.MessagesRepository(handle.db).list(s.id)[0]?.content_json).toContain("x".repeat(40000));
+  expect(service.get(s.id).snapshot.items).toContainEqual(
+    expect.objectContaining({ kind: "user", text: oversized }),
+  );
+  expect(new core.MessagesRepository(handle.db).list(s.id)).toEqual([]);
   gateway.capabilities = () => ({
     contextWindow: 100000,
     maxOutputTokens: 100,
@@ -827,6 +831,7 @@ it("long mandatory first instruction makes no provider call; model switch recalc
   service.setModel(s.id, "replay/read-then-answer");
   service.send(s.id, "Read");
   expect(await service.waitIdle(s.id)).toEqual({ stopReason: "end" });
+  expect(calls).toBeGreaterThan(0);
   expect(service.get(s.id).snapshot.usage).toMatchObject({ contextWindow: 100000, inputBudgetTokens: 94900 });
 });
 it("CRUD keeps renamed title, deletes artifact folder and all rows; read-only denies writes", async () => {

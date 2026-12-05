@@ -4,7 +4,7 @@ Motor starting and drives lets the agent compare how each motor of your electric
 
 ## What it needs
 
-- **No program.** The agent uses VERA's built-in tool `motor_drives`, which is offered only while this plugin is enabled. There is nothing to install or download, so **Install dependencies** has nothing to do here.
+- Enable this plugin and **Electrical model** in the workbench to use `motor_drives`. The tool ships with the plugin.
 - Optionally a protection-coordination result (skill `protection-selection`) when you want the protective-device and starter-coordination verdicts; a stale one is used with a warning. Without it the nominal voltage comes from the model's source.
 - The industrial-catalog with contactors, overload relays, softstarters and drives, with cited values and conditions.
 - A supply path for each motor in the model: a source, a circuit fed by it and the motor fed by the circuit. When you have already chosen the method ("use a VFD"), the agent passes it and that method's parts are sized even if a simpler one would do; catalog items can be named by order code.

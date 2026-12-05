@@ -14,6 +14,7 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest, versionInRange } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { installOfficialPluginFixture } from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
@@ -206,7 +207,7 @@ it("publishes the official kicad-layout package, its pack and skill (REQ-PLAT-39
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "kicad-layout",
-    version: "0.3.2",
+    version: "0.3.3",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -249,7 +250,7 @@ it("publishes the official kicad-layout package, its pack and skill (REQ-PLAT-39
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-layout-skills-")));
   try {
     const store = new core.PluginStore({ root: join(root, "plugins") });
-    await store.install(source);
+    await installOfficialPluginFixture(store, source);
     const installed = await store.load("kicad-layout");
     const skills = new core.SkillCatalog({
       root,

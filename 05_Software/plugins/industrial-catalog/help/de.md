@@ -4,7 +4,7 @@ Industriekatalog und dokumentierte Auswahl lässt den Agenten Niederspannungsger
 
 ## Voraussetzungen
 
-- Keine Programme und nichts zu installieren: Das Plugin hat keine. Der Agent nutzt die integrierten VERA-Werkzeuge `industrial_catalog` und `industrial_catalog_import`, die nur angeboten werden, solange das Plugin aktiviert ist.
+- Aktivieren Sie dieses Plugin und **Elektrisches Modell** im Arbeitsbereich, um `industrial_catalog` zu verwenden. Das Werkzeug gehört zum Plugin.
 - Ein Katalog in `electrical-automation-catalogs/` in der Workbench. Der Agent kann den Startkatalog importieren, eine CSV-, XLSX- oder ODS-Tabelle importieren, die Sie aus dem Auswahlwerkzeug eines Herstellers exportiert haben, oder einen Katalog von Hand schreiben; jedes davon ist ein freigegebener Dateischreibvorgang. Ein defekter Eintrag wird mit einer Warnung beiseitegelegt, der Rest bleibt nutzbar.
 - Ihre Anforderungen. Hängt ein Wert von einer Bedingung ab, die Sie nicht genannt haben, nimmt der Agent eine genannte Vorgabe (die Spannung der Quelle des Modells, sonst 400 V; AC-3 für ein Schütz) und sagt es Ihnen.
 - Keine benötigten Plugins, keine Hardware und keine Konfiguration.

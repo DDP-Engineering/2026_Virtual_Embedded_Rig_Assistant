@@ -1,6 +1,6 @@
 format: 1
 id: hil-testing
-version: 0.2.4
+version: 0.2.5
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: HIL testing
 summary: Run finite hardware-in-the-loop test plans on a real board through the enabled lab plugins.
@@ -35,3 +35,6 @@ rules:
   - match: "hil report *"
     risk: safe
     note: Writes report.html, report.md and junit.xml into a finished HIL run folder; reads nothing else.
+tools:
+  module: dist/tools.mjs
+  names: []

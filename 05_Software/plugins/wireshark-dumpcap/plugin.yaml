@@ -1,6 +1,6 @@
 format: 1
 id: wireshark-dumpcap
-version: 0.3.1
+version: 0.3.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Wireshark (Dumpcap)
 summary: Capture traffic on a local interface for a set time, around an action or as a rolling capture.
@@ -28,3 +28,6 @@ programs:
     version: { args: [--version], match: '^Dumpcap \(Wireshark\) (\d+\.\d+\.\d+)' }
 rules:
   - { match: "dumpcap *", risk: blocked, note: "Use the typed Wireshark Dumpcap tools for bounded local capture." }
+tools:
+  module: dist/tools.mjs
+  names: [wireshark_dumpcap, wireshark_dumpcap_start]

@@ -59,3 +59,9 @@ export const pluginCredentialListSchema = z.strictObject({
 export type PluginCredentialList = z.infer<typeof pluginCredentialListSchema>;
 /** At most this many credentials of one scope are stored. */
 export const PLUGIN_CREDENTIALS_MAX = 64;
+
+export const scopedPluginCredentialSaveSchema = z.discriminatedUnion("scope", [
+  mqttCredentialSaveSchema.extend({ scope: z.literal("mqtt") }),
+  wokwiCredentialSaveSchema.extend({ scope: z.literal("wokwi") }),
+  codesysCredentialSaveSchema.extend({ scope: z.literal("codesys") }),
+]);

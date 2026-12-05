@@ -94,8 +94,14 @@ test("Program runs follows live app/workbench masking for actual MQTT-secret out
     await expect.poll(async () => (await log()).text).toContain("READY");
     // The command was admitted before enrollment; output is released only after the MQTT secret is stored.
     expect(
-      (await invoke(page, "mqtt.credentials.save", { ref: "mask03", password: secret, storageConsent: true }))
-        .status,
+      (
+        await invoke(page, "pluginCredentials.save", {
+          scope: "mqtt",
+          ref: "mask03",
+          password: secret,
+          storageConsent: true,
+        })
+      ).status,
     ).toBe("saved");
     await writeFile(join(folder, "release"), "go");
     await expect.poll(async () => (await log()).text).toContain(`STORED ${secret}`);

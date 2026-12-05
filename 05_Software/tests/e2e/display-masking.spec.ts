@@ -70,7 +70,8 @@ test("Display masking preserves MQTT-named Files, Find identity, live choices an
     await page.waitForLoadState("load");
     await invoke(page, "app.settings.update", { language: "en" });
     for (const [i, password] of secrets.entries()) {
-      const saved = await invoke(page, "mqtt.credentials.save", {
+      const saved = await invoke(page, "pluginCredentials.save", {
+        scope: "mqtt",
         ref: `mask02-${i}`,
         password,
         storageConsent: true,
@@ -110,7 +111,7 @@ test("Display masking preserves MQTT-named Files, Find identity, live choices an
     });
     expect(citation.content).toMatchObject({ lines: ["PREFIX_OK"] });
     receipts.push({
-      savedMqtt: (await invoke(page, "mqtt.credentials.list", {})).credentials,
+      savedMqtt: (await invoke(page, "pluginCredentials.list", { scope: "mqtt" })).credentials,
       workbenchId,
       session,
     });
@@ -187,7 +188,8 @@ test("Display masking preserves MQTT-named Files, Find identity, live choices an
     await expect(page.locator('[data-document-tabs] [data-tab-key^="file:"]')).toHaveCount(2);
     expect(
       (
-        await invoke(page, "mqtt.credentials.save", {
+        await invoke(page, "pluginCredentials.save", {
+          scope: "mqtt",
           ref: "mask02-short",
           password: "on",
           storageConsent: true,
@@ -227,7 +229,8 @@ test("Display masking preserves MQTT-named Files, Find identity, live choices an
     for (const [i, password] of laterSecrets.entries())
       expect(
         (
-          await invoke(page, "mqtt.credentials.save", {
+          await invoke(page, "pluginCredentials.save", {
+            scope: "mqtt",
             ref: `mask02-later-${i}`,
             password,
             storageConsent: true,

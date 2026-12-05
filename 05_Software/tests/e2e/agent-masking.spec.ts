@@ -53,8 +53,14 @@ test("Agent and exports choices independently govern stored-secret replay disclo
     await invoke(page, "app.settings.update", { language: "en" });
     const bench = await invoke(page, "workbench.create", { folder, name: "Agent masking" });
     expect(
-      (await invoke(page, "mqtt.credentials.save", { ref: "mask04", password: secret, storageConsent: true }))
-        .status,
+      (
+        await invoke(page, "pluginCredentials.save", {
+          scope: "mqtt",
+          ref: "mask04",
+          password: secret,
+          storageConsent: true,
+        })
+      ).status,
     ).toBe("saved");
     const setApp = (agent: boolean, exports: boolean) =>
       invoke(page, "app.settings.update", {

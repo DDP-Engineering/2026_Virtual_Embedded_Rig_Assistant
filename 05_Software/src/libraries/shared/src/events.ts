@@ -18,6 +18,7 @@ import {
   planReviewSchema,
   planRevisionSchema,
 } from "./plan-review.js";
+import { pluginProgramsRequestSchema } from "./plugins.js";
 import { programApprovalSchema, validProgramApproval } from "./program-rules.js";
 import { reasoningOptionSchema } from "./provider-discovery.js";
 import { providerTestStepSchema } from "./providers.js";
@@ -32,6 +33,7 @@ import {
 } from "./session.js";
 import { questionIdSchema, questionOutcomeSchema, questionRequestSchema } from "./session-questions.js";
 import type { Settings } from "./settings.js";
+import { terminalIdSchema } from "./terminals.js";
 import { updateOfferSchema, updateSnapshotSchema } from "./updates.js";
 import {
   workbenchIdSchema,
@@ -59,6 +61,12 @@ export const appEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("indexer.status"), state: indexerStateSchema }),
   /** The plugin catalog was read again (an update check); the Plugins page reloads its view. */
   z.strictObject({ type: z.literal("plugins.catalog") }),
+  z.strictObject({
+    type: z.literal("plugins.provision.progress"),
+    ...pluginProgramsRequestSchema.shape,
+    stage: z.enum(["queued", "checking", "installing", "verifying"]),
+    program: z.string().max(64).optional(),
+  }),
   z.strictObject({ type: z.literal("dictation.interrupted"), id: dictationJobIdSchema }),
   /** A session's turn, approval, title or status, or the set of open workbenches changed: read session.activity. */
   z.strictObject({ type: z.literal("session.activity") }),
@@ -94,6 +102,7 @@ export function settingsChangedEvent(previous: Settings | undefined, next: Setti
     : { type: "settings.changed" };
 }
 export const workbenchEventSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("terminal.output.changed"), id: terminalIdSchema }),
   z.strictObject({ type: z.literal("index.status"), status: documentIndexStatusSchema }),
   z.strictObject({ type: z.literal("git.status"), update: gitStatusUpdateSchema }),
   z.strictObject({

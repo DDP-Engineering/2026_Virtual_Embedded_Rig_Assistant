@@ -4,7 +4,7 @@ Schutz und Koordination lässt den Agenten Schmelzsicherungen und Leistungsschal
 
 ## Voraussetzungen
 
-- **Kein Programm.** Der Agent nutzt das eingebaute VERA-Werkzeug `protection_coordination`, das nur angeboten wird, solange dieses Plugin aktiviert ist. Es gibt nichts zu installieren oder herunterzuladen, daher hat **Abhängigkeiten installieren** hier nichts zu tun.
+- Aktivieren Sie dieses Plugin und **Elektrisches Modell** im Arbeitsbereich, um `protection_coordination` zu verwenden. Das Werkzeug gehört zum Plugin.
 - Ein Ergebnis des elektrischen Netzes des Projekts (Skill `network-sizing`). Das neueste wird verwendet, sofern Sie kein anderes nennen; abgelehnt wird es nur, wenn sich das Modell in Daten geändert hat, die die Netzberechnung liest.
 - Der Industriekatalog mit den Kandidaten für Sicherungen und Schalter, als Artikel mit zitierten Werten und Bedingungen.
 - Mehr ist nicht nötig. Wo Sie keine Art des Ausschaltvermögens, keine Abschaltzeit und keine Einstellung angeben, verwendet das Werkzeug die Gerätenorm und IEC 60364-4-41, und das Ergebnis nennt jeden solchen Wert als Annahme, die Sie bestätigen.

@@ -12,11 +12,13 @@
     "tests/tooling/**/*.ts",
     "tests/integration/**/*.ts",
     "tests/plugins/**/*.ts",
+    "plugins/*/src/**/*.ts",
     "evaluators/**/*.ts",
     "tests/packaging/**/*.ts",
     "playwright.config.ts",
     "tests/e2e/**/*.ts",
-    "tests/support/**/*.ts"
+    "tests/support/**/*.ts",
+    "src/libraries/core/src/**/*.d.ts"
   ],
   "references": [
     {

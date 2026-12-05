@@ -4,7 +4,7 @@ Réseau électrique et dimensionnement des câbles permet à l’agent de calcul
 
 ## Prérequis
 
-- Aucun programme et rien à installer : le plugin n’en a pas. L’agent utilise l’outil intégré `electrical_network` de VERA, proposé uniquement tant que le plugin est activé et jamais dans les sessions en Lecture seule.
+- Activez ce plugin et **Modèle électrique** dans le banc de travail pour utiliser `electrical_network`. L’outil est fourni avec le plugin.
 - Un modèle électrique dans le banc de travail, `electrical-automation-model.json`, avec un transformateur ou un point d’alimentation BT, ses circuits, ses câbles et ses charges.
 - Un tableau de câbles dans `electrical-automation-tables/` avec des valeurs citées. VERA ne fournit aucun tableau CEI 60364-5-52 ; saisissez des valeurs issues d’une datasheet ou d’une norme que vous possédez.
 - Rien d’autre n’est exigé d’avance : un mode de pose, une température ambiante, un groupement, un facteur de puissance, un rendement de moteur, des pertes de transformateur ou un niveau de défaut manquants prennent une valeur normalisée ou une valeur par défaut annoncée, et chacun figure comme hypothèse dans le résultat pour que vous le confirmiez ou le corrigiez.

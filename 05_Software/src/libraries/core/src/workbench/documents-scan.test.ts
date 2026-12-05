@@ -200,7 +200,7 @@ it("skips unreadable folders as a partial scan instead of failing", async () => 
   try {
     const scan = await scanDocuments(root, ignored);
     expect(scan.truncated).toBe(true);
-    expect(scan.folders.map((f) => f.path)).toEqual(["datasheets", "notes"]);
+    expect(scan.folders.map((f) => f.path)).toEqual([".", "datasheets", "notes"]);
     // Indexing skips an unreadable folder too, so the preview counts the rest and is complete.
     expect(await previewDocuments(root, docs(["**"]))).toMatchObject({ files: 5, truncated: false });
   } finally {

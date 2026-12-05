@@ -24,7 +24,7 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   terminal tabs remain until close, workbench replacement or app shutdown; a lowered value closes none
   (REQ-FUNC-7509bd1e). Replacement means another workbench (another ID or folder, so a clone counts) takes the foreground or the foreground closes; a failed
   open or create and a reopen of the current workbench keep the terminals (main/index.ts replaceForeground). The renderer disables New at the same count; `terminal.list` and the agent read schema allow 16.
-  Bash uses `-il`, sh `-i`, PowerShell `-NoLogo`, cmd `/d` (core plugins/shell.ts); agent command flags and closed stdin are separate.
+  Bash and PowerShell add a prompt hook to their interactive startup. Other shells use their regular interactive flags (core plugins/shell.ts).
 - Host capture retains at most the Terminal buffer the terminal had when it opened (64-1024 Ki characters,
   default 256 Ki, REQ-FUNC-240f4e02). It drops a cut leading line when a line break remains, and
   retains the tail of a line that fills the window. User snapshots follow the live Program runs choice, default off. With masking on,
@@ -46,15 +46,14 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
 - Grant epochs and current ownership are checked again by the runtime's synchronous publication hook.
   Revocation/close/switch refuses unpublished captures; already shared results remain in transcript history.
   Tool results retain the newest text and report `truncated:true` when the buffer, agent window or JSON limit cuts output.
-- Chat code-block Run (`terminal.execute`) writes one line only into a pristine shell VERA started with a
-  private random prompt marker, after the marker arrived and ownership was rechecked; input or close leaves it
-  unverified for good, and a timeout (5 s) until the marker arrives (`chatActions.promptNotReady`). Bash gets `eval -- $'...'`. PowerShell's startup
-  script branches on `$ExecutionContext.SessionState.LanguageMode`: Full Language prints the marker with
-  `[Console]::Write`, reads with `[Console]::ReadLine` and the line is a base64 UTF-8 script block; any other
-  mode prints a distinct `;constrained` marker with `Write-Host`, reads with `Read-Host`, and the line is
-  `Invoke-Expression (-join [char[]](<UTF-16 code units>))`, which Constrained Language allows (REQ-PLAT-36fa33bf).
-  A 16384-character block (about 98k characters of codes) runs through ConPTY. Restricted or No Language shows no
-  marker and stays unverified.
+- Chat code-block Run prefers the selected compatible terminal. Main checks ownership and requires an empty
+  shell prompt before each execution. A private marker re-arms Run after a command returns. Pending edits
+  make a destination ineligible. Ambiguous typeahead disables dispatch tracking for that terminal. Shell
+  profiles that replace the integration hook and shells that miss the 5 s startup deadline are also excluded.
+  VERA opens a profile-free shell when it has no eligible destination.
+- The whole block is submitted in one line. Bash uses `eval`. Full Language PowerShell uses a base64 UTF-8
+  script block. Constrained Language PowerShell uses UTF-16 code units with `Invoke-Expression` and reports
+  a separate marker (REQ-PLAT-36fa33bf).
 - Ctrl+Shift+T opens/focuses Terminal and is editable in Keyboard shortcuts. Terminal input captures
   keys for the shell. Interface/help/release notes have en/ro/de/fr entries.
   Interactive paste checks 16,384 UTF-16 code units of text and forwards complete bracketed-paste delimiters.

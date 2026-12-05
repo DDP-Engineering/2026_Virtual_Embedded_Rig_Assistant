@@ -1,7 +1,7 @@
 // REQ-SEC-1b68aa62 REQ-SEC-b24a8722
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath, symlink, utimes, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export class GitReadError extends Error {
   constructor(readonly reason: "missing-git" | "unsupported" | "failed" | "output-limit") {
@@ -9,7 +9,14 @@ export class GitReadError extends Error {
   }
 }
 
-export type GitRepository = { root: string; metadata: string; scope: string; prefix: string };
+export type GitRepository = {
+  root: string;
+  metadata: string;
+  common?: string;
+  submodule?: { superproject: string; name: string; path: string };
+  scope: string;
+  prefix: string;
+};
 const windows = process.platform === "win32";
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
 const oid = /^[0-9a-f]{40}$/;
@@ -37,14 +44,63 @@ export async function containingRepository(
   if (!isAbsolute(scope) || (windows && !/^[a-z]:[\\/]/i.test(scope))) throw new GitReadError("unsupported");
   for (let root = scope; ; root = dirname(root)) {
     signal.throwIfAborted();
-    const metadata = join(root, ".git");
-    const stat = await gitEntry(metadata);
+    const marker = join(root, ".git");
+    const stat = await gitEntry(marker);
     if (stat) {
-      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new GitReadError("unsupported");
-      return { root, metadata, scope, prefix: relative(root, scope).split(sep).join("/") };
+      const location = stat.isDirectory() ? { metadata: marker } : await readGitfile(root, marker, signal);
+      return { root, ...location, scope, prefix: relative(root, scope).split(sep).join("/") };
     }
     if (dirname(root) === root) return undefined;
   }
+}
+
+async function gitLine(path: string) {
+  const bytes = await boundedFile(path, 8192);
+  return bytes && new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/\r?\n$/, "");
+}
+
+async function readGitfile(
+  root: string,
+  marker: string,
+  signal: AbortSignal,
+): Promise<Pick<GitRepository, "metadata" | "common" | "submodule">> {
+  const pointer = /^gitdir: ([^\r\n\0]+)$/.exec((await gitLine(marker)) ?? "")?.[1];
+  if (!pointer) throw new GitReadError("unsupported");
+  const metadata = resolve(root, pointer);
+  const parent = dirname(metadata);
+  if (
+    (windows && !/^[a-z]:[\\/]/i.test(metadata)) ||
+    !(await gitEntry(metadata))?.isDirectory() ||
+    (await realpath(metadata)) !== metadata
+  )
+    throw new GitReadError("unsupported");
+  if (basename(parent) === "worktrees") {
+    const shared = await gitLine(join(metadata, "commondir"));
+    if (shared !== undefined) {
+      const backlink = await gitLine(join(metadata, "gitdir"));
+      if (
+        shared !== "../.." ||
+        !backlink ||
+        /[\r\n\0]/.test(backlink) ||
+        resolve(metadata, backlink) !== marker
+      )
+        throw new GitReadError("unsupported");
+      return { metadata, common: dirname(parent) };
+    }
+  }
+  if (dirname(root) === root) throw new GitReadError("unsupported");
+  const superproject = await containingRepository(dirname(root), signal);
+  if (!superproject) throw new GitReadError("unsupported");
+  const modules = join(superproject.metadata, "modules");
+  if (!containsPath(modules, metadata) || metadata === modules) throw new GitReadError("unsupported");
+  return {
+    metadata,
+    submodule: {
+      superproject: superproject.root,
+      name: relative(modules, metadata).split(sep).join("/"),
+      path: relative(superproject.root, root).split(sep).join("/"),
+    },
+  };
 }
 
 export async function boundedFile(path: string, limit: number): Promise<Buffer | undefined> {
@@ -82,18 +138,36 @@ async function copyMetadata(source: string, destination: string, limit: number, 
   if (stat) await utimes(destination, stat.atime, stat.mtime);
 }
 
-function safeConfig(output: Buffer): string {
+function configEntries(output: Buffer): [string, string][] {
   const records = new TextDecoder("utf-8", { fatal: true }).decode(output).split("\0");
   if (records.pop() !== "") throw new GitReadError("unsupported");
+  return records.map((record) => {
+    const divider = record.indexOf("\n");
+    return divider === -1 ? [record, "true"] : [record.slice(0, divider), record.slice(divider + 1)];
+  });
+}
+
+function safeConfig(output: Buffer, repo: GitRepository): string {
   const settings = new Map<string, string>();
   const booleanKeys = new Set(["filemode", "ignorecase", "symlinks"]);
-  for (const record of records) {
-    const divider = record.indexOf("\n");
-    const key = divider === -1 ? record : record.slice(0, divider);
-    const value = (divider === -1 ? "true" : record.slice(divider + 1)).toLowerCase();
+  let hasWorktree = false;
+  for (const [key, raw] of configEntries(output)) {
+    if (key === "core.worktree") {
+      if (
+        !repo.submodule ||
+        hasWorktree ||
+        /[\r\n\0]/.test(raw) ||
+        relative(resolve(repo.metadata, raw), repo.root) !== ""
+      )
+        throw new GitReadError("unsupported");
+      // The backlink admits the submodule. Only the app-supplied work tree is passed to Git.
+      hasWorktree = true;
+      continue;
+    }
+    const value = raw.toLowerCase();
     if (
       /^(include(?:if)?|filter|extensions)\./.test(key) ||
-      ["core.worktree", "core.attributesfile", "core.excludesfile"].includes(key) ||
+      ["core.attributesfile", "core.excludesfile"].includes(key) ||
       (key === "core.repositoryformatversion" && value !== "0") ||
       (["core.bare", "core.sparsecheckout", "core.splitindex"].includes(key) && value !== "false")
     ) {
@@ -111,6 +185,7 @@ function safeConfig(output: Buffer): string {
       settings.set(option, value);
     }
   }
+  if (repo.submodule && !hasWorktree) throw new GitReadError("unsupported");
   return (
     "[core]\n\trepositoryformatversion = 0\n\tbare = false\n" +
     [...settings].map(([key, value]) => `\t${key} = ${value}\n`).join("")
@@ -135,13 +210,13 @@ function safeHead(bytes: Buffer): { head: string; parts: string[] } {
   return { head, parts };
 }
 
-async function copyHead(source: string, target: string) {
+async function copyHead(source: string, target: string, common = source) {
   const bytes = await boundedFile(join(source, "HEAD"), 4096);
   if (!bytes) throw new GitReadError("unsupported");
   const { head, parts } = safeHead(bytes);
   await writeFile(join(target, "HEAD"), `${head}\n`);
   if (!parts.length) return head;
-  let from = source;
+  let from = common;
   let to = target;
   for (const directory of parts.slice(0, -1)) {
     from = join(from, directory);
@@ -192,27 +267,38 @@ export async function prepareRepository(
   readConfig: (config: Buffer) => Promise<Buffer>,
 ): Promise<{ metadata: string; head: string }> {
   const source = repo.metadata;
+  const common = repo.common ?? source;
   if ((await realpath(source)) !== source) throw new GitReadError("unsupported");
-  for (const feature of ["commondir", "config.worktree", "info/sparse-checkout"]) {
+  if (!repo.common && (await gitEntry(join(source, "commondir")))) throw new GitReadError("unsupported");
+  for (const feature of ["config.worktree", "info/sparse-checkout"]) {
     if (await gitEntry(join(source, feature))) throw new GitReadError("unsupported");
   }
-  const config = await boundedFile(join(source, "config"), 64 * 1024);
+  const config = await boundedFile(join(common, "config"), 64 * 1024);
   if (!config) throw new GitReadError("unsupported");
-  const settings = safeConfig(await readConfig(config));
+  const settings = safeConfig(await readConfig(config), repo);
+  if (repo.submodule) {
+    const { superproject, name, path } = repo.submodule;
+    const modules = await boundedFile(join(superproject, ".gitmodules"), 64 * 1024);
+    if (!modules) throw new GitReadError("unsupported");
+    const registration = configEntries(await readConfig(modules)).filter(
+      ([key]) => key === `submodule.${name}.path`,
+    );
+    if (registration.length !== 1 || registration[0]?.[1] !== path) throw new GitReadError("unsupported");
+  }
   const target = join(scratch, "metadata");
   await mkdir(target);
   await Promise.all(["objects", "refs", "info"].map((dir) => mkdir(join(target, dir))));
   await writeFile(join(target, "config"), settings);
-  const head = await copyHead(source, target);
-  await copyMetadata(join(source, "packed-refs"), join(target, "packed-refs"), 8 * 1024 * 1024);
+  const head = await copyHead(source, target, common);
+  await copyMetadata(join(common, "packed-refs"), join(target, "packed-refs"), 8 * 1024 * 1024);
   await copyMetadata(join(source, "index"), join(target, "index"), 24 * 1024 * 1024, true);
-  const info = await gitEntry(join(source, "info"));
+  const info = await gitEntry(join(common, "info"));
   if (info) {
     if (!info.isDirectory()) throw new GitReadError("unsupported");
     for (const name of ["exclude", "attributes"])
-      await copyMetadata(join(source, "info", name), join(target, "info", name), 128 * 1024);
+      await copyMetadata(join(common, "info", name), join(target, "info", name), 128 * 1024);
   }
-  await linkObjects(join(source, "objects"), join(target, "objects"), signal);
+  await linkObjects(join(common, "objects"), join(target, "objects"), signal);
   signal.throwIfAborted();
   return { metadata: target, head };
 }

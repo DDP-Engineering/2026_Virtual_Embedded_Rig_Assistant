@@ -29,6 +29,10 @@ sidebar are described in [workbench editor](workbench-editor.md).
 
 ## The `.vera/` folder and workbench.yaml keys
 
+The format 1 YAML schema uses snake_case for VERA-owned keys, including `docs.max_files`,
+`docs.max_file_mb`, `embeddings.chunk_size` and workbench-scoped `advanced` settings.
+The YAML codec preserves unknown extension keys and translates to the runtime types used by the CLI and Desktop.
+
 Settings, credentials, user skills and installed plugins stay in the application's user data folder;
 a workbench keeps only these entries under `<root>/.vera/`:
 
@@ -179,8 +183,9 @@ after trimming) are required; every block has its schema default.
   A held guard yields read-only without changing runtime files. An unowned lock file can be reclaimed
   when its PID has been reused. Windows named pipes and Linux abstract Unix sockets release on crash.
   Every reopen reassesses ownership; matching owned tokens survive.
-- Locks hold pid/app/since and unique ownership token. Writes recheck ownership; close releases only
-  its matching lock. A failed replacement/recent save retains the preceding workbench and cleans
+- Locks hold pid/app/since and unique ownership token. Writes recheck ownership and recreate a missing
+  lock with the same token while the guard is held and the metadata directory is unchanged. Close
+  releases only its matching lock. A failed replacement/recent save retains the preceding workbench and cleans
   newly acquired ownership. Confirmed config saves publish events; observer errors cannot undo saves.
 - UNC paths warn that network shares are unsupported. .vera/WORKBENCH.md text is user data.
 

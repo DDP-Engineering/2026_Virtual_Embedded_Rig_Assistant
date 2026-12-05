@@ -45,7 +45,7 @@ Gardez des instructions courtes et factuelles : la carte, le microcontrôleur, 
 
 ## Compétences
 
-Les compétences sont des instructions réutilisables pour l’agent, pas des commandes. Ouvrez **Modifier le banc > Compétences** ou **Compétences** dans l’onglet **Instructions et compétences** de la session. **Activée** rend les instructions disponibles dans ce banc sans les exécuter. L’activation est enregistrée immédiatement ; fermer le panneau ou annuler d’autres modifications du banc ne l’annule pas.
+Les compétences sont des instructions réutilisables pour l’agent. Ouvrez **Modifier le banc > Compétences** ou **Compétences** dans l’onglet **Instructions et compétences** de la session. Choisissez les compétences disponibles et cliquez sur **Enregistrer**. **Annuler** abandonne les changements d’activation.
 
 Choisissez **Créer une compétence**, saisissez un nom composé de minuscules (a–z), chiffres et tirets (1–64 caractères), puis **Ce banc de travail** ou **Tous mes bancs de travail**. Ce dernier choix utilise le profil VERA actuel, sans partage automatique avec d’autres utilisateurs ou installations. **Créer et modifier** ouvre un modèle : complétez la description et la procédure, puis enregistrez. **Annuler** abandonne les modifications inachevées, pas la compétence déjà créée.
 

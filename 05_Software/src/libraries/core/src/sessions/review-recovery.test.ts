@@ -119,9 +119,11 @@ it("retains complete oversized feedback on context limit and explicit retry, wit
     text: "Shortened explicitly by the user",
   });
   env.service.reviewPlan(env.id, { ...input, expectedFeedbackRevision: 5 });
-  // The earlier oversized, unanswered request is still protected transcript context.
-  expect(await env.service.waitIdle(env.id)).toEqual({ stopReason: "limit" });
-  expect(stream).not.toHaveBeenCalled();
+  expect(await env.service.waitIdle(env.id)).toEqual({ stopReason: "end" });
+  expect(stream).toHaveBeenCalled();
+  const requests = JSON.stringify(stream.mock.calls.map(([request]) => request.messages));
+  expect(requests).toContain("Shortened explicitly by the user");
+  expect(requests).not.toContain("Long 😀 feedback");
   expect(env.service.get(env.id).snapshot.planReviews[1]?.comments[0]?.text).toBe(
     "Shortened explicitly by the user",
   );

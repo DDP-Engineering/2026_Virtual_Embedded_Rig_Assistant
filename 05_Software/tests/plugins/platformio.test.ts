@@ -26,7 +26,6 @@ import { fileURLToPath } from "node:url";
 import * as core from "@vera/core";
 import {
   classifyCommand,
-  hilPlanProblems,
   type LabResource,
   labRegistrySchema,
   labResourceKeys,
@@ -35,6 +34,7 @@ import {
 } from "@vera/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { hilPlanProblems } from "../../plugins/hil-testing/src/hil-plan.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const software = fileURLToPath(new URL("../../", import.meta.url));

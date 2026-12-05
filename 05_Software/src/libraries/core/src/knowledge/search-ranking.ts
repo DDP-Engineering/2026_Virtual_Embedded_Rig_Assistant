@@ -59,6 +59,7 @@ const fallbackMessages: Record<FallbackReason, string> = {
 };
 const SEMANTIC_RETRY_BUDGET_MS = 150;
 const HYBRID_SEMANTIC_BUDGET_MS = 2000;
+const pendingHybridRank = new WeakMap<Database.Database, { finished: Promise<void>; warming: boolean }>();
 
 class SearchRevisionChanged extends Error {
   constructor(readonly fallback?: FallbackReason) {
@@ -227,18 +228,43 @@ async function rankWithinBudget(
 ) {
   const remaining = deadline - performance.now();
   if (remaining <= 0) return null;
-  const budget = new AbortController();
-  const signal = AbortSignal.any([options.signal, budget.signal]);
-  const timer = setTimeout(() => budget.abort(), remaining);
+  options.signal.throwIfAborted();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let removeAbort = () => {};
+  const budget = new Promise<null>((resolve, reject) => {
+    timer = setTimeout(() => resolve(null), remaining);
+    const abort = () => reject(options.signal.reason);
+    options.signal.addEventListener("abort", abort, { once: true });
+    removeAbort = () => options.signal.removeEventListener("abort", abort);
+  });
   try {
-    const hits = await semanticRank({ ...options, signal }, documentIds, epoch, assertCurrent);
-    return performance.now() < deadline ? hits : null;
-  } catch (error) {
+    for (
+      let pending = pendingHybridRank.get(options.db);
+      pending;
+      pending = pendingHybridRank.get(options.db)
+    ) {
+      if (pending.warming || (await Promise.race([pending.finished, budget])) === null) return null;
+    }
     options.signal.throwIfAborted();
-    if (budget.signal.aborted) return null;
-    throw error;
+    if (performance.now() >= deadline) return null;
+    const rank = semanticRank(options, documentIds, epoch, assertCurrent).finally(() =>
+      pendingHybridRank.delete(options.db),
+    );
+    const pending = {
+      finished: rank.then(
+        () => {},
+        () => {},
+      ),
+      warming: false,
+    };
+    pendingHybridRank.set(options.db, pending);
+    // Let a bounded rank finish warming the model after its caller returns keyword results.
+    const hits = await Promise.race([rank, budget]);
+    pending.warming = hits === null;
+    return performance.now() < deadline ? hits : null;
   } finally {
     clearTimeout(timer);
+    removeAbort();
   }
 }
 
@@ -266,12 +292,8 @@ async function attemptSearch(
   const semanticEpoch = mode === "keyword" ? undefined : embeddingEpoch(db);
   const keywordRevision = mode === "semantic" ? undefined : keywordEpoch(db);
   const started = semanticEpoch === undefined ? undefined : performance.now();
-  const assertCurrent = () => {
+  const assertSemanticCurrent = () => {
     signal.throwIfAborted();
-    if (mode === "keyword") {
-      if (keywordEpoch(db) === keywordRevision) return;
-      throw new SearchRevisionChanged(fallback);
-    }
     if (embeddingEpoch(db) === semanticEpoch) return;
     // A semantic retry at a new revision may reload the entire vector cache.
     const preferKeyword =
@@ -280,13 +302,18 @@ async function attemptSearch(
       (publishing(initialPhase) || publishing(phase?.()));
     throw new SearchRevisionChanged(preferKeyword ? "revision-conflict" : undefined);
   };
+  const assertCurrent = () => {
+    if (mode !== "keyword") return assertSemanticCurrent();
+    signal.throwIfAborted();
+    if (keywordEpoch(db) !== keywordRevision) throw new SearchRevisionChanged(fallback);
+  };
   const lexical = mode === "semantic" ? [] : new KeywordSearch(db).search(query, documentIds, options.k);
   let semantic =
     semanticEpoch === undefined
       ? []
       : deadline === undefined
-        ? await semanticRank(options, documentIds, semanticEpoch, assertCurrent)
-        : await rankWithinBudget(options, documentIds, semanticEpoch, assertCurrent, deadline);
+        ? await semanticRank(options, documentIds, semanticEpoch, assertSemanticCurrent)
+        : await rankWithinBudget(options, documentIds, semanticEpoch, assertSemanticCurrent, deadline);
   if (semantic === null) {
     fallback = "semantic-budget";
     mode = "keyword";

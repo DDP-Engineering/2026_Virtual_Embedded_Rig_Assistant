@@ -4,7 +4,7 @@ Motorstart und Antriebe lässt den Agenten vergleichen, wie jeder Motor Ihres el
 
 ## Voraussetzungen
 
-- **Kein Programm.** Der Agent nutzt das eingebaute VERA-Werkzeug `motor_drives`, das nur angeboten wird, solange dieses Plugin aktiviert ist. Es gibt nichts zu installieren oder herunterzuladen, daher hat **Abhängigkeiten installieren** hier nichts zu tun.
+- Aktivieren Sie dieses Plugin und **Elektrisches Modell** im Arbeitsbereich, um `motor_drives` zu verwenden. Das Werkzeug gehört zum Plugin.
 - Optional ein Ergebnis von Schutz und Koordination (Skill `protection-selection`), wenn Sie die Urteile zu Schutzgerät und Starterkoordination möchten; ein veraltetes wird mit einer Warnung verwendet. Ohne es kommt die Nennspannung aus der Quelle des Modells.
 - Der Industriekatalog mit Schützen, Überlastrelais, Sanftanlassern und Antrieben, mit zitierten Werten und Bedingungen.
 - Ein Versorgungspfad je Motor im Modell: eine Quelle, ein von ihr gespeister Stromkreis und der vom Stromkreis gespeiste Motor. Haben Sie die Methode schon gewählt („nimm einen Umrichter“), gibt der Agent sie mit, und ihre Geräte werden bemessen, auch wenn eine einfachere reichen würde; Katalogartikel können per Bestellnummer genannt werden.

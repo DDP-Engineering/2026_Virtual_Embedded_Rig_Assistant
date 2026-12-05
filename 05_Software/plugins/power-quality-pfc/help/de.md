@@ -4,7 +4,7 @@ Netzqualität und Blindleistungskompensation gibt dem Agenten das integrierte VE
 
 ## Voraussetzungen
 
-- Keine Programme: Das Plugin bringt einen Skill mit, und der Agent nutzt das integrierte Werkzeug von VERA, das nur bei aktiviertem Plugin angeboten wird. Es gibt nichts zu installieren.
+- Aktivieren Sie dieses Plugin und **Elektrisches Modell** im Arbeitsbereich, um `power_quality` zu verwenden. Das Werkzeug gehört zum Plugin.
 - Die Verteilung im elektrischen Projektmodell mit einem aktuellen Netzergebnis (Skill `network-sizing`), einer Messdatei oder beidem. Die Kurzschlussleistung für die Resonanzprüfung ist der Wert, den Sie angeben, sonst die des Netzergebnisses, sonst die des speisenden Transformators.
 - Für Messungen: die CSV-Datei genau so, wie Ihr Netzanalysator oder Energiezähler sie exportiert (`;` oder `,`, Dezimalkomma, Ortszeit, Datum und Uhrzeit in getrennten Spalten und kWh/kvarh-Intervalldaten sind in Ordnung), beschrieben durch eine kleine Datei mit Verteilung, Intervall, Nennspannung sowie Spaltennamen und Einheiten. Was der Export nicht angibt (Vorzeichenkonventionen, Frequenz, ob Q die Grundschwingung ist), erhält einen Standardwert, den das Ergebnis als Annahme aufführt.
 - Den Ziel-Leistungsfaktor aus Ihrem Tarif und, wenn bekannt, die Ausgänge des Reglers und die Leistung der nichtlinearen Verbraucher. Spannungstoleranz (10 %), Resonanzabstand (10 %) und Oberschwingungsschwelle (0,5 %) haben Standardwerte, die Sie ändern können. Zitierte Katalogdaten (Kondensatoren, Drosseln, Schütze, Schutz) für die Geräteprüfungen.

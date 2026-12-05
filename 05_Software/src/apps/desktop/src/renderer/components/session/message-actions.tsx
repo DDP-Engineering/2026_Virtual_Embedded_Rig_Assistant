@@ -171,13 +171,16 @@ export function CodeBlock({
     setBusy(false);
     setChoices(undefined);
   }
-  async function dispatch(id: string) {
+  async function dispatch(id: string, fresh = false) {
     if (!valid() || !shell || !dispatchable || streaming || !pending.current || dispatching.current) return;
     dispatching.current = true;
     setChoices(undefined);
     try {
       await api.invoke("terminal.execute", { workbenchId: owner as string, id, shell, text });
-      if (valid()) navigation?.reveal(id);
+      if (valid()) {
+        if (fresh) navigation?.reveal(id, true);
+        else navigation?.reveal(id);
+      }
     } catch (failure) {
       if (valid()) setError(failure);
     } finally {
@@ -197,7 +200,7 @@ export function CodeBlock({
       });
       if (!valid()) return;
       dispatching.current = false;
-      await dispatch(terminal.id);
+      await dispatch(terminal.id, true);
     } catch (failure) {
       if (valid()) {
         setError(failure);
@@ -217,15 +220,15 @@ export function CodeBlock({
     pending.current = true;
     setBusy(true);
     setError(undefined);
+    const active = navigation.active;
     try {
       const rows = await api.invoke("terminal.list", { workbenchId: owner as string });
       if (!valid()) return;
       const compatible = rows.filter((row) => row.dispatchEligible && row.running && row.shell === shell);
-      if (compatible.length > 1) {
+      if (active && compatible.some((row) => row.id === active)) await dispatch(active);
+      else if (compatible.length > 1) {
         setChoices(compatible);
-        return;
-      }
-      if (compatible[0]) await dispatch(compatible[0].id);
+      } else if (compatible[0]) await dispatch(compatible[0].id);
       else await createAndDispatch();
     } catch (failure) {
       if (valid()) {

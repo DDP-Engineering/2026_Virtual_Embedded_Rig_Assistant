@@ -16,6 +16,8 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { prepareHilCall } from "../../plugins/hil-testing/src/run.js";
+import { installOfficialPluginFixture } from "../support/official-plugin-catalog.js";
 
 const software = fileURLToPath(new URL("../../", import.meta.url));
 const plugins = join(software, "plugins");
@@ -123,6 +125,15 @@ beforeEach(async () => {
     root,
     lastReads: new Map(),
     permissionMode: () => "ask",
+    pluginPrograms: new Map([
+      [
+        "hil-testing",
+        {
+          packageSha256: enabled.find((plugin) => plugin.manifest.id === "hil-testing")!.record.sha256,
+          prepare: prepareHilCall,
+        },
+      ],
+    ]),
     programs: {
       host: { runner, clock: { sleep }, plugins: async () => enabled, resolver },
       session,
@@ -348,7 +359,7 @@ describe("hil-testing package", () => {
     const manifest = load("hil-testing").manifest;
     expect(manifest).toMatchObject({
       id: "hil-testing",
-      version: "0.2.4",
+      version: "0.2.5",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -369,7 +380,7 @@ describe("hil-testing package", () => {
     const temp = await realpath(await mkdtemp(join(tmpdir(), "vera-hil-pkg-")));
     try {
       const store = new core.PluginStore({ root: join(temp, "plugins") });
-      await store.install(join(plugins, "hil-testing"));
+      await installOfficialPluginFixture(store, join(plugins, "hil-testing"));
       const installed = await store.load("hil-testing");
       const skills = new core.SkillCatalog({
         root: temp,

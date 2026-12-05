@@ -20,7 +20,7 @@ vi.mock("pdfjs-dist", () => ({
           height: (number === tallPage ? 1000 : 800) * scale,
         }),
         render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
-        getTextContent: async () => ({ items: [] }),
+        getTextContent: async () => ({ items: [{ str: embeddedText[number - 1] ?? "" }] }),
       }),
     }),
     destroy: async () => {},
@@ -32,6 +32,7 @@ vi.mock("pdfjs-dist", () => ({
 }));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 let pageCount = 3;
+let embeddedText: string[] = [];
 /** The one page that is 1000 px high; 0 for none. */
 let tallPage = 0;
 /** A page box and its gap: 800 px at 100% plus 12 px. */
@@ -64,6 +65,7 @@ afterEach(async () => {
   root = undefined;
   container = undefined;
   restoreScroll();
+  embeddedText = [];
 });
 
 const settle = () =>
@@ -164,10 +166,14 @@ it("zooms from the keyboard and Ctrl+wheel within 50-200% and keeps the page in 
   expect(h.zoom()).toBe("1.25");
 });
 
-it("finds text across pages, steps and wraps through matches, and closes on Escape", async () => {
-  const h = await show(pdf(["Assert reset", "Clocks", "Release reset"]));
+it.each([true, false])("finds and wraps across pages with indexed=%s", async (indexed) => {
+  const pages = ["Assert reset", "Clocks", "Release reset"];
+  const source = pdf(indexed ? pages : [""]);
+  pageCount = pages.length;
+  if (!indexed) embeddedText = pages;
+  const h = await show(source);
   expect(h.view.querySelector("[data-document-search]")).toBeNull();
-  await show(pdf(["Assert reset", "Clocks", "Release reset"]), 1);
+  await show(source, 1);
   const find = h.view.querySelector<HTMLInputElement>("[data-document-search]");
   expect(document.activeElement).toBe(find);
   const type = (value: string) =>

@@ -25,6 +25,7 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { buildOfficialPluginCatalog } from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
@@ -2527,7 +2528,7 @@ it.skipIf(!uv || !kicad10)(
     const runner = new core.ProgramRunner({ host, clock: { sleep } });
     let provisioner: core.Provisioner | undefined;
     try {
-      const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
+      const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
       await store.install(join(root, "release/kicad-0.4.0.zip"));

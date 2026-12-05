@@ -393,10 +393,9 @@ export function runtimeMatrix(
           messageKey: "context.budget_exceeded",
         }),
       );
-      // History is intentionally retained; host may change the model to recover.
-      f.setWindow(32768);
       expect((await f.runtime.send("small")).stopReason).toBe("end");
       expect(f.requests).toHaveLength(1);
+      expect(f.requests[0]?.messages).toEqual([expect.objectContaining({ role: "user", content: "small" })]);
     });
     it("resolves fresh smaller capabilities between model calls", async () => {
       let f: Awaited<ReturnType<typeof fixture>>;

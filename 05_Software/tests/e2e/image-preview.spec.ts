@@ -289,9 +289,10 @@ test("native previews six unindexed formats and refreshes masked SVG bytes witho
     });
     const workbenchId = bench.config.id;
     const session = await invoke(page, "session.create", { workbenchId });
-    await invoke(page, "mqtt.credentials.save", {
+    await invoke(page, "pluginCredentials.save", {
+      scope: "mqtt",
       ref: "view06-name",
-      password: "view06-private",
+      password: "view06-private-key",
       storageConsent: true,
     });
     await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
@@ -303,7 +304,7 @@ test("native previews six unindexed formats and refreshes masked SVG bytes witho
     const tree = await invoke(page, "docs.tree", { workbenchId, path: "" });
     const identity = tree.entries.find((entry) => entry.name === "[REDACTED].svg")?.path ?? "";
     expect(identity).toBeTruthy();
-    expect(identity).not.toContain("view06-private");
+    expect(identity).not.toContain("view06-private-key");
     const results = await inspect(
       page,
       Object.keys(fixtures),
@@ -319,7 +320,8 @@ test("native previews six unindexed formats and refreshes masked SVG bytes witho
     );
     expect((await invoke(page, "docs.list", { workbenchId })).documents).toHaveLength(0);
     const originalUrl = await panel(page).locator("img").getAttribute("src");
-    await invoke(page, "mqtt.credentials.save", {
+    await invoke(page, "pluginCredentials.save", {
+      scope: "mqtt",
       ref: "view06-bytes",
       password: "http://www.w3.org/2000/svg",
       storageConsent: true,

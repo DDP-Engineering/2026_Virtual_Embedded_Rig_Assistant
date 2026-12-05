@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { type BigIntStats, existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { link, lstat, mkdir, open, readdir, realpath, rename, rm, unlink } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import {
@@ -26,11 +26,14 @@ import {
   parseRef,
   type RecentWorkbenchState,
   resolveAdvanced,
+  runtimeWorkbenchConfig,
   SKILL_BYTES,
   type SkillSource,
   sectionDocumentKinds,
   skillNameSchema,
   skillTemplate,
+  storedWorkbenchConfig,
+  storedWorkbenchPath,
   veraError,
   viewerExtensionKind,
   type WorkbenchConfig,
@@ -100,10 +103,11 @@ export function parseConfig(text: string): WorkbenchConfig {
   } catch {
     throw veraError("INVALID");
   }
-  const parsed = workbenchSchema.safeParse(data);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const path = issue?.path.map(String) ?? [];
+  const decoded = runtimeWorkbenchConfig(data);
+  const parsed = workbenchSchema.safeParse(decoded.value);
+  if (decoded.obsolete || !parsed.success) {
+    const issue = parsed.success ? undefined : parsed.error.issues[0];
+    const path = decoded.obsolete ?? storedWorkbenchPath(issue?.path.map(String) ?? []);
     const node = doc.getIn(path, true);
     const at = lines.linePos(
       typeof node === "object" && node !== null && "range" in node && Array.isArray(node.range)
@@ -151,13 +155,51 @@ async function exclusive(path: string, text: string): Promise<void> {
     await handle.close();
   }
 }
+function parseLock(raw: string): { pid: number; token: string | undefined } | undefined {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("pid" in data) ||
+    typeof data.pid !== "number" ||
+    !Number.isSafeInteger(data.pid) ||
+    data.pid <= 0 ||
+    !("app" in data) ||
+    typeof data.app !== "string" ||
+    !("since" in data) ||
+    typeof data.since !== "string"
+  )
+    return undefined;
+  return {
+    pid: data.pid,
+    token: "token" in data && typeof data.token === "string" ? data.token : undefined,
+  };
+}
+function readLockSync(path: string) {
+  if (!lstatSync(path).isFile()) throw veraError("DENIED");
+  return parseLock(readFileSync(path, "utf8"));
+}
+type WorkbenchOwner = {
+  folder: string;
+  token: string;
+  lockText: string;
+  metadata: Pick<BigIntStats, "dev" | "ino">;
+  releaseGuard: () => Promise<void>;
+  releasing?: boolean;
+};
 // A foreground switch may replace the WorkbenchService with a different runtime.
 let nextIndexLease = 0;
 
 export class WorkbenchService {
   private readonly folderSelections = new Map<string, string>();
+  private readonly searchViewers = new WeakMap<Database.Database, DocumentViewer>();
   private state: WorkbenchSnapshot | undefined;
-  private owned: { folder: string; token: string; releaseGuard: () => Promise<void> } | undefined;
+  private owned: WorkbenchOwner | undefined;
   private database: WorkbenchDatabase | undefined;
   private ingest: Ingester | undefined;
   private indexRevision = 0;
@@ -225,6 +267,9 @@ export class WorkbenchService {
       skills: [...skills, ...(this.host.catalogs?.skills ?? [])],
       tools: this.host.catalogs?.tools ?? [
         ...builtinToolNames,
+        ...(await this.loadEnabled(config.plugins.enabled, root)).flatMap(
+          (plugin) => plugin.manifest.tools?.names ?? [],
+        ),
         ...delegatedSessionToolNames,
         ...browserToolNames,
       ],
@@ -237,13 +282,14 @@ export class WorkbenchService {
    * The enabled plugins of the open workbench that load: installed, issue-free and unchanged since
    * review, in plugins.enabled order. Others never load and are skipped.
    */
-  async loadPlugins(id: string, signal?: AbortSignal): Promise<LoadedPlugin[]> {
-    return this.loadEnabled(this.enabledPlugins(id), this.current().folder, signal);
+  async loadPlugins(id: string, signal?: AbortSignal, program?: string): Promise<LoadedPlugin[]> {
+    return this.loadEnabled(this.enabledPlugins(id), this.current().folder, signal, program);
   }
   private async loadEnabled(
     ids: readonly string[],
     folder: string,
     signal?: AbortSignal,
+    program?: string,
   ): Promise<LoadedPlugin[]> {
     signal?.throwIfAborted();
     if (!this.host.userData || ids.length === 0) return [];
@@ -252,7 +298,7 @@ export class WorkbenchService {
     for (const plugin of ids) {
       signal?.throwIfAborted();
       try {
-        loaded.push(await store.load(plugin));
+        loaded.push(await store.load(plugin, program));
       } catch {
         // Not installed, invalid or changed since review: the plugin stays unavailable.
       }
@@ -282,7 +328,10 @@ export class WorkbenchService {
             : [...kept, plugin];
         const config = mergeWorkbench(current, { plugins: { enabled: list } });
         this.assertSessionWritable();
-        await this.host.files.writeAtomic(join(state.folder, ".vera/workbench.yaml"), stringify(config));
+        await this.host.files.writeAtomic(
+          join(state.folder, ".vera/workbench.yaml"),
+          stringify(storedWorkbenchConfig(config)),
+        );
         this.assertSessionWritable();
         const warnings = await this.warnings(config, state.folder);
         this.state = { ...state, config, warnings };
@@ -302,7 +351,10 @@ export class WorkbenchService {
         if (!enabled) disabled.push(name);
         const config = mergeWorkbench(current, { skills: { disabled } });
         this.assertSessionWritable();
-        await this.host.files.writeAtomic(join(state.folder, ".vera/workbench.yaml"), stringify(config));
+        await this.host.files.writeAtomic(
+          join(state.folder, ".vera/workbench.yaml"),
+          stringify(storedWorkbenchConfig(config)),
+        );
         this.assertSessionWritable();
         const warnings = await this.warnings(config, state.folder);
         this.state = { ...state, config, warnings };
@@ -552,7 +604,11 @@ export class WorkbenchService {
         workbench: this.state?.config.advanced,
         app: this.host.settings.get().settings.advanced,
       }).value;
-      const viewer = new DocumentViewer(root, db);
+      let viewer = this.searchViewers.get(db);
+      if (!viewer) {
+        viewer = new DocumentViewer(root, db);
+        this.searchViewers.set(db, viewer);
+      }
       const knowledge = new DocumentKnowledge(root, db, undefined, undefined, () =>
         this.documentIndexPhase(id, db),
       );
@@ -735,7 +791,7 @@ export class WorkbenchService {
       const config = mergeWorkbench(defaults, patch.data);
       await this.prepare(folder);
       try {
-        await exclusive(join(folder, ".vera/workbench.yaml"), stringify(config));
+        await exclusive(join(folder, ".vera/workbench.yaml"), stringify(storedWorkbenchConfig(config)));
       } catch (error) {
         if (code(error) === "EEXIST") throw veraError("CONFLICT");
         throw error;
@@ -874,23 +930,23 @@ export class WorkbenchService {
   /** Sessions recheck ownership immediately before synchronous SQLite mutations. */
   assertSessionWritable(): void {
     const state = this.current();
-    if (state.readOnly || !this.owned) throw veraError("DENIED");
+    const owned = this.owned;
+    if (state.readOnly || owned?.folder !== state.folder || owned.releasing) throw veraError("DENIED");
     try {
       const directory = lstatSync(join(state.folder, ".vera"));
-      const file = lstatSync(join(state.folder, ".vera/lock"));
-      if (directory.isSymbolicLink() || !directory.isDirectory() || file.isSymbolicLink() || !file.isFile())
-        throw veraError("DENIED");
-      const lock: unknown = JSON.parse(readFileSync(join(state.folder, ".vera/lock"), "utf8"));
-      if (
-        !lock ||
-        typeof lock !== "object" ||
-        !("token" in lock) ||
-        lock.token !== this.owned.token ||
-        !("pid" in lock) ||
-        lock.pid !== this.host.pid
-      )
-        throw veraError("DENIED");
-    } catch {
+      if (!directory.isDirectory()) throw veraError("DENIED");
+      const path = join(state.folder, ".vera/lock");
+      let lock: ReturnType<typeof readLockSync>;
+      try {
+        lock = readLockSync(path);
+      } catch (error) {
+        if (code(error) !== "ENOENT") throw error;
+        this.restoreLock(owned);
+        lock = readLockSync(path);
+      }
+      if (lock?.token !== owned.token || lock.pid !== this.host.pid) throw veraError("DENIED");
+    } catch (error) {
+      if (code(error) === "ENOENT") throw { code: "DENIED", messageKey: "projects.lockMissing" };
       throw veraError("DENIED");
     }
   }
@@ -900,8 +956,7 @@ export class WorkbenchService {
     await this.layout(state.folder);
     const config = await this.config(state.folder);
     if (config.id !== state.config.id) throw veraError("CONFLICT");
-    const lock = await this.lock(state.folder);
-    if (lock?.token !== this.owned.token || lock.pid !== this.host.pid) throw veraError("DENIED");
+    this.assertSessionWritable();
     return state;
   }
   private async refreshConfig(): Promise<WorkbenchConfig> {
@@ -999,7 +1054,10 @@ export class WorkbenchService {
               throw veraError("CONFLICT");
           }
           if (JSON.stringify(config) !== JSON.stringify(current)) {
-            await this.host.files.writeAtomic(join(state.folder, ".vera/workbench.yaml"), stringify(config));
+            await this.host.files.writeAtomic(
+              join(state.folder, ".vera/workbench.yaml"),
+              stringify(storedWorkbenchConfig(config)),
+            );
             this.state = { ...state, config, warnings };
             if (changingModel) this.ingest?.embeddingModelChanged();
             else this.ingest?.request();
@@ -1072,7 +1130,10 @@ export class WorkbenchService {
           agent: { allowed_commands: prefixes.data },
         });
         const warnings = await this.warnings(config, state.folder);
-        await this.host.files.writeAtomic(join(state.folder, ".vera/workbench.yaml"), stringify(config));
+        await this.host.files.writeAtomic(
+          join(state.folder, ".vera/workbench.yaml"),
+          stringify(storedWorkbenchConfig(config)),
+        );
         this.state = { ...state, config, warnings };
         this.emit(config.id, {
           type: "config.changed",
@@ -1182,39 +1243,25 @@ export class WorkbenchService {
     const path = join(folder, ".vera/lock");
     if (!(await ordinary(path, false))) return undefined;
     const raw = await this.host.files.read(path);
-    if (raw === undefined) return undefined;
-    let data: unknown;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return undefined;
-    }
-    if (
-      typeof data !== "object" ||
-      data === null ||
-      !("pid" in data) ||
-      typeof data.pid !== "number" ||
-      !Number.isSafeInteger(data.pid) ||
-      data.pid <= 0 ||
-      !("app" in data) ||
-      typeof data.app !== "string" ||
-      !("since" in data) ||
-      typeof data.since !== "string"
-    )
-      return undefined;
-    return {
-      pid: data.pid,
-      token: "token" in data && typeof data.token === "string" ? data.token : undefined,
-    };
+    return raw === undefined ? undefined : parseLock(raw);
   }
   private async acquire(
     folder: string,
     warnings: WorkbenchWarning[],
-  ): Promise<{ readOnly: boolean; owned?: NonNullable<WorkbenchService["owned"]> }> {
+  ): Promise<{ readOnly: boolean; owned?: WorkbenchOwner }> {
     const observed = await this.lock(folder);
     if (this.owned?.folder === folder) {
+      if (this.owned.releasing) return { readOnly: true };
       if (observed?.token === this.owned.token && observed.pid === this.host.pid)
         return { readOnly: false, owned: this.owned };
+      // Re-create only a missing marker while we still hold the cross-process guard.
+      const path = join(folder, ".vera/lock");
+      if (!observed && !(await ordinary(path, false))) {
+        this.restoreLock(this.owned);
+        const restored = await this.lock(folder);
+        if (restored?.token === this.owned.token && restored.pid === this.host.pid)
+          return { readOnly: false, owned: this.owned };
+      }
       return { readOnly: true };
     }
     const releaseGuard = await acquireGuard(folder);
@@ -1227,32 +1274,53 @@ export class WorkbenchService {
       // The native guard lives as long as the owner. A remaining file alone may have a reused PID.
       await rm(join(folder, ".vera/lock"), { force: true });
       await this.prepare(folder);
+      const metadata = await lstat(join(folder, ".vera"), { bigint: true });
       const token = this.host.token();
-      await exclusive(
-        join(folder, ".vera/lock"),
-        JSON.stringify({
-          pid: this.host.pid,
-          app: this.host.appVersion,
-          since: this.host.now().toISOString(),
-          token,
-        }),
-      );
-      return { readOnly: false, owned: { folder, token, releaseGuard } };
+      const lockText = JSON.stringify({
+        pid: this.host.pid,
+        app: this.host.appVersion,
+        since: this.host.now().toISOString(),
+        token,
+      });
+      await exclusive(join(folder, ".vera/lock"), lockText);
+      return { readOnly: false, owned: { folder, token, lockText, metadata, releaseGuard } };
     } catch (error) {
       await releaseGuard();
       throw error;
     }
   }
-  private async release(
-    owned: NonNullable<WorkbenchService["owned"]>,
-    beforeRelease?: () => void,
-  ): Promise<void> {
-    if ((await ordinary(owned.folder, true)) && (await ordinary(join(owned.folder, ".vera"), true))) {
-      const lock = await this.lock(owned.folder);
-      if (lock?.token === owned.token && lock.pid === this.host.pid) {
-        beforeRelease?.();
-        await unlink(join(owned.folder, ".vera/lock"));
+  private restoreLock(owned: WorkbenchOwner): void {
+    const directory = lstatSync(join(owned.folder, ".vera"), { bigint: true });
+    if (
+      !directory.isDirectory() ||
+      directory.dev !== owned.metadata.dev ||
+      directory.ino !== owned.metadata.ino
+    )
+      throw veraError("DENIED");
+    try {
+      writeFileSync(join(owned.folder, ".vera/lock"), owned.lockText, {
+        flag: "wx",
+        mode: 0o600,
+        flush: true,
+      });
+    } catch (error) {
+      if (code(error) !== "EEXIST") throw error;
+    }
+  }
+  private async release(owned: WorkbenchOwner, beforeRelease?: () => void): Promise<void> {
+    // The marker can be absent while the native guard is being released.
+    owned.releasing = true;
+    try {
+      if ((await ordinary(owned.folder, true)) && (await ordinary(join(owned.folder, ".vera"), true))) {
+        const lock = await this.lock(owned.folder);
+        if (lock?.token === owned.token && lock.pid === this.host.pid) {
+          beforeRelease?.();
+          await unlink(join(owned.folder, ".vera/lock"));
+        }
       }
+    } catch (error) {
+      owned.releasing = false;
+      throw error;
     }
     await owned.releaseGuard();
   }

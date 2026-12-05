@@ -5,9 +5,23 @@ import { join } from "node:path";
 import { beforeAll, expect, it } from "vitest";
 
 let createLogger: typeof import("./logger.js").createLogger;
+let logFailureDetails: typeof import("./logger.js").logFailureDetails;
 beforeAll(async () => {
   expect(existsSync(new URL("./logger.ts", import.meta.url)), "redacting daily logger exists").toBe(true);
-  ({ createLogger } = await import("./logger.js"));
+  ({ createLogger, logFailureDetails } = await import("./logger.js"));
+});
+
+it("keeps a local failure and its cause without URLs, credentials or stack lines", () => {
+  const cause = Object.assign(new Error("Authorization: Bearer synthetic-value"), { code: "EACCES" });
+  const error = new Error("Unable to open https://example.test/?token=synthetic-value\nExtra details", {
+    cause,
+  });
+
+  expect(logFailureDetails(error)).toEqual({
+    name: "Error",
+    message: "Unable to open [URL]",
+    cause: { name: "Error", code: "EACCES", message: "Authorization=[REDACTED]" },
+  });
 });
 it("writes levels and timestamps as JSON lines and retains seven newest daily files", async () => {
   const dir = await mkdtemp(join(tmpdir(), "vera-logs-"));

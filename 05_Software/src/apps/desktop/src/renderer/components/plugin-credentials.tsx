@@ -66,38 +66,29 @@ function useScopeText(scope: PluginCredentialScope) {
 }
 type ScopeText = ReturnType<typeof useScopeText>;
 
-/** The three channels of a scope; the token of a Wokwi save travels as `token`, an MQTT password as `password`. */
 const channels = {
-  list: (scope: PluginCredentialScope) =>
-    scope === "mqtt"
-      ? api.invoke("mqtt.credentials.list", {})
-      : scope === "codesys"
-        ? api.invoke("codesys.credentials.list", {})
-        : api.invoke("wokwi.credentials.list", {}),
+  list: (scope: PluginCredentialScope) => api.invoke("pluginCredentials.list", { scope }),
   save: (scope: PluginCredentialScope, draft: Draft, storageConsent: boolean | undefined) => {
     const consent = storageConsent === undefined ? {} : { storageConsent };
+    const common = { ref: draft.ref, ...consent };
+    if (scope === "wokwi")
+      return api.invoke("pluginCredentials.save", { scope, ...common, token: draft.password });
     if (scope === "codesys")
-      return api.invoke("codesys.credentials.save", {
-        ref: draft.ref,
+      return api.invoke("pluginCredentials.save", {
+        scope,
+        ...common,
         username: draft.username,
         password: draft.password,
-        ...consent,
       });
-    return scope === "mqtt"
-      ? api.invoke("mqtt.credentials.save", {
-          ref: draft.ref,
-          password: draft.password,
-          ...(draft.username ? { username: draft.username } : {}),
-          ...consent,
-        })
-      : api.invoke("wokwi.credentials.save", { ref: draft.ref, token: draft.password, ...consent });
+    return api.invoke("pluginCredentials.save", {
+      scope,
+      ...common,
+      password: draft.password,
+      ...(draft.username ? { username: draft.username } : {}),
+    });
   },
   remove: (scope: PluginCredentialScope, ref: string) =>
-    scope === "mqtt"
-      ? api.invoke("mqtt.credentials.remove", { ref })
-      : scope === "codesys"
-        ? api.invoke("codesys.credentials.remove", { ref })
-        : api.invoke("wokwi.credentials.remove", { ref }),
+    api.invoke("pluginCredentials.remove", { scope, ref }),
 };
 
 /**

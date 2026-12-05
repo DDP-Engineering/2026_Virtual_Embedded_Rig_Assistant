@@ -1,21 +1,22 @@
 import type { ImageContent } from "@earendil-works/pi-ai";
 import { type AdvancedKey, type AdvancedValueOf, advancedSettings, type PermissionMode } from "@vera/shared";
 import type { z } from "zod";
+import type { PluginArtifactAccess } from "../artifacts/plugin-access.js";
 import type { ArtifactHost } from "../artifacts/store.js";
 import type { DocumentKnowledge } from "../knowledge/search.js";
-import type { PartsSearcher } from "../parts/configured.js";
+import type { CaptureWriteAccess } from "../plugins/capture-port.js";
+import type { PartsSearcher } from "../plugins/parts-port.js";
+import type { PluginProgramHook } from "../plugins/program-extension.js";
 import type { ProgramContext } from "../plugins/program-tools.js";
 import type { PluginStore } from "../plugins/store.js";
 import type { WorkerPool } from "../ports.js";
 import type { SkillCatalog } from "../skills/catalog.js";
 import type { WebDownloads } from "../web/downloads.js";
 import type { WebProvider } from "../web/provider.js";
-import type { LiveCaptureSessions } from "../wireshark/live-session.js";
-import type { CaptureWriteAccess } from "../wireshark/storage.js";
 import { PathGuard } from "../workbench/path-guard.js";
 import type { AskUser } from "./ask-user.js";
 import type { AgentBrowserPort } from "./browser.js";
-import type { ChangeHost, PreparedChange } from "./changes.js";
+import type { ChangeHost, PluginChangeHost, PreparedChange } from "./changes.js";
 import type { DelegatedSessionToolHost } from "./delegated-sessions.js";
 import type { HelpHost } from "./help.js";
 import type { TerminalReader } from "./terminal-read.js";
@@ -40,7 +41,8 @@ export interface ToolContext {
   additionalFolders?: () => readonly string[];
   workers?: WorkerPool;
   lastReads: Map<string, ReadFingerprint>;
-  change?: ChangeHost;
+  change?: ChangeHost | PluginChangeHost;
+  artifactWrite?: PluginArtifactAccess;
   artifacts?: ArtifactHost;
   todos?: TodoHost;
   askUser?: AskUser;
@@ -57,17 +59,19 @@ export interface ToolContext {
   help?: HelpHost;
   /** Plugin programs of the session; absent when the host composes no program host. */
   programs?: ProgramContext;
+  pluginPrograms?: ReadonlyMap<string, PluginProgramHook>;
   /** Digest of the enabled official capture plugin at turn binding. */
   wiresharkPackage?: string;
   /** Verified Dumpcap provider and publication authority owned by this workbench. */
-  liveCapture?: { packageSha256: string; sessions: LiveCaptureSessions; access: CaptureWriteAccess };
+  liveCapture?: { packageSha256: string; access: CaptureWriteAccess };
   pluginBuilder?: PluginStore;
-  /** IDs of the loaded official plugins whose candidates apply_candidate writes (kicad-layout, freecad); absent means unchecked. */
-  candidatePlugins?: readonly string[];
   /** Host-owned application data: never accessible through agent file paths, even in bypass. */
   managedRoots?: readonly string[];
 }
 export interface ToolDefinition {
+  /** Selects a provider when several plugin tools share an input schema and name. */
+  matches?(ctx: ToolContext, args: unknown, signal: AbortSignal): Promise<boolean>;
+  mask?(text: string, scrub: (text: string) => string, limit: number): string;
   /** Live host policy shared by tool binding, dispatch and execution. */
   available?(ctx: ToolContext): boolean;
   /** Recheck a revocable result before disclosure. Structured replacements are capped by the registry. */

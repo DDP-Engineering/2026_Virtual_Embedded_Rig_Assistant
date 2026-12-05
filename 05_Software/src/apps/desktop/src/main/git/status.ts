@@ -1,6 +1,6 @@
 // REQ-SEC-b24a8722 REQ-FUNC-1883b36f
 import { join } from "node:path";
-import type { GitStatus, GitStatusEntry } from "@vera/shared";
+import { type GitStatus, type GitStatusEntry, gitStatusEntryLimit } from "@vera/shared";
 import { exactWorktreeFile, parentOf, scoped } from "./index-scope.js";
 import type { GitReader } from "./read.js";
 import { containingRepository, GitReadError, type GitRepository, gitEntry } from "./repository.js";
@@ -38,9 +38,14 @@ function parse(output: Buffer, repo: GitRepository, head: string) {
   if (records.pop() !== "" || records.length > 20_000) throw invalid();
   const ignored = new Set<string>();
   const entries = new Map<string, Entry>();
+  let truncated = false;
   const put = (path: string | undefined, change: Omit<Entry, "path">) => {
     if (!path) return;
     const prior = entries.get(path);
+    if (!prior && entries.size >= gitStatusEntryLimit) {
+      truncated = true;
+      return;
+    }
     entries.set(path, {
       ...prior,
       ...change,
@@ -48,7 +53,6 @@ function parse(output: Buffer, repo: GitRepository, head: string) {
       staged: change.staged ?? prior?.staged ?? null,
       unstaged: change.unstaged ?? prior?.unstaged ?? null,
     });
-    if (entries.size > 5000) throw invalid();
   };
   let oid: string | undefined;
   let reportedBranch: string | undefined;
@@ -114,6 +118,7 @@ function parse(output: Buffer, repo: GitRepository, head: string) {
       : { kind: "detached" as const, name: oid.slice(0, 7) },
     entries,
     ignored,
+    truncated,
   };
 }
 
@@ -172,7 +177,7 @@ export async function readStatus(reader: GitReader, scope: string, signal: Abort
     repository = await containingRepository(scope, signal);
     if (!repository) return { status: { state: "no-repository" } };
     const output = await reader.status(repository, signal);
-    const { branch, entries, ignored } = parse(output.status, repository, output.head);
+    const { branch, entries, ignored, truncated } = parse(output.status, repository, output.head);
     const trackedIgnored = ignored.has("")
       ? output.tracked
       : new Set([...ignored].filter((path) => output.tracked.has(path)));
@@ -185,6 +190,7 @@ export async function readStatus(reader: GitReader, scope: string, signal: Abort
         entries: visible,
         changed: visible.length,
         conflicts: visible.filter(({ conflict }) => conflict).length,
+        ...(truncated && { truncated: true }),
       },
       repository,
       ignored,

@@ -91,12 +91,12 @@ while ($parents.Count) {
     $id = [int]$entry.ProcessId
     $child = Get-Process -Id $id -ErrorAction SilentlyContinue
     if ($child) {
-      try {
-        # CIM timestamps have microsecond precision; compare before killing through the acquired process handle.
-        if ([Math]::Abs(($child.StartTime - $entry.CreationDate).Ticks) -ge 10) { continue }
-        $child.Kill()
-        if (!$child.WaitForExit(5000)) { throw 'Process tree termination timed out.' }
-      } finally { $child.Dispose() }
+      # CIM timestamps have microsecond precision. Check the identity on the same Process object passed to the cmdlets.
+      $difference = $child.StartTime.Ticks - $entry.CreationDate.Ticks
+      if ($difference -le -10 -or $difference -ge 10) { continue }
+      # The cmdlets also work in ConstrainedLanguage, where direct methods on Process objects are blocked.
+      Stop-Process -InputObject $child -Force
+      Wait-Process -InputObject $child -Timeout 5
     }
     $next[$id] = $entry.CreationDate
     $nextCutoffs[$id] = Get-Date
@@ -109,6 +109,6 @@ if (!$rootProcess.HasExited) { exit 1 }
   # Preserve best-effort tree termination when CIM is unavailable, only while the original process is alive.
   if (!$rootProcess.HasExited) { & '${taskkill}' /T /F /PID $targetPid | Out-Null }
   exit 1
-} finally { $rootProcess.Dispose() }
+}
 `;
 }

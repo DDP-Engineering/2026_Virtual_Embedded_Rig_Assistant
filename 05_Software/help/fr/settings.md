@@ -40,7 +40,7 @@ Désactiver le masquage ne restaure pas les contenus déjà enregistrés sous `[
 
 ### Tâches déléguées
 
-L’option **Autoriser l’accès complet pour les tâches déléguées** est enregistrée dès sa confirmation séparée. Consultez [Autorisations](permissions.md) pour les modes disponibles.
+Modifiez **Autoriser l’accès complet pour les tâches déléguées**, puis cliquez sur **Enregistrer**. VERA demande de confirmer l’activation. Consultez [Autorisations](permissions.md) pour les modes disponibles.
 
 ## Apparence et langue
 

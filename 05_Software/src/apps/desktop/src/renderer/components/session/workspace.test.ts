@@ -39,6 +39,17 @@ HTMLDialogElement.prototype.close = function () {
   this.removeAttribute("open");
   this.dispatchEvent(new Event("close"));
 };
+async function answerConfirmation(accepted: boolean) {
+  const matches = container.querySelectorAll<HTMLDialogElement>("dialog[data-confirmation][open]");
+  expect(matches).toHaveLength(1);
+  const target = matches[0]?.querySelector<HTMLButtonElement>(
+    accepted ? "[data-confirmation-accept]" : "[data-confirmation-cancel]",
+  );
+  expect(target).toBeTruthy();
+  await act(async () => target?.click());
+  await settle();
+}
+
 async function settle() {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -376,6 +387,31 @@ test("Welcome offers workbench creation without starting a session", async () =>
   ).toBe(false);
 });
 
+test("Back from Help and Plugins reopens the same chat", async () => {
+  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  await mount();
+  await act(async () => button("New session").click());
+  await settle();
+  const active = container.querySelector('[data-session][aria-current="page"]')?.getAttribute("data-session");
+  expect(active).toBeTruthy();
+
+  await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "F1" })));
+  expect(container.querySelector("[data-help-view]")).toBeTruthy();
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-action="leave-detour"]')?.click());
+  expect(container.querySelector("[data-help-view]")).toBeNull();
+  expect(container.querySelector("[data-transcript]")).toBeTruthy();
+
+  const plugins = container.querySelector<HTMLButtonElement>('[data-action="plugins-nav"]');
+  await act(async () => plugins?.click());
+  expect(plugins?.getAttribute("aria-current")).toBe("page");
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-action="leave-detour"]')?.click());
+  expect(plugins?.hasAttribute("aria-current")).toBe(false);
+  expect(container.querySelector("[data-transcript]")).toBeTruthy();
+  expect(container.querySelector('[data-session][aria-current="page"]')?.getAttribute("data-session")).toBe(
+    active,
+  );
+});
+
 test("an ordinary composer starts empty and accepts user text without sending automatically", async () => {
   const send = vi.fn(async () => true);
   await mount(
@@ -394,6 +430,43 @@ test("an ordinary composer starts empty and accepts user text without sending au
   await typeText(input, "My project question");
   expect(input.value).toBe("My project question");
   expect(send).not.toHaveBeenCalled();
+});
+
+test("shows elapsed wait time until the first streamed reply", async () => {
+  const { config } = await api.invoke("workbench.create", { folder: "/mock/wait-time", name: "Wait time" });
+  const session = await api.invoke("session.create", { workbenchId: config.id });
+  const subscription = vi
+    .spyOn(api, "subscribe")
+    .mockImplementation((() => () => {}) as typeof api.subscribe);
+  await mount(
+    createElement(SessionWorkspace, {
+      id: session.id,
+      workbenchId: config.id,
+      changed: () => {},
+      readOnly: false,
+    }),
+  );
+  const receive = subscription.mock.calls.find(([topic]) => topic === "session")?.[3];
+  if (typeof receive !== "function") throw new Error("Session callback required");
+  const waitTime = () => container.querySelector("[data-chat-working] [aria-hidden=true]")?.textContent;
+  expect(waitTime()).toBeUndefined();
+  vi.useFakeTimers({
+    toFake: ["setInterval", "clearInterval", "performance", "requestAnimationFrame", "cancelAnimationFrame"],
+  });
+  try {
+    await act(async () => receive({ type: "turn.started", turnId: "waiting-turn" }));
+    expect(waitTime()).toContain("0 s");
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(waitTime()).toContain("1 s");
+    await act(async () => {
+      receive({ type: "message.delta", messageId: "reply", text: "Hello" });
+      vi.advanceTimersByTime(20);
+    });
+    expect(waitTime()).toBeUndefined();
+    expect(container.querySelector("[data-chat-working]")?.textContent).toContain("VERA is working");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 // REQ-UX-8b320385 REQ-UX-3001bd00: authored; execution deferred.
@@ -634,6 +707,7 @@ test("New Workbench keeps a typed name and offers Open for an existing workbench
 // REQ-UX-7f289a2c REQ-FUNC-3815bacc
 test("New Workbench drafts skills, keeps existing instructions, ignores Enter and resets after Create", async () => {
   pickFolder("/mock/with-notes", [{ name: "flash-esp32", description: "Flash ESP32 boards" }]);
+  await api.invoke("providers.save", { provider: "openai", apiKey: "fixture-key", model: "mock-openai" });
   await mount();
   await act(async () => button("New Workbench").click());
   const page = container.querySelector<HTMLElement>("[data-workbench-create]");
@@ -652,17 +726,19 @@ test("New Workbench drafts skills, keeps existing instructions, ignores Enter an
   expect(instructions?.value).toBe("Existing bench notes\n");
   expect(instructions?.readOnly).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('[data-project-section="agent"]')?.click());
-  const model = page.querySelector<HTMLInputElement>("[data-project-model]");
+  const model = page.querySelector<HTMLSelectElement>("[data-project-model]");
   if (!model) throw Error("Missing model field");
   const user = userEvent.setup();
-  await act(async () => user.type(model, "openai/gpt-5{Enter}"));
+  await expect.poll(() => model.querySelector('option[value="openai/mock-openai"]')).not.toBeNull();
+  await act(async () => user.selectOptions(model, "openai/mock-openai"));
+  await act(async () => user.keyboard("{Enter}"));
   await settle();
   expect(container.querySelector('[data-workbench="active"]')).toBeNull();
   await act(async () => page.querySelector<HTMLButtonElement>('[data-action="create-workbench"]')?.click());
   await settle();
   const created = await api.invoke("workbench.config.get", {});
   expect(created.config.skills.disabled).toEqual(["flash-esp32"]);
-  expect(created.config.agent.model).toBe("openai/gpt-5");
+  expect(created.config.agent.model).toBe("openai/mock-openai");
   expect((await api.invoke("workbench.pinned.get", {})).content).toBe("Existing bench notes\n");
   await act(async () => button("New Workbench").click());
   const fresh = container.querySelector<HTMLElement>("[data-workbench-create]");
@@ -899,14 +975,12 @@ test("sidebar Edit of another workbench loads its own values and Close asks befo
   const name = container.querySelector<HTMLInputElement>("[data-project-name]");
   if (!name) throw Error("Missing name field");
   await act(async () => userEvent.setup().type(name, " changed"));
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await act(async () => menuButton("Close workbench")?.click());
   await settle();
-  expect(confirm).toHaveBeenCalledTimes(1);
+  await answerConfirmation(false);
   expect(container.querySelector<HTMLInputElement>("[data-project-name]")?.value).toBe("Edit B changed");
-  confirm.mockReturnValue(true);
   await act(async () => menuButton("Close workbench")?.click());
-  await settle();
+  await answerConfirmation(true);
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(container.querySelector('[data-workbench="active"]')).toBeNull();
 });
@@ -925,11 +999,10 @@ test("workbench editor page closes on Escape with focus restored and guards unsa
   await settle();
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(document.activeElement).toBe(edit());
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await act(async () => edit()?.click());
   await settle();
   await act(async () => button("Settings").click());
-  expect(confirm).not.toHaveBeenCalled();
+  expect(container.querySelector("[data-confirmation]")).toBeNull();
   expect(container.querySelector(".workbench-editor")).toBeNull();
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-action="leave-settings"]')?.click(),
@@ -942,15 +1015,44 @@ test("workbench editor page closes on Escape with focus restored and guards unsa
   if (!name) throw Error("Missing name field");
   await act(async () => user.type(name, " revised"));
   await act(async () => button("Settings").click());
-  expect(confirm).toHaveBeenCalledTimes(1);
+  await answerConfirmation(false);
   expect(container.querySelector<HTMLInputElement>("[data-project-name]")?.value).toBe("Editor page revised");
-  confirm.mockReturnValue(true);
   await act(async () => button("Settings").click());
-  expect(confirm).toHaveBeenCalledTimes(2);
+  await answerConfirmation(true);
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(container.querySelector(".page-title")?.textContent).toBe("App settings");
 });
 // REQ-UX-efb3e4fb
+test("Ctrl+/ asks once and keeps the workbench draft when cancelled", async () => {
+  await api.invoke("workbench.create", { folder: "/mock/editor-shortcuts", name: "Editor shortcuts" });
+  await mount();
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[data-action="edit-workbench-overview"]')?.click(),
+  );
+  await settle();
+  const name = container.querySelector<HTMLInputElement>("[data-project-name]");
+  if (!name) throw Error("Missing name field");
+  await act(async () => userEvent.setup().type(name, " draft"));
+  const shortcuts = () =>
+    act(async () => {
+      name.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "/", code: "Slash", ctrlKey: true, bubbles: true }),
+      );
+    });
+
+  await shortcuts();
+  await answerConfirmation(false);
+  expect(container.querySelector<HTMLInputElement>("[data-project-name]")?.value).toBe(
+    "Editor shortcuts draft",
+  );
+  expect(container.querySelector("#settings-panel")).toBeNull();
+
+  await shortcuts();
+  await answerConfirmation(true);
+  expect(container.querySelector(".workbench-editor")).toBeNull();
+  expect(container.querySelector("#settings-tab-shortcuts")?.getAttribute("aria-selected")).toBe("true");
+});
+
 test("New session with unsaved editor edits confirms once and creates nothing when declined", async () => {
   await api.invoke("workbench.create", { folder: "/mock/editor-session", name: "Editor session" });
   await mount();
@@ -962,18 +1064,16 @@ test("New session with unsaved editor edits confirms once and creates nothing wh
   if (!name) throw Error("Missing name field");
   await act(async () => userEvent.setup().type(name, " draft"));
   const before = (await api.invoke("session.list", {})).length;
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="new-session"]')?.click());
   await settle();
-  expect(confirm).toHaveBeenCalledTimes(1);
+  await answerConfirmation(false);
   expect((await api.invoke("session.list", {})).length).toBe(before);
   expect(container.querySelector<HTMLInputElement>("[data-project-name]")?.value).toBe(
     "Editor session draft",
   );
-  confirm.mockReturnValue(true);
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="new-session"]')?.click());
   await settle();
-  expect(confirm).toHaveBeenCalledTimes(2);
+  await answerConfirmation(true);
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(container.querySelector('[data-session][aria-current="page"]')).toBeTruthy();
 });
@@ -1003,11 +1103,10 @@ test("global Plugins detour retains the owner draft, section and hidden selectio
       .setup()
       .type(container.querySelector("[data-library-search]") as HTMLInputElement, "hidden selection"),
   );
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="plugins-nav"]')?.click());
   await settle();
   expect(container.querySelector("[data-plugins]")).not.toBeNull();
-  expect(confirm).not.toHaveBeenCalled();
+  expect(container.querySelector("[data-confirmation]")).toBeNull();
   expect(container.querySelector(".workbench-editor")).toBe(owner);
   expect(container.querySelector(".workbench-editor")?.hasAttribute("inert")).toBe(true);
   expect(container.querySelectorAll("[data-library-search]")).toHaveLength(1);
@@ -1976,6 +2075,26 @@ test("each session keeps its own document tabs while the user moves between sess
   ).toBe("board.txt");
 });
 
+test("keeps a provider and its key on Cancel and removes them after confirmation", async () => {
+  await api.invoke("providers.save", { provider: "openai", apiKey: "fixture-key", model: "mock-openai" });
+  await mount();
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
+  await act(async () => container.querySelector<HTMLButtonElement>("#settings-tab-providers")?.click());
+  const remove = await vi.waitFor(() => {
+    const node = container.querySelector<HTMLButtonElement>(
+      '[data-provider="openai"] button[aria-label^="Remove"]',
+    );
+    expect(node).toBeTruthy();
+    return node;
+  });
+  await act(async () => remove?.click());
+  await answerConfirmation(false);
+  expect((await api.invoke("providers.list", {})).openai.configured).toBe(true);
+  await act(async () => remove?.click());
+  await answerConfirmation(true);
+  expect((await api.invoke("providers.list", {})).openai.configured).toBe(false);
+});
+
 test("confirms and saves the global delegated Full Access setting", async () => {
   await api.invoke("workbench.create", { folder: "/mock/delegation-settings", name: "Delegation settings" });
   const session = await api.invoke("session.create", {});
@@ -1989,25 +2108,30 @@ test("confirms and saves the global delegated Full Access setting", async () => 
   });
   await act(async () => data?.click());
   const toggle = () => container.querySelector<HTMLInputElement>("#delegated-full-access");
+  const press = async (selector: string) =>
+    act(async () => container.querySelector<HTMLButtonElement>(selector)?.click());
   await vi.waitFor(() => expect(toggle()?.disabled).toBe(false));
   expect(toggle()?.checked).toBe(false);
   await act(async () => toggle()?.click());
-  const dialog = () => container.querySelector("dialog[open]");
-  expect(dialog()?.textContent).toContain("Allow Full Access for delegated tasks");
-  expect(toggle()?.checked).toBe(false);
-  await act(async () =>
-    [...(dialog()?.querySelectorAll("button") ?? [])].find((node) => node.textContent === "Cancel")?.click(),
-  );
   expect((await api.invoke("app.settings.delegatedFullAccess.get", {})).enabled).toBe(false);
-  await act(async () => toggle()?.click());
-  await act(async () =>
-    [...(dialog()?.querySelectorAll("button") ?? [])].find((node) => node.textContent === "Enable")?.click(),
+  await press("[data-settings-save]");
+  expect(container.querySelector("dialog[open]")?.textContent).toContain(
+    "Allow Full Access for delegated tasks",
   );
-  await vi.waitFor(() => expect(toggle()?.checked).toBe(true));
+  await press("[data-confirmation-cancel]");
+  expect(toggle()?.checked).toBe(true);
+  expect((await api.invoke("app.settings.delegatedFullAccess.get", {})).enabled).toBe(false);
+  await press("[data-settings-save]");
+  await press("[data-confirmation-accept]");
+  await vi.waitFor(async () =>
+    expect((await api.invoke("app.settings.delegatedFullAccess.get", {})).enabled).toBe(true),
+  );
+  await act(async () => toggle()?.click());
   expect((await api.invoke("app.settings.delegatedFullAccess.get", {})).enabled).toBe(true);
-  await act(async () => toggle()?.click());
-  await vi.waitFor(() => expect(toggle()?.checked).toBe(false));
-  expect((await api.invoke("app.settings.delegatedFullAccess.get", {})).enabled).toBe(false);
+  await press("[data-settings-save]");
+  await vi.waitFor(async () =>
+    expect((await api.invoke("app.settings.delegatedFullAccess.get", {})).enabled).toBe(false),
+  );
 });
 
 test("enables and saves the question timeout from one settings row", async () => {
@@ -2225,7 +2349,6 @@ test("keeps the Settings guard after a confirmed leave that does not happen, and
   await mount();
   await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
   await settle();
-  const confirm = vi.spyOn(window, "confirm");
   const tab = (id: string) =>
     container.querySelector<HTMLButtonElement>(`[data-section="${id}"]`) as HTMLButtonElement;
   await act(async () => tab("updates").click());
@@ -2235,70 +2358,83 @@ test("keeps the Settings guard after a confirmed leave that does not happen, and
   await act(async () => userEvent.setup().selectOptions(channel, other.value));
   // Discard, then cancel the folder picker: Settings stays with its draft, so the guard stays.
   pickFolders();
-  confirm.mockReturnValueOnce(true);
   await act(async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "o", code: "KeyO", ctrlKey: true, bubbles: true }),
     );
   });
   await settle();
-  expect(confirm).toHaveBeenCalledTimes(1);
+  await answerConfirmation(true);
   expect(tab("updates").getAttribute("aria-selected")).toBe("true");
   // Stay on an arrow-key tab move keeps the page and the focus on its tab.
   tab("updates").focus();
-  confirm.mockReturnValueOnce(false);
   await act(async () => {
     tab("updates").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
   });
-  expect(confirm).toHaveBeenCalledTimes(2);
+  await answerConfirmation(false);
   expect(tab("updates").getAttribute("aria-selected")).toBe("true");
   expect(document.activeElement).toBe(tab("updates"));
   expect((container.querySelector("#update-channel") as HTMLSelectElement).value).toBe(other.value);
-  confirm.mockRestore();
+});
+
+test("keeps a Settings save error on the page that submitted it", async () => {
+  vi.spyOn(api, "updateSettings").mockRejectedValueOnce({ code: "DENIED", messageKey: "errors.DENIED" });
+  await mount();
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
+  await settle();
+  const tab = (section: string) => container.querySelector<HTMLButtonElement>(`[data-section="${section}"]`)!;
+  await act(async () => tab("updates").click());
+  const channel = container.querySelector<HTMLSelectElement>("#update-channel")!;
+  await act(async () =>
+    userEvent.setup().selectOptions(channel, channel.value === "latest" ? "beta" : "latest"),
+  );
+  await act(async () => container.querySelector<HTMLButtonElement>("[data-settings-save]")?.click());
+  await settle();
+  const error = () => container.querySelector('#settings-panel [data-i18n="errors.DENIED"]');
+  expect(error()).not.toBeNull();
+  await act(async () => tab("appearance").click());
+  await answerConfirmation(true);
+  expect(tab("appearance").getAttribute("aria-selected")).toBe("true");
+  expect(error()).toBeNull();
 });
 
 test("asks before leaving a Settings page with unsaved changes and keeps the draft on Stay", async () => {
   await mount();
   await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
   await settle();
-  const confirm = vi.spyOn(window, "confirm");
   const tab = (id: string) =>
     container.querySelector<HTMLButtonElement>(`[data-section="${id}"]`) as HTMLButtonElement;
   // Without changes no prompt appears.
   await act(async () => tab("updates").click());
   await act(async () => tab("appearance").click());
-  expect(confirm).not.toHaveBeenCalled();
+  expect(container.querySelector("[data-confirmation]")).toBeNull();
   await act(async () => container.querySelector<HTMLButtonElement>('[data-theme-option="dark"]')?.click());
-  confirm.mockReturnValueOnce(false);
   await act(async () => tab("updates").click());
-  expect(confirm).toHaveBeenCalledTimes(1);
+  await answerConfirmation(false);
   expect(tab("appearance").getAttribute("aria-selected")).toBe("true");
   expect(container.querySelector('[data-theme-option="dark"]')?.getAttribute("aria-pressed")).toBe("true");
   // The draft is previewed on the whole window before Save (REQ-UX-58a693f3).
   expect(document.documentElement.dataset.theme).toBe("dark");
   // Opening Settings again leaves nothing, so it does not ask.
   await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
-  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(container.querySelector("[data-confirmation]")).toBeNull();
   // Help unmounts the page, so it asks too; Stay keeps Settings open.
-  confirm.mockReturnValueOnce(false);
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="show-help"]')?.click());
-  expect(confirm).toHaveBeenCalledTimes(2);
+  await answerConfirmation(false);
   expect(container.querySelector('[data-action="leave-settings"]')).not.toBeNull();
-  confirm.mockReturnValueOnce(false);
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-action="leave-settings"]')?.click(),
   );
-  expect(confirm).toHaveBeenCalledTimes(3);
+  await answerConfirmation(false);
   expect(container.querySelector('[data-action="leave-settings"]')).not.toBeNull();
-  confirm.mockReturnValueOnce(true);
   await act(async () => tab("updates").click());
+  await answerConfirmation(true);
   expect(tab("updates").getAttribute("aria-selected")).toBe("true");
   await act(async () => tab("appearance").click());
   // Discarded: the saved theme is back and no further prompt appears.
   expect(container.querySelector('[data-theme-option="system"]')?.getAttribute("aria-pressed")).toBe("true");
   expect(document.documentElement.dataset.theme).toBe("light");
-  expect(confirm).toHaveBeenCalledTimes(4);
-  confirm.mockRestore();
+  expect(container.querySelector("[data-confirmation]")).toBeNull();
 });
 
 test("the draft stays editable and keeps what is typed while a model change reloads the session", async () => {

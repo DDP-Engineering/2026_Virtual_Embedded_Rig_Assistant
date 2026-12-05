@@ -19,6 +19,7 @@ Python, runs no vendor installer and never elevates.
 | `tools/<plugin id>/` | uv tool environments of that plugin (`UV_TOOL_DIR`); entry points in `tools/<plugin id>/bin/` (`UV_TOOL_BIN_DIR`) |
 | `downloads/<sha256>/` | one verified download: the extracted archive or the single file |
 | `downloads/.staging/` | work folders of downloads in progress; removed when they end |
+| `downloads/.staging/resume-<sha256>.part` | incomplete HTTP transfer with usable byte offsets; expires after seven days |
 
 ### uv environment
 
@@ -73,6 +74,7 @@ but each program's version is probed and recorded separately. Launchers use find
 After a pip, script or download install, VERA probes the version; a version that matches is recorded,
 and the status then reports `range` when it is outside the supported range. Installs of one provisioner
 run one at a time, and each version is recorded as soon as it is probed, so a later failure keeps it.
+Explicit checks wait for installations of the same plugin. Other plugins can be checked during an installation.
 
 ### Download rules
 
@@ -80,6 +82,7 @@ run one at a time, and each version is recorded as soon as it is probed, so a la
   windows-x64 only) are archives and need `path`; any other URL is a single file stored as `path`, or as the URL's last path segment when
   `path` is absent (it must be a plugin-relative path either way).
 - The body streams to a staging file while hashed; more than 2 GiB is refused (`download`).
+- An interrupted remote transfer with usable byte offsets can resume on the next Install. The HTTP response must start at the stored offset, and the provisioner hashes both the saved prefix and the new bytes. A server may return a full response instead. Invalid ranges or a mismatched combined digest trigger one full retry within the same deadline. A local guard allows one writer per partial archive across processes.
 - A different SHA-256 refuses the program (`sha256`); the staged bytes are deleted.
 - Zip: methods stored and deflate, read as a stream; each entry path must be plugin-relative after
   `\` → `/` (no absolute, drive or `..` path); every entry is written as a plain file or folder, so a zip

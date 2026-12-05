@@ -181,8 +181,14 @@ test("native text encodings and measured wrapped navigation through confined mas
     await page.locator("#tab-docs").click();
     await acceptance(page, "native");
     expect(
-      (await invoke(page, "mqtt.credentials.save", { ref: "view02", password: secret, storageConsent: true }))
-        .status,
+      (
+        await invoke(page, "pluginCredentials.save", {
+          scope: "mqtt",
+          ref: "view02",
+          password: secret,
+          storageConsent: true,
+        })
+      ).status,
     ).toBe("saved");
     const files = await invoke(page, "docs.tree", { workbenchId: bench.config.id, path: "text-samples" });
     const maskedFile = files.entries.find((entry) => entry.name === `${secret}.log`);

@@ -354,6 +354,66 @@ it("retires a comparison opener when the workbench lease changes", async () => {
   expect(latest()?.canReopen).toBe(false);
 });
 
+it("releases hidden PDF content and reloads the document at its remembered page", async () => {
+  const ref = "docs/board.pdf#p=1";
+  const path = "docs/board.pdf";
+  const load = vi.fn();
+  const original = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    const data = request as { ref?: string; requestId?: string };
+    if (channel !== "docs.open" || data.ref !== ref) return original(channel as never, request as never);
+    load();
+    return {
+      workbenchId: id,
+      requestId: data.requestId,
+      content: {
+        kind: "pdf",
+        path,
+        ref,
+        snippet: "",
+        data: "JVBERg==",
+        pages: ["one", "two"],
+        page: 1,
+        pageEnd: 1,
+      },
+    };
+  }) as typeof api.invoke);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  let state: ReturnType<typeof useDocumentTabs>;
+  function Inspect() {
+    state = useDocumentTabs();
+    return null;
+  }
+  await act(async () =>
+    root?.render(
+      createElement(
+        DocumentViewerProvider,
+        { workbenchId: id },
+        createElement(Openers, { targets: { pdf: { ref } } }),
+        createElement(Inspect),
+      ),
+    ),
+  );
+  const key = documentKey({ ref });
+  const payload = () => state?.tabs.find((tab) => tab.key === key)?.content;
+  await act(async () => container?.querySelector<HTMLButtonElement>('[data-open="pdf"]')?.click());
+  expect(payload()).toMatchObject({ kind: "pdf" });
+  await act(async () => {
+    state?.setPlace(key, { page: 2 });
+    state?.select("chat");
+  });
+  expect(payload()).toBeUndefined();
+  expect(state?.tabs.map((tab) => tab.key)).toEqual([key]);
+  await act(async () => state?.select(key));
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(payload()).toMatchObject({ kind: "pdf" });
+  expect(state?.place(key)).toEqual({ page: 2 });
+  await act(async () => state?.close(key));
+  expect(state?.tabs).toEqual([]);
+});
+
 async function mount(scope = `${id}/session-a`, sessionId?: string) {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   container = document.createElement("div");

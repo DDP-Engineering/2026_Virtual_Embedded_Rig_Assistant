@@ -480,6 +480,14 @@ export function SessionWorkspace({
           chatVisible={shown}
           workbenchId={workbenchId}
           state={controls.state}
+          waitingForReply={
+            view?.state.status === "running" &&
+            !view.state.items.findLast(
+              (item) =>
+                (item.kind === "tool" || (item.kind === "assistant" && item.text.length > 0)) &&
+                item.turnId === view.state.activeTurnId,
+            )
+          }
           inspectorControls={
             view ? <ContextIndicator state={view.state} open={() => setInspector(true)} /> : undefined
           }

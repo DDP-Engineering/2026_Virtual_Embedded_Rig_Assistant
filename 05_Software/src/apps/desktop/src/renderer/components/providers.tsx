@@ -10,6 +10,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { Chatgpt } from "./chatgpt.js";
+import { useConfirmation } from "./confirmation-dialog.js";
 import { ConsentDialog } from "./consent-dialog.js";
 import { CustomEditor, customVersion } from "./custom-provider-editor.js";
 import { ErrorMessage } from "./error-message.js";
@@ -36,6 +37,7 @@ export function Providers({
   dirtyChanged?: ((dirty: boolean) => void) | undefined;
 }) {
   const { t } = useTranslation();
+  const { confirm, confirmation } = useConfirmation();
   const client = useQueryClient();
   const list = useQuery({ queryKey: ["providers.list"], queryFn: () => api.invoke("providers.list", {}) });
   const subscription = useQuery({
@@ -130,6 +132,19 @@ export function Providers({
     if (draft) await save({ ...draft.request, storageConsent }, draft.done);
   }
   async function remove(id: "openai" | `custom:${string}`) {
+    const name =
+      id === "openai"
+        ? t("providers.openai")
+        : list.data?.custom.find((provider) => provider.id === id)?.name;
+    if (
+      !name ||
+      !(await confirm({
+        title: t("providers.removeNamed", { name }),
+        message: t("providers.removeConfirmation"),
+        accept: t("providers.remove"),
+      }))
+    )
+      return;
     setPending(true);
     setError(undefined);
     try {
@@ -205,6 +220,7 @@ export function Providers({
   };
   return (
     <section className="surface providers-page" id="section-providers" data-settings-section="providers">
+      {confirmation}
       <SettingsPageHeader
         title={t("settings.providers")}
         i18n="settings.providers"

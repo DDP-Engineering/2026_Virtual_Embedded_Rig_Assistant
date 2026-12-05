@@ -46,6 +46,7 @@ function setup(
   platform = "win32",
 ) {
   const updaters = { latest: new FakeUpdater(stable), beta: new FakeUpdater(beta) };
+  const log = vi.fn();
   const backend = new ElectronUpdateBackend({
     url,
     version: "1.0.0",
@@ -54,9 +55,25 @@ function setup(
     signed: false,
     resources: "/unused",
     create: (name: UpdateChannel) => updaters[name] as never,
+    log,
   });
-  return { backend, updaters };
+  return { backend, updaters, log };
 }
+it("logs the update channel and HTTP error code without the response body", () => {
+  const { updaters, log } = setup("1.2.0", "1.1.0-beta.2");
+  const error = Object.assign(new Error("Service unavailable\nprivate response body"), {
+    name: "HttpError",
+    code: "HTTP_ERROR_503",
+    statusCode: 503,
+  });
+  updaters.beta.emit("error", error);
+  expect(log).toHaveBeenCalledWith("error", "update.backend.failure", {
+    channel: "beta",
+    name: "HttpError",
+    code: "HTTP_ERROR_503",
+    status: 503,
+  });
+});
 it("disables implicit downloads/install/downgrades and beta selects stable when newer", async () => {
   const h = setup("1.2.0", "1.1.0-beta.2");
   for (const updater of Object.values(h.updaters)) {

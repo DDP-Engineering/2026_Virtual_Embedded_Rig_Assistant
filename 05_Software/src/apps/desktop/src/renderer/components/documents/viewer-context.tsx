@@ -100,6 +100,24 @@ interface TabSet {
 const EMPTY: TabSet = { tabs: [], active: CHAT, closed: [] };
 const MAX_CLOSED_TABS = 200;
 
+function discardHiddenPdfContent(set: TabSet, visible?: string): TabSet {
+  if (!set.tabs.some((tab) => tab.key !== visible && tab.content?.kind === "pdf")) return set;
+  return {
+    ...set,
+    tabs: set.tabs.map((tab) =>
+      tab.key !== visible && tab.content?.kind === "pdf" ? { ...tab, content: undefined } : tab,
+    ),
+  };
+}
+
+function watchShownFile(key: string, recheck: (key: string) => void) {
+  // Keep the timer outside the tab provider's render scope, which can retain closed PDF payloads.
+  const timer = window.setInterval(() => {
+    if (!document.hidden) recheck(key);
+  }, 2000);
+  return () => window.clearInterval(timer);
+}
+
 function atPinBoundary(tabs: DocumentTab[], tab: DocumentTab): DocumentTab[] {
   const firstUnpinned = tabs.findIndex((entry) => !entry.pinned);
   const at = firstUnpinned === -1 ? tabs.length : firstUnpinned;
@@ -231,11 +249,26 @@ export function DocumentViewerProvider({
 }) {
   const { t } = useTranslation();
   const scope = contextScope ?? workbenchId;
+  const activeScope = useRef(scope);
+  activeScope.current = scope;
   const scopeOwners = useRef(new Map<string, string>());
   useEffect(() => {
     scopeOwners.current.set(scope, workbenchId);
   }, [scope, workbenchId]);
   const [sets, setSets] = useState<ReadonlyMap<string, TabSet>>(new Map());
+  useEffect(() => {
+    setSets((map) => {
+      let updated: Map<string, TabSet> | undefined;
+      for (const [owner, set] of map) {
+        if (owner === scope) continue;
+        const next = discardHiddenPdfContent(set);
+        if (next === set) continue;
+        updated ??= new Map(map);
+        updated.set(owner, next);
+      }
+      return updated ?? map;
+    });
+  }, [scope]);
   const selectedSet = sets.get(scope) ?? EMPTY;
   const current = useMemo(() => currentGitTabs(selectedSet, gitLease), [selectedSet, gitLease]);
   // Attempts come from one counter, so a closed and reopened tab never takes an older answer.
@@ -266,7 +299,10 @@ export function DocumentViewerProvider({
     (update: (set: TabSet) => TabSet) =>
       setSets((map) => {
         const next = update(map.get(scope) ?? EMPTY);
-        return new Map(map).set(scope, next);
+        return new Map(map).set(
+          scope,
+          discardHiddenPdfContent(next, scope === activeScope.current ? next.active : undefined),
+        );
       }),
     [scope],
   );
@@ -393,10 +429,7 @@ export function DocumentViewerProvider({
   const shownKey = selectedSet.active;
   useEffect(() => {
     if (shownKey === CHAT) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) recheck(shownKey);
-    }, 2000);
-    return () => window.clearInterval(timer);
+    return watchShownFile(shownKey, recheck);
   }, [shownKey, recheck]);
   const close = useCallback(
     (key: string) => {
@@ -683,8 +716,7 @@ export function DocumentViewerProvider({
       alive = false;
     };
   }, [scope, sessionId, workbenchId, workbenchFolder, download, schedule]);
-  // A tab loads when it is first selected, once per attempt; switching back reuses the content, and
-  // a session's restored tabs cost nothing until they are shown.
+  // Restored tabs cost nothing until shown. PDFs release their payload when hidden and load on return.
   const loading = useRef(new Set<string>());
   useEffect(() => {
     for (const tab of current.tabs) {
@@ -722,6 +754,8 @@ export function DocumentViewerProvider({
           const found = set?.tabs.find((entry) => entry.key === key);
           // A closed, reopened or retried tab ignores this late answer.
           if (!set || !found || found.attempt !== attempt) return map;
+          if (result.content?.kind === "pdf" && (scope !== activeScope.current || set.active !== key))
+            return map;
           const title =
             result.changeDetail?.path ??
             result.gitHistory?.displayPath ??

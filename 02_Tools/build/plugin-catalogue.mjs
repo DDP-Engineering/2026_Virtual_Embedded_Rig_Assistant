@@ -315,7 +315,7 @@ function card(plugin, t, language) {
       ? `<h4>${t.documentation}</h4><ul class="docs">${plugin.docs.map((url) => docLink(plugin.id, url)).join("")}</ul>`
       : ""
   }
-</article>`;
+</article>`.replace(/^[ \t]+$/gm, "");
 }
 
 const css = `

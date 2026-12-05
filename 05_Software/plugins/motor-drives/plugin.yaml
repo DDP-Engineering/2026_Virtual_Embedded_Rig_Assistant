@@ -1,6 +1,6 @@
 format: 1
 id: motor-drives
-version: 0.3.0
+version: 0.3.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Motor starting and drives
 summary: Compare DOL, reversing, star-delta, softstarter and VFD per motor, size the starter or drive and give a logical connection and interlock scheme.
@@ -17,5 +17,8 @@ translations:
     description: "Compare le démarrage direct, l’inversion de sens, l’étoile-triangle, le démarreur progressif et le variateur de vitesse pour chaque moteur, avec l’outil motor_drives de VERA, par rapport à la fonction du procédé et, s’il existe, à un résultat de protection et coordination - plaque signalétique du moteur, couple et inertie de la charge, accélération, démarrages par heure, température ambiante et altitude de l’armoire, câble moteur. Il propose la méthode réalisable la plus simple, dimensionne les contacteurs par catégorie d’emploi, le relais de surcharge, un démarreur progressif ou un variateur selon le courant et la surcharge (jamais selon la seule puissance), avec déclassement cité, et fournit un schéma logique de raccordement et de verrouillage pour un futur adaptateur ECAD. Les résultats sont enregistrés avec leurs entrées, de sorte qu’un changement du modèle les marque périmés ; les valeurs déduites sont des hypothèses, aucun appareil n’est configuré et aucune fonction de sécurité n’est revendiquée."
 ecosystem: electrical
 platforms: [windows-x64, linux-x64]
-requires: [industrial-catalog]
 docs: [README.md]
+requires: [industrial-catalog, electrical-model]
+tools:
+  module: dist/tools.mjs
+  names: [motor_drives]

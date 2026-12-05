@@ -95,27 +95,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.emulateMedia({ colorScheme: "light" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    for (const width of [1280, 1279, 1024]) {
-      await page.setViewportSize({ width, height: 640 });
-      if ((await page.locator('[data-panel="right"]').count()) === 0)
-        await page.locator('[data-toggle="right"]').click();
-      await page.locator('[data-resize="right"]').focus();
-      await page.keyboard.press("Home");
-      await expect(page.locator('[data-resize="right"]')).toHaveAttribute("aria-valuenow", "14");
-      await page.keyboard.press("End");
-      // The right panel can grow to half the window (in rem, rounded down).
-      const half = await page.evaluate(() =>
-        String(
-          Math.floor(innerWidth / 2 / Number.parseFloat(getComputedStyle(document.documentElement).fontSize)),
-        ),
-      );
-      await expect(page.locator('[data-resize="right"]')).toHaveAttribute("aria-valuenow", half);
-      const centre = await page.locator("main").boundingBox();
-      const panel = await page.locator('[data-panel="right"]').boundingBox();
-      if (!centre || !panel) throw new Error("Missing panel bounds");
-      expect(panel.x < centre.x + centre.width).toBe(width < 1280);
-      await page.locator('[data-toggle="right"]').click();
-    }
+    await expect(page.locator('[data-toggle="right"]')).toHaveCount(0);
     for (const theme of ["light", "dark", "system"]) {
       await changeSetting(page, "appearance", () => page.locator(`[data-theme-option="${theme}"]`).click());
       for (const scale of [0.875, 1, 1.125, 1.25, 1.5]) {
@@ -146,17 +126,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
         expect(
           await page.locator("#interface-font-size").evaluate((button) => getComputedStyle(button).fontSize),
         ).toBe(`${14 * scale}px`);
-        await page.locator('[data-toggle="right"]').click();
-        expect(
-          await page
-            .locator('[data-panel="right"]')
-            .evaluate((element) => element.scrollWidth <= element.clientWidth),
-        ).toBe(true);
-        for (const tab of ["context", "docs", "changes", "artifacts", "plan", "runs"]) {
-          await page.locator(`#tab-${tab}`).click();
-          await expect(page.locator(`#panel-${tab}`)).toBeVisible();
-        }
-        await page.locator('[data-toggle="right"]').click();
+        await expect(page.locator('[data-toggle="right"]')).toHaveCount(0);
       }
       await page.screenshot({ path: test.info().outputPath(`settings-${theme}-150.png`) });
       const contrastFailures = await page.evaluate(() => {
@@ -346,13 +316,37 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     if (await page.locator('[data-action="leave-settings"]').isVisible())
       await page.locator('[data-action="leave-settings"]').click();
     await page.locator('[data-i18n="nav.welcome"]').click();
-    await page.locator('[data-action="choose-create"]').click();
-    if (await page.locator('[data-action="leave-settings"]').isVisible())
-      await page.locator('[data-action="leave-settings"]').click();
-    await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator("#workbench-name").fill("Browser board");
+    await page.locator('[data-action="choose-create"]').click();
     await page.locator('[data-action="create-workbench"]').click();
     await expect(page.locator('[data-workbench="active"]')).toContainText("Browser board");
+    await page.locator('[data-action="new-session"]').click();
+    for (const width of [1280, 1279, 1024]) {
+      await page.setViewportSize({ width, height: 640 });
+      if ((await page.locator('[data-panel="right"]').count()) === 0)
+        await page.locator('[data-toggle="right"]').click();
+      await page.locator('[data-resize="right"]').focus();
+      await page.keyboard.press("Home");
+      await expect(page.locator('[data-resize="right"]')).toHaveAttribute("aria-valuenow", "14");
+      await page.keyboard.press("End");
+      // The right panel can grow to half the window (in rem, rounded down).
+      const half = await page.evaluate(() =>
+        String(
+          Math.floor(innerWidth / 2 / Number.parseFloat(getComputedStyle(document.documentElement).fontSize)),
+        ),
+      );
+      await expect(page.locator('[data-resize="right"]')).toHaveAttribute("aria-valuenow", half);
+      const centre = await page.locator("main").boundingBox();
+      const panel = await page.locator('[data-panel="right"]').boundingBox();
+      if (!centre || !panel) throw new Error("Missing panel bounds");
+      expect(panel.x < centre.x + centre.width).toBe(width < 1280);
+      for (const tab of ["context", "docs", "changes", "artifacts", "plan", "runs"]) {
+        await page.locator(`#tab-${tab}`).click();
+        await expect(page.locator(`#panel-${tab}`)).toBeVisible();
+      }
+      await page.locator('[data-toggle="right"]').click();
+    }
+    await page.locator('.workbench-group-name[aria-current="page"]').click();
     await page.locator('[data-i18n="nav.settings"]').click();
     await expect(page.locator('[data-i18n="nav.welcome"]')).not.toBeVisible();
     await expect(page.locator('[data-action="open-workbench-nav"]')).not.toBeVisible();

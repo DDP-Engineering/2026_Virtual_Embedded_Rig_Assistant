@@ -19,6 +19,13 @@ import {
 } from "@vera/shared";
 import { expect, it } from "vitest";
 import { parse } from "yaml";
+import { prepareWiresharkFrame } from "../../plugins/wireshark-tshark/src/desktop.js";
+import {
+  wiresharkCaptureTool,
+  wiresharkDeriveTool,
+  wiresharkImportTool,
+} from "../../plugins/wireshark-tshark/src/tool.js";
+import { installOfficialPluginFixture } from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
@@ -251,7 +258,7 @@ it("profiles independent offline media captures with bounded private frame evide
       });
       const folder = await mkdtemp(join(rig.bench, "handoff-"));
       const snapshot = join(folder, "cited capture.pcapng");
-      const prepared = await core.prepareWiresharkFrame(
+      const prepared = await prepareWiresharkFrame(
         target.context,
         target.evidence,
         undefined,
@@ -688,7 +695,7 @@ it("validates native capture-file operations and reusable managed outputs", asyn
     const located = service.openCaptureCitation(citation.id, assistant?.id ?? "", derivedRef);
     const viewer = await mkdtemp(join(rig.bench, "viewer-"));
     const viewerCopy = join(viewer, "derived.pcapng");
-    const open = await core.prepareWiresharkFrame(
+    const open = await prepareWiresharkFrame(
       located.context,
       located.evidence,
       undefined,
@@ -2356,7 +2363,7 @@ it("finds tshark on PATH or in the Wireshark folder and shows the hint when it i
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-tshark-find-")));
   try {
     const store = new core.PluginStore({ root: join(root, "plugins") });
-    await store.install(fileURLToPath(source));
+    await installOfficialPluginFixture(store, fileURLToPath(source));
     const plugin = await store.load("wireshark-tshark");
     const onPath = join(root, "bin");
     const programFiles = join(root, "Program Files");
@@ -2435,7 +2442,7 @@ const typed = (operation: string, args: Record<string, unknown> = {}) => ({
 const importCapture = (path: string) => ({ toolCalls: [{ name: "wireshark_import", args: { path } }] });
 
 it("offers the typed capture contract in the model tool registry", () => {
-  const registry = new core.ToolRegistry();
+  const registry = new core.ToolRegistry([wiresharkCaptureTool, wiresharkDeriveTool, wiresharkImportTool]);
   const spec = registry.available().find(({ name }) => name === "wireshark_capture");
   const derive = registry.available().find(({ name }) => name === "wireshark_derive");
   const usesSource = { source: { path: classicPath } };
@@ -2472,7 +2479,9 @@ it("offers the typed capture contract in the model tool registry", () => {
       .success,
   ).toBe(false);
   expect(
-    new core.ToolRegistry().specs().find(({ name }) => name === "wireshark_capture")?.parameters,
+    new core.ToolRegistry([wiresharkCaptureTool, wiresharkDeriveTool, wiresharkImportTool])
+      .specs()
+      .find(({ name }) => name === "wireshark_capture")?.parameters,
   ).toMatchObject({
     type: "object",
     properties: { operation: { type: "string" } },
@@ -2530,13 +2539,10 @@ async function workbench(
   const writeReplay = (name: string, items: unknown[]) =>
     writeFile(join(root, `scripts/${name}.jsonl`), script(items));
   for (const [name, items] of Object.entries(scripts)) await writeReplay(name, items);
-  const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
-  expect(release.issues).toEqual([]);
-  expect(release.index?.plugins.find((item) => item.id === "wireshark-tshark")?.tier).toBe("official");
   const store = new core.PluginStore({ root: join(root, "plugins") });
-  await store.install(
-    join(root, `release/wireshark-tshark-${(await manifest()).version}.zip`),
-    undefined,
+  await installOfficialPluginFixture(
+    store,
+    fileURLToPath(source),
     state === "local" ? undefined : { tier: "official", url: "https://fixture.invalid/wireshark.zip" },
   );
   const plugin = await store.load("wireshark-tshark");
@@ -2605,6 +2611,7 @@ async function workbench(
                 }
               : provisioner,
       },
+      pluginTools: state === "local" ? [] : [wiresharkCaptureTool, wiresharkDeriveTool, wiresharkImportTool],
       wiresharkPackage: state === "local" ? undefined : plugin.record.sha256,
     });
     await opened.service.waitReady();
@@ -3117,7 +3124,7 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
     const located = service.openCaptureCitation(cite.id, assistant?.id ?? "", farRef);
     const viewer = await mkdtemp(join(rig.bench, "viewer-"));
     const viewerCopy = join(viewer, "long.pcap");
-    const open = await core.prepareWiresharkFrame(
+    const open = await prepareWiresharkFrame(
       located.context,
       located.evidence,
       undefined,

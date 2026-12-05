@@ -149,6 +149,7 @@ export const settingsSchema = z.strictObject({
 export const settingsPatchSchema = z.strictObject({
   interactiveBrowser: mutable.interactiveBrowser,
   dictationRecordingMode: mutable.dictationRecordingMode,
+  dictation: dictationPreferencesSchema.pick({ language: true }).optional(),
   privacy: mutable.privacy,
   shell: mutable.shell,
   keyboardShortcuts: mutable.keyboardShortcuts,

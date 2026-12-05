@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./api/index.js";
 import { ActivityView } from "./components/activity-view.js";
+import { useConfirmation } from "./components/confirmation-dialog.js";
 import { DocsTab } from "./components/documents/docs-tab.js";
 import { DocumentTabs } from "./components/documents/document-tabs.js";
 import { WorkbenchIndexStatus } from "./components/documents/index-status.js";
@@ -49,6 +50,7 @@ import { globalShortcutBlocked, ShortcutContext, shortcutCommand } from "./lib/s
 
 export function App() {
   const { t } = useTranslation();
+  const { confirm, confirmation } = useConfirmation();
   const [settings, setSettings] = useState(false);
   const [plugins, setPlugins] = useState(false);
   /** The open help page; Help is a detour like Plugins, so hidden drafts survive it. */
@@ -69,6 +71,10 @@ export function App() {
   const setSettingsDirty = useCallback((dirty: boolean) => {
     settingsDirty.current = dirty;
   }, []);
+  const confirmDiscard = useCallback(
+    () => confirm({ title: t("projects.discardChanges"), accept: t("projects.discard") }),
+    [confirm, t],
+  );
   /**
    * False when the engineer keeps unsaved workbench editor or Settings page edits instead of navigating away
    * (REQ-UX-6a1c936e). Confirming discards once the page with the draft unmounts; its unmount reports it
@@ -76,15 +82,11 @@ export function App() {
    */
   const leaveEditor = useCallback(
     () =>
-      !attentionNavigation.current &&
-      ((!editorDirty.current && !settingsDirty.current) || window.confirm(t("projects.discardChanges"))),
-    [t],
+      !attentionNavigation.current && ((!editorDirty.current && !settingsDirty.current) || confirmDiscard()),
+    [confirmDiscard],
   );
   /** Help is a detour that keeps the workbench editor mounted, but it unmounts a Settings page. */
-  const leaveSettings = useCallback(
-    () => !settingsDirty.current || window.confirm(t("projects.discardChanges")),
-    [t],
-  );
+  const leaveSettings = useCallback(() => !settingsDirty.current || confirmDiscard(), [confirmDiscard]);
   const openEditor = useCallback((value: WorkbenchSnapshot, section?: ConfigSection) => {
     editorOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setEditorRequest(section ? { section } : undefined);
@@ -107,9 +109,9 @@ export function App() {
   const [section, setSettingsSection] = useState("appearance");
   /** Another Settings page asks first while the open one has unsaved changes. */
   const setSection = useCallback(
-    (next: string) => {
+    async (next: string) => {
       if (next === section) return true;
-      if (!leaveEditor()) return false;
+      if (!(await leaveEditor())) return false;
       setSettingsSection(next);
       return true;
     },
@@ -147,10 +149,8 @@ export function App() {
   const indexLease = bench.data?.indexLease;
   const [filesRequest, setFilesRequest] = useState<{ indexLease: number; sequence: number }>();
   const [planRequest, setPlanRequest] = useState<ActivitySessionTarget & { sequence: number }>();
-  const shownSessionId =
-    chat && !settings && !plugins && !newWorkbench && !editor && help === undefined
-      ? activeSession
-      : undefined;
+  const chatShown = chat && !settings && !plugins && !newWorkbench && !editor && help === undefined;
+  const shownSessionId = chatShown ? activeSession : undefined;
   const shownSession = useMemo<ActivitySessionTarget | undefined>(
     () =>
       benchFolder && benchId && shownSessionId
@@ -236,7 +236,7 @@ export function App() {
     () =>
       api.subscribe("app", (event) => {
         if (event.type === "session.notification.clicked") setNotificationToken(event.token);
-        else if (event.type !== "provider.test.step")
+        else if (event.type !== "provider.test.step" && event.type !== "plugins.provision.progress")
           void client.invalidateQueries({ queryKey: ["workbench.recent"] });
       }),
     [client],
@@ -270,8 +270,8 @@ export function App() {
     [benchId],
   );
   const select = useCallback(
-    (id: string) => {
-      if (leaveEditor()) openSession(id);
+    async (id: string) => {
+      if (await leaveEditor()) openSession(id);
     },
     [leaveEditor, openSession],
   );
@@ -279,8 +279,8 @@ export function App() {
     setLinkedTranscript((current) => (current?.sessionId === id ? undefined : current));
   }, []);
   const selectLinkedSession = useCallback(
-    (id: string) => {
-      if (leaveEditor()) openSession(id, true);
+    async (id: string) => {
+      if (await leaveEditor()) openSession(id, true);
     },
     [leaveEditor, openSession],
   );
@@ -328,7 +328,7 @@ export function App() {
   );
   const navigateToAttention = useCallback(
     async (action: () => Promise<void>) => {
-      if (operationBusy.current || !leaveEditor()) return;
+      if (operationBusy.current || !(await leaveEditor())) return;
       attentionNavigation.current = true;
       try {
         await operation(action);
@@ -363,8 +363,8 @@ export function App() {
   }, [notificationToken, activityOpen, sessionPending, navigateToAttention, showVerifiedSession]);
   /** Creates (or reuses an empty) session and opens it; `then` receives its id. */
   const createWith = useCallback(
-    (then?: (id: string) => void) => {
-      if (!benchId || readOnly || sessionPending || !leaveEditor()) return;
+    async (then?: (id: string) => void) => {
+      if (!benchId || readOnly || sessionPending || !(await leaveEditor())) return;
       void operation(async () => {
         const session = await api.invoke("session.create", { workbenchId: benchId, reuseEmpty: true });
         client.setQueryData<SessionSummary[]>(["session.list", benchId], (old) => [
@@ -386,9 +386,9 @@ export function App() {
     activeRow?.status === "awaiting_approval" ||
     (!!benchId && !!activeSession && imageDraft(benchId, activeSession).pending);
   const attachToChat = useCallback(
-    (add: (id: string) => void) => {
+    async (add: (id: string) => void) => {
       if (!activeSession) return createWith(add);
-      if (!leaveEditor()) return;
+      if (!(await leaveEditor())) return;
       add(activeSession);
       openSession(activeSession);
       setComposerFocus({ id: activeSession, request: ++composerFocusSequence.current });
@@ -434,6 +434,7 @@ export function App() {
   const focusHeading = useCallback((node: HTMLHeadingElement | null) => node?.focus(), []);
   const info = useQuery({ queryKey: ["app.info"], queryFn: () => api.getAppInfo() });
   const { snapshot, mutation } = usePreferences(info.data?.locale ?? "en");
+  const [settingsSaveSection, setSettingsSaveSection] = useState<string>();
   const emptyCanvas =
     !settings &&
     !plugins &&
@@ -452,8 +453,16 @@ export function App() {
 
   /** False when the engineer stays; opening Settings while it is shown leaves nothing, so it never asks. */
   const navigate = useCallback(
-    (value: boolean) => {
-      if (!(value && settings) && !leaveEditor()) return false;
+    async (value: boolean, nextSection?: string) => {
+      if (value && settings && nextSection !== undefined) return setSection(nextSection);
+      if (!value && (plugins || help !== undefined)) {
+        if (!(await leaveSettings())) return false;
+        setPlugins(false);
+        setHelp(undefined);
+        return true;
+      }
+      if (!(value && settings) && !(await leaveEditor())) return false;
+      if (nextSection !== undefined) setSettingsSection(nextSection);
       setSettings(value);
       setPlugins(false);
       setHelp(undefined);
@@ -463,20 +472,20 @@ export function App() {
       if (!value && !settings) setChat(false);
       return true;
     },
-    [leaveEditor, settings],
+    [leaveEditor, leaveSettings, help, plugins, settings, setSection],
   );
   // An error about the model or its credential offers a button to the page that fixes it.
   useEffect(() => {
     const open = () => {
-      if (navigate(true)) setSection("providers");
+      void navigate(true, "providers");
     };
     window.addEventListener(OPEN_PROVIDERS, open);
     return () => window.removeEventListener(OPEN_PROVIDERS, open);
-  }, [navigate, setSection]);
+  }, [navigate]);
   const clearComposerFocus = useCallback(() => setComposerFocus(undefined), []);
   // Documents open as tabs of the chat area, so opening one shows it (TASK-79f6ffd3).
-  const revealChat = useCallback(() => {
-    if (!leaveEditor()) return;
+  const revealChat = useCallback(async () => {
+    if (!(await leaveEditor())) return;
     setChat(true);
     setSettings(false);
     setPlugins(false);
@@ -484,8 +493,8 @@ export function App() {
     setNewWorkbench(false);
     setEditor(undefined);
   }, [leaveEditor]);
-  const showNewWorkbench = useCallback(() => {
-    if (!leaveEditor()) return;
+  const showNewWorkbench = useCallback(async () => {
+    if (!(await leaveEditor())) return;
     setNewWorkbench(true);
     setEditor(undefined);
     setSettings(false);
@@ -493,13 +502,12 @@ export function App() {
     setHelp(undefined);
     setChat(false);
   }, [leaveEditor]);
-  const showPlugins = () => {
-    if (attentionNavigation.current) return;
+  const showPlugins = async () => {
+    if (attentionNavigation.current || (settings && !(await leaveSettings()))) return;
     // Installing a package is a reversible detour; the editor remains its draft owner.
     setPlugins(true);
     setHelp(undefined);
     setSettings(false);
-    setChat(false);
   };
   const browsePlugins = () => {
     client.setQueryData<LibraryState>(libraryStateKey, (current) => ({
@@ -507,18 +515,17 @@ export function App() {
       ...clearedLibraryFilters,
       page: 1,
     }));
-    showPlugins();
+    void showPlugins();
   };
   /** Opens Help as a detour: hidden drafts (New Workbench, the workbench editor) stay mounted. */
   const showHelp = useCallback(
-    (page: string) => {
-      if (attentionNavigation.current || (settings && !leaveSettings())) return;
+    async (page: string) => {
+      if (attentionNavigation.current || !(await leaveSettings())) return;
       setHelp(page);
       setSettings(false);
       setPlugins(false);
-      setChat(false);
     },
-    [settings, leaveSettings],
+    [leaveSettings],
   );
   const helpPage = screenHelpPage({
     help: help !== undefined,
@@ -532,13 +539,13 @@ export function App() {
     const listener = (event: KeyboardEvent) => {
       if (event.key !== "F1" || event.ctrlKey || event.metaKey || globalShortcutBlocked(event)) return;
       event.preventDefault();
-      showHelp(helpPage);
+      void showHelp(helpPage);
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, [helpPage, showHelp]);
-  const openWorkbench = useCallback(() => {
-    if (sessionPending || !leaveEditor()) return;
+  const openWorkbench = useCallback(async () => {
+    if (sessionPending || !(await leaveEditor())) return;
     void operation(async () => {
       const result = await api.invoke("app.chooseFolder", {});
       if (!result.folder) return;
@@ -565,21 +572,21 @@ export function App() {
       const command = shortcutCommand(event, bindings);
       switch (command) {
         case "settings":
-          navigate(true);
+          void navigate(true);
           break;
         case "shortcuts":
-          if (navigate(true)) setSection("shortcuts");
+          void navigate(true, "shortcuts");
           break;
         case "newSession":
           if (!benchId || readOnly || sessionPending) return;
-          create();
+          void create();
           break;
         case "newWorkbench":
-          showNewWorkbench();
+          void showNewWorkbench();
           break;
         case "openWorkbench":
           if (sessionPending) return;
-          openWorkbench();
+          void openWorkbench();
           break;
         default:
           return;
@@ -588,17 +595,7 @@ export function App() {
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [
-    bindings,
-    navigate,
-    create,
-    benchId,
-    readOnly,
-    sessionPending,
-    showNewWorkbench,
-    openWorkbench,
-    setSection,
-  ]);
+  }, [bindings, navigate, create, benchId, readOnly, sessionPending, showNewWorkbench, openWorkbench]);
   const navigation = settings ? (
     <div
       className="settings-tabs"
@@ -621,7 +618,10 @@ export function App() {
         if (next === undefined) return;
         event.preventDefault();
         const id = sections[next]?.id;
-        if (id && setSection(id)) document.getElementById(`settings-tab-${id}`)?.focus();
+        if (id)
+          void setSection(id).then((opened) => {
+            if (opened) document.getElementById(`settings-tab-${id}`)?.focus();
+          });
       }}
     >
       {sections.map(({ id, label, icon: Icon }) => (
@@ -661,7 +661,7 @@ export function App() {
         settingsLoading={!snapshot.data}
         open={async (folder) => {
           const resume = plugins && folder === editor?.folder && folder === activeWorkbench?.folder;
-          if (!resume && !leaveEditor()) return false;
+          if (!(await (resume ? leaveSettings() : leaveEditor()))) return false;
           return operation(async () => {
             if (folder !== activeWorkbench?.folder)
               benchChanged(await api.invoke("workbench.open", { folder }));
@@ -685,9 +685,9 @@ export function App() {
             await recent.refetch();
           })
         }
-        edit={(folder) =>
-          (folder === editor?.folder || leaveEditor()) &&
-          void operation(async () => {
+        edit={async (folder) => {
+          if (!(await (folder === editor?.folder ? leaveSettings() : leaveEditor()))) return;
+          await operation(async () => {
             const value =
               folder === activeWorkbench?.folder
                 ? activeWorkbench
@@ -700,20 +700,20 @@ export function App() {
               setChat(false);
               openEditor(value);
             }
-          })
-        }
+          });
+        }}
         reveal={(folder) =>
           void operation(async () => {
             await api.invoke("workbench.recent", { reveal: folder });
           })
         }
-        close={() =>
-          leaveEditor() &&
-          void operation(async () => {
+        close={async () => {
+          if (!(await leaveEditor())) return;
+          await operation(async () => {
             await api.invoke("workbench.close", {});
             benchClosed();
-          })
-        }
+          });
+        }}
         openSession={openActivitySession}
         activity={sessionActivity.data}
         stopSession={(id) => {
@@ -724,17 +724,17 @@ export function App() {
             void client.invalidateQueries({ queryKey: ["session.activity"] });
           }, setSessionError);
         }}
-        remove={(folder) =>
-          (folder !== activeWorkbench?.folder || leaveEditor()) &&
-          void operation(async () => {
+        remove={async (folder) => {
+          if (folder === activeWorkbench?.folder && !(await leaveEditor())) return;
+          await operation(async () => {
             if (folder === activeWorkbench?.folder) {
               await api.invoke("workbench.close", {});
               benchClosed();
             }
             await api.invoke("workbench.recent", { remove: folder });
             await recent.refetch();
-          })
-        }
+          });
+        }}
       >
         {benchId && (
           <SessionList
@@ -793,6 +793,7 @@ export function App() {
   );
   return (
     <ShortcutContext.Provider value={bindings}>
+      {confirmation}
       <HelpContext.Provider value={showHelp}>
         <AttachmentsContext.Provider value={attachments}>
           <DocumentViewerProvider
@@ -807,11 +808,11 @@ export function App() {
             <SessionViewProvider
               key={`${bench.data?.folder ?? ""}/${benchId ?? ""}`}
               workbenchId={benchId}
-              id={benchId && chat && !settings && !plugins && help === undefined ? activeSession : undefined}
+              id={benchId && chatShown ? activeSession : undefined}
               changed={changed}
             >
               <SessionBookmarksProvider
-                sessionId={benchId && chat && !settings ? activeSession : undefined}
+                sessionId={benchId && chatShown ? activeSession : undefined}
                 disabled={readOnly || (selected?.archived ?? true)}
               >
                 <Shell
@@ -831,8 +832,8 @@ export function App() {
                   visibleTabs={bench.data?.config.interface.right_panel_tabs}
                   configurePanelTabs={
                     activeWorkbench
-                      ? () => {
-                          if (!leaveEditor()) return;
+                      ? async () => {
+                          if (!(await leaveEditor())) return;
                           setSettings(false);
                           setNewWorkbench(false);
                           setPlugins(false);
@@ -850,6 +851,7 @@ export function App() {
                   showPlugins={showPlugins}
                   navigate={navigate}
                   showHelp={() => showHelp("index")}
+                  detour={plugins || help !== undefined}
                   activity={
                     <ActivityView
                       open={activityOpen}
@@ -864,7 +866,7 @@ export function App() {
                   }
                   navigation={navigation}
                   context={
-                    benchId && chat && !settings ? (
+                    benchId && chatShown ? (
                       <ContextTab workbenchId={benchId} readOnly={readOnly} />
                     ) : undefined
                   }
@@ -876,8 +878,8 @@ export function App() {
                         indexLease={indexLease}
                         gitEnabled={bench.data?.config.interface.git_status ?? false}
                         readOnly={readOnly}
-                        editExclusions={() => {
-                          if (!activeWorkbench) return;
+                        editExclusions={async () => {
+                          if (!activeWorkbench || !(await leaveSettings())) return;
                           // Like Edit in the workbench list: the editor replaces the other views.
                           setNewWorkbench(false);
                           setPlugins(false);
@@ -889,17 +891,17 @@ export function App() {
                     ) : undefined
                   }
                   changes={
-                    benchId && activeSession && chat && !settings ? (
+                    benchId && activeSession && chatShown ? (
                       <ChangesTab workbenchId={benchId} sessionId={activeSession} />
                     ) : undefined
                   }
                   artifacts={
-                    benchId && activeSession && chat && !settings ? (
+                    benchId && activeSession && chatShown ? (
                       <ArtifactsTab workbenchId={benchId} sessionId={activeSession} />
                     ) : undefined
                   }
                   plan={
-                    benchId && activeSession && chat && !settings ? (
+                    benchId && activeSession && chatShown ? (
                       <PlanTab
                         workbenchId={benchId}
                         sessionId={activeSession}
@@ -909,7 +911,7 @@ export function App() {
                     ) : undefined
                   }
                   bookmarks={
-                    benchId && activeSession && chat && !settings ? (
+                    benchId && activeSession && chatShown ? (
                       <BookmarksTab
                         sessionId={activeSession}
                         readOnly={readOnly}
@@ -923,7 +925,7 @@ export function App() {
                         key={benchId}
                         workbenchId={benchId}
                         sessions={sessions.data}
-                        currentSessionId={chat ? activeSession : undefined}
+                        currentSessionId={shownSessionId}
                       />
                     ) : undefined
                   }
@@ -933,12 +935,12 @@ export function App() {
                 >
                   <UpdateBanner
                     onOpen={() => {
-                      if (navigate(true)) setSection("updates");
+                      void navigate(true, "updates");
                     }}
                   />
                   <div
                     className={`page-content${settings ? " settings-content" : ""}`}
-                    hidden={(chat && !settings) || emptyCanvas}
+                    hidden={chatShown || emptyCanvas}
                     inert={sessionPending && attentionNavigation.current}
                   >
                     <h2
@@ -988,8 +990,14 @@ export function App() {
                         snapshot={snapshot.data}
                         info={info.data}
                         saving={mutation.isPending}
-                        error={mutation.error}
-                        update={(patch) => mutation.mutate(patch)}
+                        error={settingsSaveSection === section ? mutation.error : undefined}
+                        update={(patch) => {
+                          setSettingsSaveSection(section);
+                          return mutation.mutateAsync(patch).then(
+                            () => true,
+                            () => false,
+                          );
+                        }}
                         dirtyChanged={setSettingsDirty}
                       />
                     )}
@@ -1065,6 +1073,7 @@ export function App() {
                     {help !== undefined && !settings && <HelpView page={help} open={setHelp} />}
                     {plugins && (
                       <Plugins
+                        dirtyChanged={setSettingsDirty}
                         workbench={
                           activeWorkbench
                             ? {
@@ -1093,7 +1102,7 @@ export function App() {
                       <ErrorMessage error={{ code: "INVALID", messageKey: "provider.noProvider" }} />
                     </div>
                   )}
-                  {chat && !settings && !plugins && help === undefined && benchId && (
+                  {chatShown && benchId && (
                     <DocumentTabs
                       chat={
                         <SessionWorkspace

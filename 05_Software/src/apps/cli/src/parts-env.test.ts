@@ -34,9 +34,10 @@ it("holds supplier credentials from the environment in memory and enables only c
   await expect(
     partsFromEnvironment({ MOUSER_API_KEY: "has space" }, partsSearchDefaults, store, () => {}),
   ).rejects.toMatchObject({ code: "INVALID" });
-  const provider = cliPartsProvider(store, settings, () => false);
-  await expect(provider.search({ query: "mosfet" }, new AbortController().signal)).rejects.toMatchObject({
-    reason: "disabled",
+  const host = cliPartsProvider(store, settings, () => false);
+  expect(host.config()).toEqual({ parts: settings, webEnabled: false });
+  await expect(host.getCredential("tme", new AbortController().signal)).resolves.toEqual({
+    id: "tme-token-1",
+    secret: "tme-secret-1",
   });
-  await provider.close();
 });

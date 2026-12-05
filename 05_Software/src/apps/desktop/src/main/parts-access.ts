@@ -1,7 +1,7 @@
 import {
-  ConfiguredPartsProvider,
   PartsAccessBlocked,
-  type PartsHost,
+  type PartsProvider,
+  type PartsProviderHost,
   type SettingsService,
 } from "@vera/core";
 import {
@@ -22,7 +22,7 @@ const credentialId = (supplier: PartsSupplierId) => `parts:${supplier}`;
 type TestAttempt = { id: string; controller: AbortController };
 /** Main owns supplier credentials, parts settings changes, rollback and connection tests. */
 export class PartsAccessService {
-  readonly provider: ConfiguredPartsProvider;
+  readonly provider: PartsProvider;
   private queue: Promise<void> = Promise.resolve();
   private saving = false;
   private closed = false;
@@ -33,11 +33,10 @@ export class PartsAccessService {
       credentials: CredentialFile;
       changed(): void;
       now?: () => Date;
-      http?: PartsHost["http"];
-      adapters?: PartsHost["adapters"];
+      createProvider(host: PartsProviderHost): PartsProvider;
     },
   ) {
-    this.provider = new ConfiguredPartsProvider({
+    this.provider = host.createProvider({
       config: () => {
         const settings = host.settings.get().settings;
         return {
@@ -51,8 +50,6 @@ export class PartsAccessService {
         const id = value.env?.id;
         return id ? { secret: value.key, id } : { secret: value.key };
       },
-      ...(host.http ? { http: host.http } : {}),
-      ...(host.adapters ? { adapters: host.adapters } : {}),
       ...(host.now ? { now: host.now } : {}),
     });
   }
@@ -156,7 +153,11 @@ export class PartsAccessService {
       try {
         status = (await this.provider.test(input.supplier, attempt.controller.signal)).status;
       } catch (error) {
-        status = error instanceof PartsAccessBlocked ? error.reason : "failed";
+        const reason =
+          error instanceof PartsAccessBlocked || (error instanceof Error && "reason" in error)
+            ? error.reason
+            : undefined;
+        status = reason === "disabled" || reason === "cancelled" ? reason : "failed";
       } finally {
         if (this.attempt === attempt) this.attempt = undefined;
       }

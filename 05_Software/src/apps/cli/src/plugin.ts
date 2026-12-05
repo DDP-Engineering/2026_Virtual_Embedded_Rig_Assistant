@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { PluginStore, SettingsService } from "@vera/core";
+import { PluginStore, registerPluginRuntime, SettingsService } from "@vera/core";
 import type { PluginOptions, ScopedPluginOptions } from "./args.js";
 import { type ConsoleLogger, createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
 import { createCliProvisioner } from "./provisioning.js";
@@ -15,6 +15,8 @@ export async function runPluginInstall(
   signal: AbortSignal,
 ): Promise<number> {
   const location = await createPaths(options.data);
+  let releaseRuntime: (() => Promise<void>) | undefined;
+  let provisioner: ReturnType<typeof createCliProvisioner> | undefined;
   const settings = new SettingsService({
     files: createNodeFiles(nodeClock),
     paths: location.paths,
@@ -22,21 +24,26 @@ export async function runPluginInstall(
     changed: () => {},
   });
   try {
+    releaseRuntime = await registerPluginRuntime(location.paths.userData);
     await settings.load();
     const store = new PluginStore({ root: join(location.paths.userData, "plugins") });
     const installed = await store.install(options.path);
     signal.throwIfAborted();
-    const provisioner = createCliProvisioner(
-      store,
-      location.paths.userData,
-      () => settings.get().settings.plugins,
-    );
+    provisioner = createCliProvisioner(store, location.paths.userData, () => settings.get().settings.plugins);
     const statuses = await provisioner.install(installed.id, signal);
     for (const status of statuses) process.stdout.write(`${logger.scrub(JSON.stringify(status))}\n`);
     return statuses.every((status) => status.state === "ready") ? 0 : 1;
   } finally {
-    await settings.close();
-    await location.close();
+    try {
+      await provisioner?.drain();
+      await settings.close();
+    } finally {
+      try {
+        await releaseRuntime?.();
+      } finally {
+        await location.close();
+      }
+    }
   }
 }
 
@@ -47,7 +54,9 @@ export async function runScopedPlugin(
   signal: AbortSignal,
 ): Promise<number> {
   const location = await createPaths(options.data);
+  let releaseRuntime: (() => Promise<void>) | undefined;
   try {
+    releaseRuntime = await registerPluginRuntime(location.paths.userData);
     signal.throwIfAborted();
     const store = new PluginStore({
       root: join(location.paths.userData, "plugins"),
@@ -81,6 +90,10 @@ export async function runScopedPlugin(
     process.stdout.write(`${logger.scrub(JSON.stringify(result))}\n`);
     return 0;
   } finally {
-    await location.close();
+    try {
+      await releaseRuntime?.();
+    } finally {
+      await location.close();
+    }
   }
 }

@@ -5,6 +5,35 @@ import type { Clock, Logger } from "@vera/core";
 /** Debug entries that may wait to be written; later ones are dropped and counted until the queue drains. */
 export const MAX_PENDING_DEBUG = 5000;
 
+function failureFields(value: unknown): Record<string, string | number> {
+  const error: Record<string, unknown> =
+    value !== null && typeof value === "object" ? (value as Record<string, unknown>) : { message: value };
+  const status = error.statusCode ?? error.status;
+  const httpStatus = typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599;
+  const message =
+    !httpStatus && typeof error.message === "string"
+      ? error.message
+          .split(/[\r\n]/, 1)[0]
+          ?.replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>"']+/gi, "[URL]")
+          .replace(/\b(?:Bearer|Basic)\s+[^\s,;"']+/gi, "[REDACTED]")
+          .replace(/\b(authorization|password|token|api[-_ ]?key)\s*[:=]\s*.+/gi, "$1=[REDACTED]")
+          .slice(0, 512)
+      : undefined;
+  return {
+    ...(typeof error.name === "string" && /^[\w.-]{1,80}$/.test(error.name) && { name: error.name }),
+    ...(typeof error.code === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(error.code) && { code: error.code }),
+    ...(httpStatus && { status }),
+    ...(message && { message }),
+  };
+}
+
+/** Project diagnostic fields without retaining a stack, raw URL, headers or HTTP response body. */
+export function logFailureDetails(error: unknown) {
+  const details = failureFields(error);
+  const cause = error instanceof Error ? failureFields(error.cause) : {};
+  return { ...details, ...(Object.keys(cause).length > 0 && { cause }) };
+}
+
 /**
  * `keep` is the resolved Log retention (daily files kept; seven without a getter). The desktop builds the
  * logger before its settings service, so the getter is read only while an entry is written; while it throws,

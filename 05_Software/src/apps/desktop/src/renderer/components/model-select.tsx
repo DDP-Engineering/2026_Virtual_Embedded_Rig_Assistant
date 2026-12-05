@@ -2,8 +2,7 @@ import { useTranslation } from "react-i18next";
 import { modelOptionLabel, useModelCatalog } from "./model-catalog.js";
 
 /**
- * A conversation model for a workbench: empty means the application default; the known models are
- * offered as suggestions, and any other reference can still be typed.
+ * A conversation model for a workbench: empty means the application default.
  */
 export function ModelSelect({
   id,
@@ -19,25 +18,22 @@ export function ModelSelect({
   const { t, i18n } = useTranslation();
   const { models, connections } = useModelCatalog();
   return (
-    <>
-      <input
-        id={id}
-        data-project-model
-        list={`${id}-options`}
-        placeholder={t("overview.appDefault")}
-        value={value ?? ""}
-        disabled={disabled}
-        onChange={(event) => change(event.target.value.trim() || null)}
-      />
-      <datalist id={`${id}-options`}>
-        {models.map((model) => (
-          <option
-            key={model.reference}
-            value={model.reference}
-            label={modelOptionLabel(model, connections, t, i18n.language)}
-          />
-        ))}
-      </datalist>
-    </>
+    <select
+      id={id}
+      data-project-model
+      value={value ?? ""}
+      disabled={disabled}
+      onChange={(event) => change(event.target.value || null)}
+    >
+      <option value="">{t("overview.appDefault")}</option>
+      {value && !models.some((model) => model.reference === value) && (
+        <option value={value}>{t("projects.modelUnavailable", { model: value })}</option>
+      )}
+      {models.map((model) => (
+        <option key={model.reference} value={model.reference}>
+          {modelOptionLabel(model, connections, t, i18n.language)}
+        </option>
+      ))}
+    </select>
   );
 }

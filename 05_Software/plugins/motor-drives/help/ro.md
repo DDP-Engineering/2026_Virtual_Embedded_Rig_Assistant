@@ -4,7 +4,7 @@ Pornire și acționări de motoare îi permite agentului să compare cum poate f
 
 ## Ce necesită
 
-- **Fără program.** Agentul folosește instrumentul integrat al VERA `motor_drives`, oferit doar cât timp acest plugin este activat. Nu e nimic de instalat sau descărcat, deci **Instalează dependențele** nu are nimic de făcut aici.
+- Activează acest plugin și **Model electric** în bancul de lucru pentru a folosi `motor_drives`. Instrumentul este inclus în plugin.
 - Opțional, un rezultat de protecție și coordonare (skill-ul `protection-selection`) când vrei verdictele despre dispozitivul de protecție și coordonarea demaroarelor; unul vechi este folosit cu un avertisment. Fără el, tensiunea nominală vine din sursa modelului.
 - Catalogul industrial cu contactoare, relee termice, softstartere și variatoare, cu valori și condiții citate.
 - O cale de alimentare pentru fiecare motor din model: o sursă, un circuit alimentat de ea și motorul alimentat de circuit. Dacă ai ales deja metoda („folosește un variator”), agentul o transmite și aparatele ei sunt dimensionate chiar dacă o metodă mai simplă ar fi suficientă; articolele din catalog pot fi numite după codul de comandă.

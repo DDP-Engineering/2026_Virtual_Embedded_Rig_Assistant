@@ -4,7 +4,7 @@ Rețeaua electrică și dimensionarea cablurilor îi permit agentului să calcul
 
 ## Ce necesită
 
-- Niciun program și nimic de instalat: pluginul nu are. Agentul folosește instrumentul integrat `electrical_network` al VERA, oferit doar cât timp pluginul este activat și niciodată în sesiuni Doar citire.
+- Activează acest plugin și **Model electric** în bancul de lucru pentru a folosi `electrical_network`. Instrumentul este inclus în plugin.
 - Un model electric în workbench, `electrical-automation-model.json`, cu un transformator sau un punct de alimentare JT, circuitele, cablurile și consumatorii lui.
 - Un tabel de cabluri în `electrical-automation-tables/`, cu valori citate. VERA nu livrează niciun tabel IEC 60364-5-52; introdu valori dintr-un datasheet sau dintr-un standard pe care îl deții.
 - Altceva nu e necesar dinainte: un mod de pozare, o temperatură ambiantă, o grupare, un factor de putere, un randament de motor, pierderile transformatorului sau un nivel de defect lipsă primesc o valoare standard sau o valoare implicită declarată, iar fiecare apare ca ipoteză în rezultat, ca să o confirmi sau să o corectezi.

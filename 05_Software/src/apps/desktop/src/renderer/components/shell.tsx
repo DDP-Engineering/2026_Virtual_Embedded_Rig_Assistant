@@ -47,6 +47,7 @@ export function Shell({
   openWorkbench,
   showPlugins,
   showHelp,
+  detour,
   activity,
   newSelected,
   pluginsSelected,
@@ -80,6 +81,7 @@ export function Shell({
   openWorkbench?: () => void;
   showPlugins?: () => void;
   showHelp?: () => void;
+  detour?: boolean;
   activity?: ReactNode;
   newSelected?: boolean;
   pluginsSelected?: boolean;
@@ -117,7 +119,8 @@ export function Shell({
     blockedRequest !== undefined &&
     blockedRequest.workbenchId === workbenchId &&
     (blockedRequest.target === "panel" ? tabs.length === 0 : !visibleTabs.includes(blockedRequest.target));
-  const [terminalTarget, setTerminalTarget] = useState<{ owner: string; id: string }>();
+  const [terminalTarget, setTerminalTarget] = useState<{ owner: string; id: string; fresh: boolean }>();
+  const terminalSelection = useRef<{ owner: string; id: string | undefined } | undefined>(undefined);
   const panelHadFocus = useRef(false);
   const settingsLink = useRef<HTMLButtonElement>(null);
   const filesVisible = visibleTabs.includes("docs");
@@ -429,11 +432,11 @@ export function Shell({
             <Activity aria-hidden="true" />
             <h1 data-i18n="home.title">{t("home.title")}</h1>
           </div>
-          {settings && (
+          {(settings || detour) && (
             <button
               type="button"
               className="sidebar-action sidebar-back"
-              data-action="leave-settings"
+              data-action={settings ? "leave-settings" : "leave-detour"}
               onClick={() => navigate(false)}
             >
               <ArrowLeft aria-hidden="true" />
@@ -640,9 +643,18 @@ export function Shell({
           ? {
               workbenchId,
               available: !settings && visibleTabs.includes("terminal"),
+              get active() {
+                return terminalSelection.current?.owner === workbenchId
+                  ? terminalSelection.current.id
+                  : undefined;
+              },
+              remember: (id) => {
+                terminalSelection.current = { owner: workbenchId, id };
+              },
               target: terminalTarget?.owner === workbenchId ? terminalTarget : undefined,
-              reveal: (id) => {
-                setTerminalTarget({ owner: workbenchId, id });
+              reveal: (id, fresh = false) => {
+                terminalSelection.current = { owner: workbenchId, id };
+                setTerminalTarget({ owner: workbenchId, id, fresh });
                 setLayout((value) => ({ ...value, rightCollapsed: false }));
                 setSelection({ workbenchId, tab: "terminal" });
               },

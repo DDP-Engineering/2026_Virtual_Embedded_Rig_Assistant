@@ -112,43 +112,62 @@ it.each([false, true])("tool checkboxes retain configured state and honor readOn
   expect(channels).not.toContain("workbench.pinned.update");
 });
 
-it("a skill switched in its own panel leaves the editor without unsaved changes", async () => {
+it("includes skill switches in the workbench draft and preserves other disabled names on Save", async () => {
   await i18n.changeLanguage("en");
   const config = workbenchSchema.parse({
     format: 1,
     id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
     name: "Skill bench",
   });
-  vi.mocked(api.invoke).mockImplementation(
-    async (channel) =>
-      (channel === "skills.list" || channel === "workbench.additionalFolders.list"
-        ? []
-        : { content: "Instructions", oversized: false }) as never,
-  );
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const render = (value: typeof config) =>
-    act(async () => {
-      root.render(
-        createElement(
-          QueryClientProvider,
-          { client },
-          createElement(WorkbenchEditor, {
-            workbench: { folder: "/bench", indexLease: 1, config: value, readOnly: false, warnings: [] },
-            close: vi.fn(),
-            saved: vi.fn(),
-          }),
-        ),
-      );
-    });
-  await render(config);
-  // config.changed after skills.toggle hands the editor a configuration with the skill disabled.
-  await render({ ...config, skills: { disabled: ["probe-rs-flash"] } });
+  const workbench = { folder: "/bench", indexLease: 1, config, readOnly: false, warnings: [] };
+  vi.mocked(api.invoke).mockImplementation(async (channel) => {
+    switch (channel) {
+      case "skills.list":
+        return [{ name: "reader", source: "workbench", enabled: true }] as never;
+      case "workbench.additionalFolders.list":
+        return [] as never;
+      case "workbench.config.get":
+        return { ...workbench, config: { ...config, skills: { disabled: ["missing-skill"] } } } as never;
+      case "workbench.config.update":
+        return { config, warnings: [] } as never;
+      default:
+        return { content: "Instructions", oversized: false } as never;
+    }
+  });
+  await act(async () =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(WorkbenchEditor, { workbench, close: vi.fn(), saved: vi.fn() }),
+      ),
+    ),
+  );
+  const updates = () =>
+    vi.mocked(api.invoke).mock.calls.filter(([channel]) => channel === "workbench.config.update");
   const save = container.querySelector<HTMLButtonElement>("[data-project-save]");
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[data-project-section="skills"]')?.click(),
+  );
+  const toggle = await vi.waitFor(() => {
+    const node = container.querySelector<HTMLInputElement>('[data-skill="reader"] input');
+    expect(node).toBeTruthy();
+    return node;
+  });
   expect(save?.disabled).toBe(true);
-  expect(container.querySelector("[data-project-actions] [role=status]")).toBeNull();
+  await act(async () => toggle?.click());
+  expect(toggle?.checked).toBe(false);
+  expect(save?.disabled).toBe(false);
+  expect(updates()).toHaveLength(0);
+  await act(async () => save?.click());
+  expect(updates()[0]?.[1]).toMatchObject({
+    workbenchId: config.id,
+    patch: { skills: { disabled: ["missing-skill", "reader"] } },
+  });
 });
 
 it.each([false, true])(
@@ -173,7 +192,24 @@ it.each([false, true])(
         } as never;
       if (channel === "app.settings.get") return (await getSettings()) as never;
       if (channel === "providers.list")
-        return { openai: { configured: false }, chatgpt: {}, custom: [], secureStorage: true } as never;
+        return {
+          openai: { configured: false },
+          chatgpt: {},
+          custom: [{ id: "custom:local", name: "Local", configured: true }],
+          secureStorage: true,
+        } as never;
+      if (channel === "providers.models")
+        return {
+          models: [
+            {
+              id: "vision",
+              name: "Vision",
+              reference: "custom:local/vision",
+              contextWindow: 32_768,
+              input: ["text", "image"],
+            },
+          ],
+        } as never;
       if (channel === "providers.chatgpt.status") return { connected: false, state: "idle" } as never;
       return (
         ["skills.list", "workbench.additionalFolders.list", "workbench.commandPrefixes.list"].includes(
@@ -207,8 +243,12 @@ it.each([false, true])(
     expect(checkbox()).toBeNull();
     expect(container.querySelector('[data-tool-toggle="read"]')).toBeTruthy();
     await section("agent");
+    await expect.poll(() => container.querySelector('option[value="custom:local/vision"]')).not.toBeNull();
     await act(async () =>
-      user.type(container.querySelector("[data-project-model]") as HTMLElement, "custom:local/vision"),
+      user.selectOptions(
+        container.querySelector("[data-project-model]") as HTMLElement,
+        "custom:local/vision",
+      ),
     );
     await section("tools");
     await expect.poll(() => checkbox()?.checked).toBe(false);
@@ -222,7 +262,9 @@ it.each([false, true])(
       expect(description).not.toContain("workbenchTools.");
     }
     await section("agent");
-    await act(async () => user.clear(container.querySelector("[data-project-model]") as HTMLElement));
+    await act(async () =>
+      user.selectOptions(container.querySelector("[data-project-model]") as HTMLElement, ""),
+    );
     await section("tools");
     expect(checkbox()).toBeNull();
   },

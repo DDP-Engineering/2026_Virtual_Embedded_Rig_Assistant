@@ -366,9 +366,11 @@ test("scoped program status probes are cancelled when the app quits", async () =
   let closing: Promise<void> | undefined;
   try {
     const page = await app.firstWindow();
-    await page.locator('[data-action="open-workbench-nav"]').click();
-    const { config } = await invoke<{ config: { id: string } }>(page, "workbench.config.get", {});
-    const reviewed = await invoke<{ sha256: string }>(page, "plugins.review", { path: pkg });
+    const { config } = await invoke<{ config: { id: string } }>(page, "workbench.open", { folder });
+    const reviewed = await invoke<{ sha256: string; issues: unknown[] }>(page, "plugins.review", {
+      path: pkg,
+    });
+    expect(reviewed.issues).toEqual([]);
     await invoke(page, "plugins.install", { path: pkg, sha256: reviewed.sha256 });
     await page.evaluate(
       ({ id }) => {
@@ -526,8 +528,8 @@ test("workbench plugin draft save and cancel persist independently with empty ne
     await page.locator('[data-project-section="instructions"]').click();
     await expect(page.locator("#pinned-content")).toHaveValue("Unsaved detour instructions");
     await page.locator('[data-project-section="plugins"]').click();
-    page.once("dialog", (dialog) => dialog.dismiss());
     await page.locator('[data-i18n="nav.settings"]').click();
+    await page.locator("[data-confirmation-cancel]").click();
     await expect(selected).toBeChecked();
     await expect(page.locator("[data-project-save]")).toBeEnabled();
     await page.locator("[data-project-cancel]").first().click();

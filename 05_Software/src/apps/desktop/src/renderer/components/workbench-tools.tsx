@@ -1,6 +1,6 @@
 // REQ-UX-0f1a32c4 REQ-FUNC-37261edc
 import { useQuery } from "@tanstack/react-query";
-import { type BuiltinToolName, coreToolNames, modelReferenceSchema } from "@vera/shared";
+import { coreToolNames, modelReferenceSchema } from "@vera/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
@@ -9,7 +9,7 @@ import { Pager, usePaged } from "./pager.js";
 
 type ToolControls = {
   disabled: readonly string[];
-  toggle: (name: BuiltinToolName, enabled: boolean) => void;
+  toggle: (name: string, enabled: boolean) => void;
 };
 
 export function WorkbenchCoreTools({ modelRef, ...controls }: ToolControls & { modelRef: string | null }) {
@@ -33,12 +33,12 @@ export function WorkbenchTools({
   names,
   locked = false,
 }: ToolControls & {
-  names: readonly BuiltinToolName[];
+  names: readonly string[];
   locked?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const descriptions: Record<BuiltinToolName, string> = {
+  const descriptions: Record<string, string> = {
     terminal_read: t("workbenchTools.terminal_read"),
     ask_user: t("workbenchTools.ask_user"),
     read: t("workbenchTools.read"),

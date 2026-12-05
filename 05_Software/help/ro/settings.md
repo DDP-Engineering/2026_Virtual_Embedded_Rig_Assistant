@@ -40,7 +40,7 @@ Dezactivarea mascării nu recuperează conținutul deja salvat ca `[REDACTED]`, 
 
 ### Sarcini delegate
 
-Comutatorul **Permite acces complet pentru sarcinile delegate** cere o confirmare separată și se salvează când confirmi. Vezi [Permisiuni](permissions.md) pentru modurile de lucru.
+Schimbă opțiunea **Permite acces complet pentru sarcinile delegate**, apoi selectează **Salvează**. VERA cere confirmarea înainte de a activa accesul complet. Vezi [Permisiuni](permissions.md) pentru modurile de lucru.
 
 ## Aspect și limbă
 

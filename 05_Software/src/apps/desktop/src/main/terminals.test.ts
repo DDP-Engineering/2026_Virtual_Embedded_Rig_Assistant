@@ -3,7 +3,7 @@ import { terminalInputLimit } from "@vera/shared";
 import { describe, expect, it, vi } from "vitest";
 import { TerminalService, type UserPty } from "./terminals.js";
 
-function fixture() {
+function fixture(changed?: (owner: string, id: string) => void) {
   const limits = { terminals: 8, bufferChars: 262144, agentChars: 12000 };
   let masking = true;
   let agent = true;
@@ -60,6 +60,7 @@ function fixture() {
     scrub,
     secrets: () => secrets,
     secretRevision: () => secrets.length,
+    ...(changed && { changed }),
     limits: () => limits,
   });
   return {
@@ -84,6 +85,56 @@ function fixture() {
 }
 
 describe("user terminal host", () => {
+  it("coalesces PTY notifications and stops them when the terminal is closed", async () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    const f = fixture(changed);
+    try {
+      const { id } = await f.service.create("bench-a", 80, 24);
+      f.processes[0]?.print("one");
+      f.processes[0]?.print("two");
+      expect(changed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(16);
+      expect(changed).toHaveBeenCalledExactlyOnceWith("bench-a", id);
+      f.processes[0]?.finish();
+      await vi.advanceTimersByTimeAsync(16);
+      expect(changed).toHaveBeenCalledTimes(2);
+      const other = await f.service.create("bench-a", 80, 24);
+      f.processes[1]?.print("closing");
+      await f.service.close("bench-a", other.id);
+      await vi.advanceTimersByTimeAsync(16);
+      expect(changed).toHaveBeenCalledTimes(2);
+    } finally {
+      await f.service.closeAll();
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns masked append deltas only from the last published revision and resets on masking changes", async () => {
+    const f = fixture();
+    try {
+      const { id } = await f.service.create("bench-a", 80, 24);
+      const output = (revision?: Parameters<TerminalService["output"]>[2]) =>
+        f.service.output("bench-a", id, revision, true);
+      f.processes[0]?.print("one\nprivate-to");
+      const first = output();
+      expect(first.output).toBe("one\n");
+      f.processes[0]?.print("ken-123\n");
+      const second = output(first.revision);
+      expect(second).toMatchObject({ append: true, output: "[REDACTED]\n" });
+      f.processes[0]?.print("three\n");
+      const snapshot = output(first.revision);
+      expect(snapshot).not.toHaveProperty("append");
+      expect(snapshot.output).toBe("one\n[REDACTED]\nthree\n");
+      f.masking(false);
+      const raw = output(snapshot.revision);
+      expect(raw).not.toHaveProperty("append");
+      expect(raw.output).toBe("one\nprivate-token-123\nthree\n");
+    } finally {
+      await f.service.closeAll();
+    }
+  });
+
   it("fails closed on shell mismatch, exited terminals, invalid text and foreign workbench destinations", async () => {
     const f = fixture();
     const terminal = await f.service.create("bench-a", 80, 24);
@@ -126,7 +177,13 @@ describe("user terminal host", () => {
       await f.service.create("bench-a", 80, 24);
       expect(f.spawn).toHaveBeenCalledWith(
         kind,
-        kind === "powershell" ? ["-NoLogo"] : kind === "cmd" ? ["/d"] : kind === "bash" ? ["-il"] : ["-i"],
+        kind === "powershell"
+          ? ["-NoLogo", "-NoExit", "-EncodedCommand", expect.any(String)]
+          : kind === "cmd"
+            ? ["/d"]
+            : kind === "bash"
+              ? ["-il"]
+              : ["-i"],
         expect.objectContaining({ cwd: "/workbench", cols: 80, rows: 24 }),
       );
       await f.service.closeAll();
@@ -181,7 +238,7 @@ describe("user terminal host", () => {
     const terminal = await f.service.create("bench-a", 80, 24);
     expect(f.spawn).toHaveBeenCalledWith("/bin/bash", ["-il"], {
       cwd: "/workbench",
-      env: { PATH: "/bin", HOME: "/home/user" },
+      env: { PATH: "/bin", HOME: "/home/user", PROMPT_COMMAND: expect.stringContaining("printf") },
       cols: 80,
       rows: 24,
     });

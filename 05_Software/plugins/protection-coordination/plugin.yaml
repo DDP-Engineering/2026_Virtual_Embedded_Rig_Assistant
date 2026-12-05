@@ -1,6 +1,6 @@
 format: 1
 id: protection-coordination
-version: 0.2.0
+version: 0.2.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Protection and coordination
 summary: Fuse and breaker checks on a network result - breaking capacity, overload, disconnection, let-through energy, coordination from manufacturer tables.
@@ -17,5 +17,8 @@ translations:
     description: "Vérifie des fusibles et disjoncteurs candidats d’un catalogue industriel, circuit par circuit, avec l’outil protection_coordination de VERA, par rapport au dernier résultat de réseau électrique à jour - tension assignée, pôles, pouvoir de coupure (Icu, Ics ou Icn, par défaut le type de la norme de l’appareil ; fusibles selon leur pouvoir de coupure assigné), Ib <= In <= Iz et I2 <= 1,45 Iz, coupure automatique d’après des bandes de déclenchement ou un différentiel nommé, énergie traversante par rapport à k²S² et type et sensibilité du différentiel - et sélectivité, filiation ou coordination des démarreurs uniquement d’après les tableaux du fabricant pour exactement ces produits. Les résultats sont enregistrés avec leurs entrées, de sorte qu’un changement du modèle les marque périmés ; les valeurs de la norme complètent le catalogue en hypothèses, la coordination n’est jamais déduite du recouvrement des courbes et aucun appareil n’est configuré."
 ecosystem: electrical
 platforms: [windows-x64, linux-x64]
-requires: [electrical-network, industrial-catalog]
 docs: [README.md]
+requires: [electrical-network, industrial-catalog, electrical-model]
+tools:
+  module: dist/tools.mjs
+  names: [protection_coordination]

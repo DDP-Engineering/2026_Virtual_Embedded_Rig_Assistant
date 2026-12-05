@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Message, ToolResultMessage } from "@earendil-works/pi-ai";
 import {
   type CaptureAnalysis,
+  type CaptureComparisonResult,
   type CaptureFrameReference,
   type CaptureReference,
   captureAnalysisSchema,
@@ -19,7 +20,6 @@ import {
   formatRef,
 } from "@vera/shared";
 import { z } from "zod";
-import { comparisonEvidence } from "./comparison-report.js";
 
 const contextSchema = z.strictObject({ capture: captureReferenceSchema, analysis: captureAnalysisSchema });
 const comparisonContext = z.strictObject({ baseline: contextSchema, candidate: contextSchema });
@@ -174,4 +174,25 @@ export function issuedCaptureCitations(messages: readonly Message[], lookup?: Ca
     }
   }
   return evidence;
+}
+
+/** Collect only the representative frames actually published by this projection. */
+export function comparisonEvidence(view: CaptureComparisonResult["comparison"]) {
+  return (["baseline", "candidate"] as const).map((side) => ({
+    side,
+    frames: [
+      ...view[side].coverage.evidence,
+      ...view.rows.flatMap((row) => {
+        const observation = row[side];
+        return observation
+          ? [
+              ...observation.frames,
+              ...(observation.retransmissionFrame ? [observation.retransmissionFrame] : []),
+              ...(observation.dns?.frames ?? []),
+              ...(observation.http?.frames ?? []),
+            ]
+          : [];
+      }),
+    ],
+  }));
 }

@@ -1,6 +1,20 @@
 import { expect, it } from "vitest";
 import { chunkDocument } from "./chunk.js";
 
+it("keeps extracted PDF table rows together when a line break fits", () => {
+  const rows = Array.from(
+    { length: 5 },
+    (_, i) => `Row ${i}    Part ${i}    Current 1.00 A    Voltage 25 V    Status passed`,
+  );
+  const page = rows.join("\n");
+  const chunks = chunkDocument({ kind: "pdf", pages: [page] }, false, { chunkSize: 220, overlap: 0 });
+
+  expect(chunks).toHaveLength(2);
+  expect(chunks[0]?.text).toBe(`${rows.slice(0, 3).join("\n")}\n`);
+  expect(chunks[1]?.text).toBe(rows.slice(3).join("\n"));
+  expect(chunks.every((chunk) => chunk.locator.type === "page" && chunk.locator.page === 1)).toBe(true);
+});
+
 it("applies overlap across more than sixty short log lines with accurate source locators", () => {
   const lines = Array.from({ length: 180 }, (_, i) => `SIGNAL_${i}`);
   const chunks = chunkDocument({ kind: "text", lines }, false, { chunkSize: 200, overlap: 50 });

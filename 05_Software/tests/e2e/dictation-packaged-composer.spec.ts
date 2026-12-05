@@ -86,6 +86,8 @@ test("native composer downloads a verified model, dictates offline into the draf
     await dialog.getByRole("textbox").press("Control+Shift+U");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.locator("kbd")).toHaveText("Ctrl+Shift+U");
+    await panel.locator("[data-settings-save]").click();
+    await expect(panel.locator("[data-settings-save]")).toBeDisabled();
     expect(await outboundAttempts(initial.instance)).toEqual([]);
     await initial.instance.close();
 

@@ -500,7 +500,8 @@ reportSkip(
   "no Linux shell with /usr/bin/python3 (WSL on Windows), or VERA_TEST_PI_REMOTE=none",
 );
 describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell", { timeout: 240_000 }, () => {
-  const remote = linux as NonNullable<typeof linux>;
+  if (!linux) return; // Vitest still calls the suite factory when it skips the suite.
+  const remote = linux;
   let keys = "";
   let fp: Record<string, string> = {};
   let home = "";
@@ -594,17 +595,12 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     sh(`ls ${projects}/.vera-pi/tasks 2>/dev/null`).out.split("\n").filter(Boolean);
   const taskRunning = async (before: string[]): Promise<Json> => {
     for (let i = 0; i < 200; i++) {
-      const fresh = handles().filter((handle) => !before.includes(handle));
-      const listed = fresh.length
-        ? sh(fresh.map((handle) => `cat ${projects}/.vera-pi/tasks/${handle}/status.json; echo`).join("; "))
-            .out
-        : "";
-      const running = listed
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as Json)
-        .find((status) => status.state === "running" && status.supervisor);
-      if (running) return running;
+      for (const handle of handles().filter((candidate) => !before.includes(candidate))) {
+        const { out } = sh(`cat ${projects}/.vera-pi/tasks/${handle}/status.json`);
+        if (!out) continue;
+        const status = JSON.parse(out) as Json;
+        if (status.state === "running" && status.supervisor) return { ...status, handle };
+      }
       await sleep(250);
     }
     throw new Error("no task started");
@@ -1234,8 +1230,10 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(run.json.lifecycle.physical).toBe("unknown");
     expect(alive(status.pid)).toBe(true);
     main = await startServer("host", main?.port);
-    const handle = run.json.task.handle;
+    // The SSH connection can end before the client receives the task-start acknowledgment.
+    const handle = status.handle;
     const seen = pi(["task-status", "--board", "pi", "--handle", handle]);
+    expect(seen.code, JSON.stringify(seen.json.errors)).toBe(0);
     expect(seen.json.task).toMatchObject({ state: "running", pid: status.pid });
     const stopped = pi(["stop-owned", "--board", "pi"]);
     expect(stopped.code).toBe(0);

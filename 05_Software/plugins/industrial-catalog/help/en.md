@@ -4,7 +4,7 @@ Industrial catalog and documented selection lets the agent choose low-voltage eq
 
 ## What it needs
 
-- No programs and nothing to install: the plugin has none. The agent uses VERA's built-in `industrial_catalog` and `industrial_catalog_import` tools, which are offered only while the plugin is enabled.
+- Enable this plugin and **Electrical model** in the workbench to use `industrial_catalog`. The tool ships with the plugin.
 - A catalog in `electrical-automation-catalogs/` in the workbench. The agent can import the starter catalog, import a CSV, XLSX or ODS table you exported from a manufacturer's selection tool, or write one by hand; each is an approved file write. A broken entry is set aside with a warning and the rest stays usable.
 - Your requirements. Where a value depends on a condition you did not name, the agent takes a stated default (the voltage of the model's source, else 400 V; AC-3 for a contactor) and tells you.
 - No required plugins, hardware or configuration.

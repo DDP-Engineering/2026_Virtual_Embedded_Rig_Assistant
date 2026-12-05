@@ -41,6 +41,17 @@ it("shows an unavailable diff preview and keeps approval available", async () =>
       (button) => button.textContent === i18n.t("approval.approve"),
     )?.disabled,
   ).toBe(false);
+  const offersSwitch = () =>
+    [...(container?.querySelectorAll("button") ?? [])].some(
+      (button) => button.textContent === i18n.t("approval.switch"),
+    );
+  expect(offersSwitch()).toBe(true);
+  await act(async () =>
+    root?.render(
+      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode: "auto-edit" }),
+    ),
+  );
+  expect(offersSwitch()).toBe(false);
 });
 
 it.each(["en", "ro", "de", "fr"])("sends only an explicit chosen user prefix in %s", async (language) => {
@@ -77,7 +88,7 @@ it.each(["en", "ro", "de", "fr"])("sends only an explicit chosen user prefix in 
   expect(container.querySelector("[data-command-always-allow]")).toBeNull();
   await act(async () =>
     root?.render(
-      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, canSavePrefix: true }),
+      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode: "auto-edit" }),
     ),
   );
   const button = container.querySelector<HTMLButtonElement>("[data-command-always-allow]");
@@ -135,7 +146,7 @@ it("shows what a commit records and offers to always allow the program command",
   expect(container.querySelector("[data-command-always-allow]")).toBeNull();
   await act(async () =>
     root?.render(
-      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, canSavePrefix: true }),
+      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode: "auto-edit" }),
     ),
   );
   const select = container.querySelector<HTMLSelectElement>("[data-command-prefix]");
@@ -157,7 +168,7 @@ it("shows what a commit records and offers to always allow the program command",
           approval: { ...approval, program: { ...program, ...change } } as typeof approval,
           sessionId: "s",
           disabled: false,
-          canSavePrefix: true,
+          mode: "auto-edit",
         }),
       ),
     );
@@ -194,7 +205,7 @@ it("decides with A and D on the card, never while the prefix list has the key", 
   root = createRoot(container);
   await act(async () =>
     root?.render(
-      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, canSavePrefix: true }),
+      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode: "auto-edit" }),
     ),
   );
   vi.mocked(api.invoke).mockClear();

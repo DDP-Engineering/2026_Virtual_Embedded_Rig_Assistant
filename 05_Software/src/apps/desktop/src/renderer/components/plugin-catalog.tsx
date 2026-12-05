@@ -16,6 +16,7 @@ import { PluginDetails, reviewHelp } from "./plugin-contents.js";
 import { CatalogDependencies } from "./plugin-dependencies.js";
 import { catalogRequirements, isNewCatalogEntry } from "./plugin-library.js";
 import { MaturityBadge, PluginRequirementBadges, pluginActivityLabels } from "./plugin-library-controls.js";
+import { useSettingsDraft } from "./settings-page-header.js";
 
 /** Under the `plugins` prefix, so every plugin change also reloads the catalog's installed states. */
 export const catalogKey = ["plugins", "catalog"] as const;
@@ -39,39 +40,53 @@ export function installOrder(view: PluginCatalogView, ids: readonly string[]): s
   return order;
 }
 
-/** The catalog folder URL setting; Use default removes it, keeping the package index and proxy. */
-function CatalogUrl({ changed }: { changed: () => void }) {
+/** The catalog URL and release channel take effect together after Save. */
+function CatalogSourceSettings({
+  changed,
+  dirtyChanged,
+}: {
+  changed: () => void;
+  dirtyChanged?: ((dirty: boolean) => void) | undefined;
+}) {
   const { t } = useTranslation();
   const client = useQueryClient();
-  const field = useId();
+  const urlField = useId();
+  const channelField = useId();
   const settings = useQuery({
     queryKey: settingsKey,
     queryFn: () => api.invoke("app.settings.get", {}),
   });
   const current = settings.data?.settings.plugins;
-  const [draft, setDraft] = useState<string>();
+  const { draft, edits, dirty, set, reset } = useSettingsDraft(
+    { url: current?.catalog ?? "", channel: current?.channel ?? "stable" },
+    dirtyChanged,
+  );
   const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
-  const value = draft ?? current?.catalog ?? "";
-  // The patch replaces the whole plugins object: it is built only from settings that have loaded.
   const locked = busy || !settings.isSuccess;
-  async function save(catalog: string | undefined) {
-    if (!settings.isSuccess) return;
-    setError(undefined);
-    if (catalog !== undefined && !catalogUrl(catalog)) {
+  async function save() {
+    if (locked || !dirty) return;
+    const url = draft.url.trim();
+    if (url && !catalogUrl(url)) {
       setInvalid(true);
       return;
     }
     setInvalid(false);
+    setError(undefined);
     setBusy(true);
     const { catalog: _previous, ...rest } = current ?? {};
     try {
       const snapshot: SettingsSnapshot = await api.invoke("app.settings.update", {
-        plugins: catalog === undefined ? rest : { ...rest, catalog },
+        plugins: {
+          ...rest,
+          ...(url ? { catalog: url } : {}),
+          ...(edits.channel === undefined ? {} : { channel: draft.channel }),
+        },
       });
+      await client.cancelQueries({ queryKey: settingsKey });
       client.setQueryData(settingsKey, snapshot);
-      setDraft(undefined);
+      reset();
       changed();
     } catch (failure) {
       setError(failure);
@@ -81,87 +96,74 @@ function CatalogUrl({ changed }: { changed: () => void }) {
   }
   return (
     <form
-      className="catalog-url"
       onSubmit={(event) => {
         event.preventDefault();
-        const text = value.trim();
-        void save(text ? text : undefined);
+        void save();
       }}
     >
-      <label htmlFor={field}>{t("plugins.catalog.url")}</label>
-      <input
-        id={field}
-        type="url"
-        data-catalog-url
-        value={value}
-        placeholder={t("plugins.catalog.urlPlaceholder")}
-        aria-invalid={invalid}
-        onChange={(event) => setDraft(event.target.value)}
-      />
-      <p className="muted">{t("plugins.catalog.urlHint")}</p>
-      {invalid && <p role="alert">{t("plugins.catalog.urlInvalid")}</p>}
-      {error !== undefined && <ErrorMessage error={error} />}
-      <div className="workbench-actions">
-        <button type="submit" data-action="catalog-url-save" disabled={locked}>
-          {t("plugins.catalog.save")}
-        </button>
+      <div className="workbench-actions settings-form-actions">
         <button
           type="button"
-          data-action="catalog-url-default"
-          disabled={locked || current?.catalog === undefined}
-          onClick={() => void save(undefined)}
+          data-action="catalog-url-cancel"
+          disabled={locked || !dirty}
+          onClick={() => {
+            reset();
+            setInvalid(false);
+            setError(undefined);
+          }}
         >
-          {t("plugins.catalog.useDefault")}
+          {t("workbench.cancel")}
+        </button>
+        <button type="submit" className="primary" data-action="catalog-url-save" disabled={locked || !dirty}>
+          {t("workbench.save")}
         </button>
       </div>
-    </form>
-  );
-}
-
-/** The remote catalog's release channel; saving it keeps the other plugin settings and reloads the catalog. */
-function CatalogChannelSetting({ changed }: { changed: () => void }) {
-  const { t } = useTranslation();
-  const client = useQueryClient();
-  const field = useId();
-  const settings = useQuery({
-    queryKey: settingsKey,
-    queryFn: () => api.invoke("app.settings.get", {}),
-  });
-  const current = settings.data?.settings.plugins;
-  const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
-  async function save(channel: CatalogChannel) {
-    if (!settings.isSuccess) return;
-    setError(undefined);
-    setBusy(true);
-    try {
-      const snapshot: SettingsSnapshot = await api.invoke("app.settings.update", {
-        plugins: { ...current, channel },
-      });
-      client.setQueryData(settingsKey, snapshot);
-      changed();
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="catalog-channel">
-      <label htmlFor={field}>{t("plugins.catalog.channel")}</label>
-      <select
-        id={field}
-        data-catalog-channel
-        value={current?.channel ?? "stable"}
-        // The patch replaces the whole plugins object: it is built only from settings that have loaded.
-        disabled={busy || !settings.isSuccess}
-        onChange={(event) => void save(event.target.value as CatalogChannel)}
-      >
-        <option value="stable">{t("plugins.catalog.channels.stable")}</option>
-        <option value="pre-release">{t("plugins.catalog.channels.pre-release")}</option>
-      </select>
+      <div className="catalog-settings-row">
+        <div className="catalog-url">
+          <label htmlFor={urlField}>{t("plugins.catalog.url")}</label>
+          <input
+            id={urlField}
+            type="url"
+            data-catalog-url
+            value={draft.url}
+            disabled={locked}
+            placeholder={t("plugins.catalog.urlPlaceholder")}
+            aria-invalid={invalid}
+            onChange={(event) => {
+              set({ url: event.currentTarget.value });
+              setInvalid(false);
+            }}
+          />
+          <p className="muted">{t("plugins.catalog.urlHint")}</p>
+          {invalid && <p role="alert">{t("plugins.catalog.urlInvalid")}</p>}
+          <button
+            type="button"
+            data-action="catalog-url-default"
+            disabled={locked || !draft.url}
+            onClick={() => {
+              set({ url: "" });
+              setInvalid(false);
+            }}
+          >
+            {t("plugins.catalog.useDefault")}
+          </button>
+        </div>
+        <div className="catalog-channel">
+          <label htmlFor={channelField}>{t("plugins.catalog.channel")}</label>
+          <select
+            id={channelField}
+            data-catalog-channel
+            value={draft.channel}
+            disabled={locked}
+            onChange={(event) => set({ channel: event.currentTarget.value as CatalogChannel })}
+          >
+            <option value="stable">{t("plugins.catalog.channels.stable")}</option>
+            <option value="pre-release">{t("plugins.catalog.channels.pre-release")}</option>
+          </select>
+        </div>
+      </div>
       {error !== undefined && <ErrorMessage error={error} />}
-    </div>
+    </form>
   );
 }
 /** Why the catalog section does not show the configured remote catalog. */
@@ -382,7 +384,13 @@ export function CatalogUpdateCheck() {
 }
 
 /** Source settings stay above the library; packs are installed through Install a pack (plugin-packs.tsx). */
-export function CatalogSettings({ catalog }: { catalog: UseQueryResult<PluginCatalogView> }) {
+export function CatalogSettings({
+  catalog,
+  dirtyChanged,
+}: {
+  catalog: UseQueryResult<PluginCatalogView>;
+  dirtyChanged?: ((dirty: boolean) => void) | undefined;
+}) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const view = catalog.data;
@@ -400,10 +408,10 @@ export function CatalogSettings({ catalog }: { catalog: UseQueryResult<PluginCat
       {view?.problem && <CatalogProblem problem={view.problem} />}
       <details className="plugin-catalog-settings">
         <summary>{t("plugins.library.catalogSettings")}</summary>
-        <div className="catalog-settings-row">
-          <CatalogUrl changed={() => void client.invalidateQueries({ queryKey: catalogKey })} />
-          <CatalogChannelSetting changed={() => void client.invalidateQueries({ queryKey: catalogKey })} />
-        </div>
+        <CatalogSourceSettings
+          changed={() => void client.invalidateQueries({ queryKey: catalogKey })}
+          dirtyChanged={dirtyChanged}
+        />
       </details>
     </section>
   );

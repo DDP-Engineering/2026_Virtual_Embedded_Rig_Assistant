@@ -10,18 +10,18 @@ const startupReplies: Record<string, string> = {
   "\u001b[0c": "\u001b[?1;2c",
 };
 
-/** One-shot proof of an empty initial prompt in a profile-free shell; ordinary terminals are unverified. */
+/** Tracks a shell's own prompt separately from terminal output or input waiting to be submitted. */
 export class TerminalCommandPrompt {
   private readonly nonce = randomUUID();
   readonly marker = `\u001b]633;VERA;${this.nonce}\u0007`;
   /** The prompt of a PowerShell outside Full Language, such as Constrained Language under a host policy. */
   readonly constrainedMarker = `\u001b]633;VERA;${this.nonce};constrained\u0007`;
-  private state: "starting" | "timed-out" | "ready" | "used" = "starting";
+  private state: "starting" | "timed-out" | "ready" | "editing" | "running" | "unverified" = "starting";
   private reportedConstrained = false;
   private carry = "";
   private listeners = new Set<() => void>();
 
-  /** Pristine startup is selectable until it times out; only its expected prompt can restore eligibility. */
+  /** Allow selection while starting and whenever the shell returns to an empty prompt. */
   get dispatchEligible(): boolean {
     return this.state === "starting" || this.state === "ready";
   }
@@ -34,36 +34,53 @@ export class TerminalCommandPrompt {
   startup(
     shell: CommandBlockShell,
     env: Record<string, string>,
+    clean: boolean,
   ): { args: string[]; env: Record<string, string> } {
     if (shell === "powershell") {
+      const hook = `$global:VeraOriginalPrompt = $function:prompt; function global:prompt { $veraPrompt = & $global:VeraOriginalPrompt; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { Write-Host -NoNewline '${this.marker}' } else { Write-Host -NoNewline '${this.constrainedMarker}' }; $veraPrompt }`;
       // The initial read bypasses ConsoleHost/PSReadLine editing and its post-prompt cursor queries.
       const full = `[Console]::Write("PS $($executionContext.SessionState.Path.CurrentLocation)> ${this.marker}"); $veraInitialCommand = [Console]::ReadLine(); if ($null -ne $veraInitialCommand) { . ([scriptblock]::Create($veraInitialCommand)) }; Remove-Variable veraInitialCommand -ErrorAction SilentlyContinue`;
       // Constrained Language refuses those .NET calls; these cmdlets are allowed and also read one line.
       const constrained = `Write-Host -NoNewline "PS $($executionContext.SessionState.Path.CurrentLocation)> ${this.constrainedMarker}"; $veraInitialCommand = Read-Host; if ($null -ne $veraInitialCommand) { Invoke-Expression $veraInitialCommand }; Remove-Variable veraInitialCommand -ErrorAction SilentlyContinue`;
-      const prompt = `if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { ${full} } else { ${constrained} }`;
+      const initial = `if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { ${full} } else { ${constrained} }`;
       return {
         args: [
           "-NoLogo",
-          "-NoProfile",
+          ...(clean ? ["-NoProfile"] : []),
           "-NoExit",
           "-EncodedCommand",
-          Buffer.from(prompt, "utf16le").toString("base64"),
+          Buffer.from(clean ? `${hook}; ${initial}` : hook, "utf16le").toString("base64"),
         ],
         env,
       };
     }
-    // No profile or prompt hook may start a reader before this initial prompt is displayed.
-    const { PROMPT_COMMAND: _hook, ...clean } = env;
+    const marker = `export -n PROMPT_COMMAND; printf '\\033]633;VERA;${this.nonce}\\007'`;
+    const previous = clean ? undefined : env.PROMPT_COMMAND;
     return {
-      args: ["--noprofile", "--norc", "-i"],
-      env: { ...clean, PS1: `\\u@\\h:\\w\\$ \\[${this.marker}\\]` },
+      args: clean ? ["--noprofile", "--norc", "-i"] : ["-il"],
+      env: { ...env, PROMPT_COMMAND: previous ? `${previous}\n${marker}` : marker },
     };
   }
 
-  /** Terminal input, execution or closure permanently invalidates this initial-prompt proof. */
+  /** Closing or ambiguous typeahead invalidates prompt tracking for this terminal. */
   invalidate(): void {
-    this.state = "used";
+    this.state = "unverified";
     for (const listener of this.listeners) listener();
+  }
+
+  /** Reject incomplete edits and input queued while a command can still be reading from the PTY. */
+  input(data: string): void {
+    // xterm sends focus reports and display replies through the same stream as keystrokes.
+    if (data.startsWith("\x1b[") && /^(?:[IO]|\??\d+(?:;\d+)*[Rcn])$/.test(data.slice(2))) return;
+    if (this.state !== "ready" && this.state !== "editing") {
+      this.invalidate();
+      return;
+    }
+    const lineBreak = data.search(/[\r\n]/);
+    if (data === "\u0003") this.state = "running";
+    else if (lineBreak === -1) this.state = "editing";
+    else if (["\r", "\n", "\r\n"].includes(data.slice(lineBreak))) this.state = "running";
+    else this.invalidate();
   }
 
   /** Services startup VT queries before a surface exists and removes split private prompt markers. */
@@ -81,13 +98,13 @@ export class TerminalCommandPrompt {
       visible += text.slice(0, found.offset);
       text = text.slice(found.offset + found.control.length);
       if (found.control === this.marker || found.control === this.constrainedMarker) {
-        if (this.state === "starting" || this.state === "timed-out") {
+        if (this.state === "starting" || this.state === "timed-out" || this.state === "running") {
           this.state = "ready";
           this.reportedConstrained = found.control === this.constrainedMarker;
         }
         for (const listener of this.listeners) listener();
       } else if (this.state === "starting" || this.state === "timed-out") {
-        // No profile/user code has run in this pristine shell; these replies contain no command input.
+        // These terminal replies contain no command input and can unblock startup before the panel opens.
         reply(startupReplies[found.control] as string);
       } else visible += found.control;
     }
@@ -123,6 +140,6 @@ export class TerminalCommandPrompt {
   /** Must run synchronously with the PTY write, after rechecking workbench ownership. */
   consume(): void {
     if (this.state !== "ready") throw notReady();
-    this.invalidate();
+    this.state = "running";
   }
 }

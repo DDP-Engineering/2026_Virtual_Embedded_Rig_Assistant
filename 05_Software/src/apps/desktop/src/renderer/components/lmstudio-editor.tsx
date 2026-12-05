@@ -145,6 +145,19 @@ export function LmStudioEditor({
       }}
     >
       <fieldset disabled={disabled} className="provider-fields">
+        <div className="workbench-actions settings-form-actions">
+          <button type="button" onClick={done}>
+            {t("providers.cancel")}
+          </button>
+          <button
+            type="submit"
+            className="primary"
+            data-provider-action="save-lmstudio"
+            disabled={!valid || testing}
+          >
+            {t("providers.save")}
+          </button>
+        </div>
         <div className="provider-connection-grid">
           <label>
             {t("providers.name")}
@@ -251,14 +264,6 @@ export function LmStudioEditor({
             {!valid && <p role="alert">{t("discovery.invalidLimits")}</p>}
           </>
         )}
-        <div className="workbench-actions">
-          <button type="submit" data-provider-action="save-lmstudio" disabled={!valid || testing}>
-            {t("providers.save")}
-          </button>
-          <button type="button" onClick={done}>
-            {t("providers.cancel")}
-          </button>
-        </div>
       </fieldset>
     </form>
   );
@@ -319,6 +324,14 @@ export function LmStudioModelEditor({
       }}
     >
       <fieldset className="provider-fields" disabled={disabled}>
+        <div className="workbench-actions settings-form-actions">
+          <button type="button" onClick={close}>
+            {t("providers.cancel")}
+          </button>
+          <button type="submit" className="primary" disabled={!valid || !changed}>
+            {t("providers.save")}
+          </button>
+        </div>
         <ModelProfileFields
           current={draft}
           change={(patch) => setDraft((current) => ({ ...current, ...patch }))}
@@ -326,14 +339,6 @@ export function LmStudioModelEditor({
           setImageModels={setImageModels}
         />
         {!valid && <p role="alert">{t("discovery.invalidLimits")}</p>}
-        <div className="workbench-actions">
-          <button type="submit" className="primary" disabled={!valid || !changed}>
-            {t("providers.save")}
-          </button>
-          <button type="button" onClick={close}>
-            {t("providers.cancel")}
-          </button>
-        </div>
       </fieldset>
     </form>
   );

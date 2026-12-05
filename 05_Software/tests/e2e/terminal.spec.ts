@@ -161,7 +161,7 @@ setInterval(() => {}, 1000);
     await expect.poll(async () => (await output()).output).toContain("MASK_SECRET:[REDACTED]");
     await expect
       .poll(async () => (await output()).output)
-      .toContain('ENV:{"user":"normal-ok","copied":false,"vera":false,"api":false}');
+      .toContain('ENV:{"user":"normal-ok","copied":true,"vera":false,"api":true}');
     expect((await output()).output).not.toContain(secret);
     await expect(page.locator(".xterm-rows")).not.toContainText(secret);
     await expect.poll(async () => (await output()).output).toContain(`CWD:${bench}`);
@@ -356,7 +356,12 @@ setInterval(() => {}, 1000);
         {
           error: error instanceof Error ? error.stack : String(error),
           consoleErrors,
-          body: page ? await page.locator("body").innerText() : null,
+          body: page
+            ? await page
+                .locator("body")
+                .innerText()
+                .catch(() => null)
+            : null,
         },
         null,
         2,

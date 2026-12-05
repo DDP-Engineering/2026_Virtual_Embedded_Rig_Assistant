@@ -1,10 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rename, rm } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { isBuiltin } from "node:module";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { importSoftware, software } from "./software.mjs";
 
+const { parse } = await importSoftware("yaml");
 const { build } = await importSoftware("esbuild");
 const root = software;
 /** Where the official plugins' catalog release is built: the repository's delivery folder (git-ignored). */
@@ -73,6 +75,51 @@ async function buildCli() {
   return outdir;
 }
 
+/** Compiles a self-contained tool module for a portable plugin package. */
+export async function bundleToolModule(folder, outfile) {
+  await mkdir(dirname(outfile), { recursive: true });
+  const output = await build({
+    absWorkingDir: root,
+    entryPoints: [join(folder, "src/index.ts")],
+    outfile,
+    bundle: true,
+    // Importing authenticated bytes uses a data URL. Node builtins are the only external modules.
+    banner: {
+      js: 'import { createRequire as createRequireForVeraPlugin } from "node:module"; const require = createRequireForVeraPlugin(process.execPath);',
+    },
+    platform: "node",
+    format: "esm",
+    target: "node24",
+    write: false,
+    metafile: true,
+    alias: { "@vera/shared": "./src/libraries/shared/src/index.ts" },
+    minifyWhitespace: true,
+  });
+  for (const artifact of Object.values(output.metafile.outputs))
+    for (const imported of artifact.imports)
+      if (!isBuiltin(imported.path)) throw Error(`External module in ${folder}: ${imported.path}`);
+  await writeFile(outfile, output.outputFiles[0].contents);
+}
+
+/** Copies catalog sources and bundles their tool modules before the catalog command reads them. */
+export async function prepareSource(source, staging) {
+  const built = join(staging, "source");
+  await cp(source, built, {
+    recursive: true,
+    filter: (path) => !/^[^/]+\/(?:src|dist)(?:\/|$)/.test(relative(source, path).replaceAll(sep, "/")),
+  });
+  const manifests = (await readdir(source, { withFileTypes: true })).filter(
+    (item) => item.isDirectory() && !item.name.startsWith("."),
+  );
+  for (const { name } of manifests) {
+    const folder = join(source, name);
+    const manifest = parse(await readFile(join(folder, "plugin.yaml"), "utf8"));
+    if (!manifest.tools) continue;
+    await bundleToolModule(folder, join(built, name, "dist/tools.mjs"));
+  }
+  return built;
+}
+
 /**
  * Builds the official plugins (`plugins/`, a catalog source) into a catalog release with
  * `vera catalog build`: `07_Delivery/plugins/` by default, which development runs read and packaging
@@ -84,16 +131,18 @@ export async function prepareBundledPlugins({
 } = {}) {
   const cli = await buildCli();
   const staging = `${target}.staging`;
+  const release = join(staging, "release");
   try {
     await rm(staging, { recursive: true, force: true });
+    const built = await prepareSource(source, staging);
     const result = spawnSync(
       process.execPath,
-      [join(cli, "index.js"), "catalog", "build", "--source", source, "--out", staging],
+      [join(cli, "index.js"), "catalog", "build", "--source", built, "--out", release],
       { cwd: root, encoding: "utf8" },
     );
     if (result.status !== 0) throw new Error(`vera catalog build failed:\n${result.stdout}${result.stderr}`);
     await rm(target, { recursive: true, force: true });
-    await rename(staging, target);
+    await rename(release, target);
   } finally {
     await rm(staging, { recursive: true, force: true });
     await rm(cli, { recursive: true, force: true });

@@ -14,6 +14,9 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { checkModel, parseModel } from "../../plugins/electrical-model/src/model.js";
+import { checkResult } from "../../plugins/electrical-model/src/results.js";
+import { listResults } from "../../plugins/electrical-model/src/tools.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const software = fileURLToPath(new URL("../../", import.meta.url));
@@ -237,7 +240,7 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
   const value = (doc: Json, name: string, subject: string): number =>
     doc.intermediate.find((entry: Json) => entry.name === name && entry.subject === subject)?.value;
   const valid = (id: string) => {
-    const checked = core.checkResult(result(id), id);
+    const checked = checkResult(result(id), id);
     expect("result" in checked ? null : checked.problem).toBeNull();
   };
   const criterion = (doc: Json, id: string, subject: string): Json =>
@@ -356,7 +359,7 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
       runId: id,
     });
     const doc = result(id);
-    const checked = core.checkResult(doc, id);
+    const checked = checkResult(doc, id);
     expect("result" in checked ? null : checked.problem).toBeNull();
     expect(doc).toMatchObject({
       producer: { plugin: "photovoltaic-design", operation: "simulate-yield", engine: { name: "pvlib" } },
@@ -539,7 +542,7 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
   it("matches PV with the model's loads, balances energy and stays incomplete for an unknown load (REQ-FUNC-9cd54312, REQ-FUNC-57c879b7)", async () => {
     const modelPath = join(root, "electrical-automation-model.json");
     const modelBefore = readFileSync(modelPath);
-    expect("model" in core.checkModel(JSON.parse(modelBefore.toString()))).toBe(true);
+    expect("model" in checkModel(JSON.parse(modelBefore.toString()))).toBe(true);
     const project = reference("overcast.csv");
     project.loads = [
       { object: "lod-office", profile: Array(24).fill(0.5) },
@@ -563,7 +566,7 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
 
     // Freshness as VERA lists it: current, then stale after a load or the weather file changes.
     const listed = async () =>
-      (await core.listResults(root, core.parseModel(readFileSync(modelPath, "utf8")))).find(
+      (await listResults(root, parseModel(readFileSync(modelPath, "utf8")))).find(
         (entry) => entry.runId === id,
       );
     expect(await listed()).toMatchObject({ freshness: "current" });

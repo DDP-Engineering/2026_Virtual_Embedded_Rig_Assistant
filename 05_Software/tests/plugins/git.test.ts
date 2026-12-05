@@ -14,6 +14,7 @@ import {
 } from "@vera/shared";
 import { expect, it } from "vitest";
 import { parse } from "yaml";
+import { buildOfficialPluginCatalog } from "../support/official-plugin-catalog.js";
 
 const source = new URL("../../plugins/git/", import.meta.url);
 const manifest = async (): Promise<PluginManifest> =>
@@ -70,7 +71,7 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
     await mkdir(home);
     await mkdir(join(root, "scripts"));
     await writeFile(join(home, ".gitconfig"), "[credential]\n\thelper =\n");
-    const release = await core.buildCatalogRelease(
+    const release = await buildOfficialPluginCatalog(
       fileURLToPath(new URL("../../plugins/", import.meta.url)),
       join(root, "release"),
     );

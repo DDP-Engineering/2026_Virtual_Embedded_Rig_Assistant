@@ -69,3 +69,7 @@ Every command the agent runs goes through your permission mode (see [Permissions
 **Check for updates** looks for new plugin versions; an update shows **Update to …**. VERA also checks once a day, or at the **Plugin catalog check interval** in [Advanced settings](advanced-settings.md), unless updates are turned off in [Settings](settings.md). Under **Catalog settings** you choose the **Channel** (**Stable** or **Pre-release**) and an optional **Catalog URL**, for example your company's mirror. VERA uses a catalog only when its signature matches; otherwise it shows the plugins bundled with VERA.
 
 **Uninstall** and **Export zip** are under **More actions** on an installed card. Without network, see [Offline installation](offline-install.md).
+
+During a dependency install, the card shows the current step and offers **Cancel installation**. Programs already installed stay available.
+
+When VERA closes, it cleans up program environments and downloaded dependencies left by uninstalled plugins. Shared dependencies stay available to other plugins and workbenches.

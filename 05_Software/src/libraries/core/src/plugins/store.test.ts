@@ -14,10 +14,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { classifyCommand, PLUGIN_LIMITS, pluginOperations } from "@vera/shared";
+import { classifyCommand, PLUGIN_LIMITS, pluginManifestSchema, pluginOperations } from "@vera/shared";
 import { zipSync } from "fflate";
 import { afterEach, expect, it } from "vitest";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 import { PluginStore, pluginIntegrity } from "./store.js";
 
 const roots: string[] = [];
@@ -133,6 +133,17 @@ it("installs a plugin folder with install.json and lists it valid after a restar
   for (const [path, value] of Object.entries(files))
     expect(await readFile(join(target, path), "utf8")).toBe(value);
   await expectInvalid(f.store.install(await f.folder(files, "other-name")), { issue: "id" });
+});
+
+it("filters by program declaration and still validates all selected package files", async () => {
+  const f = await fixture();
+  await f.store.install(await f.folder(packageFiles()));
+  await expect(f.store.load("esp32-esptool", "unknown")).rejects.toMatchObject({ code: "NOT_FOUND" });
+  await expect(f.store.load("esp32-esptool", "esptool")).resolves.toMatchObject({
+    manifest: { id: "esp32-esptool" },
+  });
+  await writeFile(join(f.installed, "esp32-esptool", "scripts", "helper.py"), "changed");
+  await expect(f.store.load("esp32-esptool", "esptool")).rejects.toMatchObject({ code: "INVALID" });
 });
 
 // REQ-FUNC-6db9dc8f
@@ -587,12 +598,11 @@ it("reports an invalid settings entry as a field issue and keeps a manifest with
 
 // REQ-DATA-7c79b1b5
 it("declares the parameters of the official plugins in their manifests", async () => {
-  const f = await fixture();
   const plugins = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../plugins");
   const declared = async (id: string) => {
-    const review = await f.store.review(join(plugins, id));
-    expect(review.issues).toEqual([]);
-    return Object.entries(review.manifest?.settings ?? {}).map(([name, setting]) => {
+    const raw = await readFile(join(plugins, id, "plugin.yaml"), "utf8");
+    const declared = pluginManifestSchema.parse(parse(raw));
+    return Object.entries(declared.settings ?? {}).map(([name, setting]) => {
       const { description, ...rest } = setting;
       expect(description.length).toBeGreaterThan(20);
       return { name, ...rest };

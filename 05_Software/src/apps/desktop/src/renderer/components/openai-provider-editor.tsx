@@ -30,7 +30,7 @@ export function OpenAIEditor({
     close();
   };
   const submit = (
-    <button type="submit" data-provider-action="save-openai">
+    <button type="submit" className="primary" data-provider-action="save-openai">
       {t("providers.save")}
     </button>
   );
@@ -50,6 +50,10 @@ export function OpenAIEditor({
       }}
     >
       <fieldset disabled={disabled} className="provider-fields">
+        <div className="workbench-actions settings-form-actions">
+          {cancel}
+          {submit}
+        </div>
         <label htmlFor={`${prefix}-key`}>{t("providers.openaiKey")}</label>
         <input
           id={`${prefix}-key`}
@@ -68,7 +72,7 @@ export function OpenAIEditor({
           onChange={(event) => setModel(event.target.value)}
           maxLength={200}
         />
-        {existing ? (
+        {existing && (
           <ProviderTest
             name={t("providers.openai")}
             id="openai"
@@ -76,27 +80,12 @@ export function OpenAIEditor({
             disabled={
               disabled || !provider.configured || !provider.model || !!key || model !== (provider.model ?? "")
             }
-            before={submit}
             after={
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setKey("");
-                    remove();
-                  }}
-                >
-                  {t("providers.remove")}
-                </button>
-                {cancel}
-              </>
+              <button type="button" onClick={remove}>
+                {t("providers.remove")}
+              </button>
             }
           />
-        ) : (
-          <div className="workbench-actions">
-            {submit}
-            {cancel}
-          </div>
         )}
       </fieldset>
     </form>

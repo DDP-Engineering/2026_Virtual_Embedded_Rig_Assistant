@@ -251,7 +251,18 @@ it("bounds oversized and malformed responses and provider tool failures", async 
 });
 
 it("settles cancellation and a total deadline without retaining in-flight transport", async () => {
-  expect(api.ExaWebProvider).toBeTypeOf("function");
+  const deadline = new AbortController();
+  const caller = new AbortController();
+  const timeout = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockReturnValue(new AbortController().signal)
+    .mockReturnValueOnce(deadline.signal);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let onTransportStart: () => void = () => {};
+  const transportStarted = () =>
+    new Promise<void>((resolve) => {
+      onTransportStart = resolve;
+    });
   const aborted = vi.fn();
   const fixture = mcp(
     (_name, _args, signal) =>
@@ -264,18 +275,32 @@ it("settles cancellation and a total deadline without retaining in-flight transp
           },
           { once: true },
         );
+        onTransportStart();
       }),
   );
   const provider = new api.ExaWebProvider({ fetch: fixture.fetch, timeoutMs: 500 });
-  await expect(provider.search({ query: "deadline" }, new AbortController().signal)).rejects.toThrow(
-    /timed out/i,
-  );
-  const controller = new AbortController();
-  const pending = provider.search({ query: "cancel" }, controller.signal);
-  await vi.waitFor(() => expect(fixture.calls).toHaveLength(2));
-  controller.abort();
-  await expect(pending).rejects.toThrow(/cancel/i);
-  expect(aborted).toHaveBeenCalledTimes(2);
+  try {
+    const deadlineStarted = transportStarted();
+    const timedOut = expect(provider.search({ query: "deadline" }, caller.signal)).rejects.toThrow(
+      /timed out/i,
+    );
+    await deadlineStarted;
+    expect(timeout).toHaveBeenCalledWith(500);
+    deadline.abort();
+    await timedOut;
+
+    const callerStarted = transportStarted();
+    const cancelled = expect(provider.search({ query: "cancel" }, caller.signal)).rejects.toThrow(/cancel/i);
+    await callerStarted;
+    caller.abort();
+    await cancelled;
+    expect(aborted).toHaveBeenCalledTimes(2);
+  } finally {
+    deadline.abort();
+    caller.abort();
+    timeout.mockRestore();
+    vi.useRealTimers();
+  }
 });
 
 it("reuses an idle stateless connection, then reconnects after a cancelled call", async () => {

@@ -12,6 +12,7 @@ const entry = z.object({
   display_name: z.string().min(1).max(200),
   visibility: z.string(),
   context_window: z.number().int().positive().safe(),
+  max_output_tokens: z.number().int().positive().safe().optional().catch(undefined),
   supported_reasoning_levels: z
     .array(z.object({ effort: reasoningOptionSchema }))
     .max(16)
@@ -50,7 +51,7 @@ export function parseChatGptCatalog(value: unknown, known: (id: string) => Model
         compat: { supportsStrictMode: true },
         input: input.length ? input : ["text"],
         contextWindow: item.context_window,
-        maxTokens: previous?.maxTokens ?? 16384,
+        maxTokens: item.max_output_tokens ?? previous?.maxTokens ?? 16384,
         cost: previous?.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       },
     });

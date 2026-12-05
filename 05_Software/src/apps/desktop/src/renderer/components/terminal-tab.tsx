@@ -25,7 +25,7 @@ import { ErrorMessage } from "./error-message.js";
 import { TerminalNavigation } from "./terminal-navigation.js";
 import "@xterm/xterm/css/xterm.css";
 
-// A successful chat dispatch proves this is first use. Claim that live-output handoff once, not on panel replay.
+// Claim a newly opened command terminal's live-output handoff once, not on panel replay.
 const openedCommandTargets = new WeakSet<object>();
 const inputTooLongError = { ...veraError("INVALID"), messageKey: "terminal.inputTooLong" };
 
@@ -116,14 +116,14 @@ function TerminalSurface({
     size();
     term.focus();
     let polling = false;
-    let wakePending = false;
+    let wakePending: number | undefined;
     function schedule(delay: number) {
       clearTimeout(timer);
       timer = setTimeout(() => void poll(), delay);
     }
-    function wake() {
-      if (polling) wakePending = true;
-      else schedule(25);
+    function wake(delay = 25) {
+      if (polling) wakePending = Math.min(wakePending ?? delay, delay);
+      else schedule(delay);
     }
     async function poll() {
       polling = true;
@@ -132,6 +132,7 @@ function TerminalSurface({
         const snapshot = await api.invoke("terminal.output", {
           workbenchId,
           id: terminal.id,
+          append: true,
           ...(revision && { revision }),
         });
         if (!available()) return;
@@ -143,16 +144,18 @@ function TerminalSurface({
         // snapshot that the host still holds, so a trimmed head is an append and not a redraw.
         const kept = previous.slice(Math.max(0, snapshot.start - start));
         // Older scrollback can also contain text that the new masking policy hides.
+        const delta = "append" in snapshot;
         const append =
-          (!revision || revision.masking === snapshot.revision.masking) && snapshot.output.startsWith(kept);
+          delta ||
+          ((!revision || revision.masking === snapshot.revision.masking) && snapshot.output.startsWith(kept));
         const replay = !append || (initial && !freshTerminals.has(terminal.id));
         // Parsing historical VT queries must not inject old device/cursor replies into the live shell.
         term.options.disableStdin = replay || !snapshot.running;
         if (!append) term.reset();
-        const data = append ? snapshot.output.slice(kept.length) : snapshot.output;
+        const data = append && !delta ? snapshot.output.slice(kept.length) : snapshot.output;
         if (data) await new Promise<void>((parsed) => term.write(data, parsed));
         if (!live) return;
-        previous = snapshot.output;
+        previous = delta ? kept + snapshot.output : snapshot.output;
         start = snapshot.start;
         revision = snapshot.revision;
         freshTerminals.delete(terminal.id);
@@ -162,13 +165,17 @@ function TerminalSurface({
         if (available()) failure(error);
       } finally {
         polling = false;
-        if (live) schedule(wakePending ? 25 : 250);
-        wakePending = false;
+        if (live) schedule(wakePending ?? 250);
+        wakePending = undefined;
       }
     }
+    const off = api.subscribe("workbench", workbenchId, (event) => {
+      if (event.type === "terminal.output.changed" && event.id === terminal.id && available()) wake(0);
+    });
     void poll();
     return () => {
       live = false;
+      off();
       clearTimeout(timer);
       observer.disconnect();
       preferences.disconnect();
@@ -193,12 +200,16 @@ function TerminalSurface({
 export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   const { t } = useTranslation();
   const maxTerminals = useAppAdvanced("terminals");
-  const navigation = useContext(TerminalNavigation);
-  const target = navigation?.workbenchId === workbenchId ? navigation.target : undefined;
+  const context = useContext(TerminalNavigation);
+  const navigation = context?.workbenchId === workbenchId ? context : undefined;
+  const remembered = navigation?.active;
+  const target =
+    remembered === undefined || remembered === navigation?.target?.id ? navigation?.target : undefined;
+  const remember = navigation?.remember;
   const requested = useRef(target);
   requested.current = target;
   const [terminals, setTerminals] = useState<TerminalSummary[]>([]);
-  const [active, setActive] = useState<string>();
+  const [active, setActive] = useState(() => target?.id ?? remembered);
   const [error, setError] = useState<unknown>();
   const [pending, setPending] = useState(false);
   const revision = useRef(0);
@@ -207,7 +218,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   const selected = terminals.find((terminal) => terminal.id === active);
   useEffect(() => {
     if (!target) return;
-    if (!openedCommandTargets.has(target)) {
+    if (target.fresh && !openedCommandTargets.has(target)) {
       openedCommandTargets.add(target);
       freshTerminals.current.add(target.id);
     }
@@ -219,6 +230,9 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
     );
     return () => window.clearTimeout(timer);
   }, [target]);
+  useEffect(() => {
+    if (selected) remember?.(selected.id);
+  }, [remember, selected]);
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -282,7 +296,9 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
       await api.invoke("terminal.close", { workbenchId, id: selected.id });
       freshTerminals.current.delete(selected.id);
       setTerminals((rows) => rows.filter((row) => row.id !== selected.id));
-      setActive(terminals.find((row) => row.id !== selected.id)?.id);
+      const next = terminals.find((row) => row.id !== selected.id)?.id;
+      remember?.(next);
+      setActive(next);
     } catch (failure) {
       closingTerminal.current = undefined;
       setError(failure);

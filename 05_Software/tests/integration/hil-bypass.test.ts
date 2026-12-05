@@ -8,6 +8,7 @@ import { NodeProcessHost } from "@vera/core";
 import { type PermissionMode, validatePluginManifest } from "@vera/shared";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { parse } from "yaml";
+import { prepareHilCall } from "../../plugins/hil-testing/src/run.js";
 import { requestSha256 } from "../../src/libraries/core/src/agent/approvals.js";
 import type { ProgramChangeRequest } from "../../src/libraries/core/src/plugins/program-request.js";
 import { ProgramSession, runProgramTool } from "../../src/libraries/core/src/plugins/program-tools.js";
@@ -91,6 +92,14 @@ beforeEach(async () => {
     managedRoots: [managed],
     permissionMode: () => mode,
     bypassSignal: () => epoch.signal,
+    pluginPrograms: new Map(
+      loaded
+        .filter((plugin) => plugin.manifest.id === "hil-testing")
+        .map((plugin) => [
+          plugin.manifest.id,
+          { packageSha256: plugin.record.sha256, prepare: prepareHilCall },
+        ]),
+    ),
     programs: {
       session: new ProgramSession(),
       sessionId: "session",

@@ -95,7 +95,7 @@ test("chat copy controls are compact, localized and keyboard accessible in four 
   expect(errors).toEqual([]);
 });
 
-test("native chat runs a multiline block exactly once, creates and selects terminals and copies original replies", async () => {
+test("native chat reuses the active compatible terminal, preserves input and copies original replies", async () => {
   test.setTimeout(150000);
   const scratch = await mkdtemp(join(tmpdir(), "vera-chat-actions-"));
   const folder = join(scratch, "bench"),
@@ -120,7 +120,10 @@ test("native chat runs a multiline block exactly once, creates and selects termi
   env.VERA_REPLAY_DIR = scripts;
   const app = await _electron.launch({
     executablePath: resolve("node_modules/electron/dist", windows ? "electron.exe" : "electron"),
-    args: [resolve("src/apps/desktop"), `--user-data-dir=${join(scratch, "profile")}`],
+    args: [
+      env.VERA_BUILD_ROOT ? resolve(env.VERA_BUILD_ROOT, "main/index.js") : resolve("src/apps/desktop"),
+      `--user-data-dir=${join(scratch, "profile")}`,
+    ],
     chromiumSandbox: true,
     env,
   });
@@ -140,38 +143,17 @@ test("native chat runs a multiline block exactly once, creates and selects termi
     await page.keyboard.press("Enter");
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(reply);
     await expect(page.locator("[data-run-block]")).toBeEnabled();
-    expect(await invoke(page, "terminal.list", { workbenchId: workbench.config.id })).toEqual([]);
-    const ordinary = await invoke(page, "terminal.create", {
-      workbenchId: workbench.config.id,
-      cols: 80,
-      rows: 24,
-    });
-    expect(ordinary.dispatchEligible).toBe(false);
-    await page.locator("[data-run-block]").click();
-    await expect(page.locator("#tab-terminal")).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator(".terminal-surface textarea")).toBeFocused();
-    await expect
-      .poll(async () => {
-        try {
-          return (await readFile(join(folder, "result.txt"), "utf8"))
-            .replace(/^\uFEFF/, "")
-            .replaceAll("\r\n", "\n");
-        } catch {
-          return "";
-        }
-      })
-      .toBe("Știință 🧪\nsecond line\n");
     const workbenchId = workbench.config.id;
-    const first = (await invoke(page, "terminal.list", { workbenchId })).find(
-      (row) => row.id !== ordinary.id,
-    )!;
-    expect(first.dispatchEligible).toBe(false);
-    await expect
-      .poll(async () => (await invoke(page, "terminal.output", { workbenchId, id: first.id })).output)
-      .toContain("README_HEAD_317");
-    const candidate = await invoke(page, "terminal.create", { workbenchId, cols: 80, rows: 24, shell });
-    const alternate = await invoke(page, "terminal.create", { workbenchId, cols: 80, rows: 24, shell });
-    await page.locator(".panel-close").click();
+    expect(await invoke(page, "terminal.list", { workbenchId })).toEqual([]);
+    const shells = await invoke(page, "commands.shells", {});
+    const executable = shells.find(
+      ({ id, executable }) =>
+        executable && (powershell ? id === "pwsh" || id === "powershell" : id === "bash"),
+    )?.executable;
+    if (!executable) throw Error(`Missing ${shell} executable`);
+    await invoke(page, "app.settings.update", { shell: executable });
+    const candidate = await invoke(page, "terminal.create", { workbenchId, cols: 80, rows: 24 });
+    const alternate = await invoke(page, "terminal.create", { workbenchId, cols: 80, rows: 24 });
     const choice = page.getByRole("dialog", { name: "Destination terminal" });
     for (const cancel of ["button", "escape"]) {
       await page.locator("[data-run-block]").focus();
@@ -186,27 +168,45 @@ test("native chat runs a multiline block exactly once, creates and selects termi
     await page.keyboard.press("Enter");
     await expect(choice).toBeVisible();
     await expect(choice.locator("option")).toHaveCount(3);
-    await expect(choice.locator(`option[value="${ordinary.id}"]`)).toHaveCount(0);
-    await expect(choice.locator(`option[value="${first.id}"]`)).toHaveCount(0);
     await choice.locator("select").selectOption(candidate.id);
     await choice.getByRole("button", { name: "Run in terminal", exact: true }).click();
-    await expect(page.locator(`[data-terminal-id="${candidate.id}"] textarea`)).toBeFocused();
-    await invoke(page, "terminal.close", { workbenchId, id: alternate.id });
     await expect
-      .poll(async () =>
-        (await readFile(join(folder, "result.txt"), "utf8")).replace(/^\uFEFF/, "").replaceAll("\r\n", "\n"),
+      .poll(
+        async () => ({
+          selected: await page.locator('#tab-terminal[aria-selected="true"]').count(),
+          errors: await page.locator(".chat-code-block [role=alert]").allTextContents(),
+        }),
+        { timeout: 15_000 },
       )
-      .toBe("Știință 🧪\nsecond line\nȘtiință 🧪\nsecond line\n");
-    // All remaining shells are ineligible: create cleanly on the first click, preserving pending input.
-    const pending = await invoke(page, "terminal.create", { workbenchId, cols: 80, rows: 24, shell });
-    await expect(page.locator(`#terminal-${pending.id}`)).toBeVisible();
-    await page.locator(`#terminal-${pending.id}`).click();
-    await expect(page.locator(`[data-terminal-id="${pending.id}"] textarea`)).toBeFocused();
-    // Keys typed before a starting shell shows its prompt can be dropped; under load startup takes seconds.
-    await expect(page.locator(`[data-terminal-id="${pending.id}"] .xterm-rows`)).toContainText(
-      powershell ? /PS .*>/ : /\$/,
-      { timeout: 20_000 },
-    );
+      .toEqual({ selected: 1, errors: [] });
+    await expect(page.locator(`[data-terminal-id="${candidate.id}"] textarea`)).toBeFocused();
+    const result = () =>
+      readFile(join(folder, "result.txt"), "utf8").then(
+        (text) => text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n"),
+        () => "",
+      );
+    const expected = "Știință 🧪\nsecond line\n";
+    await expect.poll(result).toBe(expected);
+    await expect
+      .poll(async () => invoke(page, "terminal.output", { workbenchId, id: candidate.id }))
+      .toMatchObject({ dispatchEligible: true, output: expect.stringContaining("README_HEAD_317") });
+    await page.locator(".panel-close").click();
+    await page.locator("[data-run-block]").click();
+    await expect(choice).toHaveCount(0);
+    await expect(page.locator(`[data-terminal-id="${candidate.id}"] textarea`)).toBeFocused();
+    await expect.poll(result).toBe(expected.repeat(2));
+    expect((await invoke(page, "terminal.list", { workbenchId })).map((row) => row.id)).toEqual([
+      candidate.id,
+      alternate.id,
+    ]);
+    await invoke(page, "terminal.close", { workbenchId, id: alternate.id });
+    // Typing into the existing terminal makes it ineligible until the shell reports a fresh prompt.
+    const pending = candidate;
+    await expect
+      .poll(
+        async () => (await invoke(page, "terminal.output", { workbenchId, id: pending.id })).dispatchEligible,
+      )
+      .toBe(true);
     const pendingCommand = powershell
       ? "Add-Content -LiteralPath pending.txt -Value pending"
       : "printf pending >> pending.txt";
@@ -278,9 +278,7 @@ test("native chat runs a multiline block exactly once, creates and selects termi
         }
       })
       .toBe("foreground intact");
-    expect(
-      (await readFile(join(folder, "result.txt"), "utf8")).replace(/^\uFEFF/, "").replaceAll("\r\n", "\n"),
-    ).toBe("Știință 🧪\nsecond line\n".repeat(3));
+    await expect.poll(result).toBe(expected.repeat(3));
     const beforeInvalid = (await invoke(page, "terminal.list", { workbenchId })).map((row) => row.id);
     await invoke(page, "session.model.set", { sessionId, modelRef: "replay/invalid" });
     await invoke(page, "session.send", { sessionId, text: "Give invalid blocks" });

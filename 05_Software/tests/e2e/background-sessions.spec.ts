@@ -70,7 +70,10 @@ async function launch(prefix: string): Promise<Bench> {
       "node_modules/electron/dist",
       process.platform === "win32" ? "electron.exe" : "electron",
     ),
-    args: [resolve("src/apps/desktop"), `--user-data-dir=${join(root, "profile")}`],
+    args: [
+      env.VERA_BUILD_ROOT ? resolve(env.VERA_BUILD_ROOT, "main/index.js") : resolve("src/apps/desktop"),
+      `--user-data-dir=${join(root, "profile")}`,
+    ],
     env,
   });
   await installNetworkGuard(app);
@@ -200,23 +203,23 @@ test("a completion notification restores the window and honors the editor guard 
           index
         ]?.emit("click");
       }, index);
-    page.once("dialog", (dialog) => dialog.dismiss());
     await click(0);
+    await page.locator("[data-confirmation-cancel]").click();
     await expect
       .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isMinimized()))
       .toBe(false);
     await expect(draft).toHaveValue("Unsaved Bench B");
     await expect(name(page, b)).toHaveAttribute("aria-current", "page");
 
-    page.once("dialog", (dialog) => dialog.accept());
     await page.locator('[data-action="open-workbench-nav"]').click();
+    await page.locator("[data-confirmation-accept]").click();
     await expect.poll(() => app.evaluate(() => "veraTestCancelNoticePicker" in globalThis)).toBe(true);
     await click(1);
     await expect(draft).toHaveValue("Unsaved Bench B");
-    page.once("dialog", (dialog) => dialog.accept());
     await app.evaluate(() => {
       (globalThis as unknown as { veraTestCancelNoticePicker: () => void }).veraTestCancelNoticePicker();
     });
+    await page.locator("[data-confirmation-accept]").click();
     await expect(name(page, a)).toHaveAttribute("aria-current", "page");
     await expect(row(page, second)).toHaveAttribute("aria-current", "page");
     await expect(row(page, first)).not.toHaveAttribute("aria-current", "page");
@@ -275,16 +278,16 @@ test("question alerts respect the editor guard, focus the owning card and become
         );
       }, index);
 
-    page.once("dialog", (dialog) => dialog.dismiss());
     await click(0);
+    await page.locator("[data-confirmation-cancel]").click();
     await expect
       .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isMinimized()))
       .toBe(false);
     await expect(draft).toHaveValue("Unsaved Bench B");
     await expect(name(page, b)).toHaveAttribute("aria-current", "page");
 
-    page.once("dialog", (dialog) => dialog.accept());
     await click(1);
+    await page.locator("[data-confirmation-accept]").click();
     await expect(name(page, a)).toHaveAttribute("aria-current", "page");
     await expect(row(page, second)).toHaveAttribute("aria-current", "page");
     const card = page.getByRole("region", { name: "Which profile?" });
@@ -361,11 +364,11 @@ test("Activity catches background completions with native alerts off and preserv
     const draft = page.locator(".workbench-editor [data-project-name]");
     await draft.fill("Unsaved Bench B");
     await trigger.click();
-    page.once("dialog", (dialog) => dialog.dismiss());
     await completed.press("Enter");
+    await page.locator("[data-confirmation-cancel]").click();
     await expect(completed).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await completed.press("Enter");
+    await page.locator("[data-confirmation-accept]").click();
     await expect(name(page, a)).toHaveAttribute("aria-current", "page");
     await expect(row(page, finished)).toHaveAttribute("aria-current", "page");
     await expect(view).not.toBeVisible();

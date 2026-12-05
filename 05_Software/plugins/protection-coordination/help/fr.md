@@ -4,7 +4,7 @@ Protection et coordination permet à l’agent de vérifier des fusibles et des 
 
 ## Prérequis
 
-- **Aucun programme.** L’agent utilise l’outil intégré de VERA `protection_coordination`, proposé uniquement tant que ce plugin est activé. Il n’y a rien à installer ni à télécharger, donc **Installer les dépendances** n’a rien à faire ici.
+- Activez ce plugin et **Modèle électrique** dans le banc de travail pour utiliser `protection_coordination`. L’outil est fourni avec le plugin.
 - Un résultat de réseau électrique du projet (compétence `network-sizing`). Le plus récent est utilisé si vous n’en nommez pas d’autre ; il n’est refusé que si le modèle a changé dans des données que le calcul du réseau lit.
 - Le catalogue industriel contenant les fusibles et disjoncteurs candidats, sous forme d’articles avec valeurs et conditions citées.
 - Rien d’autre n’est nécessaire. Si vous ne donnez ni type de pouvoir de coupure, ni temps de coupure, ni réglage, l’outil applique la norme de l’appareil et la CEI 60364-4-41, et le résultat liste chaque valeur ainsi retenue comme hypothèse à confirmer.

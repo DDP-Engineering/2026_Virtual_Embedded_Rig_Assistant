@@ -1,4 +1,4 @@
-import { createHash, randomUUID, verify } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -22,6 +22,7 @@ import {
 } from "@vera/shared";
 import { diffArrays } from "diff";
 import { type PluginStore, previewPluginZip } from "./store.js";
+import { type SignedCatalogProof, verifyCatalogSignature, writeCatalogProof } from "./tool-module-trust.js";
 
 export interface PluginCatalogOptions {
   store: PluginStore;
@@ -49,6 +50,7 @@ interface Snapshot {
   location: string | undefined;
   origin?: Origin;
   index?: CatalogIndex;
+  proof?: SignedCatalogProof;
   problem?: Problem;
   checkedAt: string;
 }
@@ -207,7 +209,10 @@ export class PluginCatalog {
    * The bundled release's `index.json` (trusted through the installer), or a remote channel index whose
    * detached signature verifies with the pinned key; the signature is checked before the index is parsed.
    */
-  private async readIndex(origin: Origin, signal?: AbortSignal): Promise<CatalogIndex | Problem> {
+  private async readIndex(
+    origin: Origin,
+    signal?: AbortSignal,
+  ): Promise<{ index: CatalogIndex; proof?: SignedCatalogProof } | Problem> {
     const name = origin.kind === "remote" ? catalogChannelIndex(origin.channel) : "index.json";
     let read: { bytes: Uint8Array; over: boolean };
     try {
@@ -217,6 +222,7 @@ export class PluginCatalog {
       throw error;
     }
     if (read.over) return "invalid";
+    let proof: SignedCatalogProof | undefined;
     if (origin.kind === "remote") {
       let signature: { bytes: Uint8Array; over: boolean };
       try {
@@ -226,7 +232,9 @@ export class PluginCatalog {
         if (error instanceof Unreachable) return error.missing ? "unsigned" : "unreachable";
         throw error;
       }
-      if (signature.over || !this.signed(read.bytes, signature.bytes)) return "untrusted";
+      if (signature.over || !verifyCatalogSignature(this.options.publicKey, read.bytes, signature.bytes))
+        return "untrusted";
+      proof = { bytes: read.bytes, signature: signature.bytes };
     }
     try {
       const parsed = catalogIndexSchema.safeParse(
@@ -235,21 +243,9 @@ export class PluginCatalog {
       if (!parsed.success) return "invalid";
       // The channel is inside the signed bytes: another channel's signed index served under this name is refused.
       if (origin.kind === "remote" && parsed.data.channel !== origin.channel) return "untrusted";
-      return parsed.data;
+      return { index: parsed.data, ...(proof && { proof }) };
     } catch {
       return "invalid";
-    }
-  }
-
-  /** The base64 Ed25519 signature (text, final newline allowed) verifies `bytes` with the pinned key. */
-  private signed(bytes: Uint8Array, signature: Uint8Array): boolean {
-    if (!this.options.publicKey) return false;
-    const text = new TextDecoder().decode(signature).trim();
-    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return false;
-    try {
-      return verify(null, bytes, this.options.publicKey, Buffer.from(text, "base64"));
-    } catch {
-      return false;
     }
   }
 
@@ -276,7 +272,7 @@ export class PluginCatalog {
     if (url) {
       const origin: Origin = { kind: "remote", url, channel };
       const index = await this.readIndex(origin, signal);
-      if (typeof index !== "string") return { location, origin, index, checkedAt };
+      if (typeof index !== "string") return { location, origin, ...index, checkedAt };
       problem = index;
     }
     // The bundled catalog stands in silently: its own read failures leave the view empty.
@@ -284,7 +280,7 @@ export class PluginCatalog {
       const origin: Origin = { kind: "bundled", folder: this.options.bundled };
       const index = await this.readIndex(origin, signal);
       if (typeof index !== "string")
-        return { location, origin, index, checkedAt, ...(problem ? { problem } : {}) };
+        return { location, origin, ...index, checkedAt, ...(problem ? { problem } : {}) };
     }
     return { location, checkedAt, ...(problem ? { problem } : {}) };
   }
@@ -324,7 +320,7 @@ export class PluginCatalog {
   }
   /** A catalog version lower than the installed one never replaces it. */
   private async refuseDowngrade(entry: CatalogEntry): Promise<void> {
-    const installed = (await this.options.store.list()).find((plugin) => plugin.id === entry.id);
+    const installed = await this.options.store.installedSummary(entry.id);
     if (installed?.version !== undefined && compareVersions(entry.version, installed.version) < 0)
       throw failure("CONFLICT", "downgrade");
   }
@@ -359,9 +355,8 @@ export class PluginCatalog {
       return canonical(before) === canonical(after) ? [] : [{ name, before, after }];
     });
     const rules = ruleChanges(previous.rules, manifest.rules);
-    return programs.length || rules.length
-      ? { required: true, changes: { programs, rules } }
-      : { required: false };
+    if (programs.length || rules.length) return { required: true, changes: { programs, rules } };
+    return { required: manifest.tools !== undefined || previous.tools !== undefined };
   }
 
   /**
@@ -440,7 +435,8 @@ export class PluginCatalog {
     return this.serial(() => this.installKept(id, sha));
   }
   private async installKept(id: string, sha: string): Promise<PluginInstalled> {
-    const { entry, origin } = this.entry(await this.snapshot(false), id);
+    const snapshot = await this.snapshot(false);
+    const { entry, origin } = this.entry(snapshot, id);
     await this.refuseDowngrade(entry);
     const zip = this.kept(entry);
     try {
@@ -451,6 +447,10 @@ export class PluginCatalog {
         throw veraError("CONFLICT");
       }
       if (bytes.length !== entry.bytes || sha256(bytes) !== entry.sha256) throw veraError("CONFLICT");
+      if (entry.packageSha256) {
+        if (entry.tier !== "official" || entry.packageSha256 !== sha) throw veraError("CONFLICT");
+        if (snapshot.proof) await writeCatalogProof(this.options.store.root, sha, snapshot.proof);
+      }
       return await this.options.store.install(zip, sha, {
         tier: entry.tier,
         url: packageSource(origin, entry),

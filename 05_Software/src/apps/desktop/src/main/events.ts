@@ -276,8 +276,13 @@ export function sanitizeEvent(
   if (envelope.event.type === "closed" || envelope.event.type === "session.delegations.changed")
     return envelope;
   const event = envelope.event;
-  // Counters only: no paths or user text to scrub.
-  if (event.type === "index.progress" || event.type === "index.volume") return envelope;
+  // Counters and routing identities carry no user text.
+  if (
+    event.type === "index.progress" ||
+    event.type === "index.volume" ||
+    event.type === "terminal.output.changed"
+  )
+    return envelope;
   if (event.type === "git.status") return envelope; // The Files presentation already owns its masked identities.
   if (event.type === "index.status")
     return {

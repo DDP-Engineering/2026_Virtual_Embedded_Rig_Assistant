@@ -109,6 +109,119 @@ it("reports combined comparisons, scoped renames, absent paths, untracked paths 
   expect(await readFile(join(root, "bench/mixed.txt"), "utf8")).toBe("working tree\n");
 });
 
+it("reads a linked worktree with its own index and the common repository refs", async () => {
+  await commitFiles(["file.txt"]);
+  const linked = join(fixture, "linked");
+  git("worktree", "add", "-b", "linked", linked);
+  await writeFile(join(linked, "file.txt"), "changed in linked worktree");
+  const result = await status(linked);
+  expect(result.status).toMatchObject({
+    state: "ready",
+    branch: { kind: "named", name: "linked" },
+    changed: 1,
+    entries: [{ path: "file.txt", unstaged: "M" }],
+  });
+  expect((await status()).status).toMatchObject({ state: "ready", changed: 0 });
+});
+
+async function submoduleOrigin(name: string) {
+  const origin = join(fixture, name);
+  git("init", "-b", "module-main", origin);
+  await mkdir(join(origin, "src"));
+  await writeFile(join(origin, "src/file.txt"), "module source\n");
+  git("-C", origin, "add", "src/file.txt");
+  git("-C", origin, "commit", "-m", "Module source");
+  return origin;
+}
+
+it("reads registered submodules and nested submodules without mixing their parent changes", async () => {
+  await commitFiles(["outer.txt"]);
+  const origin = await submoduleOrigin("module-source");
+  const modulePath = "dependencies/Board Module";
+  git("-c", "protocol.file.allow=always", "submodule", "add", "--name", "firmware/Board", origin, modulePath);
+  git("commit", "-am", "Register module");
+  const module = join(root, modulePath);
+  const nested = join(module, "nested");
+  const nestedOrigin = await submoduleOrigin("nested-source");
+  git("-C", module, "-c", "protocol.file.allow=always", "submodule", "add", nestedOrigin, "nested");
+  git("-C", module, "commit", "-am", "Register nested module");
+  await file("outer.txt", "outer edited");
+  await writeFile(join(module, "src/file.txt"), "module edited\n");
+  await writeFile(join(nested, "src/file.txt"), "nested edited\n");
+  const parentIndex = await snapshot();
+  const moduleIndex = join(root, ".git/modules/firmware/Board/index");
+  const moduleBefore = await readFile(moduleIndex);
+
+  const moduleStatus = await status(join(module, "src"));
+  expect(moduleStatus.status).toMatchObject({
+    state: "ready",
+    branch: { kind: "named", name: "module-main" },
+    entries: [{ path: "file.txt", unstaged: "M" }],
+  });
+  if (!moduleStatus.repository) throw Error("No module repository");
+  const signal = new AbortController().signal;
+  expect(await reader.diff(moduleStatus.repository, "file.txt", "unstaged", signal)).toMatchObject({
+    state: "patch",
+    patch: expect.stringContaining("-module source\n+module edited"),
+  });
+  expect(await reader.history(moduleStatus.repository, "file.txt", signal)).toMatchObject({
+    state: "ready",
+    commits: [{ subject: "Module source" }],
+  });
+  expect((await status(nested)).status).toMatchObject({
+    state: "ready",
+    entries: [{ path: "src/file.txt", unstaged: "M" }],
+  });
+  expect((await status()).status).toMatchObject({
+    state: "ready",
+    entries: [{ path: "outer.txt", unstaged: "M" }],
+  });
+  expect(await snapshot()).toEqual(parentIndex);
+  expect(await readFile(moduleIndex)).toEqual(moduleBefore);
+}, 25_000);
+
+it("reads a registered submodule inside a linked superproject worktree", async () => {
+  await commitFiles(["outer.txt"]);
+  const origin = await submoduleOrigin("module-source");
+  git("-c", "protocol.file.allow=always", "submodule", "add", origin, "module");
+  git("commit", "-am", "Register module");
+  const linked = join(fixture, "linked");
+  git("worktree", "add", "-b", "linked", linked);
+  git("-C", linked, "-c", "protocol.file.allow=always", "submodule", "update", "--init");
+  const module = join(linked, "module");
+  await writeFile(join(module, "src/file.txt"), "linked module edited");
+  expect((await status(module)).status).toMatchObject({
+    state: "ready",
+    branch: { kind: "detached" },
+    entries: [{ path: "src/file.txt", unstaged: "M" }],
+  });
+}, 20_000);
+
+it("requires the registered submodule path and a matching worktree backlink", async () => {
+  await commitFiles(["outer.txt"]);
+  const origin = await submoduleOrigin("module-source");
+  git("-c", "protocol.file.allow=always", "submodule", "add", origin, "module");
+  const module = join(root, "module");
+  const modules = await readFile(join(root, ".gitmodules"), "utf8");
+  expect((await status(module)).status.state).toBe("ready");
+  git("config", "--file", ".gitmodules", "submodule.module.path", "different");
+  expect((await status(module)).status).toEqual({ state: "unsupported" });
+  await file(".gitmodules", modules);
+  git("config", "--file", ".git/modules/module/config", "core.worktree", "../../..");
+  expect((await status(module)).status).toEqual({ state: "unsupported" });
+}, 15_000);
+
+it("reports a partial list when porcelain contains more than 5000 changes", async () => {
+  const changes = Array.from({ length: 5_001 }, (_, index) => `? file-${index}.txt\0`).join("");
+  vi.spyOn(reader, "status").mockResolvedValue({
+    head: "ref: refs/heads/main",
+    status: Buffer.from(`# branch.oid (initial)\0# branch.head main\0${changes}`),
+    tracked: new Set(),
+    gitlinks: new Set(),
+  });
+  expect((await status()).status).toMatchObject({ state: "ready", changed: 5_000, truncated: true });
+});
+
 it("distinguishes a symbolic branch named (detached) from detached HEAD", async () => {
   git("symbolic-ref", "HEAD", "refs/heads/(detached)");
   expect((await status()).status).toMatchObject({

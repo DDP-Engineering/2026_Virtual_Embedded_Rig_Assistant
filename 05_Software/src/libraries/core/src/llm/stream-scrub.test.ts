@@ -1,6 +1,25 @@
 import { expect, it } from "vitest";
 import { createStreamScrubber } from "./stream-scrub.js";
 
+it("streams a short unrelated reply through both masking layers without waiting to flush", () => {
+  const secret = `fixture-${"Z".repeat(1016)}`;
+  const scrub = (text: string) => text.replaceAll(secret, "[REDACTED]");
+  const provider = createStreamScrubber(() => [secret], scrub);
+  const session = createStreamScrubber(() => [secret], scrub);
+  for (const delta of ["A normal ", "short answer."]) expect(session.push(provider.push(delta))).toBe(delta);
+  expect(session.push(provider.flush()) + session.flush()).toBe("");
+});
+
+it("emits the safe part and never splits a complete credential that overlaps a pending prefix", () => {
+  const shorter = "abc-123";
+  const longer = "123-private";
+  const scrub = (text: string) => text.replaceAll(shorter, "[REDACTED]").replaceAll(longer, "[REDACTED]");
+  const stream = createStreamScrubber(() => [shorter, longer], scrub);
+  expect(stream.push("a reply abc-123")).toBe("a reply ");
+  expect(stream.push(" done")).toBe("[REDACTED] done");
+  expect(stream.flush()).toBe("");
+});
+
 it("holds split and JSON-escaped credentials while on and resolves live transitions", () => {
   const secret = 'private-"credential';
   const encoded = JSON.stringify(secret).slice(1, -1);

@@ -40,7 +40,7 @@ Ausschalten stellt bereits als `[REDACTED]` gespeicherte Inhalte einschließlich
 
 ### Delegierte Aufgaben
 
-Der Schalter **Vollzugriff für delegierte Aufgaben erlauben** wird separat bestätigt und bei der Bestätigung gespeichert. Die verfügbaren Modi stehen unter [Berechtigungen](permissions.md).
+Ändern Sie **Vollzugriff für delegierte Aufgaben erlauben** und klicken Sie auf **Speichern**. VERA bittet vor dem Aktivieren um Bestätigung. Die verfügbaren Modi stehen unter [Berechtigungen](permissions.md).
 
 ## Darstellung und Sprache
 

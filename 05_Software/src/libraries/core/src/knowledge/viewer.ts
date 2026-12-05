@@ -1,8 +1,16 @@
 // REQ-FUNC-28ad0001
 import { createHash } from "node:crypto";
-import { binaryDocumentKinds, isDocumentKindIn, parseRef, type ViewerContent, veraError } from "@vera/shared";
+import { lstat } from "node:fs/promises";
+import {
+  binaryDocumentKinds,
+  type DocumentKind,
+  isDocumentKindIn,
+  parseRef,
+  type ViewerContent,
+  veraError,
+} from "@vera/shared";
 import type Database from "better-sqlite3";
-import { DocumentsRepository } from "../storage/repos/documents.js";
+import { DocumentsRepository, keywordEpoch } from "../storage/repos/documents.js";
 import { readGuardedFile, textLines } from "../tools/files.js";
 import { readWindow } from "../tools/read-window.js";
 import { PathGuard, runLogLocation } from "../workbench/path-guard.js";
@@ -12,9 +20,13 @@ import { decodeDocumentText, isBinaryDocumentText } from "./text-source.js";
 
 /** The largest PDF rendered without an index row; its base64 form stays inside the viewer content limit. */
 export const UNINDEXED_PDF_BYTES = 100 * 1024 * 1024;
+const MAX_CACHED_BOUNDS = 128;
+type DocumentBounds = { kind: DocumentKind; pages: number; lines: number; slugs: ReadonlySet<string> };
 
 /** Read-only viewer over current guarded source and the full persisted extraction. */
 export class DocumentViewer {
+  private readonly bounds = new Map<string, { stamp: string; value: DocumentBounds }>();
+
   constructor(
     private readonly root: string,
     private readonly db: Database.Database,
@@ -239,26 +251,76 @@ export class DocumentViewer {
       throw Error("Binary source.");
     return { doc, bytes, extraction };
   }
-  /** Verify each source once; only compact locator bounds survive between search candidates. */
-  async currentBounds(path: string, signal: AbortSignal = new AbortController().signal) {
+  private async boundsStamp(path: string): Promise<string | undefined> {
+    const guard = await PathGuard.create(this.root, this.root, "workbench", undefined, [], [], {
+      refuseLinks: true,
+    });
+    const target = await guard.resolve(path);
+    if (target.relative !== path) throw Error("Noncanonical source.");
+    const info = await lstat(target.absolute, { bigint: true });
+    if (!info.isFile() || info.isSymbolicLink()) throw Error("Unavailable document.");
+    const doc = new DocumentsRepository(this.db).get(path);
+    if (!doc?.sha256 || doc.status !== "indexed" || doc.kind === "other")
+      throw Error("Unavailable document.");
+    if (info.ino === 0n || info.ctimeNs === 0n) return undefined;
+    return [
+      info.dev,
+      info.ino,
+      info.size,
+      info.mtimeNs,
+      info.ctimeNs,
+      doc.id,
+      doc.sha256,
+      doc.kind,
+      doc.pages,
+      doc.indexedAt,
+      keywordEpoch(this.db),
+    ].join(":");
+  }
+  /** Reuse verified locator bounds while the guarded file identity and index revision still match. */
+  async currentBounds(
+    path: string,
+    signal: AbortSignal = new AbortController().signal,
+  ): Promise<DocumentBounds | undefined> {
     try {
+      const stamp = await this.boundsStamp(path);
+      signal.throwIfAborted();
+      const cached = this.bounds.get(path);
+      if (cached) this.bounds.delete(path);
+      if (cached && stamp === cached.stamp) {
+        this.bounds.set(path, cached);
+        return cached.value;
+      }
+
       const { doc, bytes, extraction } = await this.indexedSource(path, signal);
       if (doc.status !== "indexed") return undefined;
-      if (extraction.kind === "pdf" || extraction.kind === "presentation") {
-        const pages = extraction.kind === "pdf" ? extraction.pages.length : extraction.slides.length;
-        return doc.pages === pages
-          ? { kind: extraction.kind, pages, lines: 0, slugs: new Set<string>() }
-          : undefined;
-      }
-      return {
+      const pages =
+        extraction.kind === "pdf"
+          ? extraction.pages.length
+          : extraction.kind === "presentation"
+            ? extraction.slides.length
+            : 0;
+      if ((extraction.kind === "pdf" || extraction.kind === "presentation") && doc.pages !== pages)
+        return undefined;
+      const value: DocumentBounds = {
         kind: extraction.kind,
-        pages: 0,
+        pages,
         // Office sources are archives: they have sections but no line locators.
         lines: isDocumentKindIn(extraction.kind, binaryDocumentKinds)
           ? 0
           : textLines(decodeDocumentText(bytes)).length,
         slugs: new Set("sections" in extraction ? extraction.sections.map((s) => s.slug) : []),
       };
+      if (stamp !== undefined) {
+        if (stamp !== (await this.boundsStamp(path))) return undefined;
+        signal.throwIfAborted();
+        if (this.bounds.size >= MAX_CACHED_BOUNDS) {
+          const oldest = this.bounds.keys().next();
+          if (!oldest.done) this.bounds.delete(oldest.value);
+        }
+        this.bounds.set(path, { stamp, value });
+      }
+      return value;
     } catch {
       signal.throwIfAborted();
       return undefined;

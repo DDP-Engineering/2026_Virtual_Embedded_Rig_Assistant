@@ -317,6 +317,16 @@ supplies the metadata shared by the shell and editor. All-hidden keeps settings 
 stops terminals or agent work. Focused tests cover the shared contract, host persistence and renderer
 Save/Cancel, defaults, navigation and workbench switching.
 Plugins installs packages from folders, zips or the catalog through a review screen. Management and catalog settings stay above the Available/Installed tabs. Search all words and combine ecosystem, activity, provenance and state filters; sort by publication dates or name and page through 6/12/24 entries. Publication dates may be unavailable. Dependency checks are explicit; browsing never runs probes, installs programs or enables a package.
+Official packages can declare executable tool modules with `tools.module: dist/tools.mjs` and
+`tools.names` in the manifest. `npm run prepare:plugins` bundles each entry from `src/index.ts`
+into its own package and leaves the TypeScript sources and tests in the repository. Desktop and
+CLI load the verified packages enabled in the workbench. Modules are authenticated against the
+bundled catalog or a catalog index signed by the pinned key. Imported local and portable packages
+can contribute skills, scripts and programs through their existing interfaces.
+
+Install and enable **Electrical model** alongside the electrical design plugins that require it.
+Change approvals, command risk and reserved workbench storage remain host responsibilities.
+
 A workbench can carry portable packages in `.vera/plugins/<id>/` (commit these folders to Git).
 These start untrusted at each new workbench location and on each machine. On the Plugins page, choose
 **Review workbench plugin**, inspect the source, programs, risks and SHA-256, then **Trust this package**.

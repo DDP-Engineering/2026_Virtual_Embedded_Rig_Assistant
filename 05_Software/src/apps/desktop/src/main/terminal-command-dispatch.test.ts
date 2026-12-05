@@ -38,8 +38,8 @@ function fixture(kind: CommandBlockShell = "bash") {
     pty,
     finish: () => exited({ exitCode: 0 }),
     ready: (constrained = false) => {
-      const [, args, options] = spawn.mock.calls[0]!;
-      const startup = options.env.PS1 ?? Buffer.from(args.at(-1)!, "base64").toString("utf16le");
+      const [, args, options] = spawn.mock.calls.at(-1)!;
+      const startup = options.env.PROMPT_COMMAND ?? Buffer.from(args.at(-1)!, "base64").toString("utf16le");
       const nonce = startup.match(/VERA;([a-f0-9-]+)/)![1];
       output(`\u001b]633;VERA;${nonce}${constrained ? ";constrained" : ""}\u0007`);
     },
@@ -93,15 +93,23 @@ it("dispatches a Constrained Language PowerShell block once as its exact UTF-16 
   await f.service.closeAll();
 });
 
-it("refuses ordinary terminals without touching their input", async () => {
+it("reuses an ordinary terminal after a manual command and each complete dispatch", async () => {
   const f = fixture();
   const terminal = await f.service.create("bench-a", 80, 24);
-  expect(terminal.dispatchEligible).toBe(false);
+  f.ready();
+  f.service.input("bench-a", terminal.id, "cd child\r");
   expect(f.service.list("bench-a")[0]?.dispatchEligible).toBe(false);
   await expect(f.service.execute("bench-a", terminal.id, "bash", "pwd")).rejects.toMatchObject({
     messageKey: "chatActions.promptNotReady",
   });
-  expect(f.pty.write).not.toHaveBeenCalled();
+  expect(f.pty.write).toHaveBeenCalledExactlyOnceWith("cd child\r");
+  for (const command of ["pwd", "ls"]) {
+    f.ready();
+    expect(f.service.list("bench-a")[0]?.dispatchEligible).toBe(true);
+    await f.service.execute("bench-a", terminal.id, "bash", command);
+    expect(f.service.list("bench-a")).toMatchObject([{ id: terminal.id, dispatchEligible: false }]);
+  }
+  expect(f.pty.write).toHaveBeenCalledTimes(3);
   await f.service.closeAll();
 });
 
@@ -203,7 +211,7 @@ it.each(["input", "exit"] as const)(
   },
 );
 
-it("atomically consumes the initial prompt so concurrent or repeated dispatch cannot reuse it", async () => {
+it("atomically consumes each prompt so concurrent dispatch cannot reuse it", async () => {
   const f = fixture();
   const terminal = await f.service.create("bench-a", 80, 24, "bash");
   const first = f.service.execute("bench-a", terminal.id, "bash", "pwd");
@@ -213,8 +221,10 @@ it("atomically consumes the initial prompt so concurrent or repeated dispatch ca
     "fulfilled",
     "rejected",
   ]);
-  f.ready();
   await expect(f.service.execute("bench-a", terminal.id, "bash", "pwd")).rejects.toBeDefined();
   expect(f.pty.write).toHaveBeenCalledTimes(1);
+  f.ready();
+  await f.service.execute("bench-a", terminal.id, "bash", "pwd");
+  expect(f.pty.write).toHaveBeenCalledTimes(2);
   await f.service.closeAll();
 });

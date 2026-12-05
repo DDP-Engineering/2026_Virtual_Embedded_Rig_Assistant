@@ -169,7 +169,10 @@ file, commit, build, download or install times. The checker rejects malformed di
 metadata for nonexistent plugins. Discovery data belongs to the catalog, not the plugin zip.
 No dates are asserted for the currently bundled plugins without a publication record.
 
-A tag runs `vera catalog build --source plugins --out release`, which writes one
+Run `npm run prepare:plugins` from `05_Software` to build the official catalog. The build compiles
+each official plugin that declares `tools.module: dist/tools.mjs` from its `src/index.ts`. The
+default export supplies a `tools` array matching `tools.names` in the manifest. The source and test
+files stay in the repository. The catalog build then writes one
 `<id>-<version>.zip` per plugin and `index.json` with each zip's size and SHA-256; the release publishes
 those files together. VERA verifies every zip against the index before it shows the review screen. A
 company mirror is a plain copy of a release folder.

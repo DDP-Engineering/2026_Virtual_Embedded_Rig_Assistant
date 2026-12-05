@@ -130,6 +130,23 @@ it("transports ingest progress and redacts document paths while preserving statu
 
   for (const call of send.mock.calls) expect(eventEnvelopeSchema.safeParse(call[1]).success).toBe(true);
 });
+it("emits a terminal output notification without treating it as a workbench configuration", () => {
+  const send = vi.fn();
+  const emit = sessionOutput.createEventEmitter(
+    () => ({ isDestroyed: () => false, send }),
+    () => {
+      throw Error("A terminal output notification only carries routing identities");
+    },
+  );
+  const event = {
+    topic: "workbench",
+    id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
+    event: { type: "terminal.output.changed", id: "00000000-0000-4000-8000-000000000001" },
+  } as const;
+  expect(emit(event)).toBe(true);
+  expect(send).toHaveBeenCalledExactlyOnceWith("vera:event", event);
+});
+
 // REQ-FUNC-2e8a54c7 REQ-DATA-d968385c
 it("keeps Plan snapshot and replay schemas valid when late redaction expands 200-character text", () => {
   const state = emptySessionState();

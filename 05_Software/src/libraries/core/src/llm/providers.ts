@@ -13,6 +13,7 @@ import {
   isMiMoKeyScope,
   type ModelCapabilities,
   modelReferenceSchema,
+  networkFailure,
   type ProviderCatalog,
   type Settings,
   veraError,
@@ -124,11 +125,14 @@ function limits(
 ): ModelCapabilities {
   if (output !== undefined && (!Number.isSafeInteger(output) || output <= 0)) throw veraError("INVALID");
   const safetyMargin = Math.max(1024, Math.ceil(model.contextWindow * 0.05));
+  const usableContext = model.contextWindow - safetyMargin;
+  // Some OpenAI models declare a generation limit as large as their context.
+  // A normal turn reserves at least half the usable window for input.
+  const requestedOutput =
+    output ?? (model.provider === "openai" ? Math.floor(usableContext / 2) : model.maxTokens);
   const effectiveMaximum =
-    model.provider === "openai"
-      ? Math.min(16384, model.maxTokens, model.contextWindow - safetyMargin - 1)
-      : model.maxTokens;
-  const maxOutputTokens = Math.min(output ?? effectiveMaximum, effectiveMaximum);
+    model.provider === "openai" ? Math.min(model.maxTokens, usableContext - 1) : model.maxTokens;
+  const maxOutputTokens = Math.min(requestedOutput, effectiveMaximum);
   const inputBudget = Math.min(
     model.contextWindow - maxOutputTokens - safetyMargin,
     advertised?.maxInputTokens ?? Infinity,
@@ -208,7 +212,8 @@ export function createPiAiGateway(
   const collections = createCollections(host.credentials, host.subscriptionCredentials);
   const presets = host.presets ?? curatedProviderPresets;
   type Catalog = ReturnType<typeof parseChatGptCatalog>;
-  let live: { token: string; until: number; models: Catalog } | undefined;
+  const catalogCacheMs = 300_000;
+  let live: { token: string; until: number; staleUntil: number; models: Catalog } | undefined;
   let pending: { token: string; promise: Promise<Catalog> } | undefined;
   let generation = 0;
   async function chatgptModels(signal?: AbortSignal): Promise<Catalog> {
@@ -243,16 +248,34 @@ export function createPiAiGateway(
     if (live?.token === identity && host.now() < live.until) return live.models;
     if (pending?.token === identity) return waitCatalog(pending.promise, signal);
     const current = ++generation;
+    const stale = () =>
+      current === generation && live?.token === identity && host.now() < live.staleUntil
+        ? live.models
+        : undefined;
     const promise = (async () => {
       const endpoint = "https://api.openai.com/v1/models";
-      const response = await (host.fetch ?? globalThis.fetch)(endpoint, {
-        redirect: "error",
-        signal: AbortSignal.timeout(30000),
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(accountId ? { "ChatGPT-Account-ID": accountId } : {}),
-        },
-      });
+      const deadline = AbortSignal.timeout(30_000);
+      let response: Response;
+      try {
+        response = await (host.fetch ?? globalThis.fetch)(endpoint, {
+          redirect: "error",
+          signal: deadline,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(accountId ? { "ChatGPT-Account-ID": accountId } : {}),
+          },
+        });
+      } catch (error) {
+        const cached = deadline.aborted || networkFailure(error) ? stale() : undefined;
+        if (cached) return cached;
+        throw error;
+      }
+      if (response.status === 401 || response.status === 403) {
+        if (current === generation) live = undefined;
+      } else if (response.status === 408 || response.status === 429 || response.status >= 500) {
+        const cached = stale();
+        if (cached) return cached;
+      }
       if (!response.ok) throw mapProviderError("", host.scrub, endpoint, { status: response.status });
       const models = parseChatGptCatalog(await response.json(), (id) =>
         collections.subscription.getModel("openai", id),
@@ -260,10 +283,12 @@ export function createPiAiGateway(
       if (current !== generation) throw veraError("CONFLICT");
       const control = response.headers.get("cache-control") ?? "";
       const age = /(?:^|,)\s*max-age=(\d+)/i.exec(control)?.[1];
+      const revalidate = /(?:^|,)\s*(?:no-store|no-cache|must-revalidate|proxy-revalidate)\b/i.test(control);
       const ttl = /(?:^|,)\s*(?:no-store|no-cache)\b/i.test(control)
         ? 0
-        : Math.min(300000, age === undefined ? 300000 : Number(age) * 1000);
-      live = { token: identity, until: host.now() + ttl, models };
+        : Math.min(catalogCacheMs, age === undefined ? catalogCacheMs : Number(age) * 1000);
+      const until = host.now() + ttl;
+      live = { token: identity, until, staleUntil: until + (revalidate ? 0 : catalogCacheMs), models };
       return models;
     })();
     pending = { token: identity, promise };

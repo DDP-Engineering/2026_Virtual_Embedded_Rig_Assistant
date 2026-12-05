@@ -22,11 +22,7 @@ import {
   pluginActivityLabels,
 } from "./plugin-library-controls.js";
 import { Issues } from "./plugins.js";
-import {
-  type CapabilityControls,
-  WorkbenchPluginCapabilities,
-  WorkbenchSharedCapabilities,
-} from "./workbench-capabilities.js";
+import { type CapabilityControls, WorkbenchPluginCapabilities } from "./workbench-capabilities.js";
 import { WorkbenchPluginSetup } from "./workbench-plugin-setup.js";
 
 /** Selection edits only the configuration draft; its owner saves or cancels it. */
@@ -187,15 +183,6 @@ function WorkbenchPluginLibrary({
             );
           })}
         </ul>
-        {query.data && (
-          <WorkbenchSharedCapabilities
-            plugins={installed}
-            enabled={enabled}
-            disabledTools={disabledTools}
-            toggleTool={toggleTool}
-            locked={readOnly || disabled}
-          />
-        )}
         <PluginLibraryPagination
           page={page}
           pageSize={state.pageSize}

@@ -4,7 +4,7 @@ Protection and coordination lets the agent check candidate fuses and circuit bre
 
 ## What it needs
 
-- **No program.** The agent uses VERA's built-in tool `protection_coordination`, which is offered only while this plugin is enabled. There is nothing to install or download, so **Install dependencies** has nothing to do here.
+- Enable this plugin and **Electrical model** in the workbench to use `protection_coordination`. The tool ships with the plugin.
 - An electrical-network result of the project (skill `network-sizing`). The newest one is used unless you name another; it is refused only when the model changed in data the network calculation reads.
 - The industrial-catalog with the candidate fuses and breakers, as items with cited values and conditions.
 - Nothing else is required. Where you give no breaking-capacity kind, disconnection time or setting, the tool uses the device standard and IEC 60364-4-41, and the result lists every such value as an assumption for you to confirm.

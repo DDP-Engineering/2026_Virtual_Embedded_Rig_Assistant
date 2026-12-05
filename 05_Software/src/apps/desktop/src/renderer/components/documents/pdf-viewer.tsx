@@ -11,6 +11,7 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FindBar } from "./find-bar.js";
+import { usePdfSearchPages } from "./pdf-search.js";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
@@ -202,6 +203,7 @@ export default function PdfViewer({
     ),
     [drawn, setDrawn] = useState<ReadonlySet<number>>(new Set()),
     [finding, setFinding] = useState(false),
+    [readingText, setReadingText] = useState(false),
     [query, setQuery] = useState(""),
     [match, setMatch] = useState(0);
   const scroll = useRef<HTMLElement>(null);
@@ -210,6 +212,8 @@ export default function PdfViewer({
   report.current = onPage;
   // An unindexed PDF arrives with one empty page and no extraction: its page count comes from the file.
   const unindexed = content.pages.length === 1 && content.pages[0] === "";
+  const extracted = usePdfSearchPages(pdf, unindexed && (finding || readingText));
+  const searchPages = unindexed ? extracted?.pages : content.pages;
   const [filePages, setFilePages] = useState<number>();
   const count = unindexed ? (filePages ?? 1) : content.pages.length;
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt retries parsing after a PDF error.
@@ -376,15 +380,34 @@ export default function PdfViewer({
   }, [zoomRequest?.id]);
   const needle = normalize(query);
   const matches = useMemo(() => {
-    if (!needle) return [];
+    if (!needle || !searchPages) return [];
     const list: number[] = [];
-    content.pages.forEach((text, i) => {
+    searchPages.forEach((text, i) => {
       const value = normalize(text);
       for (let at = value.indexOf(needle); at >= 0; at = value.indexOf(needle, at + needle.length))
         list.push(i + 1);
     });
     return list;
-  }, [content.pages, needle]);
+  }, [searchPages, needle]);
+  const showRef = useRef(show);
+  showRef.current = show;
+  useEffect(() => {
+    // On a new query or after extraction, start at or beyond the page in view.
+    const ahead = matches.findIndex((page) => page >= currentRef.current);
+    const index = Math.max(0, ahead);
+    setMatch(index);
+    const page = matches[index];
+    if (page !== undefined) showRef.current(page);
+  }, [matches]);
+  let findStatus: string | undefined;
+  if (needle) {
+    if (!searchPages) findStatus = t("home.loading");
+    else if (!matches.length && extracted?.incomplete) findStatus = t("documents.reason.PROCESSING");
+    else if (!matches.length && extracted && !searchPages.some((text) => text.trim()))
+      findStatus = t("documents.reason.NEEDS_OCR");
+    else
+      findStatus = t("documents.matchOf", { current: matches.length ? match + 1 : 0, total: matches.length });
+  }
   const ready = drawn.has(current);
   const snippetFor = (page: number) => {
     if (page < content.page || page > content.pageEnd) return "";
@@ -406,28 +429,8 @@ export default function PdfViewer({
         <FindBar
           label={t("documents.find")}
           value={query}
-          status={
-            needle
-              ? t("documents.matchOf", { current: matches.length ? match + 1 : 0, total: matches.length })
-              : undefined
-          }
-          change={(value) => {
-            setQuery(value);
-            const next = normalize(value);
-            // The first match at or after the page in view, so a search does not jump back to page 1.
-            const has = (text: string) => normalize(text).includes(next);
-            const ahead = next ? content.pages.findIndex((text, i) => i >= current - 1 && has(text)) : -1;
-            const hit = ahead >= 0 || !next ? ahead : content.pages.findIndex(has);
-            let before = 0;
-            if (hit > 0)
-              for (const text of content.pages.slice(0, hit)) {
-                const page = normalize(text);
-                for (let at = page.indexOf(next); at >= 0; at = page.indexOf(next, at + next.length))
-                  before++;
-              }
-            setMatch(before);
-            if (hit >= 0) show(hit + 1);
-          }}
+          status={findStatus}
+          change={setQuery}
           step={(forward) => {
             if (!matches.length) return;
             const next = (match + (forward ? 1 : -1) + matches.length) % matches.length;
@@ -500,7 +503,7 @@ export default function PdfViewer({
           })}
       </section>
       {sizes && <span className="pdf-indicator">{t("documents.pageOf", { page: current, count })}</span>}
-      <details className="pdf-page-text">
+      <details className="pdf-page-text" onToggle={(event) => setReadingText(event.currentTarget.open)}>
         <summary>{t("documents.pageText", { page: current })}</summary>
         <section
           className="pdf-page-text-content"
@@ -508,7 +511,9 @@ export default function PdfViewer({
           tabIndex={0}
           aria-label={t("documents.pageText", { page: current })}
         >
-          <pre>{content.pages[current - 1] || t("documents.reason.NEEDS_OCR")}</pre>
+          <pre>
+            {searchPages ? searchPages[current - 1] || t("documents.reason.NEEDS_OCR") : t("home.loading")}
+          </pre>
         </section>
       </details>
     </div>

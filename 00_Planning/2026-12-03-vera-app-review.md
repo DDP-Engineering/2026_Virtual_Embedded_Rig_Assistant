@@ -72,6 +72,8 @@ Ordered by how soon a user meets them. "Fix" is the simplest change that removes
 | P6 | R | The Add provider dialog shows "Optional. Leave empty to keep the saved key" when no key exists yet. | `renderer/components/custom-provider-editor.tsx:326` | Show it only when editing. |
 | P7 | R | The first-run message says "pick a model in the message box", but no message box exists before a workbench is open. | `renderer/App.tsx:1061-1076` | Shorten the sentence. |
 
+**P5 owner decision (2026-12-05).** Keep the existing provider list. Close P5 without implementation.
+
 ### 3.2 Workbench
 
 | # | Ev. | Finding | Where | Fix |
@@ -85,6 +87,16 @@ Ordered by how soon a user meets them. "Fix" is the simplest change that removes
 | W7 | A | Deleting `.vera/lock` while the workbench is open (for example `git clean -fdx`) makes every write fail, then the workbench reopens read-only once. | `core/workbench/service.ts:875-896,1214-1219` | Drop the lock file; the pipe guard already gives ownership. |
 | W8 | R | After a restart the last workbench and session are not reopened; the user clicks the workbench and then the session. Tabs and the active tab are restored after that. | `renderer/App.tsx` | Reopen the last session at start. |
 | W9 | R | `workbench.yaml` mixes key styles: `chunkSize`, `maxFiles` beside `additional_folders`, `right_panel_tabs`, `permission_mode`. | `shared/workbench.ts` | One style, while the format is still free to change. |
+
+**W8 owner decision (2026-12-05).** Keep manual reopening of the workbench and session after restart. Close W8 without implementation.
+
+**W2 owner decision (2026-12-05).** Keep the current New Workbench form. Close W2 without implementation.
+
+**W9 follow-up (2026-12-05).** Format 1 writes and reads VERA-owned YAML keys in snake_case.
+Existing files using the previous spellings need those keys renamed before opening.
+
+**W7 follow-up (2026-12-05).** The next write restores a missing lock in place while the active
+workbench still holds the exclusive guard.
 
 ### 3.3 Chat and the agent loop
 
@@ -145,6 +157,9 @@ Ordered by how soon a user meets them. "Fix" is the simplest change that removes
 | S7 | A | Terminal output is polled every 250 ms as a full buffer; serial monitors and progress bars step. | `renderer/components/terminal-tab.tsx:120-167` | Push a change event. |
 | S8 | R | The renderer console warns "MaxListenersExceededWarning: 11 vera:event listeners": each subscription adds its own IPC listener. | preload `subscribe` | One listener that dispatches. |
 | S9 | A | A maximized window is not restored maximized; update and startup failures are logged without their cause. | `main/index.ts:2234,2372`, `main/update-backend.ts:70-74` | Store one flag; log name and message. |
+
+**S5 follow-up (2026-12-05).** Files supports registered submodule checkouts. It continues to isolate
+its reads from global and system Git configuration.
 
 ### 3.7 Settings pages
 
@@ -216,6 +231,9 @@ Each row is a product decision. "Keep" items are listed in section 5.
 | Update Beta channel that the shipped feed cannot serve | about 80 | Dead | Delete. |
 
 ### 4.3 The model's tool list
+
+**C6 owner decision (2026-12-05).** Keep the current default tool list. Close C6 without implementation.
+The desktop measurement recorded 32 tools in a fresh text session and 33 for a vision-capable model.
 
 A default desktop session without plugins offers 33 tools (26,000 characters of schema). A long tool
 list costs context (C6) and lowers tool choice quality, most on local models.
@@ -300,6 +318,11 @@ Leave these alone.
 | Lists get the shared pager | The plugin library has its own pager (6, 12, 24). |
 | Not crowded | The composer row holds up to nine controls; the Plugins page has seven toolbar buttons and nine filters; the right panel has seven icon-only tabs; a pending question has two answer boxes. |
 | Other | Files in a reply open in the OS default application while the Files tree and citations open VERA's viewer; `.git` and `.vera` are listed in Files as "Ignored by VERA"; the session title is cut mid-sentence; Help describes a "Home" page that does not exist (`help/en/getting-started.md:13`). |
+
+**Confirmations and saving follow-up (2026-12-05).** VERA dialogs handle discard, plugin promotion and
+uninstall, provider removal and quitting before a deferred update. Dictation preferences, delegated Full
+Access, skill activation and catalog preferences are drafts with Save and Cancel. Enabling delegated
+Full Access requires explicit confirmation at Save. Provider editors place their actions at the top right.
 
 ## 7. Suggested order
 
@@ -422,3 +445,7 @@ polling (S7), the Git view limits (S5) and the plugin engine and CLI items E1, E
 
 Not done: S6, Run on a code block. The one-shot pristine shell is a deliberate design with its own
 tests; changing it to paste into the active terminal is a redesign, not a fix.
+
+**S6 follow-up (2026-12-05).** Run now reuses the active compatible terminal at a verified empty
+prompt. Pending input and foreground programs are preserved. VERA opens a clean terminal when it
+has no eligible destination.

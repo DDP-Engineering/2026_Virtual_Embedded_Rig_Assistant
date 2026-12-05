@@ -2,7 +2,13 @@
 // REQ-UX-28a74094 REQ-UX-41da0f4f REQ-UX-85399085 REQ-UX-2697c05c REQ-UX-b99b1695 REQ-UX-7c215eb1
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import type { CatalogPlugin, PluginCatalogView, PluginDependency, PluginSummary } from "@vera/shared";
+import type {
+  CatalogPlugin,
+  PluginCatalogView,
+  PluginDependency,
+  PluginProgramStatus,
+  PluginSummary,
+} from "@vera/shared";
 import { veraError } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -311,6 +317,34 @@ it("checks all installed entries despite individual failures and updates passive
   expect($('[data-plugin="plugin-00"]')).not.toBeNull();
   expect(calls("plugins.provision")).toHaveLength(0);
   expect(calls("plugins.toggle")).toHaveLength(0);
+});
+
+it("updates the other Check all results while one plugin's check is queued", async () => {
+  const state = setup();
+  const first = state.installed[0]!;
+  let finish!: (statuses: PluginProgramStatus[]) => void;
+  const pending = new Promise<PluginProgramStatus[]>((resolve) => {
+    finish = resolve;
+  });
+  const invoke = vi.mocked(api.invoke).getMockImplementation()!;
+  vi.mocked(api.invoke).mockImplementation(((channel: string, request: { id?: string }) =>
+    channel === "plugins.check" && request.id === first.id
+      ? pending
+      : invoke(channel as never, request as never)) as never);
+  await mount();
+  await click('[data-action="plugin-check-all"]');
+  const button = () => host.querySelector<HTMLButtonElement>('[data-action="plugin-check-all"]')!;
+  try {
+    await vi.waitFor(() => {
+      expect(calls("plugins.check")).toHaveLength(state.installed.length);
+      expect(client.getQueryData(pluginProgramsKey(undefined, state.installed[1]!))).toBeDefined();
+    });
+    expect(client.getQueryData(pluginProgramsKey(undefined, first))).toBeUndefined();
+    expect(button().disabled).toBe(true);
+  } finally {
+    await act(async () => finish([]));
+  }
+  expect(button().disabled).toBe(false);
 });
 
 it("keeps unavailable program observations distinct from missing configuration", async () => {

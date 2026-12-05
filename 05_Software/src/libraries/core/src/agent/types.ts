@@ -102,6 +102,8 @@ export type RuntimeEvent =
       params?: Record<string, string | number>;
       retryable: boolean;
       retryAfter?: string;
+      /** The prompt stays in the user-visible log but was refused before its first model request. */
+      rejectedPrompt?: true;
     };
 export interface AgentRuntime {
   start(init: RuntimeInit): void;

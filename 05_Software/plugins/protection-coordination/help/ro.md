@@ -4,7 +4,7 @@ Protecție și coordonare îi permite agentului să verifice siguranțe fuzibile
 
 ## Ce necesită
 
-- **Fără program.** Agentul folosește instrumentul integrat al VERA `protection_coordination`, oferit doar cât timp acest plugin este activat. Nu e nimic de instalat sau descărcat, deci **Instalează dependențele** nu are nimic de făcut aici.
+- Activează acest plugin și **Model electric** în bancul de lucru pentru a folosi `protection_coordination`. Instrumentul este inclus în plugin.
 - Un rezultat al rețelei electrice a proiectului (skill-ul `network-sizing`). Se folosește cel mai nou, dacă nu numești altul; este refuzat doar când modelul s-a schimbat în date pe care calculul rețelei le citește.
 - Catalogul industrial cu siguranțele și disjunctoarele candidate, ca articole cu valori și condiții citate.
 - Altceva nu este necesar. Unde nu dai tipul capacității de rupere, timpul de deconectare sau reglajul, instrumentul folosește standardul dispozitivului și IEC 60364-4-41, iar rezultatul listează fiecare astfel de valoare ca ipoteză de confirmat.

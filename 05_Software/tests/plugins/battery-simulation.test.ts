@@ -15,6 +15,8 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { checkResult } from "../../plugins/electrical-model/src/results.js";
+import { listResults } from "../../plugins/electrical-model/src/tools.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const software = fileURLToPath(new URL("../../", import.meta.url));
@@ -189,7 +191,7 @@ describe.skipIf(!python)("battery-simulation helper", () => {
     );
   };
   const valid = (id: string) => {
-    const checked = core.checkResult(result(id), id);
+    const checked = checkResult(result(id), id);
     expect("result" in checked ? null : checked.problem).toBeNull();
     expect(existsSync(join(root, RESULTS, id, "report.md"))).toBe(true);
   };
@@ -721,7 +723,7 @@ describe.skipIf(!python)("battery-simulation helper", () => {
     const before = readFileSync(join(root, file));
     const id = runId();
     expect(sim(["simulate-profile", "--project", file, "--run-id", id]).code).toBe(0);
-    const listed = async () => (await core.listResults(root, null)).find((entry) => entry.runId === id);
+    const listed = async () => (await listResults(root, null)).find((entry) => entry.runId === id);
     expect(await listed()).toMatchObject({ freshness: "current" });
     await writeFile(join(root, "data", "drive.csv"), `${csv}\n1800,1\n`);
     expect(await listed()).toMatchObject({ freshness: "stale", changed: ["data/drive.csv"] });

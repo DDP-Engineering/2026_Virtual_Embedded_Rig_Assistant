@@ -181,8 +181,10 @@ export function Transcript({
     if (!node) return;
     const follow = () => {
       suspended.current = null;
+      away.current = false;
       following.current = true;
       node.scrollTop = node.scrollHeight;
+      lastTop.current = node.scrollTop;
       latestShown.current = false;
       setShowLatest(false);
     };
@@ -310,8 +312,8 @@ export function Transcript({
             const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
             const atEnd = distance < 80;
             // The reader scrolled up: stop following until they are back at the very end.
-            if (node.scrollTop < lastTop.current - 1) away.current = true;
-            else if (distance < 2) away.current = false;
+            if (distance < 2) away.current = false;
+            else if (node.scrollTop < lastTop.current - 1) away.current = true;
             lastTop.current = node.scrollTop;
             if (latestShown.current !== !atEnd) {
               latestShown.current = !atEnd;
@@ -382,7 +384,7 @@ export function Transcript({
                     workbenchId={workbenchId}
                     sessionId={sessionId}
                     disabled={disabled}
-                    canSavePrefix={state.mode === "auto-edit"}
+                    mode={state.mode}
                   />
                 );
               if (item.kind === "error")
@@ -607,7 +609,7 @@ const ToolRow = memo(function ToolRow({
   workbenchId,
   sessionId,
   disabled,
-  canSavePrefix,
+  mode,
 }: {
   item: ToolItem;
   detail: ChatDetail;
@@ -617,7 +619,7 @@ const ToolRow = memo(function ToolRow({
   workbenchId: string | undefined;
   sessionId: string | undefined;
   disabled: boolean;
-  canSavePrefix: boolean;
+  mode: SessionState["mode"];
 }) {
   return (
     <article data-message-kind="tool" className="transcript-item tool">
@@ -643,7 +645,7 @@ const ToolRow = memo(function ToolRow({
           completed={item.status !== "running"}
           sessionId={sessionId}
           disabled={disabled}
-          canSavePrefix={canSavePrefix}
+          mode={mode}
         />
       ))}
     </article>

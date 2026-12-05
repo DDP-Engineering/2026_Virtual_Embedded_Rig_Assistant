@@ -138,7 +138,8 @@ function providerConfig(value: z.output<z.ZodObject<typeof configFields>>): bool
 const curatedSlug = /^preset-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 export const customConfigSchema = z
   .strictObject(configFields)
-  .refine((value) => (!!value.preset || budget(value)) && providerConfig(value));
+  .refine((value) => !!value.preset || budget(value), { path: ["maxOutputTokens"] })
+  .refine(providerConfig, { path: ["baseUrl"] });
 function noSecretFields(value: unknown): boolean {
   if (Array.isArray(value)) return value.every(noSecretFields);
   if (value && typeof value === "object")

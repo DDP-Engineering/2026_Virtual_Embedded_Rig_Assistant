@@ -23,7 +23,10 @@ export default defineConfig({
             ? { globalSetup: ["tests/support/cli-bundle-setup.ts"], hookTimeout: 60_000 }
             : {}),
           setupFiles: ["tests/support/network-setup.ts"],
-          include: [`tests/${name}/**/*.test.ts`],
+          include: [
+            `tests/${name}/**/*.test.ts`,
+            ...(name === "plugins" ? ["plugins/*/src/**/*.test.ts"] : []),
+          ],
           environment: "node",
         },
       })),

@@ -754,15 +754,43 @@ it("uses per-model discovered context and optional LM Studio generation paramete
   expect((await gateway.models("custom:local")).models[0]?.reasoningOptions).toEqual(["off", "on", "xhigh"]);
 });
 
+it("sends the OpenAI API model's output budget and keeps input room on smaller models", async () => {
+  const payloads: Record<string, unknown>[] = [];
+  const gateway = createPiAiGateway({
+    settings: () => defaultSettings("00000000-0000-4000-8000-000000000001"),
+    now: () => 0,
+    scrub: (text) => text,
+    credentials: {
+      ...credentials,
+      read: async () => ({ type: "api_key", key: "sk-synthetic-openai-test-key" }),
+    },
+    fetch: async (input, init) => {
+      expect(String(input)).toBe("https://api.openai.com/v1/responses");
+      payloads.push(JSON.parse(String(init?.body)));
+      return Response.json({ error: { message: "fixture" } }, { status: 500 });
+    },
+  });
+  expect(gateway.capabilities("openai/gpt-5.4").maxOutputTokens).toBe(128_000);
+  expect(gateway.capabilities("openai/gpt-4")).toMatchObject({
+    maxOutputTokens: 3584,
+    inputBudget: 3584,
+  });
+  await events(gateway, undefined, undefined, "openai/gpt-5.4");
+  await events(gateway, 32_000, undefined, "openai/gpt-5.4");
+  expect(payloads.map((payload) => payload.max_output_tokens)).toEqual([128_000, 32_000]);
+});
+
 it("loads ChatGPT models and native reasoning from the account catalog, including future models", async () => {
   const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
   let access = "fictional-oauth-a",
     loads = 0;
-  let deny = false;
+  let now = 0;
+  let catalogStatus = 200;
+  let cacheControl = "max-age=1";
   const payloads: Record<string, unknown>[] = [];
   const gateway = createPiAiGateway({
     settings: () => settings,
-    now: () => 0,
+    now: () => now,
     scrub: (s) => s,
     credentials: {
       ...credentials,
@@ -777,23 +805,27 @@ it("loads ChatGPT models and native reasoning from the account catalog, includin
       const url = String(input);
       if (url === "https://api.openai.com/v1/models") {
         loads++;
-        if (deny) return Response.json({}, { status: 401 });
+        if (catalogStatus !== 200) return Response.json({}, { status: catalogStatus });
         expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${access}`);
-        return Response.json({
-          models: [
-            {
-              slug: "future-reasoner",
-              display_name: "Future reasoner",
-              visibility: "list",
-              context_window: 128000,
-              supported_reasoning_levels: [
-                { effort: "ultra", description: "Codex client orchestration" },
-                { effort: access.endsWith("a") ? "future_effort" : "low", description: "From server" },
-              ],
-              default_reasoning_level: "future_effort",
-            },
-          ],
-        });
+        return Response.json(
+          {
+            models: [
+              {
+                slug: "future-reasoner",
+                display_name: "Future reasoner",
+                visibility: "list",
+                context_window: 128000,
+                max_output_tokens: 48_000,
+                supported_reasoning_levels: [
+                  { effort: "ultra", description: "Codex client orchestration" },
+                  { effort: access.endsWith("a") ? "future_effort" : "low", description: "From server" },
+                ],
+                default_reasoning_level: "future_effort",
+              },
+            ],
+          },
+          { headers: { "cache-control": cacheControl } },
+        );
       }
       expect(url).toBe("https://api.openai.com/v1/responses");
       payloads.push(JSON.parse(String(init?.body)));
@@ -802,19 +834,39 @@ it("loads ChatGPT models and native reasoning from the account catalog, includin
   });
   expect((await gateway.models("chatgpt")).models.map((m) => m.id)).toEqual(["future-reasoner"]);
   expect(gateway.selectedModel("chatgpt")).toBe("future-reasoner");
+  expect(gateway.capabilities("chatgpt/future-reasoner")).toMatchObject({
+    maxOutputTokens: 48_000,
+    inputBudget: 73_600,
+  });
   expect(gateway.capabilities("chatgpt/future-reasoner").reasoningOptions).toEqual(["future_effort"]);
   await gateway.models("chatgpt");
   expect(loads).toBe(1);
   await events(gateway, undefined, "future_effort", "chatgpt/future-reasoner");
   expect(payloads.at(-1)).toMatchObject({ reasoning: { effort: "future_effort" } });
+  expect(payloads.at(-1)).not.toHaveProperty("max_output_tokens");
   await events(gateway, undefined, undefined, "chatgpt/future-reasoner");
   expect(payloads.at(-1)).not.toHaveProperty("reasoning.effort");
+  now = 1_001;
+  catalogStatus = 503;
+  await gateway.prepareModel?.("chatgpt/future-reasoner");
+  expect(gateway.capabilities("chatgpt/future-reasoner").reasoningOptions).toEqual(["future_effort"]);
+
+  catalogStatus = 401;
+  await expect(gateway.models("chatgpt")).rejects.toBeDefined();
+  catalogStatus = 503;
+  await expect(gateway.models("chatgpt")).rejects.toBeDefined();
+  expect(() => gateway.capabilities("chatgpt/future-reasoner")).toThrow();
+
   access = "fictional-oauth-b";
+  catalogStatus = 200;
+  cacheControl = "max-age=1, must-revalidate";
   await gateway.models("chatgpt");
-  expect(loads).toBe(2);
   expect(gateway.capabilities("chatgpt/future-reasoner").reasoningOptions).toEqual(["low"]);
+  now = 2_002;
+  catalogStatus = 503;
+  await expect(gateway.models("chatgpt")).rejects.toBeDefined();
+
   access = "fictional-oauth-c";
-  deny = true;
   await expect(gateway.models("chatgpt")).rejects.toBeDefined();
   expect(() => gateway.capabilities("chatgpt/future-reasoner")).toThrow();
 });

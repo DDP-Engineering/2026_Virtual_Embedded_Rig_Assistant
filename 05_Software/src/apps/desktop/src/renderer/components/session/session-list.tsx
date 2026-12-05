@@ -230,13 +230,22 @@ export function SessionList({
     const byId = new Map(sessions.filter((s) => s.archived === current.archived).map((s) => [s.id, s]));
     const next = new Set(collapsed);
     const seen = new Set<string>();
+    let root = current.id;
     for (let parent = visibleParent(current, byId); parent && !seen.has(parent); ) {
       seen.add(parent);
+      root = parent;
       next.delete(parent);
       const row = byId.get(parent);
       parent = row && visibleParent(row, byId);
     }
     if (next.size !== collapsed.size) saveCollapsed(next);
+    const tree = current.archived ? archivedTree : listedTree;
+    const { pager } = current.archived ? archivedPage : listedPage;
+    const index = tree.roots.findIndex((session) => session.id === root);
+    if (index >= 0) {
+      if (current.archived) setShowArchived(true);
+      pager.setPage(Math.floor(index / pager.pageSize) + 1);
+    }
   });
   const section = useRef<HTMLElement>(null);
   // React may move the focused row's node while reordering, so focus is put back by id once the

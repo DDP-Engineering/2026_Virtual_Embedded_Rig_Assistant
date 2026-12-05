@@ -4,7 +4,16 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PluginCatalog, PluginStore, SkillCatalog, signCatalogRelease } from "@vera/core";
+import {
+  createToolContext,
+  loadPluginTools,
+  PluginCatalog,
+  PluginStore,
+  SkillCatalog,
+  signCatalogRelease,
+  ToolRegistry,
+} from "@vera/core";
+import { catalogIndexSchema } from "@vera/shared";
 import { afterAll, expect, it } from "vitest";
 
 // @ts-expect-error Native ESM build helper.
@@ -25,7 +34,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     (info) => info.mtimeMs,
     () => undefined,
   );
-  const index = await prepareBundledPlugins({ target });
+  const index = catalogIndexSchema.parse(await prepareBundledPlugins({ target }));
   expect(
     await stat(shared).then(
       (info) => info.mtimeMs,
@@ -46,6 +55,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["codesys", "official"],
     ["commissioning", "official"],
     ["edge-inference", "official"],
+    ["electrical-model", "official"],
     ["electrical-network", "official"],
     ["electronics-calc", "official"],
     ["esp32-efuse", "official"],
@@ -96,6 +106,46 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["zephyr", "official"],
   ]);
   expect(JSON.parse(await readFile(join(target, "index.json"), "utf8"))).toEqual(index);
+  // REQ-DATA-defb1bf4
+  const arduino = index.plugins.find((entry) => entry.id === "arduino-cli");
+  expect(arduino?.requires).toEqual(["serial-monitor"]);
+  expect(arduino?.dependencies).toEqual([
+    {
+      name: "arduino-cli",
+      kind: "download",
+      automatic: true,
+      downloads: [
+        {
+          platform: "windows-x64",
+          sha256: "2769b9b282ce597db9679d8ec14d726d57004ca4205ef4d7a795bf36b6cdc9d8",
+          bytes: 20404890,
+        },
+        {
+          platform: "linux-x64",
+          sha256: "321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250",
+          bytes: 20111675,
+        },
+      ],
+      find: ["windows", "linux"],
+      range: ">=1.6,<2",
+      guide: expect.stringContaining("https://arduino.github.io/arduino-cli/latest/installation/"),
+    },
+    { name: "arduino-tool", kind: "script", automatic: true, script: "scripts/arduino_tool.py" },
+  ]);
+  // REQ-DATA-d10bb593: settings or program credentials mark an entry configurable; others omit it.
+  const configurable = (id: string) => index.plugins.find((entry) => entry.id === id)?.configurable;
+  expect(configurable("wokwi")).toBe(true);
+  expect(configurable("gdb-debug")).toBe(true);
+  expect(configurable("kicad")).toBeUndefined();
+  const kicad = index.plugins.find((entry) => entry.id === "kicad");
+  expect(kicad?.dependencies.find((item) => item.name === "kicad-cli")).toEqual({
+    name: "kicad-cli",
+    kind: "find",
+    automatic: false,
+    find: ["windows", "linux"],
+    range: ">=10.0,<11",
+    guide: expect.stringContaining("https://www.kicad.org/download/"),
+  });
   expect(index.plugins.find((plugin: { id: string }) => plugin.id === "serial-monitor")).toMatchObject({
     activities: ["communication", "debug"],
     keywords: ["serial", "UART", "console", "COM", "pyserial"],
@@ -161,12 +211,58 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     expect((await store.list()).map((plugin) => [plugin.id, plugin.version, plugin.tier])).toEqual([
       ["ltspice", "1.1.0", "official"],
     ]);
+    const preRelease = new PluginCatalog({
+      store,
+      root: join(target, "mirror-catalog"),
+      location: () => mirror,
+      channel: () => "pre-release",
+      publicKey: key.publicKey.export({ type: "spki", format: "pem" }).toString(),
+      fetch: (url, init) => fetch(url, init.signal ? { signal: init.signal } : {}),
+    });
+    const moduleTrust = {
+      root: store.root,
+      publicKey: key.publicKey.export({ type: "spki", format: "pem" }).toString(),
+    };
+    const installedModules = [];
+    for (const id of ["electrical-model", "electrical-network", "hil-testing", "wireshark-tshark"]) {
+      const review = await preRelease.review(id);
+      expect(review.required).toBe(true);
+      expect(review.review.composition?.files).toContain("dist/tools.mjs");
+      expect(review.review.composition?.files.some((file) => file.startsWith("src/"))).toBe(false);
+      await preRelease.install(id, review.review.sha256);
+      installedModules.push(await store.load(id));
+    }
+    const model = installedModules[0]!;
+    const network = installedModules[1]!;
+    await expect(loadPluginTools([network], moduleTrust)).resolves.toMatchObject({ tools: [] });
+    const errors: unknown[] = [];
+    const modules = await loadPluginTools(installedModules, moduleTrust, (error) => errors.push(error));
+    expect(errors).toEqual([]);
+    expect(modules.tools.map(({ name }) => name).sort()).toEqual(
+      [...new Set(installedModules.flatMap(({ manifest }) => manifest.tools?.names ?? []))].sort(),
+    );
+    expect(modules.programs.has("hil-testing")).toBe(true);
+    expect(modules.tools.some(({ name }) => name === "wireshark_capture")).toBe(true);
+    const tools = new ToolRegistry(modules.tools);
+    const outcome = await tools.execute(
+      createToolContext(target),
+      "electrical_model",
+      { view: "summary" },
+      AbortSignal.timeout(1000),
+    );
+    expect(JSON.parse(outcome.text)).toMatchObject({ exists: false });
+    expect(outcome.isError).toBe(false);
+    const unsigned = await loadPluginTools(installedModules, { root: store.root });
+    expect(unsigned.tools).toEqual([]);
+    await writeFile(join(model.folder, "dist/tools.mjs"), "throw Error('replaced module executed')");
+    await expect(store.load("electrical-model")).rejects.toMatchObject({ code: "INVALID" });
+    await expect(loadPluginTools([model, network], moduleTrust)).resolves.toMatchObject({ tools: [] });
   } finally {
     server.closeAllConnections();
     await new Promise<void>((done) => server.close(() => done()));
   }
   const analysis = index.plugins.find((plugin: { id: string }) => plugin.id === "analysis-skills");
-  expect(analysis).toBeDefined();
+  if (!analysis) throw Error("The release index is missing the analysis-skills package.");
   const store = new PluginStore({ root: join(target, "installed") });
   await store.install(join(target, analysis.url));
   const installed = await store.load("analysis-skills");
@@ -192,9 +288,9 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   ).toMatchObject({
     text: expect.stringContaining("## Results to collect"),
   });
-  const zip = join(target, index.plugins[0].url);
+  const zip = join(target, analysis.url);
   await writeFile(zip, Buffer.concat([await readFile(zip), Buffer.from([0])]));
   await expect(checkBundledPlugins(target)).rejects.toThrow(/bundled plugin integrity/);
   // A second preparation replaces the folder as a whole.
   await expect(prepareBundledPlugins({ target })).resolves.toEqual(index);
-}, 120_000);
+}, 180_000);

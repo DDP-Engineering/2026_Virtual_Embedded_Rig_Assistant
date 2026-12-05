@@ -69,3 +69,7 @@ Fiecare comandă rulată de agent trece prin modul tău de permisiuni (vezi [Per
 **Caută actualizări** caută versiuni noi ale pluginurilor; o actualizare afișează **Actualizează la …**. VERA verifică și o dată pe zi sau la **Intervalul verificării catalogului de pluginuri** din [Setări avansate](advanced-settings.md), cu excepția cazului în care actualizările sunt dezactivate în [Setări](settings.md). La **Setările catalogului** alegi **Canal** (**Stabil** sau **Pre-lansare**) și, opțional, **URL-ul catalogului**, de exemplu oglinda companiei tale. VERA folosește un catalog doar când semnătura lui se potrivește; altfel afișează pluginurile incluse în VERA.
 
 **Dezinstalează** și **Exportă zip** se află la **Mai multe acțiuni** pe cardul unui plugin instalat. Fără rețea, vezi [Instalare offline](offline-install.md).
+
+În timpul instalării dependențelor, cardul arată etapa curentă și oferă **Anulează instalarea**. Programele deja instalate rămân disponibile.
+
+La închidere, VERA curăță mediile de programe și dependențele descărcate rămase după dezinstalare. Dependențele comune rămân disponibile pentru alte pluginuri și workbench-uri.

@@ -7,7 +7,7 @@ it.each(["powershell", "bash"] as const)(
   "starts a clean %s shell without a line-editing shortcut or profile hook",
   (shell) => {
     const prompt = new TerminalCommandPrompt();
-    const startup = prompt.startup(shell, { PATH: "/bin", PROMPT_COMMAND: "read pending" });
+    const startup = prompt.startup(shell, { PATH: "/bin", PROMPT_COMMAND: "read pending" }, true);
     if (shell === "powershell") {
       expect(startup.args).toContain("-NoProfile");
       const script = Buffer.from(startup.args.at(-1)!, "base64").toString("utf16le");
@@ -16,13 +16,13 @@ it.each(["powershell", "bash"] as const)(
       expect(script).toContain(prompt.marker);
     } else {
       expect(startup.args).toEqual(["--noprofile", "--norc", "-i"]);
-      expect(startup.env.PROMPT_COMMAND).toBeUndefined();
-      expect(startup.env.PS1).toContain(prompt.marker);
+      expect(startup.env.PROMPT_COMMAND).toContain("printf");
+      expect(startup.env.PROMPT_COMMAND).not.toContain("read pending");
     }
   },
 );
 
-it("requires the whole initial prompt, strips split markers and grants execution only once", async () => {
+it("requires a complete shell prompt each time and strips split markers", async () => {
   const prompt = new TerminalCommandPrompt();
   let ready = false;
   const pending = prompt.wait().then(() => {
@@ -36,21 +36,20 @@ it("requires the whole initial prompt, strips split markers and grants execution
   expect(ready).toBe(true);
   prompt.consume();
   expect(() => prompt.consume()).toThrow();
-  prompt.output(prompt.marker, vi.fn());
   await expect(prompt.wait()).rejects.toMatchObject({ messageKey: "chatActions.promptNotReady" });
+  prompt.output(prompt.marker, vi.fn());
+  await prompt.wait();
+  expect(prompt.dispatchEligible).toBe(true);
 });
 
 it("prompts a PowerShell outside Full Language with allowed commands behind a distinct marker", () => {
   const prompt = new TerminalCommandPrompt();
-  const script = Buffer.from(prompt.startup("powershell", {}).args.at(-1)!, "base64").toString("utf16le");
-  expect(script.startsWith("if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') {")).toBe(
-    true,
+  const script = Buffer.from(prompt.startup("powershell", {}, true).args.at(-1)!, "base64").toString(
+    "utf16le",
   );
-  const [full, other] = script.split("} else {");
-  // The Full Language branch is the earlier prompt, exactly.
-  expect(full).toBe(
-    `if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { [Console]::Write("PS $($executionContext.SessionState.Path.CurrentLocation)> ${prompt.marker}"); $veraInitialCommand = [Console]::ReadLine(); if ($null -ne $veraInitialCommand) { . ([scriptblock]::Create($veraInitialCommand)) }; Remove-Variable veraInitialCommand -ErrorAction SilentlyContinue `,
-  );
+  expect(script).toContain("function global:prompt");
+  expect(script).toContain("[Console]::ReadLine()");
+  const other = script.split("} else {").at(-1)!;
   expect(other).toContain(
     'Write-Host -NoNewline "PS $($executionContext.SessionState.Path.CurrentLocation)> ',
   );
@@ -112,6 +111,25 @@ it("rechecks a prompt invalidated after readiness but before dispatch", async ()
   await prompt.wait();
   prompt.invalidate();
   expect(() => prompt.consume()).toThrow();
+});
+
+it("keeps the empty prompt eligible when the terminal view gains or loses focus", () => {
+  const prompt = new TerminalCommandPrompt();
+  prompt.output(prompt.marker, vi.fn());
+  prompt.input("\x1b[I");
+  prompt.input("\x1b[O");
+  expect(prompt.dispatchEligible).toBe(true);
+  prompt.input("unfinished");
+  prompt.input("\x1b[O");
+  expect(prompt.dispatchEligible).toBe(false);
+});
+
+it("keeps multiple pasted submissions ineligible when the first one returns to its prompt", () => {
+  const prompt = new TerminalCommandPrompt();
+  prompt.output(prompt.marker, vi.fn());
+  prompt.input("first\nsecond\n");
+  prompt.output(prompt.marker, vi.fn());
+  expect(prompt.dispatchEligible).toBe(false);
 });
 
 it("answers split startup console queries without command characters, but leaves later queries to the surface", async () => {

@@ -34,6 +34,22 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 const echo: PluginSummary = { id: "echo-tools", name: "Echo tools", issues: [], enabled: true };
+function electrical(id: string, names: string[], enabled = true): PluginSummary {
+  const manifest = pluginManifestSchema.parse({
+    format: 1,
+    id,
+    version: "0.1.0",
+    name: id,
+    summary: "Electrical tools.",
+    description: "Electrical tools for the test workbench.",
+    ecosystem: "electrical",
+    platforms: ["windows-x64", "linux-x64"],
+    tools: { module: "dist/tools.mjs", names },
+  });
+  return { id, manifest, ecosystem: "electrical", tier: "official", issues: [], enabled };
+}
+const electricalModel = electrical("electrical-model", ["electrical_model", "electrical_model_change"]);
+const electricalNetwork = electrical("electrical-network", ["electrical_network"]);
 const snapshot = (enabled: string[] = [], readOnly = false): WorkbenchSnapshot => ({
   config: workbenchSchema.parse({
     format: 1,
@@ -160,7 +176,7 @@ it("keeps missing selections removable and restores tool preferences when the pa
   expect(container.querySelector("[data-tool-toggle]")).toBeNull();
   await click('[data-workbench-plugin="electrical-network"] input');
   expect(toggle("electrical-network")).toBeNull();
-  stub(wb, [echo, { id: "electrical-network", ecosystem: "electrical", issues: [], enabled: false }]);
+  stub(wb, [echo, { ...electricalNetwork, enabled: false }, { ...electricalModel, enabled: false }]);
   await act(async () => client.invalidateQueries({ queryKey: ["plugins", wb.config.id] }));
   await vi.waitFor(() => expect(toggle("electrical-network")?.checked).toBe(false));
   const network = container.querySelector<HTMLInputElement>('[data-tool-toggle="electrical_network"]');
@@ -205,9 +221,9 @@ it.each(["save", "cancel"])(
   "keeps general and plugin tool restrictions in the same draft on %s",
   async (action) => {
     await i18n.changeLanguage("en");
-    const wb = snapshot(["electrical-network"]);
+    const wb = snapshot(["electrical-model", "electrical-network"]);
     wb.config.tools.disabled = ["grep", "electrical_network", "electrical_model_change", "apply_candidate"];
-    stub(wb, [{ id: "electrical-network", ecosystem: "electrical", issues: [], enabled: true }]);
+    stub(wb, [electricalNetwork, electricalModel]);
     const saved = vi.fn();
     const close = vi.fn();
     await mount(createElement(WorkbenchEditor, { workbench: wb, saved, close }));
@@ -223,7 +239,7 @@ it.each(["save", "cancel"])(
     expect(network()?.checked).toBe(false);
     await click(details("electrical-network"));
     await click('[data-tool-toggle="electrical_network"]');
-    await click("[data-shared-capabilities] summary");
+    await click(details("electrical-model"));
     await click('[data-tool-toggle="electrical_model"]');
     expect(calls("workbench.config.update")).toHaveLength(0);
     expect(wb.config.tools.disabled).toEqual([
@@ -246,11 +262,11 @@ it.each(["save", "cancel"])(
       "write",
       "electrical_model",
     ]);
-    expect(updated.config.plugins.enabled).toEqual(["electrical-network"]);
+    expect(updated.config.plugins.enabled).toEqual(["electrical-model", "electrical-network"]);
     await act(async () => root.unmount());
     container.remove();
     client.clear();
-    stub(updated, [{ id: "electrical-network", ecosystem: "electrical", issues: [], enabled: true }]);
+    stub(updated, [electricalNetwork, electricalModel]);
     await mount(createElement(WorkbenchEditor, { workbench: updated, saved: vi.fn(), close: vi.fn() }));
     await click('[data-project-section="plugins"]');
     await vi.waitFor(() => expect(network()).not.toBeNull());
@@ -322,6 +338,7 @@ it("keeps the agent tools and declared programs in collapsed plugin details", as
     description: "Capture traffic from a local interface.",
     ecosystem: "wireshark",
     platforms: ["windows-x64"],
+    tools: { module: "dist/tools.mjs", names: ["wireshark_dumpcap_start"] },
     programs: {
       dumpcap: {
         install: { find: { windows: ["%PATH%"] } },

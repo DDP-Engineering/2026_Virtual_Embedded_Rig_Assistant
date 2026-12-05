@@ -6,8 +6,8 @@ import { mapProviderError } from "../llm/errors.js";
 import type { LlmEvent } from "../llm/gateway.js";
 import { scrubAssistantMessage } from "../llm/message-scrub.js";
 import { createStreamScrubber } from "../llm/stream-scrub.js";
+import type { ToolDefinition } from "../tools/context.js";
 import { capToolResult, programToolNames } from "../tools/registry.js";
-import { maskCaptureOutput } from "../wireshark/model-output.js";
 
 /** Project arbitrary tool data while retaining enclosing protocol fields. */
 export function maskValue(value: unknown, scrub: (text: string) => string): unknown {
@@ -42,9 +42,9 @@ export function maskToolOutput(
   text: string,
   scrub: (text: string) => string,
   limit = 32_000,
+  mask?: ToolDefinition["mask"],
 ): string {
-  if (name === "wireshark_capture" || name === "wireshark_import" || name === "wireshark_derive")
-    return maskCaptureOutput(text, scrub, limit);
+  if (mask) return mask(text, scrub, limit);
   const result = name === "search_docs" ? parseSearchToolResult(text) : undefined;
   if (!result) {
     const masked = scrub(text);
@@ -76,6 +76,7 @@ export function maskMessages(
   messages: Message[],
   scrub: (text: string) => string,
   limit?: number,
+  toolMask?: (name: string) => ToolDefinition["mask"],
 ): Message[] {
   return messages.map((message) => {
     if (message.role === "assistant") return scrubAssistantMessage(message, scrub, message.timestamp);
@@ -92,7 +93,10 @@ export function maskMessages(
         ...message,
         content: message.content.map((part) =>
           part.type === "text"
-            ? { ...part, text: maskToolOutput(message.toolName, part.text, scrub, limit) }
+            ? {
+                ...part,
+                text: maskToolOutput(message.toolName, part.text, scrub, limit, toolMask?.(message.toolName)),
+              }
             : part,
         ),
       };
@@ -114,6 +118,7 @@ export class MaskingContextPolicy extends ContextPolicy {
     private readonly policy: ContextPolicy,
     private readonly scrub: (text: string) => string,
     private readonly toolLimit?: () => number,
+    private readonly toolMask?: (name: string) => ToolDefinition["mask"],
   ) {
     super();
   }
@@ -125,7 +130,7 @@ export class MaskingContextPolicy extends ContextPolicy {
     scale?: number,
   ) {
     return this.policy.prepare(
-      { ...input, messages: maskMessages(input.messages, this.scrub, this.toolLimit?.()) },
+      { ...input, messages: maskMessages(input.messages, this.scrub, this.toolLimit?.(), this.toolMask) },
       capabilities,
       reduce,
       this.scrub,

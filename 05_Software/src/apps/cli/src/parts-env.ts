@@ -1,4 +1,4 @@
-import { ConfiguredPartsProvider, type CredentialStore } from "@vera/core";
+import type { CredentialStore, PartsProviderHost } from "@vera/core";
 import { type PartsSearchSettings, type PartsSupplierId, partsSecretSchema, veraError } from "@vera/shared";
 
 /** Environment variables per supplier: the secret, and the public part of a two-part credential. */
@@ -46,13 +46,13 @@ export function cliPartsProvider(
   store: CredentialStore,
   parts: PartsSearchSettings,
   webEnabled: () => boolean,
-) {
-  return new ConfiguredPartsProvider({
+): PartsProviderHost {
+  return {
     config: () => ({ parts, webEnabled: webEnabled() }),
     getCredential: async (supplier, signal) => {
       const value = await store.read(`parts:${supplier}`, { signal });
       if (value?.type !== "api_key" || !value.key) return undefined;
       return value.env?.id ? { secret: value.key, id: value.env.id } : { secret: value.key };
     },
-  });
+  };
 }

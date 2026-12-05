@@ -95,11 +95,13 @@ test("opens notification preferences by keyboard and keeps the draft through a f
 
   await completion.selectOption("always");
   const updates = page.locator('[data-section="updates"]');
-  page.once("dialog", (dialog) => dialog.dismiss());
   await updates.click();
+  await expect(page.locator("[data-confirmation-cancel]")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(updates).toBeFocused();
   await expect(completion).toHaveValue("always");
-  page.once("dialog", (dialog) => dialog.accept());
   await updates.click();
+  await page.locator("[data-confirmation-accept]").click();
   await expect(updates).toHaveAttribute("aria-selected", "true");
   await tab.click();
   await expect(completion).toHaveValue("never");

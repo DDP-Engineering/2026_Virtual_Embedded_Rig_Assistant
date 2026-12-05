@@ -97,7 +97,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 
 - Assistant replies and code blocks have a Copy action (`session/message-actions.tsx`, `app.clipboard.write`).
   A completed code block labelled `powershell`/`pwsh`/`ps1` or `bash` also has Run in terminal: it
-  dispatches to the one running compatible user terminal, asks for a destination when several exist,
+  prefers the selected compatible user terminal at an empty prompt, asks if several others qualify,
   and otherwise creates a new clean terminal (no shell profile). Streaming blocks cannot run.
 - A tool row shows a short action, the affected file, page or command and its status; Technical
   details holds the tool name, duration and the raw arguments and result (`session/tool-details.tsx`).

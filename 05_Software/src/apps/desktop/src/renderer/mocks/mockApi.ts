@@ -761,7 +761,7 @@ export function createMockApi(
           id: crypto.randomUUID(),
           number: terminals.size + 1,
           shell: shell ?? "bash",
-          dispatchEligible: shell !== undefined,
+          dispatchEligible: true,
           shared: false,
           running: true,
           output: "$ ",
@@ -785,7 +785,7 @@ export function createMockApi(
       case "terminal.input": {
         const { workbenchId, id, data } = channels["terminal.input"].request.parse(input.data);
         const terminal = userTerminal(workbenchId, id);
-        terminal.dispatchEligible = false;
+        terminal.dispatchEligible = data === "\u0003" || /[\r\n]$/.test(data);
         const output = terminal.output + data.replaceAll("\r", "\r\n$ ");
         terminal.start += Math.max(0, output.length - 262144);
         terminal.output = output.slice(-262144);
@@ -799,7 +799,6 @@ export function createMockApi(
         if (!terminal.running || terminal.shell !== shell) throw veraError("CONFLICT");
         if (!terminal.dispatchEligible)
           throw { ...veraError("CONFLICT"), messageKey: "chatActions.promptNotReady" };
-        terminal.dispatchEligible = false;
         terminal.output = `${terminal.output}${text}\r\n$ `.slice(-262144);
         terminal.revision = { ...terminal.revision, output: ++terminalOutputRevision };
         value = {};
@@ -858,6 +857,10 @@ export function createMockApi(
       case "update.restart":
         if (updateState.distribution !== "installed") throw veraError("DENIED");
         if (updateState.phase !== "ready") throw veraError("CONFLICT");
+        value = updateState;
+        break;
+      case "update.quitWithoutInstalling":
+        if (updateState.phase !== "deferred") throw veraError("CONFLICT");
         value = updateState;
         break;
       case "update.openRelease":
@@ -1110,6 +1113,9 @@ What this plugin does.
         );
         break;
       }
+      case "plugins.cancelProvision":
+        value = {};
+        break;
       case "plugins.configuration": {
         // Secrets from the mock stores; workbench files are present in a mock workbench, unchecked without one.
         const request = channels["plugins.configuration"].request.parse(input.data);
@@ -1785,57 +1791,28 @@ What this plugin does.
       case "parts.access.cancel":
         value = {};
         break;
-      case "mqtt.credentials.list":
+      case "pluginCredentials.list": {
+        const { scope } = channels["pluginCredentials.list"].request.parse(input.data);
+        const refs = { mqtt: mqttCredentialRefs, wokwi: wokwiCredentialRefs, codesys: codesysCredentialRefs };
         value = {
-          credentials: [...mqttCredentialRefs].sort().map((ref) => ({ ref, storage: "memory" })),
+          credentials: [...refs[scope]].sort().map((ref) => ({ ref, storage: "memory" })),
           secureStorage: true,
         };
         break;
-      case "mqtt.credentials.save": {
+      }
+      case "pluginCredentials.save": {
         if (scenario === "read-only") throw veraError("DENIED");
-        mqttCredentialRefs.add(channels["mqtt.credentials.save"].request.parse(input.data).ref);
+        const { scope, ref } = channels["pluginCredentials.save"].request.parse(input.data);
+        const refs = { mqtt: mqttCredentialRefs, wokwi: wokwiCredentialRefs, codesys: codesysCredentialRefs };
+        refs[scope].add(ref);
         value = { status: "saved" };
         break;
       }
-      case "mqtt.credentials.remove": {
+      case "pluginCredentials.remove": {
         if (scenario === "read-only") throw veraError("DENIED");
-        mqttCredentialRefs.delete(channels["mqtt.credentials.remove"].request.parse(input.data).ref);
-        value = {};
-        break;
-      }
-      case "wokwi.credentials.list":
-        value = {
-          credentials: [...wokwiCredentialRefs].sort().map((ref) => ({ ref, storage: "memory" })),
-          secureStorage: true,
-        };
-        break;
-      case "wokwi.credentials.save": {
-        if (scenario === "read-only") throw veraError("DENIED");
-        wokwiCredentialRefs.add(channels["wokwi.credentials.save"].request.parse(input.data).ref);
-        value = { status: "saved" };
-        break;
-      }
-      case "wokwi.credentials.remove": {
-        if (scenario === "read-only") throw veraError("DENIED");
-        wokwiCredentialRefs.delete(channels["wokwi.credentials.remove"].request.parse(input.data).ref);
-        value = {};
-        break;
-      }
-      case "codesys.credentials.list":
-        value = {
-          credentials: [...codesysCredentialRefs].sort().map((ref) => ({ ref, storage: "memory" })),
-          secureStorage: true,
-        };
-        break;
-      case "codesys.credentials.save": {
-        if (scenario === "read-only") throw veraError("DENIED");
-        codesysCredentialRefs.add(channels["codesys.credentials.save"].request.parse(input.data).ref);
-        value = { status: "saved" };
-        break;
-      }
-      case "codesys.credentials.remove": {
-        if (scenario === "read-only") throw veraError("DENIED");
-        codesysCredentialRefs.delete(channels["codesys.credentials.remove"].request.parse(input.data).ref);
+        const { scope, ref } = channels["pluginCredentials.remove"].request.parse(input.data);
+        const refs = { mqtt: mqttCredentialRefs, wokwi: wokwiCredentialRefs, codesys: codesysCredentialRefs };
+        refs[scope].delete(ref);
         value = {};
         break;
       }

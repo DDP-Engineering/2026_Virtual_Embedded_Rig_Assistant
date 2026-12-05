@@ -155,13 +155,13 @@ export function ApprovalCard({
   approval,
   sessionId,
   disabled,
-  canSavePrefix = false,
+  mode = "ask",
   completed = false,
 }: {
   approval: SessionState["approvals"][number];
   sessionId?: string | undefined;
   disabled: boolean;
-  canSavePrefix?: boolean;
+  mode?: SessionState["mode"];
   completed?: boolean;
 }) {
   const { t } = useTranslation();
@@ -173,16 +173,17 @@ export function ApprovalCard({
   const program = approval.program;
   // A plugin program offers the same grant for a command that only needs approval: never for one that
   // needs the typed word, a trial plugin or a test plan.
-  const prefixes = !canSavePrefix
-    ? []
-    : approval.tool === "run_command"
-      ? commandPrefixes(program?.args[0] ?? "")
-      : approval.tool === "run_program" &&
-          program?.risk === "device-write" &&
-          !program.trial &&
-          !program.explicitUserApproval
-        ? programPrefixes(program.program, program.args)
-        : [];
+  const prefixes =
+    mode !== "auto-edit"
+      ? []
+      : approval.tool === "run_command"
+        ? commandPrefixes(program?.args[0] ?? "")
+        : approval.tool === "run_program" &&
+            program?.risk === "device-write" &&
+            !program.trial &&
+            !program.explicitUserApproval
+          ? programPrefixes(program.program, program.args)
+          : [];
   const [chosenPrefix, setChosenPrefix] = useState<string>();
   const prefix = prefixes.includes(chosenPrefix ?? "") ? chosenPrefix : prefixes.at(-1);
   // A pending irreversible program command always needs the typed word; core checks it.
@@ -218,7 +219,7 @@ export function ApprovalCard({
         className="completed-approval"
         title={`${approval.tool} · ${subject ?? approval.path} · ${outcomeText(t, approval.decision)}`}
       >
-        <ApprovalCard approval={approval} sessionId={sessionId} disabled={disabled} />
+        <ApprovalCard approval={approval} sessionId={sessionId} disabled={disabled} mode={mode} />
       </Disclosure>
     );
   }
@@ -395,7 +396,8 @@ export function ApprovalCard({
                 </button>
               </>
             )}
-            {approval.tool !== "web_download" &&
+            {mode !== "auto-edit" &&
+              approval.tool !== "web_download" &&
               approval.tool !== "plugin_install" &&
               approval.tool !== "run_command" &&
               !program &&

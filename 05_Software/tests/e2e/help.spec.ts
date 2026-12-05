@@ -30,16 +30,13 @@ async function language(page: Page, code: string) {
   await saveSettings(page);
 }
 
-test("the ? button opens Help in each interface language beside the right-panel toggle", async ({ page }) => {
+test("the ? button opens Help in each interface language from the welcome screen", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(url);
   const help = page.locator('[data-action="show-help"]');
   await expect(help).toBeVisible();
-  // The button sits immediately before the right-panel toggle.
-  expect(await help.evaluate((button) => button.nextElementSibling?.getAttribute("data-toggle"))).toBe(
-    "right",
-  );
+  await expect(page.locator('[data-toggle="right"]')).toHaveCount(0);
   for (const [code, title] of [
     ["en", "Help"],
     ["ro", "Ajutor"],

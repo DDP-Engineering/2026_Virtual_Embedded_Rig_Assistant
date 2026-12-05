@@ -184,9 +184,9 @@ test("authors from help, reviews trial in bypass and promotes with the user butt
     await expect(input).toBeEnabled();
     await page.locator('[data-action="plugins-nav"]').click();
     await page.locator('[data-library-status="installed"]').click();
-    page.once("dialog", (dialog) => void dialog.accept());
     await card.locator(".plugin-more > summary").click();
     await card.locator('[data-action="plugin-promote"]').click();
+    await page.locator("[data-confirmation-accept]").click();
     await expect(card).toContainText("Local");
     await expect(card.locator('[data-action="plugin-promote"]')).toHaveCount(0);
     await page.locator(`[data-session="${sessionId}"]`).click();

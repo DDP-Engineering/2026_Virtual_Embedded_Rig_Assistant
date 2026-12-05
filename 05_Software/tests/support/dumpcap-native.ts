@@ -13,18 +13,15 @@ import {
   validatePluginManifest,
 } from "@vera/shared";
 import { parse } from "yaml";
+import { captureSessions } from "../../plugins/wireshark-dumpcap/src/live-session.js";
+import { wiresharkDumpcapStartTool, wiresharkDumpcapTool } from "../../plugins/wireshark-dumpcap/src/tool.js";
+import { inspectWireshark } from "../../plugins/wireshark-tshark/src/service.js";
 import { requestSha256 } from "../../src/libraries/core/src/agent/approvals.js";
 import { NodeProcessHost } from "../../src/libraries/core/src/plugins/node-process-host.js";
 import { ProgramSession } from "../../src/libraries/core/src/plugins/program-tools.js";
 import { ProgramRunner } from "../../src/libraries/core/src/plugins/runner.js";
 import type { LoadedPlugin } from "../../src/libraries/core/src/plugins/store.js";
 import { createToolContext } from "../../src/libraries/core/src/tools/context.js";
-import {
-  wiresharkDumpcapStartTool,
-  wiresharkDumpcapTool,
-} from "../../src/libraries/core/src/tools/wireshark-live.js";
-import { LiveCaptureSessions } from "../../src/libraries/core/src/wireshark/live-session.js";
-import { inspectWireshark } from "../../src/libraries/core/src/wireshark/service.js";
 import { WriteQueue } from "../../src/libraries/core/src/workbench/write-queue.js";
 
 type NativeOptions = {
@@ -67,7 +64,7 @@ async function nativeRig(options: NativeOptions) {
   const folder = await realpath(await mkdtemp(join(tmpdir(), "vera-dumpcap-native-")));
   const host = new NodeProcessHost(spawn);
   const runner = new ProgramRunner({ host, clock: { sleep }, killGraceMs: 250 });
-  const sessions = new LiveCaptureSessions();
+
   const root = join(folder, "bench");
   await mkdir(join(root, ".vera"), { recursive: true });
   let tsharkVersion: string | undefined;
@@ -94,7 +91,6 @@ async function nativeRig(options: NativeOptions) {
     ...createToolContext(root),
     wiresharkPackage: tshark.record.sha256,
     liveCapture: {
-      sessions,
       packageSha256: dumpcap.record.sha256,
       access: { queue: new WriteQueue(), assertWritable() {} },
     },
@@ -120,7 +116,7 @@ async function nativeRig(options: NativeOptions) {
   const signal = AbortSignal.timeout(26_000);
   const control = (args: unknown) => wiresharkDumpcapTool.execute(ctx, args, signal);
   const close = async () => {
-    await sessions.stopOwner();
+    await captureSessions(ctx.liveCapture.access.queue).stopOwner();
     await runner.stopAll();
     await rm(folder, { force: true, recursive: true });
   };

@@ -48,8 +48,9 @@ test("native transcript restores images, opens them and shows the persisted path
     const board = await sharp({ create: { width: 64, height: 32, channels: 3, background: "purple" } })
       .jpeg()
       .toBuffer();
-    const boardPath = "board-img04-private.jpg";
-    const boardReference = "./images//../board-img04-private.jpg";
+    const boardSecret = "img04-private-key";
+    const boardPath = `board-${boardSecret}.jpg`;
+    const boardReference = `./images//../${boardPath}`;
     await writeFile(join(folder, boardPath), board);
     app = await launch();
     await installNetworkGuard(app);
@@ -79,9 +80,10 @@ test("native transcript restores images, opens them and shows the persisted path
     const stored = await chip.getAttribute("data-image-attachment");
     if (!stored) throw Error("Expected a persisted clipboard path");
     expect(stored).toMatch(/^\.vera\/attachments\/ses_/);
-    await invoke(page, "mqtt.credentials.save", {
+    await invoke(page, "pluginCredentials.save", {
+      scope: "mqtt",
       ref: "img04-test-credential",
-      password: "img04-private",
+      password: boardSecret,
       storageConsent: true,
     });
     await invoke(page, "session.send", {

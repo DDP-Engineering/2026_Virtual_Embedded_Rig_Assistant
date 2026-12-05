@@ -30,7 +30,7 @@ export const chunkSchema = z
   .strict();
 export type Chunk = z.infer<typeof chunkSchema>;
 
-/** Prefer paragraphs, then whitespace; preserve every character, including long unbroken strings. */
+/** Prefer paragraphs, then lines, then spaces. Preserve every character, even in long unbroken strings. */
 function split(
   text: string,
   limit: number,
@@ -54,12 +54,15 @@ function split(
       }
       ceiling = low;
     }
-    let end = ceiling === text.length ? ceiling : text.lastIndexOf("\n\n", ceiling - 2);
-    if (end !== text.length && end >= ceiling / 2) end += 2;
-    else if (end !== text.length) {
-      end = text.lastIndexOf(" ", ceiling - 1);
-      if (end < ceiling / 2) end = ceiling;
-      else end++;
+    let end = ceiling;
+    if (ceiling < text.length) {
+      for (const boundary of ["\n\n", "\n", " "]) {
+        const index = text.lastIndexOf(boundary, ceiling - boundary.length);
+        if (index >= ceiling / 2) {
+          end = index + boundary.length;
+          break;
+        }
+      }
     }
     // Do not split a UTF16 surrogate pair.
     if (end > 0 && /[\uD800-\uDBFF]/.test(text[end - 1] ?? "")) end--;

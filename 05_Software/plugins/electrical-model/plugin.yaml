@@ -1,0 +1,22 @@
+format: 1
+id: electrical-model
+version: 0.1.0
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+name: Electrical model
+summary: Read and update the workbench electrical model with reviewed changes.
+description: Manage the workbench electrical model and inspect the results produced by electrical design plugins.
+translations:
+  ro:
+    summary: Citește și actualizează modelul electric al bancului de lucru.
+    description: Gestionează modelul electric și consultă rezultatele pluginurilor de proiectare electrică.
+  de:
+    summary: Das elektrische Modell des Arbeitsbereichs lesen und aktualisieren.
+    description: Das elektrische Modell verwalten und Ergebnisse der Elektroplanungs-Plugins prüfen.
+  fr:
+    summary: Lire et mettre à jour le modèle électrique du banc de travail.
+    description: Gérer le modèle électrique et consulter les résultats des plugins de conception électrique.
+ecosystem: electrical
+platforms: [windows-x64, linux-x64]
+tools:
+  module: dist/tools.mjs
+  names: [electrical_model, electrical_model_change]

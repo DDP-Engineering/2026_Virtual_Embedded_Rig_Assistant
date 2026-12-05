@@ -66,15 +66,16 @@ import type {
   StopReason,
 } from "../agent/types.js";
 import { ArtifactStore } from "../artifacts/store.js";
-import { electricalToolOffered } from "../electrical/tools.js";
 import type { EmbeddingPort } from "../knowledge/embedding.js";
 import type { DocumentIndexPhase } from "../knowledge/ingest.js";
 import { type DocumentCitationCache, DocumentKnowledge } from "../knowledge/search.js";
 import { DocumentViewer } from "../knowledge/viewer.js";
 import { type LlmGateway, resolveModelReference } from "../llm/gateway.js";
-import type { PartsSearcher } from "../parts/configured.js";
+import type { PartsSearcher } from "../plugins/parts-port.js";
+import type { PluginProgramHook } from "../plugins/program-extension.js";
 import { programApproval } from "../plugins/program-request.js";
 import { type ProgramHost, ProgramSession } from "../plugins/program-tools.js";
+import type { PluginLifecycle } from "../plugins/tool-modules.js";
 import type { Clock, WorkerPool } from "../ports.js";
 import type { SkillCatalog } from "../skills/catalog.js";
 import { type DelegationChildRow, DelegationsRepository } from "../storage/repos/delegations.js";
@@ -84,7 +85,7 @@ import { type SessionRow, SessionsRepository } from "../storage/repos/sessions.j
 import { TodosRepository } from "../storage/repos/todos.js";
 import type { AgentBrowserPort } from "../tools/browser.js";
 import { type ChangeRequest, type PreparedChange, recoverChanges } from "../tools/changes.js";
-import { createToolContext, type ToolContext } from "../tools/context.js";
+import { createToolContext, type ToolContext, type ToolDefinition } from "../tools/context.js";
 import { bindDelegatedSessionHost } from "../tools/delegated-sessions.js";
 import type { HelpHost } from "../tools/help.js";
 import { capToolResult, programToolNames, ToolRegistry } from "../tools/registry.js";
@@ -99,7 +100,6 @@ import {
   publicToolResult,
   storedNetworkingCitationContext,
 } from "../wireshark/citations.js";
-import { LiveCaptureSessions } from "../wireshark/live-session.js";
 import { WriteQueue } from "../workbench/write-queue.js";
 import { type TurnAdmission, type TurnSlot, turnLimitError } from "./admission.js";
 import { attachComposerImage } from "./composer-images.js";
@@ -180,12 +180,10 @@ export interface SessionHost {
   parts?: PartsSearcher;
   /** VERA's own help; absent hosts never offer the help tool. */
   help?: HelpHost;
-  /** Writing kicad-layout and FreeCAD candidates; only hosts that enable it (with an official plugin) offer apply_candidate. */
-  applyCandidate?: boolean;
-  /** IDs of the loaded official candidate plugins (kicad-layout, freecad); apply_candidate accepts only their kinds. */
-  candidatePlugins?: readonly string[];
-  /** IDs of the loaded electrical/automation plugins: the model tools need one, each plugin tool its own plugin. */
-  electricalPlugins?: readonly string[];
+  /** The authenticated tools of this turn’s enabled plugins. */
+  pluginTools?: readonly ToolDefinition[];
+  pluginLifecycle?: readonly PluginLifecycle[];
+  pluginPrograms?: ReadonlyMap<string, PluginProgramHook>;
   downloads?: WebDownloads;
   permissions?: PermissionEngine;
   contextPolicy?: ContextPolicy;
@@ -291,7 +289,7 @@ export class SessionService {
   private readonly last = new Map<string, { stopReason: StopReason }>();
   private readonly contexts = new Map<string, ToolContext>();
   private readonly programSessions = new Map<string, ProgramSession>();
-  private readonly liveCaptures = new LiveCaptureSessions();
+  private readonly pluginLifecycle = new Set<PluginLifecycle>();
   private readonly bypassScopes = new Map<string, AbortController>();
   private readonly reasonings = new Map<string, string | null>();
   private readonly compactors = new Map<string, ContextCompactor>();
@@ -1357,7 +1355,7 @@ export class SessionService {
   }
   async delete(id: string): Promise<void> {
     this.idle(id);
-    if (this.delegations.hasChildren(id)) throw veraError("CONFLICT");
+    if (this.delegations.hasChildren(id)) throw { code: "CONFLICT", messageKey: "chat.deleteDelegatedFirst" };
     this.deleting.add(id);
     try {
       // A background summary still sending this history to the provider ends before the rows do.
@@ -1365,7 +1363,7 @@ export class SessionService {
       await this.compacting.get(id);
       // Background runs of a deleted session would hold ports no session can stop any more.
       await this.host.programs?.runner.stopSession(id);
-      await this.liveCaptures.stopOwner(id);
+      await Promise.all([...this.pluginLifecycle].map((plugin) => plugin.stop(this.writeQueue, id)));
       await this.writeQueue.run(async () => {
         this.writable();
         await this.artifacts.removeSession(id);
@@ -1380,7 +1378,7 @@ export class SessionService {
       this.hub.clear(id);
       this.contexts.delete(id);
       this.programSessions.delete(id);
-      this.liveCaptures.forgetOwner(id);
+      for (const plugin of this.pluginLifecycle) plugin.forget(this.writeQueue, id);
       this.bypassScopes.get(id)?.abort();
       this.bypassScopes.delete(id);
       this.compactors.get(id)?.abort();
@@ -1837,6 +1835,8 @@ export class SessionService {
         ...(this.host.scrub ? { scrub: this.host.scrub } : {}),
       };
     if (!review) {
+      if (this.host.pluginPrograms && !delegated) ctx.pluginPrograms = this.host.pluginPrograms;
+      else delete ctx.pluginPrograms;
       if (this.host.programs) {
         let programSession = this.programSessions.get(id);
         if (!programSession) {
@@ -1846,7 +1846,6 @@ export class SessionService {
         ctx.programs = { host: this.host.programs, session: programSession, sessionId: id };
       } else delete ctx.programs;
       delete ctx.wiresharkPackage;
-      if (this.host.candidatePlugins) ctx.candidatePlugins = this.host.candidatePlugins;
       const capturePackage = this.host.wiresharkPackage;
       if (!delegated && ctx.programs && capturePackage) ctx.wiresharkPackage = capturePackage;
       delete ctx.liveCapture;
@@ -1854,7 +1853,6 @@ export class SessionService {
       if (!delegated && ctx.programs && dumpcapPackage) {
         ctx.liveCapture = {
           packageSha256: dumpcapPackage,
-          sessions: this.liveCaptures,
           access: {
             queue: this.writeQueue,
             assertWritable: () => {
@@ -1865,7 +1863,14 @@ export class SessionService {
         };
       }
     }
-    const registry = review ? new ToolRegistry([todoTool]) : (this.host.registry ?? new ToolRegistry());
+    if (!review) for (const plugin of this.host.pluginLifecycle ?? []) this.pluginLifecycle.add(plugin);
+    const baseRegistry = this.host.registry ?? new ToolRegistry();
+    const registry = review
+      ? new ToolRegistry([todoTool])
+      : this.host.pluginTools?.length
+        ? new ToolRegistry([...baseRegistry.available(), ...this.host.pluginTools])
+        : baseRegistry;
+    const toolMasks = new Map(registry.available().map((tool) => [tool.name, tool.mask]));
     const permissions = this.host.permissions;
     const prepared = new Map<string, PreparedChange>();
     const programPaths = new Map<string, ProgramApproval>();
@@ -1873,11 +1878,8 @@ export class SessionService {
       .bind(ctx, this.host.disabledTools)
       .filter((tool) => tool.class !== "write" || row.permission_mode !== "read-only")
       .filter((tool) => tool.name !== "web_download" || !!this.host.downloads)
-      .filter((tool) => tool.name !== "parts_search" || !!this.host.parts)
       .filter((tool) => tool.name !== "help" || !!this.host.help)
       .filter((tool) => tool.name !== "terminal_read" || !!this.host.terminals)
-      .filter((tool) => tool.name !== "apply_candidate" || !!this.host.applyCandidate)
-      .filter((tool) => electricalToolOffered(tool.name, this.host.electricalPlugins ?? []))
       .filter(
         (tool) => !["plugin_install", "plugin_validate"].includes(tool.name) || !!this.host.pluginBuilder,
       )
@@ -1892,6 +1894,7 @@ export class SessionService {
             authorized,
             (text) => this.maskContent("agent", text),
             this.resolveAdvanced(id, "toolResultChars"),
+            toolMasks.get(tool.name),
           );
           if (
             (tool.name === "parse_log" || tool.name === "decode_register") &&
@@ -1981,6 +1984,7 @@ export class SessionService {
       this.host.contextPolicy ?? new ContextPolicy(),
       (text) => this.maskContent("agent", text),
       () => this.resolveAdvanced(id, "toolResultChars"),
+      (name) => toolMasks.get(name),
     );
     const contextCompactor = this.compactor(id);
     contextCompactor.settings = this.compactionSettings(id);
@@ -2116,6 +2120,7 @@ export class SessionService {
                       ...ctx.programs,
                       turnId: this.active.get(id)?.turnId ?? "",
                       callId: call.id,
+                      ...(!permissions && { autoApproveSafePrograms: true as const }),
                       consume: (request) => {
                         this.writable();
                         if (!permissions) this.approvals.consume(request);
@@ -2487,6 +2492,9 @@ export class SessionService {
         durationMs: event.durationMs,
         ...(program ? { program } : {}),
       };
+    } else if (event.type === "error") {
+      const { rejectedPrompt: _rejectedPrompt, ...error } = event;
+      publicEvent = error;
     } else publicEvent = event;
     if (isLiveSessionEvent(publicEvent)) {
       this.hub.emit(id, publicEvent);
@@ -2555,6 +2563,8 @@ export class SessionService {
             id,
           );
       if (event.type === "tool.done") this.syncToolResults(id, transcript);
+      if (event.type === "error" && event.rejectedPrompt && turn.historyLength !== undefined)
+        this.messages.delete(id, turn.historyLength + 1);
       if (
         event.type === "error" &&
         event.messageKey === "provider.requestTooLarge" &&
@@ -2616,7 +2626,7 @@ export class SessionService {
     // Background program runs of the session end with it; the foreground run ends with the turn's abort.
     if (turn?.kind !== "plan-review") {
       void this.host.programs?.runner.stopSession(id);
-      void this.liveCaptures.stopOwner(id);
+      for (const plugin of this.pluginLifecycle) void plugin.stop(this.writeQueue, id);
     }
     return !!turn;
   }
@@ -2750,7 +2760,7 @@ export class SessionService {
     const downloadsClosed = this.host.downloads?.close();
     const turns = [...this.active.values()];
     await Promise.allSettled(turns.map((turn) => turn.done));
-    await this.liveCaptures.stopOwner();
+    await Promise.all([...this.pluginLifecycle].map((plugin) => plugin.stop(this.writeQueue)));
     // Each turn released its slot as it ended; this only covers one that left no end behind (REQ-REL-11f00fcd).
     for (const turn of turns) turn.slot?.release();
     await Promise.allSettled([...this.compacting.values()]);

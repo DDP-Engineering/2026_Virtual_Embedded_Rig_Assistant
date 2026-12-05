@@ -1,10 +1,12 @@
 // REQ-UX-0f1a32c4 REQ-FUNC-37261edc
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron, expect, type Page, test } from "@playwright/test";
 import { coreToolNames, type VeraBridge } from "@vera/shared";
 import { parse } from "yaml";
+// @ts-expect-error The same untyped Node build helper packages the release.
+import { bundleToolModule } from "../../../02_Tools/environment/prepare-plugins.mjs";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 import { saveSettings } from "./settings-navigation.js";
 
@@ -42,16 +44,25 @@ test("native tool checkbox configuration persists, cancels drafts and translates
         advanced: { pageSize: 50 },
       }),
     );
-    await page.evaluate(
-      async (paths) => {
-        const api = (window as unknown as { vera: VeraBridge }).vera;
-        for (const path of paths) {
-          const { sha256 } = await api.invoke("plugins.review", { path });
-          await api.invoke("plugins.install", { path, sha256 });
-        }
-      },
-      [resolve("plugins/electrical-network"), resolve("plugins/kicad-layout")],
+    const packages = await Promise.all(
+      ["electrical-model", "kicad-layout"].map(async (id) => {
+        const source = resolve("plugins", id);
+        const target = join(root, "packages", id);
+        await cp(source, target, {
+          recursive: true,
+          filter: (path) => path !== join(source, "src") && path !== join(source, "dist"),
+        });
+        await bundleToolModule(source, join(target, "dist/tools.mjs"));
+        return target;
+      }),
     );
+    await page.evaluate(async (paths) => {
+      const api = (window as unknown as { vera: VeraBridge }).vera;
+      for (const path of paths) {
+        const { sha256 } = await api.invoke("plugins.review", { path });
+        await api.invoke("plugins.install", { path, sha256 });
+      }
+    }, packages);
     // The starter session loads the provider catalog when the workbench is created.
     await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("providers.save", {
@@ -61,10 +72,19 @@ test("native tool checkbox configuration persists, cancels drafts and translates
           baseUrl: "http://127.0.0.1:1/v1",
           model: "org/manual/model",
           protocol: "lmstudio",
+          imageModels: ["org/manual/vision"],
+          enabledModels: ["org/manual/model", "org/manual/vision"],
           models: [
             {
               id: "org/manual/model",
               name: "Manual fixture",
+              contextWindow: 32768,
+              maxOutputTokens: 4096,
+              reasoningOptions: [],
+            },
+            {
+              id: "org/manual/vision",
+              name: "Vision fixture",
               contextWindow: 32768,
               maxOutputTokens: 4096,
               reasoningOptions: [],
@@ -85,14 +105,16 @@ test("native tool checkbox configuration persists, cancels drafts and translates
     await expect(viewImage).toHaveCount(0);
     await page.locator('[data-project-section="agent"]').click();
     await expect(
-      page.locator('datalist option[value="custom:workbench-model-fixture/org/manual/model"]'),
-    ).toHaveAttribute("label", /Workbench model fixture.*32,768 tokens.*Tools unverified/);
-    await page.locator("[data-project-model]").fill("openai/gpt-4o");
+      page.locator('[data-project-model] option[value="custom:workbench-model-fixture/org/manual/model"]'),
+    ).toHaveText(/Workbench model fixture.*32,768 tokens.*Tools unverified/);
+    await page
+      .locator("[data-project-model]")
+      .selectOption("custom:workbench-model-fixture/org/manual/vision");
     await page.locator('[data-project-section="tools"]').click();
     await expect(viewImage).toBeChecked();
     await expect(page.locator("[data-tool-toggle]")).toHaveCount(coreToolNames.length);
     await page.locator('[data-project-section="agent"]').click();
-    await page.locator("[data-project-model]").clear();
+    await page.locator("[data-project-model]").selectOption("");
     await page.locator('[data-project-section="tools"]').click();
     await expect(viewImage).toHaveCount(0);
     await page.locator('[data-tool-toggle="grep"]').uncheck();
@@ -107,10 +129,10 @@ test("native tool checkbox configuration persists, cancels drafts and translates
     expect(saved.warnings.filter((warning) => warning.code === "UNKNOWN_NAME")).toEqual([]);
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="plugins"]').click();
-    await expect(page.locator("[data-shared-capabilities]")).toBeVisible();
-    await expect(page.locator("[data-shared-dependency]")).toBeHidden();
-    await page.locator("[data-shared-capabilities] summary").click();
-    await expect(page.locator("[data-shared-dependency]")).toContainText("Unavailable");
+    const electricalDetails = () =>
+      page.locator('[data-workbench-plugin="electrical-model"] [data-action="workbench-plugin-details"]');
+    await electricalDetails().click();
+    await expect(page.locator('[data-capability-dependency="electrical-model"]')).toBeVisible();
     await page.locator('[data-tool-toggle="electrical_model_change"]').uncheck();
     await page
       .locator('[data-workbench-plugin="kicad-layout"] [data-action="workbench-plugin-details"]')
@@ -119,7 +141,7 @@ test("native tool checkbox configuration persists, cancels drafts and translates
     await candidate.focus();
     await page.keyboard.press("Space");
     await expect(candidate).not.toBeChecked();
-    await expect(page.locator('[data-capability-dependency="kicad-layout"]')).toContainText("Unavailable");
+    await expect(page.locator('[data-capability-dependency="kicad-layout"]')).toBeVisible();
     await page.locator("[data-project-save]").click();
     await expect(page.locator(".workbench-editor")).toBeHidden();
     const yaml = await readFile(join(folder, ".vera/workbench.yaml"), "utf8");
@@ -169,7 +191,7 @@ test("native tool checkbox configuration persists, cancels drafts and translates
         expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
         await expect(page.locator("[data-project-save]")).toBeVisible();
         await page.locator('[data-project-section="plugins"]').click();
-        await page.locator("[data-shared-capabilities] summary").click();
+        await electricalDetails().click();
         await page
           .locator('[data-workbench-plugin="kicad-layout"] [data-action="workbench-plugin-details"]')
           .click();
@@ -187,7 +209,7 @@ test("native tool checkbox configuration persists, cancels drafts and translates
       }
       if (process.env.VERA_TOOLS_SCREENSHOT && language === "ro")
         await page.screenshot({ path: process.env.VERA_TOOLS_SCREENSHOT });
-      await page.keyboard.press("Escape");
+      await page.locator("[data-project-cancel]").click();
     }
     expect(await outboundAttempts(app)).toEqual([]);
     await app.close();
@@ -205,7 +227,7 @@ test("native tool checkbox configuration persists, cancels drafts and translates
     await page.locator('[data-tool-toggle="write"]').check();
     await page.locator('[data-tool-toggle="decode_register"]').check();
     await page.locator('[data-project-section="plugins"]').click();
-    await page.locator("[data-shared-capabilities] summary").click();
+    await electricalDetails().click();
     await page
       .locator('[data-workbench-plugin="kicad-layout"] [data-action="workbench-plugin-details"]')
       .click();

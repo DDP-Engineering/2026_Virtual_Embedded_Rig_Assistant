@@ -53,13 +53,14 @@ async function render(
   markdown = `\`\`\`powershell\n${text}\n\`\`\``,
   streaming = false,
   workbenchId = owner,
+  active?: string,
 ) {
   await act(async () =>
     root.render(
       createElement(
         TerminalNavigation.Provider,
         {
-          value: { workbenchId, available: true, reveal },
+          value: { workbenchId, available: true, reveal, active },
         },
         createElement(Markdown, { text: markdown, assistantActions: true, streaming }),
       ),
@@ -87,6 +88,15 @@ it("offers Run only for explicit PowerShell and Bash blocks; copies original Uni
     ["terminal.execute", { workbenchId: owner, id: terminal(1).id, shell: "powershell", text: original }],
   ]);
   expect(reveal).toHaveBeenCalledExactlyOnceWith(terminal(1).id);
+});
+
+it("uses the active compatible terminal without asking to choose or creating another", async () => {
+  vi.mocked(api.invoke).mockResolvedValueOnce([terminal(1), terminal(2)] as never);
+  await render(undefined, false, owner, terminal(2).id);
+  await act(async () => run().click());
+  expect(container.querySelector("dialog")).toBeNull();
+  expect(api.invoke).not.toHaveBeenCalledWith("terminal.create", expect.anything());
+  expect(reveal).toHaveBeenCalledExactlyOnceWith(terminal(2).id);
 });
 
 it("keeps incomplete streaming blocks disabled and makes completed blocks usable", async () => {
@@ -274,7 +284,7 @@ it("offers explicit clean-terminal creation after refusing a destination and dis
     terminal(1).id,
     terminal(2).id,
   ]);
-  expect(reveal).toHaveBeenCalledExactlyOnceWith(terminal(2).id);
+  expect(reveal).toHaveBeenCalledExactlyOnceWith(terminal(2).id, true);
 });
 
 it.each(["terminal.create", "terminal.execute"])(

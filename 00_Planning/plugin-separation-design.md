@@ -3,6 +3,20 @@
 Date: 2026-12-04. Status: design for decision, no product code changed. Numbers come from `git ls-files`,
 `wc -l` and `git grep` on `master` at `77661188` plus the uncommitted review fixes.
 
+## Implementation decisions
+
+The host loads self-contained modules from verified official packages and keeps ownership of session
+permissions, write approvals, and provider credentials. Desktop and CLI use the same loader.
+The electrical model is an explicit plugin and is included in the electrical pack. Electrical design
+plugins that declare it as a dependency require it to be enabled in the workbench.
+
+The command option parsers stay in the host because their output controls command risk and approval.
+Several interpret program semantics and are more than option tables, including the Git, Sigrok and
+flash-tool parsers. Capture verification and dissection ship in the Wireshark plugin. The host retains
+the capture citation format, handles historical citations and launches the verified viewer command.
+
+The design below records the starting point and the alternatives that were considered.
+
 ## 1. Goal
 
 VERA's libraries (`shared`, `core`) hold the application only. The implementation of a plugin lives

@@ -395,8 +395,10 @@ it("keeps refusing a lowered plugin as an update and installs it after an uninst
     update: false,
   });
   const downgrade = { code: "CONFLICT", messageKey: "plugins.catalogError.downgrade" };
+  const list = vi.spyOn(store, "list");
   await expect(catalog.review("serial-monitor")).rejects.toMatchObject(downgrade);
   await expect(catalog.install("serial-monitor", "0".repeat(64))).rejects.toMatchObject(downgrade);
+  expect(list).not.toHaveBeenCalled();
   expect((await store.list())[0]?.version).toBe("1.0.0");
 
   await store.uninstall("serial-monitor");

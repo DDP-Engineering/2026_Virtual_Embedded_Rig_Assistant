@@ -316,7 +316,7 @@ export function KeyboardShortcuts({
             <button type="button" onClick={() => setRecord(undefined)}>
               {t("projects.cancel")}
             </button>
-            <button type="button" disabled={disabled || !draft} onClick={save}>
+            <button type="button" className="primary" disabled={disabled || !draft} onClick={save}>
               {t("projects.save")}
             </button>
           </footer>

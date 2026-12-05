@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { observeProgramAction, readProgramStatuses } from "../hooks/use-run-presentation.js";
+import { useConfirmation } from "./confirmation-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { helpLanguage } from "./help.js";
 import {
@@ -39,6 +40,7 @@ import {
   useRiskLabels,
 } from "./plugin-contents.js";
 import { automaticProgram, RequiredPlugins, VendorGuide } from "./plugin-dependencies.js";
+import { PluginInstallProgress } from "./plugin-install-progress.js";
 import {
   catalogLibraryItems,
   clearedLibraryFilters,
@@ -434,6 +436,7 @@ function PluginCard({
   update?: { entry: CatalogPlugin; start: () => void; busy: boolean } | undefined;
 }) {
   const { t, i18n } = useTranslation();
+  const { confirm, confirmation } = useConfirmation();
   const labels = useLabels(),
     client = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -467,6 +470,7 @@ function PluginCard({
   const hasDependencies = hasPrograms || required.length > 0;
   const queryKey = pluginProgramsKey(workbench?.id, plugin);
   const request = { id: plugin.id, ...(workbench ? { workbenchId: workbench.id } : {}) };
+  const installing = busy === "provision" || busy === "archive" || busy === "reinstall";
   const programs = useQuery({
     queryKey,
     queryFn: () => api.invoke("plugins.programs", request),
@@ -525,7 +529,7 @@ function PluginCard({
   const summary =
     checking || busy === "check"
       ? t("plugins.checking")
-      : busy === "provision" || busy === "archive" || busy === "reinstall"
+      : installing
         ? t("plugins.installingPrograms")
         : programs.isFetching
           ? t("plugins.checking")
@@ -597,6 +601,8 @@ function PluginCard({
   );
   return (
     <li className="plugin-card" data-plugin={plugin.id}>
+      {confirmation}
+      {installing && <PluginInstallProgress {...request} />}
       <div className="plugin-card-top">
         <p className="plugin-heading">
           <strong>{name}</strong>
@@ -669,8 +675,14 @@ function PluginCard({
                   type="button"
                   data-action="plugin-promote"
                   disabled={working}
-                  onClick={() => {
-                    if (window.confirm(t("plugins.promoteConfirm", { name })))
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: t("plugins.promote"),
+                        message: t("plugins.promoteConfirm", { name }),
+                        accept: t("plugins.promote"),
+                      })
+                    )
                       void perform("promote", async () => {
                         await api.invoke("plugins.promote", { id: plugin.id, sha256: plugin.sha256 ?? "" });
                         await changed();
@@ -721,8 +733,14 @@ function PluginCard({
                   type="button"
                   data-action="plugin-uninstall"
                   disabled={working}
-                  onClick={() => {
-                    if (window.confirm(t("plugins.uninstallConfirm", { name })))
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: t("plugins.uninstall"),
+                        message: t("plugins.uninstallConfirm", { name }),
+                        accept: t("plugins.uninstall"),
+                      })
+                    )
                       void perform("uninstall", async () => {
                         await api.invoke("plugins.uninstall", { id: plugin.id });
                         await changed();
@@ -823,7 +841,13 @@ function PluginCard({
  * Global discovery and package management, with explicit dependency setup and reviewed imports.
  * Workbench activation belongs to the separate workbench settings draft.
  */
-export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefined }) {
+export function Plugins({
+  workbench,
+  dirtyChanged,
+}: {
+  workbench?: PluginsWorkbench | undefined;
+  dirtyChanged?: ((dirty: boolean) => void) | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
   const [library, setLibrary] = useState<LibraryState>(() => {
@@ -863,8 +887,9 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
   const [pack, setPack] = useState<{ review?: { pack: CatalogPack; plan: PackPlan } }>();
   /** Install with dependencies: each installed plugin's program statuses, or why they are unknown. */
   const [installResults, setInstallResults] = useState<InstallResult[]>();
+  const [provisioningPlugin, setProvisioningPlugin] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [checkingAll, setCheckingAll] = useState<string>();
+  const [checkingAll, setCheckingAll] = useState<ReadonlySet<string>>(new Set());
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -898,26 +923,35 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
   const changed = () => client.invalidateQueries({ queryKey: ["plugins"] });
   async function checkAll() {
     setError(undefined);
-    const result = { completed: 0, failures: [] as { id: string; error: unknown }[] };
-    setCheckResults(result);
-    try {
-      for (const plugin of list.data ?? []) {
-        if (!live.current) break;
-        if (plugin.issues.length) continue;
-        setCheckingAll(plugin.id);
+    const targets = (list.data ?? []).filter((plugin) => !plugin.issues.length);
+    setCheckingAll(new Set(targets.map(({ id }) => id)));
+    setCheckResults({ completed: 0, failures: [] });
+    // The host limits version probes. A check queued behind one install must not delay the other rows.
+    await Promise.all(
+      targets.map(async (plugin) => {
         const key = pluginProgramsKey(workbench?.id, plugin);
-        try {
-          const request = { id: plugin.id, ...(workbench ? { workbenchId: workbench.id } : {}) };
-          await observeProgramAction(client, key, request, () => api.invoke("plugins.check", request));
-        } catch (failure) {
-          result.failures.push({ id: plugin.id, error: failure });
-        }
-        result.completed++;
-        if (live.current) setCheckResults({ completed: result.completed, failures: [...result.failures] });
-      }
-    } finally {
-      if (live.current) setCheckingAll(undefined);
-    }
+        const request = { id: plugin.id, ...(workbench ? { workbenchId: workbench.id } : {}) };
+        const failure = await observeProgramAction(client, key, request, () =>
+          api.invoke("plugins.check", request),
+        ).then(
+          () => [],
+          (error: unknown) => [{ id: plugin.id, error }],
+        );
+        if (!live.current) return;
+        setCheckResults(
+          (current) =>
+            current && {
+              completed: current.completed + 1,
+              failures: [...current.failures, ...failure],
+            },
+        );
+        setCheckingAll((current) => {
+          const next = new Set(current);
+          next.delete(plugin.id);
+          return next;
+        });
+      }),
+    );
   }
   /**
    * Reviews catalog plugins one after another: a review that is required stops on the review screen
@@ -982,6 +1016,7 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
       rows.push({ id: failed.id, name: names.get(failed.id) ?? failed.id, busy: false, error: failed.error });
     setInstallResults(rows);
     for (const id of current.installed) {
+      if (live.current) setProvisioningPlugin(id);
       let row: InstallResult = { id, name: names.get(id) ?? id, busy: false };
       try {
         row = { ...row, statuses: await api.invoke("plugins.provision", programsRequest(id)) };
@@ -991,7 +1026,10 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
       rows = rows.map((item) => (item.id === id ? row : item));
       if (live.current) setInstallResults(rows);
     }
-    if (live.current) setBusy(false);
+    if (live.current) {
+      setProvisioningPlugin(undefined);
+      setBusy(false);
+    }
     await changed();
     await refreshCards(current.installed);
   }
@@ -1177,10 +1215,10 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
               <button
                 type="button"
                 data-action="plugin-check-all"
-                disabled={checkingAll !== undefined || !list.data?.some((plugin) => !plugin.issues.length)}
+                disabled={checkingAll.size > 0 || !list.data?.some((plugin) => !plugin.issues.length)}
                 onClick={() => void checkAll()}
               >
-                {checkingAll ? t("plugins.checkingAll") : t("plugins.checkAll")}
+                {checkingAll.size ? t("plugins.checkingAll") : t("plugins.checkAll")}
               </button>
               <div className="workbench-actions plugin-refresh-actions">
                 <button
@@ -1194,7 +1232,7 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
                 <CatalogUpdateCheck />
               </div>
             </div>
-            <CatalogSettings catalog={catalog} />
+            <CatalogSettings catalog={catalog} dirtyChanged={dirtyChanged} />
           </section>
           {error !== undefined && <ErrorMessage error={error} />}
           {installResults && (
@@ -1209,9 +1247,14 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
                 <div key={row.id} className="plugin-card" data-install-result={row.id}>
                   <p className="plugin-heading">
                     <strong>{row.name}</strong>
-                    {row.busy && <span className="muted">{t("plugins.installingPrograms")}</span>}
+                    {row.busy && row.id !== provisioningPlugin && (
+                      <span className="muted">{t("plugins.installQueued")}</span>
+                    )}
                   </p>
                   {row.error !== undefined && <ErrorMessage error={row.error} />}
+                  {row.busy && row.id === provisioningPlugin && (
+                    <PluginInstallProgress {...programsRequest(row.id)} />
+                  )}
                   {row.statuses && <Programs statuses={row.statuses} />}
                   {row.statuses &&
                     requiredPrograms(row.statuses).some((status) => status.state !== "ready") && (
@@ -1317,7 +1360,7 @@ export function Plugins({ workbench }: { workbench?: PluginsWorkbench | undefine
                       <PluginCard
                         key={item.key}
                         discovery={item.catalog}
-                        checking={checkingAll === plugin.id}
+                        checking={checkingAll.has(plugin.id)}
                         plugin={plugin}
                         installedIds={installedIds}
                         configuration={configured.get(plugin)}

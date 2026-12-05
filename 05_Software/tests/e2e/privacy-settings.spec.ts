@@ -56,6 +56,7 @@ test("browser privacy drafts and localized controls fit the compact layout in al
     await page.locator("[data-settings-save]").click();
     await expect(page.locator("[data-settings-save]")).toBeDisabled();
     await page.locator('[data-action="leave-settings"]').click();
+    await page.locator('.workbench-group-name[aria-current="page"]').click();
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="privacy"]').click();
     const choice = page.locator('[data-mask-area="agent"] select');

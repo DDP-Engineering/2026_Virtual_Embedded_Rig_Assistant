@@ -5,6 +5,7 @@ import { app } from "electron";
 import { AppImageUpdater, type AppUpdater, DebUpdater, NsisUpdater } from "electron-updater";
 import { compare, gt, prerelease, valid } from "semver";
 import { parse } from "yaml";
+import { logFailureDetails } from "./logger.js";
 import type { UpdateBackend } from "./updates.js";
 
 type Updater = Pick<
@@ -49,7 +50,7 @@ export class ElectronUpdateBackend implements UpdateBackend {
       signed: boolean;
       resources: string;
       create?: (channel: UpdateChannel) => Updater;
-      log?: (kind: "info" | "warn" | "error", event: string) => void;
+      log?: (kind: "info" | "warn" | "error", event: string, data?: unknown) => void;
     },
   ) {
     const create = (channel: UpdateChannel): Updater => {
@@ -69,9 +70,12 @@ export class ElectronUpdateBackend implements UpdateBackend {
       updater.disableWebInstaller = true;
       updater.logger = {
         info: () => options.log?.("info", "update.backend.info"),
-        warn: () => options.log?.("warn", "update.backend.warn"),
-        error: () => options.log?.("error", "update.backend.error"),
+        warn: () => options.log?.("warn", "update.backend.warn", { channel }),
+        error: () => options.log?.("error", "update.backend.error", { channel }),
       };
+      updater.on("error", (error) =>
+        options.log?.("error", "update.backend.failure", { channel, ...logFailureDetails(error) }),
+      );
       return updater;
     };
     this.updaters = { latest: create("latest"), beta: create("beta") };
@@ -171,7 +175,7 @@ export function desktopUpdateBackend(
   url: string,
   portable: boolean,
   signed: boolean,
-  log: (kind: "info" | "warn" | "error", event: string) => void,
+  log: (kind: "info" | "warn" | "error", event: string, data?: unknown) => void,
 ): ElectronUpdateBackend {
   return new ElectronUpdateBackend({
     url,

@@ -45,7 +45,7 @@ Keep the instructions short and factual: the board, the MCU, the toolchain, conv
 
 ## Skills
 
-Skills are reusable agent instructions, not commands. Open **Edit workbench > Skills** or **Skills** in the session’s **Instructions and skills** tab. **Enabled** makes instructions available to the agent in this workbench without running them. Activation saves immediately; closing the panel or cancelling other workbench edits does not undo it.
+Skills are reusable agent instructions. Open **Edit workbench > Skills** or **Skills** in the session’s **Instructions and skills** tab. Choose which skills to make available and select **Save**. **Cancel** discards your activation changes.
 
 Select **Create skill**, enter a name using lowercase letters (a–z), digits and hyphens (1–64 characters), then choose **This workbench** or **All my workbenches**. The latter stores the skill in your current VERA user profile; it is not shared automatically with other users or installations. **Create and edit** opens a template: complete its description and procedure, then **Save**. **Cancel** abandons unfinished edits, not the already created skill.
 

@@ -46,6 +46,7 @@ export class Updates {
       backend: UpdateBackend;
       preferences: () => UpdatePreference;
       emit: (event: AppEvent) => void;
+      logFailure?: (operation: "check" | "download" | "install", error: unknown) => void;
       beginShutdown: () => boolean;
       quit: () => void;
       openExternal: (url: string) => Promise<void>;
@@ -115,6 +116,7 @@ export class Updates {
         if (offer) this.host.emit({ type: "update.available", version: offer.version, notes: offer.notes });
       }
     } catch (error) {
+      this.host.logFailure?.("check", error);
       this.change({ phase: "error", errorCode: failureCode(error), offer: null });
     } finally {
       this.working = false;
@@ -140,6 +142,7 @@ export class Updates {
       });
       this.change({ phase: "ready", progress: 100 });
     } catch (error) {
+      this.host.logFailure?.("download", error);
       this.change({ phase: "error", errorCode: failureCode(error), progress: null });
     } finally {
       this.working = false;
@@ -156,6 +159,15 @@ export class Updates {
     if (this.closed || this.host.distribution !== "installed") throw veraError("DENIED");
     if (!this.hasDownloaded) throw veraError("CONFLICT");
     this.requestQuit(true);
+    return this.get();
+  }
+  quitWithoutInstalling(): UpdateSnapshot {
+    if (this.closed || this.admitted || this.state.phase !== "deferred") throw veraError("CONFLICT");
+    // Let the normal shutdown drain run, with no pending installer.
+    this.admitted = true;
+    this.shutdown = undefined;
+    this.stopTimers();
+    setTimeout(() => this.host.quit(), 0);
     return this.get();
   }
   requestQuit(restart = false): void {
@@ -180,7 +192,12 @@ export class Updates {
     if (!this.admitted || this.installed || this.shutdown === undefined) return false;
     this.installed = true;
     this.stopTimers();
-    this.host.backend.install(this.shutdown);
+    try {
+      this.host.backend.install(this.shutdown);
+    } catch (error) {
+      this.host.logFailure?.("install", error);
+      throw error;
+    }
     return true;
   }
   async openRelease(version: string): Promise<UpdateSnapshot> {

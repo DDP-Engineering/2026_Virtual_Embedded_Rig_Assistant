@@ -81,7 +81,7 @@ interface Examined {
 }
 
 /** Reads and checks a catalog source; plugins keep folder order (ascending). */
-async function examineSource(folder: string): Promise<Examined> {
+async function examineSource(folder: string, draft = false): Promise<Examined> {
   const issues: CatalogIssue[] = [];
   const packs = await readYaml(folder, PACKS, catalogPacksSchema, issues);
   const maintainers = await readYaml(folder, MAINTAINERS, catalogMaintainersSchema, issues);
@@ -101,7 +101,11 @@ async function examineSource(folder: string): Promise<Examined> {
       continue;
     }
     const { manifest } = pkg;
-    for (const issue of pkg.issues)
+    const manifestIssues =
+      draft && pkg.files.has("src/index.ts")
+        ? pkg.issues.filter((issue) => issue.path !== "tools.module" || issue.issue !== "missing_file")
+        : pkg.issues;
+    for (const issue of manifestIssues)
       issues.push({
         where: name,
         code: "manifest",
@@ -114,7 +118,13 @@ async function examineSource(folder: string): Promise<Examined> {
           .filter(Boolean)
           .join(" "),
       });
-    if (!manifest || pkg.issues.length) continue;
+    if (!manifest || manifestIssues.length) continue;
+    if (manifest.tools && !maintainers?.official.includes(name))
+      issues.push({
+        where: name,
+        code: "manifest",
+        detail: "Only official plugins can declare tool modules.",
+      });
     packages.set(name, pkg);
     const exactHelp = new Set<string>();
     reviewableHelp.set(name, exactHelp);
@@ -211,7 +221,7 @@ export async function readCatalogSource(folder: string): Promise<{
   official: Set<string>;
   packs: CatalogPack[];
 }> {
-  const examined = await examineSource(folder);
+  const examined = await examineSource(folder, true);
   return {
     issues: examined.issues,
     packages: examined.packages,
@@ -222,7 +232,7 @@ export async function readCatalogSource(folder: string): Promise<{
 
 /** The CI check of a catalog source: every issue, in source order; none means the source may merge. */
 export async function checkCatalogSource(folder: string): Promise<CatalogIssue[]> {
-  return (await examineSource(folder)).issues;
+  return (await examineSource(folder, true)).issues;
 }
 
 /**
@@ -273,6 +283,7 @@ export async function buildCatalogRelease(
       ...(pluginConfigurable(manifest) ? { configurable: true as const } : {}),
       url,
       sha256: createHash("sha256").update(zip).digest("hex"),
+      ...(manifest.tools && { packageSha256: pkg.sha256 }),
       bytes: zip.length,
     });
   }

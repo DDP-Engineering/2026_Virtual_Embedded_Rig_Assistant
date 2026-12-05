@@ -18,6 +18,7 @@ const entry = z.strictObject({
   rename: z.strictObject({ path, role: z.enum(["source", "destination"]) }).optional(),
 });
 export type GitStatusEntry = z.infer<typeof entry>;
+export const gitStatusEntryLimit = 5000;
 
 export const gitStatusSchema = z.discriminatedUnion("state", [
   z.strictObject({
@@ -26,9 +27,10 @@ export const gitStatusSchema = z.discriminatedUnion("state", [
       kind: z.enum(["named", "unborn", "detached"]),
       name: z.string().min(1).max(4096),
     }),
-    entries: z.array(entry).max(5000),
-    changed: z.int().nonnegative().max(5000),
-    conflicts: z.int().nonnegative().max(5000),
+    entries: z.array(entry).max(gitStatusEntryLimit),
+    changed: z.int().nonnegative().max(gitStatusEntryLimit),
+    conflicts: z.int().nonnegative().max(gitStatusEntryLimit),
+    truncated: z.literal(true).optional(),
   }),
   z.strictObject({ state: z.enum(["no-repository", "missing-git", "unsupported", "failed"]) }),
 ]);

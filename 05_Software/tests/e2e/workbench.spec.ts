@@ -206,6 +206,27 @@ test("New Workbench creates with the configured draft and offers Open for an exi
   const app = await launch(join(root, "data"), folder);
   try {
     const page = await app.firstWindow();
+    await page.evaluate(async () => {
+      const { vera } = window as unknown as { vera: VeraBridge };
+      await vera.invoke("providers.save", {
+        provider: "custom",
+        config: {
+          name: "Workbench fixture",
+          baseUrl: "http://127.0.0.1:1/v1",
+          model: "fixture-model",
+          protocol: "lmstudio",
+          models: [
+            {
+              id: "fixture-model",
+              name: "Fixture model",
+              contextWindow: 32_768,
+              maxOutputTokens: 4096,
+              reasoningOptions: [],
+            },
+          ],
+        },
+      });
+    });
     await page.locator('[data-i18n="nav.welcome"]').click();
     const create = page.locator("[data-workbench-create]");
     await expect(create).toBeVisible();
@@ -224,7 +245,7 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     await expect(create.locator('[data-create-skill="probe-swd"] input')).toBeChecked();
     await create.locator('[data-create-skill="probe-swd"] input').uncheck();
     await create.locator('[data-project-section="agent"]').click();
-    await create.locator("[data-project-model]").fill("openai/gpt-5");
+    await create.locator("[data-project-model]").selectOption("custom:workbench-fixture/fixture-model");
     await create.locator("[data-project-model]").press("Enter");
     await expect(page.locator('[data-workbench="active"]')).toHaveCount(0);
     await create.locator('[data-project-section="instructions"]').click();
@@ -240,7 +261,7 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     expect(yaml.tools.disabled).toEqual(["web_search"]);
     expect(yaml.docs.include).toEqual(["datasheets/**", "notes/**"]);
     expect(yaml.skills.disabled).toEqual(["probe-swd"]);
-    expect(yaml.agent.model).toBe("openai/gpt-5");
+    expect(yaml.agent.model).toBe("custom:workbench-fixture/fixture-model");
     expect(yaml.embeddings).toEqual({ model: "Xenova/bge-small-en-v1.5", chunkSize: 800, overlap: 100 });
     expect(yaml.retrieval).toEqual({ results: 12, mode: "keyword" });
     expect(await readFile(join(folder, ".vera/WORKBENCH.md"), "utf8")).toBe(

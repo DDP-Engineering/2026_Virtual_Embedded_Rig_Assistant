@@ -468,6 +468,15 @@ export const pluginManifestSchema = z.strictObject({
     .default([]),
   /** Declared parameters: secrets, workbench files and values the plugin needs (REQ-DATA-af8807e1). */
   settings: pluginParametersSchema.optional(),
+  tools: z
+    .strictObject({
+      module: z.literal("dist/tools.mjs"),
+      names: z
+        .array(z.string().regex(/^[a-z][a-z0-9_]{0,63}$/))
+        .max(32)
+        .refine(unique),
+    })
+    .optional(),
 });
 export type PluginManifest = z.infer<typeof pluginManifestSchema>;
 export type PluginProgram = z.infer<typeof programSchema>;

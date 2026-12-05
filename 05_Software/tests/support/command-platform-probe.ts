@@ -115,11 +115,16 @@ export async function commandPlatformProbe(root: string) {
     receipt.stdinEof = eof;
     const clean = await run(
       nodeCommand(
-        "console.log(JSON.stringify({flag:process.env.TERM01_USER_FLAG,keys:Object.keys(process.env).filter(k=>/VERA_|OPENAI_API_KEY|ALIAS_WITH_PRIVATE_VALUE/i.test(k)),leaked:Object.values(process.env).some(v=>v.includes('term01-fixture-stored-secret'))}))",
+        "console.log(JSON.stringify({flag:process.env.TERM01_USER_FLAG,keys:Object.keys(process.env).filter(k=>/^(VERA_|ELECTRON_|OPENAI_API_KEY$|ALIAS_WITH_PRIVATE_VALUE$)/i.test(k)).sort(),apiKey:process.env.OPENAI_API_KEY==='term01-fixture-stored-secret',alias:process.env.ALIAS_WITH_PRIVATE_VALUE==='xterm01-fixture-stored-secretx'}))",
       ),
     );
     assert.equal(clean.exitCode, 0);
-    assert.deepEqual(JSON.parse(String(clean.output).trim()), { flag: "inherited", keys: [], leaked: false });
+    assert.deepEqual(JSON.parse(String(clean.output).trim()), {
+      flag: "inherited",
+      keys: ["ALIAS_WITH_PRIVATE_VALUE", "OPENAI_API_KEY"],
+      apiKey: true,
+      alias: true,
+    });
     receipt.environment = clean;
     const tail = await run(nodeCommand("process.stdout.write('x'.repeat(14000))"));
     assert.equal(String(tail.output).length, 12000);

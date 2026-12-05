@@ -1,5 +1,5 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { createHash, verify } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -8,12 +8,21 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { NodeWorkerPool, openDb, PluginStore, SessionService } from "@vera/core";
+import {
+  NodeWorkerPool,
+  openDb,
+  PluginCatalog,
+  PluginStore,
+  SessionService,
+  signCatalogRelease,
+} from "@vera/core";
 import { ReplayGateway } from "@vera/core/replay";
 import { builtinToolNames, type SessionEvent } from "@vera/shared";
 import Database from "better-sqlite3";
 import { afterAll, afterEach, beforeAll, expect, inject, it } from "vitest";
 import { parse, stringify } from "yaml";
+// @ts-expect-error The same untyped Node build helper packages the release.
+import { bundleToolModule, prepareSource } from "../../../02_Tools/environment/prepare-plugins.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 let compiled: string;
@@ -520,6 +529,56 @@ it("CLI offers the enabled plugin's skill and program tools and runs a resolved 
   const failed = events(missing.stdout).filter((r) => r.event.type === "tool.done");
   expect(String(failed[1]?.event.summary)).toMatch(/Program echo is not available/);
 });
+it("vera run executes a tool from an enabled plugin installed through a signed catalog", async () => {
+  const { dir, workbench } = await fixture();
+  const id = "electrical-model";
+  const data = join(dir, "user-data");
+  const source = join(dir, "catalog-source");
+  const release = join(dir, "catalog");
+  const official = join(root, "plugins", id);
+  const target = join(source, id);
+  await cp(official, target, {
+    recursive: true,
+    filter: (path) => path !== join(official, "src") && path !== join(official, "dist"),
+  });
+  await bundleToolModule(official, join(target, "dist/tools.mjs"));
+  await writeFile(join(source, "catalog.yaml"), stringify({ format: 1, official: [id] }));
+  await writeFile(join(source, "packs.yaml"), "[]\n");
+  const built = await launch(["catalog", "build", "--source", source, "--out", release]).result;
+  expect(built.code, built.stderr || built.stdout).toBe(0);
+  const signingKey = inject("cliCatalogSigningKey");
+  await signCatalogRelease(release, signingKey);
+  const store = new PluginStore({ root: join(data, "plugins") });
+  const catalog = new PluginCatalog({
+    store,
+    root: join(data, "plugin-catalog"),
+    location: () => "http://127.0.0.1:8173/",
+    channel: () => "pre-release",
+    publicKey: createPublicKey(signingKey).export({ type: "spki", format: "pem" }).toString(),
+    fetch: async (url) => new Response(Uint8Array.from(await readFile(join(release, new URL(url).pathname)))),
+  });
+  const { review } = await catalog.review(id);
+  await catalog.install(id, review.sha256);
+  const config = join(workbench, ".vera/workbench.yaml");
+  await writeFile(config, `${await readFile(config, "utf8")}plugins:\n  enabled: [${id}]\n`);
+  const script = join(dir, "electrical-replay.jsonl");
+  await writeFile(
+    script,
+    [
+      { toolCalls: [{ name: "electrical_model", args: { view: "summary" } }] },
+      { text: "Checked for an electrical model." },
+    ]
+      .map((step) => JSON.stringify(step))
+      .join("\n"),
+  );
+
+  const result = await launch([...replay(workbench, script), "--data", data]).result;
+  expect(result.code, result.stderr).toBe(0);
+  const tools = events(result.stdout).filter(({ event }) => event.type === "tool.done");
+  expect(tools).toHaveLength(1);
+  expect(tools[0]?.event.ok).toBe(true);
+  expect(JSON.parse(tools[0]?.event.summary)).toMatchObject({ exists: false });
+}, 60_000);
 // REQ-FUNC-c44675ed, REQ-UX-46085ddf
 it("CLI installs a plugin and its programs and prints their statuses", async () => {
   const { dir } = await fixture();
@@ -595,14 +654,14 @@ it.each(["missing-path", "missing-data", "unsupported-action"] as const)(
 // REQ-FUNC-3b9f62f8 REQ-SEC-5fa5cd5e REQ-FUNC-f4381792
 it("CLI checks a catalog source and builds its release", async () => {
   const { dir } = await fixture();
-  const source = join(dir, "catalog"),
-    out = join(dir, "release");
-  await cp(join(root, "plugins"), source, { recursive: true });
-  const clean = await launch(["catalog", "check", "--source", source]).result;
+  const raw = join(root, "plugins");
+  const out = join(dir, "release");
+  const clean = await launch(["catalog", "check", "--source", raw]).result;
   expect(clean.code).toBe(0);
   expect(clean.stdout).toBe("");
+  const source: string = await prepareSource(raw, join(dir, "catalog"));
   const built = await launch(["catalog", "build", "--source", source, "--out", out]).result;
-  expect(built.code).toBe(0);
+  expect(built.code, built.stderr).toBe(0);
   // Every bundled plugin is official (catalog.yaml `official`); the index lists them by id.
   const officialIds = (await readdir(source, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory() && existsSync(join(source, entry.name, "plugin.yaml")))

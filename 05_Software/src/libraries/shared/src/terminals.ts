@@ -43,7 +43,7 @@ export const terminalSummarySchema = z.strictObject({
   shared: z.boolean(),
   shell: terminalShellSchema,
   running: z.boolean(),
-  /** Pristine chat shell; it may still be starting. Dispatch must recheck and wait for its prompt. */
+  /** Compatible shell at an empty prompt or still starting. Dispatch must recheck readiness. */
   dispatchEligible: z.boolean(),
   exitCode: z.number().int().optional(),
 });
@@ -62,6 +62,7 @@ export const terminalSnapshotSchema = terminalSnapshotState.extend({
 });
 export const terminalOutputSchema = z.union([
   terminalSnapshotSchema,
+  terminalSnapshotSchema.extend({ append: z.literal(true) }),
   terminalSnapshotState.extend({ unchanged: z.literal(true), output: z.literal("") }),
 ]);
 export type TerminalSummary = z.infer<typeof terminalSummarySchema>;

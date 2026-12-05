@@ -259,7 +259,12 @@ test("native binary automatic Hex and real extension preference survive full app
       .toBe(2);
     const session = await invoke(page, "session.create", { workbenchId });
     sessionId = session.id;
-    await invoke(page, "mqtt.credentials.save", { ref: "view05", password: secret, storageConsent: true });
+    await invoke(page, "pluginCredentials.save", {
+      scope: "mqtt",
+      ref: "view05",
+      password: secret,
+      storageConsent: true,
+    });
     await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
     await page.reload();
     await page.locator(`[data-session="${sessionId}"]`).click();

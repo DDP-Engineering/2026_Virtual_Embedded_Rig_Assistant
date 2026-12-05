@@ -11,6 +11,7 @@ import { ReplayGateway } from "@vera/core/replay";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { expect, it } from "vitest";
 import { parse } from "yaml";
+import { buildOfficialPluginCatalog } from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
@@ -314,7 +315,7 @@ it.skipIf(!uv)(
     try {
       await mkdir(join(bench, ".vera"), { recursive: true });
       await copyFile(hex, join(bench, "app.hex"));
-      const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
+      const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
       await store.install(join(root, "release/microchip-pymcuprog-0.2.0.zip"));

@@ -33,6 +33,10 @@ export interface ChangeHost {
   /** Persist in the caller's transaction; optional publication runs after commit. */
   recorded(event: ChangeEvent): (() => void) | undefined;
 }
+export interface PluginChangeHost
+  extends Pick<ChangeHost, "queue" | "sessionId" | "turnId" | "callId" | "now" | "assertWritable"> {
+  commit(options: CommitOptions): PreparedChange["apply"];
+}
 export interface ChangeEvent {
   type: "change.recorded";
   changeId: number;
@@ -306,6 +310,7 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
   } = options;
   const host = ctx.change;
   if (!host) throw Error("Workbench write host is unavailable.");
+  if ("commit" in host) return host.commit(options);
   // Capture host identity as well: caller changes to its next call cannot retarget this row.
   const identity = { sessionId: host.sessionId, callId: host.callId };
   let consumed = false;

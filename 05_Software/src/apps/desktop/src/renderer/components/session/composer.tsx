@@ -48,12 +48,14 @@ export function Composer({
   inspectorControls,
   dictationMode = defaultDictationRecordingMode,
   chatVisible = true,
+  waitingForReply = false,
   sessionId,
   workbenchId,
 }: {
   inspectorControls?: ReactNode;
   dictationMode?: DictationRecordingMode | undefined;
   chatVisible?: boolean;
+  waitingForReply?: boolean;
   sessionId?: string;
   workbenchId?: string;
   state: ComposerState;
@@ -507,6 +509,7 @@ export function Composer({
         dictation={dictation}
         running={running}
         awaitingApproval={state.status === "awaiting_approval"}
+        waitingTurnId={waitingForReply ? state.activeTurnId : null}
       />
     </div>
   );

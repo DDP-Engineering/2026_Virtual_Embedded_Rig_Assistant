@@ -4,7 +4,7 @@ Catalogue industriel et sélection documentée permet à l’agent de choisir de
 
 ## Prérequis
 
-- Aucun programme et rien à installer : le plugin n’en a pas. L’agent utilise les outils intégrés `industrial_catalog` et `industrial_catalog_import` de VERA, proposés uniquement tant que le plugin est activé.
+- Activez ce plugin et **Modèle électrique** dans le banc de travail pour utiliser `industrial_catalog`. L’outil est fourni avec le plugin.
 - Un catalogue dans `electrical-automation-catalogs/` du banc de travail. L’agent peut importer le catalogue de départ, importer un tableau CSV, XLSX ou ODS que vous avez exporté de l’outil de sélection d’un fabricant, ou en écrire un à la main ; chacun est une écriture de fichier approuvée. Une entrée défectueuse est mise de côté avec un avertissement et le reste reste utilisable.
 - Vos exigences. Quand une valeur dépend d’une condition que vous n’avez pas nommée, l’agent prend une valeur par défaut déclarée (la tension de la source du modèle, sinon 400 V ; AC-3 pour un contacteur) et vous le dit.
 - Aucun plugin, matériel ni configuration requis.

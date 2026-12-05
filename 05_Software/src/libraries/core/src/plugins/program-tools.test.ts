@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -408,6 +408,36 @@ describe("approval binding", () => {
     expect(await readFile(join(root, ".vera/runs", log ?? ""), "utf8")).toContain(
       "[VERA] The program did not start",
     );
+  });
+  it("starts an automatically allowed safe command even when its log grows during preparation and launch", async () => {
+    const programs = ctx.programs;
+    if (!programs) throw Error("Programs must exist.");
+    programs.autoApproveSafePrograms = true;
+    const consume = programs.consume;
+    const log = join(root, "build/app.bin");
+    programs.consume = (request) => {
+      consume?.(request);
+      appendFileSync(log, " after preparation");
+    };
+    const prepared = await prepare({ program: "echo", args: ["slow", "build/app.bin"], background: true });
+    await writeFile(log, "image before launch");
+    await expect(prepared.apply(signal())).resolves.toMatchObject({ risk: "safe" });
+    (await spawned(1)).finish({ code: 0, signal: null });
+    expect(await readFile(log, "utf8")).toBe("image before launch after preparation");
+  });
+  it("refuses an automatically allowed safe command if its bound file disappears before spawn", async () => {
+    const programs = ctx.programs;
+    if (!programs) throw Error("Programs must exist.");
+    programs.autoApproveSafePrograms = true;
+    const log = join(root, "build/app.bin");
+    const start = runner.start.bind(runner);
+    vi.spyOn(runner, "start").mockImplementation(async (request) => {
+      await rm(log);
+      return start(request);
+    });
+    const prepared = await prepare({ program: "echo", args: ["slow", "build/app.bin"] });
+    await expect(prepared.apply(signal())).rejects.toThrow(/changed after approval/);
+    expect(host.programs).toHaveLength(0);
   });
   it("never runs without the session's approval path", async () => {
     const programs = ctx.programs as NonNullable<ToolContext["programs"]>;

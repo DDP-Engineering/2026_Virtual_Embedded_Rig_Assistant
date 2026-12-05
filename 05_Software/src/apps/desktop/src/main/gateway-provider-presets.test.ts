@@ -338,9 +338,9 @@ describe("Hugging Face, NVIDIA NIM and Vercel AI Gateway presets", () => {
           ],
         }),
       );
-      expect(followUp).toContainEqual(
-        expect.objectContaining({ type: "text", delta: "Echo received.", sourceDeltas: 2 }),
-      );
+      const text = followUp.filter((event) => event.type === "text");
+      expect(text.map(({ delta }) => delta).join("")).toBe("Echo received.");
+      expect(text.at(-1)?.sourceDeltas).toBe(2);
       expect(followUp.at(-1)).toMatchObject({
         type: "done",
         message: { content: [{ type: "text", text: "Echo received." }] },

@@ -82,12 +82,11 @@ import {
   pluginCatalogViewSchema,
 } from "./plugin-catalog.js";
 import {
-  codesysCredentialSaveSchema,
-  mqttCredentialSaveSchema,
   pluginCredentialListSchema,
   pluginCredentialRemoveSchema,
   pluginCredentialSaveResultSchema,
-  wokwiCredentialSaveSchema,
+  pluginCredentialScopeSchema,
+  scopedPluginCredentialSaveSchema,
 } from "./plugin-credentials.js";
 import { pluginConfigurationRequestSchema, pluginConfigurationSchema } from "./plugin-settings.js";
 import {
@@ -281,7 +280,10 @@ export const channels = {
   ),
   "terminal.output": defineChannel(
     "terminal.output",
-    terminalTargetSchema.extend({ revision: terminalRevisionSchema.optional() }),
+    terminalTargetSchema.extend({
+      revision: terminalRevisionSchema.optional(),
+      append: z.literal(true).optional(),
+    }),
     terminalOutputSchema,
   ),
   "terminal.input": defineChannel(
@@ -365,49 +367,19 @@ export const channels = {
   ),
   "parts.access.test": defineChannel("parts.access.test", partsAccessTestSchema, partsAccessTestResultSchema),
   "parts.access.cancel": defineChannel("parts.access.cancel", partsAccessCancelSchema, z.strictObject({})),
-  "mqtt.credentials.list": defineChannel(
-    "mqtt.credentials.list",
-    z.strictObject({}),
+  "pluginCredentials.list": defineChannel(
+    "pluginCredentials.list",
+    z.strictObject({ scope: pluginCredentialScopeSchema }),
     pluginCredentialListSchema,
   ),
-  "mqtt.credentials.save": defineChannel(
-    "mqtt.credentials.save",
-    mqttCredentialSaveSchema,
+  "pluginCredentials.save": defineChannel(
+    "pluginCredentials.save",
+    scopedPluginCredentialSaveSchema,
     pluginCredentialSaveResultSchema,
   ),
-  "mqtt.credentials.remove": defineChannel(
-    "mqtt.credentials.remove",
-    pluginCredentialRemoveSchema,
-    z.strictObject({}),
-  ),
-  "wokwi.credentials.list": defineChannel(
-    "wokwi.credentials.list",
-    z.strictObject({}),
-    pluginCredentialListSchema,
-  ),
-  "wokwi.credentials.save": defineChannel(
-    "wokwi.credentials.save",
-    wokwiCredentialSaveSchema,
-    pluginCredentialSaveResultSchema,
-  ),
-  "wokwi.credentials.remove": defineChannel(
-    "wokwi.credentials.remove",
-    pluginCredentialRemoveSchema,
-    z.strictObject({}),
-  ),
-  "codesys.credentials.list": defineChannel(
-    "codesys.credentials.list",
-    z.strictObject({}),
-    pluginCredentialListSchema,
-  ),
-  "codesys.credentials.save": defineChannel(
-    "codesys.credentials.save",
-    codesysCredentialSaveSchema,
-    pluginCredentialSaveResultSchema,
-  ),
-  "codesys.credentials.remove": defineChannel(
-    "codesys.credentials.remove",
-    pluginCredentialRemoveSchema,
+  "pluginCredentials.remove": defineChannel(
+    "pluginCredentials.remove",
+    pluginCredentialRemoveSchema.extend({ scope: pluginCredentialScopeSchema }),
     z.strictObject({}),
   ),
   "window.menu": defineChannel(
@@ -427,6 +399,11 @@ export const channels = {
     updateSnapshotSchema,
   ),
   "update.restart": defineChannel("update.restart", z.strictObject({}), updateSnapshotSchema),
+  "update.quitWithoutInstalling": defineChannel(
+    "update.quitWithoutInstalling",
+    z.strictObject({}),
+    updateSnapshotSchema,
+  ),
   "update.openRelease": defineChannel(
     "update.openRelease",
     z.strictObject({ confirmed: z.literal(true), version: z.string().min(1).max(128) }),
@@ -517,6 +494,11 @@ export const channels = {
     "plugins.provision",
     pluginProgramsRequestSchema,
     z.array(pluginProgramStatusSchema).max(64),
+  ),
+  "plugins.cancelProvision": defineChannel(
+    "plugins.cancelProvision",
+    pluginProgramsRequestSchema,
+    z.strictObject({}),
   ),
   /** Installs again every program VERA manages for an installed plugin (a user action); find programs stay. */
   "plugins.reinstall": defineChannel(

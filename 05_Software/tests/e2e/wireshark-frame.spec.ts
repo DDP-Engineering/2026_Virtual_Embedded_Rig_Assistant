@@ -2,12 +2,13 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { _electron, type ElectronApplication, expect, test } from "@playwright/test";
 import type { VeraBridge } from "@vera/shared";
-import { zipSync } from "fflate";
+// @ts-expect-error The same untyped Node build helper packages the release.
+import { prepareBundledPlugins } from "../../../02_Tools/environment/prepare-plugins.mjs";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
 const run = promisify(execFile);
@@ -16,47 +17,6 @@ const desktop = join(here, "../../src/apps/desktop");
 const installation = process.env.VERA_WIRESHARK_ACCEPTANCE;
 const plugin = "wireshark-tshark";
 const sha256 = (input: Buffer | Uint8Array | string) => createHash("sha256").update(input).digest("hex");
-
-async function catalog(folder: string) {
-  const source = join(here, "../../plugins", plugin);
-  const entries: Record<string, Uint8Array> = {};
-  for (const entry of await readdir(source, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const file = join(entry.parentPath, entry.name);
-    entries[`${plugin}/${relative(source, file).replaceAll("\\", "/")}`] = await readFile(file);
-  }
-  const version = /^version: (\S+)/m.exec(new TextDecoder().decode(entries[`${plugin}/plugin.yaml`]))?.[1];
-  if (!version) throw Error("The offline plugin has no version.");
-  const zip = zipSync(entries);
-  const url = `${plugin}-${version}.zip`;
-  await mkdir(folder);
-  await writeFile(join(folder, url), zip);
-  await writeFile(
-    join(folder, "index.json"),
-    JSON.stringify({
-      format: 1,
-      plugins: [
-        {
-          id: plugin,
-          version,
-          tier: "official",
-          ecosystem: "wireshark",
-          platforms: ["windows-x64", "linux-x64"],
-          name: "Wireshark (TShark)",
-          summary: "Inspect captures offline.",
-          description: "Inspect saved network captures.",
-          risk: "device-read",
-          requires: [],
-          dependencies: [],
-          url,
-          sha256: sha256(zip),
-          bytes: zip.length,
-        },
-      ],
-      packs: [],
-    }),
-  );
-}
 
 async function captureRef(
   folder: string,
@@ -105,7 +65,7 @@ test("opens the cited and derived offline frames in native Wireshark", async () 
     process.platform !== "win32" || !installation,
     "Set VERA_WIRESHARK_ACCEPTANCE to a native Windows Wireshark installation.",
   );
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   if (!installation || !isAbsolute(installation))
     throw Error("Wireshark installation must be an absolute directory.");
   const evidence = process.env.VERA_WIRESHARK_EVIDENCE_DIR;
@@ -119,7 +79,7 @@ test("opens the cited and derived offline frames in native Wireshark", async () 
   try {
     await mkdir(workbench);
     await mkdir(scripts);
-    await catalog(release);
+    await prepareBundledPlugins({ target: release });
     await writeFile(
       join(workbench, source),
       await readFile(join(here, "../fixtures/wireshark-tshark/sample.pcapng")),

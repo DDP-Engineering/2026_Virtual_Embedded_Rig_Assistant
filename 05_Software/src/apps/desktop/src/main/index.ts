@@ -8,6 +8,8 @@ import { dirname, isAbsolute, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerBunOAuthFlows } from "@earendil-works/pi-ai/bun-oauth";
 import {
+  collectPluginRuntime,
+  configuredPartsProvider,
   createCommandShellHost,
   createDownloadPdfExtractor,
   createMaskingResolver,
@@ -17,12 +19,14 @@ import {
   HelpLibrary,
   type LlmGateway,
   leaseRoot,
+  loadPluginToolModule,
   ModelCalibrationStore,
   PluginCatalog,
   PluginStore,
   ProgramRunner,
   Provisioner,
   pluginPlatform,
+  queuePluginRuntimeCleanup,
   ResourceLeases,
   readEmbeddingModel,
   readPluginHelp,
@@ -108,7 +112,7 @@ import { GitWatch } from "./git/watch.js";
 import { systemClock } from "./host-ports.js";
 import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
-import { createLogger } from "./logger.js";
+import { createLogger, logFailureDetails } from "./logger.js";
 import { openExternal } from "./open-external.js";
 import {
   copyEntry,
@@ -128,6 +132,7 @@ import {
 import { PartsAccessService } from "./parts-access.js";
 import { PluginCredentialService, programCredentials } from "./plugin-credentials.js";
 import { PluginListingHost } from "./plugin-list-host.js";
+import { PluginProvisionJobs } from "./plugin-provision-jobs.js";
 import { createDesktopProcessHost } from "./process-host.js";
 import { testProgramResolver } from "./program-resolver.js";
 import { ProviderGateway } from "./provider-gateway.js";
@@ -541,6 +546,8 @@ const terminals = new TerminalService({
   scrub: (text) => credentials.scrub(text),
   secrets: () => credentials.knownSecrets(),
   secretRevision: () => credentials.redactionRevision,
+  changed: (workbenchId, id) =>
+    emitAppEvent({ topic: "workbench", id: workbenchId, event: { type: "terminal.output.changed", id } }),
   maskUserOutput: () => maskingFor(workbench().getSnapshot().config, "runs"),
   maskAgentOutput: () => maskingFor(workbench().getSnapshot().config, "agent"),
   // Read as a terminal opens (count, buffer) and as the agent reads one (output size).
@@ -587,7 +594,7 @@ app.on("child-process-gone", (_event, details) => {
 const programs = new ProgramRunner({
   host: processHost,
   clock: systemClock,
-  // Bench resources are leased in the per-user folder the CLI also uses (spec REQ-DATA-f2cbfc23 §5).
+  // Bench resources are leased in the per-user folder the CLI also uses (spec REQ-DATA-f2cbfc23 Â§5).
   leases: new ResourceLeases({
     root: leaseRoot({
       platform: process.platform,
@@ -623,12 +630,14 @@ function createProvisioner(store: PluginStore): Provisioner {
     host: processHost,
     clock: systemClock,
     platform: pluginPlatform(process.platform, process.arch),
-    fetch: (url, { signal }) => net.fetch(url, signal ? { signal } : {}),
+    fetch: (url, { signal, headers }) =>
+      net.fetch(url, { ...(signal && { signal }), ...(headers && { headers }) }),
     settings: () => settings.get().settings.plugins,
   });
 }
 const provisioner = createProvisioner(plugins);
 const scopedProvisioners = new ProvisionerHosts(createProvisioner);
+const provisionJobs = new PluginProvisionJobs((event) => emitAppEvent({ topic: "app", id: "app", event }));
 /** The official plugins as a catalog release: <resources>/plugins, or prepare:plugins in development. */
 const bundledPlugins =
   __VERA_TEST__ && process.env.VERA_TEST_BUNDLED_PLUGINS !== undefined
@@ -639,17 +648,18 @@ const bundledPlugins =
 /** The catalog folder from settings, else the build default; the bundled release stands in without one. */
 const catalogLocation = () =>
   settings.get().settings.plugins?.catalog ?? (__VERA_PLUGIN_CATALOG_URL__ || undefined);
+// Test builds may pin a throwaway key, so end-to-end tests can sign a loopback catalog.
+const catalogPublicKey =
+  __VERA_TEST__ && process.env.VERA_TEST_CATALOG_KEY !== undefined
+    ? process.env.VERA_TEST_CATALOG_KEY
+    : __VERA_PLUGIN_CATALOG_KEY__;
 /** The plugin catalog: verified downloads for review, installs only on the user's action. */
 const catalog = new PluginCatalog({
   store: plugins,
   root: join(dataLocations.paths.userData, "plugins", "catalog"),
   location: catalogLocation,
   channel: () => settings.get().settings.plugins?.channel,
-  // Test builds may pin a throwaway key, so end-to-end tests can sign a loopback catalog.
-  publicKey:
-    __VERA_TEST__ && process.env.VERA_TEST_CATALOG_KEY !== undefined
-      ? process.env.VERA_TEST_CATALOG_KEY
-      : __VERA_PLUGIN_CATALOG_KEY__,
+  publicKey: catalogPublicKey,
   ...(bundledPlugins ? { bundled: bundledPlugins } : {}),
   fetch: (url, { signal }) => net.fetch(url, signal ? { signal } : {}),
 });
@@ -699,22 +709,29 @@ async function workbenchTransition<T>(operation: () => Promise<T>): Promise<T> {
 }
 const providers = new ProviderSettings(settings, credentials);
 const partsAccess = new PartsAccessService({
+  createProvider: (host) =>
+    configuredPartsProvider(
+      plugins,
+      {
+        root: plugins.root,
+        publicKey: catalogPublicKey,
+        ...(bundledPlugins ? { bundled: bundledPlugins } : {}),
+      },
+      host,
+    ),
   settings,
   credentials,
   changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } }),
 });
-const mqttCredentials = new PluginCredentialService("mqtt", {
+const credentialsHost = {
   credentials,
   changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } }),
-});
-const wokwiCredentials = new PluginCredentialService("wokwi", {
-  credentials,
-  changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } }),
-});
-const codesysCredentials = new PluginCredentialService("codesys", {
-  credentials,
-  changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } }),
-});
+};
+const pluginCredentials = {
+  mqtt: new PluginCredentialService("mqtt", credentialsHost),
+  wokwi: new PluginCredentialService("wokwi", credentialsHost),
+  codesys: new PluginCredentialService("codesys", credentialsHost),
+};
 const webAccess = new WebAccessService({
   settings,
   credentials,
@@ -860,7 +877,7 @@ const sessionOptions: Omit<
   programs: {
     runner: programs,
     shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
-    // Approved runs of official plugins (mqtt-tools, wokwi, codesys) read their stored credentials here (spec REQ-DATA-96d18686 §1).
+    // Approved runs of official plugins (mqtt-tools, wokwi, codesys) read their stored credentials here (spec REQ-DATA-96d18686 Â§1).
     credentials: programCredentials(credentials),
     resolver:
       __VERA_TEST__ && process.env.VERA_TEST_PROGRAMS
@@ -885,6 +902,11 @@ const runtimes = new WorkbenchRuntimes({
     return {
       workbench: service,
       sessions: new SessionsHost({
+        toolModuleTrust: {
+          root: plugins.root,
+          publicKey: catalogPublicKey,
+          ...(bundledPlugins ? { bundled: bundledPlugins } : {}),
+        },
         ...sessionOptions,
         allowDelegatedFullAccess,
         workbench: service,
@@ -1089,7 +1111,8 @@ ipcMain.handle(
         await terminals.execute(workbenchId, id, shell, text);
         return {};
       },
-      "terminal.output": ({ workbenchId, id, revision }) => terminals.output(workbenchId, id, revision),
+      "terminal.output": ({ workbenchId, id, revision, append }) =>
+        terminals.output(workbenchId, id, revision, append),
       "terminal.input": ({ workbenchId, id, data }) => {
         terminals.input(workbenchId, id, data);
         return {};
@@ -1192,15 +1215,9 @@ ipcMain.handle(
       "parts.access.removeKey": (request) => partsAccess.removeKey(request),
       "parts.access.test": (request) => partsAccess.test(request),
       "parts.access.cancel": (request) => partsAccess.cancelTest(request),
-      "mqtt.credentials.list": () => mqttCredentials.list(),
-      "mqtt.credentials.save": (request) => mqttCredentials.save(request),
-      "mqtt.credentials.remove": (request) => mqttCredentials.remove(request),
-      "wokwi.credentials.list": () => wokwiCredentials.list(),
-      "wokwi.credentials.save": (request) => wokwiCredentials.save(request),
-      "wokwi.credentials.remove": (request) => wokwiCredentials.remove(request),
-      "codesys.credentials.list": () => codesysCredentials.list(),
-      "codesys.credentials.save": (request) => codesysCredentials.save(request),
-      "codesys.credentials.remove": (request) => codesysCredentials.remove(request),
+      "pluginCredentials.list": ({ scope }) => pluginCredentials[scope].list(),
+      "pluginCredentials.save": ({ scope, ...request }) => pluginCredentials[scope].save(request),
+      "pluginCredentials.remove": ({ scope, ref }) => pluginCredentials[scope].remove({ ref }),
       "update.get": () => {
         if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
         return updates.get();
@@ -1216,6 +1233,10 @@ ipcMain.handle(
       "update.restart": () => {
         if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
         return updates.requestRestart();
+      },
+      "update.quitWithoutInstalling": () => {
+        if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
+        return updates.quitWithoutInstalling();
       },
       "update.openRelease": ({ version }) => {
         if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
@@ -1284,6 +1305,7 @@ ipcMain.handle(
         return { path: selected.filePath };
       },
       "plugins.uninstall": async ({ id }) => {
+        await queuePluginRuntimeCleanup(plugins, id);
         await plugins.uninstall(id);
         pluginsChanged(id);
         return {};
@@ -1358,51 +1380,56 @@ ipcMain.handle(
         if (selected.canceled || !selected.filePaths[0]) return null;
         await validate();
         try {
-          return await runPresentation.statuses(
-            () =>
-              workbenchId
-                ? scopedProvisioners.run(store, (host) =>
-                    host.installArchive(
-                      id,
-                      program,
-                      selected.filePaths[0] as string,
-                      sha256,
-                      undefined,
-                      provisioner,
-                    ),
-                  )
-                : provisioner.installArchive(id, program, selected.filePaths[0] as string, sha256),
-            workbenchId,
-          );
+          const archive = selected.filePaths[0];
+          return await provisionJobs.run({ id, workbenchId }, (signal, report) => {
+            report("installing", program);
+            return runPresentation.statuses(
+              () =>
+                workbenchId
+                  ? scopedProvisioners.run(store, (host) =>
+                      host.installArchive(id, program, archive, sha256, signal, provisioner),
+                    )
+                  : provisioner.installArchive(id, program, archive, sha256, signal),
+              workbenchId,
+            );
+          });
         } finally {
           pluginsChanged(id);
         }
       },
       "plugins.provision": async ({ id, workbenchId }) => {
         try {
-          return await runPresentation.statuses(
-            () =>
-              workbenchId
-                ? scopedProvisioners.run(activePluginStore(workbenchId), (host) =>
-                    host.install(id, undefined, provisioner),
-                  )
-                : provisioner.install(id),
-            workbenchId,
+          return await provisionJobs.run({ id, workbenchId }, (signal, report) =>
+            runPresentation.statuses(
+              () =>
+                workbenchId
+                  ? scopedProvisioners.run(activePluginStore(workbenchId), (host) =>
+                      host.install(id, signal, provisioner, report),
+                    )
+                  : provisioner.install(id, signal, undefined, report),
+              workbenchId,
+            ),
           );
         } finally {
           pluginsChanged(id);
         }
       },
+      "plugins.cancelProvision": (target) => {
+        provisionJobs.cancel(target);
+        return {};
+      },
       "plugins.reinstall": async ({ id, workbenchId }) => {
         try {
-          return await runPresentation.statuses(
-            () =>
-              workbenchId
-                ? scopedProvisioners.run(activePluginStore(workbenchId), (host) =>
-                    host.reinstall(id, undefined, provisioner),
-                  )
-                : provisioner.reinstall(id),
-            workbenchId,
+          return await provisionJobs.run({ id, workbenchId }, (signal, report) =>
+            runPresentation.statuses(
+              () =>
+                workbenchId
+                  ? scopedProvisioners.run(activePluginStore(workbenchId), (host) =>
+                      host.reinstall(id, signal, provisioner, report),
+                    )
+                  : provisioner.reinstall(id, signal, undefined, report),
+              workbenchId,
+            ),
           );
         } finally {
           pluginsChanged();
@@ -1424,14 +1451,7 @@ ipcMain.handle(
                       .filter(([, key]) => key?.keyConfigured)
                       .map(([supplier]) => supplier),
                   )
-                : (scope === "mqtt"
-                    ? mqttCredentials
-                    : scope === "codesys"
-                      ? codesysCredentials
-                      : wokwiCredentials
-                  )
-                    .list()
-                    .then((list) => list.credentials.map((entry) => entry.ref));
+                : pluginCredentials[scope].list().then((list) => list.credentials.map((entry) => entry.ref));
             scopes.set(scope, refs);
           }
           return refs;
@@ -1808,6 +1828,16 @@ ipcMain.handle(
         })),
       "wireshark.openFrame": async ({ sessionId, messageId, ref, filter }) => {
         const route = router.session(sessionId);
+        const plugin = await plugins.load("wireshark-tshark").catch(() => undefined);
+        const module =
+          plugin &&
+          (await loadPluginToolModule(plugin, {
+            root: plugins.root,
+            publicKey: catalogPublicKey,
+            ...(bundledPlugins ? { bundled: bundledPlugins } : {}),
+          }));
+        const prepareFrame = module?.prepareCaptureFrame;
+        if (!prepareFrame) throw { ...veraError("NOT_FOUND"), messageKey: "wireshark.tsharkUnavailable" };
         return router.run(route, (service) =>
           openWiresharkFrame(
             () => service.openCaptureCitation(sessionId, messageId, ref),
@@ -1817,6 +1847,7 @@ ipcMain.handle(
             filter,
             programs,
             wiresharkSnapshots,
+            prepareFrame,
           ),
         );
       },
@@ -2286,6 +2317,7 @@ if (!firstInstance) {
       // Installs and probes stop with the app; their uv and tar process trees are killed.
       [
         ["provisioner", () => provisioner.drain()],
+        ["plugin provision jobs", () => provisionJobs.close()],
         ["scopedProvisioners", () => scopedProvisioners.close()],
         ["pluginListings", () => pluginListings.close()],
         ["programs", () => programs.stopAll()],
@@ -2314,7 +2346,9 @@ if (!firstInstance) {
       ],
       // Logged before the log step flushes; the will-quit flush below covers a failed log step.
       (step) => logger.log("error", "app.shutdown.step.failed", { step }),
-    ).then((clean) => {
+    ).then(async (clean) => {
+      if (clean)
+        await collectPluginRuntime(plugins).catch(() => logger.log("warn", "plugin.runtime.cleanup.failed"));
       drained = true;
       try {
         // A failed drain must never start the installer.
@@ -2382,7 +2416,7 @@ if (!firstInstance) {
               __VERA_UPDATE_URL__,
               dataLocations.portable,
               __VERA_SIGNED__,
-              (kind, event) => logger.log(kind, event),
+              (kind, event, data) => logger.log(kind, event, data),
             )
           : { check: async () => null, download: async () => {}, install: () => {} },
         preferences: () => ({
@@ -2390,6 +2424,8 @@ if (!firstInstance) {
           intervalHours: appAdvanced("updateInterval"),
         }),
         emit: (event) => emitAppEvent({ topic: "app", id: "app", event }),
+        logFailure: (operation, error) =>
+          logger.log("error", `update.${operation}.failed`, logFailureDetails(error)),
         beginShutdown: () => runtimes.beginShutdown(),
         quit: () => app.quit(),
         openExternal: async (url) => {
@@ -2521,7 +2557,10 @@ if (!firstInstance) {
       const detail = known
         ? { code: known.code, ...known.params }
         : { type: error instanceof Error ? error.name : typeof error };
-      logger.log("error", "app.startup.failed", detail);
+      logger.log("error", "app.startup.failed", {
+        ...detail,
+        ...(known ? { messageKey: known.messageKey } : logFailureDetails(error)),
+      });
       // Without this the application exits with no window and no reason.
       if (!__VERA_TEST__)
         dialog.showErrorBox(

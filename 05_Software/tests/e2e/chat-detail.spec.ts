@@ -203,6 +203,7 @@ test("browser Chat detail stays usable in en/ro/de at minimum size and enlarged 
     await page.locator("#interface-font-size").selectOption("1.5");
     await saveSettings(page);
     await page.locator('[data-action="leave-settings"]').click();
+    await page.locator('.workbench-group-name[aria-current="page"]').click();
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="agent"]').click();
     const picker = page.locator("select[data-chat-detail]");

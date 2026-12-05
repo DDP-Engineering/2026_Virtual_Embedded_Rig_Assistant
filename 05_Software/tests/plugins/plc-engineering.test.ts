@@ -17,6 +17,8 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { checkModel, parseModel } from "../../plugins/electrical-model/src/model.js";
+import { checkResult, resultFreshness } from "../../plugins/electrical-model/src/results.js";
 
 const software = fileURLToPath(new URL("../../", import.meta.url));
 const plugins = join(software, "plugins");
@@ -423,7 +425,7 @@ describe("design: the two-pump example (PLC-01-A)", { timeout: 120_000 }, () => 
   it("writes a valid electrical result that turns stale when an input io changes", async () => {
     const { folder } = design(["--run-id", "pumps-r"]);
     const raw = await readJson(join(folder, "result.json"));
-    const checked = core.checkResult(raw, "pumps-r");
+    const checked = checkResult(raw, "pumps-r");
     if (!("result" in checked)) throw new Error(`invalid result: ${JSON.stringify(checked.problem)}`);
     const result = checked.result;
     expect(raw).toMatchObject({
@@ -438,10 +440,10 @@ describe("design: the two-pump example (PLC-01-A)", { timeout: 120_000 }, () => 
     expect(reconcile.length).toBeGreaterThan(30);
     expect(reconcile.filter((criterion: Json) => criterion.verdict !== "pass")).toEqual([]);
     expect(raw.criteria).toContainEqual(expect.objectContaining({ id: "static-check", verdict: "pass" }));
-    const model = core.parseModel(readFileSync(join(root, MODEL), "utf8"));
-    expect(core.resultFreshness(result, model).freshness).toBe("current");
+    const model = parseModel(readFileSync(join(root, MODEL), "utf8"));
+    expect(resultFreshness(result, model).freshness).toBe("current");
     objectById(model, "io-di0").attributes.signal = "DO";
-    expect(core.resultFreshness(result, model)).toMatchObject({ freshness: "stale", changed: ["io-di0"] });
+    expect(resultFreshness(result, model)).toMatchObject({ freshness: "stale", changed: ["io-di0"] });
   });
 
   it("fails the reconciliation where the model disagrees and lists unused model io", async () => {
@@ -458,7 +460,7 @@ describe("design: the two-pump example (PLC-01-A)", { timeout: 120_000 }, () => 
       });
       model.relations.push({ id: "rel-a1-di4", type: "contains", from: "dev-a1", to: "io-di4" });
     });
-    expect("model" in core.checkModel(await readJson(join(root, MODEL)))).toBe(true);
+    expect("model" in checkModel(await readJson(join(root, MODEL)))).toBe(true);
     const { folder } = design();
     const result = await readJson(join(folder, "result.json"));
     const failing = result.criteria

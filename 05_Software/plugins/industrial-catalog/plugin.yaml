@@ -1,6 +1,6 @@
 format: 1
 id: industrial-catalog
-version: 0.2.2
+version: 0.2.3
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Industrial catalog and documented selection
 summary: Keep manufacturer data for LV switchgear, protection and drives with cited values, import it from tables and select on firm requirements.
@@ -18,3 +18,7 @@ translations:
 ecosystem: electrical
 platforms: [windows-x64, linux-x64]
 docs: [README.md]
+requires: [electrical-model]
+tools:
+  module: dist/tools.mjs
+  names: [industrial_catalog, industrial_catalog_import]

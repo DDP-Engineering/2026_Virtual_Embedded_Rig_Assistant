@@ -1,6 +1,6 @@
 format: 1
 id: power-quality-pfc
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Power quality and reactive compensation
 summary: Import P/Q/S and harmonic measurements, size a fixed or automatic capacitor bank and check overcompensation, equipment and resonance.
@@ -17,5 +17,8 @@ translations:
     description: "Évalue la compensation de l’énergie réactive à un tableau avec l’outil power_quality de VERA - par scénario de réseau et par intervalle mesuré (exports CSV d’analyseurs et de compteurs, ou JSON) la puissance active et la puissance réactive fondamentale, le facteur de déplacement et le facteur de puissance total en présence de distorsion, les kvar nécessaires jusqu’à une cible, une batterie fixe ou automatique de gradins égaux avec une proposition de logique de commande, la surcompensation à faible charge, des contrôles du condensateur, de la self, du contacteur et de la protection de gradin sur des données de catalogue citées et la résonance parallèle déduite du niveau de court-circuit du réseau et des rangs d’harmoniques mesurés. Les valeurs par défaut figurent comme hypothèses ; aucun gradin n’est commuté, aucun régulateur n’est réglé et aucun filtre n’est conçu. Les batteries de condensateurs servent ici à la compensation, pas au stockage d’énergie."
 ecosystem: electrical
 platforms: [windows-x64, linux-x64]
-requires: [industrial-catalog]
 docs: [README.md]
+requires: [industrial-catalog, electrical-model]
+tools:
+  module: dist/tools.mjs
+  names: [power_quality]

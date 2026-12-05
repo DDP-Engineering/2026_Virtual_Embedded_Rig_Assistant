@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import userEvent from "@testing-library/user-event";
-import type { PluginSummary } from "@vera/shared";
+import { type PluginSummary, pluginManifestSchema } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import i18n from "../i18n.js";
-import { WorkbenchPluginCapabilities, WorkbenchSharedCapabilities } from "./workbench-capabilities.js";
+import { WorkbenchPluginCapabilities } from "./workbench-capabilities.js";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 let root: Root;
@@ -23,6 +23,17 @@ async function mount(element: ReturnType<typeof createElement>) {
 const plugin = (patch: Partial<PluginSummary> = {}): PluginSummary => ({
   id: "electrical-network",
   ecosystem: "electrical",
+  manifest: pluginManifestSchema.parse({
+    format: 1,
+    id: patch.id ?? "electrical-network",
+    version: "0.1.0",
+    name: "Fixture",
+    summary: "Fixture",
+    description: "Fixture",
+    ecosystem: "electrical",
+    platforms: ["windows-x64"],
+    tools: { module: "dist/tools.mjs", names: ["apply_candidate"] },
+  }),
   issues: [],
   enabled: true,
   ...patch,
@@ -61,35 +72,3 @@ it.each(["en", "ro", "de", "fr"])(
     expect(container.textContent).not.toContain("pluginCapabilities.");
   },
 );
-
-it("offers shared controls once a compatible package is installed and explains activation", async () => {
-  await i18n.changeLanguage("en");
-  const plugins = [
-    plugin(),
-    plugin({ id: "plc-engineering", ecosystem: "automation" }),
-    plugin({ id: "kicad", ecosystem: "electronics" }),
-  ];
-  const render = (enabled: string[], values = plugins) =>
-    createElement(WorkbenchSharedCapabilities, {
-      plugins: values,
-      enabled,
-      disabledTools: ["electrical_model_change"],
-      toggleTool: vi.fn(),
-      locked: false,
-    });
-  const status = () => container.querySelector("[data-shared-dependency]")?.textContent;
-  await mount(render(["kicad"], [plugin({ id: "kicad", ecosystem: "electronics" })]));
-  expect(status()).toBeUndefined();
-  await act(async () => root.render(render(["kicad"])));
-  expect(status()).toContain(i18n.t("pluginCapabilities.noProvider"));
-  await act(async () => root.render(render(["electrical-network", "plc-engineering"])));
-  expect(status()).toContain("electrical-network, plc-engineering");
-  expect(container.querySelectorAll('[data-tool-toggle="electrical_model_change"]')).toHaveLength(1);
-  expect(
-    container.querySelector<HTMLInputElement>('[data-tool-toggle="electrical_model_change"]')?.checked,
-  ).toBe(false);
-  await act(async () =>
-    root.render(render(["electrical-network"], [plugin({ issues: [{ code: "unavailable" }] })])),
-  );
-  expect(status()).toContain(i18n.t("pluginCapabilities.noProvider"));
-});

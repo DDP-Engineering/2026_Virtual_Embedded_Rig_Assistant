@@ -208,6 +208,7 @@ test("built shell enforces the desktop security boundary", async () => {
 test("foundation preferences and panel dimensions survive native restarts", async () => {
   test.setTimeout(180_000);
   const userData = await mkdtemp(join(tmpdir(), "vera-ui-"));
+  const folder = await mkdtemp(join(tmpdir(), "vera-ui-bench-"));
   let app: ElectronApplication | undefined;
   try {
     app = await launch(userData);
@@ -247,6 +248,12 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
       await expect(page.locator("#interface-font-size")).toHaveValue(String(scale));
     }
     await changeSetting(page, "appearance", () => page.locator("#interface-font-size").selectOption("1"));
+    await expect(page.locator('[data-toggle="right"]')).toHaveCount(0);
+    await page.evaluate((folder) => {
+      const bridge = (window as unknown as { vera: VeraBridge }).vera;
+      return bridge.invoke("workbench.create", { folder, name: "Panel dimensions" });
+    }, folder);
+    await page.reload();
     const sidebar = page.locator('[data-panel="sidebar"]');
     const before = await sidebar.boundingBox();
     const separator = await page.locator('[data-resize="sidebar"]').boundingBox();
@@ -276,6 +283,11 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
     await app.close();
     app = await launch(userData);
     page = await app.firstWindow();
+    await page.evaluate((folder) => {
+      const bridge = (window as unknown as { vera: VeraBridge }).vera;
+      return bridge.invoke("workbench.open", { folder });
+    }, folder);
+    await page.reload();
     await expect(page.locator('[data-panel="sidebar"]')).toHaveAttribute("data-collapsed", "true");
     await expect(page.locator('[data-i18n="nav.settings"]')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("vera.ui.layout"))).toBe(collapsed);
@@ -319,6 +331,7 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
   } finally {
     await app?.close();
     await rm(userData, { recursive: true, force: true });
+    await rm(folder, { recursive: true, force: true });
   }
 });
 

@@ -27,6 +27,9 @@ export function ErrorMessage({ error }: { error: unknown }) {
     ...(parsed.success ? (parsed.data.params ?? {}) : {}),
   };
   const messages: Record<string, string> = {
+    "chat.deleteDelegatedFirst": t("chat.deleteDelegatedFirst"),
+    "plugins.installCancelled": t("plugins.installCancelled"),
+    "projects.lockMissing": t("projects.lockMissing"),
     "chat.imagesLimit": t("chat.imagesLimit", {
       count: advancedSettings.imagesPerMessage.default,
       ...options,

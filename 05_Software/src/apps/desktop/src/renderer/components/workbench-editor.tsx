@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   advancedDraftValid,
   advancedEditPatch,
@@ -14,7 +15,7 @@ import { api } from "../api/index.js";
 import { useSettingsSnapshot } from "../hooks/use-preferences.js";
 import { EmbeddingSwitchDialog } from "./embedding-switch-dialog.js";
 import { ErrorMessage } from "./error-message.js";
-import { SkillsPanel } from "./skills.js";
+import { SkillsPanel, useSkillActivationDraft } from "./skills.js";
 import { type ConfigSection, WorkbenchConfigForm } from "./workbench-config-form.js";
 
 export function WorkbenchEditor({
@@ -38,10 +39,12 @@ export function WorkbenchEditor({
   request?: { section: ConfigSection } | undefined;
 }) {
   const { t } = useTranslation();
+  const client = useQueryClient();
   const ref = useRef<HTMLElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const title = useId();
   const [config, setConfig] = useState(workbench.config);
+  const skillActivation = useSkillActivationDraft();
   const [instructions, setInstructions] = useState("");
   const [original, setOriginal] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -84,8 +87,7 @@ export function WorkbenchEditor({
   useEffect(() => {
     if (shown) ref.current?.focus();
   }, [shown]);
-  // Edits stay unsaved until a save completes, so a failed save is never left behind unseen. Skills
-  // are saved by their own switches at once, so they are never part of this draft.
+  // Activation edits are applied to the latest disabled list at save time.
   const comparable = ({ skills: _saved, additional_folders: _folders, ...value }: typeof config) => {
     const { allowed_commands: _grants, ...agent } = value.agent;
     const { privacy: _privacy, ...rest } = value;
@@ -103,6 +105,7 @@ export function WorkbenchEditor({
     addedFolders.length > 0 ||
     removedFolders.length > 0 ||
     removedCommandPrefixes.length > 0 ||
+    skillActivation.changes.size > 0 ||
     instructions !== original ||
     JSON.stringify(comparable(config)) !== JSON.stringify(comparable(workbench.config));
   // An invalid limit in Documents & RAG keeps Save off until it is corrected.
@@ -167,6 +170,9 @@ export function WorkbenchEditor({
           question_timeout_minutes: config.agent.question_timeout_minutes,
         },
         tools: { disabled: config.tools.disabled },
+        ...(skillActivation.changes.size
+          ? { skills: { disabled: skillActivation.apply(current.config.skills.disabled) } }
+          : {}),
         plugins: { enabled: config.plugins.enabled },
         chat: { detail: config.chat.detail },
         interface: {
@@ -185,6 +191,8 @@ export function WorkbenchEditor({
         ...(removedCommandPrefixes.length ? { removeCommandPrefixes: removedCommandPrefixes } : {}),
       });
       configSaved = true;
+      if (skillActivation.changes.size)
+        void client.invalidateQueries({ queryKey: ["skills", workbench.config.id] });
       if (instructions !== original)
         await api.invoke("workbench.pinned.update", {
           content: instructions,
@@ -275,7 +283,14 @@ export function WorkbenchEditor({
             {workbench.readOnly && <p role="status">{t("workbench.readOnly")}</p>}
           </>
         }
-        skills={<SkillsPanel workbenchId={workbench.config.id} readOnly={workbench.readOnly} />}
+        skills={
+          <SkillsPanel
+            workbenchId={workbench.config.id}
+            readOnly={workbench.readOnly}
+            suspended={pending}
+            draft={skillActivation}
+          />
+        }
       />
       {shown && embeddingSwitch && (
         <EmbeddingSwitchDialog

@@ -4,7 +4,7 @@ Electrical network and cable sizing lets the agent calculate a radial low-voltag
 
 ## What it needs
 
-- No programs and nothing to install: the plugin has none. The agent uses VERA's built-in `electrical_network` tool, which is offered only while the plugin is enabled and never in read-only sessions.
+- Enable this plugin and **Electrical model** in the workbench to use `electrical_network`. The tool ships with the plugin.
 - An electrical model in the workbench, `electrical-automation-model.json`, with one transformer or LV supply point, its circuits, cables and loads.
 - A cable table in `electrical-automation-tables/` with cited values. VERA ships no IEC 60364-5-52 table; type values from a datasheet or a standard you hold.
 - Nothing else is required up front: a missing installation method, ambient temperature, grouping, power factor, motor efficiency, transformer loss or fault level takes a standard value or a stated default, and every one is listed as an assumption in the result for you to confirm or correct.

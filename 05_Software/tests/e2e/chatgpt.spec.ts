@@ -1,11 +1,10 @@
-import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { _electron, type ElectronApplication, expect, test } from "@playwright/test";
 import type { VeraBridge } from "@vera/shared";
-import { rendererUrlFromOutput } from "./fixtures.js";
+import { test as browserTest } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 import { changeSetting } from "./settings-navigation.js";
 
@@ -187,46 +186,23 @@ test("native subscription fake login persists across restart and signs out throu
     await rmdir(scratch).catch(() => {});
   }
 });
-test("browser subscription controls support manual/cancel/signout and en/ro/de at minimum size", async ({
-  page,
-  context,
-}) => {
-  const server = spawn(process.execPath, ["../02_Tools/environment/dev-renderer.mjs"], {
-    env: { ...process.env, VITE_API: "mock" },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let output = "";
-  const errors: string[] = [],
-    outbound: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await context.route("**/*", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.hostname === "127.0.0.1") await route.continue();
-    else {
-      outbound.push(url.href);
-      await route.abort();
-    }
-  });
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(Error(output)), 20000);
-      const data = (b: Buffer) => {
-        output += b.toString();
-        if (output.includes("VERA_RENDERER_READY")) {
-          clearTimeout(timer);
-          resolve();
-        }
-      };
-      server.stdout.on("data", data);
-      server.stderr.on("data", data);
-      server.once("error", reject);
-      server.once("exit", (code) => {
-        clearTimeout(timer);
-        reject(Error(`exit${code}: ${output}`));
-      });
+browserTest(
+  "browser subscription controls support manual/cancel/signout and en/ro/de at minimum size",
+  { tag: "@parallel-browser" },
+  async ({ page, context, rendererUrl }) => {
+    const errors: string[] = [],
+      outbound: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await context.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname === "127.0.0.1") await route.continue();
+      else {
+        outbound.push(url.href);
+        await route.abort();
+      }
     });
     await page.setViewportSize({ width: 1024, height: 640 });
-    await page.goto(rendererUrlFromOutput(output));
+    await page.goto(rendererUrl);
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="providers"]').click();
     const dialog = page.locator("[data-provider-dialog]");
@@ -260,11 +236,5 @@ test("browser subscription controls support manual/cancel/signout and en/ro/de a
     }
     expect(errors).toEqual([]);
     expect(outbound).toEqual([]);
-  } finally {
-    server.kill();
-    await new Promise<void>((resolve) => {
-      if (server.exitCode !== null) resolve();
-      else server.once("exit", () => resolve());
-    });
-  }
-});
+  },
+);

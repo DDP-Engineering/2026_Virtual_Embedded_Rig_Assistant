@@ -159,6 +159,31 @@ type Usage = Extract<SessionEvent, { type: "usage.updated" }>;
 const preflight = (events: SessionEvent[]) =>
   events.filter((e): e is Usage => e.type === "usage.updated" && e.contextTokens !== undefined).at(-1);
 
+it("keeps a rejected oversized prompt visible while letting the same session continue after restart", async () => {
+  const gateway = scriptedGateway(32_768, () => 0);
+  const env = await durableSetup(gateway);
+  const id = env.service.create().id;
+  env.service.send(id, "Earlier question");
+  expect((await env.service.waitIdle(id))?.stopReason).toBe("end");
+
+  const oversized = "Log entry: device busy. ".repeat(4400);
+  env.service.send(id, oversized);
+  expect((await env.service.waitIdle(id))?.stopReason).toBe("limit");
+  expect(gateway.requests).toHaveLength(1);
+
+  await env.restart();
+  expect(env.events(id)).toContainEqual(expect.objectContaining({ type: "message.user", text: oversized }));
+  expect(env.events(id)).toContainEqual(expect.objectContaining({ type: "error", code: "CONTEXT_LIMIT" }));
+  env.service.send(id, "How can I continue?");
+  expect((await env.service.waitIdle(id))?.stopReason).toBe("end");
+  expect(gateway.requests).toHaveLength(2);
+  expect(
+    gateway.requests[1]?.messages
+      .filter((message) => message.role === "user")
+      .map((message) => message.content),
+  ).toEqual(["Earlier question", "How can I continue?"]);
+});
+
 it("keeps the calibration across a restart so the first request after it is counted calibrated", async () => {
   // The provider reports a quarter of the conservative byte estimate. The first request is counted cold,
   // at half of that estimate, so the report is half of its count; a calibrated count already is that
@@ -219,7 +244,7 @@ it("uses the application calibration for a fresh session at the first 32K dispat
   env.service.send(cold, largePrompt);
   expect((await env.service.waitIdle(cold))?.stopReason).toBe("limit");
   expect(gateway.requests).toHaveLength(0);
-  // The refused turn's history is summarized in the background; that summary is not the warm session's.
+  // The refused prompt is excluded from summary input as well as future model requests.
   await env.service.waitCompaction(cold);
   const summarized = gateway.summaries.length;
 

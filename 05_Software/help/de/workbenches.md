@@ -45,7 +45,7 @@ Halten Sie die Anweisungen kurz und sachlich: das Board, der Mikrocontroller, di
 
 ## Skills
 
-Skills sind wiederverwendbare Agentenanweisungen, keine Befehle. Öffnen Sie **Workbench bearbeiten > Skills** oder **Skills** im Sitzungstab **Anweisungen und Skills**. **Aktiviert** macht Anweisungen in dieser Workbench verfügbar, ohne sie auszuführen. Die Aktivierung wird sofort gespeichert; Schließen des Panels oder Abbrechen anderer Workbench-Änderungen macht sie nicht rückgängig.
+Skills sind wiederverwendbare Agentenanweisungen. Öffnen Sie **Workbench bearbeiten > Skills** oder **Skills** im Sitzungstab **Anweisungen und Skills**. Wählen Sie die verfügbaren Skills und klicken Sie auf **Speichern**. **Abbrechen** verwirft Änderungen an der Aktivierung.
 
 Wählen Sie **Skill erstellen**, geben Sie einen Namen aus Kleinbuchstaben (a–z), Ziffern und Bindestrichen ein (1–64 Zeichen) und wählen Sie **Diese Workbench** oder **Alle meine Workbenches**. Letzteres speichert den Skill im aktuellen VERA-Benutzerprofil, ohne ihn automatisch mit anderen Benutzern oder Installationen zu teilen. **Erstellen und bearbeiten** öffnet eine Vorlage: Beschreibung und Ablauf ergänzen, dann speichern. **Abbrechen** verwirft unfertige Änderungen, nicht den bereits erstellten Skill.
 

@@ -16,6 +16,10 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { parseModel } from "../../plugins/electrical-model/src/model.js";
+import { checkResult } from "../../plugins/electrical-model/src/results.js";
+import { listResults } from "../../plugins/electrical-model/src/tools.js";
+import { checkCatalog } from "../../plugins/industrial-catalog/src/catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const software = fileURLToPath(new URL("../../", import.meta.url));
@@ -432,7 +436,7 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
   const result = (id: string): Json =>
     JSON.parse(readFileSync(join(root, RESULTS, id, "result.json"), "utf8"));
   const valid = (id: string) => {
-    const checked = core.checkResult(result(id), id);
+    const checked = checkResult(result(id), id);
     expect("result" in checked ? null : checked.problem).toBeNull();
     expect(existsSync(join(root, RESULTS, id, "report.md"))).toBe(true);
   };
@@ -743,7 +747,7 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
   });
 
   it("sizes project and catalog batteries, eliminates with reasons and ranks them (REQ-FUNC-506bad75)", async () => {
-    const reading = core.checkCatalog(CATALOG);
+    const reading = checkCatalog(CATALOG);
     expect("problems" in reading ? reading.problems : []).toEqual([]);
     const project = reference();
     project.requiredAutonomy = q(60, "min");
@@ -1011,7 +1015,7 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
       ]),
     );
     const listed = async () =>
-      (await core.listResults(root, core.parseModel(readFileSync(modelPath(), "utf8")))).find(
+      (await listResults(root, parseModel(readFileSync(modelPath(), "utf8")))).find(
         (entry) => entry.runId === id,
       );
     expect(await listed()).toMatchObject({ freshness: "current" });
@@ -1028,7 +1032,7 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     const sizing = await run("size-candidates", sized);
     expect(sizing.code).toBe(0);
     const sizedListed = async () =>
-      (await core.listResults(root, core.parseModel(readFileSync(modelPath(), "utf8")))).find(
+      (await listResults(root, parseModel(readFileSync(modelPath(), "utf8")))).find(
         (entry) => entry.runId === sizing.id,
       );
     expect(await sizedListed()).toMatchObject({ freshness: "current" });

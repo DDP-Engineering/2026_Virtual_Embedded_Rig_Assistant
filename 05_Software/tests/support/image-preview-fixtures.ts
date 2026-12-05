@@ -55,6 +55,6 @@ export async function imagePreviewFixtures(page: Page): Promise<Record<string, s
     "preview.gif": "R0lGODlhAQABAIAAAABmZv///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
     "preview.webp": raster.webp ?? "",
     "preview.bmp": bmp.toString("base64"),
-    "view06-private.svg": Buffer.from(svg).toString("base64"),
+    "view06-private-key.svg": Buffer.from(svg).toString("base64"),
   };
 }

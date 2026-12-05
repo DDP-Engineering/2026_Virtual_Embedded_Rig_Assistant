@@ -490,6 +490,8 @@ it("saves a catalog URL keeping the index and proxy, refuses a remote http URL a
   expect(state.settings.plugins.catalog).toBe("https://mirror.test/vera/");
 
   await click('[data-action="catalog-url-default"]');
+  expect(calls("app.settings.update")).toHaveLength(1);
+  await click('[data-action="catalog-url-save"]');
   await vi.waitFor(() => expect(calls("app.settings.update")).toHaveLength(2));
   expect(calls("app.settings.update")[1]).toEqual({
     plugins: { index: "https://pypi.test/simple", proxy: "http://proxy.test:8080" },
@@ -516,6 +518,13 @@ it("chooses the catalog channel keeping the other plugin settings and reloads th
   await act(async () => {
     await userEvent.setup().selectOptions(select, "pre-release");
   });
+  expect(calls("app.settings.update")).toHaveLength(0);
+  await click('[data-action="catalog-url-cancel"]');
+  expect(select.value).toBe("stable");
+  await act(async () => {
+    await userEvent.setup().selectOptions(select, "pre-release");
+  });
+  await click('[data-action="catalog-url-save"]');
   await vi.waitFor(() => expect(calls("app.settings.update")).toHaveLength(1));
   expect(calls("app.settings.update")[0]).toEqual({
     plugins: {

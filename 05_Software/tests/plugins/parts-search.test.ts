@@ -11,6 +11,10 @@ import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import {
+  buildOfficialPluginCatalog,
+  installOfficialPluginFixture,
+} from "../support/official-plugin-catalog.js";
 import { reportSkip } from "../support/skip-marker.js";
 
 const plugins = new URL("../../plugins/", import.meta.url);
@@ -150,7 +154,7 @@ it("publishes the official parts-search package, its pack group, activity and tw
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "parts-search",
-    version: "0.4.2",
+    version: "0.4.3",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -178,7 +182,7 @@ it("publishes the official parts-search package, its pack group, activity and tw
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-parts-skills-")));
   try {
     const store = new core.PluginStore({ root: join(root, "plugins") });
-    await store.install(source);
+    await installOfficialPluginFixture(store, source);
     const installed = await store.load("parts-search");
     const skills = new core.SkillCatalog({
       root,
@@ -1262,10 +1266,10 @@ it.skipIf(!uv)(
     const host = new core.NodeProcessHost(spawn);
     let provisioner: core.Provisioner | undefined;
     try {
-      const release = await core.buildCatalogRelease(fileURLToPath(plugins), join(root, "release"));
+      const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
-      await store.install(join(root, "release/parts-search-0.4.2.zip"));
+      await store.install(join(root, "release/parts-search-0.4.3.zip"));
       provisioner = new core.Provisioner({
         store,
         root: join(root, "runtime"),

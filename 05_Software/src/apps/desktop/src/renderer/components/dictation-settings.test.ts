@@ -83,7 +83,7 @@ it.each(["en", "ro", "de", "fr"])(
   },
 );
 
-it("sends retry, cancel, language, selection and removal actions from the tab", async () => {
+it("saves dictation preferences together and applies model operations directly", async () => {
   await i18n.changeLanguage("en");
   const container = document.createElement("div");
   document.body.append(container);
@@ -92,33 +92,35 @@ it("sends retry, cancel, language, selection and removal actions from the tab", 
   const user = userEvent.setup();
   const base = { id: "whisper-base", bytes: 79_677_901 } as const;
   const small = { id: "whisper-small", bytes: 251_875_316 } as const;
+  const missing = { ...base, status: "missing" } as const;
+  const installed = { ...small, status: "installed" } as const;
   const noSelection: DictationSnapshot = {
     language: "auto",
     selectedModel: null,
-    models: [
-      { ...base, status: "missing" },
-      { ...small, status: "installed" },
-    ],
+    models: [missing, installed],
   };
-  const pending = {
+  const pending: DictationSnapshot = {
     ...noSelection,
-    models: [
-      { ...base, status: "downloading", receivedBytes: Math.floor(base.bytes / 3) },
-      noSelection.models[1],
-    ],
+    models: [{ ...base, status: "downloading", receivedBytes: Math.floor(base.bytes / 3) }, installed],
   };
-  const french = { ...noSelection, language: "fr" };
+  const french: DictationSnapshot = { ...noSelection, language: "fr" };
+  const update = vi.fn();
   const mock = vi.mocked(api.invoke);
-  mock.mockClear().mockResolvedValueOnce({
+  let snapshot: DictationSnapshot = {
     ...noSelection,
-    models: [{ ...base, status: "failed", failure: "integrity", canRemove: false }, noSelection.models[1]],
-  } as never);
+    models: [{ ...base, status: "failed", failure: "integrity", canRemove: false }, installed],
+  };
+  const modelChange = vi.fn<(request: unknown) => DictationSnapshot>();
+  mock.mockReset().mockImplementation(async (channel, request) => {
+    if (channel === "dictation.change") snapshot = modelChange(request);
+    return snapshot as never;
+  });
   const settle = () =>
     act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-  const click = async (label: string) => {
-    const button = [...container.querySelectorAll("button")].find((node) => node.textContent === label);
+  const click = async (label: string, selector = ".dictation-model-actions button") => {
+    const button = [...container.querySelectorAll(selector)].find((node) => node.textContent === label);
     if (!button) throw new Error(`Missing button ${label}`);
     await act(async () => user.click(button));
     await settle();
@@ -129,43 +131,54 @@ it("sends retry, cancel, language, selection and removal actions from the tab", 
         createElement(
           QueryClientProvider,
           { client },
-          createElement(DictationSettings, { saving: false, update: () => {} }),
+          createElement(DictationSettings, { saving: false, update }),
         ),
       ),
     );
     await settle();
     expect(container.textContent).toContain(i18n.t("dictation.integrity"));
-    mock.mockResolvedValueOnce(pending as never);
+    modelChange.mockReturnValueOnce(pending);
     await click(i18n.t("dictation.retry"));
-    expect(mock).toHaveBeenLastCalledWith("dictation.change", { action: "download", id: base.id });
+    expect(modelChange).toHaveBeenLastCalledWith({ action: "download", id: base.id });
     expect(container.querySelector("progress")?.max).toBe(base.bytes);
-    mock.mockResolvedValueOnce(noSelection as never);
+    modelChange.mockReturnValueOnce(noSelection);
     await click(i18n.t("dictation.cancel"));
-    expect(mock).toHaveBeenLastCalledWith("dictation.change", { action: "cancel", id: base.id });
+    expect(modelChange).toHaveBeenLastCalledWith({ action: "cancel", id: base.id });
     expect(container.querySelector("progress")).toBeNull();
     const select = container.querySelector<HTMLSelectElement>("#dictation-language");
     if (!select) throw new Error("Missing spoken language");
-    mock.mockResolvedValueOnce(french as never);
     await act(async () => user.selectOptions(select, "fr"));
-    await settle();
-    expect(mock).toHaveBeenLastCalledWith("dictation.change", { action: "language", language: "fr" });
-    mock.mockResolvedValueOnce({ ...french, selectedModel: small.id } as never);
+    expect(update).not.toHaveBeenCalled();
+    await click(i18n.t("workbench.cancel"), "[data-settings-cancel]");
+    expect(select.value).toBe("auto");
+    const mode = container.querySelector<HTMLSelectElement>("#dictation-recording-mode");
+    if (!mode) throw new Error("Missing recording mode");
+    await act(async () => {
+      await user.selectOptions(select, "fr");
+      await user.selectOptions(mode, "toggle");
+    });
+    await click(i18n.t("workbench.save"), "[data-settings-save]");
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      dictation: { language: "fr" },
+      dictationRecordingMode: "toggle",
+    });
+    modelChange.mockReturnValueOnce({ ...french, selectedModel: small.id });
     await click(i18n.t("dictation.select"));
-    expect(mock).toHaveBeenLastCalledWith("dictation.change", { action: "select", id: small.id });
-    mock.mockResolvedValueOnce({
+    expect(modelChange).toHaveBeenLastCalledWith({ action: "select", id: small.id });
+    modelChange.mockReturnValueOnce({
       ...french,
-      models: [french.models[0], { ...small, status: "removal-failed" }],
-    } as never);
+      models: [missing, { ...small, status: "removal-failed" }],
+    });
     await click(i18n.t("dictation.remove"));
-    expect(mock).toHaveBeenLastCalledWith("dictation.change", { action: "remove", id: small.id });
+    expect(modelChange).toHaveBeenLastCalledWith({ action: "remove", id: small.id });
     expect(container.textContent).toContain(i18n.t("dictation.noSelection"));
     expect(container.textContent).toContain(i18n.t("dictation.removalFailed"));
-    mock.mockResolvedValueOnce({
+    modelChange.mockReturnValueOnce({
       ...french,
-      models: [french.models[0], { ...small, status: "missing" }],
-    } as never);
+      models: [missing, { ...small, status: "missing" }],
+    });
     await click(i18n.t("dictation.retry"));
-    expect(mock).toHaveBeenLastCalledWith("dictation.change", { action: "remove", id: small.id });
+    expect(modelChange).toHaveBeenLastCalledWith({ action: "remove", id: small.id });
     expect(container.textContent).not.toContain(i18n.t("dictation.removalFailed"));
   } finally {
     await act(async () => root.unmount());

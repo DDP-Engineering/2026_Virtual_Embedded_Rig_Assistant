@@ -14,6 +14,7 @@ import {
   commandBlockTextSchema,
   type TerminalOutput,
   type TerminalRevision,
+  type TerminalSnapshot,
   type TerminalSummary,
   terminalIdSchema,
   terminalInputSchema,
@@ -51,6 +52,8 @@ type Entry = {
   exitCode?: number;
   output: string;
   outputRevision: number;
+  published?: Pick<TerminalSnapshot, "start" | "revision" | "output">;
+  notification?: ReturnType<typeof setTimeout> | undefined;
   /** Characters trimmed from the head of `output` so far. */
   dropped: number;
   /** Escape state immediately before a retained line fragment. */
@@ -131,6 +134,7 @@ export class TerminalService {
       maskAgentOutput?(): boolean;
       secrets(): readonly string[];
       secretRevision(): number;
+      changed?(owner: string, id: string): void;
       /** The resolved Advanced terminal limits; the registry defaults when absent. */
       limits?(): TerminalLimits;
     },
@@ -173,6 +177,14 @@ export class TerminalService {
       ...(entry.exitCode === undefined ? {} : { exitCode: entry.exitCode }),
     };
   }
+  private notifyOutput(entry: Entry): void {
+    if (!this.host.changed || entry.notification) return;
+    // Coalesce bursts from one PTY before asking the renderer to read the latest revision.
+    entry.notification = setTimeout(() => {
+      entry.notification = undefined;
+      if (!this.suspended && this.entries.get(entry.id) === entry) this.host.changed?.(entry.owner, entry.id);
+    }, 16).unref();
+  }
   list(owner: string): TerminalSummary[] {
     this.owner(owner);
     return [...this.entries.values()]
@@ -201,10 +213,11 @@ export class TerminalService {
         throw { ...veraError("CONFLICT"), messageKey: "chatActions.shellMismatch" };
       this.owner(owner);
       if (generation !== this.generation) throw veraError("CONFLICT");
-      const commandPrompt = requestedShell ? new TerminalCommandPrompt() : undefined;
+      const commandPrompt =
+        shell.kind === "powershell" || shell.kind === "bash" ? new TerminalCommandPrompt() : undefined;
       const startup =
-        commandPrompt && requestedShell
-          ? commandPrompt.startup(requestedShell, this.host.shell.environment())
+        commandPrompt && (shell.kind === "powershell" || shell.kind === "bash")
+          ? commandPrompt.startup(shell.kind, this.host.shell.environment(), requestedShell !== undefined)
           : { args: interactiveShellArguments(shell), env: this.host.shell.environment() };
       const pty = this.host.pty.spawn(shell.executable, startup.args, {
         cwd: current.folder,
@@ -252,11 +265,13 @@ export class TerminalService {
             entry.output = entry.output.slice(cut);
             entry.dropped += cut;
           }
+          this.notifyOutput(entry);
         }),
         pty.onExit(({ exitCode }) => {
           entry.commandPrompt?.invalidate();
           entry.running = false;
           entry.exitCode = exitCode;
+          this.notifyOutput(entry);
         }),
       );
       return this.summary(entry);
@@ -304,27 +319,38 @@ export class TerminalService {
       ? this.host.scrub(plain.text)
       : masked;
   }
-  output(owner: string, id: string, since?: TerminalRevision): TerminalOutput {
+  output(owner: string, id: string, since?: TerminalRevision, append = false): TerminalOutput {
     const entry = this.entry(owner, id);
     const masked = this.host.maskUserOutput();
     const revision = { output: entry.outputRevision, masking: masked ? 1 + this.host.secretRevision() : 0 };
     const snapshot = { ...this.summary(entry), start: entry.dropped, revision };
     if (since?.output === revision.output && since.masking === revision.masking)
       return { ...snapshot, unchanged: true, output: "" };
-    return {
-      ...snapshot,
-      output: masked
-        ? this.publicOutput(entry)
-            .slice(-entry.buffer)
-            .replace(/^[\uDC00-\uDFFF]/, "")
-        : entry.output,
-    };
+    const output = masked
+      ? this.publicOutput(entry)
+          .slice(-entry.buffer)
+          .replace(/^[\uDC00-\uDFFF]/, "")
+      : entry.output;
+    if (append) {
+      const previous = entry.published;
+      entry.published = { start: snapshot.start, revision, output };
+      if (
+        previous &&
+        since?.output === previous.revision.output &&
+        since.masking === revision.masking &&
+        previous.revision.masking === revision.masking
+      ) {
+        const kept = previous.output.slice(Math.max(0, snapshot.start - previous.start));
+        if (output.startsWith(kept)) return { ...snapshot, output: output.slice(kept.length), append: true };
+      }
+    }
+    return { ...snapshot, output };
   }
   input(owner: string, id: string, data: string): void {
     terminalInputSchema.parse(data);
     const entry = this.entry(owner, id);
     if (!entry.running) throw veraError("CONFLICT");
-    entry.commandPrompt?.invalidate();
+    entry.commandPrompt?.input(data);
     entry.pty.write(data);
   }
   /** Executes original block text inside its declared shell, never as a line-by-line paste. */
@@ -337,12 +363,12 @@ export class TerminalService {
     if (!entry.commandPrompt) throw { ...veraError("CONFLICT"), messageKey: "chatActions.promptNotReady" };
     const generation = this.generation;
     await entry.commandPrompt.wait();
-    // Input or workbench replacement may have happened while the initial prompt was starting.
+    // Input or workbench replacement may have happened while waiting for the prompt.
     if (generation !== this.generation || this.entry(owner, id) !== entry || !entry.running)
       throw veraError("CONFLICT");
     const constrained = entry.commandPrompt.constrained;
     entry.commandPrompt.consume();
-    // Never clear or submit existing input. This one-shot pristine shell is the only proven clean destination.
+    // Never clear or submit existing input. A compatible shell must report a new prompt before using it again.
     const command =
       shell !== "powershell"
         ? `eval -- $'${text.replaceAll("\\", "\\\\").replaceAll("'", "\\'").replaceAll("\r", "\\r").replaceAll("\n", "\\n").replaceAll("\t", "\\t")}'`
@@ -367,6 +393,7 @@ export class TerminalService {
   async close(owner: string, id: string): Promise<void> {
     const entry = this.entry(owner, id);
     this.entries.delete(id);
+    clearTimeout(entry.notification);
     entry.commandPrompt?.invalidate();
     for (const listener of entry.listeners) listener.dispose();
     await this.host.pty.stop(entry.pty);
@@ -376,6 +403,7 @@ export class TerminalService {
     const entries = [...this.entries.values()];
     this.entries.clear();
     for (const entry of entries) {
+      clearTimeout(entry.notification);
       entry.commandPrompt?.invalidate();
       for (const listener of entry.listeners) listener.dispose();
     }

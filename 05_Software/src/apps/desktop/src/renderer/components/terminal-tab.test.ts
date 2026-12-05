@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type TerminalSummary, terminalInputLimit, veraError } from "@vera/shared";
+import { type TerminalSummary, terminalInputLimit, veraError, type WorkbenchEvent } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -17,8 +17,19 @@ const native = vi.hoisted(() => ({
   dispose: vi.fn(),
   created: vi.fn(),
   fit: vi.fn(),
+  workbenchEvent: (_event: WorkbenchEvent) => {},
 }));
-vi.mock("../api/index.js", () => ({ api: { invoke: vi.fn() } }));
+vi.mock("../api/index.js", () => ({
+  api: {
+    invoke: vi.fn(),
+    subscribe: (_topic: string, _owner: string, onEvent: typeof native.workbenchEvent) => {
+      native.workbenchEvent = onEvent;
+      return () => {
+        native.workbenchEvent = () => {};
+      };
+    },
+  },
+}));
 vi.mock("../lib/terminal-document.js", () => ({
   terminalDocument: (document: Document) => ({ document, open: (fn: () => void) => fn(), dispose: () => {} }),
 }));
@@ -329,6 +340,7 @@ it("appends only the new tail when the host trims the head of a full buffer", as
     start: number;
     revision: typeof initialRevision;
     unchanged?: true;
+    append?: true;
     running?: boolean;
   } = { output: "line 1\nline 2\n", start: 0, revision: initialRevision };
   vi.mocked(api.invoke).mockImplementation(async (channel) => {
@@ -352,11 +364,16 @@ it("appends only the new tail when the host trims the head of a full buffer", as
     expect(api.invoke).toHaveBeenLastCalledWith("terminal.output", {
       workbenchId: owner,
       id: row.id,
+      append: true,
       revision: initialRevision,
     });
     expect(native.write).toHaveBeenCalledTimes(1);
     expect(native.reset).not.toHaveBeenCalled();
-    await next({ output: "line 2\nline 3\n", start: 7, revision: { output: 2, masking: 0 } });
+    snapshot = { append: true, output: "line 3\n", start: 7, revision: { output: 2, masking: 0 } };
+    await act(async () => {
+      native.workbenchEvent({ type: "terminal.output.changed", id: row.id });
+      await vi.advanceTimersByTimeAsync(1);
+    });
     expect(native.write).toHaveBeenLastCalledWith("line 3\n");
     await next({ output: "line 9\n", start: 60, revision: { output: 3, masking: 0 } });
     expect(native.write).toHaveBeenLastCalledWith("line 9\n");
@@ -394,7 +411,12 @@ it.each(["panel", "chat"])(
         ? createElement(
             TerminalNavigation.Provider,
             {
-              value: { workbenchId: owner, available: true, target: { id: row.id }, reveal() {} },
+              value: {
+                workbenchId: owner,
+                available: true,
+                target: { id: row.id, fresh: true },
+                reveal() {},
+              },
             },
             terminalView,
           )

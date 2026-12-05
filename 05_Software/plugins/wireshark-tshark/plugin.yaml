@@ -1,6 +1,6 @@
 format: 1
 id: wireshark-tshark
-version: 0.12.1
+version: 0.12.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Wireshark (TShark)
 summary: Analyse network capture files and capture live traffic with TShark.
@@ -72,3 +72,6 @@ rules:
   - { match: "tshark * <unknown> *", risk: device-write, note: An option this plugin does not recognise; check it against tshark -h. }
   - { match: "tshark * <execute> *", risk: device-write, note: "Loads the Lua script that -X lua_script names into TShark, for example the dissector of a project's own protocol. A Lua script can run any code on this computer." }
   - { match: "tshark * <credentials> *", risk: blocked, note: RPCAP passwords on the command line would be stored in run logs. Configure remote capture outside VERA. }
+tools:
+  module: dist/tools.mjs
+  names: [wireshark_capture, wireshark_derive, wireshark_import]

@@ -301,13 +301,13 @@ it.each(["en", "ro", "de"])(
   async (language) => {
     await i18n.changeLanguage(language);
     stub({ installed: [{ ...echo, tier: "trial" }] });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await render();
     await vi.waitFor(() => expect($('[data-action="plugin-promote"]')).not.toBeNull());
     await click('[data-action="plugin-promote"]');
+    await click("[data-confirmation-cancel]");
     expect(calls("plugins.promote")).toHaveLength(0);
-    confirm.mockReturnValue(true);
     await click('[data-action="plugin-promote"]');
+    await click("[data-confirmation-accept]");
     expect(calls("plugins.promote")).toEqual([["plugins.promote", { id: echo.id, sha256: echo.sha256 }]]);
     await vi.waitFor(() => expect($('[data-action="plugin-promote"]')).toBeNull());
     await click('[data-action="plugin-export"]');
@@ -412,14 +412,13 @@ it.each([true, false])(
 it("uninstalls only after confirmation", async () => {
   await i18n.changeLanguage("en");
   stub({ installed: [echo] });
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await render();
   await vi.waitFor(() => expect($('[data-action="plugin-uninstall"]')).not.toBeNull());
   await click('[data-action="plugin-uninstall"]');
-  expect(confirm).toHaveBeenCalledOnce();
+  await click("[data-confirmation-cancel]");
   expect(calls("plugins.uninstall")).toEqual([]);
-  confirm.mockReturnValue(true);
   await click('[data-action="plugin-uninstall"]');
+  await click("[data-confirmation-accept]");
   expect(calls("plugins.uninstall")).toEqual([["plugins.uninstall", { id: "echo-tools" }]]);
   await vi.waitFor(() => expect($('[data-plugin="echo-tools"]')).toBeNull());
 });
@@ -858,12 +857,12 @@ function configurationStub(installed: PluginSummary[]) {
         return installed;
       case "plugins.catalog":
         return { source: "none", plugins: [], packs: [] };
-      case "mqtt.credentials.list":
+      case "pluginCredentials.list":
         return { credentials: [...refs].map((ref) => ({ ref, storage: "encrypted" })), secureStorage: true };
-      case "mqtt.credentials.save":
+      case "pluginCredentials.save":
         refs.add(request.ref as string);
         return { status: "saved" };
-      case "mqtt.credentials.remove":
+      case "pluginCredentials.remove":
         refs.delete(request.ref as string);
         return {};
       case "plugins.configuration":

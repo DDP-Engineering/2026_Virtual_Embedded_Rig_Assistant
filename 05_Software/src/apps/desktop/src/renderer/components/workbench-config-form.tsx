@@ -1,5 +1,4 @@
 import {
-  type BuiltinToolName,
   type CommandPrefixDisplay,
   documentVolumeLimitFor,
   type EmbeddingModelId,
@@ -139,7 +138,7 @@ export function WorkbenchConfigForm({
   useEffect(() => {
     if (section === "instructions" && !disabled) instructionsInput.current?.focus();
   }, [section, disabled]);
-  const toggleTool = (name: BuiltinToolName, allowed: boolean) =>
+  const toggleTool = (name: string, allowed: boolean) =>
     setConfig((current) => ({
       ...current,
       tools: {
@@ -239,6 +238,7 @@ export function WorkbenchConfigForm({
                 <span>{t("projects.model")}</span>
                 <ModelSelect
                   id="project-model"
+                  disabled={disabled || readOnly}
                   value={config.agent.model}
                   change={(model) =>
                     setConfig((current) => ({ ...current, agent: { ...current.agent, model } }))

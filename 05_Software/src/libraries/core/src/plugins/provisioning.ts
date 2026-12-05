@@ -40,6 +40,13 @@ import { changedKitWheel, dependencyKitFile } from "./dependency-kit.js";
 import { programInvocation } from "./launcher.js";
 import { hostVariable, killProcessTree } from "./process-tree.js";
 import type { ProgramResolver, ResolvedProgram } from "./program-tools.js";
+import {
+  type DependencyFetch,
+  DOWNLOAD_LIMIT,
+  fetchDependencyArchive,
+  partialArchiveName,
+  prunePartialArchive,
+} from "./provision-download.js";
 import { OutputDecoder, TailBuffer } from "./run-output.js";
 import { programEnvironment } from "./runner.js";
 import type { LoadedPlugin } from "./store.js";
@@ -64,14 +71,13 @@ export interface ProvisionerOptions {
   host: ProcessHost;
   clock: Pick<Clock, "sleep">;
   platform: PluginPlatform | undefined;
-  fetch(url: string, init: { signal?: AbortSignal | undefined }): Promise<Response>;
+  fetch: DependencyFetch;
   settings(): PluginSettings | undefined;
   timeouts?: { installMs?: number; probeMs?: number };
 }
 
 /** One managed CPython for every plugin: the newest minor release with wheels for common packages. */
 export const UV_PYTHON = "3.13";
-const DOWNLOAD_LIMIT = 2 * 1024 ** 3;
 const PROBE_TEXT = 64 * 1024;
 const DETAIL = 2000;
 const MATCH_MS = 100;
@@ -133,19 +139,6 @@ async function fileStamp(path: string): Promise<string | undefined> {
 }
 const kindOf: (program: PluginProgram) => Kind = pluginProgramKind;
 const isFile = async (path: string) => (await stat(path).catch(() => undefined))?.isFile() === true;
-/** The chunks of a body; a stream that stalls still ends when the signal aborts. */
-async function* chunks(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncGenerator<Uint8Array> {
-  const reader = body.getReader();
-  try {
-    for (;;) {
-      const { done, value } = await untilAborted(reader.read(), signal);
-      if (done) return;
-      yield value;
-    }
-  } finally {
-    void reader.cancel().catch(() => {});
-  }
-}
 /** `promise`, or the caller's abort when it comes first; the shared work itself goes on. */
 function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
@@ -243,7 +236,8 @@ export class Provisioner implements ProgramResolver {
   /** Aborted by close(): stops installs and probes when the app quits. */
   private readonly lifetime = new AbortController();
   private readonly executions = new Set<Promise<unknown>>();
-  private queue: Promise<unknown> = Promise.resolve();
+  private installs = Promise.resolve();
+  private readonly operations = new Map<string, Promise<void>>();
   private readonly checks = new Map<string, Promise<PluginProgramStatus[]>>();
   constructor(private readonly options: ProvisionerOptions) {}
 
@@ -299,9 +293,20 @@ export class Provisioner implements ProgramResolver {
       ...(settings.proxy ? { HTTPS_PROXY: settings.proxy, HTTP_PROXY: settings.proxy } : {}),
     };
   }
-  private serial<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.queue.then(task, task);
-    this.queue = run.catch(() => {});
+  private schedule<T>(id: string, task: () => Promise<T>, installing = false): Promise<T> {
+    const previous = this.operations.get(id);
+    // Checks wait for their own plugin. Installs also share the managed runtime and uv.
+    const ready = installing ? Promise.all([previous, this.installs]) : Promise.resolve(previous);
+    const run = ready.then(task);
+    const settled = run.then(
+      () => {},
+      () => {},
+    );
+    this.operations.set(id, settled);
+    if (installing) this.installs = settled;
+    void settled.then(() => {
+      if (this.operations.get(id) === settled) this.operations.delete(id);
+    });
     return run;
   }
 
@@ -310,10 +315,19 @@ export class Provisioner implements ProgramResolver {
    * reinstalled. Stored versions of found programs stay: they are checked against the file instead.
    */
   private generation = 0;
+  private readonly pluginGenerations = new Map<string, number>();
+  private revision(id: string): string {
+    return `${this.generation}:${this.pluginGenerations.get(id) ?? 0}`;
+  }
   invalidate(pluginId?: string): void {
-    this.generation++;
-    if (pluginId === undefined) this.cache.clear();
-    else for (const key of this.cache.keys()) if (key.split("\0")[1] === pluginId) this.cache.delete(key);
+    if (pluginId === undefined) {
+      this.generation++;
+      this.pluginGenerations.clear();
+      this.cache.clear();
+    } else {
+      this.pluginGenerations.set(pluginId, (this.pluginGenerations.get(pluginId) ?? 0) + 1);
+      for (const key of this.cache.keys()) if (key.split("\0")[1] === pluginId) this.cache.delete(key);
+    }
   }
   private get probesFile() {
     return join(this.options.root, PROBES_FILE);
@@ -391,9 +405,9 @@ export class Provisioner implements ProgramResolver {
     return authority.list(plugin, new Map(), scopedSignal);
   }
 
-  /** Explicit fresh version checks, shared while pending and ordered with installs. Never installs. */
+  /** Explicit fresh version checks, shared while pending and ordered with that plugin's installs. */
   async check(id: string, signal?: AbortSignal, authority?: Provisioner): Promise<PluginProgramStatus[]> {
-    const authorityGeneration = authority?.generation;
+    const authorityRevision = authority?.revision(id);
     this.lifetime.signal.throwIfAborted();
     const identity = await this.options.store.load(id);
     const key = JSON.stringify([
@@ -401,11 +415,11 @@ export class Provisioner implements ProgramResolver {
       identity.runtimeKey ?? "",
       identity.record.sha256,
       authority?.identity,
-      authorityGeneration,
+      authorityRevision,
     ]);
     let pending = this.checks.get(key);
     if (!pending) {
-      pending = this.serial(async () => {
+      pending = this.schedule(id, async () => {
         this.lifetime.signal.throwIfAborted();
         const plugin = await this.options.store.load(id);
         if (plugin.record.sha256 !== identity.record.sha256 || plugin.runtimeKey !== identity.runtimeKey)
@@ -431,7 +445,7 @@ export class Provisioner implements ProgramResolver {
             async (name) => [name, await this.cache.get(this.inspectionKey(current, name))] as const,
           ),
         );
-        if (authority && authority.generation !== authorityGeneration) throw veraError("CONFLICT");
+        if (authority && authority.revision(id) !== authorityRevision) throw veraError("CONFLICT");
         for (const [name, observed] of observations) {
           this.observe(current, name, observed);
           authority?.observe(current, name, observed);
@@ -459,89 +473,93 @@ export class Provisioner implements ProgramResolver {
     authority?: Provisioner,
   ): Promise<PluginProgramStatus[]> {
     const outer = signal ? AbortSignal.any([signal, this.lifetime.signal]) : this.lifetime.signal;
-    return this.serial(async () => {
-      outer.throwIfAborted();
-      const plugin = await this.options.store.load(id);
-      if (plugin.record.sha256 !== packageSha) throw veraError("CONFLICT");
-      const program = plugin.manifest.programs[name];
-      const entry =
-        program && "download" in program.install && this.options.platform
-          ? program.install.download?.[this.options.platform]
-          : undefined;
-      if (!program || !entry) throw veraError("INVALID");
-      await plugin.verify?.();
-      const deadline = AbortSignal.timeout(this.options.timeouts?.installMs ?? INSTALL_MS);
-      const scopedSignal = AbortSignal.any([outer, deadline]);
-      const failures = new Map<string, PluginProgramStatus>();
-      let probed = false;
-      const verifyIdentity = async () => {
-        const current = await this.options.store.load(id).catch(() => {
-          throw veraError("CONFLICT");
-        });
-        if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
-        await current.verify?.();
-      };
-      try {
-        const file = downloadName(entry);
-        const folder = join(this.downloads, entry.sha256);
-        const failure = file
-          ? await this.download(entry, file, folder, scopedSignal, path, verifyIdentity)
-          : "archive";
-        const current = await this.options.store.load(id);
-        if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
-        await current.verify?.();
-        if (failure)
-          failures.set(name, {
-            name,
-            kind: "download",
-            state: "missing",
-            problem: failure,
-            detail: "The selected file must be the exact dependency archive declared by this plugin.",
+    return this.schedule(
+      id,
+      async () => {
+        outer.throwIfAborted();
+        const plugin = await this.options.store.load(id);
+        if (plugin.record.sha256 !== packageSha) throw veraError("CONFLICT");
+        const program = plugin.manifest.programs[name];
+        const entry =
+          program && "download" in program.install && this.options.platform
+            ? program.install.download?.[this.options.platform]
+            : undefined;
+        if (!program || !entry) throw veraError("INVALID");
+        await plugin.verify?.();
+        const deadline = AbortSignal.timeout(this.options.timeouts?.installMs ?? INSTALL_MS);
+        const scopedSignal = AbortSignal.any([outer, deadline]);
+        const failures = new Map<string, PluginProgramStatus>();
+        let probed = false;
+        const verifyIdentity = async () => {
+          const current = await this.options.store.load(id).catch(() => {
+            throw veraError("CONFLICT");
           });
-        else {
-          probed = true;
-          const measured = await this.probe(
-            {
-              executable: join(folder, ...(file as string).split("/")),
-              ...(entry.prefix ? { prefix: entry.prefix } : {}),
-            },
-            program,
-            scopedSignal,
-            plugin.folder,
-            plugin.verify,
-          );
-          if (measured.version)
-            await this.options.store.recordPrograms(id, packageSha, { [name]: measured.version });
-          else
+          if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
+          await current.verify?.();
+        };
+        try {
+          const file = downloadName(entry);
+          const folder = join(this.downloads, entry.sha256);
+          const failure = file
+            ? await this.download(entry, file, folder, scopedSignal, path, verifyIdentity)
+            : "archive";
+          const current = await this.options.store.load(id);
+          if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
+          await current.verify?.();
+          if (failure)
             failures.set(name, {
               name,
               kind: "download",
-              state: "unavailable",
-              problem: "version",
-              ...(measured.detail ? { detail: measured.detail } : {}),
+              state: "missing",
+              problem: failure,
+              detail: "The selected file must be the exact dependency archive declared by this plugin.",
             });
+          else {
+            probed = true;
+            const measured = await this.probe(
+              {
+                executable: join(folder, ...(file as string).split("/")),
+                ...(entry.prefix ? { prefix: entry.prefix } : {}),
+              },
+              program,
+              scopedSignal,
+              plugin.folder,
+              plugin.verify,
+            );
+            if (measured.version)
+              await this.options.store.recordPrograms(id, packageSha, { [name]: measured.version });
+            else
+              failures.set(name, {
+                name,
+                kind: "download",
+                state: "unavailable",
+                problem: "version",
+                ...(measured.detail ? { detail: measured.detail } : {}),
+              });
+          }
+        } finally {
+          this.invalidate(id);
         }
-      } finally {
-        this.invalidate(id);
-      }
-      const current = await this.options.store.load(id);
-      if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
-      await current.verify?.();
-      if (probed)
-        this.publishInstall(
-          current,
-          new Map([
-            [
-              name,
-              failures.has(name)
-                ? { status: failures.get(name) as PluginProgramStatus }
-                : await this.examine(current, name, outer),
-            ],
-          ]),
-          authority,
-        );
-      return this.list(current, failures, outer);
-    });
+        const current = await this.options.store.load(id);
+        if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
+        await current.verify?.();
+        if (probed)
+          this.publishInstall(
+            current,
+            new Map([
+              [
+                name,
+                failures.has(name)
+                  ? { status: failures.get(name) as PluginProgramStatus }
+                  : await this.examine(current, name, outer),
+              ],
+            ]),
+            authority,
+          );
+        return this.list(current, failures, outer);
+      },
+      true,
+    );
   }
 
   /**
@@ -558,9 +576,12 @@ export class Provisioner implements ProgramResolver {
       return;
     }
     for (const name of names) {
-      const info = await stat(join(staging, name)).catch(() => undefined);
-      if (info && info.mtimeMs < before)
-        await rm(join(staging, name), { recursive: true, force: true }).catch(() => {});
+      const path = join(staging, name);
+      if (partialArchiveName.test(name)) await prunePartialArchive(path).catch(() => {});
+      else {
+        const info = await stat(path).catch(() => undefined);
+        if (info && info.mtimeMs < before) await rm(path, { recursive: true, force: true }).catch(() => {});
+      }
     }
   }
 
@@ -572,7 +593,7 @@ export class Provisioner implements ProgramResolver {
   drain(): Promise<void> {
     this.close();
     // Shutdown must retain the host until both child exits and asynchronous tree kills finish.
-    return Promise.allSettled([...this.executions]).then(() => {});
+    return Promise.allSettled([...this.executions, ...this.operations.values()]).then(() => {});
   }
 
   /**
@@ -580,8 +601,13 @@ export class Provisioner implements ProgramResolver {
    * program has one deadline for its transfer, extraction, uv run and probe; its version is recorded as
    * soon as it is probed, so a later failure or a stop keeps it.
    */
-  install(id: string, signal?: AbortSignal, authority?: Provisioner): Promise<PluginProgramStatus[]> {
-    return this.provision(id, false, signal, authority);
+  install(
+    id: string,
+    signal?: AbortSignal,
+    authority?: Provisioner,
+    progress?: (stage: "checking" | "installing" | "verifying", program?: string) => void,
+  ): Promise<PluginProgramStatus[]> {
+    return this.provision(id, false, signal, authority, progress);
   }
 
   /**
@@ -589,8 +615,13 @@ export class Provisioner implements ProgramResolver {
    * downloads fetched again, verified against their SHA-256 and swapped in for VERA's copy. Find programs are
    * never touched, records keep their shape and a download that fails keeps the copy in use.
    */
-  reinstall(id: string, signal?: AbortSignal, authority?: Provisioner): Promise<PluginProgramStatus[]> {
-    return this.provision(id, true, signal, authority);
+  reinstall(
+    id: string,
+    signal?: AbortSignal,
+    authority?: Provisioner,
+    progress?: (stage: "checking" | "installing" | "verifying", program?: string) => void,
+  ): Promise<PluginProgramStatus[]> {
+    return this.provision(id, true, signal, authority, progress);
   }
 
   private provision(
@@ -598,73 +629,88 @@ export class Provisioner implements ProgramResolver {
     again: boolean,
     signal?: AbortSignal,
     authority?: Provisioner,
+    progress?: (stage: "checking" | "installing" | "verifying", program?: string) => void,
   ): Promise<PluginProgramStatus[]> {
     const outer = signal ? AbortSignal.any([signal, this.lifetime.signal]) : this.lifetime.signal;
-    return this.serial(async () => {
-      outer.throwIfAborted();
-      const { store } = this.options;
-      const plugin = await store.load(id);
-      this.invalidate(id);
-      await this.sweepStaging();
-      const failures = new Map<string, PluginProgramStatus>();
-      const observed = new Map<string, Inspection | undefined>();
-      const installed = new Set<string>();
-      // Programs sharing one pinned archive fetch it once per run.
-      const fetched = new Set<string>();
-      try {
-        for (const name of Object.keys(plugin.manifest.programs).sort()) {
-          await plugin.verify?.();
-          outer.throwIfAborted();
-          const current = await this.inspect(plugin, name, outer, true);
-          observed.set(name, current);
-          if (
-            !current ||
-            !managed(current.status) ||
-            (!again &&
-              current.status.state !== "missing" &&
-              !(
-                current.status.state === "unavailable" &&
-                ["version", "range", "sha256"].includes(current.status.problem ?? "")
-              ) &&
-              !current.status.downloadAvailable)
-          )
-            continue;
-          const deadline = AbortSignal.timeout(this.options.timeouts?.installMs ?? INSTALL_MS);
-          let outcome: string | PluginProgramStatus;
-          try {
-            outcome = await this.installOne(
-              plugin,
-              name,
-              AbortSignal.any([outer, deadline]),
-              again || current.status.state === "unavailable",
-              fetched,
-            );
-          } catch (error) {
-            if (outer.aborted || !deadline.aborted) throw error;
-            const kind = current.status.kind;
-            outcome = { name, kind, state: "missing", problem: kind === "download" ? "download" : "install" };
-          }
-          if (typeof outcome === "string") {
-            await store.recordPrograms(id, plugin.record.sha256, { [name]: outcome });
-            installed.add(name);
-          } else {
-            failures.set(name, outcome);
-            // A failed re-download leaves VERA's ready copy in place, so runs keep resolving it.
-            if (!(again && outcome.kind === "download" && current.status.state === "ready"))
-              observed.set(name, { status: outcome });
-          }
-        }
-      } finally {
+    return this.schedule(
+      id,
+      async () => {
+        outer.throwIfAborted();
+        progress?.("checking");
+        const { store } = this.options;
+        const plugin = await store.load(id);
         this.invalidate(id);
-      }
-      const current = await store.load(id);
-      if (current.record.sha256 !== plugin.record.sha256 || current.runtimeKey !== plugin.runtimeKey)
-        throw veraError("CONFLICT");
-      for (const name of installed) observed.set(name, await this.examine(current, name, outer));
-      await current.verify?.();
-      this.publishInstall(current, observed, authority);
-      return this.list(current, failures, outer);
-    });
+        await this.sweepStaging();
+        const failures = new Map<string, PluginProgramStatus>();
+        const observed = new Map<string, Inspection | undefined>();
+        const installed = new Set<string>();
+        // Programs sharing one pinned archive fetch it once per run.
+        const fetched = new Set<string>();
+        try {
+          for (const name of Object.keys(plugin.manifest.programs).sort()) {
+            await plugin.verify?.();
+            outer.throwIfAborted();
+            progress?.("checking", name);
+            const current = await this.inspect(plugin, name, outer, true);
+            observed.set(name, current);
+            if (
+              !current ||
+              !managed(current.status) ||
+              (!again &&
+                current.status.state !== "missing" &&
+                !(
+                  current.status.state === "unavailable" &&
+                  ["version", "range", "sha256"].includes(current.status.problem ?? "")
+                ) &&
+                !current.status.downloadAvailable)
+            )
+              continue;
+            const deadline = AbortSignal.timeout(this.options.timeouts?.installMs ?? INSTALL_MS);
+            let outcome: string | PluginProgramStatus;
+            try {
+              progress?.("installing", name);
+              outcome = await this.installOne(
+                plugin,
+                name,
+                AbortSignal.any([outer, deadline]),
+                again || current.status.state === "unavailable",
+                fetched,
+              );
+            } catch (error) {
+              if (outer.aborted || !deadline.aborted) throw error;
+              const kind = current.status.kind;
+              outcome = {
+                name,
+                kind,
+                state: "missing",
+                problem: kind === "download" ? "download" : "install",
+              };
+            }
+            if (typeof outcome === "string") {
+              await store.recordPrograms(id, plugin.record.sha256, { [name]: outcome });
+              installed.add(name);
+            } else {
+              failures.set(name, outcome);
+              // A failed re-download leaves VERA's ready copy in place, so runs keep resolving it.
+              if (!(again && outcome.kind === "download" && current.status.state === "ready"))
+                observed.set(name, { status: outcome });
+            }
+          }
+        } finally {
+          this.invalidate(id);
+        }
+        outer.throwIfAborted();
+        progress?.("verifying");
+        const current = await store.load(id);
+        if (current.record.sha256 !== plugin.record.sha256 || current.runtimeKey !== plugin.runtimeKey)
+          throw veraError("CONFLICT");
+        for (const name of installed) observed.set(name, await this.examine(current, name, outer));
+        await current.verify?.();
+        this.publishInstall(current, observed, authority);
+        return this.list(current, failures, outer);
+      },
+      true,
+    );
   }
 
   private async list(
@@ -1224,8 +1270,7 @@ export class Provisioner implements ProgramResolver {
   }
 
   /**
-   * Downloads, verifies and unpacks one entry into `folder` through a staging folder that is always
-   * removed; returns the problem when it fails, so nothing of a failed download remains.
+   * Verifies and unpacks one entry into `folder` through a private staging folder that is always removed.
    */
   private async download(
     entry: { url: string; sha256: string; bytes?: number | undefined },
@@ -1241,26 +1286,29 @@ export class Provisioner implements ProgramResolver {
     await mkdir(staging, { recursive: true });
     try {
       const part = join(staging, "download");
-      const hash = createHash("sha256");
-      const handle = await open(part, "wx");
-      try {
-        let total = 0;
-        const source = localPath ? this.localBytes(localPath, signal) : this.remoteBytes(entry.url, signal);
-        for await (const chunk of source) {
-          total += chunk.length;
-          // More bytes than declared can never hash to the pinned SHA-256.
-          if (entry.bytes !== undefined && total > entry.bytes) return "sha256";
-          if (total > DOWNLOAD_LIMIT) return localPath ? "archive" : "download";
-          hash.update(chunk);
-          await handle.write(chunk);
+      if (localPath) {
+        const hash = createHash("sha256");
+        const handle = await open(part, "wx");
+        try {
+          let total = 0;
+          for await (const chunk of this.localBytes(localPath, signal)) {
+            total += chunk.length;
+            if (entry.bytes !== undefined && total > entry.bytes) return "sha256";
+            if (total > DOWNLOAD_LIMIT) return "archive";
+            hash.update(chunk);
+            await handle.writeFile(chunk);
+          }
+        } catch (error) {
+          if (aborted(error)) throw error;
+          return "archive";
+        } finally {
+          await handle.close();
         }
-      } catch (error) {
-        if (aborted(error)) throw error;
-        return localPath ? "archive" : "download";
-      } finally {
-        await handle.close();
+        if (hash.digest("hex") !== entry.sha256) return "sha256";
+      } else {
+        const problem = await fetchDependencyArchive(entry, part, this.options.fetch, signal);
+        if (problem) return problem;
       }
-      if (hash.digest("hex") !== entry.sha256) return "sha256";
       await verifyIdentity?.();
       // Local bytes are always verified first, including when a prior extraction already exists.
       if (localPath && !replace && (await exists(folder))) return undefined;
@@ -1327,19 +1375,6 @@ export class Provisioner implements ProgramResolver {
     } finally {
       await rm(staging, { recursive: true, force: true });
     }
-  }
-
-  private async *remoteBytes(url: string, signal?: AbortSignal): AsyncGenerator<Uint8Array> {
-    const response = await this.options.fetch(url, { signal });
-    if (
-      !response.ok ||
-      !response.body ||
-      Number(response.headers.get("content-length") ?? 0) > DOWNLOAD_LIMIT
-    ) {
-      await response.body?.cancel().catch(() => {});
-      throw new ArchiveError("The download could not be read.");
-    }
-    yield* chunks(response.body, signal);
   }
 
   private async *localBytes(path: string, signal?: AbortSignal): AsyncGenerator<Uint8Array> {

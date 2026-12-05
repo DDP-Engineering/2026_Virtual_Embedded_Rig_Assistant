@@ -27,13 +27,14 @@ async function mount(language: string, scope: "mqtt" | "wokwi" = "mqtt") {
     secureStorage: true,
   };
   vi.mocked(api.invoke).mockImplementation(async (name, raw) => {
-    const input = raw as { ref: string };
-    if (name === `${scope}.credentials.list`) return structuredClone(list) as never;
-    if (name === `${scope}.credentials.save`) {
+    const input = raw as { ref: string; scope: string };
+    if (input.scope !== scope) throw Error("Unexpected credential scope");
+    if (name === `pluginCredentials.list`) return structuredClone(list) as never;
+    if (name === `pluginCredentials.save`) {
       list = { ...list, credentials: [...list.credentials, { ref: input.ref, storage: "encrypted" }] };
       return { status: "saved" } as never;
     }
-    if (name === `${scope}.credentials.remove`) {
+    if (name === `pluginCredentials.remove`) {
       list = { ...list, credentials: list.credentials.filter((entry) => entry.ref !== input.ref) };
       return {} as never;
     }
@@ -71,8 +72,8 @@ it.each(["en", "ro", "de"])("lists, saves and removes MQTT credentials: %s", asy
   await act(async () => user.type(field(t("mqttCredentials.password")), PASSWORD));
   await act(async () => user.click(button(container!, t("mqttCredentials.save"))));
   await vi.waitFor(() => expect(container!.querySelector('[data-credential="bench-1"]')).not.toBeNull());
-  const save = vi.mocked(api.invoke).mock.calls.find(([name]) => name === "mqtt.credentials.save")!;
-  expect(save[1]).toEqual({ ref: "bench-1", username: "bench-user", password: PASSWORD });
+  const save = vi.mocked(api.invoke).mock.calls.find(([name]) => name === "pluginCredentials.save")!;
+  expect(save[1]).toEqual({ scope: "mqtt", ref: "bench-1", username: "bench-user", password: PASSWORD });
   expect(field(t("mqttCredentials.password")).value).toBe("");
   expect(container!.innerHTML).not.toContain(PASSWORD);
   const entry = container!.querySelector('[data-credential="lab"]')!;
@@ -82,7 +83,7 @@ it.each(["en", "ro", "de"])("lists, saves and removes MQTT credentials: %s", asy
     vi
       .mocked(api.invoke)
       .mock.calls.some(
-        ([name, raw]) => name === "mqtt.credentials.remove" && (raw as { ref: string }).ref === "lab",
+        ([name, raw]) => name === "pluginCredentials.remove" && (raw as { ref: string }).ref === "lab",
       ),
   ).toBe(true);
 });
@@ -101,8 +102,8 @@ it.each(["en", "ro", "de"])(
     await act(async () => user.type(field(t("wokwiTokens.token")), TOKEN));
     await act(async () => user.click(button(container!, t("wokwiTokens.save"))));
     await vi.waitFor(() => expect(container!.querySelector('[data-credential="ci"]')).not.toBeNull());
-    const save = vi.mocked(api.invoke).mock.calls.find(([name]) => name === "wokwi.credentials.save")!;
-    expect(save[1]).toEqual({ ref: "ci", token: TOKEN });
+    const save = vi.mocked(api.invoke).mock.calls.find(([name]) => name === "pluginCredentials.save")!;
+    expect(save[1]).toEqual({ scope: "wokwi", ref: "ci", token: TOKEN });
     expect(container!.innerHTML).not.toContain(TOKEN);
     const entry = container!.querySelector('[data-credential="lab"]')!;
     // Replace puts the stored reference into the form; saving under it replaces that token.

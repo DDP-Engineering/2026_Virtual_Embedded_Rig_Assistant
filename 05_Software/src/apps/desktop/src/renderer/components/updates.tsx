@@ -3,6 +3,7 @@ import type { SettingsPatch, UpdateChannel, UpdateMode, UpdateSnapshot } from "@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { useConfirmation } from "./confirmation-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js";
 
@@ -27,6 +28,7 @@ export function UpdateBanner({ onOpen }: { onOpen?: (() => void) | undefined }) 
   const { t } = useTranslation(),
     { state, action } = useUpdates();
   const [dismissed, setDismissed] = useState<string>();
+  const { confirm, confirmation } = useConfirmation();
   const phase = state.data?.phase;
   const offer = state.data?.offer;
   // Notify mode: the offer is announced here; downloading stays a choice made on the Updates page.
@@ -47,15 +49,34 @@ export function UpdateBanner({ onOpen }: { onOpen?: (() => void) | undefined }) 
   if (phase !== "ready" && phase !== "deferred") return null;
   return (
     <div className="update-banner" data-update-banner role="status">
+      {confirmation}
       <span>{phase === "deferred" ? t("updates.deferred") : t("updates.ready")}</span>
-      <button
-        type="button"
-        data-i18n="updates.restart"
-        disabled={action.isPending || phase === "deferred"}
-        onClick={() => action.mutate(() => api.invoke("update.restart", {}))}
-      >
-        {t("updates.restart")}
-      </button>
+      {phase === "deferred" ? (
+        <button
+          type="button"
+          disabled={action.isPending}
+          onClick={async () => {
+            if (
+              await confirm({
+                title: t("updates.confirmQuitWithoutInstalling"),
+                accept: t("updates.quitWithoutInstalling"),
+              })
+            )
+              action.mutate(() => api.invoke("update.quitWithoutInstalling", {}));
+          }}
+        >
+          {t("updates.quitWithoutInstalling")}
+        </button>
+      ) : (
+        <button
+          type="button"
+          data-i18n="updates.restart"
+          disabled={action.isPending}
+          onClick={() => action.mutate(() => api.invoke("update.restart", {}))}
+        >
+          {t("updates.restart")}
+        </button>
+      )}
       {action.isError && <ErrorMessage error={action.error} />}
     </div>
   );
@@ -99,11 +120,17 @@ function ReleaseConfirmation({
       <p>{t("updates.confirmText")}</p>
       <p className="update-link">{link}</p>
       <div className="workbench-actions">
-        <button type="button" disabled={pending} onClick={accept} data-i18n="updates.confirm">
-          {t("updates.confirm")}
-        </button>
         <button type="button" disabled={pending} onClick={cancel}>
           {t("updates.cancel")}
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={pending}
+          onClick={accept}
+          data-i18n="updates.confirm"
+        >
+          {t("updates.confirm")}
         </button>
       </div>
     </dialog>

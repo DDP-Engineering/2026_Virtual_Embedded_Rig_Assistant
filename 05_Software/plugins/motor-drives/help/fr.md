@@ -4,7 +4,7 @@ Démarrage des moteurs et variateurs permet à l’agent de comparer la façon d
 
 ## Prérequis
 
-- **Aucun programme.** L’agent utilise l’outil intégré de VERA `motor_drives`, proposé uniquement tant que ce plugin est activé. Il n’y a rien à installer ni à télécharger, donc **Installer les dépendances** n’a rien à faire ici.
+- Activez ce plugin et **Modèle électrique** dans le banc de travail pour utiliser `motor_drives`. L’outil est fourni avec le plugin.
 - En option, un résultat de protection et coordination (compétence `protection-selection`) si vous voulez les verdicts sur l’appareil de protection et la coordination des démarreurs ; un résultat périmé est utilisé avec un avertissement. Sans lui, la tension nominale vient de la source du modèle.
 - Le catalogue industriel avec contacteurs, relais de surcharge, démarreurs progressifs et variateurs, avec valeurs et conditions citées.
 - Un chemin d’alimentation pour chaque moteur du modèle : une source, un circuit alimenté par elle et le moteur alimenté par le circuit. Si vous avez déjà choisi la méthode (« prends un variateur »), l’agent la transmet et ses appareils sont dimensionnés même si une méthode plus simple suffirait ; les articles du catalogue peuvent être nommés par leur référence de commande.

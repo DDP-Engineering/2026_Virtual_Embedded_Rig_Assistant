@@ -1,5 +1,8 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import type { ProcessHost, ProcessSpawnOptions } from "../ports.js";
+import { NodeProcessHost } from "./node-process-host.js";
 import { killProcessTree } from "./process-tree.js";
 
 function fakeHost(platform: string, env: Record<string, string> = {}) {
@@ -41,6 +44,52 @@ describe("killProcessTree", () => {
     expect(spawns[0]?.options.group).toBe(false);
     expect(signals).toEqual([]);
   });
+
+  it.skipIf(process.platform !== "win32").each(["taskkill", "late-child sweep"])(
+    "confirms a parent and child stopped in ConstrainedLanguage using %s",
+    async (termination) => {
+      const host = new NodeProcessHost((executable, args, options) => {
+        let script = Buffer.from(args[3] ?? "", "base64").toString("utf16le");
+        // Simulate taskkill missing a child in its snapshot. The sweep still runs against real processes.
+        if (termination === "late-child sweep") script = script.replaceAll(" /T /F /PID ", " /F /PID ");
+        const constrained = '$ExecutionContext.SessionState.LanguageMode = "ConstrainedLanguage"\n';
+        return spawn(
+          executable,
+          [...args.slice(0, 3), Buffer.from(constrained + script, "utf16le").toString("base64")],
+          options,
+        );
+      });
+      const parent = spawn(
+        process.execPath,
+        [
+          "-e",
+          "const { spawn } = require('node:child_process');" +
+            "const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });" +
+            "child.once('spawn', () => process.stdout.write(String(child.pid)));",
+        ],
+        { stdio: ["ignore", "pipe", "ignore"], windowsHide: true },
+      );
+      let childPid: number | undefined;
+      try {
+        const [data] = await once(parent.stdout, "data");
+        const pid = Number(String(data));
+        expect(pid).toBeGreaterThan(0);
+        childPid = pid;
+        if (parent.pid === undefined) throw Error("The fixture parent did not start.");
+        const exited = once(parent, "exit");
+        expect(process.kill(pid, 0)).toBe(true);
+
+        expect(await killProcessTree(host, parent.pid, manualClock())).toBe(true);
+        await exited;
+        expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: "ESRCH" }));
+        childPid = undefined;
+      } finally {
+        if (childPid) host.signal(childPid, "SIGKILL");
+        if (parent.exitCode === null && parent.signalCode === null) parent.kill();
+      }
+    },
+    30000,
+  );
 
   it("stops waiting for a Windows tree termination that hangs", async () => {
     const { host } = fakeHost("win32");

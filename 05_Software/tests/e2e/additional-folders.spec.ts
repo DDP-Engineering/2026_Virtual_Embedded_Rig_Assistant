@@ -24,7 +24,8 @@ test("native additional folder grants persist, authorize Ask operations and revo
   test.setTimeout(150000);
   const scratch = await mkdtemp(join(tmpdir(), "vera-term03-"));
   const folder = join(scratch, "bench");
-  const sibling = join(scratch, "secret-folder");
+  const secretFolder = "secret-folder-access";
+  const sibling = join(scratch, secretFolder);
   const scripts = join(scratch, "scripts");
   const profile = join(scratch, "profile");
   await Promise.all([folder, sibling, scripts, profile].map((path) => mkdir(path)));
@@ -193,13 +194,13 @@ test("native additional folder grants persist, authorize Ask operations and revo
     await expect(page.locator(".workbench-editor")).toBeHidden();
     let credential = await invoke(page, "providers.save", {
       provider: "openai",
-      apiKey: "secret-folder",
+      apiKey: secretFolder,
       model: "unused",
     });
     if (credential.status === "consent-required")
       credential = await invoke(page, "providers.save", {
         provider: "openai",
-        apiKey: "secret-folder",
+        apiKey: secretFolder,
         model: "unused",
         storageConsent: false,
       });

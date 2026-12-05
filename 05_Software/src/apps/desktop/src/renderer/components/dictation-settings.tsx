@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type DictationChange,
+  type DictationLanguage,
   type DictationModelId,
   type DictationModelState,
   type DictationRecordingMode,
@@ -16,6 +17,7 @@ import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
 import { KeyboardShortcuts } from "./keyboard-shortcuts.js";
 import { Pager, usePaged } from "./pager.js";
+import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js";
 import "./dictation-settings.css";
 
 const queryKey = ["dictation.get"] as const;
@@ -35,13 +37,17 @@ const modelFacts: Record<
 export function DictationSettings({
   mode = defaultDictationRecordingMode,
   bindings,
+  language,
   saving,
   update,
+  dirtyChanged,
 }: {
   mode?: DictationRecordingMode | undefined;
   bindings?: ShortcutOverrides | undefined;
+  language?: DictationLanguage | undefined;
   saving: boolean;
   update: (patch: SettingsPatch) => void;
+  dirtyChanged?: ((dirty: boolean) => void) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
@@ -70,6 +76,14 @@ export function DictationSettings({
     },
     onError: () => client.invalidateQueries({ queryKey }),
   });
+  const { draft, edits, dirty, set, reset } = useSettingsDraft(
+    {
+      dictationRecordingMode: mode,
+      keyboardShortcuts: bindings,
+      language: language ?? query.data?.language ?? "auto",
+    },
+    dirtyChanged,
+  );
   // Desktop main opens the file picker; the renderer names only the model.
   const installFile = useMutation({
     // Offline benches report no network; the request goes to Desktop main, not to a server.
@@ -89,16 +103,26 @@ export function DictationSettings({
   const { rows, pager } = usePaged(query.data?.models ?? []);
   return (
     <section id="section-dictation" className="surface" data-settings-section="dictation">
-      <h2>{t("settings.dictation")}</h2>
+      <SettingsPageHeader
+        title={t("settings.dictation")}
+        i18n="settings.dictation"
+        dirty={dirty}
+        saving={saving}
+        onCancel={reset}
+        onSave={() => {
+          const { language: spoken, ...patch } = edits;
+          update(spoken === undefined ? patch : { ...patch, dictation: { language: spoken } });
+        }}
+      />
       <div className="dictation-options">
         <div className="dictation-field">
           <label htmlFor="dictation-recording-mode">{t("dictation.recordingMode")}</label>
           <select
             id="dictation-recording-mode"
-            value={mode}
+            value={draft.dictationRecordingMode}
             disabled={saving}
             onChange={(event) =>
-              update({
+              set({
                 dictationRecordingMode: dictationRecordingModeSchema.parse(event.currentTarget.value),
               })
             }
@@ -110,9 +134,9 @@ export function DictationSettings({
         <div className="dictation-field dictation-shortcut">
           <KeyboardShortcuts
             only="dictate"
-            bindings={bindings}
+            bindings={draft.keyboardShortcuts}
             disabled={saving}
-            update={(keyboardShortcuts) => update({ keyboardShortcuts })}
+            update={(keyboardShortcuts) => set({ keyboardShortcuts })}
           />
         </div>
         {query.data && (
@@ -120,11 +144,11 @@ export function DictationSettings({
             <label htmlFor="dictation-language">{t("dictation.language")}</label>
             <select
               id="dictation-language"
-              value={query.data.language}
-              disabled={change.isPending}
+              value={draft.language}
+              disabled={saving}
               onChange={(event) => {
                 const language = dictationLanguageSchema.parse(event.currentTarget.value);
-                change.mutate({ action: "language", language });
+                set({ language });
               }}
             >
               <option value="auto">{t("dictation.automatic")}</option>

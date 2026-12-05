@@ -53,8 +53,14 @@ test("native Hex border Find, partial row, keyboard copy and live Display use or
       config: { docs: { include: [], exclude: [] } },
     });
     expect(
-      (await invoke(page, "mqtt.credentials.save", { ref: "view04", password: secret, storageConsent: true }))
-        .status,
+      (
+        await invoke(page, "pluginCredentials.save", {
+          scope: "mqtt",
+          ref: "view04",
+          password: secret,
+          storageConsent: true,
+        })
+      ).status,
     ).toBe("saved");
     const session = await invoke(page, "session.create", { workbenchId: bench.config.id });
     await page.reload();

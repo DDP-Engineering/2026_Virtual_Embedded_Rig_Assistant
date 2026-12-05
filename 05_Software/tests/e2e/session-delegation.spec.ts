@@ -443,6 +443,7 @@ test("native desktop authorizes two sequential Full Access children, reuses one 
     });
     expect(rejectedGrant).toBe(true);
     const allow = page.getByRole("switch", { name: "Allow Full Access for delegated tasks" });
+    const saveAccess = page.locator("[data-settings-save]");
     const storedPolicy = join(root, "profile", "delegated-full-access.json");
     const openLaunchSettings = async () => {
       await page.locator('[data-i18n="nav.settings"]').click();
@@ -456,13 +457,20 @@ test("native desktop authorizes two sequential Full Access children, reuses one 
     await openLaunchSettings();
     await expect(allow).not.toBeChecked();
     await allow.click();
+    await saveAccess.click();
     await expect(page.getByRole("dialog")).toContainText("across all workbenches");
     await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(allow).not.toBeChecked();
-    await allow.click();
-    await page.getByRole("dialog").getByRole("button", { name: "Enable", exact: true }).click();
     await expect(allow).toBeChecked();
-    expect(JSON.parse(await readFile(storedPolicy, "utf8"))).toEqual({ schemaVersion: 1, enabled: true });
+    await expect(saveAccess).toBeEnabled();
+    await saveAccess.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Enable", exact: true }).click();
+    await expect(saveAccess).toBeDisabled();
+    await expect
+      .poll(async () => JSON.parse(await readFile(storedPolicy, "utf8").catch(() => "null")))
+      .toEqual({
+        schemaVersion: 1,
+        enabled: true,
+      });
 
     await returnToChat(ids.sessionId);
     const input = page.getByRole("textbox", { name: "Message", exact: true });
@@ -533,8 +541,15 @@ test("native desktop authorizes two sequential Full Access children, reuses one 
     await expect(permission).toHaveValue("auto-edit");
     await openLaunchSettings();
     await allow.click();
+    await saveAccess.click();
     await expect(allow).not.toBeChecked();
-    expect(JSON.parse(await readFile(storedPolicy, "utf8"))).toEqual({ schemaVersion: 1, enabled: false });
+    await expect(saveAccess).toBeDisabled();
+    await expect
+      .poll(async () => JSON.parse(await readFile(storedPolicy, "utf8")))
+      .toEqual({
+        schemaVersion: 1,
+        enabled: false,
+      });
     await returnToChat(ids.sessionId);
     await followChild(page, "Implement second ticket");
     await expect(permission).toHaveValue("bypass");
@@ -572,8 +587,9 @@ test("native desktop authorizes two sequential Full Access children, reuses one 
       .toEqual([{ tool: "run_command", decision: null }]);
     await openLaunchSettings();
     await allow.click();
+    await saveAccess.click();
     await page.getByRole("dialog").getByRole("button", { name: "Enable", exact: true }).click();
-    await expect(allow).toBeChecked();
+    await expect(saveAccess).toBeDisabled();
     await page.reload();
     expect(
       await page.evaluate(async () => {

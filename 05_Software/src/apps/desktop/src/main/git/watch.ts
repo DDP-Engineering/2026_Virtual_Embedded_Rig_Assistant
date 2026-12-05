@@ -16,8 +16,13 @@ function metadataWatchPlan(result: Snapshot) {
   const plan = new Map<string, Set<string>>();
   const repo = result.repository;
   if (!repo) return plan;
-  plan.set(repo.metadata, new Set(["HEAD", "index", "packed-refs", "config", "info", "refs"]));
-  plan.set(join(repo.metadata, "info"), new Set(["exclude", "attributes", "sparse-checkout"]));
+  const common = repo.common ?? repo.metadata;
+  plan.set(common, new Set(["packed-refs", "config", "info", "refs"]));
+  const local = plan.get(repo.metadata) ?? new Set<string>();
+  local.add("HEAD");
+  local.add("index");
+  plan.set(repo.metadata, local);
+  plan.set(join(common, "info"), new Set(["exclude", "attributes", "sparse-checkout"]));
   for (
     let parent = dirname(repo.scope);
     repo.scope !== repo.root && parent !== dirname(repo.root);
@@ -25,7 +30,11 @@ function metadataWatchPlan(result: Snapshot) {
   ) {
     plan.set(parent, new Set([".gitignore", ".gitattributes"]));
   }
-  let parent = repo.metadata;
+  if (repo.submodule) {
+    plan.set(repo.submodule.superproject, new Set([".gitmodules"]));
+    plan.get(repo.root)?.add(".git");
+  }
+  let parent = common;
   const head = result.status.state === "ready" ? result.status.branch : undefined;
   if (head && head.kind !== "detached") {
     for (const part of ["refs", "heads", ...head.name.split("/")]) {

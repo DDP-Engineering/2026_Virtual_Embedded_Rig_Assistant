@@ -2,6 +2,7 @@ import {
   bindProviderWorkspace,
   type CuratedDiscovery,
   type CuratedProviderPreset,
+  customConfigSchema,
   type ProviderList,
   type ProviderSave,
   providerChoices,
@@ -115,6 +116,7 @@ export function CustomEditor({
       : (binding?.models?.map(({ id }) => id) ?? [])),
     ...(discovery?.status === "discovered" ? discovery.models : []),
   ]);
+  const [invalidField, setInvalidField] = useState<"baseUrl" | "maxOutputTokens">();
   async function discover() {
     if (!selection) return;
     setDiscovering(true);
@@ -143,22 +145,37 @@ export function CustomEditor({
       aria-describedby={hasCodingPlanNotice ? `${prefix}-coding-plan` : undefined}
       className="workbench-form provider-editor"
       data-provider-editor="custom"
+      onChange={() => setInvalidField(undefined)}
       onSubmit={(event) => {
         event.preventDefault();
         if (curated && !selection) return;
+        const config = {
+          name,
+          baseUrl: binding?.inference ?? withApiPath(url),
+          model,
+          contextWindow: profileContext ?? Number(context),
+          maxOutputTokens: profileOutput ?? Number(output),
+          responseTimeoutSeconds: Number(waitSeconds),
+          ...(selection ? { preset: selection } : { imageModels }),
+        };
+        const validation = customConfigSchema.safeParse(config);
+        if (!validation.success && !curated) {
+          const field = validation.error.issues[0]?.path[0];
+          if (field === "baseUrl" || field === "maxOutputTokens") {
+            setInvalidField(field);
+            event.currentTarget
+              .querySelector<HTMLInputElement>(
+                field === "baseUrl" ? "input[type=url]" : "[data-provider-output]",
+              )
+              ?.focus();
+            return;
+          }
+        }
         void save(
           {
             provider: "custom",
             ...(initial ? { id: initial.id as `custom:${string}` } : {}),
-            config: {
-              name,
-              baseUrl: binding?.inference ?? withApiPath(url),
-              model,
-              contextWindow: profileContext ?? Number(context),
-              maxOutputTokens: profileOutput ?? Number(output),
-              responseTimeoutSeconds: Number(waitSeconds),
-              ...(selection ? { preset: selection } : { imageModels }),
-            },
+            config,
             ...(clear ? { apiKey: "" } : key ? { apiKey: key } : {}),
           },
           done,
@@ -176,6 +193,19 @@ export function CustomEditor({
         </p>
       )}
       <fieldset disabled={disabled || discovering} className="provider-fields" aria-busy={discovering}>
+        <div className="workbench-actions settings-form-actions">
+          <button type="button" onClick={done}>
+            {t("providers.cancel")}
+          </button>
+          <button
+            type="submit"
+            className="primary"
+            data-provider-action="save-custom"
+            disabled={!!curated && !selection && !initial}
+          >
+            {t("providers.save")}
+          </button>
+        </div>
         {curated && <p>{curated.label}</p>}
         {curated && definition && (curated.bindings.length > 1 || definition.label || definition.region) && (
           <>
@@ -239,12 +269,19 @@ export function CustomEditor({
         <input
           id={`${prefix}-url`}
           type="url"
+          aria-invalid={invalidField === "baseUrl"}
+          aria-describedby={invalidField === "baseUrl" ? `${prefix}-url-error` : undefined}
           value={curated ? (binding?.inference ?? "") : url}
           readOnly={!!curated}
           onChange={(event) => setUrl(event.target.value)}
           required
           maxLength={2048}
         />
+        {invalidField === "baseUrl" && (
+          <p id={`${prefix}-url-error`} role="alert">
+            {t("providers.invalidBaseUrl")}
+          </p>
+        )}
         <label htmlFor={`${prefix}-model`}>{t("providers.model")}</label>
         <input
           id={`${prefix}-model`}
@@ -294,6 +331,9 @@ export function CustomEditor({
         <label htmlFor={`${prefix}-output`}>{t("providers.maxOutput")}</label>
         <input
           id={`${prefix}-output`}
+          data-provider-output
+          aria-invalid={invalidField === "maxOutputTokens"}
+          aria-describedby={invalidField === "maxOutputTokens" ? `${prefix}-output-error` : undefined}
           type="number"
           min={1}
           step={1}
@@ -302,6 +342,11 @@ export function CustomEditor({
           onChange={(event) => setOutput(event.target.value)}
           required
         />
+        {invalidField === "maxOutputTokens" && (
+          <p id={`${prefix}-output-error`} role="alert">
+            {t("providers.invalidOutputBudget")}
+          </p>
+        )}
         <label htmlFor={`${prefix}-timeout`}>{t("providers.responseTimeout")}</label>
         <input
           id={`${prefix}-timeout`}
@@ -344,7 +389,7 @@ export function CustomEditor({
             {t("providers.clearKey")}
           </label>
         )}
-        {initial ? (
+        {initial && (
           <ProviderTest
             name={initial.name}
             id={initial.id as `custom:${string}`}
@@ -361,37 +406,12 @@ export function CustomEditor({
               !!key ||
               clear
             }
-            before={
-              <button type="submit" data-provider-action="save-custom">
-                {t("providers.save")}
+            after={
+              <button type="button" onClick={remove}>
+                {t("providers.remove")}
               </button>
             }
-            after={
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setKey("");
-                    remove();
-                  }}
-                >
-                  {t("providers.remove")}
-                </button>
-                <button type="button" onClick={done}>
-                  {t("providers.cancel")}
-                </button>
-              </>
-            }
           />
-        ) : (
-          <div className="workbench-actions">
-            <button type="submit" data-provider-action="save-custom" disabled={!!curated && !selection}>
-              {t("providers.save")}
-            </button>
-            <button type="button" onClick={done}>
-              {t("providers.cancel")}
-            </button>
-          </div>
         )}
       </fieldset>
     </form>

@@ -1,4 +1,4 @@
-/** Keep a raw tail long enough to recognize a credential crossing provider delta boundaries. */
+/** Keep a possible credential prefix until the next delta confirms it or rules it out. */
 export function createStreamScrubber(
   secrets: () => readonly string[],
   scrub: (text: string) => string,
@@ -20,14 +20,28 @@ export function createStreamScrubber(
             .flatMap((s) => [s, JSON.stringify(s).slice(1, -1)]),
         ),
       ];
-      const longest = Math.max(1, ...patterns.map((s) => s.length));
-      let cut = Math.max(0, buffer.length - longest + 1);
+      let cut = buffer.length;
       for (const secret of patterns) {
-        let at = buffer.indexOf(secret);
-        while (at >= 0) {
-          if (at < cut && at + secret.length > cut) cut = at;
-          at = buffer.indexOf(secret, at + 1);
+        const earliest = Math.max(0, buffer.length - secret.length + 1);
+        for (let at = buffer.indexOf(secret.charAt(0), earliest); at >= 0 && at < cut; ) {
+          if (secret.startsWith(buffer.slice(at))) {
+            cut = at;
+            break;
+          }
+          at = buffer.indexOf(secret.charAt(0), at + 1);
         }
+      }
+      // The pending prefix may overlap a complete secret. Never pass half of it to scrub().
+      if (cut < buffer.length) {
+        let previous: number;
+        do {
+          previous = cut;
+          for (const secret of patterns) {
+            if (cut === 0) break;
+            const at = buffer.lastIndexOf(secret, cut - 1);
+            if (at >= 0 && at + secret.length > cut) cut = at;
+          }
+        } while (cut < previous);
       }
       const output = scrub(buffer.slice(0, cut));
       buffer = buffer.slice(cut);

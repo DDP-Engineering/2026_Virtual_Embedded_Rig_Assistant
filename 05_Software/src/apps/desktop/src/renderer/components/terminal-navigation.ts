@@ -5,8 +5,10 @@ export const TerminalNavigation = createContext<
   | {
       workbenchId: string;
       available: boolean;
-      target?: { id: string } | undefined;
-      reveal(id: string): void;
+      active?: string | undefined;
+      remember?(id: string | undefined): void;
+      target?: { id: string; fresh?: boolean } | undefined;
+      reveal(id: string, fresh?: boolean): void;
     }
   | undefined
 >(undefined);

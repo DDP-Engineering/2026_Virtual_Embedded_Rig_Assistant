@@ -1,4 +1,6 @@
+import { resolve } from "node:path";
 import { importSoftware, software } from "../environment/software.mjs";
+import { pluginCatalogKey } from "../release/update-config.mjs";
 
 const { build } = await importSoftware("esbuild");
 const root = software;
@@ -12,6 +14,10 @@ await build({
   },
   outdir: "src/apps/cli/dist",
   bundle: true,
+  define: {
+    __VERA_PLUGIN_CATALOG_KEY__: JSON.stringify(pluginCatalogKey(process.env.VERA_PLUGIN_CATALOG_KEY)),
+    __VERA_BUNDLED_PLUGINS__: JSON.stringify(resolve(root, "../07_Delivery/plugins")),
+  },
   platform: "node",
   format: "esm",
   target: "node24",

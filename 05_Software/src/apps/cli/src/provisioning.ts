@@ -39,7 +39,8 @@ export function createCliProvisioner(
     host: createCliProcessHost(),
     clock: nodeClock,
     platform: pluginPlatform(process.platform, process.arch),
-    fetch: (url, { signal }) => fetch(url, signal ? { signal } : {}),
+    fetch: (url, { signal, headers }) =>
+      fetch(url, { ...(signal && { signal }), ...(headers && { headers }) }),
     settings,
   });
 }

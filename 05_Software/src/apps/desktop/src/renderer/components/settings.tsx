@@ -53,7 +53,7 @@ export function Settings({
   info: AppInfo | undefined;
   saving: boolean;
   error: unknown;
-  update: (patch: SettingsPatch) => void;
+  update: (patch: SettingsPatch) => Promise<boolean>;
   /** Whether the open page has unsaved changes, for the leave guard (REQ-UX-6a1c936e). */
   dirtyChanged?: (dirty: boolean) => void;
 }) {
@@ -84,8 +84,10 @@ export function Settings({
         <DictationSettings
           mode={snapshot.settings.dictationRecordingMode}
           bindings={snapshot.settings.keyboardShortcuts}
+          language={snapshot.settings.dictation?.language ?? "auto"}
           saving={saving}
           update={update}
+          dirtyChanged={dirtyChanged}
         />
       )}
       {section === "web" && <WebAccessPanel dirtyChanged={dirtyChanged} />}

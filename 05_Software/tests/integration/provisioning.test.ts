@@ -1,12 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { copyFileSync, existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { NodeProcessHost, PluginStore, Provisioner, pluginPlatform } from "@vera/core";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { stringify } from "yaml";
 
 const windows = process.platform === "win32";
@@ -23,7 +25,11 @@ const probeExecutable = windows
   : "/bin/uname";
 const exe = windows ? "tool.exe" : "tool";
 
-async function setup(programs: Record<string, unknown>, served: Map<string, Uint8Array>) {
+async function setup(
+  programs: Record<string, unknown>,
+  served: Map<string, Uint8Array>,
+  fetcher?: ConstructorParameters<typeof Provisioner>[0]["fetch"],
+) {
   const root = await mkdtemp(join(tmpdir(), "vera-provision-it-"));
   roots.push(root);
   const source = join(root, "src", "tools");
@@ -51,9 +57,9 @@ async function setup(programs: Record<string, unknown>, served: Map<string, Uint
     host: new NodeProcessHost(spawn),
     clock: { sleep: (ms) => new Promise((done) => setTimeout(done, ms)) },
     platform,
-    // Local fixtures only: no test reaches the network.
-    fetch: async (url) => {
+    fetch: async (url, init) => {
       fetches.push(url);
+      if (fetcher) return fetcher(url, init);
       const bytes = served.get(url);
       return bytes ? new Response(new Uint8Array(bytes)) : new Response("missing", { status: 404 });
     },
@@ -64,6 +70,59 @@ async function setup(programs: Record<string, unknown>, served: Map<string, Uint
 const download = (url: string, bytes: Uint8Array, path: string) => ({
   install: { download: { [platform as string]: { url, sha256: sha(bytes), path } } },
   version: { args: [], match: "(\\S+)" },
+});
+
+it("keeps bytes from a cancelled HTTP transfer and resumes through a real Range request", async () => {
+  const bytes = await readFile(probeExecutable);
+  const offset = Math.floor(bytes.length / 2);
+  const ranges: (string | undefined)[] = [];
+  const server = createServer((request, response) => {
+    ranges.push(request.headers.range);
+    if (ranges.length === 1) {
+      response.writeHead(200, { "accept-ranges": "bytes", "content-length": bytes.length });
+      response.flushHeaders();
+      response.write(bytes.subarray(0, offset));
+    } else {
+      response.writeHead(206, {
+        "content-range": `bytes ${offset}-${bytes.length - 1}/${bytes.length}`,
+        "content-length": bytes.length - offset,
+      });
+      response.end(bytes.subarray(offset));
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const cancel = new AbortController();
+  let provisioner: Provisioner | undefined;
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw Error("Missing fixture server address.");
+    const { provisioner: host, root } = await setup(
+      { tool: download("https://h.test/tool", bytes, exe) },
+      new Map(),
+      (_url, { signal, headers }) =>
+        fetch(`http://127.0.0.1:${address.port}/tool`, {
+          ...(signal && { signal }),
+          ...(headers && { headers }),
+        }),
+    );
+    provisioner = host;
+    const transfer = host.install("tools", cancel.signal).catch((error: unknown) => error);
+    const staging = join(root, "plugins/runtime/downloads/.staging");
+    const partial = join(staging, `resume-${sha(bytes)}.part`);
+    await vi.waitFor(async () => expect((await stat(partial)).size).toBe(offset), { timeout: 3000 });
+    cancel.abort();
+    await expect(transfer).resolves.toMatchObject({ name: "AbortError" });
+
+    expect(await host.install("tools")).toMatchObject([{ state: "ready" }]);
+    expect(ranges).toEqual([undefined, `bytes=${offset}-`]);
+    expect(await readdir(staging)).toEqual([]);
+  } finally {
+    cancel.abort();
+    await provisioner?.drain();
+    server.closeAllConnections();
+    await new Promise<void>((done) => server.close(() => done()));
+  }
 });
 
 // REQ-FUNC-aa09d82e

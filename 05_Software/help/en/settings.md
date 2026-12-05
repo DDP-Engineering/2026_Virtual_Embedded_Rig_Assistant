@@ -40,7 +40,7 @@ Disabling masking cannot recover content already saved as `[REDACTED]`, includin
 
 ### Delegated tasks
 
-The **Allow Full Access for delegated tasks** switch uses a separate confirmation and saves when you confirm. See [Permissions](permissions.md) for permission modes.
+Change **Allow Full Access for delegated tasks**, then select **Save**. VERA asks for confirmation before enabling Full Access. See [Permissions](permissions.md) for permission modes.
 
 ## Appearance and language
 

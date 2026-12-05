@@ -4,7 +4,7 @@ Elektrisches Netz und Kabeldimensionierung lässt den Agenten ein radiales Niede
 
 ## Voraussetzungen
 
-- Keine Programme und nichts zu installieren: Das Plugin hat keine. Der Agent nutzt das integrierte VERA-Werkzeug `electrical_network`, das nur angeboten wird, solange das Plugin aktiviert ist, und nie in Sitzungen im Modus Nur lesen.
+- Aktivieren Sie dieses Plugin und **Elektrisches Modell** im Arbeitsbereich, um `electrical_network` zu verwenden. Das Werkzeug gehört zum Plugin.
 - Ein elektrisches Modell in der Workbench, `electrical-automation-model.json`, mit einem Transformator oder NS-Einspeisepunkt, seinen Stromkreisen, Kabeln und Lasten.
 - Eine Kabeltabelle in `electrical-automation-tables/` mit zitierten Werten. VERA liefert keine Tabelle nach IEC 60364-5-52; tragen Sie Werte aus einem Datenblatt oder einer Norm ein, die Sie besitzen.
 - Sonst ist vorab nichts nötig: Fehlen Verlegeart, Umgebungstemperatur, Häufung, Leistungsfaktor, Motorwirkungsgrad, Transformatorverluste oder Fehlerniveau, gilt ein Normwert oder ein genannter Standardwert, und jeder wird im Ergebnis als Annahme aufgeführt, damit Sie ihn bestätigen oder korrigieren.

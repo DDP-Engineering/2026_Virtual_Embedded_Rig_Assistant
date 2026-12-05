@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SkillSummary, skillNameSchema } from "@vera/shared";
-import { Plus, RefreshCw, X } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
@@ -19,6 +19,31 @@ const errorKeys = defineTranslationKeys([
   "skills.errors.unavailable",
 ]);
 const errorIndex = { name: 0, description: 1, frontmatter: 2, unavailable: 3 } as const;
+
+export function useSkillActivationDraft() {
+  const [changes, setChanges] = useState<ReadonlyMap<string, boolean>>(new Map());
+  return {
+    changes,
+    set(skill: SkillSummary, enabled: boolean) {
+      setChanges((previous) => {
+        const next = new Map(previous);
+        if (skill.enabled === enabled) next.delete(skill.name);
+        else next.set(skill.name, enabled);
+        return next;
+      });
+    },
+    apply(disabled: readonly string[]) {
+      const next = new Set(disabled);
+      for (const [name, enabled] of changes) {
+        if (enabled) next.delete(name);
+        else next.add(name);
+      }
+      return [...next];
+    },
+  };
+}
+
+type SkillActivationDraft = ReturnType<typeof useSkillActivationDraft>;
 
 export function SkillSettings({ workbenchId, readOnly }: { workbenchId: string; readOnly: boolean }) {
   const { t } = useTranslation();
@@ -60,10 +85,34 @@ function SkillsDialog({
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const client = useQueryClient();
+  const draft = useSkillActivationDraft();
   function finish() {
-    if (busy) return;
+    if (busy || saving) return;
     dialog.current?.close();
     close();
+  }
+  async function save() {
+    if (busy || saving || readOnly || !draft.changes.size) return;
+    setSaving(true);
+    setError(undefined);
+    try {
+      const current = await api.invoke("workbench.config.get", {});
+      if (current.config.id !== workbenchId) throw new Error(t("projects.changed"));
+      await api.invoke("workbench.config.update", {
+        workbenchId,
+        patch: { skills: { disabled: draft.apply(current.config.skills.disabled) } },
+      });
+      await client.invalidateQueries({ queryKey: ["skills", workbenchId] });
+      dialog.current?.close();
+      close();
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setSaving(false);
+    }
   }
   useEffect(() => {
     const node = dialog.current;
@@ -83,31 +132,46 @@ function SkillsDialog({
     >
       <header className="skills-toolbar">
         <h2 id={titleId}>{t("skills.settings")}</h2>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t("skills.close")}
-          title={t("skills.close")}
-          disabled={busy}
-          onClick={finish}
-        >
-          <X aria-hidden="true" />
-        </button>
+        <div className="workbench-actions">
+          <button type="button" disabled={busy || saving} onClick={finish}>
+            {t("workbench.cancel")}
+          </button>
+          <button
+            type="button"
+            className="primary"
+            data-action="skills-activation-save"
+            disabled={busy || saving || readOnly || !draft.changes.size}
+            onClick={() => void save()}
+          >
+            {t("workbench.save")}
+          </button>
+        </div>
       </header>
-      <SkillsPanel workbenchId={workbenchId} readOnly={readOnly} busyChanged={setBusy} />
+      {error !== undefined && <ErrorMessage error={error} />}
+      <SkillsPanel
+        workbenchId={workbenchId}
+        readOnly={readOnly}
+        suspended={saving}
+        busyChanged={setBusy}
+        draft={draft}
+      />
     </dialog>
   );
 }
 
-/** Shared immediate-save skill management for the workbench editor and session dialog. */
+/** Skill files have their own editor. Activation belongs to the enclosing settings draft. */
 export function SkillsPanel({
   workbenchId,
   readOnly,
+  suspended = false,
   busyChanged,
+  draft,
 }: {
   workbenchId: string;
   readOnly: boolean;
+  suspended?: boolean;
   busyChanged?: (busy: boolean) => void;
+  draft?: SkillActivationDraft;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -149,7 +213,7 @@ export function SkillsPanel({
     }
   }, [creating]);
   async function perform(action: () => Promise<unknown>) {
-    if (submitting.current || readOnly) return;
+    if (submitting.current || readOnly || suspended) return;
     submitting.current = true;
     setBusy(true);
     setFailure(undefined);
@@ -176,7 +240,7 @@ export function SkillsPanel({
     const result = await skills.refetch();
     if (!result.isError && mounted.current) setNotice(t("skills.refreshed"));
   }
-  const disabled = busy || skills.isFetching;
+  const disabled = busy || suspended || skills.isFetching;
   return (
     <div ref={panel} className="skills-panel" data-skills-panel>
       <p id={`${formId}-activation`}>{t("skills.explanation")}</p>
@@ -311,6 +375,7 @@ export function SkillsPanel({
         <ul className="skills-list">
           {rows.map((skill) => {
             const editable = !readOnly && (skill.source === "workbench" || skill.source === "user");
+            const enabled = draft?.changes.get(skill.name) ?? skill.enabled;
             return (
               <li key={skill.name} data-skill={skill.name}>
                 <span className="skill-text">
@@ -330,20 +395,14 @@ export function SkillsPanel({
                     <input
                       type="checkbox"
                       role="switch"
-                      aria-checked={skill.enabled}
+                      aria-checked={enabled}
                       aria-label={t("skills.enabledNamed", { name: skill.name })}
                       aria-describedby={`${formId}-activation`}
-                      checked={skill.enabled}
-                      disabled={busy || readOnly}
-                      onChange={(event) => {
-                        const enabled = event.currentTarget.checked;
-                        void perform(async () => {
-                          await api.invoke("skills.toggle", { workbenchId, name: skill.name, enabled });
-                          if (mounted.current) setNotice(t("skills.activationSaved"));
-                        });
-                      }}
+                      checked={enabled}
+                      disabled={busy || suspended || readOnly || !draft}
+                      onChange={(event) => draft?.set(skill, event.currentTarget.checked)}
                     />
-                    {skill.enabled ? t("skills.enabled") : t("skills.disabled")}
+                    {enabled ? t("skills.enabled") : t("skills.disabled")}
                   </label>
                   <button
                     type="button"

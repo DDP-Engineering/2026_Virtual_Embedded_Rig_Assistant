@@ -70,7 +70,8 @@ try {
     process.exitCode = await runScopedPlugin(options, logger, controller.signal);
   else {
     const credential = options.keyFile ? loaded.get(options.keyFile) : undefined;
-    if (credential?.error) throw credential.error;
+    if (credential?.error)
+      throw new UsageError("Cannot read --key-file. Check the path and read permissions.");
     const ambient = options.keyFile
       ? undefined
       : environmentKey(options.provider, process.env, options.keyEnv);

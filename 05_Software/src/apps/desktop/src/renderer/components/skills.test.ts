@@ -71,7 +71,6 @@ function mockSkills(initial: SkillSummary[] = [reader]) {
     const data = request as {
       name: string;
       source: SkillSummary["source"];
-      enabled: boolean;
       content: string;
     };
     switch (channel) {
@@ -86,11 +85,13 @@ function mockSkills(initial: SkillSummary[] = [reader]) {
         ];
         contents.set(data.name, skillTemplate(data.name));
         return { content: skillTemplate(data.name), sha256: hash } as never;
-      case "skills.toggle":
-        skills = skills.map((skill) =>
-          skill.name === data.name ? { ...skill, enabled: data.enabled } : skill,
-        );
+      case "workbench.config.get":
+        return { config: { id: workbenchId, skills: { disabled: ["missing-skill"] } } } as never;
+      case "workbench.config.update": {
+        const { patch } = request as { patch: { skills: { disabled: string[] } } };
+        skills = skills.map((skill) => ({ ...skill, enabled: !patch.skills.disabled.includes(skill.name) }));
         return {} as never;
+      }
       case "skills.save":
         contents.set(data.name, data.content);
         return { content: data.content, sha256: hash } as never;
@@ -202,7 +203,7 @@ it("recovers failed creation and activation by retrying the relevant operation",
       failCreate = false;
       throw veraError("DENIED");
     }
-    if (channel === "skills.toggle" && failToggle) {
+    if (channel === "workbench.config.update" && failToggle) {
       failToggle = false;
       throw veraError("DENIED");
     }
@@ -216,17 +217,27 @@ it("recovers failed creation and activation by retrying the relevant operation",
   expect((node('[data-action="create-skill"]') as HTMLButtonElement).disabled).toBe(false);
   await click(getByRole(container, "button", { name: i18n.t("settings.retry") }));
   await click(getByRole(node(".skill-editor"), "button", { name: i18n.t("workbench.cancel") }));
-  const toggle = node('[data-skill="reader"] input');
-  await click(toggle);
-  expect((toggle as HTMLInputElement).checked).toBe(true);
-  await click(getByRole(container, "button", { name: i18n.t("settings.retry") }));
-  expect((node('[data-skill="reader"] input') as HTMLInputElement).checked).toBe(false);
-  expect(container.textContent).toContain(i18n.t("skills.activationSaved"));
-  const close = getByRole(node(".skills-dialog > header"), "button", { name: i18n.t("skills.close") });
-  await click(close);
+  const toggle = () => node('[data-skill="reader"] input') as HTMLInputElement;
+  const saves = () => invoke.mock.calls.filter(([channel]) => channel === "workbench.config.update");
+  await click(toggle());
+  expect(toggle().checked).toBe(false);
+  expect(saves()).toHaveLength(0);
+  await click(getByRole(node(".skills-dialog > header"), "button", { name: i18n.t("workbench.cancel") }));
   expect(document.activeElement).toBe(node('[data-action="skills-settings"]'));
   await click(node('[data-action="skills-settings"]'));
-  expect((node('[data-skill="reader"] input') as HTMLInputElement).checked).toBe(false);
+  expect(toggle().checked).toBe(true);
+  await click(toggle());
+  await click(node('[data-action="skills-activation-save"]'));
+  expect(toggle().checked).toBe(false);
+  expect(saves()).toHaveLength(1);
+  await click(node('[data-action="skills-activation-save"]'));
+  expect(saves().at(-1)?.[1]).toEqual({
+    workbenchId,
+    patch: { skills: { disabled: ["missing-skill", "reader"] } },
+  });
+  expect(node(".skills-dialog")).toBeNull();
+  await click(node('[data-action="skills-settings"]'));
+  expect(toggle().checked).toBe(false);
 });
 
 it("keeps drafts after open/save failures and retries without stuck controls", async () => {
@@ -280,7 +291,13 @@ it("prevents duplicate pending creation and saving and restores controls after f
   });
   expect(invoke.mock.calls.filter(([channel]) => channel === "skills.create")).toHaveLength(1);
   expect(container.textContent).toContain(i18n.t("skills.saving"));
-  expect((getByRole(node(".skills-dialog > header"), "button") as HTMLButtonElement).disabled).toBe(true);
+  expect(
+    (
+      getByRole(node(".skills-dialog > header"), "button", {
+        name: i18n.t("workbench.cancel"),
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
   await act(async () => reject(veraError("DENIED")));
   await settle();
   expect((node('[data-action="create-skill"]') as HTMLButtonElement).disabled).toBe(false);

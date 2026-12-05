@@ -469,6 +469,52 @@ it.each([
   }
 });
 
+it("keeps a timed-out rank warming and recovers hybrid search without submitting more ranks", async () => {
+  const h = await harness();
+  const entered = deferred();
+  const resume = deferred();
+  const finished = deferred();
+  const controller = new AbortController();
+  try {
+    await h.add("docs/a.txt", "coolant");
+    const original = h.port.rank;
+    const rank = vi.spyOn(h.port, "rank").mockImplementationOnce(async (...args) => {
+      entered.resolve();
+      await resume.promise;
+      try {
+        args[4].throwIfAborted();
+        return await original(...args);
+      } finally {
+        finished.resolve();
+      }
+    });
+    vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+    const search = () => h.knowledge.search({ query: "coolant", mode: "hybrid" }, controller.signal);
+    const first = search();
+    await entered.promise;
+    await vi.advanceTimersByTimeAsync(2000);
+    const fallback = { usage: { mode: "keyword", fallbackReason: "semantic-budget" } };
+    await expect(first).resolves.toMatchObject(fallback);
+    expect(rank.mock.calls[0]?.[4].aborted).toBe(false);
+    await expect(search()).resolves.toMatchObject(fallback);
+    expect(rank).toHaveBeenCalledTimes(1);
+    resume.resolve();
+    await finished.promise;
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(Promise.all([search(), search()])).resolves.toMatchObject([
+      { usage: { mode: "hybrid" } },
+      { usage: { mode: "hybrid" } },
+    ]);
+    expect(rank).toHaveBeenCalledTimes(3);
+  } finally {
+    controller.abort();
+    resume.resolve();
+    await finished.promise;
+    vi.useRealTimers();
+    await h.close();
+  }
+});
+
 it.each(["semantic", "hybrid"] as const)("cancels blocked %s ranking without falling back", async (mode) => {
   const h = await harness();
   const entered = deferred();
