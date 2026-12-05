@@ -46,7 +46,8 @@ test("empty Plugins actions share a row and keep their filter behavior", {
 test("installs through the review screen, enables the plugin and stops a run, without overflow in any language, theme or size", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
-  test.setTimeout(180_000);
+  // The layout matrix exercises 36 complete Settings and Plugins round trips.
+  test.setTimeout(300_000);
   const url = `${rendererUrl}/`;
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
