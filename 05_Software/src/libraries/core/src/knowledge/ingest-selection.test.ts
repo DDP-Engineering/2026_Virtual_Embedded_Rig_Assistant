@@ -402,8 +402,8 @@ it("skips documents above docs.maxFileMB (PDF and Office) or the text size as to
   await h.service.updateConfig({ docs: { maxFileMB: 25 } });
   const yaml = await readFile(join(h.folder, ".vera/workbench.yaml"), "utf8");
   expect(yaml).toMatch(/^format: 1$/m);
-  expect(yaml).toMatch(/^ {2}maxFileMB: 25$/m);
-  expect(yaml).toMatch(/^ {2}maxFiles: 10000$/m);
+  expect(yaml).toMatch(/^ {2}max_file_mb: 25$/m);
+  expect(yaml).toMatch(/^ {2}max_files: 10000$/m);
   record.opened.length = 0;
   await h.service.reindexDocuments();
   const rows = new DocumentsRepository(h.service.getDatabase());
@@ -426,7 +426,7 @@ it("skips documents above docs.maxFileMB (PDF and Office) or the text size as to
   ).toMatchObject({ files: 2, bytes: 25 * MiB + 5, truncated: false });
 
   await h.service.updateConfig({ docs: { maxFileMB: null } });
-  expect(await readFile(join(h.folder, ".vera/workbench.yaml"), "utf8")).not.toContain("maxFileMB");
+  expect(await readFile(join(h.folder, ".vera/workbench.yaml"), "utf8")).not.toContain("max_file_mb");
   await h.service.reindexDocuments();
   expect(rows.get("docs/scan.pdf")).toMatchObject({ error: null, bytes: 30 * MiB });
   expect(rows.get("docs/huge.pdf")).toMatchObject({ status: "unsupported", error: "SIZE_LIMIT" });

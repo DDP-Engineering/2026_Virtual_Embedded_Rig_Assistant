@@ -92,6 +92,7 @@ async function configureShortcut(page: Page) {
   await recorder.press(shortcut);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.locator("kbd")).toHaveText("Ctrl+Shift+U");
+  await saveSettings(page);
   await leaveSettingsForChat(page);
 }
 
@@ -148,6 +149,7 @@ test("toggle mode supports the mic and shortcut, and Escape owns an active dicta
   const panel = await settings(page);
   await panel.getByLabel(en.dictation.recordingMode).selectOption("toggle");
   await expect(panel.getByLabel(en.dictation.recordingMode)).toHaveValue("toggle");
+  await saveSettings(page);
   await leaveSettingsForChat(page);
   await microphone(page).click();
   await expect(status(page)).toHaveText(en.dictation.recording);
@@ -219,6 +221,7 @@ test("Escape cancels active dictation and still dismisses a modal", {
   const panel = await settings(page);
   await panel.getByLabel(en.dictation.recordingMode).selectOption("toggle");
   await expect(panel.getByLabel(en.dictation.recordingMode)).toHaveValue("toggle");
+  await saveSettings(page);
   await leaveSettingsForChat(page);
   await microphone(page).click();
   await expect(status(page)).toHaveText(en.dictation.recording);
@@ -231,7 +234,7 @@ test("Escape cancels active dictation and still dismisses a modal", {
   await expect(permissions).toBeFocused();
 });
 
-test("a keyboard shortcut save restores local focus during a confirmed settings update", {
+test("saving the dictation shortcut draft restores focus to the settings heading after confirmation", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
   await openChat(page, rendererUrl);
@@ -249,6 +252,26 @@ test("a keyboard shortcut save restores local focus during a confirmed settings 
     };
   });
   const add = panel.getByRole("button", { name: "Add shortcut: Dictate" });
+  const heading = panel.getByRole("heading", { name: en.settings.dictation, exact: true });
+  const header = panel.locator("[data-settings-header]");
+  const save = header.locator("[data-settings-save]");
+  const finishSave = async () => {
+    await expect(save).toBeEnabled();
+    await save.focus();
+    await page.keyboard.press("Enter");
+    await expect(header).toHaveAttribute("aria-busy", "true");
+    await expect(save).toBeDisabled();
+    await expect
+      .poll(() => page.evaluate(() => typeof Reflect.get(window, "releaseShortcutSave")))
+      .toBe("function");
+    await page.evaluate(() => {
+      Reflect.get(window, "releaseShortcutSave")();
+      Reflect.deleteProperty(window, "releaseShortcutSave");
+    });
+    await expect(header).toHaveAttribute("aria-busy", "false");
+    await expect(save).toBeDisabled();
+    await expect(heading).toBeFocused();
+  };
   await add.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
@@ -258,13 +281,10 @@ test("a keyboard shortcut save restores local focus during a confirmed settings 
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).toHaveCount(0);
-  await expect(add).toBeDisabled();
-  await expect(panel.getByRole("heading", { name: "Dictate", exact: true })).toBeFocused({ timeout: 1500 });
-  await page.evaluate(() => Reflect.get(window, "releaseShortcutSave")());
+  await finishSave();
   await expect(panel.locator("kbd")).toHaveText("Ctrl+Shift+U");
-  await expect(add).toBeEnabled();
-  await page.keyboard.press("Tab");
   const edit = panel.getByRole("button", { name: "Edit Dictate: Ctrl+Shift+U" });
+  await edit.focus();
   await expect(edit).toBeFocused();
   await page.keyboard.press("Enter");
   await dialog.getByRole("textbox").press("Control+Shift+K");
@@ -272,9 +292,7 @@ test("a keyboard shortcut save restores local focus during a confirmed settings 
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(dialog).toHaveCount(0);
-  await expect(add).toBeDisabled();
-  await expect(panel.getByRole("heading", { name: "Dictate", exact: true })).toBeFocused();
-  await page.evaluate(() => Reflect.get(window, "releaseShortcutSave")());
+  await finishSave();
   await expect(panel.locator("kbd")).toHaveText("Ctrl+Shift+K");
 });
 

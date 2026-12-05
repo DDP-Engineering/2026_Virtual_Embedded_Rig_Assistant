@@ -262,7 +262,7 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     expect(yaml.docs.include).toEqual(["datasheets/**", "notes/**"]);
     expect(yaml.skills.disabled).toEqual(["probe-swd"]);
     expect(yaml.agent.model).toBe("custom:workbench-fixture/fixture-model");
-    expect(yaml.embeddings).toEqual({ model: "Xenova/bge-small-en-v1.5", chunkSize: 800, overlap: 100 });
+    expect(yaml.embeddings).toEqual({ model: "Xenova/bge-small-en-v1.5", chunk_size: 800, overlap: 100 });
     expect(yaml.retrieval).toEqual({ results: 12, mode: "keyword" });
     expect(await readFile(join(folder, ".vera/WORKBENCH.md"), "utf8")).toBe(
       "# stm32-g4\n\nDevice under test: STM32G474.\n",
