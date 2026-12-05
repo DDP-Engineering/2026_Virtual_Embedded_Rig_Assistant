@@ -100,8 +100,15 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     await turn("Before creation");
     expect(requests[0]?.messages.find((m) => m.role === "system")?.content).not.toContain("ui-reader:");
     await page.reload();
-    await page.locator('[data-action="edit-workbench-overview"]').click();
-    await page.locator('[data-project-section="skills"]').click();
+    const openSkillsEditor = async () => {
+      await page.locator('[data-action="edit-workbench-overview"]').click();
+      await page.locator('[data-project-section="skills"]').click();
+    };
+    const saveActivation = async () => {
+      await page.locator("[data-project-save]").click();
+      await expect(page.locator(".workbench-editor")).toHaveCount(0);
+    };
+    await openSkillsEditor();
     // The Skills section shows the skills panel inline in the workbench editor.
     const panel = page.locator(".workbench-editor [data-skills-panel]");
     await expect(panel).toBeVisible();
@@ -141,8 +148,10 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     expect(requests[1]?.tools.some((tool) => tool.function.name === "load_skill")).toBe(true);
     await createdSkill.locator('input[type="checkbox"]').click();
     await expect(createdSkill.locator('input[type="checkbox"]')).not.toBeChecked();
+    await saveActivation();
     await turn("After disabling");
     expect(requests[2]?.messages.find((m) => m.role === "system")?.content).not.toContain("ui-reader:");
+    await openSkillsEditor();
     await createdSkill.locator('input[type="checkbox"]').click();
     await expect(createdSkill.locator('input[type="checkbox"]')).toBeChecked();
     await createdSkill.locator('[data-action="open-skill"]').click();
@@ -152,12 +161,14 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     );
     await page.locator('[data-action="save-skill"]').click();
     await expect(content).toHaveCount(0);
+    await saveActivation();
     await turn("After edit");
     expect(requests[3]?.messages.find((m) => m.role === "system")?.content).toContain(
       "ui-reader: Updated metadata for next turn.",
     );
     const skillPath = join(folder, ".vera/skills/ui-reader/SKILL.md");
     expect(await readFile(skillPath, "utf8")).toContain("Updated metadata");
+    await openSkillsEditor();
     await createdSkill.locator('[data-action="open-skill"]').click();
     await expect(content).toBeFocused();
     await content.fill("Unsaved draft");
@@ -232,7 +243,9 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     await trigger.click();
     const dialog = page.locator(".skills-dialog");
     await expect(dialog.getByRole("heading", { name: "Skills", exact: true })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+    const save = dialog.locator('[data-action="skills-activation-save"]');
+    await expect(save).toBeDisabled();
     const viewOfficial = dialog.locator('[data-skill="create-plugin"] [data-action="open-skill"]');
     await viewOfficial.click();
     await expect(content).toBeFocused();
@@ -252,8 +265,10 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await trigger.click();
-    await expect(dialog.locator('[data-skill="ui-reader"] input')).not.toBeChecked();
-    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await save.click();
+    await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
     const configuration = await page.evaluate(async () =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("workbench.config.get", {}),

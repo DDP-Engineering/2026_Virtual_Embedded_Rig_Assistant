@@ -298,6 +298,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       .locator('[data-provider="custom:browser-fixture"]')
       .getByRole("button", { name: "Remove Browser fixture", exact: true })
       .click();
+    await page.locator("[data-confirmation-accept]").click();
     await expect(providerSection.locator('[data-provider="custom:browser-fixture"]')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath("keyboard-focus.png") });
     // Every section is reachable, with future capabilities represented explicitly as placeholders.

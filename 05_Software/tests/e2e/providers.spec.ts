@@ -323,6 +323,7 @@ test("custom provider add edit remove and explicit weak storage choices", async 
     await expect(dialog).toHaveCount(0);
     await audit(app);
     await row.getByRole("button", { name: "Remove Local fixture", exact: true }).click();
+    await page.locator("[data-confirmation-accept]").click();
     await expect(row).toHaveCount(0);
     await audit(app);
     await app.close();

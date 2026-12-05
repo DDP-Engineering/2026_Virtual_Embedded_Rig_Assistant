@@ -9,6 +9,7 @@ import {
   WorkbenchService,
   zeroUsage,
 } from "@vera/core";
+import { storedWorkbenchConfig } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { fixture } from "./plan-review.test-support.js";
 import * as mainSessions from "./sessions.js";
@@ -82,7 +83,9 @@ it("prepares review through real current configuration without warning-driven di
     });
     await writeFile(
       join(folder, ".vera/workbench.yaml"),
-      JSON.stringify({ ...config, name: "Fresh disk name", plugins: { enabled: ["ghost"] } }),
+      JSON.stringify(
+        storedWorkbenchConfig({ ...config, name: "Fresh disk name", plugins: { enabled: ["ghost"] } }),
+      ),
     );
     await writeFile(join(folder, ".vera/WORKBENCH.md"), "Fresh pinned context");
     // Normal opening legitimately computes warnings. Observe the real chain only after it.

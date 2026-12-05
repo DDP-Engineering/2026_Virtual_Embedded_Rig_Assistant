@@ -219,12 +219,16 @@ test("provider categories support concurrent connections, presets and aligned ac
   await openAi.click();
   await row.getByRole("button", { name: "Edit OpenAI API", exact: true }).click();
   await expect(dialog.locator('[data-provider-editor="openai"]')).toBeVisible();
-  const editingButtons = dialog.locator('[data-provider-editor="openai"] .provider-actions button');
-  await expect(editingButtons).toHaveCount(4);
+  const editor = dialog.locator('[data-provider-editor="openai"]');
+  const editingButtons = editor.locator(".settings-form-actions button");
+  await expect(editingButtons).toHaveText(["Cancel", "Save"]);
+  await expect(editingButtons.last()).toHaveClass("primary");
   const editYs = await editingButtons.evaluateAll((buttons) =>
     buttons.map((button) => button.getBoundingClientRect().y),
   );
   expect(Math.max(...editYs) - Math.min(...editYs)).toBeLessThan(2);
+  const keyField = await editor.getByLabel("OpenAI API key", { exact: true }).boundingBox();
+  expect(editYs[0]).toBeLessThan(keyField?.y ?? 0);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   const runTest = row.locator("[data-provider-test]");
