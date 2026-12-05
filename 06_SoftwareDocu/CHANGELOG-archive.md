@@ -3,6 +3,26 @@
 Releases older than the latest one, moved here by `02_Tools/release/set-version.mjs`, newest first.
 The current changelog is `CHANGELOG.md` in the repository root.
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- Diagnostic capture in Edit workbench > Advanced: records one workbench's turns, tool calls and runs as a local ZIP.
+- Settings > Advanced > Extended logging (off by default) writes structured diagnostic lines to the daily log.
+- Keep output of successful runs (on by default) can reduce the log of a run that exits with code 0 to one line.
+- The daily log notes each turn and run with its ids, result, duration and exit code, and window or process failures.
+
+### Changed
+
+- A reply cut at the model's output limit stops at once and says it is incomplete; VERA no longer continues it by itself.
+- A turn in which the model gives no answer at all (only reasoning or nothing) ends with an error that says so.
+- Going to the top of a long session mounts its history in chunks: 2,000 messages in 3.3 s, not up to 4.8 s.
+
+### Fixed
+
+- Text typed while a session reloads (right after a model change) stays in the message box instead of being lost.
+- A PDF page that leaves view while it is drawn no longer reports an unhandled error in the window.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

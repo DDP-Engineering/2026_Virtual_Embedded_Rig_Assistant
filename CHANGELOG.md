@@ -6,6 +6,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
 ### Added
 
 - Chat shows elapsed wait time until the first reply fragment or tool activity.
@@ -106,23 +108,3 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Pasting spreadsheet cells into the message box pastes their text, not a picture of them.
 - Plugin programs receive the proxy variables and SDK locations (`JAVA_HOME`, `ZEPHYR_BASE`, `IDF_PATH`).
 - The renderer no longer registers one event listener per subscription (MaxListeners warning).
-
-## [0.6.0] - 2026-12-03
-
-### Added
-
-- Diagnostic capture in Edit workbench > Advanced: records one workbench's turns, tool calls and runs as a local ZIP.
-- Settings > Advanced > Extended logging (off by default) writes structured diagnostic lines to the daily log.
-- Keep output of successful runs (on by default) can reduce the log of a run that exits with code 0 to one line.
-- The daily log notes each turn and run with its ids, result, duration and exit code, and window or process failures.
-
-### Changed
-
-- A reply cut at the model's output limit stops at once and says it is incomplete; VERA no longer continues it by itself.
-- A turn in which the model gives no answer at all (only reasoning or nothing) ends with an error that says so.
-- Going to the top of a long session mounts its history in chunks: 2,000 messages in 3.3 s, not up to 4.8 s.
-
-### Fixed
-
-- Text typed while a session reloads (right after a model change) stays in the message box instead of being lost.
-- A PDF page that leaves view while it is drawn no longer reports an unhandled error in the window.
