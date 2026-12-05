@@ -1,21 +1,17 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expect, type Locator, test } from "@playwright/test";
 import { defaultSettings } from "@vera/shared";
 import { rendererUrlFromOutput } from "./fixtures.js";
 import { changeSetting } from "./settings-navigation.js";
 
 test("browser mock displays the same metadata screen through dev:renderer", async ({ page, context }) => {
-  test.setTimeout(150_000);
+  // This scenario covers the complete Settings, workbench and Chat layout matrices.
+  test.setTimeout(300_000);
   const manifest = JSON.parse(readFileSync("package.json", "utf8"));
   expect(manifest.scripts["dev:renderer"], "renderer-only dev entrypoint").toBe(
     "node ../02_Tools/environment/dev-renderer.mjs",
   );
-  const compiledShared = "src/libraries/shared/dist/index.js";
-  const savedShared = `${compiledShared}.browser-backup`;
-  expect(existsSync(savedShared), "no leftover generated-entry backup").toBe(false);
-  const hadCompiledShared = existsSync(compiledShared);
-  if (hadCompiledShared) renameSync(compiledShared, savedShared);
   const server = spawn(process.execPath, ["../02_Tools/environment/dev-renderer.mjs"], {
     env: { ...process.env, VERA_TEST: "1", VITE_API: "mock" },
     stdio: ["ignore", "pipe", "pipe"],
@@ -53,8 +49,15 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
         reject(new Error(`Renderer exit ${code}: ${output}`));
       });
     });
-    await page.goto(rendererUrlFromOutput(output));
-    await expect(page.locator('[data-i18n="home.title"]')).toBeVisible();
+    const [sharedSource] = await Promise.all([
+      page.waitForResponse(
+        (response) => new URL(response.url()).pathname.endsWith("/src/libraries/shared/src/index.ts"),
+        { timeout: 20_000 },
+      ),
+      page.goto(rendererUrlFromOutput(output)),
+    ]);
+    expect(sharedSource.ok(), "dev:renderer serves shared TypeScript directly").toBe(true);
+    await expect(page.locator('[data-i18n="home.title"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".metadata")).toHaveCount(0);
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="about"]').click();
@@ -564,6 +567,5 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       if (server.exitCode !== null) resolve();
       else server.once("exit", () => resolve());
     });
-    if (hadCompiledShared) renameSync(savedShared, compiledShared);
   }
 });

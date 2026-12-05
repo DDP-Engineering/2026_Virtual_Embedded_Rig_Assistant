@@ -43,17 +43,12 @@ test("empty Plugins actions share a row and keep their filter behavior", {
   await expect(search).toHaveValue("");
 });
 
-test("installs through the review screen, enables the plugin and stops a run, without overflow in any language, theme or size", {
-  tag: "@parallel-browser",
-}, async ({ page, rendererUrl }) => {
-  // The layout matrix exercises 36 complete Settings and Plugins round trips.
-  test.setTimeout(300_000);
-  const url = `${rendererUrl}/`;
+async function setupPluginWorkbench(page: Page, rendererUrl: string) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(url);
+  await page.goto(`${rendererUrl}/`);
   await page.locator('[data-i18n="nav.welcome"]').click();
   await page.locator("#workbench-name").fill("Bench");
   await page.locator('[data-action="choose-create"]').click();
@@ -92,9 +87,16 @@ test("installs through the review screen, enables the plugin and stops a run, wi
   await card.locator('[data-action="plugin-check"]').click();
   await expect(card.locator('[data-action="plugin-provision"]')).toBeDisabled();
   await expect(card.locator('[data-program="echo"]')).toHaveAttribute("data-state", "ready");
+  return { card, review, errors };
+}
 
-  await page.setViewportSize({ width: 1024, height: 640 });
-  for (const language of ["en", "ro", "de"]) {
+for (const language of ["en", "ro", "de"]) {
+  test(`plugin layout fits ${language} in both themes and every text size`, {
+    tag: "@parallel-browser",
+  }, async ({ page, rendererUrl }) => {
+    test.setTimeout(180_000);
+    const { card, review, errors } = await setupPluginWorkbench(page, rendererUrl);
+    await page.setViewportSize({ width: 1024, height: 640 });
     await page.locator('[data-i18n="nav.settings"]').click();
     await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
     for (const theme of ["light", "dark"]) {
@@ -164,10 +166,18 @@ test("installs through the review screen, enables the plugin and stops a run, wi
         await page.locator('[data-i18n="nav.settings"]').click();
       }
     }
-  }
-  await changeSetting(page, "appearance", () => page.locator("#language").selectOption("en"));
-  await page.locator('[data-action="leave-settings"]').click();
-  await page.locator('[data-toggle="right"]').click();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("installs through the review screen, enables the plugin and stops a run", {
+  tag: "@parallel-browser",
+}, async ({ page, rendererUrl }) => {
+  test.setTimeout(90_000);
+  const { review, errors } = await setupPluginWorkbench(page, rendererUrl);
+  await page.locator("[data-workbench-entry] .workbench-group-name").first().click();
+  if ((await page.locator('[data-panel="right"]').count()) === 0)
+    await page.locator('[data-toggle="right"]').click();
   await page.locator("#tab-runs").click();
   const running = page.locator('[data-run][data-state="running"]');
   await expect(running).toContainText("echo serve");

@@ -23,6 +23,7 @@ type IngestWindow = Window & {
   }[];
 };
 test("native hosts ingest and reindex through confined IPC/events, then close and reopen", async () => {
+  test.setTimeout(90_000);
   const root = await mkdtemp(join(tmpdir(), "vera-ingest-native-"));
   const folder = join(root, "bench");
   await mkdir(folder);
@@ -89,7 +90,8 @@ test("native hosts ingest and reindex through confined IPC/events, then close an
         ),
       );
     try {
-      await expect.poll(records).toHaveLength(1);
+      // The first pass starts the native indexer and opens the bundled embedding model.
+      await expect.poll(records, { timeout: 20_000 }).toHaveLength(1);
     } catch (error) {
       // Preserve phase evidence on failure without changing the assertion or its deadline.
       const evidence: Record<string, unknown> = {};

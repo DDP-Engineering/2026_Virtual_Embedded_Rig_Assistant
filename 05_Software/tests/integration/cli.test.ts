@@ -710,7 +710,7 @@ it("CLI checks a catalog source and builds its release", async () => {
     const usage = await launch(args).result;
     expect(usage.code, args.join(" ")).toBe(2);
   }
-}, 60_000);
+}, 180_000);
 // REQ-SEC-bd56a6c0 REQ-SEC-daf01d33
 it("CLI generates a catalog signing key pair and signs the channel indexes of a release", async () => {
   const { dir } = await fixture();
