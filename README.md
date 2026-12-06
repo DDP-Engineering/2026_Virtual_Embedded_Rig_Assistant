@@ -2,7 +2,7 @@
 
 **An AI agent workbench for electronics and embedded engineering, on your desktop.**
 
-![Version](https://img.shields.io/badge/version-0.5.0%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.7.0%20pre--release-orange)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-lightgrey)
 
@@ -41,7 +41,7 @@ instruments.
 - **Permission modes.** Read-only, Ask, Auto-edit and Bypass. Every write and every program run
   follows the mode, and plugin rules give each command a risk level (safe, device-read,
   device-write, irreversible or blocked).
-- **Plugins for bench tools.** 61 official plugins in 16 packs wrap tools such as esptool, ESP-IDF,
+- **Plugins for bench tools.** 62 official plugins in 15 packs wrap tools such as esptool, ESP-IDF,
   STM32CubeProgrammer, probe-rs, PlatformIO, Arduino CLI, MicroPython, Zephyr, KiCad, ngspice, LTspice,
   FreeCAD, Renode, sigrok, Wireshark, Modbus, OPC UA, CODESYS and SCPI instruments, and add calculators
   for electronics, electrical networks, lighting, photovoltaics and batteries. Install them from the
@@ -56,7 +56,7 @@ instruments.
 
 ## Status
 
-VERA is **pre-release**. The current release is **0.5.0** (2026-12-03).
+VERA is **pre-release**. The current release is **0.7.0** (2026-12-06).
 Stored formats can still change between versions, and no migrations are provided yet. See the
 [changelog](CHANGELOG.md) for what changed and [project.md](.agentic/context/project.md) for the product
 definition.
@@ -66,13 +66,13 @@ definition.
 ### Install a release package
 
 Download the package for your platform from the
-[VERA 0.5.0 release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/tag/v0.5.0).
+[VERA 0.7.0 release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/tag/v0.7.0).
 
 - **Windows x64.** Run the installer or extract the portable ZIP and open `vera.exe`.
 - **Linux x64.** Install the `.deb` package or make the AppImage executable and run it.
 
 The release also includes separate offline archives for Chromium, Whisper and plugin dependencies.
-The Windows plugin dependency kit leaves out sigrok and FreeCAD, which VERA downloads when a plugin needs them.
+The Windows plugin dependency kit omits the sigrok and Wokwi runtimes.
 Download the archives you need from the release assets and follow the
 [offline installation guide](07_Delivery/README.md#install-on-a-bench-without-network).
 
