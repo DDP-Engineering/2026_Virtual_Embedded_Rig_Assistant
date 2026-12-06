@@ -20,9 +20,10 @@ foreach ($entry in $native) {
     if (!$process.CloseMainWindow() -or !$process.WaitForExit(4000)) { Stop-Process -Id $process.Id }
     continue
   }
-  if (!$process.MainWindowHandle) { continue }
+  $handle = $process.MainWindowHandle
+  if ($handle -eq [IntPtr]::Zero) { continue }
   Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-  $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+  $window = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
   $nodes = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
   $window.Current.Name
   foreach ($node in $nodes) {

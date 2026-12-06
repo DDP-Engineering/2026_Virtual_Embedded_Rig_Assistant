@@ -4,6 +4,7 @@ import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { builtinToolNames } from "../../../src/libraries/shared/src/tools.ts";
 import { exactLoopback } from "./smoke-egress.mjs";
 import {
   fileIdentity,
@@ -250,8 +251,15 @@ export async function smokePackage(options) {
     current = await launchObserved(context, "scripted", report, exactLoopback(server.port));
     await current.identity();
     await current.invoke("workbench.open", { folder: bench });
+    // Keep the copied workbench focused on the two tools the bounded provider fixture exercises.
+    await current.invoke("workbench.config.update", {
+      patch: { tools: { disabled: builtinToolNames.filter((name) => name !== "read" && name !== "write") } },
+    });
+    const providerId = "custom:smoke";
+    const providers = await current.invoke("providers.list", {});
     await current.invoke("providers.save", {
       provider: "custom",
+      ...(providers.custom.some(({ id }) => id === providerId) ? { id: providerId } : {}),
       config: {
         name: "Smoke",
         baseUrl: server.url,
@@ -261,7 +269,7 @@ export async function smokePackage(options) {
         supportsTools: true,
       },
     });
-    const session = await current.invoke("session.create", { modelRef: "custom:smoke/smoke", mode: "ask" });
+    const session = await current.invoke("session.create", { modelRef: `${providerId}/smoke`, mode: "ask" });
     await current.page.reload();
     await current.page.locator(`[data-session="${session.id}"]`).click();
     await current.invoke("session.send", {
