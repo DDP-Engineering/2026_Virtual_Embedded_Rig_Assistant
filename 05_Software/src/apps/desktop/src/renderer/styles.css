@@ -2442,7 +2442,10 @@ legend {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   margin-top: 1rem;
 }
-[data-settings-section="data"] [data-mask-area] {
+.settings-columns.notification-controls {
+  align-items: center;
+}
+[data-settings-section="data"] :is([data-mask-area], .notification-controls > label) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2450,7 +2453,6 @@ legend {
 }
 .data-settings-group {
   display: grid;
-  justify-items: start;
   gap: 0.65rem;
   border-top: 1px solid var(--border);
   padding-block-start: 1rem;
@@ -2458,7 +2460,8 @@ legend {
 .data-settings-group h3 {
   margin: 0;
 }
-.data-settings-group select {
+.notification-controls select {
+  min-width: 0;
   max-width: 100%;
 }
 :is([data-privacy-controls], .data-settings-group) input[role="switch"] {
@@ -5012,19 +5015,31 @@ fieldset.workbench-capabilities {
   border-color: var(--primary);
   background: var(--accent);
 }
-@media (max-width: 56rem) {
+.help-tab-panel {
+  container: help-tab / inline-size;
+}
+@container help-tab (max-width: 48rem) {
   .help-view {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .page-content:has(> .help-view) {
-    overflow-y: auto;
-  }
-  .help-view {
-    flex: none;
     grid-template-rows: none;
+    align-content: start;
+    overflow-y: auto;
   }
   .help-page,
   .help-pages {
+    overflow-y: visible;
+  }
+}
+@media (max-width: 56rem) {
+  .page-content:has(> .help-view) {
+    overflow-y: auto;
+  }
+  .page-content > .help-view {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    grid-template-rows: none;
+  }
+  .page-content > .help-view > :is(.help-page, .help-pages) {
     overflow-y: visible;
   }
 }

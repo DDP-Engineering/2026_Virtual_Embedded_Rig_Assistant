@@ -17,6 +17,7 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
+import { HelpView } from "../help.js";
 import { ChatBesideTab, DocumentSplitSeparator, useDocumentSplit } from "./document-split.js";
 import { useDescribeDocument, useFileActions } from "./file-actions.js";
 import { GitDiffView } from "./git-diff-view.js";
@@ -26,7 +27,13 @@ import { SessionChangeDiff } from "./session-change-diff.js";
 import { TabSearch } from "./tab-search.js";
 import { TreeMenu, type TreeMenuItem } from "./tree-menu.js";
 import { TreeProperties } from "./tree-properties.js";
-import { CHAT, DocumentBody, type DocumentTab, useDocumentTabs } from "./viewer-context.js";
+import {
+  CHAT,
+  DocumentBody,
+  type DocumentTab,
+  useDocumentTabs,
+  useDocumentViewer,
+} from "./viewer-context.js";
 import { ViewerToolbarTarget } from "./viewer-toolbar.js";
 
 const tabId = (index: number) => `document-tab-${index}`;
@@ -167,6 +174,7 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
   const entries = [
     { key: CHAT, label: t("documents.chatTab"), title: t("documents.chatTab") },
     ...tabs.map((tab) => {
+      if ("helpPage" in tab.target) return { ...tab, label: t("help.title"), title: t("help.title") };
       if ("sessionChange" in tab.target)
         return {
           ...tab,
@@ -497,7 +505,9 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
       )}
       {menu && menuTab && (
         <TreeMenu
-          label={t("documents.tabActions", { name: menuTab.label })}
+          label={t("documents.tabActions", {
+            name: "helpPage" in menuTab.target ? t("help.title") : menuTab.label,
+          })}
           x={menu.x}
           y={menu.y}
           items={menuItems(menuTab)}
@@ -527,6 +537,7 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
 function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number; leave: () => void }) {
   const { t } = useTranslation();
   const state = useDocumentTabs();
+  const openDocument = useDocumentViewer();
   const node = useRef<HTMLElement>(null);
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [findRequest, setFindRequest] = useState(0);
@@ -634,7 +645,7 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
         data-session-change-diff={
           "sessionChange" in tab.target ? tab.target.sessionChange.changeId : undefined
         }
-        className="document-tab-panel source-current"
+        className={`document-tab-panel source-current${"helpPage" in tab.target ? " help-tab-panel" : ""}`}
         role="tabpanel"
         id={panelId(index)}
         aria-labelledby={tabId(index)}
@@ -647,6 +658,7 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
         }}
         onKeyDown={(event) => {
           if (
+            !("helpPage" in tab.target) &&
             ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") &&
             !(event.target as Element).closest("input")
           ) {
@@ -697,7 +709,12 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
             <div className="viewer-toolbar-controls" ref={setToolbar} />
           </div>
         )}
-        {error !== undefined ? (
+        {"helpPage" in tab.target ? (
+          <HelpView
+            page={tab.target.helpPage ?? "index"}
+            open={(page) => openDocument?.({ helpPage: page })}
+          />
+        ) : error !== undefined ? (
           <>
             <ErrorMessage error={error} />
             <button type="button" onClick={() => state.retry(tab.key)}>

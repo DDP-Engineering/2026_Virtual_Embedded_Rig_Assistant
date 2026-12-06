@@ -1,0 +1,17 @@
+version: 0.8.0
+date: 2026-12-06
+entries:
+  - category: improved
+    topic: { en: Help, ro: Ajutor, de: Hilfe, fr: Aide }
+    text:
+      en: The main Help button opens a single reusable tab next to Chat.
+      ro: Butonul principal de ajutor deschide o singură filă reutilizabilă lângă Chat.
+      de: Die Hauptschaltfläche für Hilfe öffnet einen wiederverwendbaren Tab neben dem Chat.
+      fr: Le bouton d’aide principal ouvre un onglet réutilisable à côté du chat.
+  - category: fixed
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Notification controls line up side by side when there is room.
+      ro: Controalele pentru notificări sunt aliniate pe un rând când există suficient spațiu.
+      de: Die Benachrichtigungseinstellungen stehen bei ausreichend Platz nebeneinander.
+      fr: Les réglages de notification s’alignent sur une ligne si la largeur le permet.

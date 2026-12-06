@@ -40,6 +40,7 @@ import { TextViewer } from "./text-viewer.js";
 const PdfViewer = lazy(() => import("./pdf-viewer.js"));
 // Retain exact portable target variants without workbench identity supplied by callers.
 export type ViewerTarget =
+  | { helpPage: string | undefined }
   | { sessionChange: { sessionId: string; changeId: number; path: string } }
   | { gitHistory: { path: string; indexLease: number } }
   | { gitDiff: { path: string; indexLease: number; comparison: GitComparison } }
@@ -88,6 +89,7 @@ export interface DocumentTab {
 }
 /** The Chat tab's key in a session's tab set. */
 export const CHAT = "chat";
+const HELP = "help";
 type ClosedTab = Pick<
   DocumentTab,
   "key" | "target" | "label" | "title" | "pinned" | "modeChoice" | "imageFormat"
@@ -163,6 +165,7 @@ function filePath(target: ViewerTarget): string | undefined {
 }
 /** One tab per document: the workbench path, the artifact or the download (REQ-FUNC-89161a95). */
 export function documentKey(target: ViewerTarget): string {
+  if ("helpPage" in target) return HELP;
   if ("sessionChange" in target) return `session-change:${target.sessionChange.changeId}`;
   if ("gitHistory" in target) return `git-history:${target.gitHistory.path}`;
   if ("gitDiff" in target) return `git-diff:${target.gitDiff.comparison}:${target.gitDiff.path}`;
@@ -174,7 +177,8 @@ export function documentKey(target: ViewerTarget): string {
   if (parsed?.kind === "artifact") return `artifact:${parsed.name}`;
   return parsed && "path" in parsed ? `file:${sourcePath(parsed.path)}` : `ref:${target.ref}`;
 }
-function describe(target: ViewerTarget, download: string): { label: string; title: string } {
+function describe(target: ViewerTarget, download: string, help: string): { label: string; title: string } {
+  if ("helpPage" in target) return { label: help, title: help };
   if ("sessionChange" in target) {
     const path = displayName(target.sessionChange.path);
     return { label: fileName(path), title: path };
@@ -307,6 +311,7 @@ export function DocumentViewerProvider({
     [scope],
   );
   const download = t("downloads.title");
+  const help = t("help.title");
   const open = useCallback(
     (target: ViewerTarget, imageFormat?: RasterFormat) => {
       if (retiredGitTarget(target, gitLease)) return;
@@ -320,7 +325,14 @@ export function DocumentViewerProvider({
       focusRequest.current = true;
       change((set) => {
         const known = set.tabs.find((tab) => tab.key === key);
-        const { label, title } = describe(target, download);
+        if (known && "helpPage" in target) {
+          const tabs =
+            target.helpPage === undefined
+              ? set.tabs
+              : set.tabs.map((tab) => (tab === known ? { ...tab, target } : tab));
+          return { ...set, tabs, active: key };
+        }
+        const { label, title } = describe(target, download, help);
         const tabs = known
           ? set.tabs.map((tab) =>
               tab.key === key
@@ -362,9 +374,9 @@ export function DocumentViewerProvider({
             ];
         return { tabs, active: key, closed: set.closed.filter((tab) => tab.key !== key) };
       });
-      reveal?.();
+      if (key !== HELP) reveal?.();
     },
-    [scope, change, download, reveal, gitLease, sessionId],
+    [scope, change, download, help, reveal, gitLease, sessionId],
   );
   // Size and time of each loaded workbench file. A tab shown again reloads when its file changed
   // meanwhile, for example after the agent edited it; an unchanged file keeps its loaded content.
@@ -428,7 +440,7 @@ export function DocumentViewerProvider({
   // may write it at any time.
   const shownKey = selectedSet.active;
   useEffect(() => {
-    if (shownKey === CHAT) return;
+    if (shownKey === CHAT || shownKey === HELP) return;
     return watchShownFile(shownKey, recheck);
   }, [shownKey, recheck]);
   const close = useCallback(
@@ -595,7 +607,13 @@ export function DocumentViewerProvider({
       if (!owner) continue;
       const set = latestSets.current.get(owned) ?? EMPTY;
       const persistable = set.tabs.flatMap((tab) => {
-        if ("gitDiff" in tab.target || "gitHistory" in tab.target || "sessionChange" in tab.target) return [];
+        if (
+          "gitDiff" in tab.target ||
+          "gitHistory" in tab.target ||
+          "sessionChange" in tab.target ||
+          "helpPage" in tab.target
+        )
+          return [];
         const place = places.current.get(`${owned}\n${tab.key}`);
         return [{ key: tab.key, target: tab.target, ...(place ? { place } : {}), pinned: tab.pinned }];
       });
@@ -695,7 +713,7 @@ export function DocumentViewerProvider({
           pinned: tab.pinned,
           ...(documentKey(tab.target).startsWith("file:")
             ? { label: "[REDACTED]", title: "[REDACTED]" }
-            : describe(tab.target, download)),
+            : describe(tab.target, download, help)),
           attempt: ++attempts.current,
         }));
         const restoredKeys = new Set(restoredTabs.map((tab) => tab.key));
@@ -715,12 +733,12 @@ export function DocumentViewerProvider({
     return () => {
       alive = false;
     };
-  }, [scope, sessionId, workbenchId, workbenchFolder, download, schedule]);
+  }, [scope, sessionId, workbenchId, workbenchFolder, download, help, schedule]);
   // Restored tabs cost nothing until shown. PDFs release their payload when hidden and load on return.
   const loading = useRef(new Set<string>());
   useEffect(() => {
     for (const tab of current.tabs) {
-      if (tab.key !== current.active) continue;
+      if (tab.key !== current.active || "helpPage" in tab.target) continue;
       const request = `${scope}\n${tab.key}\n${tab.attempt}`;
       if (
         tab.content ||
@@ -936,12 +954,12 @@ export function DocumentViewerProvider({
                 {
                   ...set,
                   closed: set.closed.map((tab) =>
-                    "downloadId" in tab.target || "runId" in tab.target
+                    "downloadId" in tab.target || "runId" in tab.target || "helpPage" in tab.target
                       ? tab
                       : { ...tab, label: "[REDACTED]", title: "[REDACTED]" },
                   ),
                   tabs: set.tabs.map((tab) =>
-                    "downloadId" in tab.target
+                    "downloadId" in tab.target || "helpPage" in tab.target
                       ? tab
                       : {
                           ...tab,

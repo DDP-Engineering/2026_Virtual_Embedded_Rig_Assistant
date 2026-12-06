@@ -107,11 +107,12 @@ test("opens notification preferences by keyboard and keeps the draft through a f
   await expect(completion).toHaveValue("never");
 });
 
-test("localizes the notification controls and choices in all four interface languages", {
+test("localizes and fits the notification controls in all four interface languages", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
   await page.goto(rendererUrl);
   await page.locator('[data-i18n="nav.settings"]').click();
+  await page.setViewportSize({ width: 1440, height: 900 });
   const labels = [
     [
       "en",
@@ -167,5 +168,28 @@ test("localizes the notification controls and choices in all four interface lang
     ]);
     await expect(panel.getByRole("switch", { name: approvals })).toBeChecked();
     await expect(panel.getByRole("switch", { name: questions })).toBeChecked();
+    const controls = panel.locator("label");
+    await expect(controls).toHaveCount(3);
+    await expect
+      .poll(() =>
+        controls.evaluateAll((labels) => {
+          const centers = labels.map((label) => {
+            const { top, height } = label.getBoundingClientRect();
+            return top + height / 2;
+          });
+          return Math.max(...centers) - Math.min(...centers);
+        }),
+      )
+      .toBeLessThan(1);
   }
+
+  await page.setViewportSize({ width: 720, height: 900 });
+  const controls = page.getByRole("region", { name: "Notifications", exact: true }).locator("label");
+  await expect
+    .poll(() =>
+      controls.evaluateAll(
+        (labels) => new Set(labels.map((label) => label.getBoundingClientRect().top)).size,
+      ),
+    )
+    .toBe(3);
 });

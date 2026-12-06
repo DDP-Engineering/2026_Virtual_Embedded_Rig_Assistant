@@ -851,6 +851,7 @@ export function App() {
                   showPlugins={showPlugins}
                   navigate={navigate}
                   showHelp={() => showHelp("index")}
+                  canOpenHelpTab={() => chatShown && !!benchId && !attentionNavigation.current}
                   detour={plugins || help !== undefined}
                   activity={
                     <ActivityView
