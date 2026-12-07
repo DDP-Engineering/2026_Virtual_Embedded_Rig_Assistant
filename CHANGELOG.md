@@ -15,3 +15,4 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - Notification controls align in a row in App settings and wrap on narrower windows.
+- Git status reads linked worktrees with per-worktree configuration enabled.

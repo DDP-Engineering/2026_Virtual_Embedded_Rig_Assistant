@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-238c4375"
+title = "Read Git changes with per-worktree configuration"
+status = "active"
+requirement = "When a supported worktree enables Git per-worktree configuration, Desktop shall report its scoped staged and unstaged changes with safe per-worktree settings taking precedence over the shared settings."
+verification = "Use a real linked worktree with extensions.worktreeConfig=true and verify its staged and unstaged status and that the isolated config uses a safe worktree-local override."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/repository.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-status.test.ts"]
+created = 2026-12-07
+updated = 2026-12-07

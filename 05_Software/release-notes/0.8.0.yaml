@@ -15,3 +15,10 @@ entries:
       ro: Controalele pentru notificări sunt aliniate pe un rând când există suficient spațiu.
       de: Die Benachrichtigungseinstellungen stehen bei ausreichend Platz nebeneinander.
       fr: Les réglages de notification s’alignent sur une ligne si la largeur le permet.
+  - category: fixed
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Git changes appear in linked worktrees with per-worktree configuration enabled.
+      ro: Modificările Git apar și în worktree-urile legate cu configurare proprie activată.
+      de: Git-Änderungen erscheinen auch in verknüpften Worktrees mit eigener Konfiguration.
+      fr: Les changements Git s’affichent dans les worktrees liés configurés individuellement.
