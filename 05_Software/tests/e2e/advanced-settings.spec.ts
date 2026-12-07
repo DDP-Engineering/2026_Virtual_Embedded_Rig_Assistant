@@ -92,3 +92,66 @@ test("Show advanced settings reveals the Advanced sections and a session value i
   await expect(page.locator('[data-action="save-session-advanced"]')).toBeDisabled();
   expect(errors).toEqual([]);
 });
+
+test("diagnostic export aligns run checkboxes, commands and statuses", {
+  tag: "@parallel-browser",
+}, async ({ page, rendererUrl }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${rendererUrl}/?mock=chat`);
+  await page.evaluate(async () => {
+    const modulePath = "/api/index.ts";
+    const { api } = await import(modulePath);
+    await api.updateSettings({ showAdvanced: true });
+    const invoke = api.invoke.bind(api);
+    api.invoke = async (channel: string, input: unknown) => {
+      const result = await invoke(channel, input);
+      if (channel === "diagnostics.capture.runs") {
+        result.runs[1].label = "Run a command with many arguments ".repeat(20);
+      }
+      return result;
+    };
+  });
+
+  await page.locator('[data-i18n="nav.welcome"]').click();
+  await page.locator("#workbench-name").fill("Diagnostic export bench");
+  await page.locator('[data-action="choose-create"]').click();
+  await page.locator('[data-action="create-workbench"]').click();
+  await page.locator(".workbench-group-name", { hasText: "Diagnostic export bench" }).click();
+  await page.locator('[data-action="edit-workbench-overview"]').click();
+  await page.locator('[data-project-section="advanced"]').click();
+  await page.locator('[data-action="capture-start"]').click();
+  await page.locator('[data-action="capture-stop"]').click();
+  await page.locator('[data-action="capture-export-choose"]').click();
+
+  const rows = page.locator(".diagnostic-capture-runs label");
+  await expect(rows).toHaveCount(2);
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [short, long] = await rows.evaluateAll((labels) =>
+      labels.map((label) => {
+        const checkbox = label.querySelector("input");
+        const command = label.querySelector("code");
+        const status = label.querySelector("span");
+        if (!checkbox || !command || !status) throw Error("Incomplete diagnostic run");
+        return {
+          row: label.getBoundingClientRect().toJSON(),
+          checkbox: checkbox.getBoundingClientRect().toJSON(),
+          command: command.getBoundingClientRect().toJSON(),
+          status: status.getBoundingClientRect().toJSON(),
+          truncated: command.scrollWidth > command.clientWidth,
+        };
+      }),
+    );
+    if (!short || !long) throw Error("Expected two diagnostic runs");
+    for (const run of [short, long]) {
+      expect(run.checkbox.left).toBeCloseTo(run.row.left);
+      expect(run.checkbox.width).toBeLessThan(30);
+      expect(run.checkbox.right).toBeLessThan(run.command.left);
+      expect(run.command.right).toBeLessThan(run.status.left);
+      expect(run.status.right).toBeCloseTo(run.row.right);
+      expect(run.status.top + run.status.height / 2).toBeCloseTo(run.checkbox.top + run.checkbox.height / 2);
+    }
+    expect(short.command.left).toBeCloseTo(long.command.left);
+    expect(long.truncated).toBe(true);
+  }
+});

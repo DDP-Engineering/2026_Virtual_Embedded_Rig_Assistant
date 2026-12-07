@@ -22,3 +22,17 @@ entries:
       ro: Modificările Git apar și în worktree-urile legate cu configurare proprie activată.
       de: Git-Änderungen erscheinen auch in verknüpften Worktrees mit eigener Konfiguration.
       fr: Les changements Git s’affichent dans les worktrees liés configurés individuellement.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: OpenAI models can retain encrypted reasoning between requests in the same chat.
+      ro: Modelele OpenAI pot păstra raționamentul criptat între cererile aceluiași chat.
+      de: OpenAI-Modelle können verschlüsseltes Reasoning im selben Chat weiterverwenden.
+      fr: Les modèles OpenAI peuvent réutiliser le raisonnement chiffré dans un même chat.
+  - category: fixed
+    topic: { en: Diagnostics, ro: Diagnosticare, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Run checkboxes, labels, and statuses align in the diagnostic capture export.
+      ro: Casetele de bifare, comenzile și stările sunt aliniate în exportul de diagnostic.
+      de: Kontrollkästchen, Bezeichnungen und Status sind beim Diagnoseexport ausgerichtet.
+      fr: Les cases, libellés et états sont alignés dans la liste d’export de diagnostic.

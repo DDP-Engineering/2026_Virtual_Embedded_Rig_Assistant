@@ -5299,15 +5299,22 @@ fieldset.workbench-capabilities {
   list-style: none;
 }
 .diagnostic-capture-runs label {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
+}
+.diagnostic-capture-runs input[type="checkbox"] {
+  width: auto;
+  margin: 0;
 }
 .diagnostic-capture-runs code {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 28rem;
+}
+.diagnostic-capture-runs label > span {
+  white-space: nowrap;
 }
 .diagnostic-capture-runs pre {
   max-height: 12rem;

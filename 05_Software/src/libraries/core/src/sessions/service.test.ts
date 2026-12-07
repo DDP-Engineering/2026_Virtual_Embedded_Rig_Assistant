@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import type { Message } from "@earendil-works/pi-ai";
 import {
   applySessionEvent,
+  defaultSettings,
   emptySessionState,
   foldSessionEvents,
   type SessionEvent,
@@ -17,6 +18,7 @@ import * as citations from "../agent/citations.js";
 import { conservativeCounting } from "../agent/conservative-counting.test-support.js";
 import { zeroUsage } from "../agent/runtime.js";
 import * as core from "../index.js";
+import { createPiAiGateway } from "../llm/providers.js";
 import { ReplayGateway } from "../llm/replay.js";
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -392,6 +394,139 @@ async function setup(extra: Partial<core.SessionHost> = {}) {
   });
   return { root, handle, host, service, gateway };
 }
+// REQ-FUNC-d8eb63f8
+it.each([null, "high"])(
+  "replays encrypted reasoning only in the same session and route with effort %s",
+  async (effort) => {
+    const model = "chatgpt/gpt-5.2";
+    const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
+    const reasoning = {
+      type: "reasoning",
+      id: "rs_fixture",
+      summary: [],
+      encrypted_content: "opaque-fixture-content",
+    };
+    const authorization: (string | null)[] = [];
+    const requests: {
+      include?: string[];
+      reasoning?: { effort?: string };
+      store?: boolean;
+      input: { type?: string; role?: string }[];
+    }[] = [];
+    const gateway = createPiAiGateway({
+      settings: () => settings,
+      now: () => 123,
+      scrub: (text) => text,
+      credentials: {
+        read: async (slot) =>
+          slot === "openai"
+            ? {
+                type: "api_key",
+                key: "fictional-api-key",
+              }
+            : {
+                type: "oauth",
+                access: "fictional-access-token",
+                refresh: "fictional-refresh-token",
+                expires: Date.now() + 600000,
+              },
+        list: async () => [],
+        modify: async (_, change) => change(undefined),
+        delete: async () => {},
+      },
+      fetch: async (target, init) => {
+        if (String(target) === "https://api.openai.com/v1/models")
+          return Response.json(
+            {
+              models: [
+                {
+                  slug: "gpt-5.2",
+                  display_name: "Reasoning fixture",
+                  visibility: "list",
+                  context_window: 500000,
+                  supported_reasoning_levels: [{ effort: "high" }],
+                },
+              ],
+            },
+            { headers: { "cache-control": "max-age=600" } },
+          );
+        expect(String(target)).toBe("https://api.openai.com/v1/responses");
+        const payload = JSON.parse(String(init?.body)) as (typeof requests)[number];
+        requests.push(payload);
+        authorization.push(new Headers(init?.headers).get("authorization"));
+        const output = [
+          ...(requests.length === 1 && payload.include?.includes("reasoning.encrypted_content")
+            ? [reasoning]
+            : []),
+          {
+            type: "message",
+            id: `msg_fixture_${requests.length}`,
+            role: "assistant",
+            status: "completed",
+            content: [{ type: "output_text", text: "Fixture response.", annotations: [] }],
+          },
+        ];
+        const id = `resp_fixture_${requests.length}`;
+        const events = [
+          { type: "response.created", response: { id } },
+          ...output.map((item, index) => ({ type: "response.output_item.done", output_index: index, item })),
+          {
+            type: "response.completed",
+            response: { id, status: "completed", output, usage: { input_tokens: 100, output_tokens: 20 } },
+          },
+        ];
+        return new Response(
+          events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),
+          {
+            headers: { "content-type": "text/event-stream" },
+          },
+        );
+      },
+    });
+    const { service, host } = await setup({
+      gateway,
+      model: (configured) => configured ?? model,
+      registry: new core.ToolRegistry([]),
+    });
+    const session = service.create(model);
+    if (effort !== null) await service.setReasoning(session.id, effort, model);
+    service.send(session.id, "First request");
+    expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+    expect(requests[0]?.include).toEqual(["reasoning.encrypted_content"]);
+    expect(JSON.stringify(service.get(session.id))).not.toContain(reasoning.encrypted_content);
+    expect(JSON.stringify(service.exportSession(session.id))).not.toContain(reasoning.encrypted_content);
+
+    const resumed = new core.SessionService(host);
+    cleanup.push(() => resumed.close());
+    resumed.send(session.id, "Continue this session");
+    expect(await resumed.waitIdle(session.id)).toEqual({ stopReason: "end" });
+    expect(requests[1]?.input.filter((item) => item.type === "reasoning")).toEqual([reasoning]);
+    const input = requests[1]?.input ?? [];
+    expect(input.findIndex((item) => item.type === "reasoning")).toBeLessThan(
+      input.findIndex((item) => item.role === "assistant"),
+    );
+    for (const request of requests) {
+      expect(request.store).toBe(false);
+      expect(request.reasoning?.effort).toBe(effort ?? undefined);
+    }
+
+    const other = resumed.create(model);
+    resumed.send(other.id, "Independent request");
+    expect(await resumed.waitIdle(other.id)).toEqual({ stopReason: "end" });
+    expect(requests).toHaveLength(3);
+    expect(requests[2]?.input.some((item) => item.type === "reasoning")).toBe(false);
+
+    resumed.setModel(session.id, "openai/gpt-5.2");
+    resumed.send(session.id, "Continue through the API-key connection");
+    expect(await resumed.waitIdle(session.id)).toEqual({ stopReason: "end" });
+    expect(requests).toHaveLength(4);
+    expect(authorization[0]).toBe("Bearer fictional-access-token");
+    expect(authorization[3]).toBe("Bearer fictional-api-key");
+    expect(requests[3]?.input.some((item) => item.type === "reasoning")).toBe(false);
+    expect(requests[3]?.input.some((item) => item.role === "assistant")).toBe(true);
+  },
+);
+
 it("withholds browser tools if access changes before the session gateway sends the request", async () => {
   let granted = true;
   let wasOffered = false;
