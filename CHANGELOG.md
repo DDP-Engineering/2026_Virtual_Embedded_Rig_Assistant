@@ -11,6 +11,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - The main Help button opens one reusable tab alongside Chat.
+- Diagnostic exports include timestamped context usage and compaction.
 
 ### Fixed
 

@@ -1,4 +1,4 @@
-// REQ-FUNC-bc5072f7 REQ-DATA-c4be21a4
+// REQ-FUNC-bc5072f7 REQ-DATA-c4be21a4 REQ-DATA-aa230106
 import type { DiagnosticEntry, SessionEvent } from "@vera/shared";
 import type { RunObservation } from "../plugins/runner.js";
 
@@ -167,6 +167,24 @@ export class DiagnosticProjector {
           data: { status: event.status, mode: event.mode, model: event.modelRef },
         };
       }
+      case "usage.updated":
+        return {
+          type: event.type,
+          ...base,
+          data: {
+            inputTokens: event.inputTokens,
+            outputTokens: event.outputTokens,
+            contextTokens: event.contextTokens,
+            requestViewTokens: event.requestViewTokens,
+            contextWindow: event.contextWindow,
+            inputBudgetTokens: event.inputBudgetTokens,
+            reservedOutputTokens: event.reservedOutputTokens,
+            safetyMarginTokens: event.safetyMarginTokens,
+            estimated: event.estimated,
+            compactionStatus: event.compactionStatus,
+            calibrationRatio: event.calibration?.ratio,
+          },
+        };
       case "context.compacted":
         return { type: "context.compacted", ...base, data: { covered: event.covered } };
       case "change.recorded":
@@ -184,7 +202,7 @@ export class DiagnosticProjector {
           data: { code: event.code, messageKey: event.messageKey, retryable: event.retryable },
         };
       default:
-        // Live text, usage figures, bookmarks, plan and todo edits carry nothing a diagnosis needs.
+        // Live text, bookmarks, plan and todo edits carry nothing a diagnosis needs.
         return undefined;
     }
   }

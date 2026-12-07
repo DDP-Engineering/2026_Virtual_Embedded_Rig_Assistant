@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-DATA-aa230106"
+title = "Export context usage and compaction metadata"
+status = "active"
+requirement = "When a workbench capture observes a context usage update or an adopted compaction, VERA Desktop shall export a timestamped session timeline row with the supplied usage counters, context limits, estimate and compaction indicators, calibration ratio or covered-message count, without transcript content or compaction source material."
+verification = "Export a capture with before, running, compacted, after and totals-only events; assert ordered exact timestamps and metadata, preserve absent optional values, and exclude prompt IDs, the compaction note, fingerprint, refs and image notes."
+affected_paths = ["05_Software/src/libraries/core/src/diagnostics/events.ts", "05_Software/src/apps/desktop/src/main/diagnostics.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/diagnostics.test.ts"]
+created = 2026-12-07
+updated = 2026-12-07

@@ -36,3 +36,10 @@ entries:
       ro: Casetele de bifare, comenzile și stările sunt aliniate în exportul de diagnostic.
       de: Kontrollkästchen, Bezeichnungen und Status sind beim Diagnoseexport ausgerichtet.
       fr: Les cases, libellés et états sont alignés dans la liste d’export de diagnostic.
+  - category: improved
+    topic: { en: Diagnostics, ro: Diagnosticare, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Diagnostic exports show when context usage changes and history is summarized.
+      ro: Exporturile de diagnostic arată când se schimbă contextul și când se rezumă istoricul.
+      de: Diagnoseexporte zeigen Änderungen der Kontextnutzung und Zusammenfassungen des Verlaufs.
+      fr: Les exports de diagnostic indiquent l’usage du contexte et les compactions de l’historique.
