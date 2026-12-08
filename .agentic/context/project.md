@@ -84,6 +84,7 @@ Main decisions:
 
 - TypeScript on Electron with React and Tailwind CSS: one Chromium on Windows and Linux; ChatGPT sign-in and local ONNX models run in Node.
 - Every model call goes through `@earendil-works/pi-ai`; VERA owns the agent loop (`core/src/agent/runtime.ts`), which keeps approvals, the context budget, steering and replay in one place.
+- Live agent turns begin with a compact offer and can request the remaining eligible tool schemas for that turn. Core owns the offer and its execution boundary.
 - A workbench is a plain folder that engineers copy, keep in Git and open with other programs; one SQLite database per workbench holds full-text, trigram and vector search, sessions and artifacts.
 - Embeddings run locally with a bundled model, so indexed documents never leave the computer.
 - zod is the only schema language for IPC, settings, tool input and stored data.

@@ -40,7 +40,16 @@ export async function describeServerModel(baseUrl, model) {
  * `reasoning_effort` on chat completions the way VERA does for a custom endpoint ("off" becomes
  * "none"); the CLI has no reasoning option. With `record` it keeps each request body (EVAL-03).
  */
-export async function startModelProxy({ target, reasoning, record = false, maxCompletions, observeModel }) {
+export async function startModelProxy({
+  target,
+  reasoning,
+  record = false,
+  maxCompletions,
+  observeModel,
+  observeUsage,
+  observeToolCalls,
+  prepareCompletion,
+}) {
   const base = new URL(target.endsWith("/") ? target : `${target}/`);
   if (base.protocol !== "http:" && base.protocol !== "https:") throw Error(`Unsupported model URL ${target}`);
   const requests = [];
@@ -62,24 +71,31 @@ export async function startModelProxy({ target, reasoning, record = false, maxCo
         return;
       }
       if (completion) completions++;
-      if (reasoning && completion) {
+      if (completion && (reasoning || prepareCompletion)) {
         try {
           const json = JSON.parse(body.toString("utf8"));
-          json.reasoning_effort = reasoning === "off" ? "none" : reasoning;
+          if (reasoning) json.reasoning_effort = reasoning === "off" ? "none" : reasoning;
+          prepareCompletion?.(json);
           body = Buffer.from(JSON.stringify(json));
-        } catch {
-          /* not JSON: forwarded unchanged */
+        } catch (error) {
+          if (prepareCompletion) {
+            const message = `evaluation proxy: ${error.message}`;
+            if (record) requests.push({ completion: true, status: 422, error: message });
+            res.writeHead(422, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: { message } }));
+            return;
+          }
         }
       }
       const entry = { method: req.method, path: url.pathname, body: body.toString("utf8") };
       if (record) requests.push(entry);
-      if (observeModel) entry.completion = completion;
+      if (observeModel || observeUsage) entry.completion = completion;
       const headers = { ...req.headers, host: url.host, "content-length": String(body.length) };
       const send = url.protocol === "https:" ? httpsRequest : httpRequest;
       const upstream = send(url, { method: req.method, headers }, (reply) => {
-        if (record && observeModel && completion) {
+        if (record && (observeModel || observeUsage) && completion) {
           entry.status = reply.statusCode;
-          observeResponseModel(reply, entry);
+          observeResponse(reply, entry, observeUsage, observeToolCalls);
         }
         res.writeHead(reply.statusCode ?? 502, reply.headers);
         reply.pipe(res);
@@ -114,8 +130,9 @@ export async function startModelProxy({ target, reasoning, record = false, maxCo
   };
 }
 
-function observeResponseModel(reply, entry) {
+function observeResponse(reply, entry, observeUsage, observeToolCalls) {
   const decoder = new StringDecoder("utf8");
+  if (observeToolCalls) entry.calledTools = {};
   let remaining = "";
   const inspect = (chunk) => {
     remaining += decoder.write(chunk);
@@ -124,9 +141,24 @@ function observeResponseModel(reply, entry) {
       remaining = remaining.slice(newline + 1);
       if (!line.startsWith("data:")) continue;
       try {
-        const { model } = JSON.parse(line.slice(5));
-        if (typeof model === "string" && model.length <= 200) {
-          entry.model = model;
+        const { model, usage, choices } = JSON.parse(line.slice(5));
+        if (typeof model === "string" && model.length <= 200) entry.model = model;
+        if (observeToolCalls) {
+          for (const choice of choices ?? []) {
+            for (const call of choice.delta?.tool_calls ?? []) {
+              const name = call.function?.name;
+              if (!Number.isSafeInteger(call.index) || typeof name !== "string") continue;
+              const key = `${choice.index}:${call.index}`;
+              entry.calledTools[key] = (entry.calledTools[key] ?? "") + name;
+            }
+          }
+        }
+        if (observeUsage && Number.isSafeInteger(usage?.prompt_tokens) && usage.prompt_tokens >= 0) {
+          entry.inputTokens = usage.prompt_tokens;
+          if (Number.isSafeInteger(usage.completion_tokens) && usage.completion_tokens >= 0)
+            entry.outputTokens = usage.completion_tokens;
+        }
+        if (!observeToolCalls && entry.model && (!observeUsage || entry.inputTokens !== undefined)) {
           reply.off("data", inspect);
           return;
         }

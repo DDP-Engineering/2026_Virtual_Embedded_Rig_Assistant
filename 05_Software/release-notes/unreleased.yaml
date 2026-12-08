@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: The agent starts with fewer tools and discovers more when needed.
+      ro: Agentul pornește cu mai puține unelte și descoperă altele la nevoie.
+      de: Der Agent startet mit weniger Werkzeugen und entdeckt weitere bei Bedarf.
+      fr: L’agent démarre avec moins d’outils et en découvre d’autres au besoin.

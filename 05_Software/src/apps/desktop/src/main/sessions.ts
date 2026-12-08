@@ -349,6 +349,7 @@ export class SessionsHost {
           }).text;
         };
         this.service = new SessionService({
+          compactToolOffers: true,
           db,
           root: snapshot.folder,
           ...(options.settled ? { onWorkSettled: options.settled } : {}),

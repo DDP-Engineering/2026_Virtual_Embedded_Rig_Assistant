@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- The agent starts with a compact tool set and discovers other authorized tools when needed.
+
 ## [0.8.0] - 2026-12-06
 
 ### Changed

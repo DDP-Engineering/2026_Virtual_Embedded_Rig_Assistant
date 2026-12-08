@@ -230,6 +230,9 @@ export async function runAgentFamily(spec, options) {
             record: !!options.record,
             maxCompletions: options.maxCompletions,
             observeModel: options.observeModel,
+            observeUsage: options.observeUsage,
+            observeToolCalls: options.observeToolCalls,
+            prepareCompletion: options.prepareCompletion,
           })
         : undefined;
     const providerOrigin =
@@ -273,6 +276,7 @@ export async function runAgentFamily(spec, options) {
         dirty: git.dirty,
         platform: `${process.platform}-${process.arch}`,
         node: process.version,
+        ...options.identity,
       },
       startedAt: startedAt.toISOString(),
       endedAt: null,

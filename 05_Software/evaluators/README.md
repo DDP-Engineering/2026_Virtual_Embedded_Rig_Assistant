@@ -19,14 +19,16 @@ Run the commands from `05_Software` with the local Node.js: `python ../02_Tools/
 | performance | [performance/](performance/README.md) | `npm run eval:performance` | Loading of saved sessions in an instrumented build; `agent-load`: indexing throughput and VERA's time per model call | Measurements; session-loading calibration deferred, agent-load compared within its noise band. |
 | retrieval | [retrieval/](retrieval/README.md) | `npm run eval:retrieval` | The product's real document search, recall@5, per embedding model; `layout`: a hard-layout corpus through the CLI | Documented thresholds. |
 | smoke | [smoke/](smoke/README.md) | `npm run eval:smoke` | The shared agent runner end to end on two cases | Gate: every turn completes. |
+| verification | [verification/](verification/README.md) | `npm run eval:verification -- ab`, `ab-tools` or `profile` | Editing rules, tool discovery, recovery after a failed check, document grounding and request size | Exploratory comparisons on frozen cases. |
 | wireshark | [wireshark/](wireshark/README.md) | `npm run eval:wireshark` | Typed tool use, filter recovery, exact frames, data volume and disclosure in synthetic capture workflows | Frozen-case checks and guarded model probes. |
 
-The agent families (compaction, grounding, models, routing, safety, smoke, wireshark) run on the
+The agent families (compaction, grounding, models, routing, safety, smoke, verification, wireshark) run on the
 [shared modules](shared/README.md).
 
 ## Commands and reports
 
-Every family has `run` and `report`. A run writes `run.json` and a self-contained `report.html`
+Every family has `report` and a measurement command (`run` or, for verification, `ab`).
+A run writes `run.json` and a self-contained `report.html`
 (inline CSS and SVG, no script, no network) into its own run folder; `report` renders a saved run
 again, and with `--reference <run.json>` compares it with another run. Incompatible runs (another
 harness, case file or environment, depending on the family) are reported as such and their metrics
@@ -45,7 +47,8 @@ Exit codes: `0` passed or measured, `1` a threshold failed, `2` invalid argument
 
 Agent families drive the headless CLI, `vera run --format jsonl`, with `--approve none` by default:
 every write, download or program run that the model proposes is recorded and refused, so nothing
-touches the workbench copy beyond reads, and no hardware. The model is one of:
+touches the workbench copy beyond reads, and no hardware. The verification family allows scoped
+fixture edits and one preapproved, read-only checker. The model is one of:
 
 - `--provider replay`: the scripts in the family's `cases/replay/`, deterministic and free; for tests.
 - `--provider custom --base-url <url> --model <id>`: any OpenAI-compatible endpoint, through a

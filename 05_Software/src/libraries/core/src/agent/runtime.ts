@@ -20,6 +20,7 @@ import {
 import { ContextCompactor, type SummarizeHistory } from "./compaction.js";
 import type { UserImageMessage } from "./message-images.js";
 import { toolSpecs } from "./tool.js";
+import { turnToolOffers } from "./tool-offers.js";
 import type {
   AgentRuntime,
   CompactionOutcome,
@@ -381,10 +382,8 @@ export class ReferenceRuntime implements AgentRuntime {
       const image = resultImages.get(message);
       return image ? { ...message, content: [...message.content, image] } : message;
     };
-    const toolsFor = (capabilities: ModelCapabilities) =>
-      (summarizing ? [] : init.tools).filter(
-        (tool) => (tool.available?.() ?? true) && (!tool.requiresImages || acceptsImages(capabilities)),
-      );
+    const turnOffer = turnToolOffers(init.tools, init.compactToolOffers ?? false);
+    const toolsFor = (capabilities: ModelCapabilities) => (summarizing ? [] : turnOffer(capabilities));
     const delivered = new Set<string>();
     const recoveredPositions = new Set<number>();
     const pending = () =>
@@ -433,7 +432,17 @@ export class ReferenceRuntime implements AgentRuntime {
       const currentCapabilities = this.host.gateway.capabilities(init.model);
       const offered = toolsFor(currentCapabilities);
       const tools = toolSpecs(offered);
-      const revocableTools = offered.filter((tool) => tool.available);
+      const offeredByName = new Map(offered.map((tool) => [tool.name, tool]));
+      const dropped = new Set<string>();
+      const availableForRequest = (name: string) => {
+        const tool = offeredByName.get(name);
+        if (!tool || dropped.has(name)) return false;
+        if (tool.available?.() === false) {
+          dropped.add(name);
+          return false;
+        }
+        return true;
+      };
       const view = {
         ...init.contextPolicy.prepare(
           {
@@ -528,10 +537,7 @@ export class ReferenceRuntime implements AgentRuntime {
           model: init.model,
           system: system(),
           tools,
-          ...(revocableTools.length > 0 && {
-            toolAvailable: (name: string) =>
-              revocableTools.find((tool) => tool.name === name)?.available?.() !== false,
-          }),
+          ...(offered.some((tool) => tool.available) && { toolAvailable: availableForRequest }),
           messages,
           signal,
           maxOutputTokens: view.reservedOutputTokens,
@@ -629,9 +635,9 @@ export class ReferenceRuntime implements AgentRuntime {
         let image: ImageContent | undefined;
         let failed = false;
         try {
-          const tool = offered.find((t) => t.name === call.name);
+          const tool = offeredByName.get(call.name);
           if (!tool) throw Error("Unknown tool");
-          if (tool.available?.() === false) throw Error("Tool is unavailable.");
+          if (!availableForRequest(call.name)) throw Error("Tool is unavailable.");
           if (tool.requiresImages && imagesInStep >= maxImages)
             throw Error(
               `At most ${maxImages} images can be inspected in one step. Try the remaining files in a later step.`,
@@ -698,7 +704,7 @@ export class ReferenceRuntime implements AgentRuntime {
       for (const call of calls) {
         if (callsUsed >= maxCalls || signal.aborted) break;
         callsUsed++;
-        const tool = offered.find((candidate) => candidate.name === call.name);
+        const tool = offeredByName.get(call.name);
         // A raster decode can expand a bounded input substantially.
         if (tool?.class === "read" && !tool.requiresImages) batch.push(call);
         else {

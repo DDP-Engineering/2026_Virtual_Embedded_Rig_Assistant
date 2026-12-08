@@ -119,6 +119,7 @@
     "installPlugin": "Install plugin",
     "analyseLog": "Analyse log",
     "decodeRegister": "Decode register",
+    "discoverTools": "Discover tools",
     "electrical": "Electrical engineering operation",
     "background": "Started in background",
     "stillRunning": "Program still running",

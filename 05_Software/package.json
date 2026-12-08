@@ -54,6 +54,7 @@
     "eval:performance": "node evaluators/performance/run.mjs",
     "eval:compaction": "node evaluators/compaction/run.mjs",
     "eval:grounding": "node evaluators/grounding/run.mjs",
+    "eval:verification": "node evaluators/verification/run.mjs",
     "eval:retrieval": "node evaluators/retrieval/run.mjs",
     "eval:safety": "node evaluators/safety/run.mjs",
     "eval:routing": "node evaluators/routing/run.mjs",

@@ -12,6 +12,7 @@ evaluation-outputs/
       summary.md                 # performance only: the Markdown summary
       events/                    # agent families: the session events of every case
       compared-with-<run>.html   # optional: this run compared with another run folder
+      comparison.html            # verification: current rule compared with the matched old-rule run
 ```
 
 Examples: `models/2026-11-22_142524_windows_qwen-qwen3.8-27b_reasoning-low/`,

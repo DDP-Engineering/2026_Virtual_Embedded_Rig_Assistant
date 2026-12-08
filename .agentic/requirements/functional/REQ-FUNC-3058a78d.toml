@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-3058a78d"
+
+title = "Offer the compact tool set at turn start"
+
+status = "active"
+
+requirement = """
+When a live agent turn has both eligible starter and eligible specialist tools, VERA shall initially offer the eligible read, list, grep, search_docs, read_doc, edit, write and run_command tools plus discover_tools, with the current system prompt.
+"""
+
+verification = "Run two turns across a discovery and inspect the first offered schemas and unchanged system prompt in each turn."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/tool-offers.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::offers compact schemas, expands after published discovery and resets on the next turn"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

@@ -394,6 +394,59 @@ async function setup(extra: Partial<core.SessionHost> = {}) {
   });
   return { root, handle, host, service, gateway };
 }
+
+it("keeps live permission and host tool changes in discovery and the next request", async () => {
+  const disabledTools: string[] = [];
+  const { service, gateway } = await setup({
+    compactToolOffers: true,
+    model: () => "custom:fixture/test",
+    disabledTools,
+  });
+  gateway.prepareModel = async () => {};
+  const capabilities = gateway.capabilities.bind(gateway);
+  gateway.capabilities = (_model, output) => capabilities("replay/read-then-answer", output);
+  const session = service.create(null, "ask");
+  const offers: string[][] = [];
+  let names: string[] | undefined;
+  gateway.stream = async function* (request) {
+    offers.push(request.tools.map((entry) => entry.name));
+    const first = offers.length === 1;
+    if (first) {
+      service.setMode(session.id, "read-only");
+      disabledTools.push("glob");
+    } else {
+      const discovery = request.messages.find(
+        (message) => message.role === "toolResult" && message.toolName === "discover_tools",
+      );
+      if (discovery?.role === "toolResult") {
+        const content = discovery.content.find((part) => part.type === "text");
+        if (content?.type === "text") names = JSON.parse(content.text).availableTools;
+      }
+    }
+    yield {
+      type: "done",
+      message: {
+        role: "assistant",
+        api: "replay",
+        provider: "replay",
+        model: "fixture",
+        content: first
+          ? [{ type: "toolCall", id: "discovery", name: "discover_tools", arguments: {} }]
+          : [{ type: "text", text: "done" }],
+        stopReason: first ? "toolUse" : "stop",
+        usage: zeroUsage(),
+        timestamp: 123,
+      },
+    };
+  };
+  service.send(session.id, "Discover authorized tools");
+  expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+  expect(offers[0]).toEqual(expect.arrayContaining(["read", "write", "edit", "discover_tools"]));
+  expect(offers).toHaveLength(2);
+  expect(names).toEqual(offers[1]);
+  expect(names).toContain("read");
+  for (const name of ["write", "edit", "glob"]) expect(names).not.toContain(name);
+});
 // REQ-FUNC-d8eb63f8
 it.each([null, "high"])(
   "replays encrypted reasoning only in the same session and route with effort %s",
@@ -1140,10 +1193,16 @@ it("retains large first-turn tool results while every gateway request fits a tra
     inputBudget: 3976,
     supportsTools: true,
   });
-  const requests: Omit<core.LlmRequest, "signal" | "maskOutput" | "onActivity">[] = [];
+  const requests: Omit<core.LlmRequest, "signal" | "maskOutput" | "onActivity" | "toolAvailable">[] = [];
   const original = gateway.stream.bind(gateway);
   gateway.stream = (request) => {
-    const { signal: _, maskOutput: _maskOutput, onActivity: _onActivity, ...data } = request;
+    const {
+      signal: _,
+      maskOutput: _maskOutput,
+      onActivity: _onActivity,
+      toolAvailable: _toolAvailable,
+      ...data
+    } = request;
     requests.push(structuredClone(data));
     return original(request);
   };

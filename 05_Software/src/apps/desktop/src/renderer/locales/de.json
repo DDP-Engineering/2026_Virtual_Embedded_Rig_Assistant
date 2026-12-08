@@ -119,6 +119,7 @@
     "installPlugin": "Plugin installieren",
     "analyseLog": "Protokoll analysieren",
     "decodeRegister": "Register dekodieren",
+    "discoverTools": "Werkzeuge entdecken",
     "electrical": "Elektrotechnische Aktion",
     "background": "Im Hintergrund gestartet",
     "stillRunning": "Programm läuft noch",

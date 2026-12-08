@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-40b28fee"
+
+title = "Enforce the tools offered to the current model request"
+
+status = "active"
+
+requirement = """
+When an agent turn receives a tool call outside its current request's eligible offered set, VERA shall refuse the call without executing the tool.
+"""
+
+verification = "Submit a hidden tool with discovery in the same response, and revoke another after discovery; inspect execution counters and the error results."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/tool-offers.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::keeps the offered snapshot and approval gate when discovery expands the turn", "05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::refuses a tool filtered out of the provider request even if it becomes available again"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

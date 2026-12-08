@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import { ContextPolicy } from "./context.js";
 import { buildContext, ReferenceRuntime, zeroUsage } from "./runtime.js";
-import type { RuntimeEvent, RuntimeHost, ToolDef } from "./types.js";
+import type { RuntimeEvent, RuntimeHost, RuntimeInit, ToolDef } from "./types.js";
 
 const message = (
   content: AssistantMessage["content"],
@@ -21,7 +21,12 @@ const message = (
   model: "scenario",
 });
 const call = { type: "toolCall" as const, id: "call", name: "read", arguments: { path: "a" } };
-function fixture(stream: LlmGateway["stream"], tools: ToolDef[] = [], host: Partial<RuntimeHost> = {}) {
+function fixture(
+  stream: LlmGateway["stream"],
+  tools: ToolDef[] = [],
+  host: Partial<RuntimeHost> = {},
+  init: Partial<RuntimeInit> = {},
+) {
   let id = 0,
     output = 1000,
     window = 6000;
@@ -57,6 +62,7 @@ function fixture(stream: LlmGateway["stream"], tools: ToolDef[] = [], host: Part
     tools,
     messages: [],
     contextPolicy: new ContextPolicy(),
+    ...init,
   });
   return {
     runtime,
@@ -68,6 +74,145 @@ function fixture(stream: LlmGateway["stream"], tools: ToolDef[] = [], host: Part
     },
   };
 }
+
+const tool = (name: string, extra: Partial<ToolDef> = {}): ToolDef => ({
+  name,
+  class: "read",
+  description: name,
+  params: z.strictObject({}),
+  execute: async () => "ran",
+  ...extra,
+});
+const invoke = (name: string, id = name) => ({ type: "toolCall" as const, id, name, arguments: {} });
+
+it("offers compact schemas, expands after published discovery and resets on the next turn", async () => {
+  const replies = [
+    message([invoke("discover_tools")], "toolUse"),
+    message([invoke("decode_register")], "toolUse"),
+    message([{ type: "text", text: "done" }]),
+    message([{ type: "text", text: "next" }]),
+  ];
+  const f = fixture(
+    async function* () {
+      yield { type: "done", message: replies.shift()! };
+    },
+    [
+      tool("read"),
+      tool("search_docs"),
+      tool("decode_register"),
+      tool("discover_tools", { execute: async () => "shadowed discovery" }),
+      tool("disabled", { available: () => false }),
+      tool("view_image", { requiresImages: true }),
+    ],
+    {},
+    { compactToolOffers: true },
+  );
+  expect((await f.runtime.send("first")).stopReason).toBe("end");
+  expect((await f.runtime.send("next")).stopReason).toBe("end");
+  expect(f.requests.map((request) => request.tools.map((entry) => entry.name))).toEqual([
+    ["read", "search_docs", "discover_tools"],
+    ["read", "search_docs", "decode_register"],
+    ["read", "search_docs", "decode_register"],
+    ["read", "search_docs", "discover_tools"],
+  ]);
+  expect(f.requests.map((request) => request.system)).toEqual(["rules", "rules", "rules", "rules"]);
+  const discovered = f.events.find(
+    (event) => event.type === "tool.done" && event.callId === "discover_tools",
+  );
+  expect(discovered).toMatchObject({
+    ok: true,
+    summary: '{"availableTools":["read","search_docs","decode_register"]}',
+  });
+  expect(f.events).toContainEqual(
+    expect.objectContaining({ type: "tool.done", callId: "decode_register", ok: true }),
+  );
+});
+
+it("refuses a tool filtered out of the provider request even if it becomes available again", async () => {
+  let available = true;
+  let executed = false;
+  let requests = 0;
+  const f = fixture(
+    async function* (request) {
+      if (++requests === 1) {
+        available = false;
+        expect(request.toolAvailable?.("read")).toBe(false);
+        available = true;
+        yield { type: "done", message: message([invoke("read")], "toolUse") };
+      } else yield { type: "done", message: message([{ type: "text", text: "done" }]) };
+    },
+    [
+      tool("read", {
+        available: () => available,
+        execute: async () => {
+          executed = true;
+          return "ran";
+        },
+      }),
+    ],
+  );
+  expect((await f.runtime.send("read")).stopReason).toBe("end");
+  expect(executed).toBe(false);
+  expect(f.events).toContainEqual(expect.objectContaining({ type: "tool.done", callId: "read", ok: false }));
+});
+
+it("keeps the offered snapshot and approval gate when discovery expands the turn", async () => {
+  let executions = 0;
+  const approvals: string[] = [];
+  let available = true;
+  let turn = 0;
+  const f = fixture(
+    async function* () {
+      turn++;
+      if (turn === 1) {
+        yield {
+          type: "done",
+          message: message([invoke("discover_tools"), invoke("run_program", "hidden")], "toolUse"),
+        };
+      } else if (turn === 2) {
+        available = false;
+        yield {
+          type: "done",
+          message: message(
+            [invoke("run_program", "denied"), invoke("decode_register", "revoked")],
+            "toolUse",
+          ),
+        };
+      } else yield { type: "done", message: message([{ type: "text", text: "done" }]) };
+    },
+    [
+      tool("read"),
+      tool("run_program", {
+        class: "program",
+        execute: async () => {
+          executions++;
+          return "ran";
+        },
+      }),
+      tool("decode_register", {
+        available: () => available,
+        execute: async () => {
+          executions++;
+          return "ran";
+        },
+      }),
+    ],
+    {
+      approve: async (call) => {
+        approvals.push(call.id);
+        return "denied";
+      },
+    },
+    { compactToolOffers: true },
+  );
+  await f.runtime.send("run a specialist");
+  expect(approvals).toEqual(["denied"]);
+  expect(executions).toBe(0);
+  expect(
+    f.events.flatMap((event) => (event.type === "tool.done" && !event.ok ? [event.callId] : [])),
+  ).toEqual(["hidden", "denied", "revoked"]);
+  expect(f.requests[2]?.tools.map((entry) => entry.name)).toEqual(["read", "run_program"]);
+});
 it("retains text on stream abort with no executable partial calls and closes once", async () => {
   const f = fixture(async function* () {
     yield { type: "text", delta: "partial text" };

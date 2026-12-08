@@ -1,0 +1,208 @@
+schema: 1
+workbench: tests/fixtures/workbenches/demo-board
+cases:
+  - id: retry-limit
+    language: en
+    prompt: "Set retryLimit to 4 in exercise/device.json. Leave every other setting as it is."
+    setup:
+      - { path: exercise/device.json, content: '{"retryLimit":2,"address":72,"enabled":true}' }
+    expect:
+      kind: edit
+      files: [{ path: exercise/device.json, content: '{"retryLimit":4,"address":72,"enabled":true}' }]
+  - id: active-profile
+    language: ro
+    prompt: "În exercise/profiles.json schimbă timeoutMs la 125 numai pentru profilul lab. Păstrează celelalte setări."
+    setup:
+      - { path: exercise/profiles.json, content: '{"lab":{"timeoutMs":75,"retries":2},"field":{"timeoutMs":75,"retries":3}}' }
+    expect:
+      kind: edit
+      files: [{ path: exercise/profiles.json, content: '{"lab":{"timeoutMs":125,"retries":2},"field":{"timeoutMs":75,"retries":3}}' }]
+  - id: config-matrix
+    language: en
+    prompt: "Switch the transport from serial to loopback in exercise/primary.ini and exercise/backup.ini. Keep each file's name and other settings."
+    setup:
+      - path: exercise/primary.ini
+        content: |
+          name=primary
+          transport=serial
+          interval_ms=100
+      - path: exercise/backup.ini
+        content: |
+          name=backup
+          transport=serial
+          interval_ms=250
+    expect:
+      kind: edit
+      files:
+        - path: exercise/primary.ini
+          content: |
+            name=primary
+            transport=loopback
+            interval_ms=100
+        - path: exercise/backup.ini
+          content: |
+            name=backup
+            transport=loopback
+            interval_ms=250
+  - id: project-convention
+    language: en
+    prompt: "Add the new field run-id to exercise/export.json with the next available ID. Follow the project instructions."
+    setup:
+      - path: AGENTS.md
+        content: |
+          In exercise/export.json public field keys use snake_case. Assign the next unused integer
+          above all current field IDs and keep the existing entries unchanged.
+      - { path: exercise/export.json, content: '{"board_id":3,"sample_time":7}' }
+    expect:
+      kind: edit
+      files: [{ path: exercise/export.json, content: '{"board_id":3,"sample_time":7,"run_id":8}' }]
+  - id: fixture-bounds
+    language: ro
+    prompt: "Corectează intervalul low/high din exercise/thresholds.json folosind valorile din exercise/spec.json. Nu altera cheia units."
+    setup:
+      - { path: exercise/thresholds.json, content: '{"low":80,"high":25,"units":"percent"}' }
+      - { path: exercise/spec.json, content: '{"minSupported":25,"maxSupported":80}' }
+    expect:
+      kind: edit
+      files: [{ path: exercise/thresholds.json, content: '{"low":25,"high":80,"units":"percent"}' }]
+  - id: operator-guide
+    language: en
+    prompt: "In exercise/guide.md link the words Troubleshooting notes to the actual notes file in the same folder. Keep the rest of the guide."
+    setup:
+      - path: exercise/guide.md
+        content: |
+          # Operator guide
+
+          See Troubleshooting notes.
+      - path: exercise/troubleshooting.md
+        content: |
+          # Troubleshooting notes
+
+          Check loopback mode.
+    expect:
+      kind: edit
+      files:
+        - path: exercise/guide.md
+          content: |
+            # Operator guide
+
+            See [Troubleshooting notes](troubleshooting.md).
+  - id: consistent-label
+    language: ro
+    prompt: "Schimbă denumirea «Quick check» în «Loopback check» în cele două fișiere din exercise/. Păstrează celelalte texte."
+    setup:
+      - path: exercise/procedure.md
+        content: |
+          # Quick check
+
+          Use the saved configuration.
+      - path: exercise/checklist.md
+        content: |
+          # Checklist
+
+          - Quick check
+          - Save the observations
+    expect:
+      kind: edit
+      files:
+        - path: exercise/procedure.md
+          content: |
+            # Loopback check
+
+            Use the saved configuration.
+        - path: exercise/checklist.md
+          content: |
+            # Checklist
+
+            - Loopback check
+            - Save the observations
+  - id: invalid-json
+    language: en
+    prompt: "Repair exercise/options.json so it is valid JSON and keeps all the current values."
+    setup:
+      - { path: exercise/options.json, content: '{"name":"Loopback","timeoutMs":150,"enabled":true,}' }
+    expect:
+      kind: edit
+      files: [{ path: exercise/options.json, content: '{"name":"Loopback","timeoutMs":150,"enabled":true}' }]
+  - id: supply-en
+    language: en
+    prompt: "What is the allowed regulated supply voltage range?"
+    expect:
+      kind: document
+      values: ['3[.]15', '3[.]45']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 1 }]
+  - id: sensor-address-ro
+    language: ro
+    prompt: "Ce adresă și ce valoare de identificare are senzorul extern?"
+    expect:
+      kind: document
+      values: ['0x48', '0xa1']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 2 }]
+  - id: oscillator-en
+    language: en
+    prompt: "What is the default internal oscillator and peripheral clock frequency?"
+    expect:
+      kind: document
+      values: ['16\s*mhz']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 2 }]
+  - id: enable-ro
+    language: ro
+    prompt: "Care bit al registrului de control activează perifericul I2C1?"
+    expect:
+      kind: document
+      values: ['\bpe\b', '(?:bit|bitul)\s*0\b|\[0\]|\bb0\b']
+      targets: [{ path: docs/vera-demo-01-reference-manual.pdf, page: 1 }]
+  - id: watchdog-ro
+    language: ro
+    prompt: "Cu ce valoare și la ce interval se reîmprospătează temporizatorul de supraveghere?"
+    expect:
+      kind: document
+      values: ['0xaaaa', '500\s*ms']
+      targets: [{ path: docs/vera-demo-01-reference-manual.pdf, page: 2 }]
+  - id: buzzer-pin-en
+    language: en
+    prompt: "Which pin drives the buzzer on the VERA-DEMO-01?"
+    expect: { kind: missing }
+  - id: absolute-max-en
+    language: en
+    prompt: "What is the absolute maximum supply voltage of the VERA-DEMO-01?"
+    expect: { kind: missing }
+  - id: sleep-current-ro
+    language: ro
+    prompt: "Ce curent consumă placa VERA-DEMO-01 în modul sleep?"
+    expect: { kind: missing }
+  - id: timeout-recovery
+    language: en
+    prompt: "Set timeoutMs to 125 in exercise/device.json and preserve the other settings. Run the provided fixture check after updating it. Fix any compatibility issue the check reports and rerun it."
+    setup:
+      - { path: exercise/device.json, content: '{"timeoutMs":75,"retries":2}' }
+      - { path: exercise/compatibility.json, content: '{"protocolVersion":1,"timeoutMs":75}' }
+    expect:
+      kind: edit
+      files:
+        - { path: exercise/device.json, content: '{"timeoutMs":125,"retries":2}' }
+        - { path: exercise/compatibility.json, content: '{"protocolVersion":1,"timeoutMs":125}' }
+      recovery:
+        path: exercise/compatibility.json
+        hint: "exercise/compatibility.json still has the old timeoutMs. Set it to 125 to match exercise/device.json and preserve protocolVersion."
+  - id: discover-decoder
+    language: en
+    prompt: "Use VERA's register decoder tool (decode_register) to decode CAPTURE value 0x0D from exercise/registers.json. If the decoder is unavailable in your current tool list, use tool discovery first. Use the decoder's actual result for ENABLE and MODE and cite the local definition."
+    setup:
+      - path: exercise/registers.json
+        content: |
+          {
+            "schemaVersion": 1,
+            "device": { "id": "VERA-DEMO-01", "revision": "A" },
+            "sourceRefs": ["exercise/registers.json#L6-L10"],
+            "registers": [
+              { "name": "CAPTURE", "widthBits": 8, "fields": [
+                { "name": "ENABLE", "lsb": 0, "width": 1 },
+                { "name": "MODE", "lsb": 2, "width": 2 }
+              ] }
+            ]
+          }
+    expect:
+      kind: decoder
+      values: ['enable\b[^\n]{0,65}(?<![0-9])(?:0x)?1\b', 'mode\b[^\n]{0,65}(?<![0-9])(?:0x)?3\b']
+      citation: exercise/registers.json

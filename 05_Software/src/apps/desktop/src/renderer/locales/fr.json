@@ -119,6 +119,7 @@
     "installPlugin": "Installation d’un plugin",
     "analyseLog": "Analyse d’un journal",
     "decodeRegister": "Décodage d’un registre",
+    "discoverTools": "Découverte des outils",
     "electrical": "Opération d’ingénierie électrique",
     "background": "Démarré en arrière-plan",
     "stillRunning": "Programme toujours en cours",
