@@ -41,7 +41,7 @@ Wählen Sie **Workbench bearbeiten** in der Übersicht oder im Zeilenmenü. Änd
 | **Indizierung** | Embedding-Einstellungen und die Standardwerte der Dokumentsuche des Agenten |
 | **Plugins** | Aktivierte Plugins, ihre spezialisierten Werkzeugfreigaben und Programme sowie gemeinsame Elektro- / Automatisierungswerkzeuge |
 
-Halten Sie die Anweisungen kurz und sachlich: das Board, der Mikrocontroller, die Toolchain, Konventionen. Nur die ersten 16 KB werden an den Agenten übergeben; VERA warnt, wenn der Text länger ist.
+Halten Sie die Anweisungen kurz und sachlich: das Board, der Mikrocontroller, die Toolchain, Konventionen. Standardmäßig erhält der Agent die ersten 16 KiB der Datei. Ändern Sie das **Limit für Arbeitsbereichsanweisungen (KiB)** im Bereich **Erweitert** des Arbeitsbereichseditors. VERA speichert den vollständigen Text und warnt, wenn nur der Anfang übertragen wird.
 
 ## Skills
 

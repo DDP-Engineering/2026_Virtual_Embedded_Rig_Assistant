@@ -41,7 +41,7 @@ Selectează **Editează workbench-ul** în prezentare sau în meniul rândului. 
 | **Indexare** | Setările de embedding și valorile implicite ale căutării agentului în documente |
 | **Pluginuri** | Plugin-uri activate, instrumentele specializate permise și programele lor, instrumente comune electrice / automatizări |
 
-Păstrează instrucțiunile scurte și factuale: placa, microcontrolerul, toolchainul, convențiile. Doar primii 16 KB ajung la agent; VERA te avertizează când textul este mai lung.
+Păstrează instrucțiunile scurte și factuale: placa, microcontrolerul, toolchainul, convențiile. Implicit, agentul primește primii 16 KiB din fișier. Schimbă valoarea **Limită instrucțiuni (KiB)** în secțiunea **Avansat** din editorul workbench-ului. VERA salvează textul integral și te avertizează când include doar începutul.
 
 ## Skills
 

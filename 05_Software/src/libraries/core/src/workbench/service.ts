@@ -24,6 +24,7 @@ import {
   moveRecentWorkbench,
   pagedDocumentKinds,
   parseRef,
+  pinnedContextLimit,
   type RecentWorkbenchState,
   resolveAdvanced,
   runtimeWorkbenchConfig,
@@ -1144,16 +1145,19 @@ export class WorkbenchService {
       }),
     );
   }
-  private async pinned(folder: string): Promise<{ content: string; oversized: boolean }> {
-    if (!(await ordinary(folder, true))) throw veraError("NOT_FOUND");
-    await ordinary(join(folder, ".vera"), true);
-    const path = join(folder, ".vera/WORKBENCH.md");
-    if (!(await ordinary(path, false))) return { content: "", oversized: false };
-    const content = (await this.host.files.read(path)) ?? "";
-    return { content, oversized: Buffer.byteLength(content, "utf8") > 16384 };
-  }
   getPinned(): Promise<{ content: string; oversized: boolean }> {
-    return this.run(() => this.pinned(this.current().folder));
+    return this.run(async () => {
+      const { folder, config } = this.current();
+      if (!(await ordinary(folder, true))) throw veraError("NOT_FOUND");
+      await ordinary(join(folder, ".vera"), true);
+      const path = join(folder, ".vera/WORKBENCH.md");
+      if (!(await ordinary(path, false))) return { content: "", oversized: false };
+      const content = (await this.host.files.read(path)) ?? "";
+      return {
+        content,
+        oversized: Buffer.byteLength(content, "utf8") > pinnedContextLimit(config.advanced).bytes,
+      };
+    });
   }
   recent(
     remove?: string,
@@ -1234,7 +1238,10 @@ export class WorkbenchService {
         const state = await this.writable();
         if (expectedId !== undefined && state.config.id !== expectedId) throw veraError("CONFLICT");
         await this.host.files.writeAtomic(join(state.folder, ".vera/WORKBENCH.md"), content);
-        return { content, oversized: Buffer.byteLength(content, "utf8") > 16384 };
+        return {
+          content,
+          oversized: Buffer.byteLength(content, "utf8") > pinnedContextLimit(state.config.advanced).bytes,
+        };
       }),
     );
   }

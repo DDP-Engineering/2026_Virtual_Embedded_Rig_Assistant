@@ -6,7 +6,7 @@ VERA, the Virtual Embedded Rig Assistant, is a single-user desktop application f
 
 Concepts:
 
-- **Workbench**: a local folder; its configuration and runtime data are in `.vera/` (`workbench.yaml`, `WORKBENCH.md`, `.veraignore`, `skills/`, `vera.db`). `WORKBENCH.md` is the pinned project context in every system prompt, bounded at 16384 UTF-8 bytes.
+- **Workbench**: a local folder; its configuration and runtime data are in `.vera/` (`workbench.yaml`, `WORKBENCH.md`, `.veraignore`, `skills/`, `vera.db`). `WORKBENCH.md` is pinned project context in the system prompt. Its UTF-8 prefix is bounded by the workbench-only Advanced instruction limit, which defaults to 16 KiB.
 - **Documents**: the files selected by `docs.include` (default `docs/**`, `.gitignore` honoured by default, per-workbench file count and size limits): PDF, Office and OpenDocument, HTML, Markdown and text.
 - **Session**: one conversation with its tool calls, approvals, changes and artifacts; sessions are archived, exported, searched and reordered.
 - **Skills**: Agent Skills procedures (`SKILL.md`) from the workbench, the user's folder or a plugin.

@@ -370,7 +370,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.locator("#pinned-content").fill("ă".repeat(9000));
     // "Unsaved changes" is a status too; the oversize warning is the one this checks.
     await expect(
-      page.locator(".workbench-editor").getByRole("status").filter({ hasText: "Context exceeds 16 KB" }),
+      page.locator(".workbench-editor").getByRole("status").filter({ hasText: "Context exceeds 16 KiB" }),
     ).toBeVisible();
     await page.locator("[data-project-save]").click();
     await expect(page.locator(".workbench-editor")).not.toBeVisible();

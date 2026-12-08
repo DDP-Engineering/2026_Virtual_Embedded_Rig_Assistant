@@ -12,10 +12,12 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - The main Help button opens one reusable tab alongside Chat.
 - Diagnostic exports include timestamped context usage and compaction.
+- VERA asks the agent to verify edits and report what it checked.
+- Edit workbench > Advanced can change how much of WORKBENCH.md is sent to the model.
 
 ### Fixed
 
-- Notification controls align in a row in App settings and wrap on narrower windows.
+- Notification and privacy controls sit beside their labels and wrap when space is limited.
 - Git status reads linked worktrees with per-worktree configuration enabled.
 - OpenAI reasoning models retain encrypted reasoning across requests in the same session.
-- Diagnostic capture export aligns run checkboxes, labels, and statuses.
+- Diagnostic capture aligns its start controls and the run list in its export.

@@ -11,10 +11,10 @@ entries:
   - category: fixed
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:
-      en: Notification controls line up side by side when there is room.
-      ro: Controalele pentru notificări sunt aliniate pe un rând când există suficient spațiu.
-      de: Die Benachrichtigungseinstellungen stehen bei ausreichend Platz nebeneinander.
-      fr: Les réglages de notification s’alignent sur une ligne si la largeur le permet.
+      en: Notification and privacy controls sit close to their labels.
+      ro: Controalele pentru notificări și confidențialitate sunt lângă etichetele lor.
+      de: Schalter und Auswahlfelder für Datenschutz und Benachrichtigungen stehen neben ihren Labels.
+      fr: Les réglages de confidentialité et de notification sont placés près de leurs libellés.
   - category: fixed
     topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
     text:
@@ -32,10 +32,10 @@ entries:
   - category: fixed
     topic: { en: Diagnostics, ro: Diagnosticare, de: Diagnose, fr: Diagnostic }
     text:
-      en: Run checkboxes, labels, and statuses align in the diagnostic capture export.
-      ro: Casetele de bifare, comenzile și stările sunt aliniate în exportul de diagnostic.
-      de: Kontrollkästchen, Bezeichnungen und Status sind beim Diagnoseexport ausgerichtet.
-      fr: Les cases, libellés et états sont alignés dans la liste d’export de diagnostic.
+      en: Diagnostic capture aligns its start controls and the export list.
+      ro: Pornirea capturii de diagnostic și lista de export au controale aliniate.
+      de: Startoptionen und Exportliste der Diagnoseaufzeichnung sind übersichtlich ausgerichtet.
+      fr: Les commandes de démarrage et la liste d’export du diagnostic sont alignées.
   - category: improved
     topic: { en: Diagnostics, ro: Diagnosticare, de: Diagnose, fr: Diagnostic }
     text:
@@ -43,3 +43,17 @@ entries:
       ro: Exporturile de diagnostic arată când se schimbă contextul și când se rezumă istoricul.
       de: Diagnoseexporte zeigen Änderungen der Kontextnutzung und Zusammenfassungen des Verlaufs.
       fr: Les exports de diagnostic indiquent l’usage du contexte et les compactions de l’historique.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: VERA asks the agent to verify edits and report what it checked.
+      ro: VERA îi cere agentului să verifice modificările și să spună ce a verificat.
+      de: VERA fordert den Agenten auf, Änderungen zu prüfen und über die Prüfung zu berichten.
+      fr: VERA demande à l’agent de vérifier ses modifications et d’indiquer les contrôles effectués.
+  - category: improved
+    topic: { en: Workbench, ro: Workbench, de: Arbeitsbereich, fr: Banc de travail }
+    text:
+      en: Set how much of the workbench instructions the model receives.
+      ro: Poți seta cât din instrucțiunile workbench-ului primește modelul.
+      de: Legen Sie fest, wie viel der Arbeitsbereichsanweisungen das Modell erhält.
+      fr: Réglez la part des instructions du banc envoyée au modèle.

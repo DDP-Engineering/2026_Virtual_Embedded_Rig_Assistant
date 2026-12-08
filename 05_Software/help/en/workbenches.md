@@ -41,7 +41,7 @@ Select **Edit workbench** on the overview or in the row menu. Change the section
 | **Indexing** | Embedding settings and the defaults of the agent's document search |
 | **Plugins** | Enabled plugins, their specialized tool allowances and programs, and shared electrical / automation tools |
 
-Keep the instructions short and factual: the board, the MCU, the toolchain, conventions. Only the first 16 KB are given to the agent; VERA warns when the text is longer.
+Keep the instructions short and factual: the board, the MCU, the toolchain, conventions. By default, the agent receives the first 16 KiB of the file. Set **Workbench instructions limit (KiB)** in **Edit workbench > Advanced** to change the limit for this workbench. VERA saves the full text and warns when only a prefix fits.
 
 ## Skills
 

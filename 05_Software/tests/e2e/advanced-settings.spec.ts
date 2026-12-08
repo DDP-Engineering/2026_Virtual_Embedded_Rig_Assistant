@@ -93,7 +93,7 @@ test("Show advanced settings reveals the Advanced sections and a session value i
   expect(errors).toEqual([]);
 });
 
-test("diagnostic export aligns run checkboxes, commands and statuses", {
+test("diagnostic capture aligns start and export controls", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -119,6 +119,24 @@ test("diagnostic export aligns run checkboxes, commands and statuses", {
   await page.locator(".workbench-group-name", { hasText: "Diagnostic export bench" }).click();
   await page.locator('[data-action="edit-workbench-overview"]').click();
   await page.locator('[data-project-section="advanced"]').click();
+  const capture = page.locator("[data-diagnostic-capture-panel]");
+  const startControls = capture.locator("h3, [data-action='capture-start'], [data-capture-minutes]");
+  await expect(startControls).toHaveCount(3);
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    const positions = await startControls.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return { tag: element.tagName, left, width, center: top + height / 2 };
+      }),
+    );
+    const centers = positions.map(({ center }) => center);
+    expect(
+      Math.max(...centers) - Math.min(...centers),
+      `Capture controls at ${width}px: ${JSON.stringify(positions)}`,
+    ).toBeLessThan(1);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('[data-action="capture-start"]').click();
   await page.locator('[data-action="capture-stop"]').click();
   await page.locator('[data-action="capture-export-choose"]').click();
@@ -154,4 +172,63 @@ test("diagnostic export aligns run checkboxes, commands and statuses", {
     expect(short.command.left).toBeCloseTo(long.command.left);
     expect(long.truncated).toBe(true);
   }
+});
+
+test("saves and resets the workbench instructions limit without discarding text", {
+  tag: "@parallel-browser",
+}, async ({ page, rendererUrl }) => {
+  await page.goto(`${rendererUrl}/?mock=chat`);
+  await page.evaluate(async () => {
+    const modulePath = "/api/index.ts";
+    const { api } = await import(modulePath);
+    await api.updateSettings({ showAdvanced: true });
+  });
+  await page.locator('[data-i18n="nav.welcome"]').click();
+  await page.locator("#workbench-name").fill("Instructions limit bench");
+  await page.locator('[data-action="choose-create"]').click();
+  await page.locator('[data-action="create-workbench"]').click();
+  await page.locator(".workbench-group-name", { hasText: "Instructions limit bench" }).click();
+  const open = page.locator('[data-action="edit-workbench-overview"]');
+  const dialog = page.locator(".workbench-editor");
+  const advanced = dialog.locator('[data-project-section="advanced"]');
+  const instructions = dialog.locator('[data-project-section="instructions"]');
+  const limit = dialog.locator('[data-advanced-field="pinnedContextKiB"]');
+  const field = limit.locator("input");
+  const warning = dialog.getByRole("status").filter({ hasText: "Context exceeds" });
+  const save = dialog.locator("[data-project-save]");
+  await open.click();
+  await advanced.click();
+  await expect(field).toHaveAttribute("placeholder", "16 (default)");
+  await instructions.click();
+  const text = "ă".repeat(10 * 1024);
+  await dialog.locator("#pinned-content").fill(text);
+  await expect(warning).toContainText("16 KiB");
+
+  await advanced.click();
+  await field.fill("129");
+  await expect(save).toBeDisabled();
+  await field.fill("18");
+  await expect(warning).toContainText("18 KiB");
+  await field.fill("32");
+  await expect(warning).toHaveCount(0);
+  await save.click();
+  await expect(dialog).not.toBeVisible();
+
+  await open.click();
+  await advanced.click();
+  await expect(field).toHaveValue("32");
+  await instructions.click();
+  await expect(dialog.locator("#pinned-content")).toHaveValue(text);
+  await advanced.click();
+  await limit.getByRole("button", { name: "Reset" }).click();
+  await expect(warning).toContainText("16 KiB");
+  await save.click();
+  await expect(dialog).not.toBeVisible();
+
+  await open.click();
+  await advanced.click();
+  await expect(field).toHaveValue("");
+  await expect(warning).toContainText("16 KiB");
+  await instructions.click();
+  await expect(dialog.locator("#pinned-content")).toHaveValue(text);
 });

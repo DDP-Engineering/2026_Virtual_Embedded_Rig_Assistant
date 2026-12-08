@@ -168,6 +168,26 @@ test("localizes and fits the notification controls in all four interface languag
     ]);
     await expect(panel.getByRole("switch", { name: approvals })).toBeChecked();
     await expect(panel.getByRole("switch", { name: questions })).toBeChecked();
+    const settings = page.getByRole("tabpanel");
+    const privacy = settings.locator("[data-mask-area]");
+    await expect(privacy).toHaveCount(4);
+    const pairs = settings.locator("[data-mask-area], .notification-controls > label");
+    await expect
+      .poll(() =>
+        pairs.evaluateAll((labels) => {
+          const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return labels.every((label) => {
+            const control = label.querySelector("input, select");
+            if (!control) return false;
+            const text = document.createRange();
+            text.setStart(label, 0);
+            text.setEndBefore(control);
+            const gap = control.getBoundingClientRect().left - text.getBoundingClientRect().right;
+            return gap >= 0 && gap <= rem;
+          });
+        }),
+      )
+      .toBe(true);
     const controls = panel.locator("label");
     await expect(controls).toHaveCount(3);
     await expect
@@ -187,9 +207,13 @@ test("localizes and fits the notification controls in all four interface languag
   const controls = page.getByRole("region", { name: "Notifications", exact: true }).locator("label");
   await expect
     .poll(() =>
-      controls.evaluateAll(
-        (labels) => new Set(labels.map((label) => label.getBoundingClientRect().top)).size,
-      ),
+      controls.evaluateAll((labels) => {
+        const centers = labels.map((label) => {
+          const { top, height } = label.getBoundingClientRect();
+          return top + height / 2;
+        });
+        return Math.max(...centers) - Math.min(...centers);
+      }),
     )
-    .toBe(3);
+    .toBeGreaterThan(16);
 });

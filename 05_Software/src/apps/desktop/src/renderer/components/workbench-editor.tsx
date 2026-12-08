@@ -4,6 +4,7 @@ import {
   advancedEditPatch,
   type CommandPrefixDisplay,
   type EmbeddingSwitchApproval,
+  pinnedContextLimit,
   questionTimeoutMinutesSchema,
   type WorkbenchSnapshot,
   workbenchDocsSchema,
@@ -210,6 +211,7 @@ export function WorkbenchEditor({
       if (mounted.current) setPending(false);
     }
   }
+  const instructionLimit = pinnedContextLimit(config.advanced);
   return (
     <section
       hidden={!shown}
@@ -276,8 +278,8 @@ export function WorkbenchEditor({
                 {t("settings.retry")}
               </button>
             )}
-            {new TextEncoder().encode(instructions).byteLength > 16384 && (
-              <p role="status">{t("workbench.pinnedOversized")}</p>
+            {new TextEncoder().encode(instructions).byteLength > instructionLimit.bytes && (
+              <p role="status">{t("workbench.pinnedOversized", { limit: instructionLimit.kib })}</p>
             )}
             {partial && <p role="alert">{t("projects.partialSave")}</p>}
             {workbench.readOnly && <p role="status">{t("workbench.readOnly")}</p>}

@@ -39,7 +39,7 @@ a workbench keeps only these entries under `<root>/.vera/`:
 | Entry | Content |
 |---|---|
 | `workbench.yaml` | Configuration; parsed with unique keys, saved atomically through the write queue with `yaml` stringify (comments and formatting are not kept) |
-| `WORKBENCH.md` | Instructions; the system prompt carries them in `<workbench>` tags, at most the first 16384 UTF-8 bytes (core `agent/prompt.ts`). Create writes the English template (headings Device under test, Bench setup, Conventions, Known issues) unless the file exists |
+| `WORKBENCH.md` | Instructions; the system prompt carries them in `<workbench>` tags, up to the resolved `pinnedContextKiB` Advanced limit in UTF-8 bytes (default 16 KiB) (core `agent/prompt.ts`). Create writes the English template (headings Device under test, Bench setup, Conventions, Known issues) unless the file exists |
 | `.veraignore` | Optional, gitignore syntax relative to the root |
 | `.gitignore` | Written exclusively on create when missing: `*` with exceptions for `.gitignore`, `workbench.yaml`, `WORKBENCH.md`, `.veraignore` and `skills/` |
 | `skills/<name>/` | Workbench [skills](skills.md) |
@@ -142,7 +142,7 @@ after trimming) are required; every block has its schema default.
   Disposal after release or ownership loss preserves source bytes through writer-first/read-only-last close.
 - Host-only readConfig queues one confined current disk read/parse, validates format/schema and unchanged identity, and refreshes snapshot config without recomputing catalog warnings. getConfig shares that refresh and retains ordinary skill/plugin warnings. Invalid data, changed identity, redirected paths and closed state retain INVALID/CONFLICT/DENIED/NOT_FOUND errors and leave the snapshot unchanged. Review uses readConfig before pinned context; metadata uses the snapshot. Tests: service.test.ts and desktop main/plan-review-boundary.test.ts (real service composition); only the file-symlink confinement probe is Linux-only on the documented unprivileged Windows host.
 - Config get/update deep-merges known mutable fields with current disk data, retains unknown keys,
-  and fixes id/format. Pinned get/update saves full UTF8 text; oversized counts bytes above16384.
+  and fixes id/format. Pinned get/update retains full UTF-8 text and reports when it exceeds that workbench's saved instruction limit.
 - Registry retrieval/removal/pinning retains application settings entries until explicit removal; folder existence derives missing state.
   Reopen refreshes known metadata.
 - files(query) returns up to50 slash-separated relative ordinary-file paths, case-insensitive substring
