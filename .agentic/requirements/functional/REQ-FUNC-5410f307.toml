@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-5410f307"
+
+title = "Repair unambiguous repeated Markdown heading locators in completed replies"
+
+status = "active"
+
+requirement = """
+When a completed reply contains an unissued Markdown heading citation with the file basename inserted between two heading delimiters, VERA shall replace it with the exact single-heading citation if a successful search_docs or read_doc result issued that reference and current agent masking leaves the replacement unchanged.
+"""
+
+verification = "Replay a session with indexed Markdown results from search_docs and read_doc, and verify both repaired citations open. Test punctuation in basenames. Preserve exact originally issued references and decline replacements requiring masking, wrong basenames, unissued headings or failed results. Refuse a subsequently changed source on reopen."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/citations.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/citations.test.ts", "05_Software/src/libraries/core/src/knowledge/search.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

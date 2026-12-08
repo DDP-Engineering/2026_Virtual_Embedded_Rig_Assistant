@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Message } from "@earendil-works/pi-ai";
 import { expect, it } from "vitest";
 import { captureCitation } from "../wireshark/citations.js";
-import { addIssuedCitationRefs, validateCitations } from "./citations.js";
+import { addIssuedCitationRefs, repairIssuedHeadingCitations, validateCitations } from "./citations.js";
 
 it("uses artifact listing references for discovery without issuing citation evidence", () => {
   const ref = "artifact:report.md";
@@ -25,6 +25,32 @@ it("uses artifact listing references for discovery without issuing citation evid
     issued,
   );
   expect(issued).toEqual(new Set([ref]));
+});
+
+it.each([
+  ["rev.a.md", "tensiune-ă"],
+  ["rev#2.md", "clock"],
+  ["rev#h=2.md", ""],
+])("repairs an issued heading in %s without replacing an exact issued marker", (basename, slug) => {
+  const ref = `docs/${basename}#h=${slug}`;
+  const repeated = `docs/${basename}#h=${basename}#h=${slug}`;
+  const marker = `[[${repeated}]]`;
+  const result = (issued: string, toolName: string, isError = false): Message => ({
+    role: "toolResult",
+    toolName,
+    isError,
+    toolCallId: "test",
+    timestamp: 0,
+    content: [{ type: "text", text: JSON.stringify({ ref: issued }) }],
+  });
+  const doc = result(ref, "read_doc");
+  const repair = (messages: Message[], mask = (text: string) => text) =>
+    repairIssuedHeadingCitations(marker, messages, mask);
+  expect(repair([doc])).toBe(`[[${ref}]]`);
+  expect(repair([result(ref, "read_doc", true)])).toBe(marker);
+  expect(repair([result(ref, "read")])).toBe(marker);
+  expect(repair([doc, result(repeated, "search_docs")])).toBe(marker);
+  expect(repair([doc], (text) => text.replace(ref, "[REDACTED]"))).toBe(marker);
 });
 
 it("accepts capture citations only from matching verified offline evidence", async () => {

@@ -51,7 +51,12 @@ import type Database from "better-sqlite3";
 import { parsePatch } from "diff";
 import { ulid } from "ulid";
 import { type ApprovalDecision, ApprovalGate, requestSha256 } from "../agent/approvals.js";
-import { addIssuedCitationRefs, citationLogSource, validateCitations } from "../agent/citations.js";
+import {
+  addIssuedCitationRefs,
+  citationLogSource,
+  repairIssuedHeadingCitations,
+  validateCitations,
+} from "../agent/citations.js";
 import { type CompactionSettings, ContextCompactor } from "../agent/compaction.js";
 import { ContextPolicy } from "../agent/context.js";
 import { imagePaths, imageRequestMessage } from "../agent/message-images.js";
@@ -2465,13 +2470,16 @@ export class SessionService {
     if (event.type === "message.done") {
       this.host.db.transaction(() => this.sync(id, transcript))();
       const verified: DocumentCitationCache = new Map();
+      const text = repairIssuedHeadingCitations(event.text, transcript, (marker) =>
+        this.maskContent("agent", marker),
+      );
       publicEvent = {
         type: "message.done",
         messageId: event.messageId,
-        text: event.text,
+        text,
         citations: await validateCitations(
           this.host.root,
-          event.text,
+          text,
           transcript,
           (name) => this.artifacts.exists(id, name),
           (ref) => this.knowledge.validDocumentRef(ref, verified),

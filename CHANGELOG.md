@@ -12,6 +12,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Document search and reads give the agent citations ready to copy.
 - The agent explains missing values, requested estimates and conflicting sources.
 
+### Fixed
+
+- VERA repairs repeated Markdown heading markers in chat citations backed by a document tool.
+
 ## [0.8.0] - 2026-12-06
 
 ### Changed
