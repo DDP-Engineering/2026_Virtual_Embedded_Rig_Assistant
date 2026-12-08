@@ -8,3 +8,10 @@ entries:
       ro: Agentul pornește cu mai puține unelte și descoperă altele la nevoie.
       de: Der Agent startet mit weniger Werkzeugen und entdeckt weitere bei Bedarf.
       fr: L’agent démarre avec moins d’outils et en découvre d’autres au besoin.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: Document search and reads give the agent citations ready to copy.
+      ro: Căutarea și citirea documentelor oferă agentului citări gata de copiat.
+      de: Dokumentsuche und Lesezugriffe liefern dem Agenten kopierfertige Zitate.
+      fr: La recherche et la lecture de documents donnent à l’agent des citations prêtes à copier.

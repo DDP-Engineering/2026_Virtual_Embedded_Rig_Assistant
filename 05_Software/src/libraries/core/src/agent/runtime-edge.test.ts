@@ -85,6 +85,31 @@ const tool = (name: string, extra: Partial<ToolDef> = {}): ToolDef => ({
 });
 const invoke = (name: string, id = name) => ({ type: "toolCall" as const, id, name, arguments: {} });
 
+it.each(["search_docs", "read_doc"])(
+  "returns a structured failure when %s exceeds the turn cap",
+  async (name) => {
+    const ref = "docs/board.pdf#p=2";
+    const hit = { text: "evidence".repeat(80), ref, citation: `[[${ref}]]` };
+    const output = JSON.stringify(name === "search_docs" ? { results: [hit] } : hit);
+    const replies = [message([invoke(name)], "toolUse"), message([{ type: "text", text: "done" }])];
+    const f = fixture(
+      async function* () {
+        yield { type: "done", message: replies.shift()! };
+      },
+      [tool(name, { execute: async () => output })],
+      {},
+      { maxToolResultChars: 256 },
+    );
+    expect((await f.runtime.send("Read")).stopReason).toBe("end");
+    const done = f.events.find((event) => event.type === "tool.done");
+    expect(done).toMatchObject({ ok: false });
+    if (done?.type !== "tool.done") throw Error("Missing tool result");
+    expect(done.summary.length).toBeLessThanOrEqual(256);
+    expect(JSON.parse(done.summary)).toMatchObject({ isError: true });
+    expect(done.summary).not.toContain("[[");
+  },
+);
+
 it("offers compact schemas, expands after published discovery and resets on the next turn", async () => {
   const replies = [
     message([invoke("discover_tools")], "toolUse"),

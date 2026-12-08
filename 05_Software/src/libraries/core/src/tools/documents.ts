@@ -1,4 +1,4 @@
-import { readDocSchema, searchDocsSchema } from "../knowledge/search.js";
+import { copyableDocumentCitation, readDocSchema, searchDocsSchema } from "../knowledge/search.js";
 import { type ToolDefinition, toolExcludedRoots, toolLimit } from "./context.js";
 export const searchDocsTool: ToolDefinition = {
   name: "search_docs",
@@ -14,7 +14,11 @@ export const searchDocsTool: ToolDefinition = {
         usage: { mode: null, reason: "index-not-ready" },
         message: "No documents indexed yet. Use grep to search text files.",
       };
-    return ctx.knowledge.search(searchDocsSchema.parse(args), signal, toolExcludedRoots(ctx));
+    const found = await ctx.knowledge.search(searchDocsSchema.parse(args), signal, toolExcludedRoots(ctx));
+    return {
+      ...found,
+      results: found.results.map((hit) => ({ ...hit, ...copyableDocumentCitation(hit.ref) })),
+    };
   },
 };
 export const readDocTool: ToolDefinition = {
@@ -28,6 +32,7 @@ export const readDocTool: ToolDefinition = {
     return ctx.knowledge.read(readDocSchema.parse(args), signal, toolExcludedRoots(ctx), {
       limit: toolLimit(ctx, "toolResultChars"),
       maskText: ctx.maskText,
+      copyableCitation: true,
     });
   },
 };

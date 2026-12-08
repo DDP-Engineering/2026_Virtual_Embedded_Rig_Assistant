@@ -674,8 +674,16 @@ export class ReferenceRuntime implements AgentRuntime {
         }
         // The final cut follows the session's Tool result size, so a raised size reaches the model.
         const resultLimit = init.maxToolResultChars ?? 32000;
-        if (output.length > resultLimit)
-          output = `${output.slice(0, resultLimit - 40)}\n[truncated: tool result limit]`;
+        if (output.length > resultLimit) {
+          if (call.name === "read_doc" || call.name === "search_docs") {
+            // A live limit change can leave a larger result than the turn admitted.
+            failed = true;
+            output =
+              '{"isError":true,"error":"Document result exceeds the turn output limit. Narrow the request."}';
+          } else {
+            output = `${output.slice(0, resultLimit - 40)}\n[truncated: tool result limit]`;
+          }
+        }
         const result = toolResult(call, output, failed, this.host.now());
         if (!failed && image) {
           imagesInStep++;

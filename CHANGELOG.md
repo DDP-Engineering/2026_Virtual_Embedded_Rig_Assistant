@@ -9,6 +9,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - The agent starts with a compact tool set and discovers other authorized tools when needed.
+- Document search and reads give the agent citations ready to copy.
 
 ## [0.8.0] - 2026-12-06
 

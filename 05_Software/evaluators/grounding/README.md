@@ -1,5 +1,23 @@
 # Grounding evaluation: document answers, citations and abstention
 
+## Copyable citation A/B
+
+From `05_Software`, with Qwen3.8-27B loaded in LM Studio at 65,536 tokens:
+
+```powershell
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-citations --base-url http://192.168.1.13:1234
+```
+
+The six frozen cases cover ordinary document queries, directed PDF and Markdown reads, and a
+question without a documented answer. Both arms use the same live CLI, current rules and tool
+schemas, low reasoning, and a 16,384-token output budget. The reference arm runs first with only
+the new `citation` field removed from document tool results delivered to the model. The candidate
+receives native output unchanged. The comparison checks the retained wire evidence for both
+document tools, and reports on-target citations, valid citation markers, factual answers and
+abstention. Optional `--cases` and `--repeats` select a smaller run. A narrower run must still
+produce results from both document tools in both arms. Generated evidence stays in
+`evaluation-outputs/grounding/`.
+
 Asks the agent factual questions about the fictional demo board and checks, from the events alone,
 whether it answers correctly, cites the right page, searches the documents first, answers in the
 question's language and refuses to invent values the documents do not contain. The checks follow

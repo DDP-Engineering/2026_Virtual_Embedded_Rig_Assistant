@@ -138,6 +138,46 @@ it("preserves prior opening-bracket paths in precise read and search refs", asyn
     await h.close();
   }
 });
+it("returns exact copyable citations from both agent tools without changing raw refs", async () => {
+  const h = await harness();
+  try {
+    const supported = "docs/board[revA.md";
+    const unsupported = "docs/board[revB].md";
+    for (const path of [supported, unsupported]) await h.add(path, "# Power\nCitationproof1234\n");
+    const ctx = { ...createToolContext(h.root), knowledge: h.knowledge };
+    const registry = new ToolRegistry();
+    const search = await registry.execute(
+      ctx,
+      "search_docs",
+      { query: "Citationproof1234", mode: "keyword" },
+      h.signal,
+    );
+    expect(search.isError).toBe(false);
+    const hits = JSON.parse(search.text).results as { ref: string; citation?: string }[];
+    expect(hits).toHaveLength(2);
+    for (const path of [supported, unsupported]) {
+      const ref = `${path}#h=power`;
+      const read = await registry.execute(ctx, "read_doc", { path, heading: "power" }, h.signal);
+      expect(read.isError).toBe(false);
+      const result = JSON.parse(read.text);
+      const hit = hits.find((item) => item.ref === ref);
+      expect(result.ref).toBe(ref);
+      expect(hit?.ref).toBe(ref);
+      const citation = path === supported ? `[[${ref}]]` : undefined;
+      expect(result.citation).toBe(citation);
+      expect(hit?.citation).toBe(citation);
+    }
+    const empty = await registry.execute(
+      ctx,
+      "search_docs",
+      { query: "nohits8975234", mode: "keyword" },
+      h.signal,
+    );
+    expect(JSON.parse(empty.text).results).toEqual([]);
+  } finally {
+    await h.close();
+  }
+});
 it("validates all issued document kinds against current extraction bounds independent of output budgets", async () => {
   const h = await harness();
   try {
@@ -750,6 +790,7 @@ it("keeps delivered ranges and every part exact at the configured tool response 
     };
     expect(await read("docs/range.pdf", { page: 1, pageEnd: 2 })).toMatchObject({
       ref: "docs/range.pdf#p=1",
+      citation: "[[docs/range.pdf#p=1]]",
       text: firstPage,
       truncated: true,
     });
@@ -761,6 +802,7 @@ it("keeps delivered ranges and every part exact at the configured tool response 
       expect(result).toMatchObject({
         parts: first.parts,
         ref: "docs/parts.pdf#p=1",
+        citation: "[[docs/parts.pdf#p=1]]",
         truncated: part < first.parts,
       });
       text += result.text;

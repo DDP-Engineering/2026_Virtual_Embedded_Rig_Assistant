@@ -65,6 +65,7 @@ cover offered/Read-only commands and retain the existing optional program block 
 - Prompt order is role, rules (the canonical engineering rules, then the optional command, help and plugin-program rules; while the workbench has no indexed document, the
   search_docs rule is replaced by one saying not to call search_docs, REQ-FUNC-9441c5d6; one rule says `@path` or `@"path"` in the user's message names an attached workbench entry to read with tools, REQ-FUNC-a2f48847), workbench, optional skills, optional programs, environment (date, OS family, optional `Shell for run_command`, VERA version, permission mode, indexed documents, optional Git branch), then the Bypass scope paragraph in Bypass. Pinned whitespace/BOM remains verbatim within the workbench's Advanced `pinnedContextKiB` limit (16 KiB by default); oversized text contributes the longest complete scalar prefix and a marker with the resolved limit. Date is UTC from Clock.now once per call. Tool descriptions belong to schemas.
 
+- Oversized document tool results at the final turn cap become a structured refusal so a complete citation is preserved or omitted with the result (REQ-FUNC-f08a69c7).
 - The editing rule asks for project inspection and any needed approval, then the smallest relevant check after the last edit.
   It calls for diff and reference review for documentation, a fix and rerun for regressions caused by the edit, and reporting of verified and unverified outcomes.
 

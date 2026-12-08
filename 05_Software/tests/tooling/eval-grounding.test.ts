@@ -7,6 +7,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const scoring = await import(pathToFileURL(join(root, "evaluators/grounding/scoring.mjs")).href);
 const { spec } = await import(pathToFileURL(join(root, "evaluators/grounding/run.mjs")).href);
 const { loadCases } = await import(pathToFileURL(join(root, "evaluators/shared/cases.mjs")).href);
+const { prepareCitationRequest } = await import(
+  pathToFileURL(join(root, "evaluators/grounding/citation-ab.mjs")).href
+);
 
 describe("grounding scoring", () => {
   it("extracts technical values in a canonical form, ignoring citation refs", () => {
@@ -81,5 +84,60 @@ describe("grounding cases", () => {
     const ids = new Set(known.map((c: { id: string }) => c.id));
     for (const id of ids)
       if (String(id).endsWith("-en")) expect(ids.has(String(id).replace(/-en$/, "-ro"))).toBe(true);
+  });
+
+  it("keeps the citation pilot separate and includes a directed read in both languages", async () => {
+    const file = await loadCases(join(root, "evaluators/grounding/cases/citation-ab.yaml"), spec.expect);
+    expect(file.cases).toHaveLength(6);
+    const reads = file.cases.filter((item: { prompt: string }) => item.prompt.includes("read_doc"));
+    expect(reads.map((item: { language: string }) => item.language)).toEqual(["en", "ro"]);
+  });
+});
+
+describe("citation field A/B", () => {
+  const ref = "docs/board.pdf#p=2";
+  const hit = { ref, citation: `[[${ref}]]`, snippet: "Board evidence." };
+  const payload = (max_tokens = 16384) => ({
+    max_tokens,
+    messages: [
+      { role: "user", content: "Check the docs." },
+      {
+        role: "assistant",
+        tool_calls: [
+          { id: "search", function: { name: "search_docs" } },
+          { id: "read", function: { name: "read_doc" } },
+          { id: "other", function: { name: "other_tool" } },
+        ],
+      },
+      {
+        role: "tool",
+        tool_call_id: "search",
+        content: JSON.stringify({ results: [hit], coverage: "complete" }),
+      },
+      { role: "tool", tool_call_id: "read", content: JSON.stringify({ ...hit, part: 1 }) },
+      { role: "tool", tool_call_id: "other", content: JSON.stringify(hit) },
+    ],
+  });
+
+  it("preserves reference, locator metadata and unrelated messages when stripping control cues", () => {
+    const treatment = payload();
+    prepareCitationRequest(treatment, "copyable");
+    expect(treatment).toEqual(payload());
+    const control = payload();
+    prepareCitationRequest(control, "ref-only");
+    expect(control.messages.slice(0, 2)).toEqual(treatment.messages.slice(0, 2));
+    const evidence = { ref, snippet: hit.snippet };
+    expect(control.messages[2]?.content).toBe(JSON.stringify({ results: [evidence], coverage: "complete" }));
+    expect(control.messages[3]?.content).toBe(JSON.stringify({ ...evidence, part: 1 }));
+    expect(control.messages[4]).toEqual(treatment.messages[4]);
+  });
+
+  it("rejects a missing treatment cue or unexpected output budget before forwarding", () => {
+    const missing = payload();
+    missing.messages[3]!.content = JSON.stringify({ ref });
+    expect(() => prepareCitationRequest(missing, "ref-only")).toThrow(
+      "missing from native document tool output",
+    );
+    expect(() => prepareCitationRequest(payload(4096), "copyable")).toThrow("16384-token output budget");
   });
 });

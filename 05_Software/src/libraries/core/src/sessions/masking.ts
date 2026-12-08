@@ -30,6 +30,23 @@ function parseSearchToolResult(text: string) {
   }
 }
 
+function omitChangedCitation(before: unknown, after: unknown): boolean {
+  if (
+    !before ||
+    typeof before !== "object" ||
+    !("citation" in before) ||
+    typeof before.citation !== "string" ||
+    !after ||
+    typeof after !== "object" ||
+    !("citation" in after)
+  )
+    return false;
+  if ("ref" in before && "ref" in after && before.ref === after.ref && before.citation === after.citation)
+    return false;
+  delete after.citation;
+  return true;
+}
+
 /** Extract validated search-time metadata before the renderer masks the summary text. */
 export function documentSearchToolMetadata(text: string) {
   const result = parseSearchToolResult(text);
@@ -48,6 +65,14 @@ export function maskToolOutput(
   const result = name === "search_docs" ? parseSearchToolResult(text) : undefined;
   if (!result) {
     const masked = scrub(text);
+    if (name === "read_doc" && masked !== text) {
+      try {
+        const projected: unknown = JSON.parse(masked);
+        if (omitChangedCitation(JSON.parse(text), projected)) return JSON.stringify(projected);
+      } catch {
+        // A non-structured tool error still goes through ordinary masking.
+      }
+    }
     if (
       masked.length > limit &&
       (name === "read" ||
@@ -68,6 +93,9 @@ export function maskToolOutput(
   }
   const { coverage, usage, ...rest } = result;
   const masked = maskValue(rest, scrub) as Record<string, unknown>;
+  if (Array.isArray(rest.results) && Array.isArray(masked.results)) {
+    for (const [index, hit] of rest.results.entries()) omitChangedCitation(hit, masked.results[index]);
+  }
   return capToolResult({ ...masked, coverage, usage }, [], limit).text;
 }
 

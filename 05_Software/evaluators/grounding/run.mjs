@@ -6,6 +6,7 @@ import { threshold } from "../shared/agent-report.mjs";
 import { citationValidity, parseEventLines } from "../shared/events.mjs";
 import { familyMain, runAsScript } from "../shared/family-cli.mjs";
 import { resultText } from "../shared/text.mjs";
+import { runCitationAB } from "./citation-ab.mjs";
 import {
   abstains,
   englishQuery,
@@ -73,6 +74,11 @@ function score(item, summary, outcome) {
     completed,
     cited: valid.length > 0,
     citationValidity: citationValidity(summary),
+    validCitations: valid.length,
+    citations: summary.citations.length,
+    invalidLabeledCitations: summary.citations.filter(
+      (citation) => !citation.valid && citation.ref.includes("|"),
+    ).length,
     searchedDocs: firstSearch >= 0,
     searchFirst: firstSearch >= 0 && (firstWeb < 0 || firstSearch < firstWeb),
     languageMatch: languageOf(summary.answer) === item.language,
@@ -113,11 +119,24 @@ function aggregate(cases) {
   const all = repeatsOf(cases);
   const known = repeatsOf(cases, answerable);
   const unknown = repeatsOf(cases, unanswerable);
+  const total = (key) => all.reduce((sum, repeat) => sum + repeat.metrics[key], 0);
   const metrics = [
     ratio("factCorrect", "Fact accuracy (answerable)", share(known, "factCorrect")),
     ratio("cited", "Answers with a valid citation (answerable)", share(known, "cited")),
     ratio("onTarget", "Citation on the expected page (answerable)", share(known, "onTarget")),
     ratio("citationValidity", "Valid citations (all answers)", share(all, "citationValidity")),
+    ratio(
+      "citationPrecision",
+      "Valid citations as a share of all citation markers",
+      total("citations") ? total("validCitations") / total("citations") : null,
+    ),
+    {
+      key: "invalidLabeledCitations",
+      label: "Invalid citation markers with labels",
+      value: total("invalidLabeledCitations"),
+      unit: "count",
+      better: "lower",
+    },
     ratio("searchFirst", "search_docs before any web tool", share(all, "searchFirst")),
     ratio("languageMatch", "Answer in the question's language", share(all, "languageMatch")),
     ratio("englishQuery", "English search for Romanian questions", share(all, "englishQuery")),
@@ -202,7 +221,11 @@ export const spec = {
   score,
   aggregate,
   tables,
+  identityRows: (run) =>
+    run.identity.citationFormat ? [["Citation format", run.identity.citationFormat]] : [],
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  await runAsScript((argv) => familyMain(spec, argv));
+  await runAsScript((argv) =>
+    argv[0] === "ab-citations" ? runCitationAB(spec, argv.slice(1)) : familyMain(spec, argv),
+  );
