@@ -58,6 +58,20 @@ Before drawing a conclusion, read every answer and record a pass or fail against
 Optional `--cases` and `--repeats` select a smaller run. The two runs and `comparison.html` are
 written under `evaluation-outputs/grounding/`.
 
+## Citation instruction A/B
+
+Use the same conflict cases and model configuration to compare the rule that wraps an exact
+`ref` with the rule that prefers the complete `citation` field and checks each local citation.
+Both arms keep the current uncertainty rule, tool payloads and VERA citation validation.
+
+```powershell
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --rule citation-copy --base-url http://192.168.1.13:1234 --cases contradictory-reset-en,contradictory-current-ro
+```
+
+For citation-specific analysis, count valid refs to each target document in the completed
+reply and review the raw stream for malformed markers that VERA corrected. Use the same
+criteria for both arms. The existing conflict scores also check the wording of the answer.
+
 ## Cases
 
 [cases/demo-board.yaml](cases/demo-board.yaml), frozen before the first model run:

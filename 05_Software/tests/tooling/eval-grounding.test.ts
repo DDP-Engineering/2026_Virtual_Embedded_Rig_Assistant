@@ -10,7 +10,7 @@ const { loadCases } = await import(pathToFileURL(join(root, "evaluators/shared/c
 const { prepareCitationRequest } = await import(
   pathToFileURL(join(root, "evaluators/grounding/citation-ab.mjs")).href
 );
-const { prepareUncertaintyRequest, uncertaintyRules } = await import(
+const { citationCopyRules, prepareGroundingRuleRequest, uncertaintyRules } = await import(
   pathToFileURL(join(root, "evaluators/grounding/uncertainty-ab.mjs")).href
 );
 const { expect: uncertaintyExpect, scoreUncertainty } = await import(
@@ -148,7 +148,7 @@ describe("citation field A/B", () => {
   });
 });
 
-describe("uncertainty rule A/B", () => {
+describe("grounding rule A/B", () => {
   const request = (rule: string) => ({
     max_tokens: 16384,
     model: "qwen/qwen3.8-27b",
@@ -159,19 +159,22 @@ describe("uncertainty rule A/B", () => {
     tools: [{ type: "function", function: { name: "search_docs" } }],
   });
 
-  it("replaces only the designated rule and rejects invalid wire inputs", () => {
-    const candidate = request(uncertaintyRules.current);
-    prepareUncertaintyRequest(candidate, "current");
-    expect(candidate).toEqual(request(uncertaintyRules.current));
-    const reference = request(uncertaintyRules.current);
-    prepareUncertaintyRequest(reference, "old");
-    expect(reference).toEqual(request(uncertaintyRules.old));
-    expect(() => prepareUncertaintyRequest(request(uncertaintyRules.old), "old")).toThrow(
+  it.each([
+    ["uncertainty", uncertaintyRules],
+    ["citation copy", citationCopyRules],
+  ])("replaces only the %s rule and rejects invalid wire inputs", (_name, testRules) => {
+    const candidate = request(testRules.current);
+    prepareGroundingRuleRequest(candidate, "current", testRules);
+    expect(candidate).toEqual(request(testRules.current));
+    const reference = request(testRules.current);
+    prepareGroundingRuleRequest(reference, "old", testRules);
+    expect(reference).toEqual(request(testRules.old));
+    expect(() => prepareGroundingRuleRequest(request(testRules.old), "old", testRules)).toThrow(
       "Expected exactly one copy",
     );
-    expect(() => prepareUncertaintyRequest({ ...candidate, max_tokens: 4096 }, "current")).toThrow(
-      "16384-token output budget",
-    );
+    expect(() =>
+      prepareGroundingRuleRequest({ ...candidate, max_tokens: 4096 }, "current", testRules),
+    ).toThrow("16384-token output budget");
   });
 
   const cases = async () =>

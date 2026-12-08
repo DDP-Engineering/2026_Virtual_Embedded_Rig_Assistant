@@ -15,6 +15,12 @@ export const uncertaintyRules = {
     "If the workbench sources do not establish the requested value, say so. Give a typical value or estimate only if the user explicitly asks for one, and state its source or assumptions. If relevant sources disagree, cite each and describe the conflict. Select a value only when the evidence establishes which source applies.",
 };
 
+export const citationCopyRules = {
+  old: "Ground factual claims in available workbench files, documents or web sources. For a local citation, copy the exact ref returned by the tool inside double square brackets. If the tool returns docs/pinout.csv#L7-L8, write [[docs/pinout.csv#L7-L8]]. If it returns docs/manual.pdf#p=12, write [[docs/manual.pdf#p=12]]. Put only the ref inside the brackets. Do not add a label, prefix, number or Markdown link. Cite web sources with returned URLs as Markdown links. Never invent a ref or source URL.",
+  current:
+    "Ground factual claims in available workbench files, documents or web sources. Copy a document tool's complete citation field verbatim, including the double square brackets. If a tool returns only a local ref, copy that exact ref inside double square brackets. Before answering, check that each local citation matches a tool result exactly. Never derive a heading anchor from a filename or title, add labels inside brackets, or invent refs or URLs. Cite returned web URLs as Markdown links.",
+};
+
 function ruleMessage(body, rule) {
   const system = body.messages?.filter((message) => message.role === "system");
   if (
@@ -22,28 +28,28 @@ function ruleMessage(body, rule) {
     typeof system[0].content !== "string" ||
     system[0].content.split(rule).length !== 2
   )
-    throw Error("Expected exactly one copy of the uncertainty rule in VERA's system message.");
+    throw Error("Expected exactly one copy of the tested rule in VERA's system message.");
   return system[0];
 }
 
 /** Reconstruct the reference rule and leave all other request fields intact. */
-export function prepareUncertaintyRequest(body, arm) {
-  if (!Object.hasOwn(uncertaintyRules, arm)) throw Error("Unknown uncertainty-rule arm.");
+export function prepareGroundingRuleRequest(body, arm, rules) {
+  if (!Object.hasOwn(rules, arm)) throw Error("Unknown prompt-rule arm.");
   if ((body.max_completion_tokens ?? body.max_tokens) !== maxOutputTokens)
     throw Error("Expected the configured 16384-token output budget.");
-  const system = ruleMessage(body, uncertaintyRules.current);
-  if (system.content.includes(uncertaintyRules.old)) throw Error("Unexpected legacy rule already present.");
-  if (arm === "old") system.content = system.content.replace(uncertaintyRules.current, uncertaintyRules.old);
+  const system = ruleMessage(body, rules.current);
+  if (system.content.includes(rules.old)) throw Error("Unexpected legacy rule already present.");
+  if (arm === "old") system.content = system.content.replace(rules.current, rules.old);
 }
 
-function wireEvidence(outcome, arm) {
+function wireEvidence(outcome, arm, rules) {
   const requests = outcome.modelRequests.filter((entry) => entry.completion);
   const comparable = requests
     .filter((entry) => entry.body)
     .map((entry) => {
       const body = JSON.parse(entry.body);
-      const system = ruleMessage(body, uncertaintyRules[arm]);
-      system.content = system.content.replace(uncertaintyRules[arm], uncertaintyRules.current);
+      const system = ruleMessage(body, rules[arm]);
+      system.content = system.content.replace(rules[arm], rules.current);
       return { request: sha256(JSON.stringify(body)), system: sha256(system.content) };
     });
   return {
@@ -75,8 +81,8 @@ function verifyPair(reference, candidate) {
     wire.statuses[0] === 200;
   for (const [index, item] of reference.cases.entries()) {
     for (const [repeat, result] of item.repeats.entries()) {
-      const old = result.notes.uncertaintyWire;
-      const current = candidate.cases[index].repeats[repeat].notes.uncertaintyWire;
+      const old = result.notes.ruleWire;
+      const current = candidate.cases[index].repeats[repeat].notes.ruleWire;
       if (
         !valid(old) ||
         !valid(current) ||
@@ -97,9 +103,14 @@ export async function runUncertaintyAB(grounding, argv) {
       repeats: { type: "string", default: "3" },
       cases: { type: "string" },
       label: { type: "string", default: "uncertainty-ab" },
+      rule: { type: "string", default: "uncertainty" },
     },
   });
   if (!values["base-url"]) throw Error("--base-url is required");
+  if (values.rule !== "uncertainty" && values.rule !== "citation-copy")
+    throw Error("--rule must be uncertainty or citation-copy.");
+  const citationCopy = values.rule === "citation-copy";
+  const rules = citationCopy ? citationCopyRules : uncertaintyRules;
   const baseUrl = new URL("/v1", values["base-url"]).href;
   const server = await describeServerModel(baseUrl, values.model);
   if (server?.state !== "loaded" || server.loadedContextLength !== contextWindow)
@@ -109,12 +120,15 @@ export async function runUncertaintyAB(grounding, argv) {
   const spec = {
     family: grounding.family,
     folder: grounding.folder,
-    title: "Grounding: undocumented values, requested estimates and source disagreements",
+    title: citationCopy
+      ? "Grounding: complete citation copy instruction"
+      : "Grounding: undocumented values, requested estimates and source disagreements",
     casesFile: join(grounding.folder, "cases/uncertainty-ab.yaml"),
     expect,
     aggregate: aggregateUncertainty,
     identityRows: (run) => [
-      ["Uncertainty rule", run.identity.uncertaintyRule],
+      ["Rule under test", run.identity.ruleUnderTest],
+      ["Prompt version", run.identity.ruleArm],
       ["Rule SHA-256", run.identity.ruleSha256],
     ],
   };
@@ -126,13 +140,13 @@ export async function runUncertaintyAB(grounding, argv) {
   );
   const runs = [];
   for (const [index, arm] of arms.entries()) {
-    process.stderr.write(`Uncertainty rule: ${arm}\n`);
+    process.stderr.write(`Prompt rule (${values.rule}): ${arm}\n`);
     const { run } = await runAgentFamily(
       {
         ...spec,
         score: (item, summary, outcome) => {
           const score = scoreUncertainty(item, summary, outcome);
-          return { ...score, notes: { ...score.notes, uncertaintyWire: wireEvidence(outcome, arm) } };
+          return { ...score, notes: { ...score.notes, ruleWire: wireEvidence(outcome, arm, rules) } };
         },
       },
       {
@@ -152,8 +166,8 @@ export async function runUncertaintyAB(grounding, argv) {
         record: true,
         observeModel: true,
         observeUsage: true,
-        prepareCompletion: (body) => prepareUncertaintyRequest(body, arm),
-        identity: { uncertaintyRule: arm, ruleSha256: sha256(uncertaintyRules[arm]), cliSha256 },
+        prepareCompletion: (body) => prepareGroundingRuleRequest(body, arm, rules),
+        identity: { ruleUnderTest: values.rule, ruleArm: arm, ruleSha256: sha256(rules[arm]), cliSha256 },
       },
     );
     runs.push(run);
@@ -167,7 +181,7 @@ export async function runUncertaintyAB(grounding, argv) {
     },
     (run, path) => agentReportModel(run, spec, path),
   );
-  process.stderr.write(`Uncertainty reference: ${relative(software, outputs[0])}\n`);
+  process.stderr.write(`Reference: ${relative(software, outputs[0])}\n`);
   process.stderr.write(`Comparison: ${relative(software, report)}\n`);
   return 0;
 }

@@ -15,6 +15,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - VERA repairs repeated Markdown heading markers in chat citations backed by a document tool.
+- VERA asks the agent to copy and verify complete document citations from tool results.
 
 ## [0.8.0] - 2026-12-06
 

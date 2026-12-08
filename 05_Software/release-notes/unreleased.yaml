@@ -29,3 +29,10 @@ entries:
       ro: VERA corectează marcajele Markdown de secțiune repetate în citările din chat.
       de: VERA korrigiert doppelte Markdown-Überschriftenanker in Chat-Zitaten.
       fr: VERA corrige les ancres de titre Markdown répétées dans les citations du chat.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to copy document citations directly from tool results.
+      ro: VERA îi cere agentului să copieze citările direct din rezultatele uneltelor.
+      de: VERA weist den Agenten an, Dokumentzitate direkt aus Werkzeugergebnissen zu übernehmen.
+      fr: VERA demande à l’agent de copier les citations directement depuis les résultats des outils.

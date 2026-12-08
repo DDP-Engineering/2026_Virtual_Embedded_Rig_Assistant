@@ -103,6 +103,10 @@ cover offered/Read-only commands and retain the existing optional program block 
 
 ## Key behaviors
 
+- The canonical prompt tells the model to copy complete document-tool citation markers verbatim,
+  fall back to the exact local ref and check each citation against tool output. Heading anchors come
+  from the tools (REQ-FUNC-405b0fc3).
+
 - The canonical prompt asks the agent to disclose missing evidence and to give an estimate only on
   explicit request, with its source or assumptions. It asks for citations to each conflicting source,
   an explanation of the conflict and a selection only when the evidence establishes which source
