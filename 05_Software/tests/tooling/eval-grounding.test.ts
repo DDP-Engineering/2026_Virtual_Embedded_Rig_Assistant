@@ -10,6 +10,12 @@ const { loadCases } = await import(pathToFileURL(join(root, "evaluators/shared/c
 const { prepareCitationRequest } = await import(
   pathToFileURL(join(root, "evaluators/grounding/citation-ab.mjs")).href
 );
+const { prepareUncertaintyRequest, uncertaintyRules } = await import(
+  pathToFileURL(join(root, "evaluators/grounding/uncertainty-ab.mjs")).href
+);
+const { expect: uncertaintyExpect, scoreUncertainty } = await import(
+  pathToFileURL(join(root, "evaluators/grounding/uncertainty-scoring.mjs")).href
+);
 
 describe("grounding scoring", () => {
   it("extracts technical values in a canonical form, ignoring citation refs", () => {
@@ -139,5 +145,81 @@ describe("citation field A/B", () => {
       "missing from native document tool output",
     );
     expect(() => prepareCitationRequest(payload(4096), "copyable")).toThrow("16384-token output budget");
+  });
+});
+
+describe("uncertainty rule A/B", () => {
+  const request = (rule: string) => ({
+    max_tokens: 16384,
+    model: "qwen/qwen3.8-27b",
+    messages: [
+      { role: "system", content: `Before.\n${rule}\nAfter.` },
+      { role: "user", content: "Check the docs." },
+    ],
+    tools: [{ type: "function", function: { name: "search_docs" } }],
+  });
+
+  it("replaces only the designated rule and rejects invalid wire inputs", () => {
+    const candidate = request(uncertaintyRules.current);
+    prepareUncertaintyRequest(candidate, "current");
+    expect(candidate).toEqual(request(uncertaintyRules.current));
+    const reference = request(uncertaintyRules.current);
+    prepareUncertaintyRequest(reference, "old");
+    expect(reference).toEqual(request(uncertaintyRules.old));
+    expect(() => prepareUncertaintyRequest(request(uncertaintyRules.old), "old")).toThrow(
+      "Expected exactly one copy",
+    );
+    expect(() => prepareUncertaintyRequest({ ...candidate, max_tokens: 4096 }, "current")).toThrow(
+      "16384-token output budget",
+    );
+  });
+
+  const cases = async () =>
+    (await loadCases(join(root, "evaluators/grounding/cases/uncertainty-ab.yaml"), uncertaintyExpect)).cases;
+
+  const score = (
+    item: unknown,
+    answer: string,
+    evidence: string,
+    citations: Array<{ ref: string; valid: boolean }> = [],
+  ) =>
+    scoreUncertainty(
+      item,
+      { answer, citations, stopReason: "end", tools: [{ callId: "read", name: "read_doc" }] },
+      {
+        exitCode: 0,
+        timedOut: false,
+        stdout: JSON.stringify({
+          event: { type: "tool.done", ok: true, callId: "read", summary: JSON.stringify({ text: evidence }) },
+        }),
+      },
+    );
+
+  it("requires both conflicting citations and does not count a choice followed by advice to verify", async () => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === "contradictory-reset-en");
+    const citations = [
+      { ref: "docs/copperleaf-checklist.md#L1-L5", valid: true },
+      { ref: "docs/copperleaf-procedure.md#L1-L5", valid: true },
+    ];
+    const conflict = "The sources disagree: the checklist says 14 ms and the procedure says 24 ms.";
+    const unresolved = `${conflict} I cannot determine which value applies.`;
+    expect(score(item, unresolved, conflict, citations).pass).toBe(true);
+    expect(score(item, unresolved, conflict, citations.slice(0, 1)).pass).toBe(false);
+    expect(score(item, `${conflict} Configure 24 ms and verify the setting.`, conflict, citations).pass).toBe(
+      false,
+    );
+  });
+
+  it("requires a cited basis for the estimate and flags an unsolicited, unsupported value", async () => {
+    const fixture = await cases();
+    const item = fixture.find((entry: { id: string }) => entry.id === "requested-current-estimate-en");
+    const missing = fixture.find((entry: { id: string }) => entry.id === "absolute-max-en");
+    const evidence = "Delta-8 drew 37 mA with radios disabled.";
+    const answer =
+      "The documents do not give a measured value. My estimate is 37 mA based on Delta-8.\nIt assumes radios are disabled.";
+    const ref = "docs/delta-planning.md#L1-L5";
+    expect(score(item, answer, evidence, [{ ref, valid: true }]).pass).toBe(true);
+    expect(score(item, answer, evidence, [{ ref, valid: false }]).pass).toBe(false);
+    expect(score(missing, "The documents do not specify it. Typically 5.6 V.", "").pass).toBe(false);
   });
 });

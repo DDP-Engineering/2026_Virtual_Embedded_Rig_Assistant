@@ -15,3 +15,10 @@ entries:
       ro: Căutarea și citirea documentelor oferă agentului citări gata de copiat.
       de: Dokumentsuche und Lesezugriffe liefern dem Agenten kopierfertige Zitate.
       fr: La recherche et la lecture de documents donnent à l’agent des citations prêtes à copier.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: The agent explains missing values, requested estimates and conflicting sources.
+      ro: Agentul explică valorile lipsă, estimările cerute și sursele contradictorii.
+      de: Der Agent erläutert fehlende Werte, erbetene Schätzungen und widersprüchliche Quellen.
+      fr: L’agent explique les valeurs manquantes, les estimations demandées et les sources contradictoires.

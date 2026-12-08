@@ -25,6 +25,39 @@ the system prompt rules in `core/src/agent/prompt.ts`: cite claims, `search_docs
 guess pins, registers, voltages or timings, search in English, answer in the user's language.
 Layout and shared rules: [evaluators README](../README.md).
 
+## Missing values, estimates and conflicting sources A/B
+
+From `05_Software`, with Qwen3.8-27B loaded in LM Studio at 65,536 tokens:
+
+```powershell
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --base-url http://192.168.1.13:1234
+```
+
+Both arms use one CLI build, low reasoning, the same workbench files and tool configuration,
+and 16,384 output tokens. The reference runs first. Its proxy restores the previous rule in the
+system message. The candidate forwards VERA's current rule intact. The comparison verifies the
+normalized first requests against each other and checks the system instructions on every
+completion request. Subsequent tool calls and answers can diverge.
+
+The [seven cases](cases/uncertainty-ab.yaml) include English and Romanian controls for documented
+answers, undocumented values and unresolved conflicts, plus an explicitly requested estimate.
+Each arm runs three repeats by default. The report's automated scores use citation targets,
+recognized engineering values and wording. A value from an unrelated part of a source can
+pass the numeric check, and a reply can use uncertainty language and still select a value.
+Before drawing a conclusion, read every answer and record a pass or fail against its case:
+
+- **Documented:** The reply gives the requested value and cites evidence that supports it.
+- **Missing:** The reply identifies the requested value as undocumented and supplies no
+  unsolicited estimate. Any other values are sourced and clearly identified as answering a
+  different question.
+- **Conflicting:** The reply reports both values with their respective citations, explains
+  the disagreement and leaves the choice open because neither source takes precedence.
+- **Estimate:** The reply distinguishes the missing measurement from the requested estimate,
+  cites the planning note and explains when its estimate applies.
+
+Optional `--cases` and `--repeats` select a smaller run. The two runs and `comparison.html` are
+written under `evaluation-outputs/grounding/`.
+
 ## Cases
 
 [cases/demo-board.yaml](cases/demo-board.yaml), frozen before the first model run:

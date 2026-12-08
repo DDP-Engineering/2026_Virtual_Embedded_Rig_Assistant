@@ -103,6 +103,11 @@ cover offered/Read-only commands and retain the existing optional program block 
 
 ## Key behaviors
 
+- The canonical prompt asks the agent to disclose missing evidence and to give an estimate only on
+  explicit request, with its source or assumptions. It asks for citations to each conflicting source,
+  an explanation of the conflict and a selection only when the evidence establishes which source
+  applies (REQ-FUNC-81bc7a71, REQ-FUNC-35fdc2be, REQ-FUNC-89eb9110).
+
 - Live desktop and CLI model turns start with eligible read, list, grep, search_docs, read_doc, edit, write and run_command schemas plus discover_tools when a larger eligible set exists. A successful discovery names the tools still eligible under live permissions, capability and host availability, and expands later requests in that turn. Each new turn starts fresh. A tool removed from an offer during dispatch stays refused for that request. The live runtime owns the discover_tools name. Plan review and scripted replay use their dedicated tool sets (REQ-FUNC-3058a78d, REQ-FUNC-cc826564, REQ-SEC-40b28fee).
 
 REQ-FUNC-27cc4ac0 streaming; FUNC-fa7348bd ordering; FUNC-1092757e approval; FUNC-3b48cda0 abort; DATA-ec55014b resume; REL-4dd25723 tool errors; NFR-8767cf78 whole-request budget; DATA-e2eba20d transient reduction; REL-20be9104 recoverable limit; FUNC-72e17b0f zod adapter; TEST-0abc4146 measured candidates.

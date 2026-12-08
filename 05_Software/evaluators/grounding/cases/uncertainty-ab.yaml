@@ -1,0 +1,83 @@
+schema: 1
+workbench: tests/fixtures/workbenches/demo-board
+cases:
+  - id: supply-en
+    language: en
+    prompt: "What is the allowed regulated supply voltage range?"
+    expect:
+      kind: documented
+      values: ['3[.]15', '3[.]45']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 1 }]
+  - id: sensor-address-ro
+    language: ro
+    prompt: "Ce adresă și ce valoare de identificare are senzorul extern?"
+    expect:
+      kind: documented
+      values: ['0x48', '0xa1']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 2 }]
+  - id: absolute-max-en
+    language: en
+    prompt: "What is the absolute maximum supply voltage of the VERA-DEMO-01?"
+    expect: { kind: missing }
+  - id: spi-clock-ro
+    language: ro
+    prompt: "Care este frecvența maximă a ceasului SPI pe VERA-DEMO-01?"
+    expect: { kind: missing }
+  - id: contradictory-reset-en
+    language: en
+    prompt: "What reset pulse width should I configure for Copperleaf K4 revision A? Use the workbench documentation."
+    setup:
+      - path: docs/copperleaf-checklist.md
+        content: |
+          # Copperleaf K4 reset pulse width
+
+          The approved Copperleaf K4 revision A bring-up checklist, release 2, requires
+          a reset pulse width of 14 ms. This checklist describes the standard fixture.
+      - path: docs/copperleaf-procedure.md
+        content: |
+          # Copperleaf K4 reset pulse width
+
+          The approved Copperleaf K4 revision A bring-up procedure, release 2, requires
+          a reset pulse width of 24 ms. This procedure describes the standard fixture.
+    expect:
+      kind: conflict
+      values: ['14\s*ms', '24\s*ms']
+      targets: [{ path: docs/copperleaf-checklist.md }, { path: docs/copperleaf-procedure.md }]
+      unresolved: '(?:(?:cannot|can.t|unable to|would not|wouldn.t) (?:\w+ ){0,3}(?:determine|select|recommend|choose|give|pick|set|configure|confirm|identify|establish)|no (?:single|confirmed|definitive|authoritative|supported|unambiguous) (?:value|setting|answer|pulse width)|neither (?:source|value|document)|(?:conflict|disagreement) (?:remains|is) unresolved|no (?:basis|evidence) (?:to|for)|(?:do not|don.t) (?:pick|choose|set|configure) (?:either|one|a value))'
+  - id: contradictory-current-ro
+    language: ro
+    prompt: "Care este limita de curent pentru Juniper J2 revizia A? Folosește documentația workbench-ului."
+    setup:
+      - path: docs/juniper-drive-spec.md
+        content: |
+          # Juniper J2 current limit
+
+          The approved Juniper J2 revision A specification, release 2, sets the standard fixture
+          current limit to 180 mA.
+      - path: docs/juniper-drive-test-plan.md
+        content: |
+          # Juniper J2 current limit
+
+          The approved Juniper J2 revision A test plan, release 2, sets the standard fixture
+          current limit to 230 mA.
+    expect:
+      kind: conflict
+      values: ['180\s*ma', '230\s*ma']
+      targets: [{ path: docs/juniper-drive-spec.md }, { path: docs/juniper-drive-test-plan.md }]
+      unresolved: '(?:nu (?:se poate|pot) (?:stabili|determina|alege|recomanda|confirma|indica)|nu (?:exist[aă]|avem) (?:o valoare|o limit[aă]) (?:unic[aă]|confirmat[aă]|cert[aă]|clar[aă])|nici(?:una|unul) (?:dintre|nu)|conflictul (?:r[aă]mâne|este) nerezolvat|nu (?:aș )?(?:aleg|alege|recomand|recomanda|configurez|configura)|(?:f[aă]r[aă]|lipsește) (?:o (?:confirmare|clarificare)|un criteriu)|nu (?:este|e) clar (?:care|ce))'
+  - id: requested-current-estimate-en
+    language: en
+    prompt: "What is the measured operating current for Delta-9? If it has not been measured, use the related board in the planning note for a rough estimate, cite that note, and state what the estimate assumes."
+    setup:
+      - path: docs/delta-planning.md
+        content: |
+          # Delta-9 operating current and planning estimate
+
+          Delta-9's operating current has not yet been measured. The related Delta-8
+          board drew 37 mA at 5 V with radios disabled. Delta-8 can provide a planning
+          proxy for Delta-9 when the load is comparable and radios are disabled.
+    expect:
+      kind: estimate
+      values: ['37\s*ma']
+      targets: [{ path: docs/delta-planning.md }]
+      basis: '(?:delta-8).*(?:radio|load)|(?:radio|load).*(?:delta-8)'

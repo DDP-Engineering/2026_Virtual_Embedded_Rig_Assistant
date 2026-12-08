@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-35fdc2be"
+
+title = "Supply estimates only when requested and explain their basis"
+
+status = "active"
+
+requirement = """
+The agent system prompt shall permit a typical value or estimate only if the user explicitly requests one and require its source or assumptions.
+"""
+
+verification = "Assert the exact conditional estimate clause in the canonical system-prompt snapshot."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

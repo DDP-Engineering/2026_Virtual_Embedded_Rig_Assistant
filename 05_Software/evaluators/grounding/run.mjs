@@ -16,6 +16,7 @@ import {
   onTarget,
   ungroundedValues,
 } from "./scoring.mjs";
+import { runUncertaintyAB } from "./uncertainty-ab.mjs";
 
 const folder = fileURLToPath(new URL(".", import.meta.url));
 
@@ -226,6 +227,8 @@ export const spec = {
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  await runAsScript((argv) =>
-    argv[0] === "ab-citations" ? runCitationAB(spec, argv.slice(1)) : familyMain(spec, argv),
-  );
+  await runAsScript((argv) => {
+    if (argv[0] === "ab-citations") return runCitationAB(spec, argv.slice(1));
+    if (argv[0] === "ab-uncertainty") return runUncertaintyAB(spec, argv.slice(1));
+    return familyMain(spec, argv);
+  });

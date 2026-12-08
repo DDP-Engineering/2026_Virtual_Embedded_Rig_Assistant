@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-89eb9110"
+
+title = "Explain conflicts and cite the disagreeing sources"
+
+status = "active"
+
+requirement = """
+When relevant sources disagree, the agent system prompt shall direct the model to cite each source, describe the disagreement and select a value only with evidence that the source applies.
+"""
+
+verification = "Assert the exact conflicting-sources clause within the canonical system-prompt snapshot."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08
