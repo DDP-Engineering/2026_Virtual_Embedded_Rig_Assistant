@@ -1146,12 +1146,13 @@ it("reuses a provider count on the first request of a second CLI process with th
     };
     res.end(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`);
   });
-  // A full pinned context file and a long prompt: more than a cold 32K count admits at two bytes per token,
-  // well inside the window at the measured ratio. A command line cannot carry a prompt that long alone.
+  // The pinned context and prompt cross the explicit cold budget but fit after calibration.
+  // A Windows command line cannot carry a prompt that long without pinned context.
   await writeFile(join(workbench, ".vera/WORKBENCH.md"), "pinned ".repeat(2_300));
   const plain = (await fixture()).workbench;
   const largePrompt = "context ".repeat(3_000);
-  const long = (folder: string) => launch([...custom(workbench, url, largePrompt), "--data", folder]).result;
+  const long = (folder: string) =>
+    launch([...custom(workbench, url, largePrompt), "--context-window", "30720", "--data", folder]).result;
   const cold = await long(data);
   expect(cold.code).toBe(1);
   expect(cold.stdout).toContain("CONTEXT_LIMIT");
@@ -1250,7 +1251,8 @@ it("budgets a long first turn before each real gateway request and refuses an ir
       );
     });
   });
-  const good = await launch(custom(workbench, url)).result;
+  const budget = ["--context-window", "24576"];
+  const good = await launch([...custom(workbench, url), ...budget]).result;
   expect(good.code).toBe(0);
   expect(requests).toHaveLength(3);
   const rows = events(good.stdout);
@@ -1264,8 +1266,12 @@ it("budgets a long first turn before each real gateway request and refuses an ir
   expect(usages.every((usage) => usage.contextTokens <= usage.inputBudgetTokens)).toBe(true);
   expect(JSON.stringify(requests.slice(1))).toContain("context truncated");
   const transcriptFile = join(dir, "data", "settings.json");
-  const bad = await launch([...custom(workbench, url, "input".repeat(6000)), "--data", join(dir, "data")])
-    .result;
+  const bad = await launch([
+    ...custom(workbench, url, "input".repeat(6000)),
+    ...budget,
+    "--data",
+    join(dir, "data"),
+  ]).result;
   expect(bad.code).toBe(1);
   expect(requests).toHaveLength(3);
   expect(bad.stdout).toContain("CONTEXT_LIMIT");

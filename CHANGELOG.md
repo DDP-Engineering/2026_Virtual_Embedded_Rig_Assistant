@@ -6,8 +6,14 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
 ### Changed
 
+- The main Help button opens one reusable tab alongside Chat.
+- Diagnostic exports include timestamped context usage and compaction.
+- VERA asks the agent to verify edits and report what it checked.
+- Edit workbench > Advanced can change how much of WORKBENCH.md is sent to the model.
 - The agent starts with a compact tool set and discovers other authorized tools when needed.
 - Document search and reads give the agent citations ready to copy.
 - The agent explains missing values, requested estimates and conflicting sources.
@@ -17,21 +23,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
-- VERA repairs repeated Markdown heading markers in chat citations backed by a document tool.
-- VERA asks the agent to copy and verify complete document citations from tool results.
-
-## [0.8.0] - 2026-12-06
-
-### Changed
-
-- The main Help button opens one reusable tab alongside Chat.
-- Diagnostic exports include timestamped context usage and compaction.
-- VERA asks the agent to verify edits and report what it checked.
-- Edit workbench > Advanced can change how much of WORKBENCH.md is sent to the model.
-
-### Fixed
-
 - Notification and privacy controls sit beside their labels and wrap when space is limited.
 - Git status reads linked worktrees with per-worktree configuration enabled.
 - OpenAI reasoning models retain encrypted reasoning across requests in the same session.
 - Diagnostic capture aligns its start controls and the run list in its export.
+- VERA repairs repeated Markdown heading markers in chat citations backed by a document tool.
+- VERA asks the agent to copy and verify complete document citations from tool results.
