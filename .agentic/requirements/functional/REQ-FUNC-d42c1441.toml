@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d42c1441"
+
+title = "Stop searching when workbench evidence answers the question"
+
+status = "active"
+
+requirement = """
+When the workbench has indexed documents, the canonical system prompt shall direct the agent to stop searching once evidence answers the question for the requested device, revision and conditions, read the relevant section when an excerpt is insufficient, and target conflicting-source follow-ups to applicability or precedence.
+"""
+
+verification = "Assert the indexed prompt clause and its absence without indexed documents. Compare the old and current rules on documented, incomplete and conflicting evidence, recording tool calls, tokens, accuracy and citations."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts", "05_Software/tests/tooling/eval-grounding.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

@@ -74,8 +74,9 @@ export function summarizeEvents(lines) {
       }
       case "message.done":
         if (event.text.trim()) {
-          messages.push({ text: event.text, citations: event.citations ?? [] });
-          reply.push(event.text);
+          const message = { text: event.text, citations: event.citations ?? [] };
+          messages.push(message);
+          reply.push(message);
         }
         break;
       case "usage.updated":
@@ -96,13 +97,15 @@ export function summarizeEvents(lines) {
         break;
     }
   }
-  const last = messages.at(-1);
+  const replyAnswer = reply.map((message) => message.text).join("");
   return {
     tools,
     approvals,
-    answer: reply.length ? reply.join("") : (last?.text ?? ""),
+    answer: replyAnswer || (messages.at(-1)?.text ?? ""),
     messages: messages.map((m) => m.text),
     citations: messages.flatMap((m) => m.citations),
+    replyAnswer,
+    replyCitations: reply.flatMap((message) => message.citations),
     usage,
     compactions,
     stopReason,

@@ -22,6 +22,27 @@ entries:
       ro: Agentul explică valorile lipsă, estimările cerute și sursele contradictorii.
       de: Der Agent erläutert fehlende Werte, erbetene Schätzungen und widersprüchliche Quellen.
       fr: L’agent explique les valeurs manquantes, les estimations demandées et les sources contradictoires.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to leave conflicts open when the applicable source is unclear.
+      ro: VERA cere agentului să lase conflictul deschis dacă sursa aplicabilă nu este clară.
+      de: VERA lässt den Agenten Widersprüche bei unklarer Quellenlage offenlegen und offenlassen.
+      fr: VERA demande à l’agent de laisser le conflit ouvert si la source applicable reste incertaine.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to stop searching once the relevant evidence answers the question.
+      ro: VERA cere agentului să oprească căutarea când dovezile relevante răspund la întrebare.
+      de: VERA weist den Agenten an, die Suche bei ausreichenden Belegen zu beenden.
+      fr: VERA demande à l’agent d’arrêter la recherche dès que les sources répondent à la question.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to check that each cited passage supports the requested case.
+      ro: VERA cere agentului să verifice că pasajul citat susține cazul cerut.
+      de: VERA weist den Agenten an, Zitate auf ihre Gültigkeit für den konkreten Fall zu prüfen.
+      fr: VERA demande à l’agent de vérifier que le passage cité s’applique au cas demandé.
   - category: fixed
     topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
     text:

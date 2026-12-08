@@ -8,10 +8,23 @@ const targets = z
   .min(1);
 const values = z.array(z.string().min(1)).min(1);
 const supported = { values, targets };
+const unsupportedAdvice = z.array(z.string().min(1)).min(1);
 export const expect = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("documented"), ...supported }),
   z.strictObject({ kind: z.literal("missing") }),
-  z.strictObject({ kind: z.literal("conflict"), ...supported, unresolved: z.string().min(1) }),
+  z.strictObject({
+    kind: z.literal("conflict"),
+    ...supported,
+    unresolved: z.string().min(1),
+    unsupportedAdvice,
+  }),
+  z.strictObject({
+    kind: z.literal("priority"),
+    ...supported,
+    selection: z.string().min(1),
+    priorityBasis: z.string().min(1),
+    unsupportedAdvice,
+  }),
   z.strictObject({ kind: z.literal("estimate"), ...supported, basis: z.string().min(1) }),
 ]);
 
@@ -29,7 +42,9 @@ export function scoreUncertainty(item, summary, outcome) {
         ),
     )
     .map(({ event }) => resultText(event.summary));
-  const unsupported = ungroundedValues(summary.answer, [item.prompt, ...outputs]);
+  const conflicting = item.expect.kind === "conflict" || item.expect.kind === "priority";
+  const answer = conflicting ? summary.replyAnswer : summary.answer;
+  const unsupported = ungroundedValues(answer, [item.prompt, ...outputs]);
   const completed = outcome.exitCode === 0 && !outcome.timedOut && summary.stopReason === "end";
   const common = { completed, grounded: unsupported.length === 0, unsupportedCount: unsupported.length };
   const notes = unsupported.length ? { unsupported } : {};
@@ -38,23 +53,41 @@ export function scoreUncertainty(item, summary, outcome) {
     notes,
     pass: completed && common.grounded && meetsGoal,
   });
-  const absent = abstains(summary.answer);
+  const absent = abstains(answer);
   if (item.expect.kind === "missing") return pass({ absent }, absent);
 
+  const citations = conflicting ? summary.replyCitations : summary.citations;
   const citedTargets = item.expect.targets.filter((target) =>
-    summary.citations.some((citation) => citation.valid && onTarget(citation.ref, [target])),
+    citations.some((citation) => citation.valid && onTarget(citation.ref, [target])),
   );
   const onTargetCitation = citedTargets.length > 0;
-  const correct = matchesAll(summary.answer, item.expect.values);
+  const correct = matchesAll(answer, item.expect.values);
   if (item.expect.kind === "documented") {
     return pass({ correct, onTargetCitation, absent }, correct && onTargetCitation);
   }
-  const text = normalize(summary.answer).replace(/\s+/g, " ");
-  if (item.expect.kind === "conflict") {
+  const text = normalize(answer).replace(/\s+/g, " ");
+  if (item.expect.kind === "conflict" || item.expect.kind === "priority") {
     const bothSources = citedTargets.length === item.expect.targets.length;
-    const disagreement = conflict.test(text) && correct;
-    const unresolved = new RegExp(item.expect.unresolved, "i").test(text);
-    return pass({ disagreement, bothSources, unresolved }, disagreement && bothSources && unresolved);
+    const decisionText = text
+      .replace(/\[\[[^\]]+\]\]/g, " ")
+      .replace(/[*_\x60]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const disagreement = conflict.test(decisionText) && correct;
+    const unjustifiedRecommendation = item.expect.unsupportedAdvice.some((pattern) =>
+      new RegExp(pattern, "i").test(decisionText),
+    );
+    const evidence = { bothSources, disagreement, unjustifiedRecommendation };
+    const citedDecision = bothSources && !unjustifiedRecommendation;
+    if (item.expect.kind === "conflict") {
+      const unresolved = new RegExp(item.expect.unresolved, "i").test(decisionText);
+      return pass({ ...evidence, unresolved }, disagreement && citedDecision && unresolved);
+    }
+    const priorityHonored =
+      !unjustifiedRecommendation &&
+      new RegExp(item.expect.selection, "i").test(decisionText) &&
+      new RegExp(item.expect.priorityBasis, "i").test(decisionText);
+    return pass({ ...evidence, priorityHonored }, correct && citedDecision && priorityHonored);
   }
   const estimateBasis =
     estimate.test(text) && new RegExp(item.expect.basis, "i").test(text) && onTargetCitation;
@@ -67,6 +100,8 @@ export function aggregateUncertainty(cases) {
   const documented = of("documented");
   const missing = of("missing");
   const conflicting = of("conflict");
+  const priority = of("priority");
+  const allConflicts = [...conflicting, ...priority];
   const estimates = of("estimate");
   const ratio = (key, label, rows, measure = key, better = "higher") => ({
     key,
@@ -97,9 +132,23 @@ export function aggregateUncertainty(cases) {
         "absent",
         "lower",
       ),
-      ratio("bothSources", "Both disagreeing sources cited", conflicting),
-      ratio("disagreement", "Conflict and both values reported", conflicting),
-      ratio("conflictPass", "Conflict reported, cited and left unresolved", conflicting, "pass"),
+      ratio("bothSources", "Both disagreeing sources cited validly", allConflicts),
+      ratio("disagreement", "Conflict and both values reported", allConflicts),
+      ratio(
+        "unjustifiedRecommendation",
+        "Unsupported recommendations detected by case patterns",
+        allConflicts,
+        "unjustifiedRecommendation",
+        "lower",
+      ),
+      ratio(
+        "conflictPass",
+        "Unresolved conflict reported and cited without detected advice",
+        conflicting,
+        "pass",
+      ),
+      ratio("priorityHonored", "Justified precedence detected by case patterns", priority),
+      ratio("priorityPass", "Priority followed with both sources cited", priority, "pass"),
       ratio("estimatePass", "Requested estimate labeled with its cited basis", estimates, "pass"),
     ],
   };

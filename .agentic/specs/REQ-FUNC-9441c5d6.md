@@ -13,6 +13,13 @@ Date uses `env.clock.now().toISOString().slice(0, 10)` once per call. Environmen
 
 For edits, the canonical rule asks the model to inspect relevant files and project instructions before editing, announce the change and obtain approval when needed. After the last edit it asks for the smallest check of the requested outcome. For documentation it asks for diff and reference review. The model is instructed to fix failures introduced by its own edit, rerun the check and report verified and unverified outcomes.
 
+The indexed `search_docs` rule asks the model to stop at sufficient evidence, read the
+relevant section when an excerpt is incomplete and target conflicting-source follow-ups to
+applicability or precedence. The zero-index alternative keeps its own instruction.
+
+The citation rule checks that the available passage supports the claim for the requested device,
+revision and conditions. It asks for a targeted lookup when evidence is insufficient.
+
 ## Verification
 
 Snapshot no skills, two skills,20KiB pinned, each mode, programs (including a missing one), commands and help. Boundary assertions cover multibyte cutoffs, exact limit, trailing whitespace, BOM, Unicode count, mutable clock, OS/count metadata and immutable inputs. All rules have a literal oracle independent of snapshots. No live provider required.

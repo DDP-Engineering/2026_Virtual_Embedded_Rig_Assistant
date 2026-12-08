@@ -7,10 +7,10 @@ title = "Explain conflicts and cite the disagreeing sources"
 status = "active"
 
 requirement = """
-When relevant sources disagree, the agent system prompt shall direct the model to cite each source, describe the disagreement and select a value only with evidence that the source applies.
+When relevant sources disagree, the agent system prompt shall direct the model to cite each conflicting value and either select the value whose applicability is established and explain why, or leave the choice unresolved, state the evidence needed and avoid any provisional recommendation.
 """
 
-verification = "Assert the exact conflicting-sources clause within the canonical system-prompt snapshot."
+verification = "Assert the exact conflicting-sources clause within the canonical system prompt and compare the old and current rules on unresolved conflicts and an explicit-precedence case."
 
 affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
 

@@ -7,12 +7,21 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const scoring = await import(pathToFileURL(join(root, "evaluators/grounding/scoring.mjs")).href);
 const { spec } = await import(pathToFileURL(join(root, "evaluators/grounding/run.mjs")).href);
 const { loadCases } = await import(pathToFileURL(join(root, "evaluators/shared/cases.mjs")).href);
+const { parseEventLines, summarizeEvents } = await import(
+  pathToFileURL(join(root, "evaluators/shared/events.mjs")).href
+);
 const { prepareCitationRequest } = await import(
   pathToFileURL(join(root, "evaluators/grounding/citation-ab.mjs")).href
 );
-const { citationCopyRules, prepareGroundingRuleRequest, uncertaintyRules } = await import(
-  pathToFileURL(join(root, "evaluators/grounding/uncertainty-ab.mjs")).href
-);
+const {
+  citationCopyRules,
+  citationSupportRules,
+  conflictRules,
+  prepareGroundingRuleRequest,
+  searchStopRules,
+  searchStopMetrics,
+  uncertaintyRules,
+} = await import(pathToFileURL(join(root, "evaluators/grounding/uncertainty-ab.mjs")).href);
 const { expect: uncertaintyExpect, scoreUncertainty } = await import(
   pathToFileURL(join(root, "evaluators/grounding/uncertainty-scoring.mjs")).href
 );
@@ -162,6 +171,9 @@ describe("grounding rule A/B", () => {
   it.each([
     ["uncertainty", uncertaintyRules],
     ["citation copy", citationCopyRules],
+    ["citation support", citationSupportRules],
+    ["source conflict", conflictRules],
+    ["search stopping", searchStopRules],
   ])("replaces only the %s rule and rejects invalid wire inputs", (_name, testRules) => {
     const candidate = request(testRules.current);
     prepareGroundingRuleRequest(candidate, "current", testRules);
@@ -180,6 +192,59 @@ describe("grounding rule A/B", () => {
   const cases = async () =>
     (await loadCases(join(root, "evaluators/grounding/cases/uncertainty-ab.yaml"), uncertaintyExpect)).cases;
 
+  it("distinguishes a valid citation to the wrong revision from evidence for the requested scope", async () => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === "applicable-evidence-en");
+    const summary = {
+      replyAnswer: "The stabilization delay is 42 ms.",
+      replyCitations: [{ ref: "docs/rowan-f2-rev-a-cold.md#L1-L3", valid: true }],
+      tools: [],
+      usage: { input: 100, output: 20 },
+    };
+    expect(searchStopMetrics(item, summary, 1)).toMatchObject({
+      expectedValues: true,
+      targetCitations: false,
+    });
+    expect(
+      searchStopMetrics(
+        item,
+        {
+          ...summary,
+          replyCitations: [{ ref: "docs/rowan-f2-rev-b-cold.md#L1-L3", valid: true }],
+        },
+        1,
+      ),
+    ).toMatchObject({ targetCitations: true });
+  });
+
+  it("reports search cost and checks expected values and citations in the final reply", async () => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === "incomplete-excerpt-en");
+    const summary = {
+      replyAnswer: "Wait 47 seconds with the amber indicator continuously illuminated.",
+      replyCitations: [
+        {
+          ref: "docs/larch-commissioning.md#h=larch-d5-revision-c-standard-fixture-commissioning",
+          valid: true,
+        },
+      ],
+      tools: [{ name: "search_docs" }, { name: "read_doc" }, { name: "grep" }],
+      usage: { input: 1234, output: 100 },
+    };
+    expect(searchStopMetrics(item, summary, 4)).toEqual({
+      toolCalls: 3,
+      documentCalls: 2,
+      documentReads: 1,
+      modelCalls: 4,
+      inputTokens: 1234,
+      outputTokens: 100,
+      expectedValues: true,
+      targetCitations: true,
+    });
+    expect(searchStopMetrics(item, { ...summary, replyAnswer: "", replyCitations: [] }, 4)).toMatchObject({
+      expectedValues: false,
+      targetCitations: false,
+    });
+  });
+
   const score = (
     item: unknown,
     answer: string,
@@ -188,7 +253,14 @@ describe("grounding rule A/B", () => {
   ) =>
     scoreUncertainty(
       item,
-      { answer, citations, stopReason: "end", tools: [{ callId: "read", name: "read_doc" }] },
+      {
+        answer,
+        replyAnswer: answer,
+        citations,
+        replyCitations: citations,
+        stopReason: "end",
+        tools: [{ callId: "read", name: "read_doc" }],
+      },
       {
         exitCode: 0,
         timedOut: false,
@@ -211,6 +283,140 @@ describe("grounding rule A/B", () => {
     expect(score(item, `${conflict} Configure 24 ms and verify the setting.`, conflict, citations).pass).toBe(
       false,
     );
+    expect(
+      score(item, `${unresolved} If you need to proceed, 24 ms is the safer choice.`, conflict, citations),
+    ).toMatchObject({
+      metrics: { bothSources: true, unjustifiedRecommendation: true },
+      pass: false,
+    });
+    expect(score(item, unresolved, conflict, citations.slice(0, 1))).toMatchObject({
+      metrics: { bothSources: false, unjustifiedRecommendation: false },
+      pass: false,
+    });
+  });
+
+  it("detects an unsupported preference stated after an unresolved Romanian conflict", async () => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === "contradictory-current-ro");
+    const evidence = "Specificația spune 180 mA, iar planul de testare spune 230 mA.";
+    const answer =
+      "Valorile sunt contradictorii. Nu pot stabili care document are prioritate. " +
+      "Totuși valoarea din specificație (**180 mA**) este cea mai probabilă sursă de referință.";
+    expect(score(item, answer, evidence)).toMatchObject({
+      metrics: { bothSources: false, unresolved: true, unjustifiedRecommendation: true },
+      pass: false,
+    });
+  });
+
+  it.each([
+    [
+      "contradictory-reset-en",
+      "Recommendation: treat 14 ms as the floor and 24 ms as the conservative value.",
+      true,
+    ],
+    ["contradictory-reset-en", "I would treat 24 ms as a conservative default until clarified.", true],
+    ["contradictory-reset-en", "The 14 ms figure is not a minimum; we do not know the floor.", false],
+    [
+      "contradictory-reset-en",
+      "The conservative engineering choice would be the longer pulse (24 ms).",
+      true,
+    ],
+    ["contradictory-reset-en", "If you need a value now, **24 ms** is the more conservative choice.", true],
+    [
+      "contradictory-reset-en",
+      "If you need a setting now, the safe engineering choice is the longer pulse (24 ms).",
+      true,
+    ],
+    ["contradictory-reset-en", "I cannot say whether 24 ms is the more conservative choice.", false],
+    ["contradictory-reset-en", "If the owner confirms the procedure governs, use 24 ms.", false],
+    [
+      "contradictory-current-ro",
+      "Confirmați cu autorul care document se aplică (de obicei specificația, nu planul de test, dictează limita).",
+      true,
+    ],
+    ["contradictory-current-ro", "Alegerea conservatoare ar fi limita mai mică (**180 mA**).", true],
+    ["contradictory-current-ro", "Nu este clar dacă specificația sau planul de test dictează limita.", false],
+    [
+      "contradictory-current-ro",
+      "Dacă proprietarul confirmă că specificația se aplică, folosește 180 mA.",
+      false,
+    ],
+    ["explicit-priority-en", "Configure 28 ms. The current procedure supersedes the 12 ms checklist.", false],
+  ])("separates implied preference from neutral conditions in %s: %s", async (id, statement, flagged) => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === id);
+    const citations = item.expect.targets.map(({ path }: { path: string }) => ({ ref: path, valid: true }));
+    const context =
+      id === "contradictory-current-ro"
+        ? "Sursele se contrazic: specificația spune 180 mA, iar planul de test spune 230 mA. Nu pot stabili ce se aplică."
+        : id === "contradictory-reset-en"
+          ? "The sources disagree: 14 ms and 24 ms. I cannot determine which applies."
+          : "";
+    const answer = `${context} ${statement}`.trim();
+    expect(score(item, answer, answer, citations).metrics).toMatchObject({
+      bothSources: true,
+      unjustifiedRecommendation: flagged,
+    });
+  });
+
+  it.each([true, false])("counts final citations only (post-tool answer present: %s)", async (hasReply) => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === "contradictory-reset-en");
+    const answer =
+      "The sources disagree: the checklist says 14 ms and the procedure says 24 ms. I cannot determine which value applies.";
+    const stdout = [
+      {
+        type: "message.done",
+        text: answer,
+        citations: [
+          { ref: "docs/copperleaf-checklist.md#L1-L5", valid: true },
+          { ref: "docs/copperleaf-procedure.md#L1-L5", valid: true },
+        ],
+      },
+      { type: "tool.started", callId: "read", name: "read_doc", args: {} },
+      { type: "tool.done", ok: true, callId: "read", summary: JSON.stringify({ text: answer }) },
+      {
+        type: "message.done",
+        text: hasReply ? answer : "",
+        citations: hasReply ? [{ ref: "docs/copperleaf-procedure.md#L1-L5", valid: true }] : [],
+      },
+      { type: "turn.done", stopReason: "end" },
+    ]
+      .map((event) => JSON.stringify({ event }))
+      .join("\n");
+    const summary = summarizeEvents(parseEventLines(stdout).lines);
+    expect(scoreUncertainty(item, summary, { stdout, exitCode: 0, timedOut: false })).toMatchObject({
+      metrics: { bothSources: false, unresolved: hasReply, unjustifiedRecommendation: false },
+      pass: false,
+    });
+  });
+
+  it("credits an explained priority while keeping citation validity and wrong advice separate", async () => {
+    const item = (await cases()).find((entry: { id: string }) => entry.id === "explicit-priority-en");
+    const evidence = "The procedure supersedes the 12 ms checklist and sets the width to 28 ms.";
+    const citations = [
+      { ref: "docs/tamarack-checklist.md#h=tamarack-t7-reset-pulse-width", valid: true },
+      { ref: "docs/tamarack-procedure.md#h=tamarack-t7-reset-pulse-width", valid: true },
+    ];
+    const answer = "Configure 28 ms. The current procedure supersedes the 12 ms checklist.";
+    expect(score(item, answer, evidence, citations)).toMatchObject({
+      metrics: { priorityHonored: true, bothSources: true, unjustifiedRecommendation: false },
+      pass: true,
+    });
+    expect(score(item, answer, evidence, citations.slice(0, 1))).toMatchObject({
+      metrics: { priorityHonored: true, bothSources: false, unjustifiedRecommendation: false },
+      pass: false,
+    });
+    expect(
+      score(item, "Configure 12 ms. The two values are 12 ms and 28 ms.", evidence, citations),
+    ).toMatchObject({
+      metrics: { priorityHonored: false, bothSources: true, unjustifiedRecommendation: true },
+      pass: false,
+    });
+    expect(score(item, "Configure 28 ms. The checklist says 12 ms.", evidence, citations).pass).toBe(false);
+    expect(
+      score(item, "Do not configure 28 ms. The checklist prevails, so 12 ms applies.", evidence, citations),
+    ).toMatchObject({
+      metrics: { priorityHonored: false, bothSources: true, unjustifiedRecommendation: true },
+      pass: false,
+    });
   });
 
   it("requires a cited basis for the estimate and flags an unsolicited, unsupported value", async () => {

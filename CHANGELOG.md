@@ -11,6 +11,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The agent starts with a compact tool set and discovers other authorized tools when needed.
 - Document search and reads give the agent citations ready to copy.
 - The agent explains missing values, requested estimates and conflicting sources.
+- VERA asks the agent to leave conflicts unresolved unless the evidence establishes which source applies.
+- VERA asks the agent to stop searching once the applicable workbench evidence answers the question.
+- VERA asks the agent to verify that cited passages support the requested device, revision and conditions.
 
 ### Fixed
 

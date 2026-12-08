@@ -12,6 +12,7 @@ const cases = await load("evaluators/shared/cases.mjs");
 const events = await load("evaluators/shared/events.mjs");
 const html = await load("evaluators/shared/report-html.mjs");
 const agent = await load("evaluators/shared/agent-report.mjs");
+const { runCli } = await load("evaluators/shared/agent-runner.mjs");
 const identity = await load("evaluators/shared/identity.mjs");
 const performance = await load("evaluators/performance/report-model.mjs");
 const retrieval = await load("evaluators/retrieval/report-model.mjs");
@@ -99,6 +100,19 @@ describe("event extraction", () => {
     expect(summary.usage).toEqual({ input: 250, output: 40 });
     expect(summary.stopReason).toBe("end");
     expect(events.citationValidity(summary)).toBe(0.5);
+  });
+
+  it("records first assistant text separately from the earlier reasoning stream", async () => {
+    const script = `
+      const emit = (type) => process.stdout.write(JSON.stringify({event: {type, text: "example"}}) + "\\n");
+      emit("reasoning.delta");
+      setTimeout(() => emit("message.delta"), 40);
+    `;
+    const run = await runCli(script, [], { timeoutMs: 2000, env: process.env, node: ["-e"] });
+    expect(run.exitCode).toBe(0);
+    expect(run.timing.firstTokenMs).not.toBeNull();
+    expect(run.timing.firstTextMs).toBeGreaterThan(run.timing.firstTokenMs);
+    expect(run.timing.totalMs).toBeGreaterThanOrEqual(run.timing.firstTextMs);
   });
 });
 

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a3f49885"
+
+title = "Verify that cited passages support the requested value and scope"
+
+status = "active"
+
+requirement = """
+Before citing a source, the canonical system prompt shall instruct the model to verify that the passage supports its claim for the requested device, revision and conditions, looking up the relevant passage only if its available evidence is insufficient.
+"""
+
+verification = "Assert the exact clause and test the paired request swap. Compare response latency, tool and model calls, tokens and answer support on Qwen4 at 64K/16K, including clear evidence, incomplete excerpts and similar documents for a different scope."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts", "05_Software/tests/tooling/eval-grounding.test.ts", "05_Software/tests/tooling/eval-shared.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

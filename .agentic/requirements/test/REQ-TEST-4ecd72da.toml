@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-TEST-4ecd72da"
+
+title = "Score valid citations independently from unsupported conflict recommendations"
+
+status = "active"
+
+requirement = """
+When a grounding evaluation includes a conflict, the evaluator shall score valid citations in the final reply to the disagreeing sources separately from recognized unsupported recommendations and score a justified selection when the case establishes precedence.
+"""
+
+verification = "Exercise a correctly cited answer with an unsupported fallback, a neutral answer without complete citations, and an answer that follows explicit precedence. Run the A/B for both kinds of conflict and audit the observed answers."
+
+affected_paths = ["05_Software/evaluators/grounding/uncertainty-scoring.mjs", "05_Software/evaluators/grounding/uncertainty-ab.mjs", "05_Software/evaluators/grounding/cases/uncertainty-ab.yaml", "05_Software/evaluators/shared/events.mjs"]
+
+linked_tests = ["05_Software/tests/tooling/eval-grounding.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

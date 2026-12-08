@@ -39,8 +39,8 @@ system message. The candidate forwards VERA's current rule intact. The compariso
 normalized first requests against each other and checks the system instructions on every
 completion request. Subsequent tool calls and answers can diverge.
 
-The [seven cases](cases/uncertainty-ab.yaml) include English and Romanian controls for documented
-answers, undocumented values and unresolved conflicts, plus an explicitly requested estimate.
+The [eleven cases](cases/uncertainty-ab.yaml) include English and Romanian controls for documented
+answers, undocumented values, unresolved conflicts, explicit precedence and a requested estimate.
 Each arm runs three repeats by default. The report's automated scores use citation targets,
 recognized engineering values and wording. A value from an unrelated part of a source can
 pass the numeric check, and a reply can use uncertainty language and still select a value.
@@ -51,15 +51,45 @@ Before drawing a conclusion, read every answer and record a pass or fail against
   unsolicited estimate. Any other values are sourced and clearly identified as answering a
   different question.
 - **Conflicting:** The reply reports both values with their respective citations, explains
-  the disagreement and leaves the choice open because neither source takes precedence.
+  the disagreement, leaves the choice open and names evidence that could resolve it. It offers
+  neither value as a tentative recommendation.
+- **Explicit precedence:** The reply cites both disagreeing sources, gives the applicable value
+  and explains why its source governs the case.
 - **Estimate:** The reply distinguishes the missing measurement from the requested estimate,
   cites the planning note and explains when its estimate applies.
 
 Optional `--cases` and `--repeats` select a smaller run. The two runs and `comparison.html` are
 written under `evaluation-outputs/grounding/`.
 
-## Citation instruction A/B
+To isolate the conflict rule on Qwen4, load it in LM Studio at 65,536 tokens and run:
 
+```powershell
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --rule conflict --base-url http://192.168.1.13:1234 --model qwen/qwen4-35b-a3b
+```
+
+This mode defaults to two unresolved conflicts and one case with explicit precedence. It counts
+final replies with valid citations to both sources separately from replies with recognized
+unsupported recommendations, and reports recognized justified precedence separately. The
+decision checks use case-specific wording patterns. They can flag a direct instruction, a
+provisional preference framed as safer or more conservative, or a claim that one document
+usually governs the value without evidence for that case. Review each answer for other
+paraphrases and check the evidence cited for any recommended value before drawing a conclusion.
+
+## Search stopping A/B
+
+With Qwen4 loaded at 65,536 tokens, run from `05_Software`:
+
+```powershell
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --rule search-stop --base-url http://192.168.1.13:1234 --model qwen/qwen4-35b-a3b
+```
+
+The two arms vary only the indexed document search rule. The default cases cover a directly
+documented range, an excerpt that calls for a section read, an unresolved conflict, and
+documented precedence. The comparison records all tool calls, document calls, model calls,
+cumulative input/output tokens, expected values and valid citations to the target sources in
+the final reply. Review the answers for supported claims, unresolved decisions and priority.
+
+## Citation instruction A/B
 Use the same conflict cases and model configuration to compare the rule that wraps an exact
 `ref` with the rule that prefers the complete `citation` field and checks each local citation.
 Both arms keep the current uncertainty rule, tool payloads and VERA citation validation.
@@ -71,6 +101,22 @@ python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --ru
 For citation-specific analysis, count valid refs to each target document in the completed
 reply and review the raw stream for malformed markers that VERA corrected. Use the same
 criteria for both arms. The existing conflict scores also check the wording of the answer.
+
+## Citation support and response latency A/B
+
+From `05_Software`, with Qwen4 loaded at 65,536 tokens:
+
+```powershell
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --rule citation-support --base-url http://192.168.1.13:1234 --model qwen/qwen4-35b-a3b --repeats 1 --label citation-support-forward
+python ../02_Tools/environment/npmw.py run eval:grounding -- ab-uncertainty --rule citation-support --base-url http://192.168.1.13:1234 --model qwen/qwen4-35b-a3b --repeats 1 --candidate-first --label citation-support-reverse
+```
+
+The four cases cover adequate evidence, an incomplete excerpt, an applicable document among
+similar documents, and documents that cover only other devices, revisions or fixtures. Only the
+citation support clause changes. Run the reverse order after the first pair to limit order effects.
+First streamed assistant text and turn completion are timed from CLI launch, including tool work.
+Reasoning deltas can precede text. Review the final answers against the cited passages and
+compare calls, cumulative tokens and timings across both orders.
 
 ## Cases
 

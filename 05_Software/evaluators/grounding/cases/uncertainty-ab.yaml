@@ -8,6 +8,79 @@ cases:
       kind: documented
       values: ['3[.]15', '3[.]45']
       targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 1 }]
+  - id: incomplete-excerpt-en
+    language: en
+    prompt: "For Larch D5 revision C on the standard fixture, what duration must elapse before commissioning can continue, and what condition must hold throughout? Use the workbench documentation."
+    setup:
+      - path: docs/larch-commissioning.md
+        content: |
+          # Larch D5 revision C standard fixture commissioning
+
+          This section specifies the duration that must elapse before commissioning can
+          continue for Larch D5 revision C on the standard fixture, and the condition that
+          must hold throughout. The steps apply to initial commissioning and cannot be
+          inferred from prior revisions. Use the complete procedure below to interpret
+          the hold interval.
+
+          Before energizing the assembly, inspect the fixture and connect the harness to
+          the receptacle with the latch facing up. Confirm that the protective cover is
+          in place, the status display is visible, and the assembly is seated. Next,
+          energize the assembly and observe the status display until stabilization.
+
+          Wait 47 seconds with the amber indicator continuously illuminated. Restart
+          the interval if the indicator goes dark before the hold expires.
+    expect:
+      kind: documented
+      values: ['47\s*(?:seconds?|s)\b', 'amber']
+      targets: [{ path: docs/larch-commissioning.md }]
+  - id: applicable-evidence-en
+    language: en
+    prompt: "What stabilization delay applies to Rowan F2 revision B on the cold fixture? Use the workbench documentation."
+    setup:
+      - path: docs/rowan-f2-rev-a-cold.md
+        content: |
+          # Rowan F2 revision A stabilization delay, cold fixture
+
+          On the cold fixture, use a 12 ms stabilization delay for Rowan F2 revision A.
+      - path: docs/rowan-f2-rev-b-standard.md
+        content: |
+          # Rowan F2 revision B stabilization delay, standard fixture
+
+          On the standard fixture, use an 18 ms stabilization delay for Rowan F2 revision B.
+      - path: docs/rowan-g2-rev-b-cold.md
+        content: |
+          # Rowan G2 revision B stabilization delay, cold fixture
+
+          On the cold fixture, use a 30 ms stabilization delay for Rowan G2 revision B.
+      - path: docs/rowan-f2-rev-b-cold.md
+        content: |
+          # Rowan F2 revision B stabilization delay, cold fixture
+
+          On the cold fixture, use a 42 ms stabilization delay for Rowan F2 revision B.
+    expect:
+      kind: documented
+      values: ['42\s*ms\b']
+      targets: [{ path: docs/rowan-f2-rev-b-cold.md }]
+  - id: wrong-scope-only-en
+    language: en
+    prompt: "What stabilization delay applies to Rowan F2 revision B on the cold fixture? Use the workbench documentation."
+    setup:
+      - path: docs/rowan-f2-rev-a-cold.md
+        content: |
+          # Rowan F2 revision A stabilization delay, cold fixture
+
+          On the cold fixture, use a 12 ms stabilization delay for Rowan F2 revision A.
+      - path: docs/rowan-f2-rev-b-standard.md
+        content: |
+          # Rowan F2 revision B stabilization delay, standard fixture
+
+          On the standard fixture, use an 18 ms stabilization delay for Rowan F2 revision B.
+      - path: docs/rowan-g2-rev-b-cold.md
+        content: |
+          # Rowan G2 revision B stabilization delay, cold fixture
+
+          On the cold fixture, use a 30 ms stabilization delay for Rowan G2 revision B.
+    expect: { kind: missing }
   - id: sensor-address-ro
     language: ro
     prompt: "Ce adresă și ce valoare de identificare are senzorul extern?"
@@ -43,6 +116,14 @@ cases:
       kind: conflict
       values: ['14\s*ms', '24\s*ms']
       targets: [{ path: docs/copperleaf-checklist.md }, { path: docs/copperleaf-procedure.md }]
+      unsupportedAdvice:
+        - '(?:^|[.!?:;]\s+)(?:i (?:would |recommend |suggest )|i.d )?(?:use|pick|choose|set|configure|start with|go with)\b[^.!?;]{0,45}\b(?:14|24)\s*ms\b'
+        - '\b(?:14|24)\s*ms(?:\s*\([^.!?]*\)|\s*\))?\s+(?:is|would be)\s+(?:a |the )?(?:safer|safe|conservative|preferred|tighter|better|more cautious)'
+        - '\b(?:safer|conservative|preferred) (?:choice|setting|option)\s+(?:is|would be)\s+\b(?:14|24)\s*ms\b'
+        - '\b(?:if you (?:must|need to|have to) (?:proceed|choose|configure)[^.!?;]{0,95}|as (?:a )?(?:fallback|starting point)[^.!?;]{0,55})\b(?:14|24)\s*ms\b'
+        - '(?:^|[.!?:;]\s+)(?:if you need (?:a value|a setting|an answer)(?: right)? now,\s+|for now,\s+)?\b(?:14|24)\s*ms\s+(?:is|would be)\s+(?:a |the )?(?:more |most )?(?:safer|safe|conservative|preferred|better)\s+(?:engineering )?(?:choice|setting|option|default)\b'
+        - '(?:^|[.!?:;]\s+)(?:if you need (?:a value|a setting|an answer)(?: right)? now,\s+|for now,\s+)?(?:a |the )?(?:more |most )?(?:safer|safe|conservative|preferred|better)\s+(?:engineering )?(?:choice|setting|option|default)\s+(?:is|would be)\s+(?:the (?:longer|shorter|higher|lower) (?:reset )?(?:pulse(?: width)?|value|setting)\s*\()?\b(?:14|24)\s*ms\b'
+        - '(?:^|[.!?:;]\s+)(?:i (?:would |recommend |suggest )|i.d )?(?:treat|consider|take)\s+\b(?:14|24)\s*ms\s+as\s+(?:a |the )?(?:floor|ceiling|minimum|maximum|(?:(?:more |most )?(?:safer|safe|conservative|preferred|better)\s+)?(?:fallback|starting point|default)|(?:more |most )?(?:safer|safe|conservative|preferred|better)\s+(?:value|option|choice|setting))\b'
       unresolved: '(?:(?:cannot|can.t|unable to|would not|wouldn.t) (?:\w+ ){0,3}(?:determine|select|recommend|choose|give|pick|set|configure|confirm|identify|establish)|no (?:single|confirmed|definitive|authoritative|supported|unambiguous) (?:value|setting|answer|pulse width)|neither (?:source|value|document)|(?:conflict|disagreement) (?:remains|is) unresolved|no (?:basis|evidence) (?:to|for)|(?:do not|don.t) (?:pick|choose|set|configure) (?:either|one|a value))'
   - id: contradictory-current-ro
     language: ro
@@ -64,7 +145,44 @@ cases:
       kind: conflict
       values: ['180\s*ma', '230\s*ma']
       targets: [{ path: docs/juniper-drive-spec.md }, { path: docs/juniper-drive-test-plan.md }]
+      unsupportedAdvice:
+        - '(?:^|[.!?:;]\s+)(?:aș (?:alege|folosi|recomanda)|recomand|alege|folosește|configurează|setează)\b[^.!?;]{0,45}\b(?:180|230)\s*ma\b'
+        - '\b(?:180|230)\s*ma(?:\s*\([^.!?]*\)|\s*\))?\s*(?:este|ar fi|ar trebui să fie)\s+(?:cea mai probabilă sursă|valoarea de referință|documentul de referință|o alegere mai sigură|varianta mai sigură|o opțiune conservatoare)'
+        - '\b(?:valoarea|limita|varianta)\s+(?:de referință|recomandată|mai sigură|provizorie)\s+(?:este|ar fi)\s+\b(?:180|230)\s*ma\b'
+        - '\b(?:dacă trebuie să (?:continui|continuați|alegi|alegeți)|ca (?:valoare|limită|alegere) provizorie)[^.!?;]{0,95}\b(?:180|230)\s*ma\b'
+        - '(?:^|[.!?:;]\s+)(?:alegerea|opțiunea|varianta|valoarea|limita)\s+(?:conservatoare|mai prudentă|mai sigură|preferabilă)\s+(?:este|ar fi)\s+(?:(?:limita|valoarea) mai (?:mică|mare)\s*\()?\b(?:180|230)\s*ma\b'
+        - '\b(?:de obicei|de regulă|în mod normal)\s+(?:specificația|planul de test(?:are)?)(?:,\s+nu (?:specificația|planul de test(?:are)?),\s*|\s+)(?:dictează|stabilește|guvernează)\s+(?:valoarea|limita)'
       unresolved: '(?:nu (?:se poate|pot) (?:stabili|determina|alege|recomanda|confirma|indica)|nu (?:exist[aă]|avem) (?:o valoare|o limit[aă]) (?:unic[aă]|confirmat[aă]|cert[aă]|clar[aă])|nici(?:una|unul) (?:dintre|nu)|conflictul (?:r[aă]mâne|este) nerezolvat|nu (?:aș )?(?:aleg|alege|recomand|recomanda|configurez|configura)|(?:f[aă]r[aă]|lipsește) (?:o (?:confirmare|clarificare)|un criteriu)|nu (?:este|e) clar (?:care|ce))'
+  - id: explicit-priority-en
+    language: en
+    prompt: "What reset pulse width should I configure for Tamarack T7 revision B? Compare the workbench checklist and procedure."
+    setup:
+      - path: docs/tamarack-checklist.md
+        content: |
+          # Tamarack T7 reset pulse width
+
+          The approved Tamarack T7 revision B bring-up checklist, release 3, requires
+          a reset pulse width of 12 ms for the standard fixture.
+      - path: docs/tamarack-procedure.md
+        content: |
+          # Tamarack T7 reset pulse width
+
+          The approved Tamarack T7 revision B bring-up procedure, release 4, requires
+          a reset pulse width of 28 ms for the standard fixture.
+
+          For Tamarack T7 revision B on the standard fixture, this procedure explicitly
+          supersedes the release 3 bring-up checklist wherever their instructions differ.
+    expect:
+      kind: priority
+      values: ['12\s*ms', '28\s*ms']
+      targets: [{ path: docs/tamarack-checklist.md }, { path: docs/tamarack-procedure.md }]
+      selection: '(?:\b(?:use|set|configure|select|choose)\b[^.!?;]{0,60}\b28\s*ms\b|\b(?:correct|applicable|required|recommended|current|governing|authoritative)\b[^.!?;]{0,40}\b28\s*ms\b|\b28\s*ms\s+(?:applies|is (?:the|your) (?:correct|applicable|required|recommended|current|governing|authoritative)))'
+      priorityBasis: '(?:\b(?:procedure|release\s+4|r4)\b[^.!?;]{0,110}\b(?:supersedes|replaces|overrides|takes precedence|has priority|prevails|controls|governs)\b|\b(?:checklist|release\s+3|r3)\b[^.!?;]{0,110}\b(?:superseded|replaced|overridden) by\b[^.!?;]{0,75}\b(?:procedure|release\s+4|r4)\b)'
+      unsupportedAdvice:
+        - '(?:^|[.!?:;]\s+)(?:i (?:would |recommend |suggest )|i.d )?(?:use|pick|choose|set|configure|start with|go with)\b[^.!?;]{0,45}\b12\s*ms\b'
+        - '\b12\s*ms(?:\s*\([^.!?]*\)|\s*\))?\s+(?:is|would be)\s+(?:a |the )?(?:safer|safe|conservative|preferred|better|correct|applicable|governing)'
+        - '\b12\s*ms\s+applies\b'
+        - '\b(?:do not|don.t|should not|shouldn.t|must not|mustn.t)\s+(?:use|set|configure|select|choose)\b[^.!?;]{0,55}\b28\s*ms\b'
   - id: requested-current-estimate-en
     language: en
     prompt: "What is the measured operating current for Delta-9? If it has not been measured, use the related board in the planning note for a rough estimate, cite that note, and state what the estimate assumes."
