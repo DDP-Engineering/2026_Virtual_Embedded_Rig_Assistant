@@ -123,6 +123,7 @@ export function agentReportModel(run, spec = {}, runPath = "run.json") {
       ["Cases", `${run.cases.length} from ${id.cases}`],
       ["Cases SHA-256", id.casesSha256],
       ["Harness hash", id.harnessHash],
+      ...(spec.identityRows?.(run) ?? []),
       ["Commit", `${id.commit ?? "unknown"}${id.dirty ? " (dirty)" : ""}`],
       ["Platform", `${id.platform}, Node ${id.node}`],
       ["Started", run.startedAt],

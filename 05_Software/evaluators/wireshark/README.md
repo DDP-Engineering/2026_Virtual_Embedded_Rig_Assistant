@@ -2,9 +2,10 @@
 
 Run from `05_Software` with the pinned Node toolchain. Build the workspace libraries with
 `npm run typecheck` through the wrapper, and make native TShark available on the process PATH.
-The evaluator uses a disposable profile and installs the checked-in official analysis package
-there, using its catalog classification and verified package hash. It uses the CLI and VERA model
-gateway for both deterministic loopback replay and real models.
+The evaluator builds the bundled official catalog and installs the analysis package into a disposable
+profile using the catalog's verified package hash. Replay requests tool discovery when the CLI's
+initial tool set omits the required Wireshark tool. Both replay and real models use the same CLI and
+gateway.
 
 ```powershell
 python ../02_Tools/environment/npmw.py npm run eval:wireshark -- run --provider replay --repeats 2

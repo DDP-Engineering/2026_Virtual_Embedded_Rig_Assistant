@@ -75,11 +75,11 @@ function killTree(child) {
     }
 }
 
-/** Runs one CLI command; records when the first event and the first streamed token arrived. */
+/** Runs a CLI command and records first event, token, assistant text and completion times. */
 export function runCli(cli, args, { timeoutMs, env, timeline, node = [] }) {
   return new Promise((resolvePromise, reject) => {
     const started = performance.now();
-    const timing = { firstEventMs: null, firstTokenMs: null, totalMs: null };
+    const timing = { firstEventMs: null, firstTokenMs: null, firstTextMs: null, totalMs: null };
     const child = spawn(process.execPath, [...node, cli, ...args], {
       cwd: software,
       env,
@@ -100,10 +100,11 @@ export function runCli(cli, args, { timeoutMs, env, timeline, node = [] }) {
         if (!line.trim()) continue;
         const now = performance.now() - started;
         // When each event arrived, for measures between events (performance family).
-        if (timeline) timeline.push({ ms: now, type: /"type":"([^"]+)"/.exec(line)?.[1] ?? "" });
+        const type = /"type":"([^"]+)"/.exec(line)?.[1] ?? "";
+        if (timeline) timeline.push({ ms: now, type });
         timing.firstEventMs ??= now;
-        if (timing.firstTokenMs === null && /"type":"(message|reasoning)\.delta"/.test(line))
-          timing.firstTokenMs = now;
+        if (type === "message.delta") timing.firstTextMs ??= now;
+        if (type === "message.delta" || type === "reasoning.delta") timing.firstTokenMs ??= now;
       }
     });
     child.stderr.on("data", (chunk) => err.push(chunk));
@@ -230,6 +231,9 @@ export async function runAgentFamily(spec, options) {
             record: !!options.record,
             maxCompletions: options.maxCompletions,
             observeModel: options.observeModel,
+            observeUsage: options.observeUsage,
+            observeToolCalls: options.observeToolCalls,
+            prepareCompletion: options.prepareCompletion,
           })
         : undefined;
     const providerOrigin =
@@ -273,6 +277,7 @@ export async function runAgentFamily(spec, options) {
         dirty: git.dirty,
         platform: `${process.platform}-${process.arch}`,
         node: process.version,
+        ...options.identity,
       },
       startedAt: startedAt.toISOString(),
       endedAt: null,

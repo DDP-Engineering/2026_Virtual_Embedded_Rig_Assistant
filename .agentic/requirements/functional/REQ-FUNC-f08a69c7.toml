@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f08a69c7"
+
+title = "Keep document citations within tool result limits"
+
+status = "active"
+
+requirement = """
+When an agent-facing document result is bounded, VERA shall keep each returned copyable citation complete and matched to its returned reference.
+"""
+
+verification = "Check retained citations and payload limits in an escaped multipart read and truncated page range, then exceed the final turn limit and verify a structured refusal."
+
+affected_paths = ["05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/src/libraries/core/src/tools/documents.ts", "05_Software/src/libraries/core/src/agent/runtime.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/search.test.ts::keeps delivered ranges and every part exact at the configured tool response limit", "05_Software/src/libraries/core/src/agent/runtime-edge.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

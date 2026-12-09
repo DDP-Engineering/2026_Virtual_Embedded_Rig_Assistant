@@ -346,6 +346,116 @@ it("exports a stopped capture as a masked bundle that traces the call to its run
   }
 });
 
+// REQ-DATA-aa230106
+it("exports timestamped context usage and compaction without transcript content", async () => {
+  const diagnostics = hub();
+  const db = new Database(":memory:");
+  db.exec(schemaSql);
+  try {
+    const capture = await diagnostics.start(first, 15);
+    diagnostics.sessionEvent(first, "ses_1", { type: "turn.started", turnId: "t1" });
+    diagnostics.sessionEvent(first, "ses_1", {
+      type: "message.user",
+      messageId: "m1",
+      text: "private-transcript-text",
+    });
+    const usage = {
+      type: "usage.updated",
+      inputTokens: 2_500_000,
+      outputTokens: 10_000,
+      contextTokens: 455_000,
+      contextWindow: 500_000,
+      requestViewTokens: 450_000,
+      inputBudgetTokens: 458_616,
+      reservedOutputTokens: 16_384,
+      safetyMarginTokens: 25_000,
+      estimated: true,
+      compactionStatus: "none",
+    } as const;
+    const publish = (event: SessionEvent) => {
+      clock += 1000;
+      diagnostics.sessionEvent(first, "ses_1", event);
+    };
+    publish({ ...usage, promptIds: ["private-prompt-id"] });
+    publish({ ...usage, contextTokens: 200_000, requestViewTokens: 200_000, compactionStatus: "running" });
+    publish({
+      type: "context.compacted",
+      covered: 140,
+      fingerprint: "private-fingerprint",
+      note: "private-history-summary",
+      refs: ["private-source-ref"],
+      images: ["private-image-note"],
+    });
+    publish({
+      ...usage,
+      inputTokens: 2_700_000,
+      outputTokens: 10_500,
+      contextTokens: 101_000,
+      requestViewTokens: 99_879,
+      compactionStatus: "completed",
+    });
+    publish({
+      type: "usage.updated",
+      inputTokens: 2_800_000,
+      outputTokens: 11_000,
+      calibration: { modelRef: "private-model-reference", ratio: 0.75 },
+    });
+    await diagnostics.stop(first);
+
+    const bundle = await diagnostics.exportBundle({ ...first, db }, capture.id, []);
+    const files = unzipSync(bundle.bytes);
+    const timeline = strFromU8(files[`vera-diagnostics-${capture.id}/timeline.jsonl`] as Uint8Array);
+    const entries = timeline
+      .trim()
+      .split("\n")
+      .map((line) => diagnosticEntrySchema.parse(JSON.parse(line)))
+      .filter(({ type }) => type === "usage.updated" || type === "context.compacted")
+      .map(({ seq: _, ...entry }) => entry);
+    const { type, ...values } = usage;
+    const ids = { scope: "workbench", sessionId: "ses_1", turnId: "t1" };
+    expect(entries).toEqual([
+      { ...ids, t: "2026-12-03T10:00:01.000Z", type, data: values },
+      {
+        ...ids,
+        t: "2026-12-03T10:00:02.000Z",
+        type,
+        data: { ...values, contextTokens: 200_000, requestViewTokens: 200_000, compactionStatus: "running" },
+      },
+      {
+        ...ids,
+        t: "2026-12-03T10:00:03.000Z",
+        type: "context.compacted",
+        data: { covered: 140 },
+      },
+      {
+        ...ids,
+        t: "2026-12-03T10:00:04.000Z",
+        type,
+        data: {
+          ...values,
+          inputTokens: 2_700_000,
+          outputTokens: 10_500,
+          contextTokens: 101_000,
+          requestViewTokens: 99_879,
+          compactionStatus: "completed",
+        },
+      },
+      {
+        ...ids,
+        t: "2026-12-03T10:00:05.000Z",
+        type,
+        data: { inputTokens: 2_800_000, outputTokens: 11_000, calibrationRatio: 0.75 },
+      },
+    ]);
+    const all = Object.values(files)
+      .map((bytes) => strFromU8(bytes))
+      .join("\n");
+    expect(all).not.toContain("private-");
+  } finally {
+    db.close();
+  }
+});
+
 it("stops every capture as shutdown when the application quits", async () => {
   const diagnostics = hub();
   await diagnostics.start(first, 15);

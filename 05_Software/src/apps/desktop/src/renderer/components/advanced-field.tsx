@@ -152,6 +152,10 @@ export function AdvancedField({
       about: t("advanced.about.commandTimeout"),
     },
     textFileMB: { name: t("advanced.settings.textFileMB"), about: t("advanced.about.textFileMB") },
+    pinnedContextKiB: {
+      name: t("advanced.settings.pinnedContextKiB"),
+      about: t("advanced.about.pinnedContextKiB"),
+    },
     docVolumeFiles: {
       name: t("advanced.settings.docVolumeFiles"),
       about: t("advanced.about.docVolumeFiles"),

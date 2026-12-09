@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-81bc7a71"
+
+title = "State when an engineering value is undocumented"
+
+status = "active"
+
+requirement = """
+The agent system prompt shall direct the model to say when the workbench sources do not establish the requested value.
+"""
+
+verification = "Build system prompts with and without indexed documents and confirm the same explicit missing-value instruction."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

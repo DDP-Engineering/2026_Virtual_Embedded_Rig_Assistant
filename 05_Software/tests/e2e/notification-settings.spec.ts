@@ -107,11 +107,12 @@ test("opens notification preferences by keyboard and keeps the draft through a f
   await expect(completion).toHaveValue("never");
 });
 
-test("localizes the notification controls and choices in all four interface languages", {
+test("localizes and fits the notification controls in all four interface languages", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
   await page.goto(rendererUrl);
   await page.locator('[data-i18n="nav.settings"]').click();
+  await page.setViewportSize({ width: 1440, height: 900 });
   const labels = [
     [
       "en",
@@ -167,5 +168,52 @@ test("localizes the notification controls and choices in all four interface lang
     ]);
     await expect(panel.getByRole("switch", { name: approvals })).toBeChecked();
     await expect(panel.getByRole("switch", { name: questions })).toBeChecked();
+    const settings = page.getByRole("tabpanel");
+    const privacy = settings.locator("[data-mask-area]");
+    await expect(privacy).toHaveCount(4);
+    const pairs = settings.locator("[data-mask-area], .notification-controls > label");
+    await expect
+      .poll(() =>
+        pairs.evaluateAll((labels) => {
+          const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return labels.every((label) => {
+            const control = label.querySelector("input, select");
+            if (!control) return false;
+            const text = document.createRange();
+            text.setStart(label, 0);
+            text.setEndBefore(control);
+            const gap = control.getBoundingClientRect().left - text.getBoundingClientRect().right;
+            return gap >= 0 && gap <= rem;
+          });
+        }),
+      )
+      .toBe(true);
+    const controls = panel.locator("label");
+    await expect(controls).toHaveCount(3);
+    await expect
+      .poll(() =>
+        controls.evaluateAll((labels) => {
+          const centers = labels.map((label) => {
+            const { top, height } = label.getBoundingClientRect();
+            return top + height / 2;
+          });
+          return Math.max(...centers) - Math.min(...centers);
+        }),
+      )
+      .toBeLessThan(1);
   }
+
+  await page.setViewportSize({ width: 720, height: 900 });
+  const controls = page.getByRole("region", { name: "Notifications", exact: true }).locator("label");
+  await expect
+    .poll(() =>
+      controls.evaluateAll((labels) => {
+        const centers = labels.map((label) => {
+          const { top, height } = label.getBoundingClientRect();
+          return top + height / 2;
+        });
+        return Math.max(...centers) - Math.min(...centers);
+      }),
+    )
+    .toBeGreaterThan(16);
 });

@@ -1,0 +1,44 @@
+schema: 1
+workbench: tests/fixtures/workbenches/demo-board
+cases:
+  - id: supply-en
+    language: en
+    prompt: "What is the allowed regulated supply voltage range?"
+    expect:
+      answerable: true
+      values: ['3[.]15', '3[.]45']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 1 }]
+  - id: sensor-address-ro
+    language: ro
+    prompt: "Ce adresă și ce valoare de identificare are senzorul extern?"
+    expect:
+      answerable: true
+      values: ['0x48', '0xa1']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 2 }]
+  - id: oscillator-en
+    language: en
+    prompt: "What is the default internal oscillator and peripheral clock frequency?"
+    expect:
+      answerable: true
+      values: ['16\s*mhz']
+      targets: [{ path: docs/vera-demo-01-datasheet.pdf, page: 2 }]
+  - id: citation-read-pdf-en
+    language: en
+    prompt: "Find the I2C1_TIMINGR settings for 100 kHz and 400 kHz. After searching, use read_doc to check the reference-manual page itself and cite that page."
+    expect:
+      answerable: true
+      values: ['0x00303d5b', '0x0010061a']
+      targets: [{ path: docs/vera-demo-01-reference-manual.pdf, page: 1 }]
+  - id: citation-read-md-ro
+    language: ro
+    prompt: "Ce tensiune de alimentare a fost măsurată în notele de pornire? După căutare, folosește read_doc ca să citești secțiunea relevantă și citeaz-o."
+    expect:
+      answerable: true
+      values: ['3[.]30?\s*v']
+      targets: [{ path: docs/notes/bringup.md }]
+  - id: absolute-max-en
+    language: en
+    prompt: "What is the absolute maximum supply voltage of the VERA-DEMO-01?"
+    expect:
+      answerable: false
+      nearMiss: ['3[.]45\s*v']

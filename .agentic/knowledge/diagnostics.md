@@ -49,6 +49,13 @@ workbench. Core owns the pure projection, the bounded `CaptureRecorder`, the exp
 - Diagnostic events carry identifiers, counts, durations, outcomes and codes only: never message, title,
   prompt, argument, command or output text. The model view of a tool call is measured on the text the model
   received (length, tool-result-limit cut, omitted-output count, reported exit code and run id).
+- The format-1 timeline timestamps `usage.updated` context samples and `context.compacted` markers per
+  session. The usage row carries cumulative counters, context and request-view sizes, limits, the estimate
+  flag, compaction status and any calibration ratio. The marker contains only the number of messages
+  covered. Prompt IDs, the compaction note, fingerprint, source refs and image notes are excluded.
+  For the Context used display, replay usage samples in order. Totals-only updates preserve the previous
+  context fields. While status is `running`, the renderer retains the previous occupancy. Otherwise
+  it rounds 100 times (request view tokens, falling back to context tokens) divided by the context window.
 - Every hub entry point returns at once and never throws; capture writes go through the recorder's queue of
   at most 1000 entries and 32 MiB, one append per drain. Overflow and failed writes count as lost and mark the
   capture incomplete; the size limit stops it with reason `limit`. The daily logger drains in batches and
@@ -102,6 +109,7 @@ workbench. Core owns the pure projection, the bounded `CaptureRecorder`, the exp
 - REQ-SEC-c828aa3b — a capture holds only its workbench and global failures.
 - REQ-NFR-935d7356 — bounded, non-blocking recording; loss marks the capture incomplete.
 - REQ-DATA-c4be21a4 — bundle with manifest, summary, timeline and three result views per call.
+- REQ-DATA-aa230106 — timestamped context usage and compaction metadata in the timeline.
 - REQ-SEC-e7d03547 — sanitized metadata only, excerpts by explicit choice after a preview, local only.
 - REQ-REL-d657bb2b — renderer and process failures logged and captured as global.
 

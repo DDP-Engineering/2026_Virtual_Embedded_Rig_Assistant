@@ -138,6 +138,46 @@ it("preserves prior opening-bracket paths in precise read and search refs", asyn
     await h.close();
   }
 });
+it("returns exact copyable citations from both agent tools without changing raw refs", async () => {
+  const h = await harness();
+  try {
+    const supported = "docs/board[revA.md";
+    const unsupported = "docs/board[revB].md";
+    for (const path of [supported, unsupported]) await h.add(path, "# Power\nCitationproof1234\n");
+    const ctx = { ...createToolContext(h.root), knowledge: h.knowledge };
+    const registry = new ToolRegistry();
+    const search = await registry.execute(
+      ctx,
+      "search_docs",
+      { query: "Citationproof1234", mode: "keyword" },
+      h.signal,
+    );
+    expect(search.isError).toBe(false);
+    const hits = JSON.parse(search.text).results as { ref: string; citation?: string }[];
+    expect(hits).toHaveLength(2);
+    for (const path of [supported, unsupported]) {
+      const ref = `${path}#h=power`;
+      const read = await registry.execute(ctx, "read_doc", { path, heading: "power" }, h.signal);
+      expect(read.isError).toBe(false);
+      const result = JSON.parse(read.text);
+      const hit = hits.find((item) => item.ref === ref);
+      expect(result.ref).toBe(ref);
+      expect(hit?.ref).toBe(ref);
+      const citation = path === supported ? `[[${ref}]]` : undefined;
+      expect(result.citation).toBe(citation);
+      expect(hit?.citation).toBe(citation);
+    }
+    const empty = await registry.execute(
+      ctx,
+      "search_docs",
+      { query: "nohits8975234", mode: "keyword" },
+      h.signal,
+    );
+    expect(JSON.parse(empty.text).results).toEqual([]);
+  } finally {
+    await h.close();
+  }
+});
 it("validates all issued document kinds against current extraction bounds independent of output budgets", async () => {
   const h = await harness();
   try {
@@ -750,6 +790,7 @@ it("keeps delivered ranges and every part exact at the configured tool response 
     };
     expect(await read("docs/range.pdf", { page: 1, pageEnd: 2 })).toMatchObject({
       ref: "docs/range.pdf#p=1",
+      citation: "[[docs/range.pdf#p=1]]",
       text: firstPage,
       truncated: true,
     });
@@ -761,6 +802,7 @@ it("keeps delivered ranges and every part exact at the configured tool response 
       expect(result).toMatchObject({
         parts: first.parts,
         ref: "docs/parts.pdf#p=1",
+        citation: "[[docs/parts.pdf#p=1]]",
         truncated: part < first.parts,
       });
       text += result.text;
@@ -846,6 +888,82 @@ it("replays search/read PDF and persists a valid issued page citation while reje
       "docs/vera-demo-01-reference-manual.pdf#p=1",
     );
     expect(JSON.stringify(snapshot)).toContain('"valid":false');
+  } finally {
+    await service?.close();
+    await h.close();
+  }
+});
+
+it("repairs duplicated Markdown headings in a completed reply using issued document refs", async () => {
+  const h = await harness();
+  let service: SessionService | undefined;
+  const procedure = "docs/copperleaf-procedure.md";
+  const plan = "docs/juniper-drive-test-plan.md";
+  const pulse = "copperleaf-k4-reset-pulse-width";
+  const current = "juniper-j2-current-limit";
+  const issued = [`${procedure}#h=${pulse}`, `${plan}#h=${current}`];
+  const malformed = [
+    `${procedure}#h=copperleaf-procedure.md#h=${pulse}`,
+    `${plan}#h=juniper-drive-test-plan.md#h=${current}`,
+  ];
+  const invalid = [
+    `${procedure}#h=some-other.md#h=${pulse}`,
+    `${procedure}#h=copperleaf-procedure.md#h=unissued`,
+    `docs/missing.md#h=missing.md#h=${pulse}`,
+  ];
+  try {
+    await h.add(procedure, "# Copperleaf K4 reset pulse width\nThe approved procedure calls for 24 ms.\n");
+    await h.add(plan, "# Juniper J2 current limit\nThe test plan calls for 230 mA.\n");
+    await mkdir(join(h.root, "scripts"));
+    const steps = [
+      {
+        match: "Check source citations",
+        toolCalls: [{ name: "search_docs", args: { query: "Copperleaf", mode: "keyword" } }],
+      },
+      {
+        toolCalls: [
+          { name: "read_doc", args: { path: plan, heading: current } },
+          { name: "read_doc", args: { path: "docs/missing.md", heading: pulse } },
+        ],
+      },
+      { text: [...malformed, ...invalid].map((ref) => `[[${ref}]]`).join(" ") },
+    ];
+    await writeFile(
+      join(h.root, "scripts/repeated-headings.jsonl"),
+      steps.map((step) => JSON.stringify(step)).join("\n"),
+    );
+    service = new SessionService({
+      db: h.db,
+      root: h.root,
+      gateway: new ReplayGateway({ dir: join(h.root, "scripts"), now: () => Date.now() }),
+      clock: { now: () => new Date(), sleep: async () => {} },
+      model: () => "replay/repeated-headings",
+      prompt: () => "system",
+    });
+    await service.waitReady();
+    const session = service.create();
+    service.send(session.id, "Check source citations");
+    expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+    const answer = service.get(session.id).snapshot.items.findLast((item) => item.kind === "assistant");
+    expect(answer).toMatchObject({
+      text: [...issued, ...invalid].map((ref) => `[[${ref}]]`).join(" "),
+      citations: [
+        ...issued.map((ref) => ({ ref, valid: true })),
+        ...invalid.map((ref) => ({ ref, valid: false })),
+      ],
+    });
+    expect(await service.openCitation(session.id, answer?.id ?? "", issued[0]!)).toMatchObject({
+      kind: "markdown",
+      anchor: pulse,
+    });
+    expect(await service.openCitation(session.id, answer?.id ?? "", issued[1]!)).toMatchObject({
+      kind: "markdown",
+      anchor: current,
+    });
+    await writeFile(join(h.root, procedure), "# Changed procedure\n");
+    await expect(service.openCitation(session.id, answer?.id ?? "", issued[0]!)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
   } finally {
     await service?.close();
     await h.close();

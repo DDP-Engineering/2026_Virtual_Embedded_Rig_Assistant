@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-d8eb63f8"
+title = "Replay encrypted reasoning in the same OpenAI Responses session"
+status = "active"
+requirement = "When a session uses a reasoning-capable OpenAI Responses model, VERA shall request encrypted reasoning and replay retained reasoning items in order with the same session and VERA model reference."
+verification = "Send two turns through the production session service and offline Responses transport using Default and High; verify include, original opaque item replay, and isolation from a new session and from a second provider connection with the same model ID."
+affected_paths = ["05_Software/src/libraries/core/src/llm/providers.ts", "05_Software/src/libraries/core/src/sessions/service.test.ts", "05_Software/src/libraries/core/src/llm/subscription.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/service.test.ts", "05_Software/src/libraries/core/src/llm/subscription.test.ts"]
+created = 2026-12-07
+updated = 2026-12-07

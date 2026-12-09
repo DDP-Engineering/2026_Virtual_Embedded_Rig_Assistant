@@ -2,25 +2,24 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { builtinToolNames, delegatedSessionToolNames } from "@vera/shared";
 import { stringify } from "yaml";
-import { sha256, software } from "../shared/identity.mjs";
+import {
+  bundledPluginsFolder,
+  prepareBundledPlugins,
+} from "../../../02_Tools/environment/prepare-plugins.mjs";
+import { sha256 } from "../shared/identity.mjs";
 
-export const auxiliary = new Set(["list", "load_skill", "help"]);
+export const auxiliary = new Set(["list", "load_skill", "help", "discover_tools"]);
 
-/** Trusted checkout fixture in the disposable evaluator profile. */
+/** Install the same authenticated package that the CLI reads from its bundled catalog. */
 export async function installFixturePlugin(id, data) {
-  const [{ PluginStore }, { readCatalogSource }] = await Promise.all([
-    import("../../src/libraries/core/dist/plugins/store.js"),
-    import("../../src/libraries/core/dist/plugins/catalog-source.js"),
-  ]);
-  const source = join(software, "plugins");
-  const { issues, official, packages } = await readCatalogSource(source);
-  const pkg = packages.get(id);
-  if (issues.length || !pkg?.manifest || !official.has(id))
-    throw Error(`Invalid official fixture ${id}: ${JSON.stringify(issues)}`);
+  const { PluginStore } = await import("../../src/libraries/core/dist/plugins/store.js");
+  const { plugins } = await prepareBundledPlugins();
+  const entry = plugins.find((plugin) => plugin.id === id && plugin.tier === "official");
+  if (!entry?.packageSha256) throw Error("Missing official Wireshark fixture in the bundled catalog");
   const store = new PluginStore({ root: join(data, "plugins") });
-  await store.install(join(source, id), pkg.sha256, {
-    tier: "official",
-    url: `https://fixture.invalid/${id}.zip`,
+  await store.install(join(bundledPluginsFolder, entry.url), entry.packageSha256, {
+    tier: entry.tier,
+    url: new URL(entry.url, "https://fixture.invalid/").href,
   });
 }
 

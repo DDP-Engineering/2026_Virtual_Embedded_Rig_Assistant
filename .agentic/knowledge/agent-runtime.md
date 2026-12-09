@@ -62,8 +62,12 @@ cover offered/Read-only commands and retain the existing optional program block 
 - One controller per send; approval waits receive it, denied changes never execute. Observer mutation/errors cannot alter transcript or strand state. Full terminal messages remain verbatim; failed streamed text is retained text-only. A gateway error event emits error with code/messageKey; only a timeout keeps params, and only {seconds}, so no provider text or endpoint reaches stored events. Tool terminal events carry detached complete result metadata and abort outcome for the durable session owner; runtime result text is bounded by `RuntimeInit.maxToolResultChars` (the session's Tool result size, default 32000, REQ-FUNC-f6f79cd2).
 - `send` emits `message.user` with the prompt's `this.host.now()` time as `timestamp`, the same value the model-side user message carries; nothing is added to the prompt content.
 - Transient interrupted pair repair uses the source assistant timestamp so derived caches remain stable, and preserves persisted history; production durable recovery belongs to session owner. Core imports no Electron,renderer or app module. Replay tests make no real-provider requests.
-- Prompt order is role, rules (all nine canonical engineering rules, then the optional command, help and plugin-program rules; while the workbench has no indexed document, the
-  search_docs rule is replaced by one saying not to call search_docs, REQ-FUNC-9441c5d6; one rule says `@path` or `@"path"` in the user's message names an attached workbench entry to read with tools, REQ-FUNC-a2f48847), workbench, optional skills, optional programs, environment (date, OS family, optional `Shell for run_command`, VERA version, permission mode, indexed documents, optional Git branch), then the Bypass scope paragraph in Bypass. Pinned whitespace/BOM remains verbatim within16384 UTF8 bytes; oversized text contributes the longest complete scalar prefix and an explicit marker. Date is UTC from Clock.now once per call. Tool descriptions belong to schemas.
+- Prompt order is role, rules (the canonical engineering rules, then the optional command, help and plugin-program rules; while the workbench has no indexed document, the
+  search_docs rule is replaced by one saying not to call search_docs, REQ-FUNC-9441c5d6; one rule says `@path` or `@"path"` in the user's message names an attached workbench entry to read with tools, REQ-FUNC-a2f48847), workbench, optional skills, optional programs, environment (date, OS family, optional `Shell for run_command`, VERA version, permission mode, indexed documents, optional Git branch), then the Bypass scope paragraph in Bypass. Pinned whitespace/BOM remains verbatim within the workbench's Advanced `pinnedContextKiB` limit (16 KiB by default); oversized text contributes the longest complete scalar prefix and a marker with the resolved limit. Date is UTC from Clock.now once per call. Tool descriptions belong to schemas.
+
+- Oversized document tool results at the final turn cap become a structured refusal so a complete citation is preserved or omitted with the result (REQ-FUNC-f08a69c7).
+- The editing rule asks for project inspection and any needed approval, then the smallest relevant check after the last edit.
+  It calls for diff and reference review for documentation, a fix and rerun for regressions caused by the edit, and reporting of verified and unverified outcomes.
 
 - Settings (ADV-02): `ContextCompactor.settings` (`CompactionSettings`: trigger, tailTokens, toolResultChars, maxPasses, margin, calibrated, automatic) holds the values below; `defaultCompactionSettings` are the built-in defaults. Every pass reads it, so the session service assigns the resolved Advanced values before each turn, background compaction and Compact now, and changes apply live. `automatic` false keeps an adopted summary but makes no new one, so an oversized request ends at CONTEXT_LIMIT; `calibrated` false makes `scale()` undefined without dropping the stored calibration. Proof: agent/compaction-settings.test.ts.
 - Trigger and cut (REQ-FUNC-e5b6a1c9, REQ-FUNC-1cec8616):
@@ -98,6 +102,26 @@ cover offered/Read-only commands and retain the existing optional program block 
 | Prompt rules/order/pinned/skills/environment/size | prompt.ts | prompt.test.ts and snapshots |
 
 ## Key behaviors
+
+- The canonical prompt tells the model to copy complete document-tool citation markers verbatim,
+  fall back to the exact local ref and check each citation against tool output. Heading anchors come
+  from the tools (REQ-FUNC-405b0fc3).
+
+- The model checks that the cited passage supports its claim for the requested device, revision
+  and conditions. It looks up the relevant passage if its evidence is insufficient
+  (REQ-FUNC-a3f49885).
+
+- For indexed documents, the prompt stops searching at evidence sufficient for the requested
+  device, revision and conditions, reads an incomplete excerpt's section, and targets conflict
+  follow-ups to applicability or precedence (REQ-FUNC-d42c1441).
+
+- The canonical prompt asks the agent to disclose missing evidence and to give an estimate only on
+  explicit request, with its source or assumptions. It asks for citations to each conflicting source,
+  a justified selection when the evidence establishes which source applies, and otherwise leaves
+  the choice unresolved without a provisional recommendation and names the evidence still needed
+  (REQ-FUNC-81bc7a71, REQ-FUNC-35fdc2be, REQ-FUNC-89eb9110).
+
+- Live desktop and CLI model turns start with eligible read, list, grep, search_docs, read_doc, edit, write and run_command schemas plus discover_tools when a larger eligible set exists. A successful discovery names the tools still eligible under live permissions, capability and host availability, and expands later requests in that turn. Each new turn starts fresh. A tool removed from an offer during dispatch stays refused for that request. The live runtime owns the discover_tools name. Plan review and scripted replay use their dedicated tool sets (REQ-FUNC-3058a78d, REQ-FUNC-cc826564, REQ-SEC-40b28fee).
 
 REQ-FUNC-27cc4ac0 streaming; FUNC-fa7348bd ordering; FUNC-1092757e approval; FUNC-3b48cda0 abort; DATA-ec55014b resume; REL-4dd25723 tool errors; NFR-8767cf78 whole-request budget; DATA-e2eba20d transient reduction; REL-20be9104 recoverable limit; FUNC-72e17b0f zod adapter; TEST-0abc4146 measured candidates.
 

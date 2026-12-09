@@ -38,6 +38,29 @@ it("keeps masked document search within the live result limit", () => {
   });
 });
 
+it.each(["search_docs", "read_doc"])("omits a copyable %s citation when masking changes its ref", (tool) => {
+  const ref = `docs/${secret}.md#h=power`;
+  const result = { ref, citation: `[[${ref}]]`, text: "Power specifications" };
+  const safe = { ref: "docs/board.md#h=power", citation: "[[docs/board.md#h=power]]" };
+  const payload =
+    tool === "read_doc"
+      ? result
+      : {
+          coverage: "complete",
+          usage: { mode: "keyword" },
+          results: [result, safe],
+        };
+  const masked = maskToolOutput(tool, JSON.stringify(payload), (text) =>
+    text.replaceAll(secret, "[REDACTED]"),
+  );
+  const parsed = JSON.parse(masked);
+  const after = tool === "read_doc" ? parsed : parsed.results[0];
+  expect(after.ref).toBe("docs/[REDACTED].md#h=power");
+  expect(after.citation).toBeUndefined();
+  expect(masked).not.toContain(secret);
+  if (tool === "search_docs") expect(parsed.results[1]).toEqual(safe);
+});
+
 it("updates read pagination if masking expands the serialized page", () => {
   const value = Array.from({ length: 200 }, (_, index) => `${index + 1}: ${"stub".repeat(10)}`).join("\n");
   const masked = maskToolOutput(

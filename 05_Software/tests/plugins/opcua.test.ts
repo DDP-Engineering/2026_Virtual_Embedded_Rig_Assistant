@@ -1063,6 +1063,18 @@ describe("browse, subscribe and stop", { timeout: 90_000 }, () => {
 
   it("restores a subscription after a lost connection, marks the gap and values stale, and never reports it as pass", async () => {
     const file = await profile("plain.json", PLAIN_SKID());
+    const cutAfterSample = async (runId: string, pending: Promise<Run>) => {
+      try {
+        const samples = join(root, "electrical-automation-results", runId, "notifications.csv");
+        await expect
+          .poll(() => (existsSync(samples) ? readFileSync(samples, "utf8") : ""), { timeout: 15_000 })
+          .toContain(",Good,");
+        await writeFile(`${logFile()}.cut`, "");
+      } finally {
+        await pending;
+      }
+      expect(serverLog()).toContainEqual(expect.objectContaining({ event: "cut", connections: 1 }));
+    };
     const pending = otAsync([
       "subscribe",
       "--server",
@@ -1075,9 +1087,10 @@ describe("browse, subscribe and stop", { timeout: 90_000 }, () => {
       "5",
       "--interval",
       "200",
+      "--run-id",
+      "with-reconnect",
     ]);
-    await sleep(1800);
-    await writeFile(`${logFile()}.cut`, "");
+    await cutAfterSample("with-reconnect", pending);
     const run = await pending;
     expect(run.code, run.stdout).toBe(3);
     expect(run.json.errors[0].code).toBe("gap");
@@ -1109,9 +1122,10 @@ describe("browse, subscribe and stop", { timeout: 90_000 }, () => {
       "200",
       "--reconnects",
       "0",
+      "--run-id",
+      "without-reconnect",
     ]);
-    await sleep(1800);
-    await writeFile(`${logFile()}.cut`, "");
+    await cutAfterSample("without-reconnect", once);
     const lost = await once;
     expect(lost.code, lost.stdout).toBe(3);
     expect(lost.json.errors[0].code).toBe("connection-lost");

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2327f8f0"
+
+title = "Expose a copyable citation for a document tool reference"
+
+status = "active"
+
+requirement = """
+When an agent document search hit or read returns a reference supported by the citation grammar and unchanged by masking, VERA shall also return its exact double-bracket citation in a copyable field.
+"""
+
+verification = "Use indexed documents through both agent tools, verify the exact citation matches its ref, and confirm an unsupported delimiter or a masked reference is returned without an invalid copyable citation."
+
+affected_paths = ["05_Software/src/libraries/core/src/tools/documents.ts", "05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/src/libraries/core/src/sessions/masking.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/search.test.ts::returns exact copyable citations from both agent tools without changing raw refs", "05_Software/src/libraries/core/src/sessions/masking.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08

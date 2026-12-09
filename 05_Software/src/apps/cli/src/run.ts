@@ -267,6 +267,7 @@ export async function runTurn(
       programs: pluginPrograms,
     } = await loadPluginTools(plugins, moduleTrust);
     const service = new SessionService({
+      compactToolOffers: true,
       pluginTools,
       pluginLifecycle,
       pluginPrograms,

@@ -56,6 +56,49 @@ test("the ? button opens Help in each interface language from the welcome screen
   expect(errors).toEqual([]);
 });
 
+test("the header button reuses one Help tab and preserves the chat draft", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${url}?mock=chat`);
+  await page.locator('[data-i18n="nav.welcome"]').click();
+  await page.locator("#workbench-name").fill("Help tab");
+  await page.locator('[data-action="choose-create"]').click();
+  await page.locator('[data-action="create-workbench"]').click();
+  await page.locator('[data-action="new-session"]').click();
+
+  const tabs = page.locator("[data-document-tabs]");
+  const chat = tabs.getByRole("tab", { name: "Chat", exact: true });
+  const help = tabs.getByRole("tab", { name: "Help", exact: true });
+  const header = page.locator('[data-action="show-help"]');
+  const draft = page.getByRole("textbox", { name: "Message", exact: true });
+  const panel = page.getByRole("tabpanel", { name: "Help", exact: true });
+  await draft.fill("Keep this draft");
+
+  await header.click();
+  await expect(help).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toBeFocused();
+  await expect(panel.locator('[data-help-current="index"] h1')).toBeVisible();
+  await panel.locator('[data-help-page="troubleshooting"]').click();
+  await expect(panel.locator('[data-help-current="troubleshooting"] h1')).toBeVisible();
+
+  await page.keyboard.press("Control+Tab");
+  await expect(chat).toHaveAttribute("aria-selected", "true");
+  await expect(draft).toHaveValue("Keep this draft");
+  await header.click();
+  await header.click();
+  await expect(help).toHaveCount(1);
+  await expect(panel.locator('[data-help-current="troubleshooting"]')).toBeVisible();
+  await page.keyboard.press("Control+w");
+  await expect(help).toHaveCount(0);
+  await expect(chat).toBeFocused();
+  await expect(draft).toHaveValue("Keep this draft");
+
+  await page.keyboard.press("F1");
+  await expect(tabs).toHaveCount(0);
+  await expect(
+    page.locator('.page-content > .help-view [data-help-current="chat-and-sessions"]'),
+  ).toBeVisible();
+});
+
 test("F1 opens the page of the current screen and About stays in Settings", async ({ page }) => {
   await page.goto(url);
   await page.locator('[data-i18n="nav.settings"]').click();

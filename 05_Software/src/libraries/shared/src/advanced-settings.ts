@@ -80,6 +80,8 @@ export const advancedSettings = {
   recentTailTokens: int(0, 100000, 20000, ["app", "workbench"]),
   /** Compact this session automatically; off keeps full detail up to the context limit. */
   autoCompaction: toggle(true, ["session"]),
+  /** KiB of WORKBENCH.md included in the system prompt. */
+  pinnedContextKiB: int(1, 128, 16, ["workbench"], "nextOperation"),
   /** Characters of one tool result the model receives; longer results are shrunk. */
   toolResultChars: int(8000, 128000, 32000, ["app"]),
   /** Images attached to one message or inspected in one tool step. */
@@ -244,6 +246,12 @@ export function resolveAdvanced<K extends AdvancedKey>(
     } else onIgnored?.(scope, key);
   }
   return found ?? { value: advancedSettings[key].default as AdvancedValueOf<K>, source: "default" };
+}
+
+/** The workbench's instruction limit in UI units and UTF-8 bytes. */
+export function pinnedContextLimit(workbench: StoredAdvanced) {
+  const kib = resolveAdvanced("pinnedContextKiB", { workbench }).value;
+  return { kib, bytes: kib * 1024 };
 }
 
 const switchWords: Readonly<Record<string, boolean>> = { true: true, on: true, false: false, off: false };

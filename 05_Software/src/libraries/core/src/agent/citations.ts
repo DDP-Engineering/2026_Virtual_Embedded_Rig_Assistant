@@ -44,6 +44,39 @@ export function addIssuedCitationRefs(message: Message, issued: Set<string>): vo
   }
 }
 
+/** Restore a Markdown heading marker with a repeated basename using its exact tool-issued ref. */
+export function repairIssuedHeadingCitations(
+  text: string,
+  messages: readonly Message[],
+  mask: (text: string) => string,
+): string {
+  const repeated = /\[\[([^\]\r\n]+#h=[^\]\r\n]+#h=[^\]\r\n]*)\]\]/g;
+  if (text.matchAll(repeated).next().done) return text;
+
+  const documentRefs = new Set<string>();
+  const otherRefs = new Set<string>();
+  for (const message of messages) {
+    const documentTool =
+      message.role === "toolResult" &&
+      (message.toolName === "search_docs" || message.toolName === "read_doc");
+    addIssuedCitationRefs(message, documentTool ? documentRefs : otherRefs);
+  }
+
+  const repairs = new Map<string, string>();
+  for (const ref of documentRefs) {
+    const heading = parseRef(ref);
+    if (heading?.kind !== "heading" || !/\.(?:md|markdown)$/i.test(heading.path)) continue;
+    const basename = heading.path.slice(heading.path.lastIndexOf("/") + 1);
+    repairs.set(`${heading.path}#h=${basename}#h=${heading.slug}`, `[[${ref}]]`);
+  }
+
+  return text.replace(repeated, (marker, original: string) => {
+    if (documentRefs.has(original) || otherRefs.has(original)) return marker;
+    const corrected = repairs.get(original);
+    return corrected && mask(corrected) === corrected ? corrected : marker;
+  });
+}
+
 /** Keep exact citations and replace covered subranges with the narrowest tool-issued line window. */
 export function exactIssuedLineCitations(content: string, issued: ReadonlySet<string>): string {
   const windows = [...issued]

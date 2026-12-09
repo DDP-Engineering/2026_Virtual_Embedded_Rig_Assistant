@@ -6,7 +6,7 @@ VERA, the Virtual Embedded Rig Assistant, is a single-user desktop application f
 
 Concepts:
 
-- **Workbench**: a local folder; its configuration and runtime data are in `.vera/` (`workbench.yaml`, `WORKBENCH.md`, `.veraignore`, `skills/`, `vera.db`). `WORKBENCH.md` is the pinned project context in every system prompt, bounded at 16384 UTF-8 bytes.
+- **Workbench**: a local folder; its configuration and runtime data are in `.vera/` (`workbench.yaml`, `WORKBENCH.md`, `.veraignore`, `skills/`, `vera.db`). `WORKBENCH.md` is pinned project context in the system prompt. Its UTF-8 prefix is bounded by the workbench-only Advanced instruction limit, which defaults to 16 KiB.
 - **Documents**: the files selected by `docs.include` (default `docs/**`, `.gitignore` honoured by default, per-workbench file count and size limits): PDF, Office and OpenDocument, HTML, Markdown and text.
 - **Session**: one conversation with its tool calls, approvals, changes and artifacts; sessions are archived, exported, searched and reordered.
 - **Skills**: Agent Skills procedures (`SKILL.md`) from the workbench, the user's folder or a plugin.
@@ -84,6 +84,7 @@ Main decisions:
 
 - TypeScript on Electron with React and Tailwind CSS: one Chromium on Windows and Linux; ChatGPT sign-in and local ONNX models run in Node.
 - Every model call goes through `@earendil-works/pi-ai`; VERA owns the agent loop (`core/src/agent/runtime.ts`), which keeps approvals, the context budget, steering and replay in one place.
+- Live agent turns begin with a compact offer and can request the remaining eligible tool schemas for that turn. Core owns the offer and its execution boundary.
 - A workbench is a plain folder that engineers copy, keep in Git and open with other programs; one SQLite database per workbench holds full-text, trigram and vector search, sessions and artifacts.
 - Embeddings run locally with a bundled model, so indexed documents never leave the computer.
 - zod is the only schema language for IPC, settings, tool input and stored data.

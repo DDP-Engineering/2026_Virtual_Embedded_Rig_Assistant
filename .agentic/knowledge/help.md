@@ -13,14 +13,17 @@ documents and their viewer belong to [Document viewer](document-viewer.md); inte
 
 - Settings and Workbenches pages explain Data & privacy in en/ro/de/fr: app defaults, per-workbench inheritance, explicit Save/Cancel, agent/model provider disclosure, read-only limits and irreversible saved redaction (including retained raw history).
 
-- A Help (?) button (`data-action="show-help"`) beside the right-panel toggle opens Help at `index`; F1 (no modifiers,
+- The header Help (?) button (`data-action="show-help"`) opens or selects one Help tab in the current Chat tab strip.
+  The tab keeps its selected page until closed. Without the Chat strip, the button opens the standalone Help view at
+  `index`. F1 (no modifiers,
   not while a dialog or shortcut recording owns keys) opens `screenHelpPage(screen)` (`renderer/lib/help-pages.ts`):
   Help → `index`; Settings → `providers` or `shortcuts` for those sections, else `settings`; Plugins → `plugins`;
   a chat → `chat-and-sessions`; a workbench overview, New Workbench or editor → `workbenches`; otherwise
   `getting-started`.
 - `renderer/components/help.tsx` `HelpView`: the page (session `Markdown` with the `link` hook, so `name.md` links open
   that page) on the left, the `help.list` page list on the right (`aria-current="page"`), in the resolved interface
-  language. Help is a detour like Plugins in `App.tsx`: paths that leave Plugins leave Help, hidden drafts stay mounted.
+  language. F1 and chat citations keep using the standalone Help view in `App.tsx`. This detour preserves hidden
+  editor drafts. The Help tab uses the document tab strip and lasts for the current app run.
 - Tests: `components/help.test.ts`, `lib/help-pages.test.ts`, `tests/e2e/help.spec.ts` (browser mock on a free port).
 
 ## Plugin help

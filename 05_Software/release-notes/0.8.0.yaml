@@ -1,0 +1,115 @@
+version: 0.8.0
+date: 2026-12-08
+entries:
+  - category: improved
+    topic: { en: Help, ro: Ajutor, de: Hilfe, fr: Aide }
+    text:
+      en: The main Help button opens a single reusable tab next to Chat.
+      ro: Butonul principal de ajutor deschide o singură filă reutilizabilă lângă Chat.
+      de: Die Hauptschaltfläche für Hilfe öffnet einen wiederverwendbaren Tab neben dem Chat.
+      fr: Le bouton d’aide principal ouvre un onglet réutilisable à côté du chat.
+  - category: fixed
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Notification and privacy controls sit close to their labels.
+      ro: Controalele pentru notificări și confidențialitate sunt lângă etichetele lor.
+      de: Schalter und Auswahlfelder für Datenschutz und Benachrichtigungen stehen neben ihren Labels.
+      fr: Les réglages de confidentialité et de notification sont placés près de leurs libellés.
+  - category: fixed
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Git changes appear in linked worktrees with per-worktree configuration enabled.
+      ro: Modificările Git apar și în worktree-urile legate cu configurare proprie activată.
+      de: Git-Änderungen erscheinen auch in verknüpften Worktrees mit eigener Konfiguration.
+      fr: Les changements Git s’affichent dans les worktrees liés configurés individuellement.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: OpenAI models can retain encrypted reasoning between requests in the same chat.
+      ro: Modelele OpenAI pot păstra raționamentul criptat între cererile aceluiași chat.
+      de: OpenAI-Modelle können verschlüsseltes Reasoning im selben Chat weiterverwenden.
+      fr: Les modèles OpenAI peuvent réutiliser le raisonnement chiffré dans un même chat.
+  - category: fixed
+    topic: { en: Diagnostics, ro: Diagnosticare, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Diagnostic capture aligns its start controls and the export list.
+      ro: Pornirea capturii de diagnostic și lista de export au controale aliniate.
+      de: Startoptionen und Exportliste der Diagnoseaufzeichnung sind übersichtlich ausgerichtet.
+      fr: Les commandes de démarrage et la liste d’export du diagnostic sont alignées.
+  - category: improved
+    topic: { en: Diagnostics, ro: Diagnosticare, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Diagnostic exports show when context usage changes and history is summarized.
+      ro: Exporturile de diagnostic arată când se schimbă contextul și când se rezumă istoricul.
+      de: Diagnoseexporte zeigen Änderungen der Kontextnutzung und Zusammenfassungen des Verlaufs.
+      fr: Les exports de diagnostic indiquent l’usage du contexte et les compactions de l’historique.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: VERA asks the agent to verify edits and report what it checked.
+      ro: VERA îi cere agentului să verifice modificările și să spună ce a verificat.
+      de: VERA fordert den Agenten auf, Änderungen zu prüfen und über die Prüfung zu berichten.
+      fr: VERA demande à l’agent de vérifier ses modifications et d’indiquer les contrôles effectués.
+  - category: improved
+    topic: { en: Workbench, ro: Workbench, de: Arbeitsbereich, fr: Banc de travail }
+    text:
+      en: Set how much of the workbench instructions the model receives.
+      ro: Poți seta cât din instrucțiunile workbench-ului primește modelul.
+      de: Legen Sie fest, wie viel der Arbeitsbereichsanweisungen das Modell erhält.
+      fr: Réglez la part des instructions du banc envoyée au modèle.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: The agent starts with fewer tools and discovers more when needed.
+      ro: Agentul pornește cu mai puține unelte și descoperă altele la nevoie.
+      de: Der Agent startet mit weniger Werkzeugen und entdeckt weitere bei Bedarf.
+      fr: L’agent démarre avec moins d’outils et en découvre d’autres au besoin.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: Document search and reads give the agent citations ready to copy.
+      ro: Căutarea și citirea documentelor oferă agentului citări gata de copiat.
+      de: Dokumentsuche und Lesezugriffe liefern dem Agenten kopierfertige Zitate.
+      fr: La recherche et la lecture de documents donnent à l’agent des citations prêtes à copier.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: The agent explains missing values, requested estimates and conflicting sources.
+      ro: Agentul explică valorile lipsă, estimările cerute și sursele contradictorii.
+      de: Der Agent erläutert fehlende Werte, erbetene Schätzungen und widersprüchliche Quellen.
+      fr: L’agent explique les valeurs manquantes, les estimations demandées et les sources contradictoires.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to leave conflicts open when the applicable source is unclear.
+      ro: VERA cere agentului să lase conflictul deschis dacă sursa aplicabilă nu este clară.
+      de: VERA lässt den Agenten Widersprüche bei unklarer Quellenlage offenlegen und offenlassen.
+      fr: VERA demande à l’agent de laisser le conflit ouvert si la source applicable reste incertaine.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to stop searching once the relevant evidence answers the question.
+      ro: VERA cere agentului să oprească căutarea când dovezile relevante răspund la întrebare.
+      de: VERA weist den Agenten an, die Suche bei ausreichenden Belegen zu beenden.
+      fr: VERA demande à l’agent d’arrêter la recherche dès que les sources répondent à la question.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to check that each cited passage supports the requested case.
+      ro: VERA cere agentului să verifice că pasajul citat susține cazul cerut.
+      de: VERA weist den Agenten an, Zitate auf ihre Gültigkeit für den konkreten Fall zu prüfen.
+      fr: VERA demande à l’agent de vérifier que le passage cité s’applique au cas demandé.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA repairs repeated Markdown heading markers in chat citations.
+      ro: VERA corectează marcajele Markdown de secțiune repetate în citările din chat.
+      de: VERA korrigiert doppelte Markdown-Überschriftenanker in Chat-Zitaten.
+      fr: VERA corrige les ancres de titre Markdown répétées dans les citations du chat.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: VERA asks the agent to copy document citations directly from tool results.
+      ro: VERA îi cere agentului să copieze citările direct din rezultatele uneltelor.
+      de: VERA weist den Agenten an, Dokumentzitate direkt aus Werkzeugergebnissen zu übernehmen.
+      fr: VERA demande à l’agent de copier les citations directement depuis les résultats des outils.

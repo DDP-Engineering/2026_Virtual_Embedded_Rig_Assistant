@@ -1,4 +1,4 @@
-// REQ-SEC-1b68aa62 REQ-SEC-b24a8722
+// REQ-SEC-1b68aa62 REQ-SEC-b24a8722 REQ-FUNC-238c4375
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath, symlink, utimes, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -147,11 +147,11 @@ function configEntries(output: Buffer): [string, string][] {
   });
 }
 
-function safeConfig(output: Buffer, repo: GitRepository): string {
+function safeConfig(entries: [string, string][], repo: GitRepository): string {
   const settings = new Map<string, string>();
   const booleanKeys = new Set(["filemode", "ignorecase", "symlinks"]);
   let hasWorktree = false;
-  for (const [key, raw] of configEntries(output)) {
+  for (const [key, raw] of entries) {
     if (key === "core.worktree") {
       if (
         !repo.submodule ||
@@ -270,12 +270,25 @@ export async function prepareRepository(
   const common = repo.common ?? source;
   if ((await realpath(source)) !== source) throw new GitReadError("unsupported");
   if (!repo.common && (await gitEntry(join(source, "commondir")))) throw new GitReadError("unsupported");
-  for (const feature of ["config.worktree", "info/sparse-checkout"]) {
-    if (await gitEntry(join(source, feature))) throw new GitReadError("unsupported");
-  }
+  if (await gitEntry(join(source, "info/sparse-checkout"))) throw new GitReadError("unsupported");
   const config = await boundedFile(join(common, "config"), 64 * 1024);
   if (!config) throw new GitReadError("unsupported");
-  const settings = safeConfig(await readConfig(config), repo);
+  const sharedEntries = configEntries(await readConfig(config));
+  const worktreeKey = "extensions.worktreeconfig";
+  const worktreeFlags = sharedEntries
+    .filter(([key]) => key === worktreeKey)
+    .map(([, value]) => value.toLowerCase());
+  if (worktreeFlags.some((flag) => flag !== "true" && flag !== "false"))
+    throw new GitReadError("unsupported");
+
+  const entries = sharedEntries.filter(([key]) => key !== worktreeKey);
+  const localConfig = await boundedFile(join(source, "config.worktree"), 64 * 1024);
+  if (localConfig) {
+    if (worktreeFlags.at(-1) !== "true") throw new GitReadError("unsupported");
+    entries.push(...configEntries(await readConfig(localConfig)));
+  }
+  // Git reads only the allowlisted projection, so the extension never reaches the private config.
+  const settings = safeConfig(entries, repo);
   if (repo.submodule) {
     const { superproject, name, path } = repo.submodule;
     const modules = await boundedFile(join(superproject, ".gitmodules"), 64 * 1024);

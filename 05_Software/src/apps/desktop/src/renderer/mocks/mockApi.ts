@@ -36,6 +36,7 @@ import {
   type ProviderCatalog,
   partsSearchDefaults,
   partsSupplierIds,
+  pinnedContextLimit,
   providerSlug,
   type Request,
   type Response,
@@ -559,7 +560,8 @@ export function createMockApi(
     emit({ topic: "workbench", id: wb.config.id, event: { type: "index.status", status: indexStatus(wb) } });
   }
   function pinned(content: string) {
-    return { content, oversized: new TextEncoder().encode(content).byteLength > 16384 };
+    const { bytes } = pinnedContextLimit(current().snapshot.config.advanced);
+    return { content, oversized: new TextEncoder().encode(content).byteLength > bytes };
   }
   function remember(snapshot: WorkbenchSnapshot) {
     // Like main: a listed workbench keeps its place, a new one goes first.

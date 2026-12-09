@@ -27,6 +27,7 @@ import ddpLogoDark from "../assets/ddp-logo-dark.png";
 import ddpLogoLight from "../assets/ddp-logo-light.png";
 import { defaultLayout, type Layout, readLayout, saveLayout } from "../lib/layout.js";
 import { ShortcutContext, shortcutCommand } from "../lib/shortcuts.js";
+import { useDocumentViewer } from "./documents/viewer-context.js";
 import { rightPanelTabs } from "./right-panel-tabs.js";
 import { TerminalNavigation } from "./terminal-navigation.js";
 
@@ -47,6 +48,7 @@ export function Shell({
   openWorkbench,
   showPlugins,
   showHelp,
+  canOpenHelpTab,
   detour,
   activity,
   newSelected,
@@ -81,6 +83,7 @@ export function Shell({
   openWorkbench?: () => void;
   showPlugins?: () => void;
   showHelp?: () => void;
+  canOpenHelpTab?: () => boolean;
   detour?: boolean;
   activity?: ReactNode;
   newSelected?: boolean;
@@ -97,6 +100,7 @@ export function Shell({
   const { t } = useTranslation();
   const [layout, setLayout] = useState(initialLayout);
   const bindings = useContext(ShortcutContext);
+  const openDocument = useDocumentViewer();
   const tabs = rightPanelTabs(t).filter(
     ({ id }) => visibleTabs.includes(id) || (id === "plan" && plan && showPlanRequest !== undefined),
   );
@@ -406,7 +410,10 @@ export function Shell({
             data-action="show-help"
             aria-label={t("help.open")}
             title={t("help.open")}
-            onClick={showHelp}
+            onClick={() => {
+              if (canOpenHelpTab?.() && openDocument) openDocument({ helpPage: undefined });
+              else showHelp();
+            }}
           >
             <CircleQuestionMark aria-hidden="true" />
           </button>

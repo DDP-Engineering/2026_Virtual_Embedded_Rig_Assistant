@@ -9,6 +9,20 @@ import {
   resolveAdvanced,
 } from "./advanced-settings.js";
 
+it("accepts a pinned context limit only in the workbench scope", () => {
+  const key = "pinnedContextKiB";
+  expect(resolveAdvanced(key, { app: { [key]: 32 }, session: { [key]: 32 } })).toEqual({
+    value: 16,
+    source: "default",
+  });
+  const patch = advancedPatchSchema("workbench");
+  for (const value of [1, 32, 128, null]) expect(patch.safeParse({ [key]: value }).success).toBe(true);
+  for (const value of [0, 129, 16.5]) expect(patch.safeParse({ [key]: value }).success).toBe(false);
+  for (const scope of ["app", "session"] as const)
+    expect(advancedPatchSchema(scope).safeParse({ [key]: 32 }).success).toBe(false);
+  expect(resolveAdvanced(key, { workbench: { [key]: 129 } }).value).toBe(16);
+});
+
 describe("Advanced settings registry", () => {
   it.each([
     ["browserNavigationTimeout", 5, 60, 12],

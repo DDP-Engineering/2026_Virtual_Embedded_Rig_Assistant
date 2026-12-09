@@ -187,6 +187,11 @@ function unreadable(doc: { status: string; kind: string; error: string | null } 
 /** Section slugs listed by a read without a heading; a longer list is cut and marked. */
 const HEADINGS_LISTED = 200;
 
+/** Agent citation syntax uses a closing bracket as its delimiter. */
+export function copyableDocumentCitation(ref: string): { citation?: string } {
+  return ref.includes("]") ? {} : { citation: `[[${ref}]]` };
+}
+
 /** Read-only persisted search and full-extraction reads over one owned workbench connection. */
 export class DocumentKnowledge {
   constructor(
@@ -228,7 +233,11 @@ export class DocumentKnowledge {
     raw: ReadDocArgs,
     signal: AbortSignal,
     excludedRoots: readonly string[] = [],
-    output: { limit?: number; maskText?: ((text: string) => string) | undefined } = {},
+    output: {
+      limit?: number;
+      maskText?: ((text: string) => string) | undefined;
+      copyableCitation?: boolean;
+    } = {},
   ): Promise<Record<string, unknown>> {
     signal.throwIfAborted();
     const args = readDocSchema.parse(raw);
@@ -280,11 +289,15 @@ export class DocumentKnowledge {
     }
     const path = target.relative;
     const project = output.maskText ?? ((text: string) => text);
+    const reference = (ref: string) => ({
+      ref,
+      ...(output.copyableCitation && copyableDocumentCitation(ref)),
+    });
     // Reserve the response envelope before cutting text, with the same room for every part.
     const textBudget = (ref: string, extra: Record<string, unknown> = {}) => {
       const envelope = JSON.stringify({
         path,
-        ref,
+        ...reference(ref),
         text: "",
         truncated: false,
         part: Number.MAX_SAFE_INTEGER,
@@ -341,7 +354,7 @@ export class DocumentKnowledge {
           ...result,
           truncated: result.truncated || end > start,
           ...pages,
-          ref: formatRef({ kind: "page", path, page: start }),
+          ...reference(formatRef({ kind: "page", path, page: start })),
         };
       }
       const result = bounded(units.slice(start - 1, end), "\n\n", first, jsonChars);
@@ -351,10 +364,12 @@ export class DocumentKnowledge {
         text: result.text,
         truncated: result.truncated,
         ...pages,
-        ref: formatRef(
-          actualEnd === start
-            ? { kind: "page", path, page: start }
-            : { kind: "page-range", path, start, end: actualEnd },
+        ...reference(
+          formatRef(
+            actualEnd === start
+              ? { kind: "page", path, page: start }
+              : { kind: "page-range", path, start, end: actualEnd },
+          ),
         ),
       };
     }
@@ -378,7 +393,7 @@ export class DocumentKnowledge {
           ...result,
           truncated: result.truncated || end > start,
           ...totalLines,
-          ref: formatRef({ kind: "lines", path, start, end: start }),
+          ...reference(formatRef({ kind: "lines", path, start, end: start })),
         };
       }
       const result = bounded(extraction.lines.slice(start - 1, end), "\n", first, jsonChars);
@@ -387,7 +402,7 @@ export class DocumentKnowledge {
         text: result.text,
         truncated: result.truncated,
         ...totalLines,
-        ref: formatRef({ kind: "lines", path, start, end: start + result.count - 1 }),
+        ...reference(formatRef({ kind: "lines", path, start, end: start + result.count - 1 })),
       };
     }
     if (pages || lines) throw Error("Markdown, HTML, document and spreadsheet reads require a heading slug.");
@@ -428,7 +443,7 @@ export class DocumentKnowledge {
       path,
       ...inParts(project(section.text), "section", textBudget(ref, walk)),
       ...walk,
-      ref,
+      ...reference(ref),
     };
   }
   async validPdfRef(ref: string): Promise<boolean> {

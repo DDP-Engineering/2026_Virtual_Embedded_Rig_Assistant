@@ -49,6 +49,7 @@ const actionKeys = defineTranslationKeys([
   "browser.tool.switch",
   "browser.tool.close",
   "toolActivity.askUser",
+  "toolActivity.discoverTools",
 ]);
 const actionIndex = {
   read: 1,
@@ -95,6 +96,7 @@ const actionIndex = {
   browser_switch: 32,
   browser_close: 33,
   ask_user: 34,
+  discover_tools: 35,
 } as const;
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === "object" && !Array.isArray(value)

@@ -1754,6 +1754,26 @@ it("updates config preserving unknown nested keys/id and emits confirmed change;
   await expect(h.service.updateConfig({ id: "bad" } as never)).rejects.toMatchObject({ code: "INVALID" });
   await h.service.close();
 });
+// REQ-DATA-446edf2a
+it("uses the saved workbench limit for pinned read and save warnings", async () => {
+  const h = await harness();
+  try {
+    await h.service.create(h.folder, "Instructions");
+    const content = "ă".repeat(10 * 1024);
+    expect(await h.service.updatePinned(content)).toEqual({ content, oversized: true });
+    await h.service.updateConfig({ advanced: { pinnedContextKiB: 32 } });
+    expect(await h.service.updatePinned(content)).toEqual({ content, oversized: false });
+    await h.service.close();
+    expect((await h.service.open(h.folder)).config.advanced?.pinnedContextKiB).toBe(32);
+    expect(await h.service.getPinned()).toEqual({ content, oversized: false });
+    await h.service.updateConfig({ advanced: { pinnedContextKiB: null } });
+    expect(await h.service.getPinned()).toEqual({ content, oversized: true });
+    expect(await readFile(join(h.folder, ".vera/WORKBENCH.md"), "utf8")).toBe(content);
+  } finally {
+    await h.service.close();
+  }
+});
+
 it("read-only and lost-ownership deny writes; failed atomic save preserves disk/config; failed switch retains active", async () => {
   const h = await harness();
   const snapshot = await h.service.create(h.folder, "Board");

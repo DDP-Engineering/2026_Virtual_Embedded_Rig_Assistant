@@ -21,6 +21,7 @@ function metadataWatchPlan(result: Snapshot) {
   const local = plan.get(repo.metadata) ?? new Set<string>();
   local.add("HEAD");
   local.add("index");
+  local.add("config.worktree");
   plan.set(repo.metadata, local);
   plan.set(join(common, "info"), new Set(["exclude", "attributes", "sparse-checkout"]));
   for (

@@ -107,43 +107,47 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
       data-diagnostic-capture-panel
       aria-labelledby={`${durationId}-title`}
     >
-      <h3 id={`${durationId}-title`}>{t("diagnostics.title")}</h3>
-      {capture?.active ? (
-        <div className="diagnostic-capture-row">
-          <button type="button" data-action="capture-stop" disabled={pending} onClick={() => stop.mutate()}>
-            {t("diagnostics.stop")}
-          </button>
-          <p role="status" data-capture-state="active">
-            {t("diagnostics.active", { time: time(capture.deadline, i18n.language) })}
-          </p>
-        </div>
-      ) : (
-        <div className="diagnostic-capture-row">
-          <button
-            type="button"
-            className="primary"
-            data-action="capture-start"
-            disabled={pending || readOnly || status.isLoading}
-            onClick={() => start.mutate()}
-          >
-            {t("diagnostics.start")}
-          </button>
-          <label htmlFor={durationId}>{t("diagnostics.duration")}</label>
-          <select
-            id={durationId}
-            data-capture-minutes
-            value={minutes}
-            disabled={pending || readOnly}
-            onChange={(event) => setMinutes(Number(event.target.value))}
-          >
-            {diagnosticCaptureMinutes.map((value) => (
-              <option key={value} value={value}>
-                {t("diagnostics.minutes", { value })}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      <div className="diagnostic-capture-row diagnostic-capture-toolbar">
+        <h3 id={`${durationId}-title`}>{t("diagnostics.title")}</h3>
+        {capture?.active ? (
+          <>
+            <button type="button" data-action="capture-stop" disabled={pending} onClick={() => stop.mutate()}>
+              {t("diagnostics.stop")}
+            </button>
+            <p role="status" data-capture-state="active">
+              {t("diagnostics.active", { time: time(capture.deadline, i18n.language) })}
+            </p>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="primary"
+              data-action="capture-start"
+              disabled={pending || readOnly || status.isLoading}
+              onClick={() => start.mutate()}
+            >
+              {t("diagnostics.start")}
+            </button>
+            <label className="diagnostic-capture-duration" htmlFor={durationId}>
+              {t("diagnostics.duration")}
+              <select
+                id={durationId}
+                data-capture-minutes
+                value={minutes}
+                disabled={pending || readOnly}
+                onChange={(event) => setMinutes(Number(event.target.value))}
+              >
+                {diagnosticCaptureMinutes.map((value) => (
+                  <option key={value} value={value}>
+                    {t("diagnostics.minutes", { value })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+      </div>
       {capture && !capture.active && (
         <div className="diagnostic-capture-row">
           <button

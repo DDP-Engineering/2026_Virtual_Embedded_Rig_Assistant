@@ -9,7 +9,7 @@ Code used by several families. Not a family and has no command of its own. Layou
 | [family-cli.mjs](family-cli.mjs) | The `run`, `report` and `rescore` commands of an agent family (plus a family's own, such as `matrix`), their options and `VERA_EVAL_*` defaults, and `writeReport` for any family. |
 | [cases.mjs](cases.mjs) | The case-file format (`schema: 1`) with the family's own `expect` schema; validates a file before any model call. |
 | [events.mjs](events.mjs) | Reads the JSONL events and summarizes one run: tool calls, approvals, the answer, citations with `valid`, cumulative usage, compactions, stop reason, errors. |
-| [model-proxy.mjs](model-proxy.mjs) | Loopback proxy used as the `custom` base URL: forwards only to the target origin, sets `reasoning_effort` like VERA does, and can record request bodies. |
+| [model-proxy.mjs](model-proxy.mjs) | Loopback proxy used as the `custom` base URL: forwards only to the target origin, sets `reasoning_effort` like VERA does, and can validate or transform completion requests before forwarding them. Request bodies can be recorded in memory. |
 | [egress-guard.mjs](egress-guard.mjs) | Loopback proxy given to every run through `NODE_USE_ENV_PROXY`: refuses requests to outside hosts and records them, unless a run passes `--web on`. |
 | [text.mjs](text.mjs) | Normalization (decimal commas, dashes, "degrees C"), pattern matching, answer language, tool results as text. |
 | [identity.mjs](identity.mjs) | Harness hash (top-level `*.mjs` only), Git commit and dirty flag, run folder names, report paths. |

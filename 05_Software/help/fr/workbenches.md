@@ -41,7 +41,7 @@ Sélectionnez **Modifier le banc** dans la vue d’ensemble ou dans le menu de l
 | **Indexation** | Paramètres d’embedding et valeurs par défaut de la recherche de documents de l’agent |
 | **Plugins** | Plugins activés, autorisations de leurs outils spécialisés et programmes, outils partagés électricité / automatisation |
 
-Gardez des instructions courtes et factuelles : la carte, le microcontrôleur, la chaîne de compilation, les conventions. Seuls les 16 premiers Ko sont transmis à l’agent ; VERA vous avertit lorsque le texte est plus long.
+Gardez des instructions courtes et factuelles : la carte, le microcontrôleur, la chaîne de compilation, les conventions. Par défaut, l’agent reçoit les 16 premiers Kio du fichier. Modifiez la **Limite des instructions du banc (Kio)** dans la section **Avancé** de l’éditeur du banc. VERA conserve le texte intégral et vous avertit lorsque seul le début est transmis.
 
 ## Compétences
 

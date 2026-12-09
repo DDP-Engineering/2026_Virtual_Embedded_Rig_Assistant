@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -121,6 +121,72 @@ it("reads a linked worktree with its own index and the common repository refs", 
     changed: 1,
     entries: [{ path: "file.txt", unstaged: "M" }],
   });
+  expect((await status()).status).toMatchObject({ state: "ready", changed: 0 });
+});
+
+// REQ-FUNC-238c4375 REQ-SEC-1b68aa62
+it("reports staged and unstaged changes with worktreeConfig enabled and no local config", async () => {
+  await commitFiles(["file.txt"]);
+  git("config", "extensions.worktreeConfig", "true");
+  const linked = join(fixture, "linked");
+  git("worktree", "add", "-b", "linked", linked);
+  await writeFile(join(linked, "file.txt"), "staged\n");
+  git("-C", linked, "add", "--", "file.txt");
+  await writeFile(join(linked, "file.txt"), "unstaged\n");
+  const index = join(root, ".git", "worktrees", "linked", "index");
+  const before = await readFile(index);
+
+  expect((await status(linked)).status).toMatchObject({
+    state: "ready",
+    branch: { kind: "named", name: "linked" },
+    changed: 1,
+    entries: [{ path: "file.txt", staged: "M", unstaged: "M" }],
+  });
+  expect((await status()).status).toMatchObject({ state: "ready", changed: 0 });
+  expect(await readFile(index)).toEqual(before);
+});
+
+// REQ-FUNC-238c4375 REQ-REL-92f883f5 REQ-SEC-1b68aa62
+it("refreshes for safe local Git settings and rejects unsupported worktree config", async () => {
+  git("config", "core.autocrlf", "false");
+  await commitFiles(["file.txt"]);
+  git("config", "extensions.worktreeConfig", "true");
+  const linked = join(fixture, "linked");
+  git("worktree", "add", "-b", "linked", linked);
+  await writeFile(join(linked, "file.txt"), "changed in linked worktree\n");
+  const result = await status(linked);
+  expect(result.status).toMatchObject({ state: "ready", changed: 1 });
+
+  const changed = vi.fn();
+  const observer = new GitWatch(linked, changed, vi.fn());
+  try {
+    await observer.sync(result, new AbortController().signal);
+    git("-C", linked, "config", "--worktree", "core.autocrlf", "true");
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+  } finally {
+    observer.close();
+  }
+  const configs: string[] = [];
+  vi.mocked(spawn).mockImplementation((...args: Parameters<typeof spawn>) => {
+    const [, argv] = args;
+    if (Array.isArray(argv) && argv.includes("status")) {
+      const metadata = argv.find((arg) => arg.startsWith("--git-dir="))?.slice("--git-dir=".length);
+      if (metadata) configs.push(readFileSync(join(metadata, "config"), "utf8"));
+    }
+    return Reflect.apply(realChild.spawn, undefined, args);
+  });
+  expect((await status(linked)).status).toMatchObject({
+    state: "ready",
+    changed: 1,
+    entries: [{ path: "file.txt", unstaged: "M" }],
+  });
+  expect(configs).toEqual([expect.stringContaining("autocrlf = true")]);
+  expect(configs[0]).not.toContain("[extensions]");
+  expect(git("config", "--local", "--get", "core.autocrlf")).toBe("false");
+  expect(git("-C", linked, "config", "--worktree", "--get", "core.autocrlf")).toBe("true");
+
+  git("-C", linked, "config", "--worktree", "core.sparseCheckout", "true");
+  expect((await status(linked)).status).toEqual({ state: "unsupported" });
   expect((await status()).status).toMatchObject({ state: "ready", changed: 0 });
 });
 

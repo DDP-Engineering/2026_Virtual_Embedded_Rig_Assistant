@@ -34,6 +34,8 @@ export interface RuntimeInit {
   systemPrompt: string;
   model: string;
   tools: ToolDef[];
+  /** Begin each live turn with starter tools and offer discovery for the others. */
+  compactToolOffers?: boolean;
   messages: Message[];
   contextPolicy: ContextPolicy;
   contextCompactor?: ContextCompactor;

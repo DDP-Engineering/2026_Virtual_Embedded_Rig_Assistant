@@ -51,7 +51,12 @@ import type Database from "better-sqlite3";
 import { parsePatch } from "diff";
 import { ulid } from "ulid";
 import { type ApprovalDecision, ApprovalGate, requestSha256 } from "../agent/approvals.js";
-import { addIssuedCitationRefs, citationLogSource, validateCitations } from "../agent/citations.js";
+import {
+  addIssuedCitationRefs,
+  citationLogSource,
+  repairIssuedHeadingCitations,
+  validateCitations,
+} from "../agent/citations.js";
 import { type CompactionSettings, ContextCompactor } from "../agent/compaction.js";
 import { ContextPolicy } from "../agent/context.js";
 import { imagePaths, imageRequestMessage } from "../agent/message-images.js";
@@ -64,6 +69,7 @@ import type {
   RuntimeEvent,
   RuntimeHost,
   StopReason,
+  ToolDef,
 } from "../agent/types.js";
 import { ArtifactStore } from "../artifacts/store.js";
 import type { EmbeddingPort } from "../knowledge/embedding.js";
@@ -188,6 +194,7 @@ export interface SessionHost {
   permissions?: PermissionEngine;
   contextPolicy?: ContextPolicy;
   runtime?: (host: RuntimeHost) => AgentRuntime;
+  compactToolOffers?: boolean;
   /** Host ownership is checked before each accepted mutation and event persistence. */
   assertWritable?: () => void;
   /** A committed change affects the linked sessions shown by the user host. */
@@ -1874,6 +1881,11 @@ export class SessionService {
     const permissions = this.host.permissions;
     const prepared = new Map<string, PreparedChange>();
     const programPaths = new Map<string, ProgramApproval>();
+    const toolAvailableNow = (tool: ToolDef) =>
+      !this.host.disabledTools?.includes(tool.name) &&
+      ((tool.class !== "write" && tool.name !== "run_command") || mode() !== "read-only") &&
+      (!tool.requiresImages || acceptsImages(this.host.gateway.capabilities(model))) &&
+      tool.available?.() !== false;
     const tools = registry
       .bind(ctx, this.host.disabledTools)
       .filter((tool) => tool.class !== "write" || row.permission_mode !== "read-only")
@@ -1887,6 +1899,7 @@ export class SessionService {
       .filter((tool) => tool.name !== "run_command" || !!this.host.programs?.shell)
       .map((tool) => ({
         ...tool,
+        available: () => toolAvailableNow(tool),
         publish: (args: unknown, output: string) => {
           const authorized = tool.publish?.(args, output) ?? output;
           const masked = maskToolOutput(
@@ -1907,6 +1920,7 @@ export class SessionService {
           await durable();
           if (review && (tool.name !== "todo" || this.host.disabledTools?.includes("todo")))
             throw veraError("DENIED");
+          if (!toolAvailableNow(tool)) throw Error("Tool is unavailable.");
           if (tool.class === "program") {
             const run = prepared.get(tool.name);
             prepared.delete(tool.name);
@@ -1957,12 +1971,7 @@ export class SessionService {
           if (permissions && !(await permissions.allow({ sessionId: id, mode: mode(), tool, args }, signal)))
             throw Error("Tool permission denied.");
           this.writable();
-          if (
-            tool.requiresImages &&
-            (!acceptsImages(this.host.gateway.capabilities(model)) ||
-              this.host.disabledTools?.includes(tool.name))
-          )
-            throw Error("Tool is unavailable.");
+          if (!toolAvailableNow(tool)) throw Error("Tool is unavailable.");
           try {
             const result = await tool.execute(args, signal, callId);
             if (tool.name === "wireshark_capture" && callId) {
@@ -2105,10 +2114,7 @@ export class SessionService {
         try {
           await durable();
           const tool = tools.find((candidate) => candidate.name === call.name);
-          if (
-            (tool?.class !== "write" && tool?.class !== "program") ||
-            (tool.class === "write" && this.row(id).permission_mode === "read-only")
-          )
+          if ((tool?.class !== "write" && tool?.class !== "program") || tool.available?.() === false)
             return "denied";
           let grantedRequest: ChangeRequest | undefined;
           const change = await registry.prepare(
@@ -2217,6 +2223,7 @@ export class SessionService {
           ].join("\n"),
       model,
       tools,
+      compactToolOffers: this.host.compactToolOffers === true && !review && !model.startsWith("replay/"),
       messages: history,
       contextPolicy,
       contextCompactor,
@@ -2463,13 +2470,16 @@ export class SessionService {
     if (event.type === "message.done") {
       this.host.db.transaction(() => this.sync(id, transcript))();
       const verified: DocumentCitationCache = new Map();
+      const text = repairIssuedHeadingCitations(event.text, transcript, (marker) =>
+        this.maskContent("agent", marker),
+      );
       publicEvent = {
         type: "message.done",
         messageId: event.messageId,
-        text: event.text,
+        text,
         citations: await validateCitations(
           this.host.root,
-          event.text,
+          text,
           transcript,
           (name) => this.artifacts.exists(id, name),
           (ref) => this.knowledge.validDocumentRef(ref, verified),

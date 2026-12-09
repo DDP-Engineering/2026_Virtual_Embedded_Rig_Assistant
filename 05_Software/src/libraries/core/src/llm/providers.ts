@@ -744,6 +744,31 @@ export function createPiAiGateway(
         };
         const profile = resolved.profile;
         const chosenReasoning = selectedReasoning ?? profile?.reasoning;
+        // Stateless Responses replay needs the opaque reasoning item even with provider-default effort.
+        const includeEncryptedReasoning =
+          resolved.model.api === "openai-responses" && resolved.model.reasoning;
+        const reasoningOrigin = includeEncryptedReasoning ? { reasoningModelRef: request.model } : {};
+        // Both OpenAI connections can share the same SDK provider and model ID.
+        const history =
+          resolved.model.api === "openai-responses"
+            ? request.messages.map((message) => {
+                if (
+                  message.role !== "assistant" ||
+                  message.api !== "openai-responses" ||
+                  ("reasoningModelRef" in message && message.reasoningModelRef === request.model)
+                ) {
+                  return message;
+                }
+                return {
+                  ...message,
+                  content: message.content.map((block) => {
+                    if (block.type !== "thinking" || !block.thinkingSignature) return block;
+                    const { thinkingSignature: _signature, ...thinking } = block;
+                    return thinking;
+                  }),
+                };
+              })
+            : request.messages;
         // LM Studio's OpenAI-compatible route uses "none" for native "off".
         const reasoningEffort =
           chosenReasoning === "off"
@@ -763,7 +788,7 @@ export function createPiAiGateway(
           resolved.model,
           {
             systemPrompt: request.system,
-            messages: request.messages,
+            messages: history,
             tools: request.tools
               .filter(({ name }) => request.toolAvailable?.(name) !== false)
               .map((t) => ({ ...t, parameters: t.parameters as unknown as TSchema })),
@@ -798,27 +823,39 @@ export function createPiAiGateway(
                   }),
                 }
               : {}),
-            ...(messages || zai || chosenReasoning === undefined
+            ...(messages || zai || (chosenReasoning === undefined && !includeEncryptedReasoning)
               ? {}
               : {
                   onPayload: (payload: unknown) => ({
                     ...(payload as Record<string, unknown>),
-                    ...(qwenCloud || alibaba
-                      ? { enable_thinking: chosenReasoning === "on" }
-                      : mimo
-                        ? { thinking: { type: chosenReasoning === "on" ? "enabled" : "disabled" } }
-                        : deepSeek
-                          ? chosenReasoning === "off"
-                            ? { thinking: { type: "disabled" } }
-                            : { thinking: { type: "enabled" }, reasoning_effort: reasoningEffort }
-                          : resolved.model.api === "openai-completions"
-                            ? { reasoning_effort: reasoningEffort }
-                            : {
-                                reasoning: {
-                                  ...((payload as { reasoning?: object }).reasoning ?? {}),
-                                  effort: reasoningEffort,
-                                },
-                              }),
+                    ...(includeEncryptedReasoning
+                      ? {
+                          include: [
+                            ...new Set([
+                              ...((payload as { include?: string[] }).include ?? []),
+                              "reasoning.encrypted_content",
+                            ]),
+                          ],
+                        }
+                      : {}),
+                    ...(chosenReasoning === undefined
+                      ? {}
+                      : qwenCloud || alibaba
+                        ? { enable_thinking: chosenReasoning === "on" }
+                        : mimo
+                          ? { thinking: { type: chosenReasoning === "on" ? "enabled" : "disabled" } }
+                          : deepSeek
+                            ? chosenReasoning === "off"
+                              ? { thinking: { type: "disabled" } }
+                              : { thinking: { type: "enabled" }, reasoning_effort: reasoningEffort }
+                            : resolved.model.api === "openai-completions"
+                              ? { reasoning_effort: reasoningEffort }
+                              : {
+                                  reasoning: {
+                                    ...((payload as { reasoning?: object }).reasoning ?? {}),
+                                    effort: reasoningEffort,
+                                  },
+                                }),
                   }),
                 }),
             ...(request.sessionId ? { sessionId: request.sessionId } : {}),
@@ -870,7 +907,10 @@ export function createPiAiGateway(
             if (event.type === "done")
               yield {
                 type: "done",
-                message: scrubAssistantMessage(event.message, outputScrub, host.now(), true, redact),
+                message: {
+                  ...scrubAssistantMessage(event.message, outputScrub, host.now(), true, redact),
+                  ...reasoningOrigin,
+                },
               };
             else
               yield {
@@ -879,6 +919,7 @@ export function createPiAiGateway(
                 aborted: event.reason === "aborted",
                 partial: {
                   ...scrubAssistantMessage(event.error, outputScrub, host.now(), true, redact),
+                  ...reasoningOrigin,
                   errorMessage: redact(event.error.errorMessage ?? ""),
                 },
               };

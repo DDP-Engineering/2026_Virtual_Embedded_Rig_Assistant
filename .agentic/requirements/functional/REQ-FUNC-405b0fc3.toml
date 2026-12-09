@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-405b0fc3"
+
+title = "Copy complete issued citation markers in the canonical prompt"
+
+status = "active"
+
+requirement = """
+The canonical agent system prompt shall instruct the model to copy the complete document-tool citation when provided, wrap the exact local ref when only that is returned, and check each local citation against tool output before answering without deriving heading anchors.
+"""
+
+verification = "Build the canonical prompt and assert the exact copy, fallback, verification and heading guidance. Compare both rules on two indexed source-conflict cases with the same model settings and measure valid source coverage."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts", "05_Software/tests/tooling/eval-grounding.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-08
+updated = 2026-12-08
