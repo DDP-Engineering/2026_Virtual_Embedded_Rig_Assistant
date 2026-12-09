@@ -86,7 +86,7 @@ Une session déléguée en mode Bypass suit les mêmes règles qu’une session 
 |---|---|
 | **Détaillé** | Chaque appel d’outil avec ses arguments et sa sortie, le raisonnement du modèle et, sous chacun de vos messages, sa date et son heure d’envoi et ses statistiques de jetons |
 | **Normal** | Les appels d’outils de routine, regroupés dans une ligne dépliable **Opérations** |
-| **Minimal** | Uniquement la conversation ; les appels d’outils de routine sont masqués et un indicateur d’activité s’affiche pendant que l’agent travaille |
+| **Minimal** | Masque les appels de routine et affiche un indicateur pendant le travail de l’agent. Les appels en échec affichent uniquement **Erreur** ; sélectionnez cet indicateur pour voir la commande et les détails de l’erreur. |
 
 Les approbations qui vous attendent, les erreurs et les cartes de téléchargement s’affichent à tous les niveaux ; les approbations automatiques ordinaires sont masquées en **Minimal** et regroupées en **Normal**. Les écritures sur un appareil et les opérations irréversibles des plugins restent visibles. Le niveau ne change que l’affichage ; la session enregistrée et ses exports sont toujours complets.
 

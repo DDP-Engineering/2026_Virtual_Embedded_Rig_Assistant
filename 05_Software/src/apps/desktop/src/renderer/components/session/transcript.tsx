@@ -621,10 +621,24 @@ const ToolRow = memo(function ToolRow({
   disabled: boolean;
   mode: SessionState["mode"];
 }) {
+  const failed = item.status === "error" || programFailed(item);
+  const compactError = detail === "minimal" && failed;
+  const completedCommands = compactError
+    ? approvals.filter(
+        (approval) =>
+          approval.decision && (approval.tool === "run_command" || approval.tool === "run_program"),
+      )
+    : NO_APPROVALS;
   return (
     <article data-message-kind="tool" className="transcript-item tool">
-      {(detail === "verbose" || item.status === "error" || programFailed(item)) && (
-        <ToolDetails item={item} update={update} sessionId={sessionId} />
+      {(detail === "verbose" || failed) && (
+        <ToolDetails
+          item={item}
+          update={update}
+          sessionId={sessionId}
+          compactError={compactError}
+          approvals={compactError ? completedCommands : undefined}
+        />
       )}
       {item.name === "web_download" && item.status === "ok" && (
         <DownloadCard result={item.preview ?? item.summary ?? ""} />
@@ -638,16 +652,18 @@ const ToolRow = memo(function ToolRow({
           disabled={disabled}
         />
       )}
-      {approvals.map((approval) => (
-        <ApprovalCard
-          key={approval.approvalId}
-          approval={approval}
-          completed={item.status !== "running"}
-          sessionId={sessionId}
-          disabled={disabled}
-          mode={mode}
-        />
-      ))}
+      {approvals
+        .filter((approval) => !completedCommands.includes(approval))
+        .map((approval) => (
+          <ApprovalCard
+            key={approval.approvalId}
+            approval={approval}
+            completed={item.status !== "running"}
+            sessionId={sessionId}
+            disabled={disabled}
+            mode={mode}
+          />
+        ))}
     </article>
   );
 });

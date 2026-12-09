@@ -111,11 +111,13 @@ export const ToolDetails = memo(function ToolDetails({
   update,
   sessionId,
   approvals,
+  compactError = false,
 }: {
   item: ToolItem;
   update: string | undefined;
   sessionId: string | undefined;
-  approvals?: SessionState["approvals"];
+  approvals?: SessionState["approvals"] | undefined;
+  compactError?: boolean;
 }) {
   const { t } = useTranslation();
   const action = Object.hasOwn(actionIndex, item.name)
@@ -212,23 +214,34 @@ export const ToolDetails = memo(function ToolDetails({
       tool={item.name}
       className="tool-activity"
       title={
-        <span className="tool-activity-title" data-tool-status={error ? "error" : running ? "running" : "ok"}>
+        <span
+          className={`tool-activity-title${compactError ? " compact-error" : ""}`}
+          data-tool-status={error ? "error" : running ? "running" : "ok"}
+        >
           <Icon aria-hidden="true" />
-          <span className="tool-activity-description">
-            <strong>{t(actionKeys[action])}</strong>
-            {target && (
-              <span className="tool-activity-target" title={target}>
-                {target.slice(0, 140)}
-              </span>
-            )}
-            {caption && <span className="tool-activity-caption">{caption}</span>}
-          </span>
-          <span className="tool-activity-status">{status}</span>
+          {!compactError && (
+            <span className="tool-activity-description">
+              <strong>{t(actionKeys[action])}</strong>
+              {target && (
+                <span className="tool-activity-target" title={target}>
+                  {target.slice(0, 140)}
+                </span>
+              )}
+              {caption && <span className="tool-activity-caption">{caption}</span>}
+            </span>
+          )}
+          <span className="tool-activity-status">{compactError ? t("chat.error") : status}</span>
           <ChevronRight className="tool-activity-chevron" aria-hidden="true" />
         </span>
       }
     >
       <div className="tool-activity-body">
+        {compactError && (
+          <p>
+            {t(actionKeys[action])} · {status}
+            {caption && ` · ${caption}`}
+          </p>
+        )}
         {plan?.success && <PlanItems items={plan.data} />}
         {!programApproval && typeof args.command === "string" && (
           <pre className="tool-command">{args.command}</pre>

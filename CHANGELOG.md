@@ -9,6 +9,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - Update mode, channel and Check now share a row when space allows.
+- Minimal chat shows only an expandable Error indicator for failed commands.
 
 ## [0.8.0] - 2026-12-08
 

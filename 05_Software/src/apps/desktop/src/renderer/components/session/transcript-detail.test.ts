@@ -190,9 +190,48 @@ it.each(["normal", "minimal"] as const)(
     await render(state, detail);
     const rows = container.querySelectorAll('[data-message-kind="tool"] [data-tool-status]');
     expect([...rows].map((row) => row.getAttribute("data-tool-status"))).toEqual(["error"]);
-    expect(rows[0]?.textContent).toContain("Exit code: 3");
+    if (detail === "minimal") {
+      expect(rows[0]?.textContent).toBe("Error");
+      await act(async () => rows[0]?.closest("button")?.click());
+      expect(rows[0]?.closest("[data-tool-row]")?.textContent).toContain("Exit code: 3");
+    } else expect(rows[0]?.textContent).toContain("Exit code: 3");
   },
 );
+
+it("shows only Error for a timed-out shell command until its details are expanded in Minimal", async () => {
+  const state = emptySessionState();
+  const command = "npm run typecheck";
+  state.items.push({
+    ...tool("timeout"),
+    name: "run_command",
+    args: { command, cwd: "/repo" },
+    preview: JSON.stringify({ timedOut: true, exitCode: 1, output: "partial output" }),
+  });
+  state.approvals.push({
+    approvalId: "approval-timeout",
+    callId: "timeout",
+    requestSha256: "a".repeat(64),
+    tool: "run_command",
+    path: command,
+    diff: "",
+    bytes: 0,
+    by: "mode",
+    decision: "approved",
+  });
+  await render(state, "minimal");
+  const row = container.querySelector('[data-message-kind="tool"]');
+  const toggle = row?.querySelector("button");
+  expect(row?.textContent).toBe("Error");
+  expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+  toggle?.focus();
+  const user = userEvent.setup();
+  await act(async () => user.keyboard("{Enter}"));
+  expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+  for (const text of [command, "Timed out", "partial output", "Approved"])
+    expect(row?.textContent).toContain(text);
+  await act(async () => user.keyboard("{Enter}"));
+  expect(row?.textContent).toBe("Error");
+});
 
 it("treats calls the mode approved automatically as routine, but keeps user decisions visible", async () => {
   const state = fixture();
@@ -361,11 +400,10 @@ it.each(["minimal", "normal", "verbose"] as const)(
     state.turns.push({ turnId: "turn2", steps: 2, stopReason: "aborted" });
     await render(state, detail, retry);
     expect(container.querySelector("[data-approval-card]")?.closest("[hidden]")).toBeNull();
-    // Collapsed details are not mounted (PERF-03): the failed row is found by its title.
-    const failed = [...container.querySelectorAll('[data-tool-row="read"]')].find((n) =>
-      n.textContent?.includes("failed.txt"),
-    );
-    expect(failed).toBeDefined();
+    const failed = container.querySelector('[data-tool-row="read"]:has([data-tool-status="error"])');
+    expect(failed).not.toBeNull();
+    if (detail === "minimal") expect(failed?.textContent).toBe("Error");
+    else expect(failed?.textContent).toContain("failed.txt");
     expect(failed?.closest("[data-tool-group]")).toBeNull();
     await act(async () => userEvent.setup().click(failed?.querySelector("button") as HTMLButtonElement));
     expect(failed?.textContent).toContain("output-failed");

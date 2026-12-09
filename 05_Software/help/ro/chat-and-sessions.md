@@ -86,7 +86,7 @@ O sesiune delegată în Bypass respectă aceleași reguli ca o sesiune Bypass di
 |---|---|
 | **Verbose** | Fiecare apel de instrument cu argumentele și rezultatul său, raționamentul modelului și, sub fiecare mesaj al tău, data și ora trimiterii și statisticile de tokenuri |
 | **Normal** | Apelurile de rutină ale instrumentelor, grupate într-o linie extensibilă **Operații** |
-| **Minimal** | Doar conversația; apelurile de rutină ale instrumentelor sunt ascunse, iar un indicator de lucru este afișat cât timp agentul lucrează |
+| **Minimal** | Ascunde apelurile de rutină și afișează un indicator cât timp agentul lucrează. Apelurile eșuate afișează doar **Eroare**; selectează indicatorul pentru a vedea comanda și detaliile erorii. |
 
 Aprobările care te așteaptă, erorile și cardurile de descărcare sunt afișate la orice nivel; aprobările automate obișnuite sunt ascunse la **Minimal** și grupate la **Normal**. Scrierile pe dispozitiv și operațiile ireversibile ale pluginurilor rămân vizibile. Nivelul schimbă doar afișarea; sesiunea salvată și exporturile ei sunt întotdeauna complete.
 

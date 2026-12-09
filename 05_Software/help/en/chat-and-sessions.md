@@ -86,7 +86,7 @@ A delegated session in Bypass follows the same rules as a direct Bypass session:
 |---|---|
 | **Verbose** | Every tool call with its arguments and output, the model's reasoning, and, under each of your messages, the date and time you sent it and its token statistics |
 | **Normal** | Routine tool calls grouped into an expandable **Operations** line |
-| **Minimal** | Only the conversation; routine tool calls are hidden and a working indicator shows while the agent works |
+| **Minimal** | Hides routine tool calls and shows a working indicator while the agent works. Failed tools show only **Error**; select it to see the command and failure details. |
 
 Approvals waiting for you, errors and download cards are shown at every level; routine automatic approvals are hidden at **Minimal** and grouped at **Normal**. Device writes and irreversible plugin operations remain visible. The level changes only the display; the saved session and its exports are always complete.
 

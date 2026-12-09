@@ -8,3 +8,10 @@ entries:
       ro: Modul de actualizare, canalul și butonul de verificare stau pe un rând când este loc.
       de: Update-Modus, Kanal und „Jetzt prüfen“ stehen in einer Zeile, wenn genug Platz ist.
       fr: Le mode, le canal et le bouton de vérification tiennent sur une ligne si la place suffit.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: In Minimal, select Error to see the failed command and its details.
+      ro: În modul Minimal, selectează Eroare ca să vezi comanda eșuată și detaliile ei.
+      de: Wähle im Modus Minimal „Fehler“, um den fehlgeschlagenen Befehl und Details zu sehen.
+      fr: En mode Minimal, sélectionnez Erreur pour voir la commande en échec et ses détails.

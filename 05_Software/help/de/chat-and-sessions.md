@@ -86,7 +86,7 @@ Eine delegierte Sitzung im Bypass-Modus folgt denselben Regeln wie eine direkte 
 |---|---|
 | **Ausführlich** | Jeden Werkzeugaufruf mit Argumenten und Ausgabe, das Reasoning des Modells und unter jeder Ihrer Nachrichten Sendedatum, Uhrzeit und Token-Statistiken |
 | **Normal** | Routinemäßige Werkzeugaufrufe, gruppiert in einer aufklappbaren Zeile **Vorgänge** |
-| **Minimal** | Nur die Unterhaltung; routinemäßige Werkzeugaufrufe sind ausgeblendet, und eine Arbeitsanzeige ist zu sehen, solange der Agent arbeitet |
+| **Minimal** | Blendet routinemäßige Aufrufe aus und zeigt eine Arbeitsanzeige, solange der Agent arbeitet. Fehlgeschlagene Aufrufe zeigen nur **Fehler**; wählen Sie den Hinweis aus, um Befehl und Fehlerdetails zu sehen. |
 
 Freigaben, die auf Sie warten, Fehler und Download-Karten werden auf jeder Stufe angezeigt; gewöhnliche automatische Freigaben werden bei **Minimal** ausgeblendet und bei **Normal** gruppiert. Schreibzugriffe auf Geräte und irreversible Plugin-Vorgänge bleiben sichtbar. Die Stufe ändert nur die Anzeige; die gespeicherte Sitzung und ihre Exporte sind immer vollständig.
 
