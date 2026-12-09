@@ -40,6 +40,7 @@ it("lists with fresh integrity off main and keeps pending scopes and shutdown in
   try {
     const first = host.list();
     expect(host.list()).toBe(first);
+    const refreshed = host.list(undefined, true);
     let responsive = false;
     await new Promise<void>((resolve) =>
       setTimeout(() => {
@@ -48,7 +49,10 @@ it("lists with fresh integrity off main and keeps pending scopes and shutdown in
       }, 0),
     );
     expect(responsive).toBe(true);
-    expect(await first).toEqual(await store.list());
+    const firstListing = await first;
+    expect(firstListing).toEqual(await store.list());
+    expect(await refreshed).toEqual(firstListing);
+    expect(await refreshed).not.toBe(firstListing);
     const workbench = join(root, "workbench");
     for (const id of ["tools", "scope-tools"]) {
       const scoped = join(workbench, ".vera/plugins", id);

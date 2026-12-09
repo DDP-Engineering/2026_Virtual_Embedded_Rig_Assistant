@@ -898,9 +898,11 @@ export function Plugins({
     };
   }, []);
   const [error, setError] = useState<unknown>();
+  const listKey = ["plugins", workbench?.id ?? null] as const;
+  const listScope = workbench ? { workbenchId: workbench.id } : {};
   const list = useQuery({
-    queryKey: ["plugins", workbench?.id ?? null],
-    queryFn: () => api.invoke("plugins.list", workbench ? { workbenchId: workbench.id } : {}),
+    queryKey: listKey,
+    queryFn: () => api.invoke("plugins.list", listScope),
     // Listing re-checks every plugin's files, so the page shows what is on disk whenever it opens.
     staleTime: 0,
   });
@@ -921,6 +923,19 @@ export function Plugins({
     [client],
   );
   const changed = () => client.invalidateQueries({ queryKey: ["plugins"] });
+  async function refresh() {
+    setError(undefined);
+    setBusy(true);
+    try {
+      await client.cancelQueries({ queryKey: listKey, exact: true });
+      const plugins = await api.invoke("plugins.list", { ...listScope, refresh: true });
+      client.setQueryData(listKey, plugins);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function checkAll() {
     setError(undefined);
     const targets = (list.data ?? []).filter((plugin) => !plugin.issues.length);
@@ -1225,7 +1240,7 @@ export function Plugins({
                   type="button"
                   data-action="plugin-refresh"
                   disabled={busy}
-                  onClick={() => void changed()}
+                  onClick={() => void refresh()}
                 >
                   {t("plugins.refresh")}
                 </button>

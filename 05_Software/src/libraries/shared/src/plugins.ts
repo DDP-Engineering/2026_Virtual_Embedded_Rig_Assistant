@@ -589,7 +589,10 @@ export const pluginReviewSchema = z.strictObject({
 export type PluginReview = z.infer<typeof pluginReviewSchema>;
 export const pluginSummarySchema = pluginInstalledSchema.extend({ enabled: z.boolean() });
 export type PluginSummary = z.infer<typeof pluginSummarySchema>;
-export const pluginListRequestSchema = z.strictObject({ workbenchId: workbenchIdSchema.optional() });
+export const pluginListRequestSchema = z.strictObject({
+  workbenchId: workbenchIdSchema.optional(),
+  refresh: z.boolean().optional(),
+});
 /** The renderer names a folder or zip the user chose; main reads it, as workbench.open does. */
 export const pluginPathRequestSchema = z.strictObject({
   path: z

@@ -12,11 +12,15 @@ export class PluginListingHost {
     private readonly root: string,
     private readonly entry = new URL("./plugin-list-worker.js", import.meta.url),
   ) {}
-  list(workbench?: string): Promise<PluginInstalled[]> {
+  list(workbench?: string, refresh = false): Promise<PluginInstalled[]> {
     if (this.closed) return Promise.reject(veraError("BUSY"));
     const key = JSON.stringify([this.root, workbench ?? ""]);
     const existing = this.pending.get(key);
-    if (existing) return existing.result;
+    if (existing) {
+      if (!refresh) return existing.result;
+      const readAgain = () => this.list(workbench, true);
+      return existing.result.then(readAgain, readAgain);
+    }
     const worker = new Worker(this.entry, { workerData: { root: this.root, workbench } });
     let rejectResult: (error: unknown) => void = () => {};
     const result = new Promise<PluginInstalled[]>((resolve, reject) => {

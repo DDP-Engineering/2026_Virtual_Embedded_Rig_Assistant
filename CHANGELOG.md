@@ -29,3 +29,4 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The chat context indicator shows the input budget used, with total window usage still available in details.
 - Diagnostic summaries separate tool errors, process exits, timeouts, global errors and approval outcomes.
 - Diagnostic ZIP export can select or clear all excerpts and accepts the full selection.
+- Refreshing workbench plugins detects file changes made during an earlier scan.

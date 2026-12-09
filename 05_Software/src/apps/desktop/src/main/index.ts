@@ -1267,11 +1267,11 @@ ipcMain.handle(
         workbench().saveSkill(workbenchId, source, name, content, sha256),
       "skills.toggle": ({ workbenchId, name, enabled }) =>
         workbench().toggleSkill(workbenchId, name, enabled),
-      "plugins.list": async ({ workbenchId }) => {
+      "plugins.list": async ({ workbenchId, refresh }) => {
         const snapshot = workbenchId ? workbench().getSnapshot() : undefined;
         if (workbenchId && snapshot?.config.id !== workbenchId) throw veraError("CONFLICT");
         const database = snapshot ? workbench().getDatabase() : undefined;
-        const list = await pluginListings.list(snapshot?.folder);
+        const list = await pluginListings.list(snapshot?.folder, refresh);
         if (
           snapshot &&
           (workbench().getSnapshot().config.id !== snapshot.config.id ||

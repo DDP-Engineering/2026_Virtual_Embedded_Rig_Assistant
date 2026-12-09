@@ -2,6 +2,13 @@ version: 0.9.0
 date: 2026-12-09
 entries:
   - category: fixed
+    topic: { en: Plugins, ro: Plugin-uri, de: Plugins, fr: Plugins }
+    text:
+      en: Refresh picks up changes to workbench plugins made during an earlier scan.
+      ro: Reîmprospătarea detectează modificările pluginurilor făcute în timpul unei scanări.
+      de: Aktualisieren erkennt Plugin-Änderungen, die während einer früheren Prüfung erfolgt sind.
+      fr: L’actualisation détecte les changements apportés aux plugins pendant une analyse précédente.
+  - category: fixed
     topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostic }
     text:
       en: Select or clear all run excerpts at once and export the full selection as a ZIP.
