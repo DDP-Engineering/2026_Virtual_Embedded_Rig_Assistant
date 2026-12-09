@@ -285,6 +285,7 @@
     "theme": "Temă",
     "light": "Luminoasă",
     "dark": "Întunecată",
+    "softCrt": "Soft CRT",
     "system": "Sistem",
     "textSize": "Dimensiunea textului interfeței",
     "codePreview": "Previzualizare cod: const board = 1;",

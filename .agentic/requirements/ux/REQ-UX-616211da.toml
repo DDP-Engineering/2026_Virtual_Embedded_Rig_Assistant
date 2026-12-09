@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-616211da"
+
+title = "Match Soft CRT native window colors"
+
+status = "active"
+
+requirement = """
+While Soft CRT is the saved appearance, the native window shall use its background and caption colors.
+"""
+
+verification = "Resolve Soft CRT chrome and compare it with the existing dark and light colors."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/window-chrome.ts", "05_Software/src/apps/desktop/src/main/window-chrome.test.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/window-chrome.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-09
+updated = 2026-12-09

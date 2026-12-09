@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-eacca7d7"
+
+title = "Apply Soft CRT to open integrated terminals"
+
+status = "active"
+
+requirement = """
+While Soft CRT is the displayed appearance, the integrated terminal shall render with its matching palette without restarting its shell session.
+"""
+
+verification = "Confirm that a mounted xterm updates in place and retains non-CRT colors across non-CRT theme changes; return from Appearance after Save and verify the same terminal ID and the CRT colors."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/terminal-tab.tsx", "05_Software/src/apps/desktop/src/renderer/components/terminal-tab.test.ts"]
+
+linked_tests = ["05_Software/tests/e2e/soft-crt.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/terminal-tab.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-09
+updated = 2026-12-09

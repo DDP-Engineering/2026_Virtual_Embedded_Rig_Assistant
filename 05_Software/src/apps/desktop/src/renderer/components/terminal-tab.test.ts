@@ -150,8 +150,23 @@ it("updates the mounted terminal font and refits immediately when code text size
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(TerminalTab, { workbenchId: owner })));
-    const term = native.created.mock.calls[0]?.[0] as { options: { fontSize: number } };
+    const term = native.created.mock.calls[0]?.[0] as {
+      options: { fontSize: number; theme?: { background: string } };
+    };
     expect(term.options.fontSize).toBe(20);
+    await act(async () => {
+      documentRoot.dataset.theme = "soft-crt";
+    });
+    expect(term.options.theme?.background).toBe("#09100c");
+    await act(async () => {
+      delete documentRoot.dataset.theme;
+    });
+    expect(term.options.theme).toEqual({});
+    const restored = term.options.theme;
+    await act(async () => {
+      documentRoot.dataset.theme = "dark";
+    });
+    expect(term.options.theme).toBe(restored);
     const surface = container.querySelector(".terminal-surface");
     Object.defineProperties(surface, { clientWidth: { value: 600 }, clientHeight: { value: 300 } });
     for (const size of [10, 12, 14, 16, 20, 24]) {
@@ -168,6 +183,7 @@ it("updates the mounted terminal font and refits immediately when code text size
   } finally {
     await act(async () => root.unmount());
     container.remove();
+    delete documentRoot.dataset.theme;
     if (previous) documentRoot.style.setProperty("--code-font-size", previous);
     else documentRoot.style.removeProperty("--code-font-size");
   }

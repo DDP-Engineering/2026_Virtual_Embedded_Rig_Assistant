@@ -217,11 +217,18 @@ async function pickComponentArchive(): Promise<string | undefined> {
   });
   return result.canceled ? undefined : result.filePaths[0];
 }
-nativeTheme.on("updated", () => {
+let savedTheme: Settings["theme"] = "system";
+function syncWindowTheme() {
   if (!window || window.isDestroyed()) return;
-  window.setTitleBarOverlay(titleBarOverlay(nativeTheme.shouldUseDarkColors));
-  window.setBackgroundColor(windowBackground(nativeTheme.shouldUseDarkColors));
-});
+  window.setTitleBarOverlay(titleBarOverlay(nativeTheme.shouldUseDarkColors, savedTheme));
+  window.setBackgroundColor(windowBackground(nativeTheme.shouldUseDarkColors, savedTheme));
+}
+function applySavedTheme(theme: Settings["theme"]) {
+  savedTheme = theme;
+  nativeTheme.themeSource = theme === "soft-crt" ? "dark" : theme;
+  syncWindowTheme();
+}
+nativeTheme.on("updated", syncWindowTheme);
 // IPC waits for this before dispatch: responses are redacted with every stored secret. It never rejects;
 // a credential file that fails to load leaves credential operations failing, not the window (PERF-11).
 let credentialsReady: Promise<void> = Promise.resolve();
@@ -2068,7 +2075,7 @@ ipcMain.handle(
       "app.settings.update": async (patch) => {
         if (credentials.containsSecret(patch)) throw { code: "INVALID", messageKey: "errors.INVALID" };
         const result = await settings.update(patch);
-        nativeTheme.themeSource = result.settings.theme;
+        if (result.settings.theme !== savedTheme) applySavedTheme(result.settings.theme);
         // The package index and proxy reach uv-run programs through their resolved environment.
         if (patch.plugins) pluginsChanged();
         return result;
@@ -2208,9 +2215,9 @@ async function createWindow(state: WindowState): Promise<void> {
   window = new BrowserWindow({
     title: "VERA",
     titleBarStyle: "hidden",
-    titleBarOverlay: titleBarOverlay(nativeTheme.shouldUseDarkColors),
+    titleBarOverlay: titleBarOverlay(nativeTheme.shouldUseDarkColors, savedTheme),
     // nativeTheme.themeSource holds the saved theme here, so the first frame is not white in dark mode.
-    backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors),
+    backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors, savedTheme),
     ...state.bounds,
     minWidth: 1024,
     minHeight: 640,
@@ -2539,7 +2546,7 @@ if (!firstInstance) {
           () => `replay/${replay.selectedModel("replay")}`,
         );
       }
-      nativeTheme.themeSource = settings.get().settings.theme;
+      applySavedTheme(settings.get().settings.theme);
       if (draining) return;
       logger.log("info", "app.started", { portable: dataLocations.portable });
       protocol.handle("vera", (request) => bundledResponse(join(here, "../renderer"), request));

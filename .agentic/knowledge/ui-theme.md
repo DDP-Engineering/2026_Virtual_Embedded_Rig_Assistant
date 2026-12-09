@@ -14,7 +14,7 @@ and window background; [help](help.md) owns the generated `shortcuts.md`.
 
 ## Purpose and boundaries
 
-The rules every renderer screen shares: the Light and Dark token blocks, the three text-size
+The rules every renderer screen shares: the built-in theme token blocks, the three text-size
 settings, the primary-action and draft-header conventions, the shared pager and the keyboard and
 accessibility conventions. Screens use these tokens and classes; a theme is a token block in
 `themes.css`, and components are hand-written CSS in `styles.css` (token names follow the
@@ -24,8 +24,9 @@ shadcn/ui set configured in `components.json`).
 
 ### Themes
 
-- Appearance offers Light, Dark and System (default). The root element carries `data-theme`
-  `light` or `dark`; System follows `prefers-color-scheme` live. Each block sets `color-scheme`.
+- Appearance offers Light, Dark, Soft CRT and System (default). System resolves to `light` or `dark`
+  live; named themes set the corresponding root `data-theme`. Soft CRT uses a muted green palette
+  with a dark color scheme, a matching terminal palette and matching native colors after Save.
 - Token values in `styles/themes.css` (`:root` and `[data-theme="light"]`, `[data-theme="dark"]`):
 
   | Token | Light | Dark | Use |
@@ -82,7 +83,7 @@ shadcn/ui set configured in `components.json`).
   tab or the panel disappears, focus moves to the remaining selected tab, else the Right panel tabs
   link, else the panel toggle, else `#main-content`.
 - Icon buttons carry accessible names; selected state is exposed semantically and by heavier type,
-  not by colour alone. Token text pairs meet WCAG 2.1 AA in both themes.
+  not by colour alone. Token text pairs meet WCAG 2.1 AA in the built-in themes.
 - `prefers-reduced-motion: reduce` turns animations and transitions off.
 - `tests/e2e/mock.spec.ts` checks AA text contrast and the absence of horizontal overflow at
   1280, 1279 and 1024 px width for each theme and text size.
@@ -119,7 +120,7 @@ shadcn/ui set configured in `components.json`).
 
 Paths relative to `05_Software/src/apps/desktop/src/renderer/` unless qualified.
 
-- `styles/themes.css` — Light and Dark token blocks.
+- `styles/themes.css` — Built-in theme token blocks.
 - `styles.css` — component CSS, `button.primary`, focus ring and reduced-motion rules.
 - `components/appearance-settings.tsx`, `hooks/use-preferences.ts` — text-size and theme settings and their application.
 - `components/settings-page-header.tsx`, `components/pager.tsx` — draft header and shared pager.

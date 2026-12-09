@@ -285,6 +285,7 @@
     "theme": "Design",
     "light": "Hell",
     "dark": "Dunkel",
+    "softCrt": "Soft CRT",
     "system": "System",
     "textSize": "Textgröße der Oberfläche",
     "codePreview": "Code-Vorschau: const board = 1;",

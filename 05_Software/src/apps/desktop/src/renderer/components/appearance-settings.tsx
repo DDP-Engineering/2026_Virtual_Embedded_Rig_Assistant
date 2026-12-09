@@ -40,6 +40,7 @@ export function AppearanceSettings({
     { value: "light", label: t("appearance.light") },
     { value: "dark", label: t("appearance.dark") },
     { value: "system", label: t("appearance.system") },
+    { value: "soft-crt", label: t("appearance.softCrt") },
   ] as const;
   return (
     <section className="surface" id="section-appearance" data-settings-section="appearance">

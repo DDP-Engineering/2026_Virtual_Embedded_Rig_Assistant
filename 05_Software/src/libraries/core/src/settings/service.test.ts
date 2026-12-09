@@ -33,6 +33,15 @@ function harness(stored?: string) {
 }
 
 describe("application settings persistence", () => {
+  it("round-trips the saved Soft CRT theme through format-1 settings", async () => {
+    const h = harness();
+    await h.service.load();
+    await h.service.update({ theme: "soft-crt" });
+    const reload = harness(h.files.get("/data/settings.json"));
+    await reload.service.load();
+    expect(reload.service.get().settings).toMatchObject({ schemaVersion: 1, theme: "soft-crt" });
+  });
+
   it("reads delegated Full Access live and keeps revocation independent of stale settings writers", async () => {
     const { delegatedFullAccessEnabled } = await import("./service.js");
     const profile = await mkdtemp(join(tmpdir(), "vera-profile-policy-"));

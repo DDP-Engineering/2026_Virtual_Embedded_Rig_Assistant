@@ -844,6 +844,16 @@ legend {
 .preview-dark span {
   background: #181d20;
 }
+.preview-soft-crt {
+  background: var(--background);
+}
+.preview-soft-crt span:first-child {
+  background: var(--accent);
+}
+.preview-soft-crt span:last-child {
+  background: var(--card);
+  border-bottom: 0.15rem solid var(--primary);
+}
 .preview-system {
   background: linear-gradient(to right, #f5f5f3 50%, #101316 50%);
 }
@@ -4346,6 +4356,9 @@ fieldset.workbench-capabilities {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
+#section-appearance .theme-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
 @media (width < 900px) {
   #section-appearance .theme-options,
   .typography-grid {
@@ -4530,10 +4543,10 @@ fieldset.workbench-capabilities {
 .maker-logo-dark {
   display: none;
 }
-:root[data-theme="dark"] .maker-logo-light {
+:root:is([data-theme="dark"], [data-theme="soft-crt"]) .maker-logo-light {
   display: none;
 }
-:root[data-theme="dark"] .maker-logo-dark {
+:root:is([data-theme="dark"], [data-theme="soft-crt"]) .maker-logo-dark {
   display: block;
 }
 /* Workbench overview: full-width groups of label/value rows and sessions. */

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-60d65056"
+
+title = "Select the Soft CRT appearance"
+
+status = "active"
+
+requirement = """
+When a desktop user selects Soft CRT in Appearance, VERA shall use the Soft CRT palette through the existing live preview and confirmed Save/Cancel flow.
+"""
+
+verification = "Preview Soft CRT, cancel to restore the prior palette, save it and confirm the stored selection and root colors."
+
+affected_paths = ["05_Software/src/libraries/shared/src/settings.ts", "05_Software/src/libraries/core/src/settings/service.test.ts", "05_Software/src/apps/desktop/src/renderer/components/appearance-settings.tsx", "05_Software/src/apps/desktop/src/renderer/styles/themes.css", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
+
+linked_tests = ["05_Software/tests/e2e/soft-crt.spec.ts", "05_Software/src/libraries/core/src/settings/service.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-09
+updated = 2026-12-09

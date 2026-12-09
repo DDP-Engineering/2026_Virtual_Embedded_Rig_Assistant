@@ -1,4 +1,4 @@
-import { type Request, veraError } from "@vera/shared";
+import { type Request, type Settings, veraError } from "@vera/shared";
 import { type BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import type { WindowState } from "./window-state.js";
 
@@ -15,7 +15,8 @@ export function restoreWindowBounds(window: BrowserWindow, bounds: WindowState["
   }
 }
 
-export function titleBarOverlay(dark: boolean) {
+export function titleBarOverlay(dark: boolean, theme?: Settings["theme"]) {
+  if (theme === "soft-crt") return { height: 40, color: "#14221a", symbolColor: "#c6e8cd" };
   return {
     height: 40,
     color: dark ? "#181d20" : "#ffffff",
@@ -24,7 +25,8 @@ export function titleBarOverlay(dark: boolean) {
 }
 
 /** The renderer's `--background` token (styles/themes.css), painted before the first frame. */
-export function windowBackground(dark: boolean): string {
+export function windowBackground(dark: boolean, theme?: Settings["theme"]): string {
+  if (theme === "soft-crt") return "#0d1712";
   return dark ? "#101316" : "#f5f5f3";
 }
 

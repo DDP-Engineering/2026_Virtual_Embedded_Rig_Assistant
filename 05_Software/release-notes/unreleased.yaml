@@ -15,3 +15,10 @@ entries:
       ro: În modul Minimal, selectează Eroare ca să vezi comanda eșuată și detaliile ei.
       de: Wähle im Modus Minimal „Fehler“, um den fehlgeschlagenen Befehl und Details zu sehen.
       fr: En mode Minimal, sélectionnez Erreur pour voir la commande en échec et ses détails.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Choose Soft CRT for a muted green retro look in the app and terminal.
+      ro: Alege Soft CRT pentru un aspect retro verde în aplicație și terminal.
+      de: Wählen Sie Soft CRT für dezente Retro-Grüntöne in App und Terminal.
+      fr: Choisissez Soft CRT pour un style rétro vert dans l’application et le terminal.

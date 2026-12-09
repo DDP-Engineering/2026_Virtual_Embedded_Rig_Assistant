@@ -285,6 +285,7 @@
     "theme": "Thème",
     "light": "Clair",
     "dark": "Sombre",
+    "softCrt": "Soft CRT",
     "system": "Système",
     "textSize": "Taille du texte de l’interface",
     "codePreview": "Aperçu du code : const board = 1;",

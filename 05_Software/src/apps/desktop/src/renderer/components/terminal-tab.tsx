@@ -59,9 +59,24 @@ function TerminalSurface({
       const value = Number.parseFloat(getComputedStyle(root).getPropertyValue("--code-font-size"));
       return Number.isFinite(value) && value > 0 ? value : typographyDefaults.codeFontSize;
     };
+    const palette = (softCrt: boolean) =>
+      softCrt
+        ? {
+            background: "#09100c",
+            foreground: "#c6e8cd",
+            cursor: "#9af4ae",
+            cursorAccent: "#09100c",
+            selectionBackground: "#3d5d49",
+            red: "#ffaaa4",
+            green: "#9af4ae",
+            yellow: "#f6d084",
+          }
+        : {};
+    let softCrt = root.dataset.theme === "soft-crt";
     const styles = terminalDocument(element.ownerDocument);
     const term = new Terminal({
       cursorBlink: true,
+      theme: palette(softCrt),
       disableStdin: true,
       // Read as the view opens; an open view keeps its scrollback (REQ-UX-996ae06e).
       scrollback: appAdvancedValue("terminalScrollback"),
@@ -107,12 +122,17 @@ function TerminalSurface({
     const observer = new ResizeObserver(size);
     observer.observe(element);
     const preferences = new MutationObserver(() => {
+      const next = root.dataset.theme === "soft-crt";
+      if (next !== softCrt) {
+        softCrt = next;
+        term.options.theme = palette(softCrt);
+      }
       const value = fontSize();
       if (term.options.fontSize === value) return;
       term.options.fontSize = value;
       size();
     });
-    preferences.observe(root, { attributes: true, attributeFilter: ["style"] });
+    preferences.observe(root, { attributes: true, attributeFilter: ["style", "data-theme"] });
     size();
     term.focus();
     let polling = false;

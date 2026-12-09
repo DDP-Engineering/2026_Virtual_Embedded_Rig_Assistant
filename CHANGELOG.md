@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Soft CRT brings a muted green retro palette to the interface and terminal.
+
 ### Changed
 
 - Update mode, channel and Check now share a row when space allows.

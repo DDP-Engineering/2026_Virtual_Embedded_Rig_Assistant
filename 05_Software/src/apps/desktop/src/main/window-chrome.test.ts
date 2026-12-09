@@ -65,3 +65,8 @@ it("paints the window background with the app background token of the theme", ()
   expect(windowBackground(true)).toBe("#101316");
   expect(windowBackground(false)).toBe("#f5f5f3");
 });
+
+it("matches native chrome to the saved Soft CRT palette even in native dark mode", () => {
+  expect(windowBackground(true, "soft-crt")).toBe("#0d1712");
+  expect(titleBarOverlay(true, "soft-crt")).toEqual({ height: 40, color: "#14221a", symbolColor: "#c6e8cd" });
+});
