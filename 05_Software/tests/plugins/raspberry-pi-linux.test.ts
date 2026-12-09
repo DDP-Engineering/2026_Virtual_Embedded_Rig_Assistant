@@ -1329,11 +1329,17 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     const before = handles();
     const started = piAsync(["run-task", "--board", "pi", "--project", project(), "--task", "quiet"]);
     const status = await taskRunning(before);
-    const file = sh(`grep -l '"pid": ${status.pid},' ${projects}/.vera-pi/tasks/*/status.json`).out;
-    const handle = file.split("/").at(-2) as string;
-    // The supervisor is gone and the record names another start time: the PID may belong to another process now.
-    sh(`kill -KILL ${status.supervisor.pid}`);
-    sh(`sed -i 's/"startTicks": ${status.startTicks},/"startTicks": ${status.startTicks + 1},/' '${file}'`);
+    const handle = status.handle as string;
+    const folder = `${projects}/.vera-pi/tasks/${handle}`;
+    // Let the child write its greeting while the supervisor can still drain stdout.
+    await expect.poll(() => remoteFile(`${folder}/stdout.log`), { timeout: 10_000 }).toContain("fixture app");
+    // Set the mismatched identity before the client can see the supervisor disappear.
+    expect(
+      sh(
+        `sed -i 's/"startTicks": ${status.startTicks},/"startTicks": ${status.startTicks + 1},/' '${folder}/status.json'`,
+      ).code,
+    ).toBe(0);
+    expect(sh(`kill -KILL ${status.supervisor.pid}`).code).toBe(0);
     const run = await started.done;
     expect(run.json.errors[0].code).toBe("supervisor-lost");
     expect(pi(["task-status", "--board", "pi", "--handle", handle]).json.task.state).toBe("supervisor-lost");

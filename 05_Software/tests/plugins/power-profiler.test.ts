@@ -1444,6 +1444,7 @@ describe("review round 1 cases (REQ-SEC-f040d125, REQ-REL-a711fe43, REQ-REL-6447
       ["incomplete", true],
       ["ok", false],
     ]);
+    // Both window boundaries are low, so only the pulse with the gap is partial.
     const marked = analyze([
       "segment",
       "--capture",
@@ -1452,13 +1453,18 @@ describe("review round 1 cases (REQ-SEC-f040d125, REQ-REL-a711fe43, REQ-REL-6447
       "0",
       "--event",
       "high",
+      "--from",
+      String(at(950)),
+      "--to",
+      String(at(1650)),
       "--run-id",
       "egm",
     ]);
-    expect([0, 3]).toContain(marked.code);
+    expect(marked.code).toBe(3);
     const byMarker = await result("egm");
-    expect(byMarker.events.some((e: Json) => Math.abs(e.from - at(1000)) < 1e-9)).toBe(false);
-    expect(byMarker.partial).toBeGreaterThanOrEqual(2);
+    expect(byMarker.events).toHaveLength(1);
+    expect(byMarker.events[0].from).toBeCloseTo(at(1500), 4);
+    expect(byMarker.partial).toBe(1);
   });
 
   it("inspects a capture without writing anything and refuses a profile with an unknown field", async () => {
