@@ -10,6 +10,18 @@ import { fixtures } from "../../evaluators/performance/fixtures.mjs";
 import * as performanceReport from "../../evaluators/performance/report.mjs";
 // @ts-expect-error Node ESM native runner.
 import { deadline } from "../../evaluators/performance/runner.mjs";
+// @ts-expect-error Node ESM typing diagnostic.
+import { summarizeTyping } from "../../evaluators/performance/typing.mjs";
+
+it("reports nearest-rank typing latency and retains the worst key", () => {
+  expect(summarizeTyping([500, ...Array.from({ length: 19 }, (_, i) => 19 - i)])).toEqual({
+    median: 10,
+    p95: 19,
+    max: 500,
+  });
+  expect(() => summarizeTyping([])).toThrow("invalid typing measurements");
+  expect(() => summarizeTyping([0, Number.NaN])).toThrow("invalid typing measurements");
+});
 
 const { calibrate, compare, contentHash, hash, metricsFor, saveReport, stats, validateReport } =
   performanceReport;

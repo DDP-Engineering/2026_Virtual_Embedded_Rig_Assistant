@@ -98,7 +98,7 @@ Pour les modèles qui le prennent en charge, **Niveau de raisonnement** propose 
 
 ## Sessions longues et contexte
 
-L’indicateur de contexte affiche **Contexte utilisé** en pourcentage de la fenêtre de contexte du modèle ; sélectionnez-le pour voir l’utilisation et les limites. Lorsqu’une session devient trop longue pour le modèle, VERA résume l’historique ancien (**Résumé de l’historique…**). Pendant ce temps, l’indicateur tourne et garde le dernier pourcentage, mis à jour dès que la requête suivante est prête. La transcription complète reste enregistrée et visible.
+L’indicateur de contexte affiche la part du budget d’entrée utilisée, après déduction de la réserve de réponse et de la marge de sécurité. Sélectionnez-le pour voir les deux pourcentages : budget d’entrée et fenêtre de contexte totale. Lorsqu’une session devient trop longue pour le modèle, VERA résume l’historique ancien (**Résumé de l’historique…**). Pendant ce temps, l’indicateur tourne et garde le dernier pourcentage, mis à jour dès que la requête suivante est prête. La transcription complète reste enregistrée et visible.
 
 Si le dernier tour échoue à cause d’une erreur temporaire du fournisseur, sélectionnez **Réessayer** pour renvoyer son message. En cas de dépassement du contexte, utilisez **Compacter maintenant** si le bouton est proposé. Quand une réponse s’arrête à la limite de sortie du modèle, le chat indique qu’elle est incomplète ; augmentez la **Sortie maximale** du modèle dans **Fournisseurs** ou sélectionnez **Continuer** pour lancer un nouveau tour. **Continuer** apparaît aussi après la limite d’appels d’outils. Si le modèle termine un tour sans aucune réponse, le chat le signale ; sélectionnez **Réessayer** ou vérifiez les réglages du modèle.
 

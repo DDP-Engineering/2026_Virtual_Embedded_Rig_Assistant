@@ -1,6 +1,7 @@
 // REQ-DATA-c4be21a4 REQ-SEC-e7d03547 REQ-SEC-c828aa3b
 import {
   type DiagnosticCapture,
+  type DiagnosticEntry,
   diagnosticEntrySchema,
   diagnosticManifestSchema,
   type ProgramRunRecord,
@@ -9,7 +10,12 @@ import Database from "better-sqlite3";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { schemaSql } from "../storage/schema.js";
-import { buildDiagnosticBundle, readWorkbenchHistory, zipDiagnosticBundle } from "./bundle.js";
+import {
+  type BundleSources,
+  buildDiagnosticBundle,
+  readWorkbenchHistory,
+  zipDiagnosticBundle,
+} from "./bundle.js";
 import { createSanitizer } from "./sanitize.js";
 
 // Synthetic data only. The secret is fictive.
@@ -183,7 +189,7 @@ const sanitizer = createSanitizer({
   windows: true,
 });
 
-function build(excerpts: Parameters<typeof buildDiagnosticBundle>[0]["excerpts"] = []) {
+function build(overrides: Partial<Pick<BundleSources, "appLog" | "excerpts" | "runs" | "timeline">> = {}) {
   return buildDiagnosticBundle({
     capture,
     workbenchKey: KEY,
@@ -196,11 +202,16 @@ function build(excerpts: Parameters<typeof buildDiagnosticBundle>[0]["excerpts"]
     ],
     unreadableRuns: 0,
     appLog,
-    excerpts,
+    excerpts: [],
     sanitizer,
     platform: "win32",
     exportedAt: at(40),
+    ...overrides,
   });
+}
+
+function addToTimeline(events: Omit<DiagnosticEntry, "seq">[]): string {
+  return [timeline, ...events.map((event, index) => JSON.stringify({ ...event, seq: index + 6 }))].join("\n");
 }
 
 it("joins each tool call to its run by the recorded call id and keeps the three views apart", () => {
@@ -241,6 +252,121 @@ it("joins each tool call to its run by the recorded call id and keeps the three 
   expect(entries.map((entry) => entry.seq)).toEqual(entries.map((_, index) => index + 1));
 });
 
+it("counts tool errors separately from a successful tool result with a non-zero process exit", () => {
+  const { files } = build();
+  expect(files["summary.md"]).toContain(
+    "## Tool and process outcomes\n\n- Tool errors: 1\n- Non-zero process exit codes: 1 of 1 observed runs (1 with a known exit code)",
+  );
+  expect(files["summary.md"]).toContain("exited 3 | ok");
+});
+
+it("counts each observed process timeout once and keeps tool wait timeouts separate", () => {
+  const { files } = build({
+    runs: [
+      record(RUN_LINKED, at(3), { toolCallId: "c_linked" }),
+      record(RUN_ORPHAN, at(10), { toolCallId: "c_timed", end: "timedOut", exitCode: null }),
+    ],
+    timeline: addToTimeline([
+      {
+        t: at(11),
+        scope: "workbench",
+        type: "run.ended",
+        runId: RUN_ORPHAN,
+        data: { end: "timedOut", exitCode: null },
+      },
+      {
+        t: at(11),
+        scope: "workbench",
+        type: "tool.ended",
+        callId: "c_timed",
+        runId: RUN_ORPHAN,
+        data: { ok: true, modelTimedOut: true },
+      },
+      {
+        t: at(12),
+        scope: "workbench",
+        type: "tool.ended",
+        callId: "c_wait",
+        data: { ok: true, modelTimedOut: true },
+      },
+      {
+        t: at(13),
+        scope: "workbench",
+        type: "run.ended",
+        runId: RUN_BEFORE,
+        data: { end: "exited", exitCode: 0 },
+      },
+      {
+        t: at(14),
+        scope: "workbench",
+        type: "tool.ended",
+        callId: "c_live_error",
+        data: { ok: false },
+      },
+    ]),
+  });
+  const summary = files["summary.md"];
+  expect(summary).toContain("- Tool errors: 2");
+  expect(summary).toContain("- Non-zero process exit codes: 1 of 3 observed runs (2 with a known exit code)");
+  expect(summary).toContain("- Process timeouts: 1\n- Other timeouts reported by tools: 1");
+});
+
+it("counts approvals by request id across live events and history", () => {
+  const insert = db.prepare(
+    "INSERT INTO approvals(id,session_id,tool_call_id,request_sha256,request_json,decision,decided_by) VALUES (?,'ses_child','c_linked','0','{}',?,?)",
+  );
+  insert.run("apv_manual_approval", "approved", "user");
+  insert.run("apv_history_pending", null, null);
+  const { files } = build({
+    timeline: addToTimeline([
+      { t: at(10), scope: "workbench", type: "approval.requested", approvalId: "apv_1" },
+      {
+        t: at(10),
+        scope: "workbench",
+        type: "approval.decided",
+        approvalId: "apv_1",
+        data: { decision: "approved", by: "mode" },
+      },
+      {
+        t: at(11),
+        scope: "workbench",
+        type: "approval.decided",
+        approvalId: "apv_manual_denial",
+        data: { decision: "denied", by: "user" },
+      },
+      {
+        t: at(12),
+        scope: "workbench",
+        type: "approval.decided",
+        approvalId: "apv_cancelled",
+        data: { decision: "aborted", by: "mode" },
+      },
+      { t: at(13), scope: "workbench", type: "approval.requested", approvalId: "apv_live_pending" },
+    ]),
+  });
+  expect(files["summary.md"]).toContain(
+    "## Approvals\n\n- Automatic approvals: 1\n- Manual decisions: 2 (1 approved, 1 denied)\n- Pending requests (no recorded decision): 2\n- Cancelled requests: 1",
+  );
+});
+
+it("scopes the absence of errors to global failures and keeps informational global events", () => {
+  const { files } = build({
+    timeline: JSON.stringify({
+      t: at(9),
+      seq: 1,
+      scope: "global",
+      type: "renderer.responsive",
+    }),
+    appLog: [JSON.stringify({ timestamp: at(2), level: "info", message: "app.started" })],
+  });
+  const summary = files["summary.md"];
+  expect(summary).toContain("- Tool errors: 1");
+  expect(summary).toContain("## Global errors\n\nNo global errors observed.");
+  expect(summary).toContain("## Other diagnostic events");
+  expect(summary).toContain("[global] renderer.responsive");
+  expect(summary).toContain("message=app.started");
+});
+
 it("names delegated sessions with their parent and leaves out sessions without activity in the interval", () => {
   const { files, manifest } = build();
   const sessions = files["timeline.jsonl"]
@@ -271,6 +397,7 @@ it("keeps this workbench's warnings and global events from the app log and nothi
     .map((line) => JSON.parse(line))
     .filter((entry) => entry.scope === "global");
   expect(global?.map((entry) => entry.type)).toEqual(["renderer.unresponsive", "log.entry"]);
+  expect(files["summary.md"]).toContain(`## Global errors\n\n- ${at(9)} [global] renderer.unresponsive`);
 });
 
 it("exports no secret, title, argument or message text and lists what it did not collect", () => {
@@ -299,10 +426,12 @@ it("exports no secret, title, argument or message text and lists what it did not
 });
 
 it("adds only the selected excerpts of runs in the interval and zips the files under one folder", () => {
-  const { files, manifest } = build([
-    { runId: RUN_LINKED, text: "make: *** [REDACTED]", truncated: true, masked: true },
-    { runId: RUN_ORPHAN, text: "not in the interval", truncated: false, masked: false },
-  ]);
+  const { files, manifest } = build({
+    excerpts: [
+      { runId: RUN_LINKED, text: "make: *** [REDACTED]", truncated: true, masked: true },
+      { runId: RUN_ORPHAN, text: "not in the interval", truncated: false, masked: false },
+    ],
+  });
   expect(manifest.privacy.excerpts).toEqual([RUN_LINKED]);
   expect(files[`excerpts/${RUN_LINKED}.txt`]).toBe("make: *** [REDACTED]");
   const zip = unzipSync(zipDiagnosticBundle(files, "vera-diagnostics"));

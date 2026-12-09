@@ -26,6 +26,19 @@ import { TerminalNavigation } from "./terminal-navigation.js";
 import "@xterm/xterm/css/xterm.css";
 
 // Claim a newly opened command terminal's live-output handoff once, not on panel replay.
+const grayscaleAnsi = Array.from({ length: 240 }, (_, index) => {
+  const levels = [0, 95, 135, 175, 215, 255];
+  const gray =
+    index < 216
+      ? Math.round(
+          (levels[Math.floor(index / 36)] ?? 0) * 0.2126 +
+            (levels[Math.floor(index / 6) % 6] ?? 0) * 0.7152 +
+            (levels[index % 6] ?? 0) * 0.0722,
+        )
+      : 8 + (index - 216) * 10;
+  return `#${gray.toString(16).padStart(2, "0").repeat(3)}`;
+});
+
 const openedCommandTargets = new WeakSet<object>();
 const inputTooLongError = { ...veraError("INVALID"), messageKey: "terminal.inputTooLong" };
 
@@ -104,13 +117,135 @@ function TerminalSurface({
         cursorAccent: "#f6faf4",
         selectionBackground: "#d3e4d7",
       },
+      "dos-classic": {
+        background: "#0b137c",
+        foreground: "#ffef91",
+        cursor: "#ffef91",
+        cursorAccent: "#0b137c",
+        selectionBackground: "#303bc1",
+        selectionForeground: "#ffef91",
+        red: "#ffafba",
+        green: "#9de49a",
+        yellow: "#ffe28a",
+        blue: "#a5baff",
+        cyan: "#9af9ff",
+      },
+      "cobalt-89": {
+        background: "#0d1e56",
+        foreground: "#ffe28a",
+        cursor: "#ffe28a",
+        cursorAccent: "#0d1e56",
+        selectionBackground: "#2a449b",
+        selectionForeground: "#ffe28a",
+        red: "#ffafba",
+        green: "#9de49a",
+        yellow: "#ffe28a",
+        blue: "#a5baff",
+        cyan: "#8de7f2",
+      },
+      "program-desk-92": {
+        background: "#161616",
+        foreground: "#efeded",
+        cursor: "#efeded",
+        cursorAccent: "#161616",
+        selectionBackground: "#383838",
+        selectionForeground: "#efeded",
+        red: "#ffafba",
+        green: "#9de49a",
+        yellow: "#ffe28a",
+        blue: "#a5baff",
+        cyan: "#a9d8fa",
+      },
+      "field-console": {
+        background: "#0a140c",
+        foreground: "#a4ff82",
+        cursor: "#a4ff82",
+        cursorAccent: "#0a140c",
+        selectionBackground: "#344c2e",
+        red: "#ffaea1",
+        green: "#a4ff82",
+        yellow: "#ffd18a",
+        blue: "#9abaff",
+        cyan: "#98dfd4",
+      },
+      "silverline-light": {
+        extendedAnsi: grayscaleAnsi,
+        background: "#dcdcdc",
+        foreground: "#171717",
+        cursor: "#171717",
+        cursorAccent: "#dcdcdc",
+        selectionBackground: "#cccccc",
+        selectionForeground: "#171717",
+        black: "#111111",
+        red: "#414141",
+        green: "#313131",
+        yellow: "#454545",
+        blue: "#363636",
+        magenta: "#3d3d3d",
+        cyan: "#2b2b2b",
+        white: "#484848",
+        brightBlack: "#484848",
+        brightRed: "#292929",
+        brightGreen: "#202020",
+        brightYellow: "#343434",
+        brightBlue: "#242424",
+        brightMagenta: "#2e2e2e",
+        brightCyan: "#191919",
+        brightWhite: "#101010",
+      },
+      "silverline-dark": {
+        extendedAnsi: grayscaleAnsi,
+        background: "#111111",
+        foreground: "#f1f1f1",
+        cursor: "#f1f1f1",
+        cursorAccent: "#111111",
+        selectionBackground: "#383838",
+        selectionForeground: "#f1f1f1",
+        black: "#777777",
+        red: "#bdbdbd",
+        green: "#dddddd",
+        yellow: "#eeeeee",
+        blue: "#b9b9b9",
+        magenta: "#c9c9c9",
+        cyan: "#d5d5d5",
+        white: "#eeeeee",
+        brightBlack: "#909090",
+        brightRed: "#d0d0d0",
+        brightGreen: "#eeeeee",
+        brightYellow: "#ffffff",
+        brightBlue: "#cccccc",
+        brightMagenta: "#dddddd",
+        brightCyan: "#ededed",
+        brightWhite: "#ffffff",
+      },
+      glacier: {
+        ...lightAnsi,
+        background: "#e6f1ef",
+        foreground: "#123d3a",
+        cursor: "#006a62",
+        cursorAccent: "#e6f1ef",
+        selectionBackground: "#c2e0d9",
+      },
+      "night-orbit": {
+        background: "#0c101c",
+        foreground: "#b5ebd6",
+        cursor: "#c4b5fd",
+        cursorAccent: "#0c101c",
+        selectionBackground: "#353054",
+        black: "#858eab",
+        brightBlack: "#a2acc8",
+        red: "#ffafb9",
+        green: "#b5ebd6",
+        yellow: "#f4d28a",
+        blue: "#a4bbff",
+        magenta: "#c4b5fd",
+        cyan: "#9bdfec",
+      },
     };
     const fallback = {};
     const palette = () => {
       const theme = root.dataset.theme;
-      return theme === "soft-crt" || theme === "ivory-terminal" || theme === "sage-terminal"
-        ? palettes[theme]
-        : fallback;
+      return theme && Object.hasOwn(palettes, theme) ? palettes[theme as keyof typeof palettes] : fallback;
     };
     let theme = palette();
     const styles = terminalDocument(element.ownerDocument);

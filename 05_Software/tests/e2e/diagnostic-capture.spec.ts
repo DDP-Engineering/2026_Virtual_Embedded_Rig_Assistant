@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { _electron, type ElectronApplication, expect, type Page, test } from "@playwright/test";
 import {
   type Channel,
+  DIAGNOSTIC_EXCERPTS_MAX,
   type DiagnosticEntry,
   diagnosticManifestSchema,
   type ProgramRunRecord,
@@ -171,13 +172,37 @@ test("a capture traces a delegated session's failing run to its exit code and le
     expect(saved.status).toBe("saved");
     const preview = await invoke(page, "diagnostics.capture.preview", { workbenchId: idA, captureId, runId });
     expect(preview.text).toContain("checking [REDACTED]");
+    // Fill the list with fixture run records rather than launching hundreds of processes.
+    const runFolder = join(benchA, ".vera", "runs");
+    const original = JSON.parse(await readFile(join(runFolder, `${runId}.json`), "utf8")) as ProgramRunRecord;
+    const extraIds = Array.from(
+      { length: DIAGNOSTIC_EXCERPTS_MAX - 1 },
+      (_, index) => `01JDRVN${String(index).padStart(19, "0")}`,
+    );
+    for (const id of extraIds) {
+      await writeFile(
+        join(runFolder, `${id}.json`),
+        JSON.stringify({ ...original, id, toolCallId: undefined }),
+      );
+      await writeFile(join(runFolder, `${id}.log`), `Fixture ${id}\n`);
+    }
+
     const zip = join(scratch, "bundle.zip");
     await dialogPath(zip);
-    expect(
-      await invoke(page, "diagnostics.capture.export", { workbenchId: idA, captureId, excerpts: [runId] }),
-    ).toEqual({
-      exported: true,
-    });
+    await page.locator('[data-action="capture-export-choose"]').click();
+    const checkboxes = page.locator('[data-action="capture-excerpt"]');
+    const selected = page.locator('[data-action="capture-excerpt"]:checked');
+    const selectAll = page.getByRole("button", { name: "Select all", exact: true });
+    await expect(checkboxes).toHaveCount(DIAGNOSTIC_EXCERPTS_MAX);
+    await expect(selected).toHaveCount(0);
+    await selectAll.click();
+    await expect(selected).toHaveCount(DIAGNOSTIC_EXCERPTS_MAX);
+    await page.getByRole("button", { name: "Deselect all", exact: true }).click();
+    await expect(selected).toHaveCount(0);
+    await selectAll.click();
+    await expect(page.locator("[data-capture-preview]")).toHaveCount(DIAGNOSTIC_EXCERPTS_MAX);
+    await page.getByRole("button", { name: "Export ZIP", exact: true }).click();
+    await expect(page.locator("[data-capture-exported]")).toBeVisible();
     expect(await outboundAttempts(app)).toEqual([]);
 
     // 5. Follow the call to the run and its exit code from the bundle alone.
@@ -185,6 +210,9 @@ test("a capture traces a delegated session's failing run to its exit code and le
     const folder = `vera-diagnostics-${captureId}`;
     const text = (name: string) => strFromU8(files[`${folder}/${name}`] as Uint8Array);
     const manifest = diagnosticManifestSchema.parse(JSON.parse(text("manifest.json")));
+    expect([...manifest.privacy.excerpts].sort()).toEqual([runId, ...extraIds].sort());
+    expect(Object.keys(files).sort()).toEqual(manifest.files.map((name) => `${folder}/${name}`).sort());
+    for (const id of extraIds) expect(text(`excerpts/${id}.txt`)).toBe(`Fixture ${id}\n`);
     const timeline = text("timeline.jsonl")
       .trim()
       .split("\n")

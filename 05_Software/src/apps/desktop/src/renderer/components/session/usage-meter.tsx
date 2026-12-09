@@ -20,7 +20,9 @@ export function UsageMeter({ state }: { state: SessionState }) {
   const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language);
   const u = state.usage;
   const value = (count: number | undefined) => (count === undefined ? "—" : number.format(count));
-  const percent = contextOccupancy(state);
+  const tokens = u.requestViewTokens ?? u.contextTokens;
+  const inputPercent = occupancy(tokens, u.inputBudgetTokens);
+  const windowPercent = occupancy(tokens, u.contextWindow);
   const toolCalls = state.items.filter((item) => item.kind === "tool").length;
   const row = (label: string, count: number | undefined) => (
     <div className="usage-row">
@@ -30,14 +32,20 @@ export function UsageMeter({ state }: { state: SessionState }) {
   );
   return (
     <section className="usage-meter" data-usage>
-      {percent !== undefined && (
+      {inputPercent !== undefined && (
         <div className="usage-bar">
           <span>
-            {t("chat.contextPercent", { percent })}
+            {t("chat.inputBudgetPercent", { percent: inputPercent })}
             {u.estimated ? ` (${t("chat.estimated")})` : ""}
           </span>
-          <meter min={0} max={100} value={Math.min(100, percent)} aria-label={t("chat.contextWindow")} />
+          <meter min={0} max={100} value={Math.min(100, inputPercent)} aria-label={t("chat.inputBudget")} />
         </div>
+      )}
+      {windowPercent !== undefined && (
+        <p>
+          {t("chat.contextPercent", { percent: windowPercent })}
+          {u.estimated ? ` (${t("chat.estimated")})` : ""}
+        </p>
       )}
       <div className="usage-groups">
         <div className="usage-group">
@@ -77,19 +85,20 @@ export function UsageMeter({ state }: { state: SessionState }) {
   );
 }
 
-export function contextOccupancy(state: SessionState): number | undefined {
-  const { requestViewTokens, contextTokens, contextWindow } = state.usage;
-  const tokens = requestViewTokens ?? contextTokens;
-  return tokens !== undefined && contextWindow !== undefined && contextWindow > 0
-    ? Math.round((tokens / contextWindow) * 100)
-    : undefined;
+function occupancy(tokens: number | undefined, limit: number | undefined): number | undefined {
+  if (tokens === undefined || limit === undefined || limit <= 0) return undefined;
+  const percent = Math.round((tokens / limit) * 100);
+  // Even a small overrun rejects the request; do not round it down to a full but valid budget.
+  return tokens > limit ? Math.max(101, percent) : percent;
 }
 export function ContextIndicator({ state, open }: { state: SessionState; open: () => void }) {
   const { t } = useTranslation();
-  const percent = contextOccupancy(state);
-  const label = percent === undefined ? t("chat.contextUnknown") : t("chat.contextPercent", { percent });
+  const { requestViewTokens, contextTokens, inputBudgetTokens } = state.usage;
+  const percent = occupancy(requestViewTokens ?? contextTokens, inputBudgetTokens);
+  const label = percent === undefined ? t("chat.contextUnknown") : t("chat.inputBudgetPercent", { percent });
   // While the history summary runs, the gauge turns into a spinner and the tooltip names the step.
   const compacting = state.usage.compactionStatus === "running";
+  const description = `${label}${state.usage.estimated ? ` (${t("chat.estimated")})` : ""}${compacting ? `\n${t("chat.compaction.running")}` : ""}`;
   const Icon = compacting ? LoaderCircle : Gauge;
   return (
     <button
@@ -97,9 +106,9 @@ export function ContextIndicator({ state, open }: { state: SessionState; open: (
       className="context-indicator"
       data-action="show-context"
       data-compacting={compacting ? "" : undefined}
-      aria-label={t("chat.contextWindow")}
+      aria-label={description}
       aria-haspopup="dialog"
-      title={`${label}${state.usage.estimated ? ` (${t("chat.estimated")})` : ""}${compacting ? `\n${t("chat.compaction.running")}` : ""}`}
+      title={description}
       onClick={open}
     >
       <Icon aria-hidden="true" />

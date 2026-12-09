@@ -54,6 +54,26 @@ measurement, regression or budget exceedance; **2** means invalid arguments/evid
 or missing reference, or preparation failure. Diagnostic success alone is not a performance pass.
 Failed samples remain in reports and cannot be calibrated.
 
+## Typing during streamed replies
+
+```powershell
+python ../02_Tools/environment/npmw.py run eval:performance -- run --mode quick --cases large --scenarios stream --typing
+```
+
+This opt-in diagnostic waits for the long saved transcript to mount, types the same fixed sentence
+one character at a time when idle and again while an instrumented reply streams through the real
+session hub. It checks every text prefix, final focus, overlap with an advancing reply, and the
+existing zero-provider/zero-outbound contract. The runner focuses the native window for both phases
+and rejects measurements if the document loses focus or visibility. No draft is submitted. The stream is paced more
+slowly than the standard streaming scenario to leave room for typing.
+
+Each `samples[].typing` record contains the raw keys and median, nearest-rank p95, and maximum for
+`dispatchToHandlerMs` (Chromium keyboard event timestamp to key handler) and `dispatchToFrameMs`
+(the same timestamp through input and two animation frames). The latter approximates a rendering
+opportunity, not physical display latency; the event timestamp does not include physical keyboard or
+external driver latency. Both measurements use the renderer clock. This is diagnostic only: there is
+no latency threshold, and the results are not compatible with ordinary performance baselines.
+
 ## Measurement and isolation
 
 First-open samples each use a fresh process, an opened workbench and an unvisited target session.

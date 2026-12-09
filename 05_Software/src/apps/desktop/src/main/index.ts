@@ -226,7 +226,17 @@ function syncWindowTheme() {
 function applySavedTheme(theme: Settings["theme"]) {
   savedTheme = theme;
   nativeTheme.themeSource =
-    theme === "system" ? "system" : theme === "dark" || theme === "soft-crt" ? "dark" : "light";
+    theme === "system"
+      ? "system"
+      : theme === "dark" ||
+          theme === "soft-crt" ||
+          theme === "dos-classic" ||
+          theme === "cobalt-89" ||
+          theme === "field-console" ||
+          theme === "silverline-dark" ||
+          theme === "night-orbit"
+        ? "dark"
+        : "light";
   syncWindowTheme();
 }
 nativeTheme.on("updated", syncWindowTheme);

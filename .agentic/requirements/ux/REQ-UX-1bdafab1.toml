@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-1bdafab1"
+
+title = "Select Glacier and Night Orbit appearances"
+
+status = "active"
+
+requirement = """
+Desktop Appearance shall offer Glacier and Night Orbit through existing preview, Save and Cancel, with matching native chrome on Save and matching terminal colors without shell restart.
+"""
+
+verification = "Verify both palettes, Preview, Cancel and Save, native chrome and in-place terminal palette updates."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/window-chrome.ts", "05_Software/src/apps/desktop/src/renderer/components/appearance-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/terminal-tab.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/styles/themes.css", "05_Software/src/libraries/shared/src/settings.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/window-chrome.test.ts", "05_Software/src/apps/desktop/src/renderer/components/terminal-tab.test.ts", "05_Software/tests/e2e/retro-light.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-09
+updated = 2026-12-09

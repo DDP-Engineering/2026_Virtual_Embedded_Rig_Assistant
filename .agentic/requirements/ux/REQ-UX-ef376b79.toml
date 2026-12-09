@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-ef376b79"
+
+title = "Select Silverline Light and Dark appearances"
+
+status = "active"
+
+requirement = """
+Desktop Appearance shall offer Silverline Light and Silverline Dark as distinct grayscale app, native chrome and terminal palettes through the existing preview, Save and Cancel flow.
+"""
+
+verification = "Verify both options, grayscale palettes, cancellation, persistence and matching chrome and terminal."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/window-chrome.ts", "05_Software/src/apps/desktop/src/renderer/components/appearance-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/terminal-tab.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/styles/themes.css", "05_Software/src/libraries/shared/src/settings.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/window-chrome.test.ts", "05_Software/src/apps/desktop/src/renderer/components/terminal-tab.test.ts", "05_Software/tests/e2e/silverline.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-09
+updated = 2026-12-09

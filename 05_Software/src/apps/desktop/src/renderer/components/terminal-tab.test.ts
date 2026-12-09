@@ -126,6 +126,56 @@ it("forwards a paste intact at the text limit and explains a rejected paste", as
   }
 });
 
+it("switches both Silverline palettes on the mounted terminal without losing history", async () => {
+  const row: TerminalSummary = {
+    id: "00000000-0000-4000-8000-000000000001",
+    number: 1,
+    shared: false,
+    shell: "bash",
+    dispatchEligible: false,
+    running: true,
+  };
+  vi.mocked(api.invoke).mockImplementation(async (channel) => {
+    if (channel === "terminal.list") return [row] as never;
+    if (channel === "terminal.output")
+      return { ...row, output: "history", start: 0, revision: initialRevision } as never;
+    return {} as never;
+  });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(createElement(TerminalTab, { workbenchId: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C" })),
+    );
+    const term = native.created.mock.calls[0]?.[0] as {
+      options: { theme?: Record<string, string | string[]> };
+    };
+    for (const [theme, background, foreground] of [
+      ["silverline-light", "#dcdcdc", "#171717"],
+      ["silverline-dark", "#111111", "#f1f1f1"],
+    ] as const) {
+      await act(async () => {
+        document.documentElement.dataset.theme = theme;
+      });
+      expect(term.options.theme).toMatchObject({ background, foreground });
+      const extended = term.options.theme?.extendedAnsi;
+      expect(extended).toHaveLength(240);
+      expect(extended?.[196 - 16]).toBe("#363636");
+      for (const color of Object.values(term.options.theme ?? {}).flat()) {
+        expect(color).toMatch(/^#([0-9a-f]{2})\1\1$/);
+      }
+    }
+    expect(native.created).toHaveBeenCalledTimes(1);
+    expect(native.dispose).not.toHaveBeenCalled();
+    expect(native.write).toHaveBeenCalledExactlyOnceWith("history");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    delete document.documentElement.dataset.theme;
+  }
+});
+
 it("updates the mounted terminal font and refits immediately when code text size changes", async () => {
   const owner = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
   const row: TerminalSummary = {
@@ -151,7 +201,7 @@ it("updates the mounted terminal font and refits immediately when code text size
   try {
     await act(async () => root.render(createElement(TerminalTab, { workbenchId: owner })));
     const term = native.created.mock.calls[0]?.[0] as {
-      options: { fontSize: number; theme?: { background: string } };
+      options: { fontSize: number; theme?: { background: string; black?: string; brightBlack?: string } };
     };
     expect(term.options.fontSize).toBe(20);
     await act(async () => {
@@ -161,11 +211,32 @@ it("updates the mounted terminal font and refits immediately when code text size
     for (const [theme, background] of [
       ["ivory-terminal", "#fcf8ed"],
       ["sage-terminal", "#f6faf4"],
+      ["dos-classic", "#0b137c"],
+      ["cobalt-89", "#0d1e56"],
+      ["program-desk-92", "#161616"],
+      ["field-console", "#0a140c"],
+      ["glacier", "#e6f1ef"],
+      ["night-orbit", "#0c101c"],
     ] as const) {
       await act(async () => {
         documentRoot.dataset.theme = theme;
       });
       expect(term.options.theme?.background).toBe(background);
+      if (theme === "night-orbit") {
+        const luminance = (hex: string) => {
+          const linear = (offset: number) => {
+            const srgb = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+            return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+        };
+        for (const foreground of [term.options.theme?.black, term.options.theme?.brightBlack]) {
+          expect(foreground).toMatch(/^#[0-9a-f]{6}$/);
+          expect(
+            (luminance(foreground ?? "") + 0.05) / (luminance(background) + 0.05),
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
     }
     await act(async () => {
       delete documentRoot.dataset.theme;

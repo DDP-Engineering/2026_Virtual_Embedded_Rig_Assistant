@@ -111,3 +111,187 @@
   --ring: #285d46;
   --radius: 0.428571rem;
 }
+
+[data-theme="dos-classic"] {
+  color-scheme: dark;
+  --background: #121b93;
+  --foreground: #ffef91;
+  --card: #191f9f;
+  --card-foreground: #ffef91;
+  --popover: #191f9f;
+  --popover-foreground: #ffef91;
+  --primary: #ffef91;
+  --primary-foreground: #0c1265;
+  --secondary: #191f9f;
+  --secondary-foreground: #ffef91;
+  --muted: #191f9f;
+  --muted-foreground: #d7dafe;
+  --accent: #303bc1;
+  --accent-foreground: #ffef91;
+  --destructive: #ffc0c5;
+  --border: #8998fa;
+  --input: #8998fa;
+  --ring: #9af9ff;
+  --radius: 0;
+}
+
+[data-theme="cobalt-89"] {
+  color-scheme: dark;
+  --background: #152a72;
+  --foreground: #f4f0df;
+  --card: #1c337e;
+  --card-foreground: #f4f0df;
+  --popover: #1c337e;
+  --popover-foreground: #f4f0df;
+  --primary: #ffe28a;
+  --primary-foreground: #101a46;
+  --secondary: #1c337e;
+  --secondary-foreground: #f4f0df;
+  --muted: #1c337e;
+  --muted-foreground: #c6d0f0;
+  --accent: #2a449b;
+  --accent-foreground: #f4f0df;
+  --destructive: #ffafba;
+  --border: #778cd7;
+  --input: #778cd7;
+  --ring: #8de7f2;
+  --radius: 0.428571rem;
+}
+
+[data-theme="program-desk-92"] {
+  color-scheme: light;
+  --background: #f7f7f3;
+  --foreground: #141414;
+  --card: #c0c0c0;
+  --card-foreground: #141414;
+  --popover: #c0c0c0;
+  --popover-foreground: #141414;
+  --primary: #000080;
+  --primary-foreground: #ffffff;
+  --secondary: #c0c0c0;
+  --secondary-foreground: #141414;
+  --muted: #c0c0c0;
+  --muted-foreground: #393939;
+  --accent: #dbe2ff;
+  --accent-foreground: #141414;
+  --destructive: #850000;
+  --border: #646464;
+  --input: #646464;
+  --ring: #000080;
+  --radius: 0;
+}
+
+[data-theme="field-console"] {
+  color-scheme: dark;
+  --background: #101b12;
+  --foreground: #e1efda;
+  --card: #0a140c;
+  --card-foreground: #e1efda;
+  --popover: #17241a;
+  --popover-foreground: #e1efda;
+  --primary: #a4ff82;
+  --primary-foreground: #0a140c;
+  --secondary: #1a2a1c;
+  --secondary-foreground: #e1efda;
+  --muted: #1a2a1c;
+  --muted-foreground: #abc0a3;
+  --accent: #263d27;
+  --accent-foreground: #a4ff82;
+  --destructive: #ffaea1;
+  --border: #57774e;
+  --input: #718e65;
+  --ring: #a4ff82;
+  --radius: 0.428571rem;
+}
+
+[data-theme="silverline-light"] {
+  color-scheme: light;
+  --background: #efefef;
+  --foreground: #171717;
+  --card: #dcdcdc;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #171717;
+  --muted: #ffffff;
+  --muted-foreground: #474747;
+  --accent: #cccccc;
+  --accent-foreground: #171717;
+  --destructive: #171717;
+  --border: #767676;
+  --input: #767676;
+  --ring: #171717;
+  --radius: 0.6rem;
+}
+
+[data-theme="silverline-dark"] {
+  color-scheme: dark;
+  --background: #171717;
+  --foreground: #f1f1f1;
+  --card: #292929;
+  --card-foreground: #f1f1f1;
+  --popover: #202020;
+  --popover-foreground: #f1f1f1;
+  --primary: #ffffff;
+  --primary-foreground: #111111;
+  --secondary: #202020;
+  --secondary-foreground: #f1f1f1;
+  --muted: #202020;
+  --muted-foreground: #bdbdbd;
+  --accent: #383838;
+  --accent-foreground: #f1f1f1;
+  --destructive: #ffffff;
+  --border: #767676;
+  --input: #767676;
+  --ring: #ffffff;
+  --radius: 0.6rem;
+}
+
+[data-theme="glacier"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #142a33;
+  --card: #edf5f5;
+  --card-foreground: #142a33;
+  --popover: #f5faf9;
+  --popover-foreground: #142a33;
+  --primary: #006a62;
+  --primary-foreground: #ffffff;
+  --secondary: #f5faf9;
+  --secondary-foreground: #142a33;
+  --muted: #f5faf9;
+  --muted-foreground: #49626a;
+  --accent: #d3ebe5;
+  --accent-foreground: #142a33;
+  --destructive: #9c3438;
+  --border: #758e8e;
+  --input: #758e8e;
+  --ring: #006a62;
+  --radius: 0.65rem;
+}
+
+[data-theme="night-orbit"] {
+  color-scheme: dark;
+  --background: #121725;
+  --foreground: #eef0fb;
+  --card: #191f30;
+  --card-foreground: #eef0fb;
+  --popover: #1d2538;
+  --popover-foreground: #eef0fb;
+  --primary: #c4b5fd;
+  --primary-foreground: #211438;
+  --secondary: #1d2538;
+  --secondary-foreground: #eef0fb;
+  --muted: #1d2538;
+  --muted-foreground: #b4bfd9;
+  --accent: #353054;
+  --accent-foreground: #eef0fb;
+  --destructive: #ffafb9;
+  --border: #687793;
+  --input: #687793;
+  --ring: #c4b5fd;
+  --radius: 0.65rem;
+}

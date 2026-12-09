@@ -9,6 +9,8 @@ import { installNetworkGuard, outboundAttempts } from "../../tests/e2e/network-g
 import { fixtures, tiers } from "./fixtures.mjs";
 import { hash, scenarios, validateReport, validateSample } from "./report.mjs";
 
+import { measureTyping } from "./typing.mjs";
+
 const software = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const executable = join(
   software,
@@ -232,11 +234,41 @@ export async function run(options) {
     await select(session);
     const before = await memory();
     sample.preparationMs = performance.now() - prepareStart;
+    if (options.typing) {
+      await page
+        .locator("[data-transcript]")
+        .getByText(session.first, { exact: false })
+        .waitFor({ state: "attached" });
+    }
+    const typeInForeground = async () => {
+      await app.evaluate(({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows()[0];
+        window.show();
+        window.focus();
+      });
+      await page.waitForFunction(() => document.hasFocus() && document.visibilityState === "visible");
+      return measureTyping(page);
+    };
+    const idle = options.typing ? await typeInForeground() : undefined;
     await page.evaluate(() => Reflect.get(window, "veraSessionPerformance").streamBegin());
-    const main = await app.evaluate(
+    const replay = app.evaluate(
       (_, { id, options }) => Reflect.get(globalThis, "veraSessionPerformance").stream(id, options),
-      { id: session.id, options: { ...stream, marker } },
+      { id: session.id, options: { ...stream, intervalMs: options.typing ? 12 : stream.intervalMs, marker } },
     );
+    const [main] = await Promise.all([
+      replay,
+      idle &&
+        (async () => {
+          const assistant = page.locator('[data-transcript] [data-message-kind="assistant"]').last();
+          const live = assistant.locator('[role="status"]');
+          await live.waitFor();
+          const before = (await assistant.textContent()).length;
+          const streaming = await typeInForeground();
+          if (!(await live.isVisible()) || (await assistant.textContent()).length <= before)
+            throw Error(`typing-did-not-overlap-live-answer (initial rendered length: ${before})`);
+          sample.typing = { idle, streaming };
+        })(),
+    ]);
     const renderer = await page.evaluate(
       ({ marker, timeoutMs }) => Reflect.get(window, "veraSessionPerformance").streamEnd(marker, timeoutMs),
       { marker, timeoutMs },
@@ -364,6 +396,7 @@ export async function run(options) {
     );
     report.identity = {
       fixtureHash: fixture.fixtureHash,
+      ...(options.typing ? { diagnostic: "typing" } : {}),
       harnessHash: hash({
         // Only the harness code: README.md and baselines/ live in the same folder and must not change it.
         scripts: await treeHash(resolve(software, "evaluators/performance"), (path) =>

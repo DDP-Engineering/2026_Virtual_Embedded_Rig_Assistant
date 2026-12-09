@@ -19,6 +19,7 @@ python ../02_Tools/environment/npmw.py npm run eval:analysis-skills -- hosted
 ```
 
 Local defaults to `http://192.168.1.13:1234/v1`. Override with `VERA_ANALYSIS_LM_STUDIO`.
+Use `VERA_EVAL_CONTEXT_WINDOW` and `VERA_EVAL_MAX_OUTPUT` to set the local context and output budgets.
 Hosted uses the existing encrypted VERA ChatGPT subscription and prefers `gpt-6.1-sol`
 when available. Use an optional model argument or `VERA_ANALYSIS_PROFILE` to select a
 different subscribed profile that already has authorization. The evaluator uses the normal

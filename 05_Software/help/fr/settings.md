@@ -45,7 +45,7 @@ Modifiez **Autoriser l’accès complet pour les tâches déléguées**, puis cl
 ## Apparence et langue
 
 - **Langue de l’interface** : **Système**, **English**, **Română**, **Deutsch** ou **Français**. **Système** utilise la langue de votre système d’exploitation lorsqu’il s’agit de l’une de ces quatre langues, et l’anglais sinon. Les dates et les nombres suivent la langue de l’interface, et l’aide s’affiche aussi dans cette langue.
-- **Thème**: **Clair**, **Sombre**, **Soft CRT**, **Ivory Terminal**, **Sage Terminal** ou **Système**. Soft CRT applique une palette verte douce à l’application et au terminal.
+- **Thème**: **Clair**, **Sombre**, **Soft CRT**, **Ivory Terminal**, **Sage Terminal**, **DOS Classic**, **Cobalt ’89**, **Program Desk ’92**, **Field Console**, **Silverline Light**, **Silverline Dark**, **Glacier**, **Night Orbit** ou **Système**. Soft CRT applique une palette verte douce à l’application et au terminal.
 - Trois tailles de texte distinctes, chacune de **Très petite** à **Maximale**, avec un aperçu :
   - **Taille du texte de l’interface** : menus, libellés, boutons et la mise en page qui les entoure.
   - **Taille du texte de la conversation** : les messages d’une session.

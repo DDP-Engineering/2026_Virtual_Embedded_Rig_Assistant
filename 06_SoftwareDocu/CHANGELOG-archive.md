@@ -3,6 +3,30 @@
 Releases older than the latest one, moved here by `02_Tools/release/set-version.mjs`, newest first.
 The current changelog is `CHANGELOG.md` in the repository root.
 
+## [0.8.0] - 2026-12-08
+
+### Changed
+
+- The main Help button opens one reusable tab alongside Chat.
+- Diagnostic exports include timestamped context usage and compaction.
+- VERA asks the agent to verify edits and report what it checked.
+- Edit workbench > Advanced can change how much of WORKBENCH.md is sent to the model.
+- The agent starts with a compact tool set and discovers other authorized tools when needed.
+- Document search and reads give the agent citations ready to copy.
+- The agent explains missing values, requested estimates and conflicting sources.
+- VERA asks the agent to leave conflicts unresolved unless the evidence establishes which source applies.
+- VERA asks the agent to stop searching once the applicable workbench evidence answers the question.
+- VERA asks the agent to verify that cited passages support the requested device, revision and conditions.
+
+### Fixed
+
+- Notification and privacy controls sit beside their labels and wrap when space is limited.
+- Git status reads linked worktrees with per-worktree configuration enabled.
+- OpenAI reasoning models retain encrypted reasoning across requests in the same session.
+- Diagnostic capture aligns its start controls and the run list in its export.
+- VERA repairs repeated Markdown heading markers in chat citations backed by a document tool.
+- VERA asks the agent to copy and verify complete document citations from tool results.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added

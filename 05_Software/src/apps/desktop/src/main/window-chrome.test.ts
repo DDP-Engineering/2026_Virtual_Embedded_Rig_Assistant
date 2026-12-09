@@ -74,6 +74,14 @@ it("matches native chrome to the saved Soft CRT palette even in native dark mode
 it.each([
   ["ivory-terminal", "#f8f3e7", "#eee5d3", "#23392b"],
   ["sage-terminal", "#f0f5ee", "#e2ebe0", "#203c2e"],
+  ["dos-classic", "#121b93", "#0c1265", "#ffef91"],
+  ["cobalt-89", "#152a72", "#101a46", "#f4f0df"],
+  ["program-desk-92", "#f7f7f3", "#000080", "#ffffff"],
+  ["field-console", "#101b12", "#3a4231", "#e2e8d1"],
+  ["silverline-light", "#efefef", "#dcdcdc", "#171717"],
+  ["silverline-dark", "#171717", "#292929", "#f1f1f1"],
+  ["glacier", "#ffffff", "#edf5f5", "#142a33"],
+  ["night-orbit", "#121725", "#191f30", "#eef0fb"],
 ] as const)("matches native chrome to the saved %s palette", (theme, background, color, symbolColor) => {
   expect(windowBackground(false, theme)).toBe(background);
   expect(titleBarOverlay(false, theme)).toEqual({ height: 40, color, symbolColor });

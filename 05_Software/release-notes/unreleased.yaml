@@ -1,31 +1,3 @@
 version: Unreleased
 date: null
-entries:
-  - category: improved
-    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
-    text:
-      en: Update mode, channel and Check now share a row when space allows.
-      ro: Modul de actualizare, canalul și butonul de verificare stau pe un rând când este loc.
-      de: Update-Modus, Kanal und „Jetzt prüfen“ stehen in einer Zeile, wenn genug Platz ist.
-      fr: Le mode, le canal et le bouton de vérification tiennent sur une ligne si la place suffit.
-  - category: improved
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
-    text:
-      en: In Minimal, select Error to see the failed command and its details.
-      ro: În modul Minimal, selectează Eroare ca să vezi comanda eșuată și detaliile ei.
-      de: Wähle im Modus Minimal „Fehler“, um den fehlgeschlagenen Befehl und Details zu sehen.
-      fr: En mode Minimal, sélectionnez Erreur pour voir la commande en échec et ses détails.
-  - category: new
-    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
-    text:
-      en: Choose Soft CRT for a muted green retro look in the app and terminal.
-      ro: Alege Soft CRT pentru un aspect retro verde în aplicație și terminal.
-      de: Wählen Sie Soft CRT für dezente Retro-Grüntöne in App und Terminal.
-      fr: Choisissez Soft CRT pour un style rétro vert dans l’application et le terminal.
-  - category: new
-    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
-    text:
-      en: Pick Ivory Terminal or Sage Terminal from the compact theme list.
-      ro: Alege Ivory Terminal sau Sage Terminal din lista compactă de teme.
-      de: Wählen Sie Ivory Terminal oder Sage Terminal aus der kompakten Themenliste.
-      fr: Choisissez Ivory Terminal ou Sage Terminal dans la liste compacte des thèmes.
+entries: []

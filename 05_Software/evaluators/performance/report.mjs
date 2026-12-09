@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { summarizeTyping } from "./typing.mjs";
 
 export const metrics = [
   "loadMs",
@@ -172,6 +173,7 @@ export function calibrate(runs, budgets) {
     throw Error("distinct reference executions required");
   for (const run of runs) {
     validateReport(run);
+    if (run.identity.diagnostic) throw Error("diagnostic runs cannot calibrate a baseline");
     if (run.mode !== "full") throw Error("full reference required");
     compatible(run.identity, runs[0].identity);
     compatible(run.cases, runs[0].cases);
@@ -303,6 +305,28 @@ export async function saveReport(path, report) {
       lines.push(
         `| ${key} renderer gap | ${gap.count} | | ${gap.median.toFixed(1)} | ${gap.p95?.toFixed(1) ?? "—"} | ${gap.max.toFixed(1)} |`,
       );
+  }
+  if (report.identity?.diagnostic === "typing") {
+    lines.push(
+      "",
+      "## Typing latency (ms)",
+      "",
+      "| Case | Phase | Metric | Keys | Median | p95 | Max |",
+      "|---|---|---|---:|---:|---:|---:|",
+    );
+    for (const key of report.cases) {
+      const samples = report.samples.filter((sample) => sample.case === key && sample.ok);
+      for (const phase of ["idle", "streaming"]) {
+        const keys = samples.flatMap((sample) => sample.typing[phase].keys);
+        if (!keys.length) continue;
+        for (const metric of ["dispatchToHandlerMs", "dispatchToFrameMs"]) {
+          const { median, p95, max } = summarizeTyping(keys.map((entry) => entry[metric]));
+          lines.push(
+            `| ${key} | ${phase} | ${metric} | ${keys.length} | ${median.toFixed(1)} | ${p95.toFixed(1)} | ${max.toFixed(1)} |`,
+          );
+        }
+      }
+    }
   }
   if (report.existingBudgetFailures?.length)
     lines.push(

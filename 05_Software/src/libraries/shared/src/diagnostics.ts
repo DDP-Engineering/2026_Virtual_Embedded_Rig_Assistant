@@ -17,8 +17,8 @@ export const DIAGNOSTIC_QUEUE_ENTRIES = 1000;
 export const DIAGNOSTIC_TIMELINE_BYTES = 32 * 1024 * 1024;
 /** Characters of one run's output an excerpt carries at most (its end). */
 export const DIAGNOSTIC_EXCERPT_CHARS = 4000;
-/** Run excerpts one export may carry. */
-export const DIAGNOSTIC_EXCERPTS_MAX = 20;
+/** Maximum runs offered for excerpts, all of which may be exported together. */
+export const DIAGNOSTIC_EXCERPTS_MAX = 200;
 /** Captures a workbench keeps; older ones are removed when a new one starts. */
 export const DIAGNOSTIC_CAPTURES_KEPT = 5;
 
@@ -131,7 +131,9 @@ export const diagnosticActiveCapturesSchema = z.strictObject({
     )
     .max(64),
 });
-export const diagnosticRunsResponseSchema = z.strictObject({ runs: z.array(diagnosticRunSchema).max(200) });
+export const diagnosticRunsResponseSchema = z.strictObject({
+  runs: z.array(diagnosticRunSchema).max(DIAGNOSTIC_EXCERPTS_MAX),
+});
 export const diagnosticPreviewSchema = z.strictObject({
   text: z.string().max(DIAGNOSTIC_EXCERPT_CHARS + 200),
   /** The run's output was longer than the excerpt. */
@@ -175,7 +177,7 @@ export const diagnosticManifestSchema = z.strictObject({
   counts: diagnosticCountsSchema,
   sessions: z.strictObject({ direct: count, delegated: count }),
   sources: z.array(diagnosticSourceSchema).max(32),
-  files: z.array(z.string().max(128)).max(64),
+  files: z.array(z.string().max(128)).max(3 + DIAGNOSTIC_EXCERPTS_MAX),
   privacy: z.strictObject({
     content: z.literal("metadata"),
     placeholders: z.array(z.string().max(32)).max(8),

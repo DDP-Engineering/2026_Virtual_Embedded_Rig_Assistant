@@ -98,7 +98,7 @@ Pentru modelele care îl acceptă, **Nivel de reasoning** oferă **Implicit** ș
 
 ## Sesiuni lungi și context
 
-Indicatorul de context afișează **Context utilizat** ca procent din fereastra de context a modelului; selectează-l pentru utilizare și limite. Când o sesiune devine prea lungă pentru model, VERA rezumă istoricul mai vechi (**Se rezumă istoricul…**). Între timp indicatorul se rotește și păstrează ultimul procent, care se actualizează când următoarea cerere este pregătită. Transcriptul complet rămâne salvat și vizibil.
+Indicatorul de context arată cât din bugetul de intrare este utilizat, după rezervarea spațiului pentru răspuns și a marjei de siguranță. Selectează-l pentru a vedea ambele procente: din bugetul de intrare și din fereastra totală de context. Când o sesiune devine prea lungă pentru model, VERA rezumă istoricul mai vechi (**Se rezumă istoricul…**). Între timp indicatorul se rotește și păstrează ultimul procent, care se actualizează când următoarea cerere este pregătită. Transcriptul complet rămâne salvat și vizibil.
 
 Dacă ultima tură eșuează din cauza unei erori temporare a furnizorului, alege **Reîncearcă** pentru a retrimite mesajul. La o eroare de limită de context, alege **Compactează acum** când butonul este disponibil. Când un răspuns se oprește la limita de ieșire a modelului, conversația arată că răspunsul este incomplet; mărește **Ieșire maximă** a modelului în **Furnizori** sau alege **Continuă** pentru o tură nouă. **Continuă** apare și după limita de apeluri ale instrumentelor. Dacă modelul încheie o tură fără niciun răspuns, conversația o spune; alege **Reîncearcă** sau verifică setările modelului.
 

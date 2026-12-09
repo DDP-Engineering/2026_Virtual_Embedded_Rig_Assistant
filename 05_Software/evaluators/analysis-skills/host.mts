@@ -14,6 +14,7 @@ import {
 } from "@vera/core";
 import {
   builtinToolNames,
+  customSettingsSchema,
   defaultSettings,
   delegatedSessionToolNames,
   formatArtifactRef,
@@ -28,6 +29,9 @@ async function main() {
   const provider = process.env.VERA_ANALYSIS_PROVIDER;
   if (!output || (provider !== "local" && provider !== "hosted")) throw Error("Run through run.mjs.");
   const software = process.cwd();
+  const { version: appVersion } = JSON.parse(
+    await readFile(join(software, "src/apps/desktop/package.json"), "utf8"),
+  ) as { version: string };
   const root = join(output, "workbench");
   const receiptPath = join(output, "run.json");
   const logger = new ConsoleLogger(() => {});
@@ -39,7 +43,7 @@ async function main() {
     (name) => !allowed.has(name),
   );
   const clock = nodeClock;
-  const receipt: Record<string, unknown> = { schema: 1, provider };
+  const receipt: Record<string, unknown> = { schema: 1, provider, appVersion };
   const flush = () => writeFile(receiptPath, `${logger.scrub(JSON.stringify(receipt, null, 2))}\n`);
 
   type Call = { name: string; args: Record<string, unknown>; result: unknown; status: string };
@@ -70,16 +74,17 @@ async function main() {
       delete: async () => {},
     };
     if (provider === "local") {
-      settings.providers.custom = [
-        {
-          slug: "analysis-local",
-          name: "Local",
-          model: localModel,
-          baseUrl: localBase,
-          contextWindow: 32768,
-          maxOutputTokens: 6144,
-        },
-      ];
+      const local = customSettingsSchema.parse({
+        slug: "analysis-local",
+        name: "Local",
+        model: localModel,
+        baseUrl: localBase,
+        contextWindow: Number(process.env.VERA_EVAL_CONTEXT_WINDOW ?? 32768),
+        maxOutputTokens: Number(process.env.VERA_EVAL_MAX_OUTPUT ?? 6144),
+      });
+      settings.providers.custom = [local];
+      receipt.contextWindow = local.contextWindow;
+      receipt.maxOutputTokens = local.maxOutputTokens;
     } else {
       credentialFile = new CredentialFile({
         file: join(profile, "credentials.json"),
@@ -127,7 +132,7 @@ async function main() {
     const pinned = await readFile(join(root, "WORKBENCH.md"), "utf8");
     db = await openDb(join(root, ".vera", "vera.db"), {
       workbenchId: "wb_analysis_eval",
-      appVersion: "0.4.0",
+      appVersion,
     });
     workers = new NodeWorkerPool(pathToFileURL(join(software, "src/apps/cli/dist/grep-worker.js")));
     const handle = db;
@@ -149,7 +154,7 @@ async function main() {
             clock,
             osFamily: process.platform === "win32" ? ("windows" as const) : ("linux" as const),
             indexedDocuments: 0,
-            veraVersion: "0.4.0",
+            veraVersion: appVersion,
             permissionMode: "read-only" as const,
           },
         }).text,

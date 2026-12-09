@@ -20,6 +20,7 @@ import {
 import {
   DIAGNOSTIC_CAPTURES_KEPT,
   DIAGNOSTIC_EXCERPT_CHARS,
+  DIAGNOSTIC_EXCERPTS_MAX,
   type DiagnosticCapture,
   type DiagnosticCaptureStatus,
   type DiagnosticPreview,
@@ -27,6 +28,7 @@ import {
   type DiagnosticStopReason,
   diagnosticCaptureSchema,
   type ProgramRunRecord,
+  programRunIdSchema,
   programRunRecordSchema,
   type SessionEvent,
   veraError,
@@ -513,17 +515,19 @@ export class DiagnosticsHub {
     });
   }
 
+  private inCapture(run: ProgramRunRecord, state: DiagnosticCapture): boolean {
+    return run.startedAt >= state.startedAt && run.startedAt <= (state.stoppedAt ?? state.startedAt);
+  }
+
   /** The runs of a stopped capture's interval, newest first. */
   async runs(owner: DiagnosticOwner, captureId: string): Promise<DiagnosticRun[]> {
     const { state } = await this.stopped(owner, captureId);
     const sanitizer = this.sanitizer(owner);
     const { records } = await this.records(owner);
     return records
-      .filter(
-        (run) => run.startedAt >= state.startedAt && run.startedAt <= (state.stoppedAt ?? state.startedAt),
-      )
+      .filter((run) => this.inCapture(run, state))
       .sort((a, b) => (a.id < b.id ? 1 : -1))
-      .slice(0, 200)
+      .slice(0, DIAGNOSTIC_EXCERPTS_MAX)
       .map((run) => ({
         id: run.id,
         label: (run.command
@@ -538,7 +542,16 @@ export class DiagnosticsHub {
 
   /** The masked end of one run's output, as an export would carry it. */
   async preview(owner: DiagnosticOwner, captureId: string, runId: string): Promise<DiagnosticPreview> {
-    if (!(await this.runs(owner, captureId)).some((run) => run.id === runId)) throw veraError("NOT_FOUND");
+    const { state } = await this.stopped(owner, captureId);
+    if (!programRunIdSchema.safeParse(runId).success) throw veraError("NOT_FOUND");
+    const run = await readFile(join(owner.folder, ".vera", "runs", `${runId}.json`), "utf8")
+      .then((text) => programRunRecordSchema.parse(JSON.parse(text)))
+      .catch(() => undefined);
+    if (!run?.end || run.id !== runId || !this.inCapture(run, state)) throw veraError("NOT_FOUND");
+    return this.readExcerpt(owner, runId);
+  }
+
+  private async readExcerpt(owner: DiagnosticOwner, runId: string): Promise<DiagnosticPreview> {
     const path = join(owner.folder, ".vera", "runs", `${runId}.log`);
     let text = "";
     let longer = false;
@@ -577,10 +590,13 @@ export class DiagnosticsHub {
     const stoppedAt = state.stoppedAt ?? this.now().toISOString();
     const timeline = await readFile(join(folder, "timeline.jsonl"), "utf8").catch(() => "");
     const { records, unreadable } = await this.records(owner);
+    const eligible = new Set(
+      records.filter((run) => run.end && this.inCapture(run, state)).map((run) => run.id),
+    );
     const excerpts = [];
-    for (const runId of [...new Set(excerptIds)]) {
-      const preview = await this.preview(owner, captureId, runId);
-      excerpts.push({ runId, ...preview });
+    for (const runId of new Set(excerptIds)) {
+      if (!eligible.has(runId)) throw veraError("NOT_FOUND");
+      excerpts.push({ runId, ...(await this.readExcerpt(owner, runId)) });
     }
     const appLog: string[] = [];
     const first = state.startedAt.slice(0, 10);

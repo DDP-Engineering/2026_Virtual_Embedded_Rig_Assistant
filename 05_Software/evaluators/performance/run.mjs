@@ -15,23 +15,26 @@ export async function main(args) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: Object.fromEntries(
-      [
-        "mode",
-        "output",
-        "cases",
-        "scenarios",
-        "reference",
-        "report",
-        "runs",
-        "budgets",
-        "timeout",
-        "inject-stall-ms",
-        "input",
-        "repeats",
-        "steps",
-      ].map((key) => [key, { type: "string" }]),
-    ),
+    options: {
+      typing: { type: "boolean" },
+      ...Object.fromEntries(
+        [
+          "mode",
+          "output",
+          "cases",
+          "scenarios",
+          "reference",
+          "report",
+          "runs",
+          "budgets",
+          "timeout",
+          "inject-stall-ms",
+          "input",
+          "repeats",
+          "steps",
+        ].map((key) => [key, { type: "string" }]),
+      ),
+    },
   });
   const json = async (path) => JSON.parse(await readFile(path, "utf8"));
   const commands = ["run", "calibrate", "compare", "report", "agent-load"];
@@ -42,6 +45,8 @@ export async function main(args) {
         "       eval:performance report --input <run.json> [--reference <run.json>] [--output <report.html>]",
     );
   const command = positionals[0];
+  if (values.typing && (command !== "run" || values.reference || values.scenarios !== "stream"))
+    throw Error("--typing requires run --scenarios stream without --reference");
   if (command === "agent-load") return runAgentLoad(values);
   if (command === "report") {
     if (!values.input) throw Error("--input is required");

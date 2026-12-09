@@ -52,6 +52,13 @@ it.each(["en", "ro", "de", "fr"])(
             runs: [
               { id: RUN, label: "vera/shell", startedAt: base.startedAt, end: "exited", exitCode: 3 },
               { id: SECOND, label: "echo-tools/echo", startedAt: base.startedAt, end: "exited", exitCode: 0 },
+              {
+                id: "01JDRVN0000000000000000003",
+                label: "running",
+                startedAt: base.startedAt,
+                end: "running",
+                exitCode: null,
+              },
             ],
           };
         case "diagnostics.capture.preview":
@@ -105,9 +112,19 @@ it.each(["en", "ro", "de", "fr"])(
       await settle();
       // Nothing is selected until the user checks a run; checking it shows the masked preview first.
       expect(container.querySelector("[data-capture-preview]")).toBeNull();
-      const boxes = container.querySelectorAll<HTMLElement>('[data-action="capture-excerpt"]');
+      const boxes = container.querySelectorAll<HTMLInputElement>('[data-action="capture-excerpt"]');
+      const button = (action: string) =>
+        container.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!;
+      expect(button("capture-deselect-all").disabled).toBe(true);
+      expect(boxes[2]?.disabled).toBe(true);
       await user.click(boxes[0] as HTMLElement);
-      await user.click(boxes[1] as HTMLElement);
+      await user.click(button("capture-select-all"));
+      expect([...boxes].map((box) => box.checked)).toEqual([true, true, false]);
+      await user.click(button("capture-deselect-all"));
+      await settle();
+      expect([...boxes].every((box) => !box.checked)).toBe(true);
+      expect(container.querySelector("[data-capture-preview]")).toBeNull();
+      await user.click(button("capture-select-all"));
       await settle();
       expect([...container.querySelectorAll("[data-capture-preview]")].map((pre) => pre.textContent)).toEqual(
         ["error: exit 3 [REDACTED]", "echo done"],

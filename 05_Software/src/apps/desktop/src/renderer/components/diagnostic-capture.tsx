@@ -14,6 +14,10 @@ import { ErrorMessage } from "./error-message.js";
 const time = (iso: string, language: string) =>
   new Date(iso).toLocaleString(language, { dateStyle: "short", timeStyle: "short" });
 
+type ExcerptSelection = DiagnosticPreview | symbol | { error: unknown };
+const isSelected = (entry: ExcerptSelection | undefined) =>
+  entry !== undefined && (typeof entry === "symbol" || "text" in entry);
+
 /**
  * Edit workbench > Advanced > Diagnostic capture: start a capture of this workbench for a chosen time, see
  * that it runs and until when, stop it, and export the latest stopped one as a local ZIP. Output excerpts
@@ -26,9 +30,8 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
   const durationId = useId();
   const [minutes, setMinutes] = useState<number>(60);
   const [choosing, setChoosing] = useState(false);
-  const [selected, setSelected] = useState<Record<string, DiagnosticPreview | "loading">>({});
+  const [selected, setSelected] = useState<Record<string, ExcerptSelection>>({});
   const [exported, setExported] = useState(false);
-  const [previewError, setPreviewError] = useState<unknown>();
   const status = useQuery({
     queryKey: captureStatusKey(workbenchId),
     queryFn: () => api.invoke("diagnostics.capture.status", { workbenchId }),
@@ -57,36 +60,34 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
     queryFn: () => api.invoke("diagnostics.capture.runs", { workbenchId, captureId: stoppedId ?? "" }),
     enabled: choosing && !!stoppedId,
   });
+  const selectable = (runs.data?.runs ?? []).filter((run) => run.end !== "running");
   const exportBundle = useMutation({
     mutationFn: () =>
       api.invoke("diagnostics.capture.export", {
         workbenchId,
         captureId: stoppedId ?? "",
-        excerpts: Object.entries(selected)
-          .filter(([, value]) => value !== "loading")
-          .map(([id]) => id),
+        excerpts: selectable.flatMap(({ id }) => {
+          const entry = selected[id];
+          return entry && typeof entry !== "symbol" && "text" in entry ? [id] : [];
+        }),
       }),
     onSuccess: (result) => {
       if (!result.exported) return;
       setExported(true);
       setChoosing(false);
+      setSelected({});
       refresh();
     },
   });
-  const toggle = (runId: string, checked: boolean) => {
-    if (!checked) {
-      setSelected(({ [runId]: _, ...rest }) => rest);
-      return;
-    }
-    setSelected((current) => ({ ...current, [runId]: "loading" }));
-    // One request per run, so checking several runs at once fills each preview independently.
-    api.invoke("diagnostics.capture.preview", { workbenchId, captureId: stoppedId ?? "", runId }).then(
-      (value) => setSelected((current) => (runId in current ? { ...current, [runId]: value } : current)),
-      (error: unknown) => {
-        setPreviewError(error);
-        setSelected(({ [runId]: _, ...rest }) => rest);
-      },
-    );
+  const selectExcerpt = (runId: string) => {
+    if (!stoppedId || isSelected(selected[runId])) return;
+    const request = Symbol();
+    setSelected((current) => ({ ...current, [runId]: request }));
+    const finish = (entry: ExcerptSelection) =>
+      setSelected((current) => (current[runId] === request ? { ...current, [runId]: entry } : current));
+    void api
+      .invoke("diagnostics.capture.preview", { workbenchId, captureId: stoppedId, runId })
+      .then(finish, (error: unknown) => finish({ error }));
   };
   const reasons: Record<string, string> = {
     user: t("diagnostics.reason.user"),
@@ -177,12 +178,30 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
               type="button"
               className="primary"
               data-action="capture-export"
-              disabled={pending || Object.values(selected).includes("loading")}
+              disabled={pending || selectable.some(({ id }) => typeof selected[id] === "symbol")}
               onClick={() => exportBundle.mutate()}
             >
               {t("diagnostics.export")}
             </button>
             <span>{t("diagnostics.excerpts")}</span>
+            <button
+              type="button"
+              data-action="capture-select-all"
+              disabled={pending || selectable.every(({ id }) => isSelected(selected[id]))}
+              onClick={() => {
+                for (const { id } of selectable) selectExcerpt(id);
+              }}
+            >
+              {t("bookmarks.selectAll")}
+            </button>
+            <button
+              type="button"
+              data-action="capture-deselect-all"
+              disabled={pending || Object.keys(selected).length === 0}
+              onClick={() => setSelected({})}
+            >
+              {t("bookmarks.deselectAll")}
+            </button>
           </div>
           {runs.isError && <ErrorMessage error={runs.error} />}
           {runs.data && runs.data.runs.length === 0 && <p>{t("diagnostics.noRuns")}</p>}
@@ -195,9 +214,12 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
                     <input
                       type="checkbox"
                       data-action="capture-excerpt"
-                      checked={run.id in selected}
+                      checked={isSelected(shown)}
                       disabled={pending || run.end === "running"}
-                      onChange={(event) => toggle(run.id, event.target.checked)}
+                      onChange={(event) => {
+                        if (event.target.checked) selectExcerpt(run.id);
+                        else setSelected(({ [run.id]: _, ...rest }) => rest);
+                      }}
                     />
                     <code>{run.label}</code>
                     <span>
@@ -206,7 +228,13 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
                         : ends[run.end]}
                     </span>
                   </label>
-                  {shown && shown !== "loading" && <pre data-capture-preview>{shown.text}</pre>}
+                  {shown &&
+                    typeof shown !== "symbol" &&
+                    ("text" in shown ? (
+                      <pre data-capture-preview>{shown.text}</pre>
+                    ) : (
+                      <ErrorMessage error={shown.error} />
+                    ))}
                 </li>
               );
             })}
@@ -223,7 +251,6 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
       ).map(([name, operation]) =>
         operation.isError ? <ErrorMessage key={name} error={operation.error} /> : null,
       )}
-      {previewError !== undefined && <ErrorMessage error={previewError} />}
     </section>
   );
 }

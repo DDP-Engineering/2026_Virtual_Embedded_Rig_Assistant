@@ -2,7 +2,7 @@
 
 **An AI agent workbench for electronics and embedded engineering, on your desktop.**
 
-![Version](https://img.shields.io/badge/version-0.7.0%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.9.0%20pre--release-orange)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-lightgrey)
 
@@ -56,7 +56,7 @@ instruments.
 
 ## Status
 
-VERA is **pre-release**. The current release is **0.7.0** (2026-12-06).
+VERA is **pre-release**. This checkout targets **0.9.0**.
 Stored formats can still change between versions, and no migrations are provided yet. See the
 [changelog](CHANGELOG.md) for what changed and [project.md](.agentic/context/project.md) for the product
 definition.
@@ -66,10 +66,11 @@ definition.
 ### Install a release package
 
 Download the package for your platform from the
-[VERA 0.7.0 release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/tag/v0.7.0).
+[latest published VERA release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/latest).
 
 - **Windows x64.** Run the installer or extract the portable ZIP and open `vera.exe`.
 - **Linux x64.** Install the `.deb` package or make the AppImage executable and run it.
+  If APT does not offer the version you want, download the `.deb` directly from the release above.
 
 The release also includes separate offline archives for Chromium, Whisper and plugin dependencies.
 The Windows plugin dependency kit omits the sigrok and Wokwi runtimes.
@@ -154,7 +155,7 @@ src/apps/desktop/     Electron application and React interface
 src/apps/cli/         Command-line application
 src/libraries/core/   Product logic: agent, tools, sessions, indexing, plugins
 src/libraries/shared/ Validated contracts and data types
-plugins/              The 61 official plugins and the catalog source
+plugins/              Official plugins and the catalog source
 help/                 In-app help pages in four languages
 tests/                e2e, integration, packaging, plugin and tooling tests
 evaluators/           Evaluation harnesses, cases and baselines

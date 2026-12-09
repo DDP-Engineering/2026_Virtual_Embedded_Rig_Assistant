@@ -4290,12 +4290,10 @@ fieldset.workbench-capabilities {
 .appearance-language-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem 1rem;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
 }
-#section-appearance .language-field {
-  flex-direction: column;
-  align-items: flex-start;
+.appearance-language-row .language-field {
   gap: 0.5rem;
 }
 .typography-grid {
@@ -4486,10 +4484,28 @@ fieldset.workbench-capabilities {
 .maker-logo-dark {
   display: none;
 }
-:root:is([data-theme="dark"], [data-theme="soft-crt"]) .maker-logo-light {
+:root:is(
+    [data-theme="dark"],
+    [data-theme="soft-crt"],
+    [data-theme="dos-classic"],
+    [data-theme="cobalt-89"],
+    [data-theme="field-console"],
+    [data-theme="silverline-dark"],
+    [data-theme="night-orbit"]
+  )
+  .maker-logo-light {
   display: none;
 }
-:root:is([data-theme="dark"], [data-theme="soft-crt"]) .maker-logo-dark {
+:root:is(
+    [data-theme="dark"],
+    [data-theme="soft-crt"],
+    [data-theme="dos-classic"],
+    [data-theme="cobalt-89"],
+    [data-theme="field-console"],
+    [data-theme="silverline-dark"],
+    [data-theme="night-orbit"]
+  )
+  .maker-logo-dark {
   display: block;
 }
 /* Workbench overview: full-width groups of label/value rows and sessions. */
@@ -5392,4 +5408,83 @@ fieldset.workbench-capabilities {
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
+}
+
+:root[data-theme="dos-classic"] {
+  font-family: var(--font-mono, monospace);
+}
+:root[data-theme="dos-classic"] :is(.sidebar, .topbar) {
+  background: #0c1265;
+}
+:root[data-theme="cobalt-89"] :is(.sidebar, .topbar) {
+  background: #101a46;
+}
+:root:is([data-theme="dos-classic"], [data-theme="cobalt-89"]) ::selection {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+:root[data-theme="program-desk-92"] .topbar {
+  --ring: #ffffff;
+  color: #ffffff;
+  background: #000080;
+}
+:root[data-theme="program-desk-92"] .topbar button:hover {
+  color: var(--foreground);
+}
+:root[data-theme="program-desk-92"] :is(button, select):not(.primary, .topbar button) {
+  box-shadow:
+    inset 1px 1px #ffffff,
+    inset -1px -1px #595959;
+}
+:root[data-theme="program-desk-92"] :is(button, select):active:not(.primary, .topbar button) {
+  box-shadow:
+    inset 1px 1px #595959,
+    inset -1px -1px #ffffff;
+}
+:root[data-theme="program-desk-92"] :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  box-shadow:
+    inset 1px 1px #595959,
+    inset -1px -1px #ffffff;
+}
+:root[data-theme="program-desk-92"] .shell-body {
+  border: 2px solid #007b79;
+}
+
+:root[data-theme="field-console"] .topbar {
+  background: #3a4231;
+  color: #e2e8d1;
+  font-family: var(--font-mono, monospace);
+}
+:root[data-theme="field-console"] .shell-body {
+  border: 0.3rem solid #3a4231;
+  border-color: #3a4231 #242b21 #242b21 #6f795b;
+  border-top: 0;
+  border-radius: 0 0 0.6rem 0.6rem;
+}
+:root[data-theme="field-console"] ::selection {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+:root:is([data-theme="silverline-light"], [data-theme="silverline-dark"]) .shell-body {
+  border: 0.24rem solid var(--card);
+  border-top: 0;
+  border-radius: 0 0 0.85rem 0.85rem;
+}
+:root:is([data-theme="silverline-light"], [data-theme="silverline-dark"]) ::selection {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+:root:is([data-theme="silverline-light"], [data-theme="silverline-dark"]) .about-hero {
+  background: #292929;
+  color: #f1f1f1;
+}
+:root:is([data-theme="silverline-light"], [data-theme="silverline-dark"]) .pdf-text-layer mark {
+  background: #80808066;
+}
+:root:is([data-theme="silverline-light"], [data-theme="silverline-dark"])
+  .pdf-text-layer
+  mark[data-search-match] {
+  background: #55555599;
 }

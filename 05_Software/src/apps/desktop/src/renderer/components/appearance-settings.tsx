@@ -43,6 +43,14 @@ export function AppearanceSettings({
     { value: "soft-crt", label: t("appearance.softCrt") },
     { value: "ivory-terminal", label: t("appearance.ivoryTerminal") },
     { value: "sage-terminal", label: t("appearance.sageTerminal") },
+    { value: "dos-classic", label: t("appearance.dosClassic") },
+    { value: "cobalt-89", label: t("appearance.cobalt89") },
+    { value: "program-desk-92", label: t("appearance.programDesk92") },
+    { value: "field-console", label: t("appearance.fieldConsole") },
+    { value: "silverline-light", label: t("appearance.silverlineLight") },
+    { value: "silverline-dark", label: t("appearance.silverlineDark") },
+    { value: "glacier", label: t("appearance.glacier") },
+    { value: "night-orbit", label: t("appearance.nightOrbit") },
   ] as const;
   return (
     <section className="surface" id="section-appearance" data-settings-section="appearance">
@@ -70,6 +78,21 @@ export function AppearanceSettings({
             <option value="fr">{t("language.fr")}</option>
           </select>
         </div>
+        <div className="language-field">
+          <label htmlFor="appearance-theme">{t("appearance.theme")}</label>
+          <select
+            id="appearance-theme"
+            disabled={disabled}
+            value={draft.theme}
+            onChange={(event) => set({ theme: event.target.value as Settings["theme"] })}
+          >
+            {themes.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         <button
           type="button"
           disabled={disabled}
@@ -79,21 +102,6 @@ export function AppearanceSettings({
         >
           {t("appearance.resetSizes")}
         </button>
-      </div>
-      <div className="language-field">
-        <label htmlFor="appearance-theme">{t("appearance.theme")}</label>
-        <select
-          id="appearance-theme"
-          disabled={disabled}
-          value={draft.theme}
-          onChange={(event) => set({ theme: event.target.value as Settings["theme"] })}
-        >
-          {themes.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
       </div>
       <div className="typography-grid">
         <fieldset disabled={disabled} className="typography-control">

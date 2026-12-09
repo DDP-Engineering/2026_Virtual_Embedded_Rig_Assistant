@@ -24,9 +24,9 @@ shadcn/ui set configured in `components.json`).
 
 ### Themes
 
-- Appearance uses one native selector for Light, Dark, System (default), Soft CRT, Ivory Terminal and Sage Terminal. System resolves to `light` or `dark`
+- Appearance uses one native selector for Light, Dark, System (default), Soft CRT, Ivory Terminal, Sage Terminal, DOS Classic, Cobalt 89, Program Desk 92, Field Console, Silverline Light, Silverline Dark, Glacier and Night Orbit. System resolves to `light` or `dark`
   live; named themes set the corresponding root `data-theme`. Soft CRT uses a muted green palette
-  with a dark color scheme. Ivory Terminal and Sage Terminal use light palettes. All three retro themes have matching terminal palettes and native colors after Save.
+  with a dark color scheme. Ivory Terminal and Sage Terminal use light palettes. DOS Classic uses yellow monospace text on saturated blue; Cobalt 89 uses warm-white chat on deep blue; Program Desk 92 uses a light palette, navy chrome and beveled controls. Field Console frames a dark green display with olive chrome and uses a green phosphor terminal. Silverline uses neutral grayscale tokens and an ANSI grayscale palette without filtering content. Glacier pairs cool whites with teal; Night Orbit pairs ink navy with soft violet and a mint terminal. Custom themes have matching terminal palettes and native colors after Save.
 - Token values in `styles/themes.css` (`:root` and `[data-theme="light"]`, `[data-theme="dark"]`):
 
   | Token | Light | Dark | Use |

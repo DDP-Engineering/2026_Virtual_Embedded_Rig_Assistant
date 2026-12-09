@@ -19,6 +19,14 @@ const retroChrome = {
   "soft-crt": { background: "#0d1712", color: "#14221a", symbolColor: "#c6e8cd" },
   "ivory-terminal": { background: "#f8f3e7", color: "#eee5d3", symbolColor: "#23392b" },
   "sage-terminal": { background: "#f0f5ee", color: "#e2ebe0", symbolColor: "#203c2e" },
+  "dos-classic": { background: "#121b93", color: "#0c1265", symbolColor: "#ffef91" },
+  "cobalt-89": { background: "#152a72", color: "#101a46", symbolColor: "#f4f0df" },
+  "program-desk-92": { background: "#f7f7f3", color: "#000080", symbolColor: "#ffffff" },
+  "field-console": { background: "#101b12", color: "#3a4231", symbolColor: "#e2e8d1" },
+  "silverline-light": { background: "#efefef", color: "#dcdcdc", symbolColor: "#171717" },
+  "silverline-dark": { background: "#171717", color: "#292929", symbolColor: "#f1f1f1" },
+  glacier: { background: "#ffffff", color: "#edf5f5", symbolColor: "#142a33" },
+  "night-orbit": { background: "#121725", color: "#191f30", symbolColor: "#eef0fb" },
 };
 
 function customChrome(theme: Settings["theme"] | undefined) {

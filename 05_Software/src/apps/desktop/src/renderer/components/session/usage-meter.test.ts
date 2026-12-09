@@ -5,7 +5,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import i18n from "../../i18n.js";
-import { ContextIndicator, contextOccupancy, UsageMeter } from "./usage-meter.js";
+import { ContextIndicator, UsageMeter } from "./usage-meter.js";
 
 it.each(["en", "ro", "de"])("presents translated status and request view tokens in %s", async (language) => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,28 +42,39 @@ it.each(["en", "ro", "de"])("presents translated status and request view tokens 
   }
 });
 
-it("reports request-view occupancy honestly, including unknown and over-budget windows", async () => {
+it("shows the input budget in the composer and both denominators in details", async () => {
   const state = emptySessionState();
-  expect(contextOccupancy(state)).toBeUndefined();
-  state.usage.contextTokens = 200;
-  expect(contextOccupancy(state)).toBeUndefined();
-  state.usage.contextWindow = 1000;
-  expect(contextOccupancy(state)).toBe(20);
-  state.usage.requestViewTokens = 1250;
-  expect(contextOccupancy(state)).toBe(125);
-  state.usage.contextWindow = 0;
-  expect(contextOccupancy(state)).toBeUndefined();
+  state.usage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    contextTokens: 20_000,
+    requestViewTokens: 23_125,
+    contextWindow: 32_768,
+    estimated: true,
+  };
   const element = document.createElement("div");
   const root = createRoot(element);
+  const renderIndicator = () =>
+    act(async () => root.render(createElement(ContextIndicator, { state, open: () => {} })));
   try {
-    await act(async () => root.render(createElement(ContextIndicator, { state, open: () => {} })));
-    expect(element.textContent).toBe("—");
-    expect(element.querySelector("button")?.title).toContain(i18n.t("chat.contextUnknown"));
-    state.usage.contextWindow = 1000;
-    state.usage.estimated = true;
-    await act(async () => root.render(createElement(ContextIndicator, { state, open: () => {} })));
-    expect(element.textContent).toBe("125%");
+    for (const budget of [undefined, 0]) {
+      state.usage.inputBudgetTokens = budget;
+      await renderIndicator();
+      expect(element.textContent).toBe("—");
+      expect(element.querySelector("button")?.title).toContain(i18n.t("chat.contextUnknown"));
+    }
+    state.usage.inputBudgetTokens = 22_937;
+    await renderIndicator();
+    expect(element.textContent).toBe("101%");
+    expect(element.querySelector("button")?.title).toContain("Input budget used: 101%");
     expect(element.querySelector("button")?.title).toContain(i18n.t("chat.estimated"));
+    await act(async () => root.render(createElement(UsageMeter, { state })));
+    expect(element.textContent).toContain("Input budget used: 101%");
+    expect(element.textContent).toContain("Context window used: 71%");
+    expect(element.querySelector("meter")?.value).toBe(100);
+    state.usage.requestViewTokens = 22_938;
+    await renderIndicator();
+    expect(element.textContent).toBe("101%");
   } finally {
     await act(async () => root.unmount());
   }
@@ -71,7 +82,13 @@ it("reports request-view occupancy honestly, including unknown and over-budget w
 
 it("marks the indicator while the history summary runs and keeps the percentage", async () => {
   const state = emptySessionState();
-  state.usage = { inputTokens: 0, outputTokens: 0, contextTokens: 455, contextWindow: 500 };
+  state.usage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    contextTokens: 455,
+    contextWindow: 1000,
+    inputBudgetTokens: 500,
+  };
   const element = document.createElement("div");
   const root = createRoot(element);
   const button = () => element.querySelector("button");

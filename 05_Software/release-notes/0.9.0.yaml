@@ -1,0 +1,87 @@
+version: 0.9.0
+date: 2026-12-09
+entries:
+  - category: fixed
+    topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Select or clear all run excerpts at once and export the full selection as a ZIP.
+      ro: Selectează sau deselectează toate extrasele și exportă întreaga selecție ca ZIP.
+      de: Wähle alle Laufauszüge aus oder ab und exportiere die gesamte Auswahl als ZIP.
+      fr: Sélectionnez ou désélectionnez tous les extraits, puis exportez la sélection en ZIP.
+  - category: fixed
+    topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostic }
+    text:
+      en: Diagnostic summaries show tool errors, process exits, timeouts and approvals separately.
+      ro: Rezumatul separă erorile instrumentelor, ieșirile proceselor, expirările și aprobările.
+      de: Die Diagnose trennt Werkzeugfehler, Prozessenden, Zeitüberschreitungen und Freigaben.
+      fr: Le résumé distingue les erreurs d’outil, les fins de processus, les délais et les approbations.
+  - category: improved
+    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    text:
+      en: Update mode, channel and Check now share a row when space allows.
+      ro: Modul de actualizare, canalul și butonul de verificare stau pe un rând când este loc.
+      de: Update-Modus, Kanal und „Jetzt prüfen“ stehen in einer Zeile, wenn genug Platz ist.
+      fr: Le mode, le canal et le bouton de vérification tiennent sur une ligne si la place suffit.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: In Minimal, select Error to see the failed command and its details.
+      ro: În modul Minimal, selectează Eroare ca să vezi comanda eșuată și detaliile ei.
+      de: Wähle im Modus Minimal „Fehler“, um den fehlgeschlagenen Befehl und Details zu sehen.
+      fr: En mode Minimal, sélectionnez Erreur pour voir la commande en échec et ses détails.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Choose Soft CRT for a muted green retro look in the app and terminal.
+      ro: Alege Soft CRT pentru un aspect retro verde în aplicație și terminal.
+      de: Wählen Sie Soft CRT für dezente Retro-Grüntöne in App und Terminal.
+      fr: Choisissez Soft CRT pour un style rétro vert dans l’application et le terminal.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Pick Ivory Terminal or Sage Terminal from the compact theme list.
+      ro: Alege Ivory Terminal sau Sage Terminal din lista compactă de teme.
+      de: Wählen Sie Ivory Terminal oder Sage Terminal aus der kompakten Themenliste.
+      fr: Choisissez Ivory Terminal ou Sage Terminal dans la liste compacte des thèmes.
+  - category: improved
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Interface language and theme are side by side when space allows.
+      ro: Limba interfeței și tema apar pe același rând când este loc.
+      de: Sprache und Design stehen bei ausreichend Platz nebeneinander.
+      fr: La langue et le thème sont côte à côte si la place suffit.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: The context indicator shows how much of the input budget is used.
+      ro: Indicatorul de context arată cât din bugetul de intrare este utilizat.
+      de: Die Kontextanzeige zeigt, wie viel vom Eingabebudget belegt ist.
+      fr: L’indicateur de contexte affiche la part du budget d’entrée utilisée.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Try DOS Classic, Cobalt ’89 and Program Desk ’92 in Appearance.
+      ro: Alege DOS Classic, Cobalt ’89 sau Program Desk ’92 din Aspect.
+      de: Wählen Sie DOS Classic, Cobalt ’89 oder Program Desk ’92 unter Darstellung.
+      fr: Essayez DOS Classic, Cobalt ’89 et Program Desk ’92 dans Apparence.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Try Field Console for an olive frame and a green phosphor display.
+      ro: Alege Field Console pentru o ramă verde-oliv și un afișaj verde fosforescent.
+      de: Field Console kombiniert einen olivgrünen Rahmen mit grüner Phosphoroptik.
+      fr: Field Console combine un cadre olive et un affichage vert phosphorescent.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Try Silverline Light and Silverline Dark for a retro monochrome look.
+      ro: Alege Silverline Light sau Silverline Dark pentru un aspect retro monocrom.
+      de: Silverline Light und Silverline Dark bieten einen monochromen Retro-Look.
+      fr: Essayez Silverline Light et Silverline Dark pour un style rétro monochrome.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Try Glacier for cool whites or Night Orbit for navy and soft violet.
+      ro: Alege Glacier pentru alb rece sau Night Orbit pentru bleumarin cu accente violet.
+      de: Glacier bietet kühles Weiß, Night Orbit Dunkelblau mit sanftem Violett.
+      fr: Glacier propose des blancs froids, Night Orbit du bleu nuit et du violet doux.
