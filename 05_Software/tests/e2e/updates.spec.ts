@@ -5,7 +5,7 @@ import { changeSetting, saveSettings } from "./settings-navigation.js";
 
 test("Updates controls/notes/banner are usable in en/ro/de at minimum size", async ({ page, context }) => {
   test.setTimeout(120000);
-  await page.setViewportSize({ width: 1024, height: 640 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   const server = spawn(process.execPath, ["../02_Tools/environment/dev-renderer.mjs"], {
     env: { ...process.env, VITE_API: "mock" },
     stdio: ["ignore", "pipe", "pipe"],
@@ -39,6 +39,22 @@ test("Updates controls/notes/banner are usable in en/ro/de at minimum size", asy
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="updates"]').click();
     const panel = page.locator("#section-updates");
+    const mode = panel.locator("#update-mode");
+    const channel = panel.locator("#update-channel");
+    const check = panel.locator('[data-i18n="updates.check"]');
+    await expect(check).toBeEnabled();
+    const [modeBox, channelBox, checkBox] = await Promise.all([
+      mode.boundingBox(),
+      channel.boundingBox(),
+      check.boundingBox(),
+    ]);
+    if (!modeBox || !channelBox || !checkBox) throw Error("Missing update controls");
+    expect(channelBox.y + channelBox.height / 2).toBeCloseTo(modeBox.y + modeBox.height / 2, 0);
+    expect(checkBox.y + checkBox.height / 2).toBeCloseTo(modeBox.y + modeBox.height / 2, 0);
+    expect(channelBox.x).toBeGreaterThan(modeBox.x + modeBox.width);
+    expect(checkBox.x).toBeGreaterThan(channelBox.x + channelBox.width);
+
+    await page.setViewportSize({ width: 1024, height: 640 });
     for (const language of ["en", "ro", "de"]) {
       await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
       for (const theme of ["light", "dark"]) {
@@ -47,15 +63,17 @@ test("Updates controls/notes/banner are usable in en/ro/de at minimum size", asy
           await changeSetting(page, "appearance", () =>
             page.locator("#interface-font-size").selectOption(String(scale)),
           );
-          await panel.locator("#update-mode").selectOption("off");
-          await panel.locator("#update-channel").selectOption("beta");
+          await mode.selectOption("off");
+          await channel.selectOption("beta");
           await saveSettings(page);
-          await panel.locator('[data-i18n="updates.check"]').click();
+          await check.click();
           await expect(panel).toContainText("Update release notes");
           await expect(panel).toContainText("0.0.1");
-          await panel.locator("#update-mode").focus();
+          await mode.focus();
           await page.keyboard.press("Tab");
-          await expect(panel.locator("#update-channel")).toBeFocused();
+          await expect(channel).toBeFocused();
+          await page.keyboard.press("Tab");
+          await expect(check).toBeFocused();
           expect(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
         }
       }

@@ -183,37 +183,43 @@ export function UpdatesPanel({
         onCancel={reset}
         onSave={() => update({ updates: edits })}
       />
-      <label htmlFor="update-mode">{t("updates.mode")}</label>
-      <select
-        id="update-mode"
-        disabled={disabled}
-        value={draft.mode}
-        onChange={(e) => set({ mode: e.target.value as UpdateMode })}
-      >
-        <option value="off">{t("updates.off")}</option>
-        <option value="notify">{t("updates.notify")}</option>
-        <option value="download">{t("updates.automatic")}</option>
-      </select>
-      <label htmlFor="update-channel">{t("updates.channel")}</label>
-      <select
-        id="update-channel"
-        disabled={disabled}
-        value={draft.channel}
-        onChange={(e) => set({ channel: e.target.value as UpdateChannel })}
-      >
-        <option value="latest">{t("updates.latest")}</option>
-        <option value="beta">{t("updates.beta")}</option>
-      </select>
+      <div className="update-controls">
+        <label>
+          {t("updates.mode")}
+          <select
+            id="update-mode"
+            disabled={disabled}
+            value={draft.mode}
+            onChange={(e) => set({ mode: e.target.value as UpdateMode })}
+          >
+            <option value="off">{t("updates.off")}</option>
+            <option value="notify">{t("updates.notify")}</option>
+            <option value="download">{t("updates.automatic")}</option>
+          </select>
+        </label>
+        <label>
+          {t("updates.channel")}
+          <select
+            id="update-channel"
+            disabled={disabled}
+            value={draft.channel}
+            onChange={(e) => set({ channel: e.target.value as UpdateChannel })}
+          >
+            <option value="latest">{t("updates.latest")}</option>
+            <option value="beta">{t("updates.beta")}</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          data-i18n="updates.check"
+          disabled={busy || !snapshot}
+          onClick={() => action.mutate(() => api.invoke("update.check", {}))}
+        >
+          {t("updates.check")}
+        </button>
+      </div>
       {snapshot?.distribution === "portable" && <p>{t("updates.portable")}</p>}
       {snapshot?.distribution === "managed" && <p>{t("updates.managed")}</p>}
-      <button
-        type="button"
-        data-i18n="updates.check"
-        disabled={busy || !snapshot}
-        onClick={() => action.mutate(() => api.invoke("update.check", {}))}
-      >
-        {t("updates.check")}
-      </button>
       {state.isError && <ErrorMessage error={state.error} />}
       {action.isError && <ErrorMessage error={action.error} />}
       {snapshot && (

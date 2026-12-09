@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- Update mode, channel and Check now share a row when space allows.
+
 ## [0.8.0] - 2026-12-08
 
 ### Changed

@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    text:
+      en: Update mode, channel and Check now share a row when space allows.
+      ro: Modul de actualizare, canalul și butonul de verificare stau pe un rând când este loc.
+      de: Update-Modus, Kanal und „Jetzt prüfen“ stehen in einer Zeile, wenn genug Platz ist.
+      fr: Le mode, le canal et le bouton de vérification tiennent sur une ligne si la place suffit.
