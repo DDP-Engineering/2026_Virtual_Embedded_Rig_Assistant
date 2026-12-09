@@ -2,25 +2,36 @@ import { createServer } from "node:http";
 import { frameEvidence, withPackets } from "./score.mjs";
 
 const MODEL = "wireshark-replay";
+const DISCOVERY = "discover_tools";
+const DISCOVERY_CALL = "call_replay_discover";
 
 const text = (message) =>
   typeof message.content === "string"
     ? message.content
     : (message.content ?? []).map((part) => part.text ?? "").join("");
 
-function next(item, messages) {
-  const outcomes = messages.filter((message) => message.role === "tool");
+function next(item, messages, tools) {
+  const results = messages.filter((message) => message.role === "tool");
+  const outcomes = results.filter((message) => message.tool_call_id !== DISCOVERY_CALL);
   const oracle = item.expect;
   const step = oracle.steps[outcomes.length];
   if (step) {
     const { tool = "wireshark_capture", operation, args } = step;
+    const offered = tools.map((entry) => entry.function?.name);
+    const discover =
+      !offered.includes(tool) &&
+      offered.includes(DISCOVERY) &&
+      !results.some((result) => result.tool_call_id === DISCOVERY_CALL);
     return {
       tool_calls: [
         {
           index: 0,
-          id: `call_replay_${outcomes.length}`,
+          id: discover ? DISCOVERY_CALL : `call_replay_${outcomes.length}`,
           type: "function",
-          function: { name: tool, arguments: JSON.stringify({ operation, ...args }) },
+          function: {
+            name: discover ? DISCOVERY : tool,
+            arguments: JSON.stringify(discover ? {} : { operation, ...args }),
+          },
         },
       ],
     };
@@ -57,7 +68,7 @@ async function respond(req, res, cases) {
   }
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
-  const { messages } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const { messages, tools = [] } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   const prompt = messages.filter((message) => message.role === "user").at(-1);
   const item = prompt && cases.find((candidate) => text(prompt) === candidate.prompt);
   if (!item) {
@@ -65,7 +76,7 @@ async function respond(req, res, cases) {
     res.end(JSON.stringify({ error: { message: "No frozen Wireshark replay case matches the prompt." } }));
     return;
   }
-  const delta = next(item, messages);
+  const delta = next(item, messages, tools);
   res.writeHead(200, { "content-type": "text/event-stream" });
   for (const choice of [
     { delta: { role: "assistant", ...delta }, finish_reason: null },
