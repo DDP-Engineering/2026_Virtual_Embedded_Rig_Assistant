@@ -288,7 +288,7 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   for (const theme of ["dark", "light"]) {
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="appearance"]').click();
-    await page.locator(`[data-theme-option="${theme}"]`).click();
+    await page.locator("#appearance-theme").selectOption(theme);
     await saveSettings(page);
     await page.locator('[data-action="leave-settings"]').click();
     await page.locator(`[data-session="${sessionId}"]`).click();

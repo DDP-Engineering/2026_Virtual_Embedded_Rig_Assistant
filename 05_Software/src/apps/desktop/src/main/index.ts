@@ -225,7 +225,8 @@ function syncWindowTheme() {
 }
 function applySavedTheme(theme: Settings["theme"]) {
   savedTheme = theme;
-  nativeTheme.themeSource = theme === "soft-crt" ? "dark" : theme;
+  nativeTheme.themeSource =
+    theme === "system" ? "system" : theme === "dark" || theme === "soft-crt" ? "dark" : "light";
   syncWindowTheme();
 }
 nativeTheme.on("updated", syncWindowTheme);

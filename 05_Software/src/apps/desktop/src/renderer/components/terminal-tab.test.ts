@@ -158,6 +158,15 @@ it("updates the mounted terminal font and refits immediately when code text size
       documentRoot.dataset.theme = "soft-crt";
     });
     expect(term.options.theme?.background).toBe("#09100c");
+    for (const [theme, background] of [
+      ["ivory-terminal", "#fcf8ed"],
+      ["sage-terminal", "#f6faf4"],
+    ] as const) {
+      await act(async () => {
+        documentRoot.dataset.theme = theme;
+      });
+      expect(term.options.theme?.background).toBe(background);
+    }
     await act(async () => {
       delete documentRoot.dataset.theme;
     });

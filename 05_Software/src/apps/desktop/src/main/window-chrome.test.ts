@@ -70,3 +70,11 @@ it("matches native chrome to the saved Soft CRT palette even in native dark mode
   expect(windowBackground(true, "soft-crt")).toBe("#0d1712");
   expect(titleBarOverlay(true, "soft-crt")).toEqual({ height: 40, color: "#14221a", symbolColor: "#c6e8cd" });
 });
+
+it.each([
+  ["ivory-terminal", "#f8f3e7", "#eee5d3", "#23392b"],
+  ["sage-terminal", "#f0f5ee", "#e2ebe0", "#203c2e"],
+] as const)("matches native chrome to the saved %s palette", (theme, background, color, symbolColor) => {
+  expect(windowBackground(false, theme)).toBe(background);
+  expect(titleBarOverlay(false, theme)).toEqual({ height: 40, color, symbolColor });
+});

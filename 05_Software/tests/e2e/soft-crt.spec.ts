@@ -12,8 +12,8 @@ test("previews, cancels and saves Soft CRT in Appearance", { tag: "@parallel-bro
   const appearance = page.locator('[data-section="appearance"]');
   await appearance.click();
   const html = page.locator("html");
-  const softCrt = page.getByRole("button", { name: "Soft CRT" });
-  await softCrt.click({ timeout: 5000 });
+  const softCrt = page.locator("#appearance-theme");
+  await softCrt.selectOption("soft-crt", { timeout: 5000 });
   await expect(html).toHaveAttribute("data-theme", "soft-crt");
   await expect(html).toHaveCSS("background-color", "rgb(13, 23, 18)");
   await expect(html).toHaveCSS("color", "rgb(198, 232, 205)");
@@ -48,7 +48,7 @@ test("previews, cancels and saves Soft CRT in Appearance", { tag: "@parallel-bro
   );
   await page.locator("[data-settings-cancel]").click();
   await expect(html).toHaveAttribute("data-theme", "light");
-  await softCrt.click();
+  await softCrt.selectOption("soft-crt");
   await saveSettings(page);
   expect(
     await page.evaluate(async () => {
@@ -77,7 +77,7 @@ test("returns to the same shell session with CRT terminal colors after saving Ap
 
   await page.locator('[data-i18n="nav.settings"]').click();
   await page.locator('[data-section="appearance"]').click();
-  await page.getByRole("button", { name: "Soft CRT" }).click();
+  await page.locator("#appearance-theme").selectOption("soft-crt");
   await saveSettings(page);
   await page.locator('[data-action="leave-settings"]').click();
   await expect(terminal).toHaveAttribute("data-terminal-id", id);

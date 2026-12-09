@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Ivory Terminal and Sage Terminal add two light retro palettes, with a compact theme selector.
 - Soft CRT brings a muted green retro palette to the interface and terminal.
 
 ### Changed

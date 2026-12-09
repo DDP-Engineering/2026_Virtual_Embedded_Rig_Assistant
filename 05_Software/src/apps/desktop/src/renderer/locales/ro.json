@@ -286,6 +286,8 @@
     "light": "Luminoasă",
     "dark": "Întunecată",
     "softCrt": "Soft CRT",
+    "ivoryTerminal": "Ivory Terminal",
+    "sageTerminal": "Sage Terminal",
     "system": "Sistem",
     "textSize": "Dimensiunea textului interfeței",
     "codePreview": "Previzualizare cod: const board = 1;",

@@ -22,3 +22,10 @@ entries:
       ro: Alege Soft CRT pentru un aspect retro verde în aplicație și terminal.
       de: Wählen Sie Soft CRT für dezente Retro-Grüntöne in App und Terminal.
       fr: Choisissez Soft CRT pour un style rétro vert dans l’application et le terminal.
+  - category: new
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: Pick Ivory Terminal or Sage Terminal from the compact theme list.
+      ro: Alege Ivory Terminal sau Sage Terminal din lista compactă de teme.
+      de: Wählen Sie Ivory Terminal oder Sage Terminal aus der kompakten Themenliste.
+      fr: Choisissez Ivory Terminal ou Sage Terminal dans la liste compacte des thèmes.

@@ -2408,11 +2408,13 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   await act(async () => tab("updates").click());
   await act(async () => tab("appearance").click());
   expect(container.querySelector("[data-confirmation]")).toBeNull();
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-theme-option="dark"]')?.click());
+  await act(async () =>
+    userEvent.setup().selectOptions(container.querySelector<HTMLSelectElement>("#appearance-theme")!, "dark"),
+  );
   await act(async () => tab("updates").click());
   await answerConfirmation(false);
   expect(tab("appearance").getAttribute("aria-selected")).toBe("true");
-  expect(container.querySelector('[data-theme-option="dark"]')?.getAttribute("aria-pressed")).toBe("true");
+  expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("dark");
   // The draft is previewed on the whole window before Save (REQ-UX-58a693f3).
   expect(document.documentElement.dataset.theme).toBe("dark");
   // Opening Settings again leaves nothing, so it does not ask.
@@ -2432,7 +2434,7 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   expect(tab("updates").getAttribute("aria-selected")).toBe("true");
   await act(async () => tab("appearance").click());
   // Discarded: the saved theme is back and no further prompt appears.
-  expect(container.querySelector('[data-theme-option="system"]')?.getAttribute("aria-pressed")).toBe("true");
+  expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("system");
   expect(document.documentElement.dataset.theme).toBe("light");
   expect(container.querySelector("[data-confirmation]")).toBeNull();
 });

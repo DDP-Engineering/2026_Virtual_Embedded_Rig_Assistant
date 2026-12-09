@@ -45,7 +45,7 @@ Change **Allow Full Access for delegated tasks**, then select **Save**. VERA ask
 ## Appearance and language
 
 - **Interface language**: **System**, **English**, **Română**, **Deutsch** or **Français**. **System** uses your operating system's language when it is one of these four, and English otherwise. Dates and numbers follow the interface language, and Help is shown in it too.
-- **Theme**: **Light**, **Dark**, **Soft CRT** or **System**. Soft CRT uses a muted green palette for the app and terminal.
+- **Theme**: **Light**, **Dark**, **Soft CRT**, **Ivory Terminal**, **Sage Terminal** or **System**. Soft CRT uses a muted green palette for the app and terminal.
 - Three separate text sizes, each from **Extra small** to **Largest**, with a preview:
   - **Interface text size**: menus, labels, buttons and the layout around them.
   - **Conversation text size**: the messages of a session.

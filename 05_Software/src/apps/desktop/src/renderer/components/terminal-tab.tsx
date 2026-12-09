@@ -59,24 +59,64 @@ function TerminalSurface({
       const value = Number.parseFloat(getComputedStyle(root).getPropertyValue("--code-font-size"));
       return Number.isFinite(value) && value > 0 ? value : typographyDefaults.codeFontSize;
     };
-    const palette = (softCrt: boolean) =>
-      softCrt
-        ? {
-            background: "#09100c",
-            foreground: "#c6e8cd",
-            cursor: "#9af4ae",
-            cursorAccent: "#09100c",
-            selectionBackground: "#3d5d49",
-            red: "#ffaaa4",
-            green: "#9af4ae",
-            yellow: "#f6d084",
-          }
-        : {};
-    let softCrt = root.dataset.theme === "soft-crt";
+    const lightAnsi = {
+      black: "#23392b",
+      red: "#8d332b",
+      green: "#305b40",
+      yellow: "#754d11",
+      blue: "#254d81",
+      magenta: "#683b75",
+      cyan: "#22615c",
+      white: "#515955",
+      brightBlack: "#505853",
+      brightRed: "#9c382e",
+      brightGreen: "#33664a",
+      brightYellow: "#80550c",
+      brightBlue: "#295993",
+      brightMagenta: "#784086",
+      brightCyan: "#26685e",
+      brightWhite: "#35443b",
+    };
+    const palettes = {
+      "soft-crt": {
+        background: "#09100c",
+        foreground: "#c6e8cd",
+        cursor: "#9af4ae",
+        cursorAccent: "#09100c",
+        selectionBackground: "#3d5d49",
+        red: "#ffaaa4",
+        green: "#9af4ae",
+        yellow: "#f6d084",
+      },
+      "ivory-terminal": {
+        ...lightAnsi,
+        background: "#fcf8ed",
+        foreground: "#23392b",
+        cursor: "#305b40",
+        cursorAccent: "#fcf8ed",
+        selectionBackground: "#e1e3cc",
+      },
+      "sage-terminal": {
+        ...lightAnsi,
+        background: "#f6faf4",
+        foreground: "#203c2e",
+        cursor: "#285d46",
+        cursorAccent: "#f6faf4",
+        selectionBackground: "#d3e4d7",
+      },
+    };
+    const fallback = {};
+    const palette = () => {
+      const theme = root.dataset.theme;
+      return theme === "soft-crt" || theme === "ivory-terminal" || theme === "sage-terminal"
+        ? palettes[theme]
+        : fallback;
+    };
+    let theme = palette();
     const styles = terminalDocument(element.ownerDocument);
     const term = new Terminal({
       cursorBlink: true,
-      theme: palette(softCrt),
+      theme,
       disableStdin: true,
       // Read as the view opens; an open view keeps its scrollback (REQ-UX-996ae06e).
       scrollback: appAdvancedValue("terminalScrollback"),
@@ -122,10 +162,10 @@ function TerminalSurface({
     const observer = new ResizeObserver(size);
     observer.observe(element);
     const preferences = new MutationObserver(() => {
-      const next = root.dataset.theme === "soft-crt";
-      if (next !== softCrt) {
-        softCrt = next;
-        term.options.theme = palette(softCrt);
+      const next = palette();
+      if (next !== theme) {
+        theme = next;
+        term.options.theme = theme;
       }
       const value = fontSize();
       if (term.options.fontSize === value) return;

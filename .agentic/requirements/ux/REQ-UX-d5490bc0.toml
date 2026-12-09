@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-d5490bc0"
+
+title = "Select built-in themes through a compact picker"
+
+status = "active"
+
+requirement = """
+When a desktop user chooses a built-in theme in Appearance, VERA shall preview it through one labeled selector with the existing Save and Cancel workflow.
+"""
+
+verification = "Select each light theme in the selector and verify preview, cancellation and confirmed save."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/appearance-settings.tsx", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+
+linked_tests = ["05_Software/tests/e2e/retro-light.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/settings-save.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-09
+updated = 2026-12-09

@@ -15,19 +15,29 @@ export function restoreWindowBounds(window: BrowserWindow, bounds: WindowState["
   }
 }
 
+const retroChrome = {
+  "soft-crt": { background: "#0d1712", color: "#14221a", symbolColor: "#c6e8cd" },
+  "ivory-terminal": { background: "#f8f3e7", color: "#eee5d3", symbolColor: "#23392b" },
+  "sage-terminal": { background: "#f0f5ee", color: "#e2ebe0", symbolColor: "#203c2e" },
+};
+
+function customChrome(theme: Settings["theme"] | undefined) {
+  if (!theme || theme === "light" || theme === "dark" || theme === "system") return undefined;
+  return retroChrome[theme];
+}
+
 export function titleBarOverlay(dark: boolean, theme?: Settings["theme"]) {
-  if (theme === "soft-crt") return { height: 40, color: "#14221a", symbolColor: "#c6e8cd" };
+  const custom = customChrome(theme);
   return {
     height: 40,
-    color: dark ? "#181d20" : "#ffffff",
-    symbolColor: dark ? "#e5e9e8" : "#242829",
+    color: custom?.color ?? (dark ? "#181d20" : "#ffffff"),
+    symbolColor: custom?.symbolColor ?? (dark ? "#e5e9e8" : "#242829"),
   };
 }
 
 /** The renderer's `--background` token (styles/themes.css), painted before the first frame. */
 export function windowBackground(dark: boolean, theme?: Settings["theme"]): string {
-  if (theme === "soft-crt") return "#0d1712";
-  return dark ? "#101316" : "#f5f5f3";
+  return customChrome(theme)?.background ?? (dark ? "#101316" : "#f5f5f3");
 }
 
 /** Native role menus expose fixed host commands, never renderer-supplied templates. */

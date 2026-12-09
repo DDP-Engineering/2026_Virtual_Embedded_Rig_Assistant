@@ -24,9 +24,9 @@ shadcn/ui set configured in `components.json`).
 
 ### Themes
 
-- Appearance offers Light, Dark, Soft CRT and System (default). System resolves to `light` or `dark`
+- Appearance uses one native selector for Light, Dark, System (default), Soft CRT, Ivory Terminal and Sage Terminal. System resolves to `light` or `dark`
   live; named themes set the corresponding root `data-theme`. Soft CRT uses a muted green palette
-  with a dark color scheme, a matching terminal palette and matching native colors after Save.
+  with a dark color scheme. Ivory Terminal and Sage Terminal use light palettes. All three retro themes have matching terminal palettes and native colors after Save.
 - Token values in `styles/themes.css` (`:root` and `[data-theme="light"]`, `[data-theme="dark"]`):
 
   | Token | Light | Dark | Use |

@@ -45,7 +45,7 @@ Schimbă opțiunea **Permite acces complet pentru sarcinile delegate**, apoi sel
 ## Aspect și limbă
 
 - **Limba interfeței**: **Sistem**, **English**, **Română**, **Deutsch** sau **Français**. **Sistem** folosește limba sistemului de operare atunci când este una dintre aceste patru și engleza în rest. Datele calendaristice și numerele urmează limba interfeței, iar Ajutorul este afișat tot în ea.
-- **Temă**: **Luminoasă**, **Întunecată**, **Soft CRT** sau **Sistem**. Soft CRT folosește o paletă verde discretă pentru aplicație și terminal.
+- **Temă**: **Luminoasă**, **Întunecată**, **Soft CRT**, **Ivory Terminal**, **Sage Terminal** sau **Sistem**. Soft CRT folosește o paletă verde discretă pentru aplicație și terminal.
 - Trei dimensiuni de text separate, fiecare de la **Foarte mic** la **Maxim**, cu previzualizare:
   - **Dimensiunea textului interfeței**: meniuri, etichete, butoane și aranjamentul din jurul lor.
   - **Dimensiunea textului conversației**: mesajele unei sesiuni.

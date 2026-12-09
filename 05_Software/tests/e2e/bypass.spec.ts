@@ -36,7 +36,7 @@ test("marked Bypass selectors confirm each change and cancellation retains the p
     if (language === "de") {
       await page.setViewportSize({ width: 1024, height: 640 });
       await page.locator('[data-section="appearance"]').click();
-      await page.locator('[data-theme-option="dark"]').click();
+      await page.locator("#appearance-theme").selectOption("dark");
       await page.locator("#interface-font-size").selectOption("1.5");
       await saveSettings(page);
     }

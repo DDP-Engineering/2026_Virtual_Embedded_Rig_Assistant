@@ -100,7 +100,7 @@ for (const language of ["en", "ro", "de"]) {
     await page.locator('[data-i18n="nav.settings"]').click();
     await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
     for (const theme of ["light", "dark"]) {
-      await changeSetting(page, "appearance", () => page.locator(`[data-theme-option="${theme}"]`).click());
+      await changeSetting(page, "appearance", () => page.locator("#appearance-theme").selectOption(theme));
       for (const scale of [0.75, 0.875, 1, 1.125, 1.25, 1.5]) {
         if (!(await page.locator("#interface-font-size").isVisible()))
           await page.locator('[data-i18n="nav.settings"]').click();

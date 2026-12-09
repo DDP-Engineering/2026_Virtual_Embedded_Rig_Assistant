@@ -41,6 +41,8 @@ export function AppearanceSettings({
     { value: "dark", label: t("appearance.dark") },
     { value: "system", label: t("appearance.system") },
     { value: "soft-crt", label: t("appearance.softCrt") },
+    { value: "ivory-terminal", label: t("appearance.ivoryTerminal") },
+    { value: "sage-terminal", label: t("appearance.sageTerminal") },
   ] as const;
   return (
     <section className="surface" id="section-appearance" data-settings-section="appearance">
@@ -78,26 +80,21 @@ export function AppearanceSettings({
           {t("appearance.resetSizes")}
         </button>
       </div>
-      <fieldset disabled={disabled}>
-        <legend>{t("appearance.theme")}</legend>
-        <div className="theme-options">
+      <div className="language-field">
+        <label htmlFor="appearance-theme">{t("appearance.theme")}</label>
+        <select
+          id="appearance-theme"
+          disabled={disabled}
+          value={draft.theme}
+          onChange={(event) => set({ theme: event.target.value as Settings["theme"] })}
+        >
           {themes.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              data-theme-option={value}
-              aria-pressed={draft.theme === value}
-              onClick={() => set({ theme: value })}
-            >
-              <span className={`theme-preview preview-${value}`} aria-hidden="true">
-                <span />
-                <span />
-              </span>
+            <option key={value} value={value}>
               {label}
-            </button>
+            </option>
           ))}
-        </div>
-      </fieldset>
+        </select>
+      </div>
       <div className="typography-grid">
         <fieldset disabled={disabled} className="typography-control">
           <legend>{t("appearance.textSize")}</legend>

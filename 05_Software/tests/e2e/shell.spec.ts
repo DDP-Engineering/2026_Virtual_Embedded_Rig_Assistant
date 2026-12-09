@@ -216,7 +216,7 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
     await page.locator('[data-i18n="nav.settings"]').click({ timeout: 2000 });
     expect(page.url()).toBe("vera://app/index.html");
     for (const theme of ["light", "dark", "system"] as const) {
-      await changeSetting(page, "appearance", () => page.locator(`[data-theme-option="${theme}"]`).click());
+      await changeSetting(page, "appearance", () => page.locator("#appearance-theme").selectOption(theme));
       await expect(page.locator("html")).toHaveAttribute(
         "data-theme",
         theme === "system" ? /light|dark/ : theme,
@@ -227,7 +227,7 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
       app = await launch(userData);
       page = await app.firstWindow();
       await page.locator('[data-i18n="nav.settings"]').click();
-      await expect(page.locator(`[data-theme-option="${theme}"]`)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#appearance-theme")).toHaveValue(theme);
       expect(await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe(theme);
     }
     for (const scale of [0.875, 1, 1.125, 1.25, 1.5]) {

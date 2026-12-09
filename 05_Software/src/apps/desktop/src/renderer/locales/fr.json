@@ -286,6 +286,8 @@
     "light": "Clair",
     "dark": "Sombre",
     "softCrt": "Soft CRT",
+    "ivoryTerminal": "Ivory Terminal",
+    "sageTerminal": "Sage Terminal",
     "system": "Système",
     "textSize": "Taille du texte de l’interface",
     "codePreview": "Aperçu du code : const board = 1;",

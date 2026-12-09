@@ -134,7 +134,7 @@ test("compact navigation fits all languages, themes and text scales at minimum s
           await page.locator('[data-i18n="nav.settings"]').click();
           await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
           await changeSetting(page, "appearance", () =>
-            page.locator(`[data-theme-option="${theme}"]`).click(),
+            page.locator("#appearance-theme").selectOption(theme),
           );
           await changeSetting(page, "appearance", () =>
             page.locator("#interface-font-size").selectOption(String(scale)),

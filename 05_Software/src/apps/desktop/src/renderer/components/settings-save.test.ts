@@ -53,7 +53,9 @@ it("keeps Appearance changes in a draft with a live preview until Save, and Canc
   await render(base());
   expect(save().disabled).toBe(true);
   expect(cancel().disabled).toBe(true);
-  await click('[data-theme-option="dark"]');
+  await act(async () =>
+    userEvent.setup().selectOptions(container.querySelector<HTMLSelectElement>("#appearance-theme")!, "dark"),
+  );
   await act(async () =>
     userEvent.setup().selectOptions(container.querySelector("#interface-font-size") as HTMLElement, "1.25"),
   );
@@ -63,9 +65,11 @@ it("keeps Appearance changes in a draft with a live preview until Save, and Canc
   expect(dirty).toHaveBeenLastCalledWith(true);
   await click("[data-settings-cancel]");
   expect(previews.at(-1)).toBeUndefined();
-  expect(container.querySelector('[data-theme-option="system"]')?.getAttribute("aria-pressed")).toBe("true");
+  expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("system");
   expect(dirty).toHaveBeenLastCalledWith(false);
-  await click('[data-theme-option="dark"]');
+  await act(async () =>
+    userEvent.setup().selectOptions(container.querySelector<HTMLSelectElement>("#appearance-theme")!, "dark"),
+  );
   await click("[data-settings-save]");
   expect(update).toHaveBeenCalledTimes(1);
   expect(update).toHaveBeenLastCalledWith({ theme: "dark" });
@@ -92,10 +96,14 @@ it("keeps the draft when a save fails and clears the preview when the page close
       ),
     ),
   );
-  await click('[data-theme-option="light"]');
+  await act(async () =>
+    userEvent
+      .setup()
+      .selectOptions(container.querySelector<HTMLSelectElement>("#appearance-theme")!, "light"),
+  );
   await click("[data-settings-save]");
   // The settings snapshot never changed (the save failed): the draft stays.
-  expect(container.querySelector('[data-theme-option="light"]')?.getAttribute("aria-pressed")).toBe("true");
+  expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("light");
   expect(save().disabled).toBe(false);
   await act(async () => root.render(createElement(Probe)));
   expect(previews.at(-1)).toBeUndefined();

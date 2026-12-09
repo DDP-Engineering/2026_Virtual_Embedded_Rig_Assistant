@@ -45,7 +45,7 @@ Ausschalten stellt bereits als `[REDACTED]` gespeicherte Inhalte einschließlich
 ## Darstellung und Sprache
 
 - **Sprache der Oberfläche**: **System**, **English**, **Română**, **Deutsch** oder **Français**. **System** verwendet die Sprache Ihres Betriebssystems, wenn es eine dieser vier ist, sonst Englisch. Datums- und Zahlenformate folgen der Sprache der Oberfläche, und auch die Hilfe wird in dieser Sprache angezeigt.
-- **Design**: **Hell**, **Dunkel**, **Soft CRT** oder **System**. Soft CRT verwendet dezente Grüntöne für App und Terminal.
+- **Design**: **Hell**, **Dunkel**, **Soft CRT**, **Ivory Terminal**, **Sage Terminal** oder **System**. Soft CRT verwendet dezente Grüntöne für App und Terminal.
 - Drei getrennte Textgrößen, jeweils von **Sehr klein** bis **Maximal**, mit Vorschau:
   - **Textgröße der Oberfläche**: Menüs, Beschriftungen, Schaltflächen und das Layout darum herum.
   - **Textgröße der Unterhaltung**: die Nachrichten einer Sitzung.

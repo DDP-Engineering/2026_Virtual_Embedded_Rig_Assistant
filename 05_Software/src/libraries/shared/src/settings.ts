@@ -115,7 +115,7 @@ const mutable = {
   partsSearch: partsSearchSettingsSchema.optional(),
   keyboardShortcuts: shortcutOverridesSchema.optional(),
   language: z.enum(["system", "en", "ro", "de", "fr"]),
-  theme: z.enum(["system", "light", "dark", "soft-crt"]),
+  theme: z.enum(["system", "light", "dark", "soft-crt", "ivory-terminal", "sage-terminal"]),
   textScale: z.union([
     z.literal(0.75),
     z.literal(0.875),

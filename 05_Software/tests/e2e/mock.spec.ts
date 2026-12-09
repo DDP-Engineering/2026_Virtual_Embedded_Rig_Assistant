@@ -94,13 +94,13 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       await expect(page.locator('[data-section="appearance"]')).toContainText(appearance[language]);
     }
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await changeSetting(page, "appearance", () => page.locator('[data-theme-option="system"]').click());
+    await changeSetting(page, "appearance", () => page.locator("#appearance-theme").selectOption("system"));
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.emulateMedia({ colorScheme: "light" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(page.locator('[data-toggle="right"]')).toHaveCount(0);
     for (const theme of ["light", "dark", "system"]) {
-      await changeSetting(page, "appearance", () => page.locator(`[data-theme-option="${theme}"]`).click());
+      await changeSetting(page, "appearance", () => page.locator("#appearance-theme").selectOption(theme));
       for (const scale of [0.875, 1, 1.125, 1.25, 1.5]) {
         await changeSetting(page, "appearance", () =>
           page.locator("#interface-font-size").selectOption(String(scale)),
@@ -161,7 +161,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     for (const language of ["ro", "de", "fr"]) {
       await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
       for (const theme of ["light", "dark", "system"]) {
-        await changeSetting(page, "appearance", () => page.locator(`[data-theme-option="${theme}"]`).click());
+        await changeSetting(page, "appearance", () => page.locator("#appearance-theme").selectOption(theme));
         for (const scale of [0.875, 1, 1.125, 1.25, 1.5]) {
           await changeSetting(page, "appearance", () =>
             page.locator("#interface-font-size").selectOption(String(scale)),
@@ -315,7 +315,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.keyboard.press("Control+,");
     await page.locator('[data-section="appearance"]').click();
     await expect(page.locator("#language")).toBeVisible();
-    await changeSetting(page, "appearance", () => page.locator('[data-theme-option="light"]').click());
+    await changeSetting(page, "appearance", () => page.locator("#appearance-theme").selectOption("light"));
     await changeSetting(page, "appearance", () => page.locator("#interface-font-size").selectOption("1"));
     if (await page.locator('[data-action="leave-settings"]').isVisible())
       await page.locator('[data-action="leave-settings"]').click();
@@ -505,12 +505,12 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.reload();
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="appearance"]').click();
-    await page.locator('[data-theme-option="dark"]').click();
+    await page.locator("#appearance-theme").selectOption("dark");
     await page.locator("[data-settings-save]").click();
     // A failed save keeps the draft and its preview, with the error shown (REQ-UX-032aab57, REQ-UX-58a693f3).
     await expect(page.getByRole("alert")).toHaveText("Operația solicitată probe nu a fost găsită.");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator('[data-theme-option="dark"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#appearance-theme")).toHaveValue("dark");
     await expect(page.locator("[data-settings-save]")).toBeEnabled();
     expect(errors).toEqual([]);
     // Chat fixtures use the ordinary browser bridge, across localized minimum-size presentation.
