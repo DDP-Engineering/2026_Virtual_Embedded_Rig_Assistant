@@ -483,6 +483,7 @@ function readyLine(child: ChildProcess): Promise<Json> {
       const line = text.split("\n")[0];
       if (text.includes("\n") && line) resolve(JSON.parse(line));
     });
+    child.once("error", reject);
     child.on("exit", (code) => reject(new Error(`exited ${code}: ${errors}`)));
   });
 }
@@ -506,6 +507,7 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
   let fp: Record<string, string> = {};
   let home = "";
   let projects = "";
+  let wslSession: ChildProcess | undefined;
   let agent: ChildProcess | undefined;
   let main: Server | undefined;
   let twin: Server | undefined;
@@ -609,6 +611,13 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
 
   beforeAll(async () => {
     root = await realpath(await mkdtemp(join(tmpdir(), "vera-pi-ssh-")));
+    if (remote.kind === "wsl") {
+      // WSL can stop between short commands, losing the fixture's temporary files and user units.
+      wslSession = spawn("wsl.exe", ["-e", "sh", "-c", "printf '%s\\n' '{}' && cat >/dev/null"], {
+        windowsHide: true,
+      });
+      await readyLine(wslSession);
+    }
     keys = join(root, "keys");
     await mkdir(keys);
     fp = JSON.parse(
@@ -651,17 +660,23 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
   }, 180_000);
 
   afterAll(async () => {
-    if (services)
-      sh(
-        `systemctl --user stop ${unit} ${owned}; systemctl --user disable ${owned}; rm -f ${runtime}/systemd/user/${unit} ~/.config/systemd/user/${owned}; systemctl --user daemon-reload`,
-      );
-    // A service declared keepRunning turns lingering on; the test leaves the account as it found it.
-    if (!lingered)
-      sh(`loginctl disable-linger 2>/dev/null || sudo -n loginctl disable-linger ${remote.user} 2>/dev/null`);
-    for (const child of [main?.child, twin?.child, both?.child, agent]) child?.kill();
-    if (home.startsWith("/tmp/vera-pi-test-")) sh(`rm -rf '${home}'`);
-    agentPath = "";
-    await rm(root, { recursive: true, force: true });
+    try {
+      if (services)
+        sh(
+          `systemctl --user stop ${unit} ${owned}; systemctl --user disable ${owned}; rm -f ${runtime}/systemd/user/${unit} ~/.config/systemd/user/${owned}; systemctl --user daemon-reload`,
+        );
+      // A service declared keepRunning turns lingering on; the test leaves the account as it found it.
+      if (!lingered)
+        sh(
+          `loginctl disable-linger 2>/dev/null || sudo -n loginctl disable-linger ${remote.user} 2>/dev/null`,
+        );
+      for (const child of [main?.child, twin?.child, both?.child, agent]) child?.kill();
+      if (home.startsWith("/tmp/vera-pi-test-")) sh(`rm -rf '${home}'`);
+      agentPath = "";
+      await rm(root, { recursive: true, force: true });
+    } finally {
+      wslSession?.stdin?.end();
+    }
   });
 
   it("shows the presented host key without logging in", () => {
