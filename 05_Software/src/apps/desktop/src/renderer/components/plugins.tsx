@@ -928,8 +928,15 @@ export function Plugins({
     setBusy(true);
     try {
       await client.cancelQueries({ queryKey: listKey, exact: true });
-      const plugins = await api.invoke("plugins.list", { ...listScope, refresh: true });
-      client.setQueryData(listKey, plugins);
+      await Promise.all([
+        api
+          .invoke("plugins.list", { ...listScope, refresh: true })
+          .then((plugins) => client.setQueryData(listKey, plugins)),
+        client.invalidateQueries({
+          queryKey: ["plugins"],
+          predicate: ({ queryKey }) => queryKey.length !== listKey.length || queryKey[1] !== listKey[1],
+        }),
+      ]);
     } catch (failure) {
       setError(failure);
     } finally {
