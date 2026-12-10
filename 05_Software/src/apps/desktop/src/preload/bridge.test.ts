@@ -323,6 +323,7 @@ it("infers registry types and returns validated metadata", async () => {
     | "providers.test"
     | "providers.list"
     | "providers.minimaxQuota"
+    | "providers.openaiRateLimits"
     | "providers.save"
     | "providers.remove"
     | "providers.models.enable"

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 import { MiniMaxQuota } from "./minimax-quota.js";
+import { OpenAiRateLimits } from "./openai-rate-limits.js";
 import { UsageMeter } from "./usage-meter.js";
 
 /** The context indicator opens independent context, recorded token and provider sections. */
@@ -30,7 +31,8 @@ export function SessionInspector({
       if (origin?.isConnected) origin.focus();
     };
   }, []);
-  const provider = modelReferenceSchema.safeParse(state.modelRef ?? defaultModelRef).data?.split("/", 1)[0];
+  const modelRef = modelReferenceSchema.safeParse(state.modelRef ?? defaultModelRef).data;
+  const provider = modelRef?.split("/", 1)[0];
   return (
     <dialog
       ref={dialog}
@@ -53,7 +55,7 @@ export function SessionInspector({
           <UsageMeter state={state} />
         </section>
         <SessionUsage turns={state.turns} compaction={state.recordedCompactionUsage} />
-        <ProviderLimits key={provider} provider={provider} />
+        <ProviderLimits key={provider} provider={provider} modelRef={modelRef} />
       </div>
       <footer>
         <button type="button" data-action="close-inspector" onClick={close}>
@@ -117,7 +119,13 @@ function SessionUsage({
   );
 }
 
-function ProviderLimits({ provider }: { provider: string | undefined }) {
+function ProviderLimits({
+  provider,
+  modelRef,
+}: {
+  provider: string | undefined;
+  modelRef: string | undefined;
+}) {
   const { t } = useTranslation();
   const [failure, setFailure] = useState<unknown>();
   const custom = provider?.startsWith("custom:") === true;
@@ -155,6 +163,8 @@ function ProviderLimits({ provider }: { provider: string | undefined }) {
         >
           {t("chat.viewChatgptUsage")}
         </button>
+      ) : provider === "openai" && modelRef ? (
+        <OpenAiRateLimits key={modelRef} modelRef={modelRef} />
       ) : custom && !data && isFetching ? (
         <p role="status">{t("chat.providerLimitsLoading")}</p>
       ) : custom && !data && isError ? (

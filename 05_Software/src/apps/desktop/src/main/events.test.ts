@@ -587,3 +587,19 @@ it("keeps safe retry hints in live and restored rate errors", () => {
     sessionOutput.rendererSessionSnapshot(state, identity, identity, redact).items[0],
   ).not.toHaveProperty("retryAfter");
 });
+
+it("scrubs credential material from the scoped OpenAI limit app event before sending", () => {
+  const secret = "fictional-model-shaped-credential";
+  const send = vi.fn();
+  const emit = createEventEmitter(
+    () => ({ isDestroyed: () => false, send }),
+    (text) => scrub(text, [secret]),
+  );
+  const event = { type: "provider.openaiRateLimits.changed" as const, modelRef: `openai/${secret}` };
+  const envelope = { topic: "app" as const, id: "app" as const, event };
+  expect(emit(envelope)).toBe(true);
+  expect(send).toHaveBeenCalledExactlyOnceWith("vera:event", {
+    ...envelope,
+    event: { ...event, modelRef: "openai/[REDACTED]" },
+  });
+});

@@ -38,3 +38,12 @@ it("marks a settings change as masking-neutral only when nothing but presentatio
   expect(settingsChangedEvent(current, current)).toEqual(reload);
   expect(appEventSchema.safeParse({ type: "settings.changed", masking: true }).success).toBe(false);
 });
+
+it("scopes OpenAI limit refreshes to a native model or invalidates all models without exposing data", () => {
+  const type = "provider.openaiRateLimits.changed";
+  const modelRef = "openai/gpt-5.4";
+  expect(appEventSchema.parse({ type, modelRef })).toEqual({ type, modelRef });
+  expect(appEventSchema.parse({ type })).toEqual({ type });
+  expect(appEventSchema.safeParse({ type, modelRef: "chatgpt/gpt-5.4" }).success).toBe(false);
+  expect(appEventSchema.safeParse({ type, modelRef, remaining: 0 }).success).toBe(false);
+});

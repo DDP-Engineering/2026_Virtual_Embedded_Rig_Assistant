@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-a056e913"
+
+title = "Mark expired OpenAI rate-limit groups as stale"
+
+status = "active"
+
+requirement = """
+When a rate-limit group reaches its validated reset time, the inspector shall mark that group stale without extrapolating counts.
+"""
+
+verification = "Advance time with the inspector open and check that only the expired group is marked stale and still shows its historical counts."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/openai-rate-limits.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

@@ -176,7 +176,8 @@ Facts that span components:
 - In desktop chat, the context ring opens Usage and Limits. It separates model context, recorded
   conversation tokens and provider limits. The ChatGPT action opens the provider settings page in the
   system browser. A saved international MiniMax M Plan connection shows its 5-hour and weekly quota
-  from a separate desktop-host request; other provider quotas are unavailable.
+  from a separate desktop-host request. Native OpenAI API limits use the last observed inference
+  response for the active model; project token limits stay separate. Other provider limits are unavailable.
 - Provider model capabilities include input modalities. Settings > Providers stores the image opt-in for each custom model within its connection.
 - Settings Provider presets are searchable. Curated service bindings separate catalog and inference routes
   and scope each saved credential to its connection. Direct DeepSeek and Moonshot catalogs

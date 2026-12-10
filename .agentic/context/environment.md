@@ -62,7 +62,7 @@ Stored formats: every format is version 1 during development and any other versi
 
 Automated tests use loopback fixtures and replay. Starting a model download in Settings > Dictation
 reaches fixed Hugging Face artifact hosts. Focused model tests stream local synthetic files.
-Live provider checks run through the manual commands marked below. The provider catalog epic's no-account ruling substitutes documented configuration and scripted transport for authenticated smokes on its presets. MiniMax M Plan quota checks use a mocked HTTPS transport and saved credential fixtures; no live plan key is required.
+Live provider checks run through the manual commands marked below. The provider catalog epic's no-account ruling substitutes documented configuration and scripted transport for authenticated smokes on its presets. MiniMax M Plan quota checks use a mocked HTTPS transport and saved credential fixtures; no live plan key is required. Native OpenAI rate-limit checks drive the pinned Responses SSE path with mocked HTTP headers and real host credential transactions.
 
 ## Readiness checks
 

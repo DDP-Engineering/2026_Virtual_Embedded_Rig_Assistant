@@ -62,6 +62,9 @@ strict public projections. Renderer holds a password draft until save/cancel and
   Main uses a fixed redirect-free GET, bounds response time and size, serializes reads for each connection, coalescing only the same observation,
   and rechecks the credential scope before publishing only normalized windows or a generic failure. A saved key
   change or connection removal emits `provider.quota.changed` with the connection ID, never with credentials.
+- ProviderSettings owns in-memory native OpenAI observations by exact model. Native key saves and
+  removal clear every model entry and suspend observation through commit or rollback. The renderer
+  reads a normalized snapshot via `providers.openaiRateLimits` (REQ-REL-489a902f).
   Inference does not use this channel.
 - Settings > Providers lists each connected provider (the ChatGPT subscription when signed in, OpenAI
   when configured, each custom connection) beside Add provider; the detail panel of the selected one shows its

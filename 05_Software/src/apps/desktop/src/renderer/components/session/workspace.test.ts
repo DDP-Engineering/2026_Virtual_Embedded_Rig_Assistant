@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import {
+  type AppEvent,
   applySessionEvent,
   type DocumentIndexStatus,
   emptySessionState,
@@ -25,9 +26,12 @@ import { SessionList } from "./session-list.js";
 import { Transcript } from "./transcript.js";
 import { SessionWorkspace } from "./workspace.js";
 
+const appEvents = vi.hoisted(() => ({ emit: (_event: AppEvent) => {} }));
 vi.mock("../../api/index.js", async () => {
   const { createMockApi } = await import("../../mocks/mockApi.js");
-  return { api: createMockApi(undefined, "chat").api, usingMocks: true };
+  const mock = createMockApi(undefined, "chat");
+  appEvents.emit = mock.emitAppEvent;
+  return { api: mock.api, usingMocks: true };
 });
 let root: Root;
 let container: HTMLDivElement;
@@ -2668,4 +2672,109 @@ test("inspector loads only the MiniMax plan quota, retries and drops results aft
   expect(container.textContent).toContain(
     new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(week),
   );
+});
+
+test("inspector shows only the active model's last observed OpenAI API limits and marks groups stale", async () => {
+  const time = 1_800_000_000_000;
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(time);
+  try {
+    const first = "openai/gpt-5.4";
+    const second = "openai/gpt-4.1";
+    const original = api.invoke.bind(api);
+    const invoke = vi.spyOn(api, "invoke").mockImplementation((async (channel, request) => {
+      if (channel === "providers.openaiRateLimits") {
+        return (request as { modelRef: string }).modelRef === first
+          ? {
+              observedAt: time,
+              requests: { limit: 50, remaining: 0, resetsAt: time + 1000 },
+              tokens: { limit: 400, remaining: 100, resetsAt: time + 30000 },
+              projectTokens: { limit: 250, remaining: 5, resetsAt: time + 60000 },
+            }
+          : null;
+      }
+      return original(channel, request);
+    }) as typeof api.invoke);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const render = (modelRef: string) =>
+      createElement(SessionInspector, {
+        state: { ...emptySessionState(), modelRef },
+        close: () => {},
+      });
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, render(first))));
+    expect(container.textContent).toContain("Last observed API rate limit");
+    expect(container.textContent).toContain("OpenAI API key");
+    expect(container.textContent).toContain("gpt-5.4");
+    const display = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "medium" });
+    expect(container.textContent).toContain(display.format(time));
+    expect(container.textContent).toContain("Remaining0");
+    const textOfGroup = (title: string) =>
+      [...container.querySelectorAll(".usage-group")].find(
+        (group) => group.querySelector("h5")?.textContent === title,
+      )?.textContent;
+    expect(textOfGroup("Requests")).toBe(`RequestsLimit50Remaining0Reset time${display.format(time + 1000)}`);
+    expect(textOfGroup("Tokens")).toBe(`TokensLimit400Remaining100Reset time${display.format(time + 30000)}`);
+    expect(textOfGroup("Project tokens")).toBe(
+      `Project tokensLimit250Remaining5Reset time${display.format(time + 60000)}`,
+    );
+    expect(container.textContent).not.toContain("Stale");
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(container.textContent).toContain("Stale");
+    expect(container.textContent).toContain("Remaining0");
+    expect(container.textContent?.match(/Stale/g)).toHaveLength(1);
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, render(second))));
+    expect(invoke).toHaveBeenCalledWith("providers.openaiRateLimits", { modelRef: second });
+    expect(container.textContent).toContain("Provider limits unavailable");
+    expect(container.textContent).not.toContain("Remaining0");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("inspector discards stale OpenAI limit reads on credential invalidation and model switches", async () => {
+  const reference = "openai/gpt-5.4";
+  const other = "openai/gpt-4.1";
+  const pending: ((response: unknown) => void)[] = [];
+  const original = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel, request) =>
+    channel === "providers.openaiRateLimits"
+      ? new Promise<unknown>((resolve) => pending.push(resolve))
+      : original(channel, request)) as typeof api.invoke);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const render = (modelRef: string) =>
+    createElement(SessionInspector, {
+      state: { ...emptySessionState(), modelRef },
+      close: () => {},
+    });
+  const snapshot = { observedAt: Date.now(), tokens: { remaining: 321 } };
+  await mount(render(reference), client);
+  expect(pending).toHaveLength(1);
+  await act(async () =>
+    original("providers.save", { provider: "openai", apiKey: "fictional-replacement-key" }),
+  );
+  expect(pending).toHaveLength(2);
+  await act(async () => pending[0]?.(snapshot));
+  expect(container.textContent).not.toContain("Remaining321");
+  await act(async () => root.render(createElement(QueryClientProvider, { client }, render(other))));
+  expect(pending).toHaveLength(3);
+  await act(async () => pending[1]?.(snapshot));
+  expect(container.textContent).not.toContain("Remaining321");
+  await act(async () => pending[2]?.(snapshot));
+  expect(container.textContent).toContain("Remaining321");
+  await act(async () => appEvents.emit({ type: "provider.openaiRateLimits.changed", modelRef: reference }));
+  expect(pending).toHaveLength(3);
+  expect(container.textContent).toContain("Remaining321");
+  await act(async () => appEvents.emit({ type: "provider.openaiRateLimits.changed", modelRef: other }));
+  expect(pending).toHaveLength(4);
+  expect(container.textContent).toContain("Remaining321");
+  await act(async () => original("providers.remove", { id: "openai" }));
+  expect(container.textContent).not.toContain("Remaining321");
+  expect(pending).toHaveLength(5);
+  await act(async () => pending[3]?.(snapshot));
+  expect(container.textContent).not.toContain("Remaining321");
+  await act(async () => pending[4]?.(null));
+  expect(container.textContent).toContain("Provider limits unavailable");
 });

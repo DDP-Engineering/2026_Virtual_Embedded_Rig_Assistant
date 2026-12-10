@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-1584e528"
+
+title = "Show unavailable when there is no OpenAI limit observation"
+
+status = "active"
+
+requirement = """
+When no current observation exists for the selected native OpenAI API model, the inspector shall show unavailable instead of any inferred count.
+"""
+
+verification = "Return no usable HTTP header then switch from a populated model to an unseen model and verify unavailable without carrying a count across."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/openai-rate-limits.ts", "05_Software/src/apps/desktop/src/renderer/components/session/openai-rate-limits.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/openai-rate-limits.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

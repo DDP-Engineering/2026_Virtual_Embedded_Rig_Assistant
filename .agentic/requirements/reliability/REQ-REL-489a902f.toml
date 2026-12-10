@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-489a902f"
+
+title = "Isolate OpenAI rate-limit observations by credential and exact model"
+
+status = "active"
+
+requirement = """
+When publishing or reading a snapshot, the host shall isolate it by the native OpenAI connection, current credential generation and exact model, rejecting superseded or credential-invalidated responses.
+"""
+
+verification = "Hold a streaming response across credential replacement or a newer response, and verify lookups for another model and non-native connections cannot obtain its snapshot."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/events.ts", "05_Software/src/apps/desktop/src/main/openai-rate-limits.ts", "05_Software/src/apps/desktop/src/main/provider-settings.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/renderer/components/session/openai-rate-limits.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/events.test.ts", "05_Software/src/libraries/shared/src/events.test.ts", "05_Software/src/apps/desktop/src/main/openai-rate-limits.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

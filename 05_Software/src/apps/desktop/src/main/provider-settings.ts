@@ -26,6 +26,7 @@ import {
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
 import { fetchMiniMaxQuota } from "./minimax-quota.js";
+import { OpenAiRateLimits } from "./openai-rate-limits.js";
 
 export function credentialHint(value: string | undefined): string | null {
   if (!value) return null;
@@ -37,6 +38,7 @@ export function credentialHint(value: string | undefined): string | null {
 
 /** Provider configuration and key writes live together in main; metadata is the public projection. */
 export class ProviderSettings {
+  readonly openAiRateLimits: OpenAiRateLimits;
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
   private readonly quotaRevisions = new Map<string, number>();
@@ -46,7 +48,10 @@ export class ProviderSettings {
     private readonly settings: SettingsService,
     private readonly credentials: CredentialFile,
     readonly presets: readonly CuratedProviderPreset[] = curatedProviderPresets,
-  ) {}
+    rateLimitsChanged: (modelRef?: string) => void = () => {},
+  ) {
+    this.openAiRateLimits = new OpenAiRateLimits(rateLimitsChanged);
+  }
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
     if (this.closed) return Promise.reject(veraError("DENIED"));
     const run = this.queue.then(operation);
@@ -226,6 +231,10 @@ export class ProviderSettings {
       if (input.apiKey && !this.credentials.secureStorage && input.storageConsent === undefined)
         return { status: "consent-required" };
       const restore = await this.credentials.checkpoint(id);
+      const resumeLimits =
+        id === "openai" && input.apiKey !== undefined
+          ? this.openAiRateLimits.suspendForCredentialChange()
+          : undefined;
       let changed = false;
       try {
         if (input.apiKey !== undefined) {
@@ -248,6 +257,8 @@ export class ProviderSettings {
       } catch {
         if (changed) await restore();
         throw veraError("INTERNAL");
+      } finally {
+        resumeLimits?.();
       }
       if (changed && input.provider === "custom" && isMiniMaxPlan(input.config.preset) && configId)
         this.quotaRevisions.set(configId, (this.quotaRevisions.get(configId) ?? 0) + 1);
@@ -270,15 +281,20 @@ export class ProviderSettings {
         providers.custom = providers.custom.filter((c) => c.slug !== config.slug);
       }
       const restore = await this.credentials.checkpoint(slot);
-      await this.credentials.delete(slot);
+      const resumeLimits = id === "openai" ? this.openAiRateLimits.suspendForCredentialChange() : undefined;
       try {
-        await this.settings.update({
-          providers,
-          ...(state.settings.defaultModel?.startsWith(`${id}/`) ? { defaultModel: null } : {}),
-        });
-      } catch {
-        await restore();
-        throw veraError("INTERNAL");
+        await this.credentials.delete(slot);
+        try {
+          await this.settings.update({
+            providers,
+            ...(state.settings.defaultModel?.startsWith(`${id}/`) ? { defaultModel: null } : {}),
+          });
+        } catch {
+          await restore();
+          throw veraError("INTERNAL");
+        }
+      } finally {
+        resumeLimits?.();
       }
       this.quotaRevisions.delete(id);
       return {};

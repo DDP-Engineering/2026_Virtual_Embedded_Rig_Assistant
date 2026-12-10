@@ -50,6 +50,10 @@ shortcut. Existing persisted event format remains 1.
   Provider writes enter through the dedicated save and remove channels. `providers.minimaxQuota` takes
   a saved custom ID plus a transient observation UUID and returns only typed windows or a generic failure. `provider.quota.changed` carries
   the invalidated custom ID without credential metadata (see [Providers](providers.md)).
+- `providers.openaiRateLimits` accepts only a native OpenAI model reference and returns a strict
+  nullable normalized snapshot with no wire headers or credential metadata. The corresponding app
+  event `provider.openaiRateLimits.changed` carries only the redacted model reference for a snapshot
+  refresh, or no model when a credential change invalidates every observation.
 - `dictation.get` and `dictation.change` return verified installation summaries, progress and
   effective selection. `dictation.installFile` and `browser.runtime.installFile` carry no path: Desktop
   main opens the file picker, and instrumented builds read `VERA_TEST_COMPONENT_FILE` instead. Requests carry a catalog model id or spoken-language code. The trust

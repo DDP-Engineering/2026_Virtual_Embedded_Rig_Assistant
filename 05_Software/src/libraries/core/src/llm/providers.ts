@@ -57,6 +57,10 @@ export interface GatewayHost {
   scrub(text: string): string;
   now(): number;
   fetch?: typeof fetch;
+  /** Optional host observer for an existing native API-key Responses request. */
+  beginOpenAiRateLimitObservation?: (
+    modelRef: string,
+  ) => ((headers: Headers, observedAt: number) => void) | undefined;
   knownSecrets?: () => readonly string[];
   subscriptionCredentials?: CredentialStore;
   presets?: readonly CuratedProviderPreset[];
@@ -695,6 +699,10 @@ export function createPiAiGateway(
           return;
         }
         const { headerWaitMs } = resolved;
+        const observeLimits =
+          resolved.slot === "openai" && resolved.model.api === "openai-responses"
+            ? host.beginOpenAiRateLimitObservation?.(request.model)
+            : undefined;
         const transport: typeof fetch = async (input, init) => {
           const url = new URL(
             typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
@@ -714,6 +722,14 @@ export function createPiAiGateway(
           request.signal.throwIfAborted();
           try {
             const response = await fetcher(input, { ...init, redirect: "error" });
+            if (
+              observeLimits &&
+              !request.signal.aborted &&
+              url.href === "https://api.openai.com/v1/responses" &&
+              (init?.method ?? (input instanceof Request ? input.method : "GET")) === "POST"
+            ) {
+              observeLimits(response.headers, host.now());
+            }
             if (!response.ok) {
               failure.status = response.status;
               failure.retryAfter = response.headers.get("retry-after") ?? undefined;

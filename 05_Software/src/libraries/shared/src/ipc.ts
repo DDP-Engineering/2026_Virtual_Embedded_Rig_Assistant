@@ -59,6 +59,7 @@ import {
   helpReadRequestSchema,
 } from "./help.js";
 import { miniMaxQuotaSchema } from "./minimax-quota.js";
+import { openAiRateLimitsRequestSchema, openAiRateLimitsSchema } from "./openai-rate-limits.js";
 import {
   partsAccessCancelSchema,
   partsAccessSaveResultSchema,
@@ -1109,6 +1110,11 @@ export const channels = {
   "providers.models": defineChannel("providers.models", providerModelsRequestSchema, providerCatalogSchema),
   "providers.test": defineChannel("providers.test", providerTestRequestSchema, providerTestResultSchema),
   "providers.list": defineChannel("providers.list", z.strictObject({}), providerListSchema),
+  "providers.openaiRateLimits": defineChannel(
+    "providers.openaiRateLimits",
+    openAiRateLimitsRequestSchema,
+    openAiRateLimitsSchema,
+  ),
   "providers.minimaxQuota": defineChannel(
     "providers.minimaxQuota",
     z.strictObject({ id: customProviderIdSchema, observationId: z.uuid() }),

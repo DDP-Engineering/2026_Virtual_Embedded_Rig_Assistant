@@ -57,6 +57,7 @@ export class ProviderGateway {
         knownSecrets: () => credentials.knownSecrets(),
         now: () => clock.now().getTime(),
         presets: providers.presets,
+        beginOpenAiRateLimitObservation: (modelRef) => providers.openAiRateLimits.begin(modelRef),
         ...(fetcher ? { fetch: fetcher } : {}),
         // The application's header wait for hosted providers, read at each request (REQ-FUNC-73ca575e).
         headerWaitMs: () =>

@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Usage and Limits shows the last observed OpenAI API request and token rate limits.
 - Usage and Limits shows MiniMax M Plan usage and reset times for both quota windows.
 
 ### Changed

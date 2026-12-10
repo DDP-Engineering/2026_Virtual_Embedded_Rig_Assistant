@@ -188,6 +188,7 @@ const workbenchHandlers = {
   "providers.test": unused,
   "providers.list": unused,
   "providers.minimaxQuota": unused,
+  "providers.openaiRateLimits": unused,
   "providers.save": unused,
   "providers.remove": unused,
   "providers.models.enable": unused,

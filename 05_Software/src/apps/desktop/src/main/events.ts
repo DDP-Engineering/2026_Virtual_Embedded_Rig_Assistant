@@ -256,6 +256,13 @@ export function sanitizeEvent(
   }
   if (envelope.topic === "app") {
     const event = envelope.event;
+    if (event.type === "provider.openaiRateLimits.changed" && event.modelRef !== undefined) {
+      const modelRef = scrubModel(event.modelRef, protect);
+      return {
+        ...envelope,
+        event: { ...event, modelRef: modelRef?.startsWith("openai/") ? modelRef : "openai/[REDACTED]" },
+      };
+    }
     if (event.type === "update.available")
       return { ...envelope, event: { ...event, notes: scrub(event.notes) } };
     if (event.type === "update.changed")

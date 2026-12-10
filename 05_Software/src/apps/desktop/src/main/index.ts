@@ -726,7 +726,17 @@ async function workbenchTransition<T>(operation: () => Promise<T>): Promise<T> {
     browserHost.resume();
   }
 }
-const providers = new ProviderSettings(settings, credentials);
+const providers = new ProviderSettings(settings, credentials, undefined, (modelRef) => {
+  try {
+    emitAppEvent({
+      topic: "app",
+      id: "app",
+      event: { type: "provider.openaiRateLimits.changed", ...(modelRef === undefined ? {} : { modelRef }) },
+    });
+  } catch {
+    // A closing renderer must not interrupt inference or credential changes.
+  }
+});
 const partsAccess = new PartsAccessService({
   createProvider: (host) =>
     configuredPartsProvider(
@@ -2042,6 +2052,7 @@ ipcMain.handle(
             : undefined,
         ),
       "providers.list": () => providers.list(),
+      "providers.openaiRateLimits": ({ modelRef }) => providers.openAiRateLimits.read(modelRef),
       "providers.minimaxQuota": ({ id, observationId }) => providers.miniMaxQuota(id, observationId),
       "providers.save": async (request) => {
         const result = await providers.save(request);

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2dc07a8e"
+
+title = "Normalize passive OpenAI API inference rate-limit headers"
+
+status = "active"
+
+requirement = """
+When a native OpenAI API-key inference response exposes allowlisted rate-limit headers, the host shall normalize each valid field independently into separate request, token and project token groups without issuing any additional request.
+"""
+
+verification = "Mock the SDK HTTP stream and normalize complete and partial headers, malformed fields, zero, and separate project fields."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/openai-rate-limits.ts", "05_Software/src/libraries/core/src/llm/providers.ts", "05_Software/src/apps/desktop/src/main/provider-gateway.ts", "05_Software/src/libraries/shared/src/openai-rate-limits.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/openai-rate-limits.test.ts"]
+
+
+spec = "specs/REQ-FUNC-2dc07a8e.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

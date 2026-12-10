@@ -15,3 +15,10 @@ entries:
       ro: Vezi utilizarea MiniMax M Plan și orele de resetare în Utilizare și limite.
       de: Nutzung und Limits zeigt den MiniMax-M-Plan-Verbrauch und die Rücksetzzeiten.
       fr: Consultez le quota MiniMax M Plan et ses heures de réinitialisation dans Utilisation et limites.
+  - category: new
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: See the last observed OpenAI API request and token rate limits in Usage and Limits.
+      ro: Vezi ultimele limite OpenAI API pentru cereri și tokenuri în Utilizare și limite.
+      de: Nutzung und Limits zeigt die zuletzt beobachteten OpenAI-API-Limits für Anfragen und Tokens.
+      fr: Consultez les dernières limites OpenAI API de requêtes et de jetons dans Utilisation et limites.

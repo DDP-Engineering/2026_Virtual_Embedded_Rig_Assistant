@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-aec21e9f"
+
+title = "Show the last observed OpenAI API limits in the chat inspector"
+
+status = "active"
+
+requirement = """
+When the chat inspector has a current snapshot, it shall label the last observed API rate limit with the connection, model, observation time and each available group field.
+"""
+
+verification = "Open the inspector on a mocked snapshot and check identity, observation time, counts including zero, and the separately labeled project group."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/openai-rate-limits.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

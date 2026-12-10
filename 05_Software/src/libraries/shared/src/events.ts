@@ -12,6 +12,7 @@ import { downloadApprovalSchema, validDownloadApproval } from "./downloads.js";
 import { providerRetryAfterSchema } from "./errors.js";
 import { gitStatusUpdateSchema } from "./git-status.js";
 import type { Channel, Request, Response } from "./ipc.js";
+import { openAiRateLimitModelSchema } from "./openai-rate-limits.js";
 import {
   planCommentSchema,
   planFeedbackIdSchema,
@@ -49,6 +50,11 @@ export const appEventSchema = z.discriminatedUnion("type", [
     ...providerTestStepSchema.pick({ step: true, status: true }).shape,
   }),
   z.strictObject({ type: z.literal("provider.quota.changed"), id: customProviderIdSchema }),
+  z.strictObject({
+    type: z.literal("provider.openaiRateLimits.changed"),
+    // Omitted only when a credential change invalidates every model.
+    modelRef: openAiRateLimitModelSchema.optional(),
+  }),
   z.strictObject({
     type: z.literal("settings.changed"),
     /** False when the change cannot alter masked content; absent, shown documents are loaded again. */
