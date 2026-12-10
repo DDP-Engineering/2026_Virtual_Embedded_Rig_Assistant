@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Message } from "@earendil-works/pi-ai";
 import { type MaskingArea, workbenchSchema } from "@vera/shared";
 import { afterEach, expect, it } from "vitest";
 import { conservativeCounting } from "../agent/conservative-counting.test-support.js";
@@ -15,7 +16,7 @@ import {
 import type { LlmRequest } from "../llm/gateway.js";
 import { ReplayGateway } from "../llm/replay.js";
 import { readTool } from "../tools/read.js";
-import { maskToolOutput } from "./masking.js";
+import { MaskingContextPolicy, maskToolOutput } from "./masking.js";
 
 const secret = "fixture-mqtt-private-password-283";
 it("keeps masked document search within the live result limit", () => {
@@ -322,4 +323,92 @@ it("rechecks masking expansion after async durable publication before provider d
   f.service.send(id, "q".repeat(1000));
   expect(await f.service.waitIdle(id)).toEqual({ stopReason: "limit" });
   expect(f.requests).toHaveLength(0);
+});
+
+const toolTurns = (count: number): Message[] => [
+  { role: "user", content: `Use ${secret}`, timestamp: 1 },
+  ...Array.from({ length: count }, (_, index): Message[] => [
+    {
+      role: "assistant",
+      content: [
+        {
+          type: "toolCall",
+          id: `call-${index}`,
+          name: "read",
+          arguments: { path: `${secret}-${index}.txt` },
+        },
+      ],
+      api: "replay",
+      provider: "replay",
+      model: "mask",
+      usage: {
+        input: 1,
+        output: 1,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 2,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+      },
+      stopReason: "toolUse",
+      timestamp: 1,
+    },
+    {
+      role: "toolResult",
+      toolCallId: `call-${index}`,
+      toolName: "read",
+      content: [{ type: "text", text: JSON.stringify({ text: `password=${secret}` }) }],
+      isError: false,
+      timestamp: 1,
+    },
+  ]).flat(),
+];
+const roomy = {
+  contextWindow: 1_000_000,
+  maxOutputTokens: 1000,
+  safetyMargin: 1024,
+  input: ["text" as const],
+  inputBudget: 900_000,
+  supportsTools: true,
+};
+
+it.each([1, 50])("reads the masking choice once while preparing %i retained tool calls", (calls) => {
+  let reads = 0,
+    enabled = false;
+  const policy = new MaskingContextPolicy(new ContextPolicy(), () => {
+    reads++;
+    return enabled ? (text) => text.replaceAll(secret, "[REDACTED]") : (text) => text;
+  });
+  const input = { system: "", tools: [], messages: toolTurns(calls) };
+  expect(JSON.stringify(policy.prepare(input, roomy).messages)).toContain(secret);
+  expect(reads).toBe(1);
+  // The choice is read again at the next preparation, so a saved change applies there.
+  enabled = true;
+  const masked = JSON.stringify(policy.prepare(input, roomy).messages);
+  expect(reads).toBe(2);
+  expect(masked).not.toContain(secret);
+  expect(masked).toContain("[REDACTED]");
+});
+
+it("reads the agent masking choice for a turn independently of the retained tool history", async () => {
+  const f = await setup(true, false);
+  const resolve = f.host.masking;
+  let reads = 0;
+  f.host.masking = (area) => {
+    if (area === "agent") reads++;
+    return resolve?.(area) ?? true;
+  };
+  const id = f.service.create().id;
+  const turn = async () => {
+    const before = reads;
+    f.service.send(id, "Read input");
+    expect(await f.service.waitIdle(id)).toEqual({ stopReason: "end" });
+    await f.service.waitCompaction(id);
+    return reads - before;
+  };
+  await turn();
+  const short = await turn();
+  expect(short).toBeGreaterThan(0);
+  for (let i = 0; i < 4; i++) await turn();
+  expect(await turn()).toBe(short);
+  expect(JSON.stringify(f.requests.at(-1)?.messages)).not.toContain(secret);
 });
