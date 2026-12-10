@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Typing stays responsive while several sessions with long tool histories run in parallel.
+
 ## [0.9.0] - 2026-12-09
 
 ### Added

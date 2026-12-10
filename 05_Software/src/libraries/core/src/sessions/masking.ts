@@ -142,9 +142,13 @@ export function maskMessages(
 
 /** Count and compact the same live projection that can leave the session. */
 export class MaskingContextPolicy extends ContextPolicy {
+  /**
+   * `masker` returns the scrub of the live masking choice. It is called once per preparation, which is
+   * synchronous, so the choice cannot change within it (REQ-NFR-ff6ac468).
+   */
   constructor(
     private readonly policy: ContextPolicy,
-    private readonly scrub: (text: string) => string,
+    private readonly masker: () => (text: string) => string,
     private readonly toolLimit?: () => number,
     private readonly toolMask?: (name: string) => ToolDefinition["mask"],
   ) {
@@ -157,11 +161,12 @@ export class MaskingContextPolicy extends ContextPolicy {
     _scrubAttachmentText?: (text: string) => string,
     scale?: number,
   ) {
+    const scrub = this.masker();
     return this.policy.prepare(
-      { ...input, messages: maskMessages(input.messages, this.scrub, this.toolLimit?.(), this.toolMask) },
+      { ...input, messages: maskMessages(input.messages, scrub, this.toolLimit?.(), this.toolMask) },
       capabilities,
       reduce,
-      this.scrub,
+      scrub,
       scale,
     );
   }
