@@ -22,3 +22,10 @@ entries:
       ro: Vezi ultimele limite OpenAI API pentru cereri și tokenuri în Utilizare și limite.
       de: Nutzung und Limits zeigt die zuletzt beobachteten OpenAI-API-Limits für Anfragen und Tokens.
       fr: Consultez les dernières limites OpenAI API de requêtes et de jetons dans Utilisation et limites.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Typing in chat stays smooth while several sessions with long histories run in parallel.
+      ro: Tastarea în chat rămâne fluidă când mai multe sesiuni cu istoric lung rulează în paralel.
+      de: Die Eingabe im Chat bleibt flüssig, wenn mehrere Sitzungen mit langem Verlauf parallel laufen.
+      fr: La saisie reste fluide quand plusieurs sessions à long historique s’exécutent en parallèle.

@@ -424,6 +424,13 @@ export class SessionService {
   maskContent(area: MaskingArea, text: string): string {
     return this.host.masking?.(area) === false ? text : (this.host.scrub?.(text) ?? text);
   }
+  /**
+   * The live choice read once, for one synchronous pass over many strings (REQ-NFR-ff6ac468). The
+   * result is not kept across an await: a later pass reads the choice again.
+   */
+  private masker(area: MaskingArea): (text: string) => string {
+    return this.host.masking?.(area) === false ? (text) => text : (text) => this.host.scrub?.(text) ?? text;
+  }
   private now(): string {
     return this.host.clock.now().toISOString();
   }
@@ -1991,7 +1998,7 @@ export class SessionService {
     const reviewToolNames = new Set(tools.map((tool) => tool.name));
     const contextPolicy = new MaskingContextPolicy(
       this.host.contextPolicy ?? new ContextPolicy(),
-      (text) => this.maskContent("agent", text),
+      () => this.masker("agent"),
       () => this.resolveAdvanced(id, "toolResultChars"),
       (name) => toolMasks.get(name),
     );
@@ -2696,8 +2703,8 @@ export class SessionService {
       model,
       tools: [],
       messages: this.transcript(id),
-      contextPolicy: new MaskingContextPolicy(this.host.contextPolicy ?? new ContextPolicy(), (text) =>
-        this.maskContent("agent", text),
+      contextPolicy: new MaskingContextPolicy(this.host.contextPolicy ?? new ContextPolicy(), () =>
+        this.masker("agent"),
       ),
       contextCompactor,
     });
