@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { modelReferenceSchema, type SessionState } from "@vera/shared";
+import { isMiniMaxPlan, modelReferenceSchema, type SessionState } from "@vera/shared";
 import { X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
+import { MiniMaxQuota } from "./minimax-quota.js";
 import { UsageMeter } from "./usage-meter.js";
 
 /** The context indicator opens independent context, recorded token and provider sections. */
@@ -119,19 +120,25 @@ function SessionUsage({
 function ProviderLimits({ provider }: { provider: string | undefined }) {
   const { t } = useTranslation();
   const [failure, setFailure] = useState<unknown>();
-  const providers = useQuery({
+  const custom = provider?.startsWith("custom:") === true;
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ["providers.list"],
     queryFn: () => api.invoke("providers.list", {}),
-    enabled: provider?.startsWith("custom:") === true,
+    enabled: custom,
   });
+  useEffect(() => {
+    if (!custom) return;
+    return api.subscribe("app", (event) => {
+      if (event.type === "settings.changed") void refetch();
+    });
+  }, [custom, refetch]);
+  const connection = data?.custom.find(({ id }) => id === provider);
   const name =
     provider === "chatgpt"
       ? t("chatgpt.title")
       : provider === "openai"
         ? t("chat.openaiApiKey")
-        : (providers.data?.custom.find(({ id }) => id === provider)?.name ??
-          provider ??
-          t("chat.noActiveConnection"));
+        : (connection?.name ?? provider ?? t("chat.noActiveConnection"));
   return (
     <section>
       <h3>{t("chat.providerLimits")}</h3>
@@ -148,6 +155,17 @@ function ProviderLimits({ provider }: { provider: string | undefined }) {
         >
           {t("chat.viewChatgptUsage")}
         </button>
+      ) : custom && !data && isFetching ? (
+        <p role="status">{t("chat.providerLimitsLoading")}</p>
+      ) : custom && !data && isError ? (
+        <>
+          <p role="status">{t("chat.providerLimitsLookupFailed")}</p>
+          <button type="button" onClick={() => void refetch()}>
+            {t("chat.miniMaxRetry")}
+          </button>
+        </>
+      ) : connection && isMiniMaxPlan(connection.preset) ? (
+        <MiniMaxQuota id={connection.id} />
       ) : (
         <p>{t("chat.providerLimitsUnavailable")}</p>
       )}

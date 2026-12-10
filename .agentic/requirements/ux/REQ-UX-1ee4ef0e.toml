@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-1ee4ef0e"
+
+title = "Offer a retry after a MiniMax M Plan quota failure"
+
+status = "active"
+
+requirement = """
+If a MiniMax M Plan quota lookup fails, Provider limits shall show a localized retry action without retaining previous values.
+"""
+
+verification = "Reject a mounted lookup, verify failure and retry, and resolve the retry successfully."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/minimax-quota.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

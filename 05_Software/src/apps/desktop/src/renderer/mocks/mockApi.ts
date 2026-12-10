@@ -21,6 +21,7 @@ import {
   type EventEnvelope,
   eventEnvelopeSchema,
   isChannel,
+  isMiniMaxPlan,
   mergeSettings,
   mergeWorkbench,
   modelReferenceSchema,
@@ -2017,6 +2018,10 @@ What this plugin does.
         };
         break;
       }
+      case "providers.minimaxQuota": {
+        value = { status: "failed" };
+        break;
+      }
       case "providers.save": {
         const request = channels["providers.save"].request.parse(input.data);
         let id = "openai";
@@ -2076,6 +2081,8 @@ What this plugin does.
                 : `${characters.slice(0, 3).join("")}…${characters.slice(-4).join("")}`;
             providerHints.set(id, hint === request.apiKey ? null : hint);
           } else providerHints.delete(id);
+          if (request.provider === "custom" && request.id && isMiniMaxPlan(request.config.preset))
+            emitAppEvent({ type: "provider.quota.changed", id: request.id });
         }
         emitAppEvent({ type: "settings.changed" });
         value = { status: "saved" };
@@ -2126,6 +2133,7 @@ What this plugin does.
           ...(settings.defaultModel?.startsWith(`${id}/`) ? { defaultModel: null } : {}),
         });
         providerHints.delete(id);
+        if (id !== "openai") emitAppEvent({ type: "provider.quota.changed", id });
         emitAppEvent({ type: "settings.changed" });
         value = {};
         break;

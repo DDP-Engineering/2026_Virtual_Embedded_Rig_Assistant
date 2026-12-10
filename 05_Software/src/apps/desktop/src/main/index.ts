@@ -48,6 +48,7 @@ import {
   type HelpPage,
   type HelpPageSummary,
   helpLanguages,
+  isMiniMaxPlan,
   resolveAdvanced,
   type Settings,
   settingsChangedEvent,
@@ -2041,14 +2042,36 @@ ipcMain.handle(
             : undefined,
         ),
       "providers.list": () => providers.list(),
+      "providers.minimaxQuota": ({ id, observationId }) => providers.miniMaxQuota(id, observationId),
       "providers.save": async (request) => {
         const result = await providers.save(request);
         // A replaced key leaves the settings as they were; shown documents still have to mask it.
         if (request.apiKey && result.status === "saved")
           emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
+        if (
+          result.status === "saved" &&
+          request.apiKey !== undefined &&
+          request.provider === "custom" &&
+          request.id &&
+          isMiniMaxPlan(request.config.preset)
+        )
+          emitAppEvent({
+            topic: "app",
+            id: "app",
+            event: { type: "provider.quota.changed", id: request.id },
+          });
         return result;
       },
-      "providers.remove": (request) => providers.remove(request),
+      "providers.remove": async (request) => {
+        const result = await providers.remove(request);
+        if (request.id !== "openai")
+          emitAppEvent({
+            topic: "app",
+            id: "app",
+            event: { type: "provider.quota.changed", id: request.id },
+          });
+        return result;
+      },
       "providers.models.enable": (request) => providers.enableModels(request),
       "app.info": () => getAppInfo(dataLocations.portable),
       "help.list": async ({ language }) => [

@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Usage and Limits shows MiniMax M Plan usage and reset times for both quota windows.
+
 ### Changed
 
 - The chat context ring opens Usage and Limits, with recorded session tokens and a ChatGPT usage link.

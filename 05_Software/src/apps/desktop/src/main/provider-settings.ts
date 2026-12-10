@@ -9,6 +9,8 @@ import {
 import {
   type CuratedProviderPreset,
   curatedProviderPresets,
+  isMiniMaxPlan,
+  type MiniMaxQuotaResult,
   modelReferenceSchema,
   type ProviderList,
   type ProviderModelsEnable,
@@ -23,6 +25,7 @@ import {
   veraError,
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
+import { fetchMiniMaxQuota } from "./minimax-quota.js";
 
 export function credentialHint(value: string | undefined): string | null {
   if (!value) return null;
@@ -36,6 +39,9 @@ export function credentialHint(value: string | undefined): string | null {
 export class ProviderSettings {
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
+  private readonly quotaRevisions = new Map<string, number>();
+  private readonly quotaTails = new Map<string, Promise<MiniMaxQuotaResult>>();
+  private readonly quotaObservations = new Map<string, Promise<MiniMaxQuotaResult>>();
   constructor(
     private readonly settings: SettingsService,
     private readonly credentials: CredentialFile,
@@ -90,6 +96,51 @@ export class ProviderSettings {
       secureStorage: this.credentials.secureStorage,
     });
   }
+  private async miniMaxQuotaKey(id: string): Promise<string | undefined> {
+    const config = this.settings.get().settings.providers.custom.find((c) => `custom:${c.slug}` === id);
+    if (!config || !isMiniMaxPlan(config.preset)) return undefined;
+    const { slot, binding } = resolveCuratedConnection(config, this.presets);
+    const credential = await this.credentials.read(slot);
+    if (credential?.type === "api_key" && credential.key && providerKeyMatches(binding, credential.key))
+      return credential.key;
+    return undefined;
+  }
+  /** Coalesce reads for a saved scope; never hold the provider write queue during network I/O. */
+  async miniMaxQuota(id: string, observationId: string): Promise<MiniMaxQuotaResult> {
+    const failed = { status: "failed" } as const;
+    try {
+      const revision = await this.enqueue(async () => this.quotaRevisions.get(id) ?? 0);
+      const keyForRevision = () =>
+        this.enqueue(() =>
+          (this.quotaRevisions.get(id) ?? 0) === revision
+            ? this.miniMaxQuotaKey(id)
+            : Promise.resolve(undefined),
+        );
+      const observation = `${id}/${revision}/${observationId}`;
+      const duplicate = this.quotaObservations.get(observation);
+      if (duplicate) return duplicate;
+      const previous = this.quotaTails.get(id);
+      const result = (async () => {
+        try {
+          await previous;
+          const key = await keyForRevision();
+          if (!key) return failed;
+          const quota = await fetchMiniMaxQuota(key);
+          return (await keyForRevision()) === key ? quota : failed;
+        } catch {
+          return failed;
+        }
+      })().finally(() => {
+        this.quotaObservations.delete(observation);
+        if (this.quotaTails.get(id) === result) this.quotaTails.delete(id);
+      });
+      this.quotaObservations.set(observation, result);
+      this.quotaTails.set(id, result);
+      return result;
+    } catch {
+      return failed;
+    }
+  }
   save(request: ProviderSave): Promise<{ status: "saved" | "consent-required" }> {
     // Submitted keys register even when configuration validation rejects the request.
     if (typeof request?.apiKey === "string") this.credentials.registerSecret(request.apiKey);
@@ -101,6 +152,7 @@ export class ProviderSettings {
       const state = this.settings.get();
       const providers = structuredClone(state.settings.providers);
       let id = "openai";
+      let configId: string | undefined;
       // The model this save names, as a reference: it becomes the default when none is set yet.
       let reference: string | undefined;
       if (input.provider === "openai") {
@@ -136,6 +188,7 @@ export class ProviderSettings {
         )
           throw { ...veraError("CONFLICT"), messageKey: "providers.nameUsed" };
         id = `custom:${slug}`;
+        configId = id;
         const changes = JSON.parse(JSON.stringify(input.config)) as typeof input.config;
         const config = { ...previous, ...changes, slug };
         if (config.model) reference = `custom:${slug}/${config.model}`;
@@ -196,6 +249,8 @@ export class ProviderSettings {
         if (changed) await restore();
         throw veraError("INTERNAL");
       }
+      if (changed && input.provider === "custom" && isMiniMaxPlan(input.config.preset) && configId)
+        this.quotaRevisions.set(configId, (this.quotaRevisions.get(configId) ?? 0) + 1);
       return { status: "saved" };
     });
   }
@@ -225,6 +280,7 @@ export class ProviderSettings {
         await restore();
         throw veraError("INTERNAL");
       }
+      this.quotaRevisions.delete(id);
       return {};
     });
   }

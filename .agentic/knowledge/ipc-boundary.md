@@ -47,7 +47,9 @@ shortcut. Existing persisted event format remains 1.
 
 - `providers.presets.discover` accepts registry IDs and optional draft or matching saved connection
   identity. Its strict result carries IDs, a manual-entry reason or a structured provider error.
-  Provider writes enter through the dedicated save and remove channels.
+  Provider writes enter through the dedicated save and remove channels. `providers.minimaxQuota` takes
+  a saved custom ID plus a transient observation UUID and returns only typed windows or a generic failure. `provider.quota.changed` carries
+  the invalidated custom ID without credential metadata (see [Providers](providers.md)).
 - `dictation.get` and `dictation.change` return verified installation summaries, progress and
   effective selection. `dictation.installFile` and `browser.runtime.installFile` carry no path: Desktop
   main opens the file picker, and instrumented builds read `VERA_TEST_COMPONENT_FILE` instead. Requests carry a catalog model id or spoken-language code. The trust

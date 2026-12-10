@@ -58,6 +58,11 @@ strict public projections. Renderer holds a password draft until save/cancel and
 - ProviderSettings list/save/remove/enableModels/recordToolSupport/close serializes provider edits and supplies configured/hint metadata.
 - providers.list({}) returns OpenAI, ChatGPT-subscription ticks and custom configurations and secureStorage. Public schemas
   select known non-secret fields. providers.save returns saved or consent-required; remove returns{}.
+- `providers.minimaxQuota({id, observationId})` reads only a saved international MiniMax M Plan binding and its scoped key.
+  Main uses a fixed redirect-free GET, bounds response time and size, serializes reads for each connection, coalescing only the same observation,
+  and rechecks the credential scope before publishing only normalized windows or a generic failure. A saved key
+  change or connection removal emits `provider.quota.changed` with the connection ID, never with credentials.
+  Inference does not use this channel.
 - Settings > Providers lists each connected provider (the ChatGPT subscription when signed in, OpenAI
   when configured, each custom connection) beside Add provider; the detail panel of the selected one shows its
   name, Edit, Test, Remove and its `providers.models` catalog as checkboxes with a Default radio per ticked model (filter and pager above ten). Ticks and default are a page draft: the header Save sends them in one
@@ -123,6 +128,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
 | Crypto/mutex/consent | main credentials.ts | credentials.test.ts |
 | Curated presets and scoped discovery | shared provider-presets.ts, core llm preset-connection.ts | opencode-presets.test.ts; qwencloud-presets.test.ts; tests/e2e/providers-layout.spec.ts |
 | CRUD/rollback/hints | main provider-settings.ts | provider-settings.test.ts |
+| MiniMax M Plan quota | main minimax-quota.ts and provider-settings.ts | minimax-quota.test.ts; renderer workspace.test.ts |
 | Configuration/IPC shape | shared providers.ts/ipc.ts | provider-settings and bridge/router tests |
 | Settings format | shared settings.ts; core settings/service.ts | service.test.ts |
 | Error/event redaction | core llm/scrub.ts; main store/router/events | scrub/credentials/provider/events tests |

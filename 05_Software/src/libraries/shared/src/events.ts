@@ -21,7 +21,7 @@ import {
 import { pluginProgramsRequestSchema } from "./plugins.js";
 import { programApprovalSchema, validProgramApproval } from "./program-rules.js";
 import { reasoningOptionSchema } from "./provider-discovery.js";
-import { providerTestStepSchema } from "./providers.js";
+import { customProviderIdSchema, providerTestStepSchema } from "./providers.js";
 import {
   messageImagesSchema,
   permissionModeSchema,
@@ -48,6 +48,7 @@ export const appEventSchema = z.discriminatedUnion("type", [
     testId: z.uuid(),
     ...providerTestStepSchema.pick({ step: true, status: true }).shape,
   }),
+  z.strictObject({ type: z.literal("provider.quota.changed"), id: customProviderIdSchema }),
   z.strictObject({
     type: z.literal("settings.changed"),
     /** False when the change cannot alter masked content; absent, shown documents are loaded again. */

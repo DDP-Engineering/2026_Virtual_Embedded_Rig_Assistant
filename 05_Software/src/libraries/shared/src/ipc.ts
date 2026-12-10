@@ -58,6 +58,7 @@ import {
   helpPageSummarySchema,
   helpReadRequestSchema,
 } from "./help.js";
+import { miniMaxQuotaSchema } from "./minimax-quota.js";
 import {
   partsAccessCancelSchema,
   partsAccessSaveResultSchema,
@@ -114,6 +115,7 @@ import {
 } from "./provider-discovery.js";
 import { curatedDiscoveryRequestSchema, curatedDiscoverySchema } from "./provider-presets.js";
 import {
+  customProviderIdSchema,
   modelReferenceSchema,
   providerCatalogSchema,
   providerListSchema,
@@ -1107,6 +1109,11 @@ export const channels = {
   "providers.models": defineChannel("providers.models", providerModelsRequestSchema, providerCatalogSchema),
   "providers.test": defineChannel("providers.test", providerTestRequestSchema, providerTestResultSchema),
   "providers.list": defineChannel("providers.list", z.strictObject({}), providerListSchema),
+  "providers.minimaxQuota": defineChannel(
+    "providers.minimaxQuota",
+    z.strictObject({ id: customProviderIdSchema, observationId: z.uuid() }),
+    miniMaxQuotaSchema,
+  ),
   "providers.save": defineChannel("providers.save", providerSaveSchema, providerSaveResultSchema),
   "providers.remove": defineChannel("providers.remove", providerRemoveSchema, z.strictObject({})),
   "providers.models.enable": defineChannel(

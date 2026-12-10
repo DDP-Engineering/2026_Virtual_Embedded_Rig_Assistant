@@ -8,3 +8,10 @@ entries:
       ro: Vezi tokenurile înregistrate și deschide utilizarea ChatGPT din indicatorul de context.
       de: Kontextanzeige zeigt erfasste Sitzungstokens und verlinkt zur Nutzung in ChatGPT.
       fr: Consultez les jetons enregistrés et ouvrez l’utilisation ChatGPT depuis l’indicateur de contexte.
+  - category: new
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: See MiniMax M Plan usage and reset times in Usage and Limits.
+      ro: Vezi utilizarea MiniMax M Plan și orele de resetare în Utilizare și limite.
+      de: Nutzung und Limits zeigt den MiniMax-M-Plan-Verbrauch und die Rücksetzzeiten.
+      fr: Consultez le quota MiniMax M Plan et ses heures de réinitialisation dans Utilisation et limites.

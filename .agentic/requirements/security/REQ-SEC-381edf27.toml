@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-381edf27"
+
+title = "Use only the saved international MiniMax M Plan key for quota"
+
+status = "active"
+
+requirement = """
+When reading MiniMax quota, desktop main shall use only the saved international M Plan key as Bearer authorization for the fixed HTTPS GET, with redirects refused and only validated quota fields or a generic failure returned to the renderer.
+"""
+
+verification = "Check saved plan versus API keys, exact fetch metadata, redirect refusal and safe failure."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/minimax-quota.ts", "05_Software/src/apps/desktop/src/main/provider-settings.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/minimax-quota.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

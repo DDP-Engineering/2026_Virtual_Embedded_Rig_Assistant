@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-cc7307b3"
+
+title = "Bound and isolate MiniMax M Plan quota requests"
+
+status = "active"
+
+requirement = """
+When reading MiniMax M Plan quota, desktop main shall bound the remote read and prevent overlapping reads for the same saved connection, returning generic failure on transport, HTTP, provider or unusable payload errors independently of inference.
+"""
+
+verification = "Hold a fetch and issue a second read, time out a hung response, and inject network, HTTP, provider and malformed-body errors."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/minimax-quota.ts", "05_Software/src/apps/desktop/src/main/provider-settings.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/minimax-quota.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

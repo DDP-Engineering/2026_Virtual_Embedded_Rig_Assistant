@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-646fa1c4"
+
+title = "Normalize the general MiniMax M Plan quota windows"
+
+status = "active"
+
+requirement = """
+When MiniMax returns successful quota data, the host shall normalize only the general pool into independent five-hour and weekly windows, representing no-limit, active, exhausted and unavailable distinctly and never inventing missing fields.
+"""
+
+verification = "Mock both windows, non-general rows, unknown status, missing or invalid values and no-limit."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/minimax-quota.ts", "05_Software/src/libraries/shared/src/minimax-quota.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/minimax-quota.test.ts"]
+
+
+spec = "specs/REQ-FUNC-646fa1c4.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

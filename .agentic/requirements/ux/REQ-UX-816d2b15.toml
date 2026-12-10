@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-816d2b15"
+
+title = "Show MiniMax M Plan usage and reset times in Provider limits"
+
+status = "active"
+
+requirement = """
+When Usage and Limits opens for the active saved international MiniMax M Plan connection, Provider limits shall load asynchronously and present the reported percentage and local reset time of each window where available, with no-limit and unavailable values identified separately from VERA token consumption.
+"""
+
+verification = "Mount with plan and pay-as-you-go; assert loading, localized percent and reset, explicit no limit and missing values."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/minimax-quota.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

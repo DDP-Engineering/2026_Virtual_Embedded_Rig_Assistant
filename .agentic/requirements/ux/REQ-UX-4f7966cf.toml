@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-4f7966cf"
+
+title = "Discard MiniMax M Plan quota when the connection or key changes"
+
+status = "active"
+
+requirement = """
+When the active MiniMax M Plan connection or its saved credential changes, Provider limits shall discard earlier quota values and ignore results from the previous request.
+"""
+
+verification = "Switch connections and replace a saved plan key while reads are pending; release the older responses and verify no stale values are published."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/provider-settings.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/minimax-quota.tsx", "05_Software/src/libraries/shared/src/events.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/minimax-quota.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-10
+updated = 2026-12-10

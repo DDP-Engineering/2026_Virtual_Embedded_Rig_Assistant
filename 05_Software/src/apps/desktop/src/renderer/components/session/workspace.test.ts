@@ -2537,3 +2537,135 @@ test("inspector identifies the selected connection and reports only recorded ses
   ).toBe("Input tokens15Output tokens0");
   expect(container.textContent).toContain("Latest turnTurn usage unavailable");
 });
+
+test("inspector loads only the MiniMax plan quota, retries and drops results after key or connection changes", async () => {
+  const fixture = "quota";
+  const config = {
+    name: "Quota test plan",
+    baseUrl: "https://api.minimax.io/anthropic",
+    model: "MiniMax-M3.1-Flash",
+    preset: { id: "minimax-m-plan", binding: "international" },
+  };
+  const payg = {
+    ...config,
+    name: "Quota test pay as you go",
+    preset: { ...config.preset, id: "minimax-api" },
+  };
+  await api.invoke("providers.save", { provider: "custom", config, apiKey: `sk-cp-${fixture}-test-only` });
+  await api.invoke("providers.save", {
+    provider: "custom",
+    config: payg,
+    apiKey: `sk-api-${fixture}-test-only`,
+  });
+  const connections = (await api.invoke("providers.list", {})).custom;
+  const id = connections.find(({ name }) => name === config.name)!.id;
+  const paygId = connections.find(({ name }) => name === payg.name)!.id;
+  const requests: { resolve: (value: unknown) => void; reject: (reason?: unknown) => void }[] = [];
+  const observations: string[] = [];
+  let failList = true;
+  const original = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel, request) => {
+    if (channel === "providers.list" && failList) {
+      failList = false;
+      throw new Error("untrusted list failure text");
+    }
+    if (channel === "providers.minimaxQuota") {
+      expect(request).toMatchObject({ id });
+      const { observationId } = request as { observationId: string };
+      expect(observationId).toMatch(/^[a-f0-9-]{36}$/);
+      observations.push(observationId);
+      return new Promise<unknown>((resolve, reject) => requests.push({ resolve, reject }));
+    }
+    return original(channel, request);
+  }) as typeof api.invoke);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const inspector = (connection: string) =>
+    createElement(SessionInspector, {
+      state: { ...emptySessionState(), modelRef: `${connection}/${config.model}` },
+      close: () => {},
+    });
+  const switchTo = async (connection: string) => {
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, inspector(connection))));
+    await settle();
+  };
+  await mount(inspector(id), client);
+  expect(container.textContent).not.toContain("untrusted list failure text");
+  expect(container.textContent).toContain("Could not load the provider connection.");
+  expect(requests).toHaveLength(0);
+  await act(async () => button("Retry").click());
+  await settle();
+  expect(container.textContent).toContain("Loading MiniMax quota");
+  expect(requests).toHaveLength(1);
+  await act(async () => requests[0]?.reject(new Error("untrusted failure text")));
+  expect(container.textContent).not.toContain("untrusted failure text");
+  expect(container.textContent).toContain("Could not load MiniMax quota");
+  await act(async () => button("Retry").click());
+  expect(requests).toHaveLength(2);
+  await act(async () => {
+    await original("providers.save", {
+      provider: "custom",
+      id,
+      config,
+      apiKey: `sk-cp-${fixture}-replacement`,
+    });
+  });
+  await settle();
+  expect(requests).toHaveLength(3);
+  const time = 1_800_000_000_000;
+  const quota = (usedPercent: number) => ({
+    status: "loaded",
+    fiveHour: { status: "active", usedPercent, resetsAt: time },
+    weekly: { status: "unlimited" },
+  });
+  await act(async () => requests[1]?.resolve(quota(97)));
+  expect(container.textContent).not.toContain("97%");
+  await act(async () => requests[2]?.resolve(quota(8)));
+  expect(container.textContent).toContain("8% used");
+  expect(container.textContent).toContain(
+    new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(time),
+  );
+  expect(container.textContent).toContain("WeeklyNo limit");
+  expect(container.textContent).toContain("Recorded usage unavailable");
+  await act(async () => {
+    await original("providers.save", {
+      provider: "custom",
+      id: paygId,
+      config: payg,
+      apiKey: `sk-api-${fixture}-replacement`,
+    });
+  });
+  expect(requests).toHaveLength(3);
+  expect(container.textContent).toContain("8% used");
+  await act(async () => {
+    await original("providers.save", {
+      provider: "custom",
+      id,
+      config,
+      apiKey: `sk-cp-${fixture}-replacement-again`,
+    });
+  });
+  expect(container.textContent).not.toContain("8% used");
+  expect(requests).toHaveLength(4);
+  await switchTo(paygId);
+  expect(container.textContent).toContain("Provider limits unavailable");
+  expect(requests).toHaveLength(4);
+  await switchTo(id);
+  expect(requests).toHaveLength(5);
+  expect(observations[4]).not.toBe(observations[3]);
+  await act(async () => requests[3]?.resolve(quota(98)));
+  expect(container.textContent).not.toContain("98%");
+  expect(container.textContent).toContain("Loading MiniMax quota");
+  const week = time + 400_000_000;
+  await act(async () =>
+    requests[4]?.resolve({
+      status: "loaded",
+      fiveHour: { status: "active", usedPercent: null, resetsAt: null },
+      weekly: { status: "exhausted", usedPercent: 100, resetsAt: week },
+    }),
+  );
+  expect(container.textContent).toContain("Usage unavailableReset time unavailable");
+  expect(container.textContent).toContain("WeeklyExhausted100% used");
+  expect(container.textContent).toContain(
+    new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(week),
+  );
+});
