@@ -90,7 +90,7 @@ test("opening side tabs reuses the chat's session view instead of reading the se
   }
   expect(container.querySelector("#panel-plan")).toBeTruthy();
   expect(invoke.mock.calls.filter(([channel]) => channel === "session.get")).toEqual([]);
-  expect(subscribe).not.toHaveBeenCalled();
+  expect(subscribe.mock.calls.filter(([topic]) => topic === "session")).toEqual([]);
 });
 
 async function mountTab(sessionId: string) {

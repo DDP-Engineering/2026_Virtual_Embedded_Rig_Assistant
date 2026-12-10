@@ -1450,12 +1450,15 @@ test("context-limit retains full history and accepts another instruction; Contex
   expect(container.querySelector('[data-message-kind="user"] .markdown')?.textContent).toBe(
     full.text.trimEnd(),
   );
-  if (!container.querySelector(".context-tab")) {
+  if (!container.querySelector('[data-panel="right"]')) {
     await act(async () => container.querySelector<HTMLButtonElement>('[data-toggle="right"]')?.click());
-    await settle();
   }
-  expect(container.querySelector(".context-tab")?.textContent).toContain(".vera/WORKBENCH.md");
-  expect(container.querySelector(".context-tab")?.textContent).toContain("create-plugin");
+  await act(async () => container.querySelector<HTMLButtonElement>("#tab-context")?.click());
+  await vi.waitFor(() => {
+    const context = container.querySelector(".context-tab")?.textContent;
+    expect(context).toContain(".vera/WORKBENCH.md");
+    expect(context).toContain("create-plugin");
+  });
   const code = container.querySelector("code.language-c .hljs-type");
   expect(code?.textContent).toBe("int");
 });
@@ -1743,7 +1746,7 @@ test("session context details stay closed until requested and editor grows and s
   expect(Array.from(dialog?.querySelectorAll("h3") ?? [], (heading) => heading.textContent)).toEqual([
     "Model context",
     "Usage in this session",
-    "Provider limits",
+    "Provider limits · None",
   ]);
   expect(dialog?.querySelector("[data-usage]")).toBeTruthy();
   dialog?.querySelector<HTMLButtonElement>("header button")?.focus();
