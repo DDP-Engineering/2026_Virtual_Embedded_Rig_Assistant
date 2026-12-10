@@ -2509,8 +2509,11 @@ test("inspector identifies the selected connection and reports only recorded ses
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await mount(render(null), client);
   expect(container.textContent).toContain("Recorded usage unavailable");
-  expect(container.textContent).toContain("ChatGPT subscription");
-  await act(async () => button("View usage in ChatGPT").click());
+  const providerHeading = container.querySelector(".provider-limits-heading");
+  expect(providerHeading?.querySelector("h3")?.textContent).toContain("ChatGPT subscription");
+  const viewUsage = button("View usage in ChatGPT");
+  expect(viewUsage.parentElement).toBe(providerHeading);
+  await act(async () => viewUsage.click());
   expect(invoke).toHaveBeenCalledExactlyOnceWith("app.openExternal", {
     url: "https://chatgpt.com/settings/usage",
     confirmed: true,

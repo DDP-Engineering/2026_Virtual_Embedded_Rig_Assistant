@@ -46,6 +46,8 @@ Theme tokens, text sizes, product-wide UI rules and keyboard conventions are in 
 - Instructions and skills, Changes, Artifacts, Plan and Bookmarks have content only with an open
   chat session; Files, Runs and Terminal with any open workbench. A tab without content shows
   "Panel content will be available here."
+- Entering a workbench selects Files when enabled, or the first available tab otherwise. It does
+  not open a collapsed panel or change the selection when switching sessions in the same workbench.
 - With every tab hidden the panel and its toggle are absent and the main area offers a Right
   panel tabs button; a shortcut or request for a hidden tab shows a status naming the setting
   instead of revealing it. Close is a control, not a tab.

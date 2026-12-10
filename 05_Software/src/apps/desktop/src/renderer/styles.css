@@ -3279,14 +3279,14 @@ legend {
   flex-direction: column;
   padding: 0;
   width: min(56rem, calc(100vw - 3rem));
-  max-height: min(85vh, 60rem);
+  max-height: min(calc(100dvh - 2rem), 60rem);
 }
 .session-inspector > header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.5rem;
+  padding: 0.6rem 1rem;
   border-bottom: 1px solid var(--border);
 }
 .session-inspector h2 {
@@ -3305,9 +3305,9 @@ legend {
 .session-inspector-body {
   overflow: auto;
   min-height: 0;
-  padding: 1rem 1.5rem;
+  padding: 0.65rem 1rem;
   display: grid;
-  gap: 1.25rem;
+  gap: 0.7rem;
 }
 .session-inspector-body > section > h3 {
   margin: 0 0 0.5rem;
@@ -3322,15 +3322,26 @@ legend {
 .session-inspector > footer {
   display: flex;
   justify-content: end;
-  padding: 0.75rem 1.5rem;
+  padding: 0.45rem 1rem;
   border-top: 1px solid var(--border);
 }
 .session-inspector .usage-meter {
   display: grid;
-  gap: 1rem;
-  margin: 0.5rem 0;
+  gap: 0.45rem;
   font-size: 1rem;
   color: var(--foreground);
+}
+.usage-inline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+.provider-limits-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
 }
 .usage-bar {
   display: grid;
@@ -3349,7 +3360,7 @@ legend {
 .usage-group,
 .usage-summary {
   margin: 0;
-  padding: 0.85rem 1rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
   background: var(--muted);
 }
@@ -3367,7 +3378,7 @@ legend {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.3rem 0;
+  padding: 0.2rem 0;
 }
 .usage-row + .usage-row {
   border-top: 0.0714286rem solid var(--border);

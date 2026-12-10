@@ -119,8 +119,13 @@ test("native chat retains per-prompt tokens and initial context through tools, l
     await expect(lines.nth(0)).toContainText("≈");
     const ring = () => page.locator('[data-action="show-context"]');
     const expectRecordedUsage = async (label: string) => {
+      await page.setViewportSize({ width: 1024, height: 640 });
       await ring().press("Enter");
       const dialog = page.getByRole("dialog", { name: label });
+      const body = dialog.locator(".session-inspector-body");
+      await expect
+        .poll(() => body.evaluate((element) => element.scrollHeight - element.clientHeight))
+        .toBe(0);
       const recorded = dialog.locator(".usage-group").filter({ hasText: /Recorded usage|Erfasste Nutzung/ });
       await expect(recorded.locator("dd")).toHaveText(["860", "59"]);
       await page.keyboard.press("Escape");

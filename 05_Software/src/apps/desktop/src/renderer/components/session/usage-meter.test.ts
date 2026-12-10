@@ -27,7 +27,13 @@ it.each(["en", "ro", "de", "fr"])(
     try {
       await i18n.changeLanguage(language);
       await act(async () => root.render(createElement(UsageMeter, { state })));
-      expect(element.querySelector('[role="status"]')?.textContent).toBe(i18n.t("chat.compaction.completed"));
+      expect(element.querySelector(".usage-meter")?.firstElementChild?.className).toBe("usage-summary");
+      const status = element.querySelector('[role="status"]');
+      expect(status?.textContent).toBe(i18n.t("chat.compaction.completed"));
+      expect(status?.parentElement?.firstElementChild?.textContent).toBe(
+        i18n.t("chat.contextPercent", { percent: 7 }),
+      );
+      expect(element.querySelector(".usage-bar")?.textContent).toContain(`(${i18n.t("chat.estimated")})`);
       // Each figure is a label/value row, with the number formatted for the language.
       const rows = new Map(
         [...element.querySelectorAll(".usage-row")].map((row) => [

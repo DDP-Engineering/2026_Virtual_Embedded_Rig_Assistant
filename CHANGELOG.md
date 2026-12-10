@@ -14,6 +14,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - The chat context ring opens Usage and Limits, with recorded session tokens and a ChatGPT usage link.
+- Usage and Limits puts the model first and fits more statistics without scrolling.
+- The right panel defaults to Files when switching workbenches, if the tab is enabled.
 
 ### Fixed
 
