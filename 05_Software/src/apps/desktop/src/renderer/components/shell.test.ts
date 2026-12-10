@@ -55,7 +55,21 @@ it("filters navigation, falls back in canonical order, and restores focus when a
     );
   try {
     await render(rightPanelTabIds);
-    await act(async () => container.querySelector<HTMLButtonElement>('[data-toggle="right"]')?.click());
+    const togglePanel = () =>
+      act(async () => container.querySelector<HTMLButtonElement>('[data-toggle="right"]')?.click());
+    const activeTab = () => container.querySelector('[data-panel="right"]')?.getAttribute("data-tab");
+    await togglePanel();
+    expect(activeTab()).toBe("docs");
+    await act(async () => container.querySelector<HTMLButtonElement>("#tab-terminal")?.click());
+    await render(rightPanelTabIds);
+    expect(activeTab()).toBe("terminal");
+    await render(rightPanelTabIds, "visible-files");
+    expect(activeTab()).toBe("docs");
+    await togglePanel();
+    await render(rightPanelTabIds);
+    expect(activeTab()).toBeUndefined();
+    await togglePanel();
+    expect(activeTab()).toBe("docs");
     await act(async () => container.querySelector<HTMLButtonElement>("#tab-terminal")?.click());
     container.querySelector<HTMLButtonElement>("#tab-terminal")?.focus();
     await render(["runs", "docs"]);

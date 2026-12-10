@@ -149,21 +149,25 @@ function ProviderLimits({
         : (connection?.name ?? provider ?? t("chat.noActiveConnection"));
   return (
     <section>
-      <h3>{t("chat.providerLimits")}</h3>
-      <p>{t("chat.activeConnection", { name })}</p>
-      {provider === "chatgpt" ? (
-        <button
-          type="button"
-          onClick={() => {
-            setFailure(undefined);
-            void api
-              .invoke("app.openExternal", { url: "https://chatgpt.com/settings/usage", confirmed: true })
-              .catch(setFailure);
-          }}
-        >
-          {t("chat.viewChatgptUsage")}
-        </button>
-      ) : provider === "openai" && modelRef ? (
+      <div className="usage-inline provider-limits-heading">
+        <h3>
+          {t("chat.providerLimits")} · {name}
+        </h3>
+        {provider === "chatgpt" && (
+          <button
+            type="button"
+            onClick={() => {
+              setFailure(undefined);
+              void api
+                .invoke("app.openExternal", { url: "https://chatgpt.com/settings/usage", confirmed: true })
+                .catch(setFailure);
+            }}
+          >
+            {t("chat.viewChatgptUsage")}
+          </button>
+        )}
+      </div>
+      {provider === "chatgpt" ? null : provider === "openai" && modelRef ? (
         <OpenAiRateLimits key={modelRef} modelRef={modelRef} />
       ) : custom && !data && isFetching ? (
         <p role="status">{t("chat.providerLimitsLoading")}</p>

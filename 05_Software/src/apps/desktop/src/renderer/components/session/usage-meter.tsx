@@ -32,6 +32,14 @@ export function UsageMeter({ state }: { state: SessionState }) {
   );
   return (
     <div className="usage-meter" data-usage>
+      <dl className="usage-summary">
+        <div className="usage-row">
+          <dt>{t("chat.model")}</dt>
+          <dd>{state.modelRef ?? t("chat.defaultModel")}</dd>
+        </div>
+        {row(t("chat.turns"), state.turns.length)}
+        {row(t("chat.toolCalls"), toolCalls)}
+      </dl>
       {inputPercent !== undefined && (
         <div className="usage-bar">
           <span>
@@ -41,11 +49,15 @@ export function UsageMeter({ state }: { state: SessionState }) {
           <meter min={0} max={100} value={Math.min(100, inputPercent)} aria-label={t("chat.inputBudget")} />
         </div>
       )}
-      {windowPercent !== undefined && (
-        <p>
-          {t("chat.contextPercent", { percent: windowPercent })}
-          {u.estimated ? ` (${t("chat.estimated")})` : ""}
-        </p>
+      {(windowPercent !== undefined || u.compactionStatus !== undefined) && (
+        <div className="usage-inline">
+          {windowPercent !== undefined && <span>{t("chat.contextPercent", { percent: windowPercent })}</span>}
+          {u.compactionStatus !== undefined && (
+            <span className="usage-status" role="status">
+              {t(compactionKeys[compactionIndex[u.compactionStatus]])}
+            </span>
+          )}
+        </div>
       )}
       <div className="usage-groups">
         <div className="usage-group">
@@ -65,19 +77,6 @@ export function UsageMeter({ state }: { state: SessionState }) {
           </dl>
         </div>
       </div>
-      <dl className="usage-summary">
-        <div className="usage-row">
-          <dt>{t("chat.model")}</dt>
-          <dd>{state.modelRef ?? t("chat.defaultModel")}</dd>
-        </div>
-        {row(t("chat.turns"), state.turns.length)}
-        {row(t("chat.toolCalls"), toolCalls)}
-      </dl>
-      {u.compactionStatus !== undefined && (
-        <p className="usage-status" role="status">
-          {t(compactionKeys[compactionIndex[u.compactionStatus]])}
-        </p>
-      )}
     </div>
   );
 }

@@ -29,3 +29,17 @@ entries:
       ro: Tastarea în chat rămâne fluidă când mai multe sesiuni cu istoric lung rulează în paralel.
       de: Die Eingabe im Chat bleibt flüssig, wenn mehrere Sitzungen mit langem Verlauf parallel laufen.
       fr: La saisie reste fluide quand plusieurs sessions à long historique s’exécutent en parallèle.
+  - category: improved
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: Usage and Limits puts the model first and fits more statistics without scrolling.
+      ro: Consum și limite afișează întâi modelul și mai multe statistici fără derulare.
+      de: Nutzung und Limits zeigt zuerst das Modell und mehr Statistiken ohne Scrollen.
+      fr: Utilisation et limites affiche le modèle en premier et plus de statistiques sans défilement.
+  - category: improved
+    topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Workbenches }
+    text:
+      en: The right panel selects Files when you switch workbenches, if the tab is enabled.
+      ro: Panoul din dreapta selectează Fișiere la schimbarea workbench-ului, dacă fila este activată.
+      de: Beim Workbench-Wechsel wählt der rechte Bereich Dateien, wenn der Tab aktiviert ist.
+      fr: Le panneau droit sélectionne Fichiers au changement de workbench si l’onglet est activé.

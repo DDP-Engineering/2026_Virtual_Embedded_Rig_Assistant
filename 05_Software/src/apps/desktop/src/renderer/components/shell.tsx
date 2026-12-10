@@ -109,12 +109,14 @@ export function Shell({
     tab: RightPanelTab | undefined;
   }>({
     workbenchId,
-    tab: "context",
+    tab: workbenchId && visibleTabs.includes("docs") ? "docs" : "context",
   });
   const tab =
     selection.workbenchId === workbenchId && tabs.some(({ id }) => id === selection.tab)
       ? selection.tab
-      : tabs[0]?.id;
+      : workbenchId && selection.workbenchId !== workbenchId && visibleTabs.includes("docs")
+        ? "docs"
+        : tabs[0]?.id;
   const [blockedRequest, setBlockedRequest] = useState<{
     workbenchId: string | undefined;
     target: "terminal" | "panel" | "docs";
