@@ -47,7 +47,7 @@ test("workbench tab drafts, saved navigation and all-hidden recovery", { tag: "@
   await editor.locator("[data-project-cancel]").click();
   await other.locator(".workbench-group-name").click();
   await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(7);
-  await expect(page.locator("#tab-context")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#tab-docs")).toHaveAttribute("aria-selected", "true");
   await first.locator(".workbench-group-name").click();
   await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(2);
   await expect(page.locator("#tab-docs")).toHaveAttribute("aria-selected", "true");
