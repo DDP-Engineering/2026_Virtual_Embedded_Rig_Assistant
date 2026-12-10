@@ -2,13 +2,18 @@
 import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
-import { expect, it } from "vitest";
+import { afterAll, expect, it, vi } from "vitest";
+import "./inference-telemetry.js";
+
+vi.hoisted(() => {
+  vi.stubEnv("ORT_DISABLE_TELEMETRY", "0");
+  vi.stubEnv("ORT_RUNNING_UNIT_TESTS", "0");
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 it("disables ONNX Runtime telemetry as the main process's first module, before any inference host", async () => {
-  // An ambient setting that keeps telemetry on is overridden.
-  process.env.ORT_DISABLE_TELEMETRY = "0";
-  process.env.ORT_RUNNING_UNIT_TESTS = "0";
-  await import("./inference-telemetry.js");
   expect(process.env.ORT_DISABLE_TELEMETRY).toBe("1");
   expect(process.env.ORT_RUNNING_UNIT_TESTS).toBe(process.platform === "win32" ? "1" : "0");
   // Evaluated before every other import of the main process, so the Whisper and embedding workers inherit it.

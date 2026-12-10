@@ -1,6 +1,5 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import type { ChildProcess, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -8,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { _electron, expect, test } from "@playwright/test";
 import type { VeraBridge } from "@vera/shared";
-import { rendererUrlFromOutput } from "./fixtures.js";
+import { test as browserTest } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "../../src/apps/desktop");
@@ -243,54 +242,25 @@ test("approved edit appears live with exact counts and recorded diff surviving n
   }
 });
 
-test.describe("browser changes", () => {
-  test.use({ viewport: { width: 1024, height: 640 } });
-  test("empty, live multiple edits, central keyboard selection and reveal at minimum size", {
-    tag: "@parallel-browser",
-  }, async ({ page, context }) => {
-    const server = spawn(process.execPath, ["../02_Tools/environment/dev-renderer.mjs"], {
-      env: { ...process.env, VITE_API: "mock" },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let output = "";
-    const attempts: string[] = [],
-      errors: string[] = [];
-    server.stdout.on("data", (b) => {
-      output += b.toString();
-    });
-    server.stderr.on("data", (b) => {
-      output += b.toString();
-    });
-    page.on("pageerror", (e) => errors.push(e.message));
-    await context.route("**/*", async (route) => {
-      if (new URL(route.request().url()).hostname === "127.0.0.1") await route.continue();
-      else {
-        attempts.push(route.request().url());
-        await route.abort();
-      }
-    });
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(Error(`Renderer startup timeout: ${output}`)), 20000);
-        const ready = () => {
-          if (output.includes("VERA_RENDERER_READY")) {
-            clearTimeout(timer);
-            resolve();
-          }
-        };
-        server.stdout.on("data", ready);
-        server.stderr.on("data", ready);
-        server.once("error", (e) => {
-          clearTimeout(timer);
-          reject(e);
-        });
-        server.once("exit", (code) => {
-          clearTimeout(timer);
-          reject(Error(`Renderer exit ${code}: ${output}`));
-        });
+browserTest.describe("browser changes", () => {
+  browserTest.use({ viewport: { width: 1024, height: 640 } });
+  browserTest(
+    "empty, live multiple edits, central keyboard selection and reveal at minimum size",
+    {
+      tag: "@parallel-browser",
+    },
+    async ({ page, context, rendererUrl }) => {
+      const attempts: string[] = [],
+        errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await context.route("**/*", async (route) => {
+        if (new URL(route.request().url()).hostname === "127.0.0.1") await route.continue();
+        else {
+          attempts.push(route.request().url());
+          await route.abort();
+        }
       });
-
-      await page.goto(`${rendererUrlFromOutput(output)}?mock=chat`);
+      await page.goto(`${rendererUrl}?mock=chat`);
       await page.locator("[data-workbench-entry] .workbench-group-name").click();
       await page.locator('[data-action="new-session"]').click();
       const input = page.getByRole("textbox", { name: "Message", exact: true });
@@ -340,13 +310,7 @@ test.describe("browser changes", () => {
       const counts = await panel.locator("[data-change] .changes-counts").first().boundingBox();
       const time = await panel.locator("[data-change] time").first().boundingBox();
       expect(Math.abs((counts?.y ?? 0) - (time?.y ?? 100))).toBeLessThan(8);
-      await page.screenshot({ path: test.info().outputPath("changes-browser-minimum.png") });
-    } finally {
-      if (server.exitCode === null) {
-        const stopped = once(server, "exit");
-        server.kill("SIGTERM");
-        await stopped;
-      }
-    }
-  });
+      await page.screenshot({ path: browserTest.info().outputPath("changes-browser-minimum.png") });
+    },
+  );
 });
