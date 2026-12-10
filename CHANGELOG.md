@@ -15,6 +15,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - The chat context ring opens Usage and Limits, with recorded session tokens and a ChatGPT usage link.
 
+### Fixed
+
+- Typing stays responsive while several sessions with long tool histories run in parallel.
+
 ## [0.9.0] - 2026-12-09
 
 ### Added
