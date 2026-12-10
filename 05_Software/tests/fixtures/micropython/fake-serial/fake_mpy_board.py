@@ -173,7 +173,8 @@ class Board:
                 self.emit(self._banner())
             return
         # raw REPL
-        if self.running is not None and self.running.is_alive():
+        running = self.running
+        if running is not None and running.is_alive():
             if byte == b"\x03":
                 self.interrupted = True
             return
@@ -286,6 +287,8 @@ class Board:
             if fault and self.chunks == fault.get("afterChunks", 1):
                 with open(self._host(fault["path"]), "w", encoding="utf-8", newline="\n") as handle:
                     handle.write(fault["content"])
+        # The client can write as soon as it reads the prompt, before this worker exits.
+        self.running = None
         self.emit(b"\x04" + error.encode() + b"\x04>")
 
     def _traceback(self, exc: BaseException) -> str:
