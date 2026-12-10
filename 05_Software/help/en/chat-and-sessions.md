@@ -102,6 +102,8 @@ The context indicator shows how much of the input budget is used, after reservin
 
 Select the context indicator to open **Usage and Limits**. **Model context** shows the input budget and total context window separately and labels estimates. **Usage in this session** shows recorded input and output tokens for this conversation, including after restart. Some usage may not have been reported. Latest-turn statistics are separate. **Provider limits** identifies the active connection. With a ChatGPT subscription, **View usage in ChatGPT** opens the settings page in your system browser.
 
+For the OpenAI API, VERA shows the last observed request and token limits for the active model, along with the observation time. For a MiniMax M Plan connection, it shows usage and reset times for the five-hour and weekly windows.
+
 For a saved international MiniMax M Plan connection, VERA checks the provider when you open the dialog. It shows the percentage used and local reset time for the 5-hour and weekly windows when MiniMax reports them. A window with no limit is labeled separately. If the check fails, select **Retry**. These quotas are separate from recorded session tokens and do not apply to pay-as-you-go MiniMax API.
 
 For OpenAI API key connections, **Last observed API rate limit** shows what OpenAI reported for the selected model in an existing inference response. It shows the observation time and available request, token and separately scoped project token counts and reset times. Each group is marked stale at its reset time; VERA does not estimate a new remaining count. Without usable headers, limits are unavailable. This is not monthly usage, spend, credit balance or ChatGPT subscription quota. Other connections show no provider limits.

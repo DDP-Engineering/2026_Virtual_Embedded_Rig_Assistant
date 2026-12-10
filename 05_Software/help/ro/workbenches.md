@@ -55,6 +55,8 @@ Skill-urile workbench-ului și ale utilizatorului oferă **Editează instrucțiu
 
 Deschide **Editează workbench-ul > Interfață > Filele panoului din dreapta**. Alege filele vizibile: Instrucțiuni și skill-uri, Fișiere, Modificări, Artefacte, Plan, Marcaje, Rulări și Terminal. Implicit sunt selectate toate, mai puțin **Marcaje**, pe care o activezi tu. **Restabilește valorile implicite** le selectează în ciornă pe toate, mai puțin Marcaje; **Salvează** aplică selecția, iar **Anulează** o abandonează.
 
+La schimbarea workbench-ului, se selectează **Fișiere** dacă fila este vizibilă sau prima filă disponibilă.
+
 Salvarea actualizează imediat toate sesiunile acestui workbench, inclusiv după redeschidere sau repornirea VERA. Alte workbench-uri își păstrează propriile selecții. Dacă ascunzi fila activă, este selectată prima filă rămasă în ordinea obișnuită. Dacă le ascunzi pe toate, panoul se închide și butonul obișnuit de deschidere dispare. **Filele panoului din dreapta** rămâne accesibil pe pagina principală, iar editorul rămâne disponibil din prezentarea workbench-ului și meniul lateral.
 
 Săgețile, Home și End parcurg doar filele vizibile. Comanda rapidă a terminalului nu dezvăluie o filă ascunsă, ci oferă acces la aceste setări. Ascunderea schimbă doar afișarea: instrucțiunile, fișierele, modificările, artefactele, planurile și istoricul se păstrează; instrumentele agentului funcționează în continuare, iar terminalele și programele active nu sunt oprite. Închide rămâne disponibil când panoul este afișat și nu este o filă configurabilă.

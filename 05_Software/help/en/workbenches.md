@@ -55,6 +55,8 @@ Workbench and user skills offer **Edit instructions**. Official and plugin skill
 
 Open **Edit workbench > Interface > Right panel tabs**. Select which tabs to show: Instructions and skills, Files, Changes, Artifacts, Plan, Bookmarks, Runs and Terminal. All are selected by default except **Bookmarks**, which you turn on yourself. **Restore defaults** selects all tabs except Bookmarks in the draft; **Save** applies it and **Cancel** discards it.
 
+Switching workbenches selects **Files** if it is visible, or the first available tab otherwise.
+
 Saving updates every session of this workbench immediately, including after reopening or restarting VERA. Other workbenches keep their own selection. Hiding the active tab selects the first remaining tab in the normal order. Hiding every tab closes the right panel and removes its usual open button. **Right panel tabs** remains available on the main page, and **Edit workbench** stays accessible from the overview and sidebar menu.
 
 Arrow keys, Home and End visit only visible tabs. The terminal shortcut never reveals a hidden tab; it offers a link to these workbench settings instead. Hiding tabs only changes presentation: stored instructions, files, changes, artifacts, plans and history remain intact, agent tools still work, and running terminals and programs continue. Close is always available while the panel is displayed and is not a configurable tab.

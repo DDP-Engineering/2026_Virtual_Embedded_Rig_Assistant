@@ -6,6 +6,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
 ### Added
 
 - Usage and Limits shows the last observed OpenAI API request and token rate limits.
@@ -20,28 +22,3 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - Typing stays responsive while several sessions with long tool histories run in parallel.
-
-## [0.9.0] - 2026-12-09
-
-### Added
-
-- Glacier and Night Orbit add light teal and dark violet themes with matching terminal palettes.
-- Silverline Light and Silverline Dark add two black-and-white TV-inspired themes.
-- Field Console adds an olive frame and a green phosphor desktop and terminal palette.
-- DOS Classic, Cobalt ’89 and Program Desk ’92 add three retro desktop and terminal palettes.
-- Ivory Terminal and Sage Terminal add two light retro palettes, with a compact theme selector.
-- Soft CRT brings a muted green retro palette to the interface and terminal.
-- The performance evaluator can measure typing latency while replies stream in long sessions.
-
-### Changed
-
-- Interface language and theme share one row in Appearance when space allows.
-- Update mode, channel and Check now share a row when space allows.
-- Minimal chat shows only an expandable Error indicator for failed commands.
-
-### Fixed
-
-- The chat context indicator shows the input budget used, with total window usage still available in details.
-- Diagnostic summaries separate tool errors, process exits, timeouts, global errors and approval outcomes.
-- Diagnostic ZIP export can select or clear all excerpts and accepts the full selection.
-- Refreshing workbench plugins detects file changes made during an earlier scan.
