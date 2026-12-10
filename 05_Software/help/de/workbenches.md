@@ -55,6 +55,8 @@ Workbench- und Benutzer-Skills bieten **Anweisungen bearbeiten**. Offizielle und
 
 Öffnen Sie **Workbench bearbeiten > Oberfläche > Tabs im rechten Bereich**. Wählen Sie die sichtbaren Tabs: Anweisungen und Skills, Dateien, Änderungen, Artefakte, Plan, Lesezeichen, Läufe und Terminal. Standardmäßig sind alle außer **Lesezeichen** ausgewählt; diesen Tab schalten Sie selbst ein. **Standard wiederherstellen** wählt im Entwurf alle außer Lesezeichen aus; **Speichern** übernimmt den Entwurf, **Abbrechen** verwirft ihn.
 
+Beim Wechsel des Workbenchs wird **Dateien** ausgewählt, falls der Tab sichtbar ist, sonst der erste verfügbare Tab.
+
 Speichern aktualisiert sofort alle Sitzungen dieses Workbenchs, auch nach erneutem Öffnen oder einem Neustart von VERA. Andere Workbenches behalten ihre eigene Auswahl. Wird der aktive Tab ausgeblendet, wird der erste verbleibende Tab in der üblichen Reihenfolge ausgewählt. Sind alle ausgeblendet, schließt sich der rechte Bereich und die übliche Öffnen-Schaltfläche entfällt. **Tabs im rechten Bereich** bleibt auf der Hauptseite erreichbar; der Editor ist auch über Übersicht und Seitenleistenmenü zugänglich.
 
 Pfeiltasten, Pos1 und Ende besuchen nur sichtbare Tabs. Die Terminal-Tastenkombination blendet keinen versteckten Tab ein, sondern bietet einen Link zu diesen Einstellungen. Ausblenden ändert nur die Darstellung: Anweisungen, Dateien, Änderungen, Artefakte, Pläne und Verlauf bleiben erhalten, Agentenwerkzeuge arbeiten weiter und laufende Terminals und Programme werden nicht beendet. Schließen bleibt im angezeigten Bereich verfügbar und ist kein konfigurierbarer Tab.

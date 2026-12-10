@@ -1,0 +1,45 @@
+version: 0.10.0
+date: 2026-12-10
+entries:
+  - category: improved
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: See recorded session tokens and open ChatGPT usage from the context indicator.
+      ro: Vezi tokenurile înregistrate și deschide utilizarea ChatGPT din indicatorul de context.
+      de: Kontextanzeige zeigt erfasste Sitzungstokens und verlinkt zur Nutzung in ChatGPT.
+      fr: Consultez les jetons enregistrés et ouvrez l’utilisation ChatGPT depuis l’indicateur de contexte.
+  - category: new
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: See MiniMax M Plan usage and reset times in Usage and Limits.
+      ro: Vezi utilizarea MiniMax M Plan și orele de resetare în Utilizare și limite.
+      de: Nutzung und Limits zeigt den MiniMax-M-Plan-Verbrauch und die Rücksetzzeiten.
+      fr: Consultez le quota MiniMax M Plan et ses heures de réinitialisation dans Utilisation et limites.
+  - category: new
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: See the last observed OpenAI API request and token rate limits in Usage and Limits.
+      ro: Vezi ultimele limite OpenAI API pentru cereri și tokenuri în Utilizare și limite.
+      de: Nutzung und Limits zeigt die zuletzt beobachteten OpenAI-API-Limits für Anfragen und Tokens.
+      fr: Consultez les dernières limites OpenAI API de requêtes et de jetons dans Utilisation et limites.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Typing in chat stays smooth while several sessions with long histories run in parallel.
+      ro: Tastarea în chat rămâne fluidă când mai multe sesiuni cu istoric lung rulează în paralel.
+      de: Die Eingabe im Chat bleibt flüssig, wenn mehrere Sitzungen mit langem Verlauf parallel laufen.
+      fr: La saisie reste fluide quand plusieurs sessions à long historique s’exécutent en parallèle.
+  - category: improved
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: Usage and Limits puts the model first and fits more statistics without scrolling.
+      ro: Utilizare și limite afișează întâi modelul și mai multe statistici fără derulare.
+      de: Nutzung und Limits zeigt zuerst das Modell und mehr Statistiken ohne Scrollen.
+      fr: Utilisation et limites affiche le modèle en premier et plus de statistiques sans défilement.
+  - category: improved
+    topic: { en: Workbenches, ro: Workbench-uri, de: Workbenches, fr: Workbenches }
+    text:
+      en: The right panel selects Files when you switch workbenches, if the tab is enabled.
+      ro: Panoul din dreapta selectează Fișiere la schimbarea workbench-ului, dacă fila este activată.
+      de: Beim Workbench-Wechsel wählt der rechte Bereich Dateien, wenn der Tab aktiviert ist.
+      fr: Le panneau droit sélectionne Fichiers au changement de workbench si l’onglet est activé.
