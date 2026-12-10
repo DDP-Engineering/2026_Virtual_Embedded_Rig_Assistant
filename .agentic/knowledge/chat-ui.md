@@ -112,10 +112,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   resizes on draft/width changes up to a scrolling cap. Model/mode controls are compact.
 - The scroll rail, the user-message navigator lane and bookmarks are described in
   [transcript navigation](chat-ui-transcript-navigation.md).
-- The context icon shows latest request-view/context tokens divided by reported
-  context window; missing capacity is displayed as unknown. Estimated values are
-  labeled. Its modal (SessionInspector) renders only UsageMeter (usage and limits cards, model, turns, tool calls);
-  instructions and available skills are in the Context tab. No view exposes or fabricates a raw provider/system wire prompt.
+- The context ring shows latest request-view/context tokens against the input budget, with unknown capacity and labeled estimates. The Usage and Limits dialog separates model context, recorded input/output across the conversation (with latest-turn statistics separate), and provider limits. The active connection follows session/workbench/app model selection. Only a ChatGPT subscription model offers the fixed ChatGPT usage settings page through the host's external-link handler; other connections show unavailable. No provider quota lookup is made. Instructions and skills stay in Context; no raw provider/system wire prompt is exposed.
 - Inspectors use native dialog modality, Escape/Close and opener focus restoration.
   App keys workspaces by workbench/session to isolate drafts and inspector state.
 - Workbench session disclosure uses a distinct 2rem button with Lucide right/down
@@ -192,7 +189,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 | Sent image previews, viewer activation and missing paths | transcript-images; main/display-documents | transcript-images.spec.ts; display-documents.test.ts |
 | Permission picker/approval cards/keys | composer,approval-card,transcript,use-session-events | workspace.test.ts; tests/e2e/approvals.spec.ts; run_program cards (risk badge, command, notes, file hashes, typed word): tests/e2e/program-approvals.spec.ts |
 | Plan task list and feedback | plan-tab/plan-feedback/plan-items;mock sessions | plan-tab.test.ts;plan-feedback.test.ts;tests/e2e/{plan,plan-review}.spec.ts |
-| Usage/Context | usage-meter, context-tab | usage-meter.test.ts; workspace.test.ts |
+| Usage/Context | usage-meter, session-inspector, context-tab | usage-meter.test.ts; workspace.test.ts; prompt-usage.spec.ts |
 | Transcript render cost (lazy disclosures, memoized rows/Markdown) | disclosure, transcript, markdown, transcript-projection | transcript-render.test.ts; `npm run eval:performance` |
 | Progressive transcript mount (newest first, idle chunks) | transcript | transcript-progressive.test.ts; `npm run eval:performance` (`firstScreenMs`) |
 

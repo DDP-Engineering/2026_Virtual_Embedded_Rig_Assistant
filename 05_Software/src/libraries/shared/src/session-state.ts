@@ -49,6 +49,8 @@ const tool = z.strictObject({
     })
     .optional(),
 });
+const recordedUsageSchema = usageEventSchema.pick({ inputTokens: true, outputTokens: true });
+
 export const sessionStateSchema = z.strictObject({
   title: z.string(),
   status: sessionStatusSchema,
@@ -100,6 +102,7 @@ export const sessionStateSchema = z.strictObject({
       turnId: z.string(),
       steps: z.number(),
       stopReason: stopReasonSchema.nullable(),
+      recordedUsage: recordedUsageSchema.optional(),
       limit: z.enum(["toolCalls", "output"]).optional(),
     }),
   ),
@@ -148,6 +151,8 @@ export const sessionStateSchema = z.strictObject({
   planComments: z.array(planCommentViewSchema),
   planReviews: z.array(planReviewSchema),
   usage: usageEventSchema.omit({ type: true }),
+  recordedCompactionUsage: recordedUsageSchema.optional(),
+  compactionUsageBaseline: recordedUsageSchema.optional(),
 });
 export type SessionState = z.infer<typeof sessionStateSchema>;
 export function emptySessionState(): SessionState {
@@ -317,6 +322,42 @@ function foldUsage(usage: Usage, event: z.infer<typeof usageEventSchema>): Usage
     };
   const { type: _, ...u } = event;
   return { ...usage, ...u };
+}
+
+function projectRecordedUsage(d: Draft, event: z.infer<typeof usageEventSchema>): void {
+  const s = d.s;
+  const { compactionStatus, promptIds, inputTokens, outputTokens } = event;
+  const baseline = s.compactionUsageBaseline;
+  if (compactionStatus === "running") {
+    // Each pass may announce its own cumulative counters. Keep the operation's initial
+    // baseline across a turn start; a lower counter means an interrupted operation reset.
+    if (!baseline || inputTokens < baseline.inputTokens || outputTokens < baseline.outputTokens)
+      s.compactionUsageBaseline = { inputTokens, outputTokens };
+    return;
+  }
+  delete s.compactionUsageBaseline;
+  // Standalone compaction ends with a status but no prompt owners. Inline compaction is
+  // included in the conducting turn's next owned usage event, not counted separately.
+  if (compactionStatus && compactionStatus !== "none" && !promptIds) {
+    if (!baseline) return;
+    const input = Math.max(0, inputTokens - baseline.inputTokens);
+    const output = Math.max(0, outputTokens - baseline.outputTokens);
+    if (input || output)
+      s.recordedCompactionUsage = {
+        inputTokens: (s.recordedCompactionUsage?.inputTokens ?? 0) + input,
+        outputTokens: (s.recordedCompactionUsage?.outputTokens ?? 0) + output,
+      };
+    return;
+  }
+  const index = s.turns.length - 1;
+  const turn = s.turns[index];
+  // The SDK can emit all-zero defaults even after a successful unmetered response.
+  if (!s.activeTurnId || turn?.turnId !== s.activeTurnId || (!inputTokens && !outputTokens)) return;
+  const previous = turn.recordedUsage;
+  const input = Math.max(previous?.inputTokens ?? 0, inputTokens);
+  const output = Math.max(previous?.outputTokens ?? 0, outputTokens);
+  if (input !== previous?.inputTokens || output !== previous?.outputTokens)
+    d.at("turns", index).recordedUsage = { inputTokens: input, outputTokens: output };
 }
 
 /** The single event switch shared by the fold and the live update. It never writes to `event`. */
@@ -553,6 +594,7 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "usage.updated": {
+      projectRecordedUsage(d, event);
       const input = Math.max(0, event.inputTokens - s.usage.inputTokens);
       const output = Math.max(0, event.outputTokens - s.usage.outputTokens);
       const owners = new Set(event.promptIds);

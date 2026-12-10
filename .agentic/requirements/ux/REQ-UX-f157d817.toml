@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-UX-f157d817"
+title = "Open ChatGPT subscription usage"
+status = "active"
+requirement = "When the user selects View usage in ChatGPT for the active ChatGPT subscription connection, the renderer shall request the desktop host to open https://chatgpt.com/settings/usage without a quota lookup or credential change."
+verification = "Select the action with a ChatGPT reference and check the exact confirmed external-link request."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/locales/"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/src/libraries/shared/src/chatgpt.test.ts"]
+priority = "normal"
+created = 2026-12-10
+updated = 2026-12-10

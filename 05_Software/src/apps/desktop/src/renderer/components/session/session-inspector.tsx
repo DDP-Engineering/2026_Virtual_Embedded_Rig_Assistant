@@ -1,11 +1,22 @@
-import type { SessionState } from "@vera/shared";
+import { useQuery } from "@tanstack/react-query";
+import { modelReferenceSchema, type SessionState } from "@vera/shared";
 import { X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { api } from "../../api/index.js";
+import { ErrorMessage } from "../error-message.js";
 import { UsageMeter } from "./usage-meter.js";
 
-/** The context window dialog: token usage, limits, model, turns and tool calls of the session. */
-export function SessionInspector({ state, close }: { state: SessionState; close: () => void }) {
+/** The context indicator opens independent context, recorded token and provider sections. */
+export function SessionInspector({
+  state,
+  defaultModelRef,
+  close,
+}: {
+  state: SessionState;
+  defaultModelRef?: string | null | undefined;
+  close: () => void;
+}) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
@@ -18,6 +29,7 @@ export function SessionInspector({ state, close }: { state: SessionState; close:
       if (origin?.isConnected) origin.focus();
     };
   }, []);
+  const provider = modelReferenceSchema.safeParse(state.modelRef ?? defaultModelRef).data?.split("/", 1)[0];
   return (
     <dialog
       ref={dialog}
@@ -29,13 +41,18 @@ export function SessionInspector({ state, close }: { state: SessionState; close:
       }}
     >
       <header>
-        <h2 id={title}>{t("chat.contextWindow")}</h2>
+        <h2 id={title}>{t("chat.usageAndLimits")}</h2>
         <button type="button" aria-label={t("panel.close")} onClick={close}>
           <X aria-hidden="true" />
         </button>
       </header>
       <div className="session-inspector-body">
-        <UsageMeter state={state} />
+        <section>
+          <h3>{t("chat.modelContext")}</h3>
+          <UsageMeter state={state} />
+        </section>
+        <SessionUsage turns={state.turns} compaction={state.recordedCompactionUsage} />
+        <ProviderLimits key={provider} provider={provider} />
       </div>
       <footer>
         <button type="button" data-action="close-inspector" onClick={close}>
@@ -43,5 +60,98 @@ export function SessionInspector({ state, close }: { state: SessionState; close:
         </button>
       </footer>
     </dialog>
+  );
+}
+
+type Turn = SessionState["turns"][number];
+type Counts = NonNullable<Turn["recordedUsage"]>;
+
+function SessionUsage({
+  turns,
+  compaction,
+}: {
+  turns: SessionState["turns"];
+  compaction: Counts | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language);
+  const total = useMemo(() => {
+    let counts = compaction ? { ...compaction } : undefined;
+    for (const turn of turns) {
+      const usage = turn.recordedUsage;
+      if (!usage) continue;
+      counts ??= { inputTokens: 0, outputTokens: 0 };
+      counts.inputTokens += usage.inputTokens;
+      counts.outputTokens += usage.outputTokens;
+    }
+    return counts;
+  }, [turns, compaction]);
+  const rows = (counts: Counts) => (
+    <dl>
+      <div className="usage-row">
+        <dt>{t("chat.usageInputTokens")}</dt>
+        <dd>{number.format(counts.inputTokens)}</dd>
+      </div>
+      <div className="usage-row">
+        <dt>{t("chat.usageOutputTokens")}</dt>
+        <dd>{number.format(counts.outputTokens)}</dd>
+      </div>
+    </dl>
+  );
+  const latest = turns.at(-1)?.recordedUsage;
+  return (
+    <section>
+      <h3>{t("chat.sessionUsage")}</h3>
+      <div className="usage-groups">
+        <div className="usage-group">
+          <h4>{t("chat.recordedUsage")}</h4>
+          {total ? rows(total) : <p>{t("chat.recordedUsageUnavailable")}</p>}
+        </div>
+        <div className="usage-group">
+          <h4>{t("chat.latestTurnUsage")}</h4>
+          {latest ? rows(latest) : <p>{t("chat.turnUsageUnavailable")}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProviderLimits({ provider }: { provider: string | undefined }) {
+  const { t } = useTranslation();
+  const [failure, setFailure] = useState<unknown>();
+  const providers = useQuery({
+    queryKey: ["providers.list"],
+    queryFn: () => api.invoke("providers.list", {}),
+    enabled: provider?.startsWith("custom:") === true,
+  });
+  const name =
+    provider === "chatgpt"
+      ? t("chatgpt.title")
+      : provider === "openai"
+        ? t("chat.openaiApiKey")
+        : (providers.data?.custom.find(({ id }) => id === provider)?.name ??
+          provider ??
+          t("chat.noActiveConnection"));
+  return (
+    <section>
+      <h3>{t("chat.providerLimits")}</h3>
+      <p>{t("chat.activeConnection", { name })}</p>
+      {provider === "chatgpt" ? (
+        <button
+          type="button"
+          onClick={() => {
+            setFailure(undefined);
+            void api
+              .invoke("app.openExternal", { url: "https://chatgpt.com/settings/usage", confirmed: true })
+              .catch(setFailure);
+          }}
+        >
+          {t("chat.viewChatgptUsage")}
+        </button>
+      ) : (
+        <p>{t("chat.providerLimitsUnavailable")}</p>
+      )}
+      {failure != null && <ErrorMessage error={failure} />}
+    </section>
   );
 }

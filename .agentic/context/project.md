@@ -173,6 +173,9 @@ Facts that span components:
 - Permission modes are Read-only, Ask, Auto-edit and Bypass, per session with a workbench default. Bypass gives file tools, commands and declared program runs the full OS-account filesystem scope after one explicit confirmation per change. Host-configured application data is refused for reads and writes in every mode, including through aliases. Commands and programs run with OS-account permissions and are not sandboxed. See file-tools, plugins and sessions.
 - Privacy masking has four areas: agent, exports, Display and Program runs. Settings hold the app defaults and each workbench may override them. See app-data.
 - The interface, help and approval texts exist in en, ro, de and fr.
+- In desktop chat, the context ring opens Usage and Limits. It separates model context, recorded
+  conversation tokens and provider limits. The ChatGPT action opens the provider settings page in the
+  system browser; VERA makes no quota queries from the dialog.
 - Provider model capabilities include input modalities. Settings > Providers stores the image opt-in for each custom model within its connection.
 - Settings Provider presets are searchable. Curated service bindings separate catalog and inference routes
   and scope each saved credential to its connection. Direct DeepSeek and Moonshot catalogs

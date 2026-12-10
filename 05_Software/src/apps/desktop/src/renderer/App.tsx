@@ -1111,6 +1111,9 @@ export function App() {
                           id={activeSession}
                           dictationMode={snapshot.data?.settings.dictationRecordingMode}
                           workbenchId={benchId}
+                          defaultModelRef={
+                            bench.data?.config.agent.model ?? snapshot.data?.settings.defaultModel
+                          }
                           detail={bench.data?.config.chat.detail ?? "normal"}
                           changed={changed}
                           readOnly={readOnly}

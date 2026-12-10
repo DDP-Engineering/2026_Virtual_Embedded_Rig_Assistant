@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-UX-7ac3795b"
+title = "Separate usage and limits in chat"
+status = "active"
+requirement = "When the desktop chat context ring is activated, the renderer shall open the accessible Usage and Limits dialog with Model context, Usage in this session and Provider limits in order, preserving context measurements and estimates, Escape and Close, and focus restoration."
+verification = "Open the existing ring, verify ordered headings and context values, then dismiss with Cancel and Close and verify focus returns."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/usage-meter.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/usage-meter.test.ts", "05_Software/tests/e2e/prompt-usage.spec.ts"]
+priority = "normal"
+created = 2026-12-10
+updated = 2026-12-10

@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-DATA-dd51219a"
+title = "Project recorded tokens by turn"
+status = "active"
+requirement = "When folding live or persisted usage events, the session reducer shall project cumulative recorded input and output once per turn independently of prompt projections and standalone compaction, keeping unreported usage distinct from zero."
+verification = "Replay repeated and lower cumulative counters, shared prompts, context-only usage, zero output and a multi-pass standalone summary overlapping a new turn; compare replay and live projection."
+affected_paths = ["05_Software/src/libraries/shared/src/session-state.ts"]
+linked_tests = ["05_Software/src/libraries/shared/src/prompt-usage.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts", "05_Software/tests/e2e/prompt-usage.spec.ts", "05_Software/src/libraries/core/src/sessions/compaction-durable.test.ts"]
+priority = "normal"
+created = 2026-12-10
+updated = 2026-12-10

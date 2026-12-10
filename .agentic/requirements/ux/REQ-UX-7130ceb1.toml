@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-UX-7130ceb1"
+title = "Display recorded conversation usage"
+status = "active"
+requirement = "When Usage and Limits is open, the dialog shall display recorded input and output for the current conversation independently of latest-turn statistics, with an unavailable state if no usage is recorded."
+verification = "Render measured and unmeasured turns together and then an unmeasured session, checking recorded totals, zero and absence separately."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/locales/"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/tests/e2e/prompt-usage.spec.ts"]
+priority = "normal"
+created = 2026-12-10
+updated = 2026-12-10

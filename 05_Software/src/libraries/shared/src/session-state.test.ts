@@ -200,7 +200,9 @@ it("folds terminal events identically with or without live deltas", () => {
   expect(initial.items).toEqual([]);
   expect(live.items.map((i) => i.kind)).toEqual(["user", "assistant", "tool", "assistant"]);
   expect(live.usage).toMatchObject({ inputTokens: 8, outputTokens: 3, contextTokens: 100 });
-  expect(live.turns).toEqual([{ turnId: "t", steps: 1, stopReason: "end" }]);
+  expect(live.turns).toEqual([
+    { turnId: "t", steps: 1, stopReason: "end", recordedUsage: { inputTokens: 8, outputTokens: 3 } },
+  ]);
   expect(shared.sessionStateSchema.parse(live)).toEqual(live);
 });
 it("projects reserved approval, change, artifact, todo, interruption and error events", () => {
@@ -263,9 +265,11 @@ it("drops unfinalized live text at an aborted boundary and detaches event-owned 
 });
 
 /** Compare the original reducer contract; reply ownership has its own event/replay assertions. */
-function withoutReplyOwnership(state: shared.SessionState): shared.SessionState {
+function originalProjection(state: shared.SessionState): shared.SessionState {
+  const { recordedCompactionUsage: _compaction, compactionUsageBaseline: _baseline, ...original } = state;
   return {
-    ...state,
+    ...original,
+    turns: state.turns.map(({ recordedUsage: _, ...turn }) => turn),
     items: state.items.map((item) => {
       if (item.kind !== "assistant") return item;
       const copy = { ...item };
@@ -688,7 +692,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
     for (const events of [mixed, durable])
       for (let n = 0; n <= events.length; n++) {
         const prefix = events.slice(0, n);
-        expect(withoutReplyOwnership(shared.foldSessionEvents(owned(prefix)))).toEqual(
+        expect(originalProjection(shared.foldSessionEvents(owned(prefix)))).toEqual(
           prefix.reduce(oracleApply, shared.emptySessionState()),
         );
       }
@@ -710,7 +714,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
 
   it("never writes to the events it folds", () => {
     const events = deepFreeze(owned(mixed));
-    expect(withoutReplyOwnership(shared.foldSessionEvents(events))).toEqual(
+    expect(originalProjection(shared.foldSessionEvents(events))).toEqual(
       mixed.reduce(oracleApply, shared.emptySessionState()),
     );
   });
@@ -721,7 +725,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
     for (const input of mixed) {
       const next = shared.applySessionEvent(state, deepFreeze(owned([input])[0] as shared.SessionEvent));
       oracle = oracleApply(oracle, input);
-      expect(withoutReplyOwnership(next)).toEqual(oracle);
+      expect(originalProjection(next)).toEqual(oracle);
       expect(next).not.toBe(state);
       state = deepFreeze(next);
     }

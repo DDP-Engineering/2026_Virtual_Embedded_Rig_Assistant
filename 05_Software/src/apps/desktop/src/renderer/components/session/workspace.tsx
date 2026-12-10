@@ -31,6 +31,7 @@ const sendUpdates = new EventTarget();
 export function SessionWorkspace({
   id,
   dictationMode,
+  defaultModelRef,
   workbenchId,
   changed,
   readOnly,
@@ -46,6 +47,7 @@ export function SessionWorkspace({
   composerFocused,
 }: {
   id?: string | undefined;
+  defaultModelRef?: string | null | undefined;
   dictationMode?: DictationRecordingMode | undefined;
   workbenchId: string;
   changed: () => void;
@@ -527,7 +529,13 @@ export function SessionWorkspace({
           }}
         />
       )}
-      {view && inspector && <SessionInspector state={view.state} close={() => setInspector(false)} />}
+      {view && inspector && (
+        <SessionInspector
+          state={view.state}
+          defaultModelRef={defaultModelRef}
+          close={() => setInspector(false)}
+        />
+      )}
 
       <dialog
         ref={stopDialog}

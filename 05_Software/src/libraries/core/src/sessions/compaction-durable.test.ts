@@ -337,6 +337,7 @@ it("makes a message sent during a background compaction wait for it without a se
     }),
   );
   const summaries = gateway.summaries.length;
+  const previous = env.service.get(id).snapshot.recordedCompactionUsage?.inputTokens ?? 0;
   env.service.send(id, long("three"));
   await env.service.waitIdle(id);
   await expect.poll(() => gateway.summaries.length).toBeGreaterThan(summaries);
@@ -353,6 +354,15 @@ it("makes a message sent during a background compaction wait for it without a se
   // Its model request started only after the held summary finished.
   const timeline = gateway.timeline;
   expect(timeline.indexOf("normal:during")).toBeGreaterThan(timeline.lastIndexOf("summary-done"));
+  const snapshot = env.service.get(id).snapshot;
+  expect(snapshot.recordedCompactionUsage).toEqual({
+    inputTokens: previous + 50 * (started - summaries),
+    outputTokens: 0,
+  });
+  expect(snapshot.turns.at(-1)?.recordedUsage).toEqual({
+    inputTokens: snapshot.usage.inputTokens,
+    outputTokens: 0,
+  });
 });
 
 it("aborts a background compaction on stop and records nothing", async () => {

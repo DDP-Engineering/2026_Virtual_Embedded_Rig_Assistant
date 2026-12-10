@@ -6,6 +6,7 @@ import {
   applySessionEvent,
   type DocumentIndexStatus,
   emptySessionState,
+  type SessionEvent,
   type WorkbenchEvent,
 } from "@vera/shared";
 import { act, createElement, type ReactElement } from "react";
@@ -19,6 +20,7 @@ import { WorkbenchNavigation } from "../workbench-navigation.js";
 import { AttachmentsContext } from "./attachments.js";
 import { Composer } from "./composer.js";
 import { Markdown } from "./markdown.js";
+import { SessionInspector } from "./session-inspector.js";
 import { SessionList } from "./session-list.js";
 import { Transcript } from "./transcript.js";
 import { SessionWorkspace } from "./workspace.js";
@@ -1728,12 +1730,28 @@ test("session context details stay closed until requested and editor grows and s
   expect(input.style.height).toBe("160px");
   await typeText(input, "");
   expect(input.style.height).toBe("40px");
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-action="show-context"]')?.click());
-  expect(container.querySelector("dialog[open] [data-usage]")).toBeTruthy();
+  const ring = container.querySelector<HTMLButtonElement>('[data-action="show-context"]');
+  const user = userEvent.setup();
+  ring?.focus();
+  await act(async () => user.keyboard("{Enter}"));
+  const dialog = container.querySelector("dialog[open]");
+  expect(dialog?.querySelector("h2")?.textContent).toBe("Usage and Limits");
+  expect(Array.from(dialog?.querySelectorAll("h3") ?? [], (heading) => heading.textContent)).toEqual([
+    "Model context",
+    "Usage in this session",
+    "Provider limits",
+  ]);
+  expect(dialog?.querySelector("[data-usage]")).toBeTruthy();
+  dialog?.querySelector<HTMLButtonElement>("header button")?.focus();
+  await act(async () => dialog?.dispatchEvent(new Event("cancel", { cancelable: true })));
+  expect(container.querySelector("dialog[open]")).toBeNull();
+  expect(document.activeElement).toBe(ring);
+  await act(async () => user.keyboard("{Enter}"));
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-action="close-inspector"]')?.click(),
   );
   expect(container.querySelector("[data-usage]")).toBeNull();
+  expect(document.activeElement).toBe(ring);
 });
 
 test.each([false, true])(
@@ -2473,4 +2491,49 @@ test("the draft stays editable and keeps what is typed while a model change relo
   await settle();
   expect(textarea().value).toBe("Typed during the reload");
   expect(sendButton().disabled).toBe(false);
+});
+
+test("inspector identifies the selected connection and reports only recorded session tokens", async () => {
+  const invoke = vi.spyOn(api, "invoke");
+  let state = emptySessionState();
+  const render = (modelRef: string | null) =>
+    createElement(SessionInspector, {
+      state: { ...state, modelRef },
+      defaultModelRef: "chatgpt/test-model",
+      close: () => {},
+    });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await mount(render(null), client);
+  expect(container.textContent).toContain("Recorded usage unavailable");
+  expect(container.textContent).toContain("ChatGPT subscription");
+  await act(async () => button("View usage in ChatGPT").click());
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("app.openExternal", {
+    url: "https://chatgpt.com/settings/usage",
+    confirmed: true,
+  });
+
+  const events: SessionEvent[] = [
+    { type: "turn.started", turnId: "first" },
+    { type: "usage.updated", inputTokens: 10, outputTokens: 0 },
+    { type: "turn.done", turnId: "first", stopReason: "end" },
+    { type: "turn.started", turnId: "second" },
+    { type: "usage.updated", inputTokens: 5, outputTokens: 0 },
+    { type: "turn.done", turnId: "second", stopReason: "end" },
+    { type: "turn.started", turnId: "unmeasured" },
+    { type: "usage.updated", inputTokens: 0, outputTokens: 0, contextTokens: 99, estimated: true },
+  ];
+  state = events.reduce(applySessionEvent, state);
+  await act(async () =>
+    root.render(createElement(QueryClientProvider, { client }, render("openai/test-model"))),
+  );
+  expect(container.textContent).toContain("OpenAI API key");
+  expect(container.textContent).toContain("Provider limits unavailable");
+  expect(container.textContent).not.toContain("View usage in ChatGPT");
+  expect(container.textContent).not.toContain("Recorded usage unavailable");
+  expect(
+    [...container.querySelectorAll("section")]
+      .find((section) => section.querySelector("h3")?.textContent === "Usage in this session")
+      ?.querySelector("dl")?.textContent,
+  ).toBe("Input tokens15Output tokens0");
+  expect(container.textContent).toContain("Latest turnTurn usage unavailable");
 });

@@ -117,6 +117,17 @@ test("native chat retains per-prompt tokens and initial context through tools, l
     await expect(lines.nth(0)).toContainText("320");
     await expect(lines.nth(1)).toContainText("540");
     await expect(lines.nth(0)).toContainText("≈");
+    const ring = () => page.locator('[data-action="show-context"]');
+    const expectRecordedUsage = async (label: string) => {
+      await ring().press("Enter");
+      const dialog = page.getByRole("dialog", { name: label });
+      const recorded = dialog.locator(".usage-group").filter({ hasText: /Recorded usage|Erfasste Nutzung/ });
+      await expect(recorded.locator("dd")).toHaveText(["860", "59"]);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(ring()).toBeFocused();
+    };
+    await expectRecordedUsage("Usage and Limits");
     for (const [language, label] of [
       ["ro", "Context inițial"],
       ["de", "Anfangskontext"],
@@ -152,6 +163,7 @@ test("native chat retains per-prompt tokens and initial context through tools, l
       id,
     );
     expect(restarted.snapshot.items.filter((i) => i.kind === "user")).toEqual(users);
+    await expectRecordedUsage("Nutzung und Limits");
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {
     await app.close();

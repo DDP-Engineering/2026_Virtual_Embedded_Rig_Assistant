@@ -3306,6 +3306,18 @@ legend {
   overflow: auto;
   min-height: 0;
   padding: 1rem 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.session-inspector-body > section > h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+.session-inspector-body > section > p {
+  margin: 0.5rem 0;
+}
+.usage-group > p {
+  margin: 0;
 }
 .session-inspector > footer {
   display: flex;
@@ -3344,7 +3356,7 @@ legend {
 .usage-group dl {
   margin: 0;
 }
-.usage-group h3 {
+.usage-group h4 {
   margin: 0 0 0.5rem;
   font-size: 0.85rem;
   text-transform: uppercase;

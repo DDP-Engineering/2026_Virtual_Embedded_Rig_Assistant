@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-UX-24f39fd0"
+title = "Identify unsupported provider limits"
+status = "active"
+requirement = "While a connection without provider quota support is active, the dialog shall identify that connection and show Provider limits unavailable rather than quota values or the ChatGPT action."
+verification = "Switch from ChatGPT to native OpenAI in the open dialog and verify the new label, unavailable state and absent action."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/locales/"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+priority = "normal"
+created = 2026-12-10
+updated = 2026-12-10

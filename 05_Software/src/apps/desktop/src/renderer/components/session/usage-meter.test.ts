@@ -7,40 +7,45 @@ import { expect, it } from "vitest";
 import i18n from "../../i18n.js";
 import { ContextIndicator, UsageMeter } from "./usage-meter.js";
 
-it.each(["en", "ro", "de"])("presents translated status and request view tokens in %s", async (language) => {
-  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const element = document.createElement("div");
-  const root = createRoot(element);
-  const state = emptySessionState();
-  state.usage = {
-    inputTokens: 17,
-    outputTokens: 3,
-    contextTokens: 1200,
-    requestViewTokens: 1200,
-    compactionStatus: "completed",
-    estimated: true,
-  };
-  try {
-    await i18n.changeLanguage(language);
-    await act(async () => root.render(createElement(UsageMeter, { state })));
-    expect(element.querySelector('[role="status"]')?.textContent).toBe(i18n.t("chat.compaction.completed"));
-    // Each figure is a label/value row, with the number formatted for the language.
-    const rows = new Map(
-      [...element.querySelectorAll(".usage-row")].map((row) => [
-        row.querySelector("dt")?.textContent,
-        row.querySelector("dd")?.textContent,
-      ]),
-    );
-    const n = (value: number) => new Intl.NumberFormat(language).format(value);
-    expect(rows.get(i18n.t("chat.requestView"))).toBe(n(1200));
-    expect(rows.get(i18n.t("chat.estimated"))).toBe(n(1200));
-    expect(rows.get(i18n.t("chat.promptInput"))).toBe(n(17));
-    expect(rows.get(i18n.t("chat.promptOutput"))).toBe(n(3));
-  } finally {
-    await act(async () => root.unmount());
-    await i18n.changeLanguage("en");
-  }
-});
+it.each(["en", "ro", "de", "fr"])(
+  "presents translated status and request view tokens in %s",
+  async (language) => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const element = document.createElement("div");
+    const root = createRoot(element);
+    const state = emptySessionState();
+    state.usage = {
+      inputTokens: 17,
+      outputTokens: 3,
+      contextTokens: 1200,
+      requestViewTokens: 1200,
+      contextWindow: 16384,
+      inputBudgetTokens: 14000,
+      compactionStatus: "completed",
+      estimated: true,
+    };
+    try {
+      await i18n.changeLanguage(language);
+      await act(async () => root.render(createElement(UsageMeter, { state })));
+      expect(element.querySelector('[role="status"]')?.textContent).toBe(i18n.t("chat.compaction.completed"));
+      // Each figure is a label/value row, with the number formatted for the language.
+      const rows = new Map(
+        [...element.querySelectorAll(".usage-row")].map((row) => [
+          row.querySelector("dt")?.textContent,
+          row.querySelector("dd")?.textContent,
+        ]),
+      );
+      const n = (value: number) => new Intl.NumberFormat(language).format(value);
+      expect(rows.get(i18n.t("chat.requestView"))).toBe(n(1200));
+      expect(rows.get(i18n.t("chat.estimated"))).toBe(n(1200));
+      expect(rows.get(i18n.t("chat.window"))).toBe(n(16384));
+      expect(rows.get(i18n.t("chat.inputBudget"))).toBe(n(14000));
+    } finally {
+      await act(async () => root.unmount());
+      await i18n.changeLanguage("en");
+    }
+  },
+);
 
 it("shows the input budget in the composer and both denominators in details", async () => {
   const state = emptySessionState();

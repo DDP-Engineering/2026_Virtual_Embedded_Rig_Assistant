@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Chat, ro: Conversație, de: Chat, fr: Conversation }
+    text:
+      en: See recorded session tokens and open ChatGPT usage from the context indicator.
+      ro: Vezi tokenurile înregistrate și deschide utilizarea ChatGPT din indicatorul de context.
+      de: Kontextanzeige zeigt erfasste Sitzungstokens und verlinkt zur Nutzung in ChatGPT.
+      fr: Consultez les jetons enregistrés et ouvrez l’utilisation ChatGPT depuis l’indicateur de contexte.

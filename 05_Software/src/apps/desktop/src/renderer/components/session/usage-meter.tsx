@@ -31,7 +31,7 @@ export function UsageMeter({ state }: { state: SessionState }) {
     </div>
   );
   return (
-    <section className="usage-meter" data-usage>
+    <div className="usage-meter" data-usage>
       {inputPercent !== undefined && (
         <div className="usage-bar">
           <span>
@@ -49,17 +49,14 @@ export function UsageMeter({ state }: { state: SessionState }) {
       )}
       <div className="usage-groups">
         <div className="usage-group">
-          <h3>{t("chat.usageGroup")}</h3>
+          <h4>{t("chat.contextUsageGroup")}</h4>
           <dl>
-            {row(t("chat.promptInput"), u.inputTokens)}
-            {row(t("chat.promptOutput"), u.outputTokens)}
-            {u.contextTokens !== undefined &&
-              row(u.estimated ? t("chat.estimated") : t("chat.counted"), u.contextTokens)}
+            {row(u.estimated ? t("chat.estimated") : t("chat.counted"), u.contextTokens)}
             {u.requestViewTokens !== undefined && row(t("chat.requestView"), u.requestViewTokens)}
           </dl>
         </div>
         <div className="usage-group">
-          <h3>{t("chat.limitsGroup")}</h3>
+          <h4>{t("chat.contextBudgetGroup")}</h4>
           <dl>
             {row(t("chat.window"), u.contextWindow)}
             {row(t("chat.inputBudget"), u.inputBudgetTokens)}
@@ -81,7 +78,7 @@ export function UsageMeter({ state }: { state: SessionState }) {
           {t(compactionKeys[compactionIndex[u.compactionStatus]])}
         </p>
       )}
-    </section>
+    </div>
   );
 }
 
