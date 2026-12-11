@@ -3391,9 +3391,24 @@ legend {
   overflow-wrap: anywhere;
 }
 .usage-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  column-gap: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.usage-summary .usage-row {
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+.usage-summary .usage-row:first-child {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+.usage-summary .usage-row dt {
+  flex-shrink: 0;
+}
+.usage-summary .usage-row:first-child dd {
+  text-align: start;
 }
 .usage-summary .usage-row + .usage-row {
   border-top: 0;
