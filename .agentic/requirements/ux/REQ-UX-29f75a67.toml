@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-29f75a67"
+
+title = "Interact with an offline terminal preview"
+
+status = "active"
+
+requirement = """
+When an engineer opens chat in an interactive terminal, the CLI shall provide a local, editable, multiline terminal preview with a deterministic streamed sample.
+"""
+
+verification = "Submit a multiline draft and observe the local replay; edit a second draft as the sample streams and resize the terminal."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/terminal-copy.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

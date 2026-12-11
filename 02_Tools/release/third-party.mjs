@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** The workspaces whose code the desktop bundle contains. */
-const bundledWorkspaces = ["src/apps/desktop", "src/libraries/core", "src/libraries/shared"];
+const bundledWorkspaces = ["src/apps/desktop", "src/apps/cli", "src/libraries/core", "src/libraries/shared"];
 
 /**
  * The third-party libraries of the desktop application with version and license: the direct dependencies
@@ -31,5 +31,6 @@ export function thirdPartyNotices(software) {
   const lines = thirdPartyComponents(software).map((item) =>
     [item.name, item.version, item.license || "license not declared"].join("  "),
   );
-  return `VERA includes these third-party components (name, version, license):\n\n${lines.join("\n")}\n`;
+  const piLicense = readFileSync(new URL("../delivery/licenses/pi-tui-MIT.txt", import.meta.url), "utf8");
+  return `VERA includes these third-party components (name, version, license):\n\n${lines.join("\n")}\n\n@earendil-works/pi-tui\n${piLicense}`;
 }

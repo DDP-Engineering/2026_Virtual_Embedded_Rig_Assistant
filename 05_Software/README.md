@@ -276,6 +276,14 @@ when returning to Electron development. The mock fixture version is taken from t
 
 Packaging checks every offline PDF CMap/font/WASM resource against the pinned pdfjs-dist source bytes in staging and final ASAR. When both Windows certificate SHA1 and subject selectors are supplied, both constrain certificate selection.
 
+## Offline terminal preview
+
+From this folder, run `python ../02_Tools/environment/npmw.py run vera -- chat` (Ubuntu: `python3`).
+Use `--lang en|ro|de|fr` after `chat` for an explicit language. In a packaged installation pass
+`chat` to the bundled launcher. Enter submits a draft and streams a fixed local response, Shift+Enter
+or Ctrl+J adds a line, Esc stops replay and Ctrl+C exits. Type a second draft or resize the terminal
+during playback. The prototype keeps the conversation in memory and needs no model or workbench.
+
 ## Headless CLI
 
 Index and search local workbench documents with `npm run vera -- index --workbench <dir>`

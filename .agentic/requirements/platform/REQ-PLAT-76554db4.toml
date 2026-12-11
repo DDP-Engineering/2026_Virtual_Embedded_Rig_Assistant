@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-76554db4"
+
+title = "Require an interactive console for the terminal preview"
+
+status = "active"
+
+requirement = """
+If either terminal input or output is redirected or TERM indicates a dumb terminal, the chat command shall give a plain diagnostic before entering interactive mode.
+"""
+
+verification = "Substitute redirected input, redirected output and TERM=dumb independently; check exit and plain diagnostics without terminal writes."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/index.ts", "05_Software/src/apps/cli/windows/ConsoleHost.cs", "02_Tools/release/package.mjs"]
+
+linked_tests = ["05_Software/tests/integration/cli.test.ts", "05_Software/src/apps/cli/src/terminal-command.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

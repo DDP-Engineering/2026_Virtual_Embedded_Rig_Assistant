@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { importSoftware, software } from "../environment/software.mjs";
 import { pluginCatalogKey } from "../release/update-config.mjs";
 
-/** Build the same headless CLI for the source workspace or the desktop package. */
+/** Build the same CLI for the source workspace or the desktop package. */
 export async function buildCli({ outdir = "src/apps/cli/dist", packaged = false } = {}) {
   const { build } = await importSoftware("esbuild");
   const { version } = JSON.parse(await readFile(resolve(software, "src/apps/cli/package.json"), "utf8"));
@@ -18,6 +18,7 @@ export async function buildCli({ outdir = "src/apps/cli/dist", packaged = false 
     },
     outdir,
     bundle: true,
+    splitting: true,
     define: {
       __VERA_PLUGIN_CATALOG_KEY__: JSON.stringify(pluginCatalogKey(process.env.VERA_PLUGIN_CATALOG_KEY)),
       __VERA_BUNDLED_PLUGINS__: packaged

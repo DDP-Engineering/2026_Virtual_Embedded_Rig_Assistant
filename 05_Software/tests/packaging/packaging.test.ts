@@ -132,6 +132,7 @@ it("requires native CPU files and rejects foreign native platform payloads", asy
       "conpty/conpty.dll",
       "conpty/OpenConsole.exe",
     ].map((name) => `node_modules/node-pty/prebuilds/win32-x64/${name}`),
+    "node_modules/@earendil-works/pi-tui/native/win32/prebuilds/win32-x64/win32-platform.node",
     "node_modules/better-sqlite3/prebuilds/win32-x64.node",
     "node_modules/onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node",
     "node_modules/onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
@@ -140,6 +141,15 @@ it("requires native CPU files and rejects foreign native platform payloads", asy
     "node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxil.dll",
   ];
   expect(() => validateNativeFiles(paths, "win32")).not.toThrow();
+  expect(() =>
+    validateNativeFiles(
+      [
+        ...paths,
+        "node_modules/@earendil-works/pi-tui/native/win32/prebuilds/win32-arm64/win32-platform.node",
+      ],
+      "win32",
+    ),
+  ).toThrow(/foreign native/);
   expect(() =>
     validateNativeFiles([...paths, "node_modules/better-sqlite3/prebuilds/linux-x64.node"], "win32"),
   ).toThrow(/foreign native/);
@@ -156,6 +166,7 @@ it("rejects missing, empty or altered individual PDF resources despite intact si
   try {
     for (const path of [
       "node_modules/node-pty/prebuilds/linux-x64/pty.node",
+      "node_modules/@earendil-works/pi-tui/native/linux/prebuilds/linux-x64/linux-platform-x11.node",
       "node_modules/better-sqlite3/prebuilds/linux-x64.node",
       `${native}onnxruntime_binding.node`,
       `${native}libonnxruntime.so.1`,

@@ -11,10 +11,11 @@ it("lists the dependencies of the desktop, core and shared workspaces with versi
   const components: { name: string; version: string; license: string }[] = tool.thirdPartyComponents(root);
   const names = components.map((item) => item.name);
   // react: desktop only; mammoth: core only; zod: core and shared.
-  for (const name of ["react", "mammoth", "zod"]) expect(names).toContain(name);
+  for (const name of ["react", "mammoth", "zod", "@earendil-works/pi-tui"]) expect(names).toContain(name);
   expect(names.filter((name) => name === "zod")).toHaveLength(1);
   expect(names.some((name) => name.startsWith("@vera/"))).toBe(false);
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
+  expect(tool.thirdPartyNotices(root)).toContain("Copyright (c) 2026 Earendil Inc.");
   const mammoth = components.find((item) => item.name === "mammoth");
   expect(mammoth?.version).toMatch(/^\d+\.\d+\.\d+/);
   expect(mammoth?.license).not.toBe("");
@@ -28,6 +29,7 @@ it("takes a workspace's own copy before the hoisted one and keeps two versions a
       "src/apps/desktop": { dependencies: { "@vera/core": "1.0.0", semver: "7.0.0", yaml: "2.0.0" } },
       "src/libraries/core": { dependencies: { semver: "6.0.0", yaml: "2.0.0" } },
       "src/libraries/shared": {},
+      "src/apps/cli": {},
     };
     for (const [workspace, manifest] of Object.entries(manifests)) {
       await mkdir(join(software, workspace), { recursive: true });

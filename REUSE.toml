@@ -21,3 +21,9 @@ path = "05_Software/src/models/Xenova/multilingual-e5-small/LICENSE.txt"
 precedence = "closest"
 SPDX-FileCopyrightText = "Microsoft Corporation"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "02_Tools/delivery/licenses/pi-tui-MIT.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Earendil Inc."
+SPDX-License-Identifier = "MIT"

@@ -82,7 +82,17 @@ export function inspectPayloadFiles(files) {
   return problems;
 }
 
+function piNativeFile(platform) {
+  const name = platform === "win32" ? "win32-platform.node" : "linux-platform-x11.node";
+  return `node_modules/@earendil-works/pi-tui/native/${platform}/prebuilds/${platform}-x64/${name}`;
+}
+
 export function foreignNative(path, platform) {
+  if (path.startsWith("node_modules/@earendil-works/pi-tui/native/")) {
+    const native = piNativeFile(platform);
+    const candidate = path.replace(/\/$/, "");
+    return candidate !== native && !native.startsWith(`${candidate}/`);
+  }
   const pty = /node-pty\/prebuilds\/([^/]+)\//.exec(path);
   const sqlite = /better-sqlite3\/prebuilds\/([^/]+)\.node$/.exec(path);
   const onnx = /onnxruntime-node\/bin\/napi-v6\/([^/]+)\/([^/]+)\//.exec(path);
@@ -102,6 +112,7 @@ export function validateNativeFiles(paths, platform) {
   const ort = `node_modules/onnxruntime-node/bin/napi-v6/${platform}/x64/`;
   const required = [
     ...ptyNativeFiles(platform),
+    piNativeFile(platform),
     `node_modules/better-sqlite3/prebuilds/${platform}-x64.node`,
     `${ort}onnxruntime_binding.node`,
     ...(platform === "win32"

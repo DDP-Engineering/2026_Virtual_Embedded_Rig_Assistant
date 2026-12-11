@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: new
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Try the offline terminal preview. Type and resize while a sample reply streams.
+      ro: Încearcă prototipul offline cu comanda chat. Scrie și redimensionează terminalul în timpul redării.
+      de: Teste die Offline-Vorschau. Tippe und ändere die Fenstergröße während der Beispielantwort.
+      fr: Essayez l’aperçu hors ligne avec la commande chat. Écrivez et redimensionnez pendant la réponse.

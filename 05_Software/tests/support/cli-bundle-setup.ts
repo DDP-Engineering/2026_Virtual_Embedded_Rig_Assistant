@@ -27,6 +27,7 @@ export default async function setup(project: TestProject) {
       ),
       outdir: output,
       bundle: true,
+      splitting: true,
       format: "esm",
       platform: "node",
       target: "node24",

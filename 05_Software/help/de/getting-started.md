@@ -49,3 +49,7 @@ Möchte der Agent eine Datei ändern oder ein Programm ausführen, fragt er zuer
 - Lassen Sie den Agenten mit den Werkzeugen an Ihrem Laborplatz arbeiten: [Plugins](plugins.md).
 - Erfahren Sie, wie Sitzungen, das Steuern laufender Durchläufe und der Export funktionieren: [Chat und Sitzungen](chat-and-sessions.md).
 - Passen Sie Textgrößen, Design und Aktualisierungen an: [Einstellungen](settings.md).
+
+## Offline-Terminalvorschau ausprobieren
+
+Starte im Terminal unter Windows `.\vera-cli.cmd chat --lang de` aus dem VERA-Ordner. Unter Linux verwende nach der Installation `vera-cli chat --lang de` (im entpackten Paket `./vera-cli`). Eingabe sendet deinen Text und startet eine feste Beispielantwort. Während der Wiedergabe kannst du weiterschreiben oder die Fenstergröße ändern. Umschalt+Eingabe oder Strg+J fügt eine Zeile ein, Esc stoppt die Wiedergabe und Strg+C beendet die Vorschau. Die Texte bleiben nur für die Dauer der Vorschau im Speicher.
