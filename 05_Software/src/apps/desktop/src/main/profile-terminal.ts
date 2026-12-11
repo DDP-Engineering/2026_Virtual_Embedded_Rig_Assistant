@@ -26,13 +26,14 @@ import type { CredentialFile } from "./credentials.js";
 import type { ProviderGateway } from "./provider-gateway.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
-import { type TerminalCapabilityHost, terminalCapabilities } from "./terminal-capabilities.js";
+import { terminalCapabilities } from "./terminal-capabilities.js";
+import { type TerminalPluginHost, TerminalPluginSetup } from "./terminal-plugin-setup.js";
 import { terminalSettings } from "./terminal-settings.js";
 import { saveLayout, sessionStatus } from "./terminal-status.js";
 
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
-interface Host extends TerminalCapabilityHost {
+interface Host extends TerminalPluginHost {
   acquire(folder: string): Promise<Lease>;
   gateway: () => ProviderGateway;
   providers: ProviderSettings;
@@ -108,6 +109,7 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
 }
 
 class BoundSession {
+  private readonly pluginSetup = new TerminalPluginSetup();
   private opened = false;
   private lease: Lease | undefined;
   private id: string | undefined;
@@ -214,6 +216,8 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "pluginSetup":
+        return this.pluginSetup.call(call.request, this.host, workbench, this.signal);
       case "setLayout":
         return saveLayout(this.host.settings, scope.workbenchId, id, call, this.signal);
       case "status":

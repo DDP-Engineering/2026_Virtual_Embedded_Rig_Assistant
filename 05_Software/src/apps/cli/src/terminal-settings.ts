@@ -16,6 +16,7 @@ import { statusEditor } from "./terminal-status.js";
 export interface TerminalPanel {
   render(width?: number): string;
   readonly closed?: boolean;
+  readonly result?: string | undefined;
   input(data: string): void | "close" | Promise<void>;
 }
 

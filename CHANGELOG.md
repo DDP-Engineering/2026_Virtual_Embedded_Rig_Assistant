@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Review, install, trust and configure plugins and set up their programs in the interactive terminal.
+
 - Browse, inspect, enable and disable plugins, tools and skills in the terminal's active workbench.
 
 - Customize the terminal status line by profile, workbench or session and inspect context and recorded usage with `/status`.

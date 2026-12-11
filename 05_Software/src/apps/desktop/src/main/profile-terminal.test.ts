@@ -24,6 +24,7 @@ import {
   terminalStatusSchema,
 } from "@vera/shared";
 import { expect, it, vi } from "vitest";
+import { PartsAccessService } from "./parts-access.js";
 import { connectProfileTerminal } from "./profile-terminal.js";
 
 /** A synthetic terminal speaking the real local protocol, without an Electron window or a vault. */
@@ -585,4 +586,121 @@ it("keeps core ownership and active plugin restrictions when installed plugins d
     });
     expect(rows.find((t) => t.name === "read")).toMatchObject({ source: "core", description: "Read file" });
   });
+});
+
+it("binds setup confirmation to the reviewed local, catalog or workbench package", async () => {
+  const { host, config } = fixture();
+  const sha256 = "a".repeat(64);
+  const manifest = {
+    id: "meter",
+    version: "1.0.0",
+    programs: { echo: { install: { find: {} } } },
+    settings: { token: { kind: "secret", scope: "wokwi", description: "CI key" } },
+  };
+  const review = { manifest, sha256, path: "/fixture", issues: [] };
+  const install = vi.fn(async () => ({ id: "meter" }));
+  const trustScoped = vi.fn(async () => ({ id: "meter" }));
+  const catalogInstall = vi.fn(async () => ({ id: "meter" }));
+  const scoped = {
+    reviewScoped: vi.fn(async () => review),
+    trustScoped,
+    load: vi.fn(async () => ({ manifest, folder: "/fixture/meter", record: { sha256: review.sha256 } })),
+  };
+  const forWorkbench = vi.fn(() => scoped);
+  const provisionPlugin = vi.fn(async (store: { load: (id: string) => Promise<unknown> }) => {
+    await store.load("meter");
+    return [{ name: "echo", state: "missing", kind: "find", hint: "Find Node" }];
+  });
+  const save = vi.fn(async () => ({ status: "saved" }));
+  Object.assign(host, {
+    plugins: { review: vi.fn(async () => review), install, forWorkbench },
+    catalog: {
+      review: vi.fn(async () => ({ review, source: "https://fixture.invalid/meter.zip", tier: "official" })),
+      install: catalogInstall,
+    },
+    provisionPlugin,
+    pluginCredentials: { wokwi: { save } },
+    pluginSettingStates: async () => [{ name: "token", kind: "secret", state: "stored", refs: ["lab"] }],
+  });
+  Object.assign(host.credentials, { secureStorage: true, registerSecret: vi.fn() });
+  const initial = {
+    op: "pluginSetup",
+    request: { action: "review", source: "local", target: "/fixture" },
+  } as const;
+  expect(terminalCallSchema.safeParse(initial).success).toBe(true);
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const apply = (token: string) => call({ op: "pluginSetup", request: { action: "apply", token } });
+    const stale = (await call(initial)) as { token: string };
+    review.sha256 = "b".repeat(64);
+    await expect(apply(stale.token)).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(install).not.toHaveBeenCalled();
+    review.sha256 = sha256;
+    for (const [source, target] of [
+      ["local", "/fixture"],
+      ["local", "/fixture.zip"],
+      ["catalog", "meter"],
+      ["trust", "meter"],
+      ["provision", "meter"],
+    ] as const) {
+      const data = (await call({ op: "pluginSetup", request: { action: "review", source, target } })) as {
+        token: string;
+      };
+      const result = await apply(data.token);
+      if (source === "provision") expect(JSON.stringify(result)).toContain("Find Node");
+      await expect(apply(data.token)).rejects.toMatchObject({ code: "CONFLICT" });
+    }
+    expect(install.mock.calls).toEqual([
+      ["/fixture", sha256],
+      ["/fixture.zip", sha256],
+    ]);
+    expect(catalogInstall).toHaveBeenCalledWith("meter", sha256);
+    expect(forWorkbench).toHaveBeenCalledWith("board");
+    expect(trustScoped).toHaveBeenCalledWith("meter", sha256);
+    expect(provisionPlugin).toHaveBeenCalledTimes(1);
+    const changed = (await call({
+      op: "pluginSetup",
+      request: { action: "review", source: "provision", target: "meter" },
+    })) as { token: string };
+    review.sha256 = "c".repeat(64);
+    await expect(apply(changed.token)).rejects.toMatchObject({ code: "CONFLICT" });
+    review.sha256 = sha256;
+    expect(config.plugins.enabled).toEqual(["board"]);
+    const input = {
+      action: "credential",
+      id: "meter",
+      name: "token",
+      scope: "wokwi",
+      sha256,
+      ref: "lab",
+      secret: "NEVER-RENDER",
+    } as const;
+    await expect(call({ op: "pluginSetup", request: { ...input, name: "unknown" } })).rejects.toMatchObject({
+      code: "INVALID",
+    });
+    expect(save).not.toHaveBeenCalled();
+    Object.assign(host.credentials, { secureStorage: false });
+    const value = await call({ op: "pluginSetup", request: input });
+    expect(value).toMatchObject({ secure: false, states: [{ state: "stored", refs: ["lab"] }] });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ storageConsent: false }));
+    expect(JSON.stringify(value)).not.toContain(input.secret);
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ ref: "lab", token: input.secret }));
+  });
+});
+
+it("saves a terminal supplier key without replacing Desktop supplier preferences", async () => {
+  const update = vi.fn();
+  const modify = vi.fn();
+  const service = new PartsAccessService({
+    settings: { get: () => ({ settings: {} }), update },
+    credentials: { secureStorage: true, registerSecret: vi.fn(), checkpoint: async () => vi.fn(), modify },
+    createProvider: () => ({ revoke: vi.fn() }),
+    changed: vi.fn(),
+  } as unknown as ConstructorParameters<typeof PartsAccessService>[0]);
+  await expect(service.saveKey("digikey", { secret: "marker" })).rejects.toMatchObject({ code: "INVALID" });
+  expect(modify).not.toHaveBeenCalled();
+  await service.saveKey("digikey", { id: "client", secret: "marker" });
+  expect(modify).toHaveBeenCalledWith("parts:digikey", expect.any(Function), { storageConsent: false });
+  expect(update).not.toHaveBeenCalled();
 });

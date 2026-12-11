@@ -379,3 +379,58 @@ it("lists slash commands while typing and completes or invokes only the selected
     await closed;
   }
 });
+
+it.each(["turn.done", "session.interrupted"] as const)(
+  "keeps secret input private during an external %s",
+  async (type) => {
+    const ui = fixture();
+    const controller = new AbortController();
+    let notify: (event: SessionEvent) => void = () => {};
+    const session: CliSession = {
+      id: "ses_fixture",
+      model: "openai/one",
+      control: vi.fn(async () => ({
+        id: "meter",
+        sha256: "e".repeat(64),
+        secure: true,
+        settings: { key: { kind: "secret", scope: "wokwi", description: "CI token" } },
+        states: [{ name: "key", kind: "secret", state: "missing" }],
+      })),
+      send: vi.fn(),
+      subscribe(listener) {
+        notify = (e) => listener(undefined, e);
+        return () => {};
+      },
+      waitIdle: async () => null,
+      stop: vi.fn(),
+      isPending: () => false,
+      decide: vi.fn(),
+    };
+    const closed = runPreview("en", controller.signal, ui.terminal, session);
+    try {
+      ui.type("\x1b[200~/plugins configure meter\x1b[201~");
+      ui.type("\r");
+      await vi.waitFor(() => expect(ui.output()).toContain("CI token"));
+      ui.type("\r");
+      ui.type("lab");
+      ui.type("\r");
+      await vi.waitFor(() => expect(ui.output()).toContain("Hidden input"));
+      notify(
+        type === "turn.done" ? { type, turnId: "desktop", stopReason: "end" } : { type, turnId: "desktop" },
+      );
+      ui.type("\x1b[200~PRIVATE-TOKEN\x1b[201~");
+      ui.type("\r");
+      expect(session.send).not.toHaveBeenCalled();
+      await vi.waitFor(() =>
+        expect(session.control).toHaveBeenCalledWith({
+          op: "pluginSetup",
+          request: expect.objectContaining({ action: "credential", secret: "PRIVATE-TOKEN" }),
+        }),
+      );
+      expect(ui.output()).not.toContain("PRIVATE-TOKEN");
+    } finally {
+      controller.abort();
+      await closed;
+    }
+  },
+);

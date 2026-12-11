@@ -251,3 +251,148 @@ it("loads skill contents only on request and keeps commands out of the conversat
   expect(await terminalControl("/skills show ../other", session, model, copy)).toBe(copy.invalid);
   expect(session.send).not.toHaveBeenCalled();
 });
+
+it("reviews plugin programs and the destination, cancelling or committing only on explicit input", async () => {
+  const { session } = fixture();
+  const token = "12345678-9abc-4def-8abc-123456789012";
+  const sha256 = "d".repeat(64);
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op !== "pluginSetup") throw Error("unexpected");
+    return call.request.action === "review"
+      ? {
+          token,
+          sha256,
+          id: "meter",
+          source: "/tmp/new meter",
+          workbench: "Demo",
+          version: "1.0.0",
+          programs: ["echo · find"],
+          issues: [],
+          enabled: false,
+        }
+      : { id: "meter" };
+  });
+  session.control = control;
+  const panel = await terminalControl("/plugins install /tmp/new meter", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing install review");
+  expect(panel.render(120)).toContain(sha256);
+  expect(panel.render(120)).toContain("echo");
+  expect(panel.render(120)).toContain("Profile");
+  expect(panel.input("\x1b")).toBe("close");
+  expect(control).toHaveBeenCalledTimes(1);
+  const next = await terminalControl("/plugins install /tmp/new meter", session, model, copy);
+  if (typeof next === "string" || !("input" in next)) throw Error("missing install review");
+  await next.input("\r");
+  expect(control).toHaveBeenCalledTimes(2);
+  for (const key of ["y", "e", "s", "\r"]) await next.input(key);
+  expect(control).toHaveBeenLastCalledWith({ op: "pluginSetup", request: { action: "apply", token } });
+  expect(session.send).not.toHaveBeenCalled();
+});
+it("keeps plugin credentials out of the conversation and configuration display", async () => {
+  const { session } = fixture();
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op !== "pluginSetup") throw Error("unexpected");
+    return {
+      id: "meter",
+      sha256: "e".repeat(64),
+      secure: true,
+      settings: { key: { kind: "secret", scope: "wokwi", description: "CI token" } },
+      states: [{ name: "key", kind: "secret", state: "stored", refs: ["lab"] }],
+    };
+  });
+  session.control = control;
+  const panel = await terminalControl("/plugins configure meter", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing setup");
+  expect(panel.render()).toContain("lab");
+  for (const data of ["\r", "d", "e", "m", "o", "\r", "\x1b[200~NEVER-RENDER\x1b[201~", "\r"]) {
+    await panel.input(data);
+    expect(panel.render()).not.toContain("NEVER-RENDER");
+  }
+  expect(control).toHaveBeenCalledWith({
+    op: "pluginSetup",
+    request: expect.objectContaining({ action: "credential", ref: "demo", secret: "NEVER-RENDER" }),
+  });
+  expect(session.send).not.toHaveBeenCalled();
+});
+
+it("offers setup from the keyboard picker, names mismatched package folders and hides obsolete hints", async () => {
+  const { session } = fixture();
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "capabilities") return [];
+    if (call.op !== "pluginSetup") throw Error("unexpected");
+    if (call.request.action === "catalog") return ["meter"];
+    if (call.request.action === "review")
+      return {
+        id: "meter",
+        sha256: "e".repeat(64),
+        version: "1.0",
+        source: "/tmp/board",
+        workbench: "Demo",
+        enabled: false,
+        programs: ["echo"],
+        ...(call.request.source === "local"
+          ? { issues: ["id"] }
+          : { token: "12345678-9abc-4def-8abc-123456789012", issues: [] }),
+      };
+    return { id: "meter", programs: [{ name: "echo", kind: "find", state: "ready", hint: "Install Node" }] };
+  });
+  session.control = control;
+  const page = await terminalControl("/plugins", session, model, copy);
+  if (typeof page === "string" || !("input" in page)) throw Error("missing picker");
+  await page.input("\x1bOR");
+  expect(page.render()).toContain("meter");
+  await page.input("\r");
+  expect(page.render()).toContain("SHA-256");
+  await page.input("\x1b");
+  await page.input("\x1bOS");
+  await page.input("/tmp/board");
+  await page.input("\r");
+  expect(page.render()).toContain("folder");
+  await page.input("\r");
+  expect(control.mock.calls.some(([r]) => r.op === "pluginSetup" && r.request.action === "apply")).toBe(
+    false,
+  );
+  const setup = await terminalControl("/plugins provision meter", session, model, copy);
+  if (typeof setup === "string" || !("input" in setup)) throw Error("missing review");
+  for (const key of ["y", "e", "s", "\r"]) await setup.input(key);
+  expect(setup.result).toContain("Ready");
+  expect(setup.result).not.toContain("Install Node");
+});
+
+it("lists file, fixed value and credential state, pointing a missing program to setup", async () => {
+  const { session } = fixture();
+  session.control = async (call) => {
+    if (call.op === "capabilities")
+      return [
+        { name: "meter", enabled: true, source: "folder", missing: ["echo"], revision: "a".repeat(64) },
+      ];
+    if (call.op !== "pluginSetup") throw Error("unexpected");
+    return {
+      id: "meter",
+      sha256: "e".repeat(64),
+      secure: true,
+      settings: {
+        board: { kind: "workbench-file", path: "lab/bench.json", description: "Board configuration" },
+        region: { kind: "value", value: "test-region", description: "Region" },
+        key: { kind: "secret", scope: "wokwi", description: "CI token" },
+      },
+      states: [
+        { name: "board", kind: "workbench-file", state: "missing" },
+        { name: "region", kind: "value", state: "value" },
+        { name: "key", kind: "secret", state: "stored", refs: ["lab"] },
+      ],
+    };
+  };
+  expect(await terminalControl("/plugins info meter", session, model, copy)).toContain(
+    "/plugins provision meter",
+  );
+  const panel = await terminalControl("/plugins configure meter", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing config");
+  expect(panel.render()).toContain("Missing");
+  expect(panel.render()).toContain("lab/bench.json");
+  await panel.input("\x1b[B");
+  expect(panel.render()).toContain("test-region");
+  await panel.input("\x1b[B");
+  expect(panel.render()).toContain("Stored");
+  expect(panel.render()).toContain("lab");
+});

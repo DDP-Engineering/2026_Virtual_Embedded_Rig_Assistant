@@ -19,6 +19,8 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
 
 ## Public interface
 
+- The profile terminal sets a supplier credential through `PartsAccessService.saveKey`. This operation validates the supplier and credential pair and uses the same queue and revocation as a Desktop save. It leaves supplier preferences untouched.
+
 - Tool `parts_search` {query 2..200 | mpn 2..64 printable ASCII without `|`, supplier id or `all`, limit 1..20,
   default 5, quantity? 1..1e9 (each offer gets `pricing` at that quantity by the plugin's rule: MOQ, multiple, buying
   up to a cheaper break), inStock? (DigiKey/Mouser in-stock option, then offers with zero stock dropped),
