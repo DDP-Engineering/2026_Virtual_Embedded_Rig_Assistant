@@ -24,10 +24,11 @@ import type { CredentialFile } from "./credentials.js";
 import type { ProviderGateway } from "./provider-gateway.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
+import { type TerminalSettingsHost, terminalSettings } from "./terminal-settings.js";
 
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
-interface Host {
+interface Host extends TerminalSettingsHost {
   acquire(folder: string): Promise<Lease>;
   gateway: () => ProviderGateway;
   providers: ProviderSettings;
@@ -209,6 +210,16 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "settings":
+      case "setSetting":
+      case "bypassRules":
+        return sessions.run(
+          (service) =>
+            terminalSettings(call, this.host, workbench, service, id, this.signal, () =>
+              this.call({ op: "models" }),
+            ),
+          { scope },
+        );
       case "send": {
         if (this.sending) throw veraError("BUSY");
         const sending = new AbortController();

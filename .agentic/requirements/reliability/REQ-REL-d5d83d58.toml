@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-d5d83d58"
+
+title = "Reject stale terminal setting changes"
+
+status = "active"
+
+requirement = """
+If a selected setting changed since inspection, the profile terminal shall refresh the displayed value and reject the stale edit.
+"""
+
+verification = "Modify a key from another client before submitting a pending edit and verify rejection and the updated value in the editor."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/core/src/workbench/service.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-1dbfc91e"
+
+title = "Require explicit terminal Bypass confirmation"
+
+status = "active"
+
+requirement = """
+When changing the session or workbench to Bypass in a profile terminal, VERA shall require explicit confirmation of the Desktop warning with applicable irreversible plugin rules before granting access.
+"""
+
+verification = "Choose Bypass at both scopes, inspect the warning and a synthetic rule, cancel and retry, verify an unacknowledged write is denied."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

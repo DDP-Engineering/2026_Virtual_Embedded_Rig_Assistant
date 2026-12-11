@@ -70,4 +70,6 @@ Mit `/` öffnest du die Befehlsliste. Die ersten Buchstaben filtern sie. Mit ↑
 
 Starte `vera-cli` in einer Workbench oder einem ihrer Unterordner, um eine Sitzung zu öffnen. `/help` zeigt die Befehle und `/status` die Workbench, die Sitzung und das Modell. Wähle mit `/model` oder `/reasoning`, den Pfeiltasten und Enter. `/plugins` und `/skills` zeigen die aktiven Plugins und Skills, `/tools` die konfigurierten Werkzeuge.
 
+`/settings` öffnet die Workbench-Einstellungen. Nutze ←/→ oder starte mit `/settings profile`, `/settings workbench` oder `/settings session`. Tippe zum Filtern, wähle mit ↑/↓ und drücke Enter zum Bearbeiten und erneut zum Speichern. Entf entfernt einen eigenen Wert, F5 aktualisiert und Esc geht zurück. Standardmodell und Standardberechtigungen gelten für neue Sitzungen. Nutze `/permissions` für diese Sitzung. Lies die Warnung vor dem Aktivieren von Bypass.
+
 Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

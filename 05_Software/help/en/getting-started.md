@@ -70,4 +70,6 @@ Type `/` to list commands and enter the first letters to filter them. Use ↑/�
 
 From a workbench or one of its subfolders, run `vera-cli` to open a session. Use `/help` for commands, `/status` for the workbench, session and model, and `/model` or `/reasoning` to select with the arrow keys and Enter. Inspect enabled plugins and skills with `/plugins` and `/skills`, and configured tools with `/tools`.
 
+`/settings` opens workbench settings. Use ←/→ or start with `/settings profile`, `/settings workbench` or `/settings session`. Type to filter, move with ↑/↓ and press Enter to edit and again to save. Del removes an override, F5 refreshes and Esc goes back. Model and permission defaults apply to new sessions. Use `/permissions` for this session. Review the warning before enabling Bypass.
+
 When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal. With `/text 2` the reply is the literal text `2`.

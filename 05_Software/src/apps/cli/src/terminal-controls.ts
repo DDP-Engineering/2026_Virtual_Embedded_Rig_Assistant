@@ -7,6 +7,7 @@ import {
 } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import type { ControlCopy } from "./terminal-control-copy.js";
+import { openSettings, type TerminalPanel } from "./terminal-settings.js";
 
 export interface TerminalMenu {
   title: string;
@@ -16,7 +17,18 @@ export interface TerminalMenu {
   choose(value: string): Promise<string>;
 }
 
-const commands = ["/help", "/model", "/reasoning", "/tools", "/plugins", "/skills", "/status", "/exit"];
+const commands = [
+  "/help",
+  "/model",
+  "/reasoning",
+  "/tools",
+  "/plugins",
+  "/skills",
+  "/status",
+  "/settings",
+  "/permissions",
+  "/exit",
+];
 
 function sessionCommands(session: CliSession) {
   return session.control ? commands : commands.filter((name) => ["/help", "/status", "/exit"].includes(name));
@@ -60,7 +72,7 @@ export async function terminalControl(
   session: CliSession,
   model: string,
   copy: ControlCopy,
-): Promise<string | TerminalMenu> {
+): Promise<string | TerminalMenu | TerminalPanel> {
   const match = /^(\/\S+)(?:\s+([^\n]*))?$/.exec(input);
   const command = match?.[1];
   const argument = match?.[2]?.trim();
@@ -81,6 +93,8 @@ export async function terminalControl(
   }
   if (!session.control) return copy.profileOnly;
   const call = session.control.bind(session);
+  if (command === "/settings" || command === "/permissions")
+    return openSettings(call, copy, argument, command === "/permissions");
   if (command === "/model" || command === "/reasoning") {
     let menu: TerminalMenu;
     if (command === "/model") {

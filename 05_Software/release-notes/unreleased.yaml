@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Terminal settings, ro: Setări în terminal, de: Terminaleinstellungen, fr: Paramètres du terminal }
+    text:
+      en: Edit profile, workbench and session settings and choose session permissions in the terminal.
+      ro: Modifică setările profilului, workbench-ului și sesiunii și alege permisiunile din terminal.
+      de: Passe Profil, Workbench und Sitzung im Terminal an und wähle die Sitzungsrechte.
+      fr: Réglez le profil, le workbench, la session et ses autorisations dans le terminal.
   - category: improved
     topic: { en: Terminal commands, ro: Comenzi în terminal, de: Terminalbefehle, fr: Commandes du terminal }
     text:

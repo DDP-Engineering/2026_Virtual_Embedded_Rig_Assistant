@@ -62,6 +62,8 @@ after trimming) are required; every block has its schema default.
 
 ## Public interface
 
+- A terminal workbench settings edit can supply a precondition to `updateConfig`. It checks the current on-disk configuration inside the serialized write, before merging the patch. A rejected precondition leaves that configuration untouched.
+
 - A native notification target uses the captured canonical folder and workbench ID. Guarded opens
   require existing initialized storage and validate session membership against the staged database before
   updating recents or publishing the open.

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-6920bbfe"
+
+title = "Browse effective settings in a profile terminal"
+
+status = "active"
+
+requirement = """
+When an operator opens /settings in a profile conversation, VERA shall show a keyboard-filterable list of settings with effective value, origin, allowed values and timing at the selected scope, defaulting to the bound workbench.
+"""
+
+verification = "Open without a scope, filter by key, switch to session and compare metadata and source against inherited values, including an empty filter result."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

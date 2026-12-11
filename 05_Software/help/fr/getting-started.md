@@ -70,4 +70,6 @@ Saisissez `/` pour afficher les commandes et leurs premières lettres pour filtr
 
 Depuis un workbench ou l’un de ses sous-dossiers, lancez `vera-cli` pour ouvrir une session. `/help` présente les commandes et `/status` affiche le workbench, la session et le modèle. Choisissez avec `/model` ou `/reasoning`, les flèches et Entrée. Consultez les plugins et compétences activés avec `/plugins` et `/skills`, et les outils configurés avec `/tools`.
 
+`/settings` ouvre les paramètres du workbench. Utilisez ←/→ ou commencez par `/settings profile`, `/settings workbench` ou `/settings session`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour modifier, puis à nouveau pour enregistrer. Suppr retire la valeur locale, F5 actualise et Échap revient en arrière. Le modèle et les autorisations par défaut concernent les nouvelles sessions. Utilisez `/permissions` pour la session en cours. Lisez l’avertissement avant d’activer Bypass.
+
 Appuyez sur F2 pour examiner une demande. Saisissez `approve` ou `deny`. Si un mot de confirmation apparaît, saisissez `approve` suivi de ce mot. Pour répondre à une question, entrez le numéro du choix, une réponse libre ou `/cancel`. Échap revient au brouillon. Quittez le terminal avec `/exit` ou Ctrl+C. Avec `/text 2`, vous envoyez le texte littéral `2`.

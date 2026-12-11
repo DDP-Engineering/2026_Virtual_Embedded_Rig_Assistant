@@ -2378,6 +2378,8 @@ if (!firstInstance) {
           invitation,
           {
             acquire: (folder) => runtimes.acquireTerminal(folder),
+            settings,
+            pluginListings,
             gateway: () => modelGateway,
             providers,
             credentials,

@@ -1,5 +1,8 @@
+import { settingsCopy } from "./terminal-settings-copy.js";
+
 export const terminalControlCopy = {
   en: {
+    settings: settingsCopy.en,
     recommended: "Recommended",
     deadline: "Automatic answer at",
     model: "Models",
@@ -25,6 +28,7 @@ export const terminalControlCopy = {
     toolFailed: "Failed",
   },
   ro: {
+    settings: settingsCopy.ro,
     recommended: "Recomandat",
     deadline: "Răspuns automat la",
     model: "Modele",
@@ -51,6 +55,7 @@ export const terminalControlCopy = {
     toolFailed: "Eșuat",
   },
   de: {
+    settings: settingsCopy.de,
     recommended: "Empfohlen",
     deadline: "Automatische Antwort um",
     model: "Modelle",
@@ -76,6 +81,7 @@ export const terminalControlCopy = {
     toolFailed: "Fehlgeschlagen",
   },
   fr: {
+    settings: settingsCopy.fr,
     recommended: "Conseillé",
     deadline: "Réponse automatique à",
     model: "Modèles",

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-37c120c5"
+
+title = "Change terminal defaults separately from active sessions"
+
+status = "active"
+
+requirement = """
+When a profile terminal sets a model default at profile or workbench scope or a permission default at workbench scope, VERA shall apply it to new sessions without rewriting established session choices.
+"""
+
+verification = "Set workbench defaults, check their saved values against the unchanged current model and permission mode, then clear the model override."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/core/src/workbench/service.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

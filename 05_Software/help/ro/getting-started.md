@@ -70,4 +70,6 @@ Tastează `/` pentru lista de comenzi și primele litere pentru a o filtra. Folo
 
 Dintr-un workbench sau un subfolder al său, rulează `vera-cli` pentru a deschide o sesiune. Cu `/help` vezi comenzile, iar cu `/status` vezi workbench-ul, sesiunea și modelul. Folosește `/model` sau `/reasoning`, săgețile și Enter pentru a selecta. Vezi pluginurile și skill-urile activate cu `/plugins` și `/skills`, iar instrumentele configurate cu `/tools`.
 
+`/settings` deschide setările workbench-ului. Folosește ←/→ sau pornește cu `/settings profile`, `/settings workbench` ori `/settings session`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru editare, apoi din nou pentru salvare. Del elimină valoarea locală, F5 reîncarcă, iar Esc revine. Modelul și permisiunile implicite se aplică sesiunilor noi. Folosește `/permissions` pentru sesiunea curentă. Citește avertismentul înainte să activezi Bypass.
+
 Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.

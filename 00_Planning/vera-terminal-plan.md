@@ -4,6 +4,10 @@ Date: 2026-12-11. Packages 1 and 2 implemented the pi-tui renderer and multi-tur
 ChatGPT terminal sign-in landed in `42b3ea52`. Shared Desktop profile sessions landed in
 `e046a786`. The keyboard controls and workbench entry are tracked in
 [the session controls task](../.agentic/tasks/TASK-f4a3da0e.md).
+The [terminal command catalog and configuration plan](vera-terminal-commands.md) maps Codex
+and pi commands to proposed VERA profile, workbench and session settings.
+Its [status-line design](vera-terminal-commands.md#status-visible-while-composing) compares
+Codex CLI, pi and OpenCode and specifies the default fields, layout picker, scopes and PTY checks.
 
 ## Release outcome
 
