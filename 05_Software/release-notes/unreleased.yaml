@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: ChatGPT, ro: ChatGPT, de: ChatGPT, fr: ChatGPT }
+    text:
+      en: Sign in with your ChatGPT subscription to chat in a Windows or Linux terminal.
+      ro: Autentifică-te cu abonamentul ChatGPT pentru a conversa în terminal pe Windows sau Linux.
+      de: Melde dich mit deinem ChatGPT-Abonnement an, um im Terminal unter Windows oder Linux zu chatten.
+      fr: Connectez-vous avec votre abonnement ChatGPT pour discuter dans un terminal Windows ou Linux.
+  - category: new
     topic: { en: Terminal chat, ro: Conversații în terminal, de: Terminal-Chat, fr: Conversation en terminal }
     text:
       en: Chat with a model in one workbench session. Press Esc to cancel a turn and send a follow-up.

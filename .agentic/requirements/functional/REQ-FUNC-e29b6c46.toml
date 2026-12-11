@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e29b6c46"
+
+title = "Authorize terminal chat with a ChatGPT subscription"
+
+status = "active"
+
+requirement = """
+When an engineer selects the ChatGPT subscription in interactive terminal chat, VERA shall authorize with the Desktop browser OAuth flow and use a subscription catalog model in that workbench session, keeping credentials in process memory and ending an incomplete sign-in on cancellation or timeout.
+"""
+
+verification = "Complete browser authorization and send a follow-up; inspect subscription-only routing and the selected catalog entry. Cancel an authorization and verify that the callback listener is released and no credential is persisted."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-chatgpt.ts", "05_Software/src/apps/cli/src/host-ports.ts", "05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/terminal-copy.ts", "05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/desktop/src/main/chatgpt-auth.ts", "05_Software/src/apps/desktop/src/main/credentials.ts", "05_Software/src/apps/desktop/src/main/open-external.ts", "05_Software/src/libraries/core/src/llm/scrub.ts", "05_Software/src/apps/cli/src/args.ts", "05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/libraries/core/src/llm/chatgpt-login.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-chatgpt.test.ts", "05_Software/src/apps/cli/src/host-ports.test.ts", "05_Software/src/apps/desktop/src/main/chatgpt-auth.test.ts", "05_Software/tests/integration/cli-session.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

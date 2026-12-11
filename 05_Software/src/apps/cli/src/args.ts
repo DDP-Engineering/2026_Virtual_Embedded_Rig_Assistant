@@ -23,7 +23,7 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
   --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
   ${commandName} chat [--lang en|ro|de|fr]  (offline terminal preview)
   ${commandName} chat --workbench <dir> [--lang en|ro|de|fr] [--session <id>]
-    --provider replay --script <file> | --provider openai --model <id> | --provider custom --base-url <url> --model <id>
+    --provider chatgpt [--model <id>] | --provider replay --script <file> | --provider openai --model <id> | --provider custom --base-url <url> --model <id>
   ${commandName} plugin install --path <folder|zip> --data <dir>
   ${commandName} plugin list --workbench <dir> --data <dir>
   ${commandName} plugin review --id <id> --workbench <dir> --data <dir>
@@ -41,14 +41,14 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
 Provider defaults to openai; format defaults to jsonl. Keys: a UTF-8 --key-file
 or the environment variable named by --key-env, for any provider; without
 either, OPENAI_API_KEY for openai only (never sent to a custom provider).
-Data defaults to an owned temporary folder.
+ChatGPT chat keeps its installation ID in a per-user CLI profile. Other commands default to temporary data.
 Exit codes: 0=end/help, 1=error/aborted/limit, 2=usage error.`;
 export class UsageError extends Error {}
 export interface RunOptions {
   kind?: "run";
   workbench: string;
   prompt: string;
-  provider: "replay" | "openai" | "custom";
+  provider: "replay" | "openai" | "custom" | "chatgpt";
   format: "jsonl" | "pretty";
   model: string;
   session?: string;
@@ -377,7 +377,8 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
     if (!workbench) throw new UsageError(`${command} requires --workbench.`);
     const provider = text("provider") ?? "openai",
       format = text("format") ?? "jsonl";
-    if (!["replay", "openai", "custom"].includes(provider)) throw new UsageError("Invalid --provider.");
+    if (!(command === "chat" && provider === "chatgpt") && !["replay", "openai", "custom"].includes(provider))
+      throw new UsageError("Invalid --provider.");
     if (format !== "jsonl" && format !== "pretty") throw new UsageError("Invalid --format.");
     const script = text("script"),
       model = text("model"),
@@ -412,7 +413,9 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
     if (
       provider === "replay"
         ? !script || !!model || !!baseUrl
-        : !model || !!script || (provider === "custom" ? !baseUrl : !!baseUrl)
+        : provider === "chatgpt"
+          ? !!script || !!baseUrl || !!keyFile || !!keyEnv
+          : !model || !!script || (provider === "custom" ? !baseUrl : !!baseUrl)
     )
       throw new UsageError("Incompatible or missing provider options.");
     if (
@@ -436,7 +439,7 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
       ...(prompt === undefined ? {} : { prompt }),
       provider: provider as RunOptions["provider"],
       format: format as RunOptions["format"],
-      model: model ?? "script",
+      model: model ?? (provider === "replay" ? "script" : ""),
       ...(script ? { script: resolve(script) } : {}),
       ...(baseUrl ? { baseUrl } : {}),
       ...(contextWindow ? { contextWindow } : {}),

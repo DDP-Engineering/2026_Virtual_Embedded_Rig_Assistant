@@ -37,6 +37,10 @@ On WSL2, record the platform and use Xvfb with Chromium sandboxing enabled.
 
 Install the pinned Playwright Chromium once with `npx playwright install chromium` from `05_Software` before browser acceptance.
 
+Terminal subscription sign-in launches the Windows system browser or Linux xdg-open. WSL can dispatch to
+the Windows browser through interop. Browser sign-in uses the provider callback on port 1455. Automated
+native terminal tests use synthetic OAuth and model transport; the user's live consent stays in the browser.
+
 ## Configuration and services
 
 `05_Software` holds the npm workspaces and the Biome, TypeScript, Vitest and Playwright configuration. [aegis.toml](../aegis.toml) supplies the workflow commands (`test`, `test_impacted`, `lint`, `typecheck`, `i18n`, `help`) with `workdir = "05_Software"`. `check --run` runs lint, typecheck, i18n and help.

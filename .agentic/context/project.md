@@ -14,7 +14,7 @@ Concepts:
 - **Artifacts**: files the agent produces in a session.
 - **Permission mode**: Read-only, Ask (default), Auto-edit or Bypass.
 
-The CLI commands `vera run`, `vera index`, `vera search`, `vera plugin` and `vera catalog` use the same core as the desktop application. The Windows and Linux desktop packages include the CLI. Interactive `chat` uses pi-tui and keeps one workbench session across turns with explicit provider options. Without connection options it streams a local synthetic reply in memory.
+The CLI commands `vera run`, `vera index`, `vera search`, `vera plugin` and `vera catalog` use the same core as the desktop application. The Windows and Linux desktop packages include the CLI. Interactive `chat` uses pi-tui and keeps one workbench session across turns with explicit provider options. The ChatGPT subscription option opens the system browser for OAuth and uses an account catalog model through the same session service. Without connection options it streams a local synthetic reply in memory.
 
 ## Product responsibilities
 

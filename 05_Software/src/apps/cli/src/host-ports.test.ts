@@ -4,6 +4,25 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { ConsoleLogger, createNodeFiles, createPaths, MemoryCredentials, nodeClock } from "./host-ports.js";
 
+it("scrubs subscription tokens and credential metadata while retaining ordinary scope names", async () => {
+  const logger = new ConsoleLogger(() => {});
+  const store = new MemoryCredentials((secret) => logger.registerSecret(secret));
+  await store.modify("chatgpt", async () => ({
+    type: "oauth",
+    access: "synthetic-access",
+    refresh: "synthetic-refresh",
+    expires: Date.now() + 60_000,
+    clientId: "synthetic-client",
+    scopes: ["profile", "email", "synthetic-private-scope"],
+  }));
+  expect(logger.scrub("profile email")).toBe("profile email");
+  expect(
+    logger.scrub("synthetic-access synthetic-refresh synthetic-client synthetic-private-scope"),
+  ).not.toContain("synthetic");
+  await store.close();
+  expect(await store.read("chatgpt")).toBeUndefined();
+});
+
 it("retains registered credentials and scrubs valid JSON console lines including escaped keys/data", async () => {
   const lines: string[] = [],
     logger = new ConsoleLogger((line) => lines.push(line));

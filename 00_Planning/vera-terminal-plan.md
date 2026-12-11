@@ -70,7 +70,9 @@ flowchart LR
   `--data` override. Restore non-secret settings and recent workbenches from that profile. Guide users
   through Replay, a local/OpenAI-compatible endpoint or OpenAI using current provider capabilities.
   Use existing env/key-file inputs and masked ephemeral entry where needed. Keep profile files free
-  of plaintext credentials. Shared Desktop login and an OS-backed CLI vault are separate work.
+  of plaintext credentials. The separate ChatGPT subscription feature uses browser sign-in for
+  terminal chat and holds the OAuth grant in memory until the command exits. Shared Desktop
+  login and an OS-backed CLI vault are separate work.
   [CLI paths and credentials](../05_Software/src/apps/cli/src/host-ports.ts) ·
   [Desktop credential store](../05_Software/src/apps/desktop/src/main/credentials.ts)
 - **Output and policy.** Use VERA's masking and diagnostics scrubbing before rendering. Treat tool
