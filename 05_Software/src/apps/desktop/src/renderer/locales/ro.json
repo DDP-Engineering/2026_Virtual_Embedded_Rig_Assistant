@@ -666,7 +666,6 @@
     "moveDown": "Mută mai jos",
     "restore": "Restaurează",
     "archived": "Sesiuni arhivate",
-    "lastActivity": "Ultima activitate: {{date}}",
     "turnSlotFree": "Acum poate începe o tură. Trimite mesajul din nou."
   },
   "question": {

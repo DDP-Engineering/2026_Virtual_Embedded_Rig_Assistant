@@ -1881,62 +1881,6 @@ test("session ellipsis exports its own row and archives/restores without duplica
   expect((await api.invoke("session.list", {})).find((s) => s.id === target.id)?.archived).toBe(false);
 });
 
-test.each(["en", "ro", "de"])(
-  "session row shows localized last activity date and time in %s",
-  async (language) => {
-    const bench = await api.invoke("workbench.create", {
-      folder: `/mock/session-dates-${language}`,
-      name: "Dates",
-    });
-    const created = await api.invoke("session.create", { workbenchId: bench.config.id });
-    const session = {
-      ...created,
-      title: "Dated session",
-      createdAt: "2026-09-01T01:02:00.000Z",
-      updatedAt: "2026-10-28T10:15:00.000Z",
-    };
-    const select = vi.fn();
-    await act(async () => {
-      await i18n.changeLanguage(language);
-    });
-    try {
-      await mount(
-        createElement(SessionList, {
-          sessions: [session],
-          active: session.id,
-          select,
-          create: vi.fn(),
-          rename: vi.fn(),
-          remove: vi.fn(),
-          archive: vi.fn(),
-          disabled: false,
-        }),
-      );
-      const row = container.querySelector(`[data-session="${session.id}"]`) as HTMLButtonElement;
-      const time = row.querySelector("time");
-      expect(time).toBeTruthy();
-      expect(time?.dateTime).toBe(session.updatedAt);
-      const formatted = new Intl.DateTimeFormat(language, {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(session.updatedAt));
-      expect(time?.textContent).toBe(formatted);
-      expect(time?.title).toBe(i18n.t("chat.lastActivity", { date: formatted }));
-      expect(row.querySelector('[data-session-status="idle"]')?.classList.contains("sr-only")).toBe(true);
-      await act(async () => row.click());
-      expect(select).toHaveBeenCalledWith(session.id);
-      expect(time?.dateTime).toBe(session.updatedAt);
-    } finally {
-      await act(async () => {
-        await i18n.changeLanguage("en");
-      });
-    }
-  },
-);
-
 test("workbench session disclosure is a visible icon button with translated state tooltip", async () => {
   const bench = await api.invoke("workbench.create", {
     folder: "/mock/disclosure-bench",

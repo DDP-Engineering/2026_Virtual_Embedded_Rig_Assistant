@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { embeddingModelIds } from "../../05_Software/src/libraries/shared/src/embedding-models.ts";
+import { buildCli } from "../build/build-cli.mjs";
 import { prepareModel, readBundledModel } from "../environment/prepare-model.mjs";
 import {
   bundledPluginsFolder,
@@ -32,6 +33,7 @@ import { publicRepository, updateFilePattern, updatePublish } from "./update-con
 
 const root = software;
 const require = softwareRequire;
+const cliBundle = "cli";
 export const probeMarkers = ["packaging-probe", "I2C1_CR1", "veraTestDictation", "veraTestBrowser"];
 export const documentWorkerMarkers = ["allowRemoteModels", "document-embedding-worker"];
 
@@ -75,6 +77,25 @@ export function distributionConfig(platform, testBuild, env) {
       maintainer: "DDP Engineering",
     },
   };
+}
+
+/** Launch the app's embedded Node runtime with the headless entry point. */
+export function cliLauncher(platform, executableName) {
+  if (!/^vera(?:-test)?$/.test(executableName)) throw new Error("Unexpected CLI host executable");
+  return platform === "win32"
+    ? [
+        "@echo off",
+        "setlocal DisableDelayedExpansion",
+        'set "ELECTRON_RUN_AS_NODE=1"',
+        `"%~dp0${executableName}.exe" "%~dp0resources\\app.asar\\${cliBundle}\\index.js" %*`,
+        "exit /b %errorlevel%",
+        "",
+      ].join("\r\n")
+    : `#!/bin/sh
+set -eu
+here=$(dirname -- "$(readlink -f -- "$0")")
+ELECTRON_RUN_AS_NODE=1 exec "$here/${executableName}" "$here/resources/app.asar/${cliBundle}/index.js" "$@"
+`;
 }
 
 export async function measureDirectory(directory) {
@@ -138,12 +159,16 @@ export async function inspectAppArchive(archive, testBuild) {
     throw new Error("Whisper worker missing from app archive");
   await checkPdfResources((path) => extractFile(archive, path.replaceAll("/", sep)));
   const problems = inspectPayloadFiles(
-    entries.map((entry) => ({
-      path: entry.slice(1),
-      bytes: /\.(?:js|cjs|mjs|json|jsonl|html|css|txt|md|pem|env)$/.test(entry)
-        ? extractFile(archive, entry.slice(1).replaceAll("/", sep))
-        : undefined,
-    })),
+    entries.map((entry) => {
+      const path = entry.slice(1);
+      const archivePath = path.replaceAll("/", sep);
+      const bytes =
+        /\.(?:js|cjs|mjs|json|jsonl|html|css|txt|md|pem|env)$/.test(path) &&
+        "size" in statFile(archive, archivePath, false)
+          ? extractFile(archive, archivePath)
+          : undefined;
+      return { path, bytes };
+    }),
   );
   if (problems.length) throw new Error(`ASAR checks failed: ${problems.join("; ")}`);
   const onnxruntimeBytes = entries
@@ -245,6 +270,13 @@ export async function stageRuntime(
   await rm(stage, { recursive: true, force: true });
   await mkdir(stage, { recursive: true });
   await cp(join(root, "src/apps/desktop/out"), join(stage, "out"), { recursive: true });
+  await buildCli({ outdir: join(stage, cliBundle), packaged: true });
+  const launcher = process.platform === "win32" ? "vera-cli.cmd" : "vera-cli";
+  await writeFile(
+    join(stage, launcher),
+    cliLauncher(process.platform, mode === "test" ? "vera-test" : "vera"),
+    { mode: 0o755 },
+  );
   await mkdir(join(stage, "resources"), { recursive: true });
   await stageEmbeddingModels(stage, modelFiles);
   const uvManifest = JSON.parse(await readFile(join(root, "src/uv/uv-manifest.json"), "utf8"));
@@ -275,7 +307,7 @@ export async function stageRuntime(
     });
   }
   const desktop = JSON.parse(await readFile(join(root, "src/apps/desktop/package.json"), "utf8"));
-  const runtimeNames = [
+  const desktopRuntime = [
     "better-sqlite3",
     "@huggingface/transformers",
     "onnxruntime-node",
@@ -285,14 +317,21 @@ export async function stageRuntime(
     "node-pty",
     "playwright-core",
   ];
+  const cliCore = JSON.parse(await readFile(join(root, "src/libraries/core/package.json"), "utf8"));
+  const runtimeDependencies = {
+    ...Object.fromEntries(desktopRuntime.map((name) => [name, desktop.dependencies[name]])),
+    ...Object.fromEntries(
+      Object.entries(cliCore.dependencies).filter(([name]) => !name.startsWith("@vera/")),
+    ),
+  };
   const seen = new Set();
   const packages = [];
   async function copyDependency(name, parent, optional = false) {
     const resolver = createRequire(join(parent, "package.json"));
     let directory;
     let manifest;
-    // Some native packages export only their .node subpath, not package.json or a main entry.
-    for (const search of resolver.resolve.paths(name) ?? []) {
+    // Search package directories even when a dependency shares a name with a Node builtin.
+    for (const search of resolver.resolve.paths(`${name}/package.json`) ?? []) {
       directory = join(search, name);
       try {
         manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
@@ -330,7 +369,11 @@ export async function stageRuntime(
       await copyDependency(dependency, directory, true);
     }
   }
-  for (const name of runtimeNames) await copyDependency(name, join(root, "src/apps/desktop"));
+  for (const name of Object.keys(runtimeDependencies))
+    await copyDependency(
+      name,
+      join(root, desktopRuntime.includes(name) ? "src/apps/desktop" : "src/libraries/core"),
+    );
   if (process.platform === "linux") {
     const native = join(stage, "node_modules/node-pty/prebuilds/linux-x64");
     await mkdir(native, { recursive: true });
@@ -359,7 +402,7 @@ export async function stageRuntime(
         type: "module",
         main: desktop.main,
         productName: mode === "test" ? "VERA Test" : "VERA",
-        dependencies: Object.fromEntries(runtimeNames.map((name) => [name, desktop.dependencies[name]])),
+        dependencies: runtimeDependencies,
       },
       null,
       2,
@@ -375,6 +418,7 @@ export async function stageRuntime(
 async function packageApp() {
   const inputPaths = [
     "../02_Tools/release/package.mjs",
+    "../02_Tools/build/build-cli.mjs",
     "../02_Tools/release/package-checks.mjs",
     "../02_Tools/release/embedding-payload.mjs",
     "../02_Tools/environment/prepare-windows-runtime.mjs",
@@ -386,6 +430,8 @@ async function packageApp() {
     "src/apps/desktop/electron-builder.yml",
     "src/apps/desktop/electron.vite.config.ts",
     "package-lock.json",
+    "src/apps/cli/package.json",
+    "src/libraries/core/package.json",
     "../02_Tools/environment/prepare-model.mjs",
     "src/libraries/shared/src/embedding-models.ts",
     "src/libraries/shared/src/embedding-model-manifest.ts",
@@ -468,6 +514,34 @@ async function packageApp() {
   await rm(output, { recursive: true, force: true });
   // Fast deterministic deflate.
   process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL = "1";
+  const launcher = process.platform === "win32" ? "vera-cli.cmd" : "vera-cli";
+  const debLauncher = join(outputRoot, `deb-${mode}-cli`);
+  if (process.platform === "linux") {
+    await writeFile(debLauncher, `#!/bin/sh\nexec "/opt/${distribution.productName}/vera-cli" "$@"\n`, {
+      mode: 0o755,
+    });
+    await chmod(debLauncher, 0o755);
+  }
+  function checkPackagedCli(appOutDir) {
+    const executable = join(
+      appOutDir,
+      `${distribution.executableName}${process.platform === "win32" ? ".exe" : ""}`,
+    );
+    const cliHelp = spawnSync(
+      executable,
+      [join(appOutDir, "resources/app.asar", cliBundle, "index.js"), "--help"],
+      {
+        env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
+        encoding: "utf8",
+        timeout: 30_000,
+        windowsHide: true,
+      },
+    );
+    if (cliHelp.status !== 0 || !cliHelp.stdout?.includes(`Usage: ${launcher} run`))
+      throw new Error(
+        `Packaged CLI help failed (${cliHelp.status ?? cliHelp.signal}): ${cliHelp.error?.message || cliHelp.stderr || cliHelp.stdout}`,
+      );
+  }
   const builderOptions = {
     projectDir: staged.stage,
     config: {
@@ -483,6 +557,7 @@ async function packageApp() {
       },
       files: [
         "out/**",
+        `${cliBundle}/**`,
         "package.json",
         `!node_modules/better-sqlite3/prebuilds/!(${process.platform}-${process.arch}).node`,
         `!node_modules/onnxruntime-node/bin/napi-v6/!(${process.platform})/**/*`,
@@ -495,8 +570,13 @@ async function packageApp() {
         "!node_modules/@huggingface/transformers/dist/transformers.web*",
         "!node_modules/@huggingface/transformers/dist/transformers.min*",
       ],
-      // Added to the license entry of electron-builder.yml: the builder joins the two lists.
-      extraFiles: [{ from: "resources/THIRD-PARTY-NOTICES.txt", to: "THIRD-PARTY-NOTICES.txt" }],
+      extraFiles: [
+        { from: "resources/THIRD-PARTY-NOTICES.txt", to: "THIRD-PARTY-NOTICES.txt" },
+        { from: launcher, to: launcher },
+      ],
+      ...(process.platform === "linux" && {
+        deb: { fpm: [`${debLauncher}=/usr/bin/${testBuild ? "vera-test-cli" : "vera-cli"}`] },
+      }),
     },
     publish: "never",
   };
@@ -505,6 +585,11 @@ async function packageApp() {
     const unpacked = join(output, process.platform === "win32" ? "win-unpacked" : "linux-unpacked");
     const archive = join(unpacked, "resources/app.asar");
     await inspectAppArchive(archive, testBuild);
+    if (
+      (await readFile(join(unpacked, launcher), "utf8")) !==
+      cliLauncher(process.platform, distribution.executableName)
+    )
+      throw new Error("Packaged CLI launcher did not match the generated launcher");
     await checkEmbeddingPayload(modelFiles, (path) => readFile(join(unpacked, path)));
     await checkUvBinary(join(unpacked, "resources/uv", uvBinary.binary), uvBinary);
     await checkBundledPlugins(join(unpacked, "resources/plugins"));
@@ -569,6 +654,8 @@ async function packageApp() {
     await recordPayload("AppImage/deb");
   }
   const unpacked = join(output, process.platform === "win32" ? "win-unpacked" : "linux-unpacked");
+  // Windows edits the executable after afterPack, so launch it after all targets are built.
+  checkPackagedCli(unpacked);
   const measured = await measureDirectory(unpacked);
   const archive = join(unpacked, "resources/app.asar");
   const { entries, onnxruntimeBytes } = await inspectAppArchive(archive, testBuild);
@@ -655,6 +742,7 @@ async function packageApp() {
     },
     largestContributors: measured.files.slice(0, 15),
     appCodeBoundary: "passed",
+    cliHelp: "passed",
     nativeArchitecture: "passed",
     runtimePackages: staged.packages,
     windowsRuntime,

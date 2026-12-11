@@ -3,16 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type SessionSummary, visibleParent } from "@vera/shared";
 import { ChevronRight, CircleAlert, Ellipsis, Search } from "lucide-react";
-import {
-  Fragment,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { useSettingsSnapshot } from "../../hooks/use-preferences.js";
@@ -105,7 +96,7 @@ export function SessionList({
   moveDisabled?: boolean;
   disabled: boolean;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const searchId = useId();
   const searchButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -127,17 +118,6 @@ export function SessionList({
     setSearch("");
     searchButton.current?.focus();
   }
-  const dateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    [i18n.resolvedLanguage, i18n.language],
-  );
   const [editing, setEditing] = useState<SessionSummary>();
   const [title, setTitle] = useState("");
   const [deleting, setDeleting] = useState<SessionSummary>();
@@ -310,7 +290,6 @@ export function SessionList({
     group: string,
     nested: boolean,
   ) => {
-    const date = dateFormatter.format(new Date(s.updatedAt));
     const sessionStatus = rowStatus(s);
     // Search results and archived sessions keep their order.
     const movable = !!move && !s.archived && !filtering;
@@ -358,7 +337,7 @@ export function SessionList({
           onKeyDown={rowKeys(false)}
         >
           <strong>{s.title || t("chat.untitled")}</strong>
-          <small>
+          <span className="session-row-status">
             {attention && (
               <span
                 className="session-activity session-child-attention"
@@ -374,9 +353,9 @@ export function SessionList({
               </span>
             )}
             {s.delegation && (
-              <span className="session-delegated-status" data-delegated-status={s.delegation.status}>
+              <small className="session-delegated-status" data-delegated-status={s.delegation.status}>
                 {delegatedStatus[s.delegation.status]}
-              </span>
+              </small>
             )}
             {(sessionStatus === "running" ||
               sessionStatus === "awaiting_approval" ||
@@ -390,10 +369,7 @@ export function SessionList({
                 <ActivityIcon status={sessionStatus} />
               </span>
             )}
-            <time data-session-updated dateTime={s.updatedAt} title={t("chat.lastActivity", { date })}>
-              {date}
-            </time>
-          </small>
+          </span>
           <span className="sr-only" data-session-status={sessionStatus}>
             {status[sessionStatus]}
           </span>

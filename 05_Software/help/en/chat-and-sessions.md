@@ -13,7 +13,7 @@ A session is one conversation with the agent inside a workbench. VERA saves ever
 - **New session** starts a conversation in the open workbench. If an unused empty session exists, VERA opens that one instead of creating another.
 - The first message becomes the title. Use **Rename** at any time, including during a turn.
 - Select the **Search sessions** magnifier next to **New session** to find sessions by title and message text. Press **Esc** in the search field or select the magnifier again to restore the full list. Use the page controls below long lists to see more sessions.
-- Each session row shows the time of its last activity and has a menu with **Export Markdown**, **Export JSON**, **Rename**, **Move up**, **Move down**, **Archive** and **Delete**.
+- Each session row has a menu with **Export Markdown**, **Export JSON**, **Rename**, **Move up**, **Move down**, **Archive** and **Delete**.
 - A session shows its state: **Idle**, **Running**, **Awaiting approval** or **Error**. A running session has a turning mark beside its time, and a session awaiting approval a shield.
 
 ## Sessions in other workbenches

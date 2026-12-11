@@ -9,8 +9,11 @@ import {
   pluginIdSchema,
   sessionIdSchema,
 } from "@vera/shared";
+import { packagedResources } from "./resources.js";
 
-export const USAGE = `Usage: vera run --workbench <dir> --prompt <text>
+const commandName = packagedResources ? (process.platform === "win32" ? "vera-cli.cmd" : "vera-cli") : "vera";
+
+export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text>
   [--session <id>] [--data <dir>] [--key-file <file> | --key-env <NAME>]
   [--format jsonl|pretty]
   [--approve all|none] (otherwise prompt on TTY; non-TTY denies)
@@ -18,18 +21,18 @@ export const USAGE = `Usage: vera run --workbench <dir> --prompt <text>
   --provider replay --script <file>
   --provider openai --model <id>
   --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
-  vera plugin install --path <folder|zip> --data <dir>
-  vera plugin list --workbench <dir> --data <dir>
-  vera plugin review --id <id> --workbench <dir> --data <dir>
-  vera plugin trust --id <id> --sha256 <reviewed-hash> --workbench <dir> --data <dir>
-  vera plugin provision --id <id> --workbench <dir> --data <dir>
-  vera catalog check --source <dir>
-  vera catalog build --source <dir> --out <dir>
-  vera catalog keygen --private <file> --public <file>
-  vera catalog sign --release <dir> --key <private-key-file> [--public <file>]
-  vera catalog kit --source <dir> --platform windows-x64|linux-x64 --out <dir> [--pack <id>,...] [--skip <id>,...]
-  vera index --workbench <dir> [--data <dir>]
-  vera search --workbench <dir> --query <text> [--mode hybrid|keyword|semantic]
+  ${commandName} plugin install --path <folder|zip> --data <dir>
+  ${commandName} plugin list --workbench <dir> --data <dir>
+  ${commandName} plugin review --id <id> --workbench <dir> --data <dir>
+  ${commandName} plugin trust --id <id> --sha256 <reviewed-hash> --workbench <dir> --data <dir>
+  ${commandName} plugin provision --id <id> --workbench <dir> --data <dir>
+  ${commandName} catalog check --source <dir>
+  ${commandName} catalog build --source <dir> --out <dir>
+  ${commandName} catalog keygen --private <file> --public <file>
+  ${commandName} catalog sign --release <dir> --key <private-key-file> [--public <file>]
+  ${commandName} catalog kit --source <dir> --platform windows-x64|linux-x64 --out <dir> [--pack <id>,...] [--skip <id>,...]
+  ${commandName} index --workbench <dir> [--data <dir>]
+  ${commandName} search --workbench <dir> --query <text> [--mode hybrid|keyword|semantic]
     [--k 1..20] [--path-glob <glob>] [--data <dir>]
 
 Provider defaults to openai; format defaults to jsonl. Keys: a UTF-8 --key-file

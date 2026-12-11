@@ -48,6 +48,10 @@ The installer already contains the model, uv, the VC++ runtime (Windows) and the
 (manifests, skills and scripts). It needs no network to install or start. The plugins' programs are not in the
 installer or the plugin zips; the dependency kit carries them.
 
+The desktop packages also contain the headless CLI. Run `vera-cli.cmd --help` from the Windows
+installation folder or the extracted ZIP. The deb installs `/usr/bin/vera-cli`. Extract the AppImage
+with `--appimage-extract` and run `./squashfs-root/vera-cli --help`.
+
 `plugins/` at the top is the working catalog release that development runs read and `npm run package` ships
 as `<resources>/plugins/`. Delivery scripts copy it; they never change it.
 

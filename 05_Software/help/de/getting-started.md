@@ -45,6 +45,7 @@ Möchte der Agent eine Datei ändern oder ein Programm ausführen, fragt er zuer
 
 ## Nächste Schritte
 
+- Verwenden Sie die VERA-Kommandozeile im Terminal. Öffnen Sie unter Windows den Installationsordner oder den entpackten ZIP-Ordner und führen Sie `./vera-cli.cmd --help` aus. Mit dem Linux-deb-Paket verwenden Sie `vera-cli --help`. Entpacken Sie das AppImage mit `--appimage-extract` und führen Sie `./squashfs-root/vera-cli --help` aus.
 - Lassen Sie den Agenten mit den Werkzeugen an Ihrem Laborplatz arbeiten: [Plugins](plugins.md).
 - Erfahren Sie, wie Sitzungen, das Steuern laufender Durchläufe und der Export funktionieren: [Chat und Sitzungen](chat-and-sessions.md).
 - Passen Sie Textgrößen, Design und Aktualisierungen an: [Einstellungen](settings.md).

@@ -666,7 +666,6 @@
     "moveDown": "Nach unten verschieben",
     "restore": "Wiederherstellen",
     "archived": "Archivierte Sitzungen",
-    "lastActivity": "Letzte Aktivität: {{date}}",
     "turnSlotFree": "Ein Durchlauf kann jetzt starten. Senden Sie Ihre Nachricht erneut."
   },
   "question": {

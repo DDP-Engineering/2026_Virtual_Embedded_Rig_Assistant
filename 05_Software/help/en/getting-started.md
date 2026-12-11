@@ -45,6 +45,7 @@ If the agent wants to change a file or run a program, it asks first with an appr
 
 ## Next steps
 
+- Run the headless CLI from a terminal. On Windows, open the VERA installation or extracted ZIP folder and run `./vera-cli.cmd --help`. With the Linux deb, run `vera-cli --help`. For AppImage, extract it with `--appimage-extract` and run `./squashfs-root/vera-cli --help`.
 - Let the agent work with your bench tools: [Plugins](plugins.md).
 - Learn how sessions, steering and export work: [Chat and sessions](chat-and-sessions.md).
 - Adjust text sizes, theme and updates: [Settings](settings.md).

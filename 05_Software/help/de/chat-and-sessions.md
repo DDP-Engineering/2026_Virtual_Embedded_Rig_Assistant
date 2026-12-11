@@ -13,7 +13,7 @@ Eine Sitzung ist eine Unterhaltung mit dem Agenten innerhalb eines Workbenchs. V
 - **Neue Sitzung** startet eine Unterhaltung im geöffneten Workbench. Gibt es eine ungenutzte leere Sitzung, öffnet VERA diese, statt eine weitere anzulegen.
 - Die erste Nachricht wird zum Titel. Mit **Umbenennen** vergeben Sie jederzeit einen neuen Titel, auch während eines Durchlaufs.
 - Wählen Sie die Lupe **Sitzungen suchen** neben **Neue Sitzung**, um Sitzungen nach Titel und Nachrichteninhalt zu finden. Drücken Sie im Suchfeld **Esc** oder wählen Sie die Lupe erneut, um zur vollständigen Liste zurückzukehren. Mit den Seitensteuerelementen unter langen Listen gelangen Sie zu weiteren Sitzungen.
-- Jede Sitzungszeile zeigt den Zeitpunkt der letzten Aktivität und hat ein Menü mit **Markdown exportieren**, **JSON exportieren**, **Umbenennen**, **Nach oben verschieben**, **Nach unten verschieben**, **Archivieren** und **Löschen**.
+- Jede Sitzungszeile hat ein Menü mit **Markdown exportieren**, **JSON exportieren**, **Umbenennen**, **Nach oben verschieben**, **Nach unten verschieben**, **Archivieren** und **Löschen**.
 - Eine Sitzung zeigt ihren Zustand: **Bereit**, **Läuft**, **Wartet auf Freigabe** oder **Fehler**. Eine laufende Sitzung hat neben der Zeit ein drehendes Zeichen, eine auf Freigabe wartende einen Schild.
 
 ## Sitzungen in anderen Workbenches

@@ -45,6 +45,7 @@ Si l’agent veut modifier un fichier ou exécuter un programme, il vous le dema
 
 ## Étapes suivantes
 
+- Utilisez l’outil en ligne de commande VERA dans un terminal. Sous Windows, ouvrez le dossier d’installation ou le dossier extrait du ZIP et lancez `./vera-cli.cmd --help`. Avec le paquet deb Linux, lancez `vera-cli --help`. Pour l’AppImage, extrayez-le avec `--appimage-extract` et lancez `./squashfs-root/vera-cli --help`.
 - Laissez l’agent travailler avec les outils de votre poste de test : [Plugins](plugins.md).
 - Découvrez le fonctionnement des sessions, de l’orientation d’un tour en cours et de l’export : [Discussion et sessions](chat-and-sessions.md).
 - Réglez la taille du texte, le thème et les mises à jour : [Paramètres](settings.md).

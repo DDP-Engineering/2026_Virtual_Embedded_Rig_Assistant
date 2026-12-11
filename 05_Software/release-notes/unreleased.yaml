@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Sidebar, ro: Bară laterală, de: Seitenleiste, fr: Barre latérale }
+    text:
+      en: The sidebar fits more sessions and workbenches. Session rows omit activity dates.
+      ro: În bara laterală încap mai multe sesiuni și workbench-uri. Datele sesiunilor sunt ascunse.
+      de: Die Seitenleiste zeigt mehr Sitzungen und Werkbänke. Datumsangaben entfallen.
+      fr: La barre latérale affiche plus de sessions et de bancs de travail, sans date de session.

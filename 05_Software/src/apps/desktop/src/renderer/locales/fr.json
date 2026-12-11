@@ -666,7 +666,6 @@
     "moveDown": "Descendre",
     "restore": "Restaurer",
     "archived": "Sessions archivées",
-    "lastActivity": "Dernière activité : {{date}}",
     "turnSlotFree": "Un tour peut démarrer maintenant. Envoyez à nouveau votre message."
   },
   "question": {

@@ -1,9 +1,9 @@
 schema = 1
 id = "REQ-UX-9a0489f1"
-title = "Show localized last activity date and time in session rows"
+title = "Keep sidebar sessions compact and expose their live status"
 status = "active"
-requirement = "Each session row shall display the date and time of its latest recorded update in the current interface locale and local timezone and, while the session is running, awaiting approval or waiting for the answer to an agent question, a status icon, with that status stated in the row's accessible name; runtime status governs action availability."
-verification = "Verify en/ro/de formatted date and time uses updatedAt rather than createdAt and remains unchanged by selection; verify a running, an awaiting-approval and a question-waiting row each show their icon and state the localized status in the row's accessible name while idle and error rows show no icon; verify running/approval/read-only action guards and compact native/browser layout."
+requirement = "Each sidebar session row shall show its title and any activity and delegation indicators on a single line without an activity date. Running, approval-waiting and question-waiting rows show a status icon and state the localized status in their accessible name; runtime status governs action availability."
+verification = "Verify compact sidebar rows for long titles; verify a running, an awaiting-approval and a question-waiting row each show their icon and state the localized status in the row's accessible name while idle and error rows show no icon; verify running/approval/read-only action guards."
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/session-list.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/src/apps/desktop/src/renderer/locales/", "05_Software/tests/e2e/session-workspace.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-activity.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css"]
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/tests/e2e/session-workspace.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-activity.test.ts", "05_Software/tests/e2e/background-sessions.spec.ts"]
-updated = 2026-11-30
+linked_tests = ["05_Software/tests/e2e/navigation-actions.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/tests/e2e/session-workspace.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-activity.test.ts", "05_Software/tests/e2e/background-sessions.spec.ts"]
+updated = 2026-12-11

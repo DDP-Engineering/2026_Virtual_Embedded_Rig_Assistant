@@ -215,6 +215,7 @@ export function WorkbenchNavigation({
               <button
                 type="button"
                 className="workbench-group-name"
+                title={entry.name}
                 disabled={disabled || entry.missing}
                 aria-current={active ? "page" : undefined}
                 onKeyDown={rowKeys(entry, ".workbench-group-name")}
