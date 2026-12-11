@@ -22,6 +22,7 @@ import {
   terminalReplySchema,
   terminalRowsSchema,
   terminalStatusSchema,
+  veraError,
 } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { PartsAccessService } from "./parts-access.js";
@@ -110,6 +111,9 @@ function fixture() {
   const service = {
     setMode,
     setAdvanced,
+    rename: vi.fn(),
+    setArchived: vi.fn(),
+    list: () => [{ id, title: "Demo", archived: false }],
     create: () => ({ id }),
     get: () => ({
       seq: 0,
@@ -243,6 +247,7 @@ function fixture() {
   } as unknown as Parameters<typeof connectProfileTerminal>[1];
   return {
     host,
+    service,
     config,
     session,
     setMode,
@@ -703,4 +708,155 @@ it("saves a terminal supplier key without replacing Desktop supplier preferences
   await service.saveKey("digikey", { id: "client", secret: "marker" });
   expect(modify).toHaveBeenCalledWith("parts:digikey", expect.any(Function), { storageConsent: false });
   expect(update).not.toHaveBeenCalled();
+});
+
+it("opens a fresh profile for onboarding, and keeps the current choice on a failed connection test", async () => {
+  const { host, id, service } = fixture();
+  const gateway = host.gateway();
+  gateway.modelReference = () => {
+    throw { code: "INVALID", messageKey: "provider.noModel" };
+  };
+  gateway.test = vi.fn().mockRejectedValue(veraError("OFFLINE"));
+  host.gateway = () => gateway;
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    expect(await call({ op: "open", folder: "board", subscription: false })).toEqual({ id, model: "" });
+    await expect(call({ op: "providers", request: { action: "test", id: "openai" } })).rejects.toMatchObject({
+      code: "OFFLINE",
+    });
+    expect(service.get().snapshot.modelRef).toBe("custom:lab/two");
+  });
+});
+it("preserves the original lease on a blocked switch and confines rename, resume and archive", async () => {
+  const { host, service, id, release } = fixture();
+  expect(terminalCallSchema.safeParse({ op: "navigate" }).success).toBe(true);
+  expect(terminalCallSchema.safeParse({ op: "rename", title: " " }).success).toBe(false);
+  const snapshot = service.get().snapshot;
+  service.get = () => ({ seq: 0, snapshot });
+  await connection(host, async ({ authenticate, call, socket, read }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    await expect(call({ op: "navigate", folder: "other" })).rejects.toMatchObject({ code: "BUSY" });
+    expect(release).not.toHaveBeenCalled();
+    snapshot.questions = [];
+    await call({ op: "rename", title: "Own board" });
+    expect(service.rename).toHaveBeenCalledWith(id, "Own board");
+    expect(await call({ op: "sessions" })).toEqual([{ id, title: "Demo" }]);
+    await call({ op: "archive" });
+    expect(service.setArchived).toHaveBeenCalledWith(id, true);
+    writeTerminalLine(socket, { n: 6, call: { op: "navigate", folder: "other" } });
+    expect(await read()).toMatchObject({ type: "binding", id });
+    expect(await read()).toMatchObject({ type: "result", n: 6 });
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+});
+it("saves selected models through provider settings without plaintext consent or hints", async () => {
+  const { host } = fixture();
+  expect(terminalCallSchema.safeParse({ op: "providers", request: { action: "list" } }).success).toBe(true);
+  host.providers.save = vi.fn().mockResolvedValue({ status: "saved" });
+  host.providers.remove = vi.fn().mockResolvedValue({});
+  host.providers.enableModels = vi.fn().mockResolvedValue({});
+  const gateway = host.gateway();
+  host.gateway = () => gateway;
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    await call({
+      op: "providers",
+      request: { action: "save", value: { provider: "openai", apiKey: "synthetic", model: "first" } },
+    });
+    expect(host.providers.save).toHaveBeenCalledWith(expect.objectContaining({ storageConsent: false }), {
+      bindKeyToEndpoint: true,
+    });
+    await call({ op: "providers", request: { action: "enable", id: "custom:lab", models: ["two"] } });
+    expect(host.providers.enableModels).toHaveBeenCalledWith({
+      providers: [{ id: "custom:lab", models: ["two"] }],
+    });
+    await call({ op: "providers", request: { action: "remove", id: "openai" } });
+    expect(host.providers.remove).toHaveBeenCalledWith({ id: "openai" });
+  });
+});
+
+it("keeps an inherited model on a cancelled manual login", async () => {
+  const { host, service, id, model } = fixture();
+  const auth = host.auth();
+  auth.login = vi.fn().mockResolvedValue({ state: "manual", promptId: "pending", connected: false });
+  auth.cancel = vi.fn().mockResolvedValue({});
+  host.auth = () => auth;
+  const snapshot = service.get().snapshot;
+  Object.assign(snapshot, { modelRef: null, questions: [] });
+  service.get = () => ({ seq: 0, snapshot });
+  const setModel = vi.fn();
+  Object.assign(service, { setModel });
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await expect(call({ op: "open", folder: "board", session: id, subscription: false })).resolves.toEqual({
+      id,
+      model,
+    });
+    await expect(call({ op: "providers", request: { action: "login" } })).resolves.toEqual({
+      prompt: "pending",
+    });
+    await call({ op: "providers", request: { action: "cancel" } });
+    expect(auth.cancel).toHaveBeenCalledOnce();
+    expect(setModel).not.toHaveBeenCalled();
+  });
+});
+
+it("retains the original session while a Desktop turn runs without a pending decision", async () => {
+  const { host, service, id, release, acquire } = fixture();
+  const snapshot = service.get().snapshot;
+  Object.assign(snapshot, { activeTurnId: "running", questions: [] });
+  service.get = () => ({ seq: 0, snapshot });
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    await expect(call({ op: "navigate", folder: "other" })).rejects.toMatchObject({ code: "BUSY" });
+    expect(acquire).toHaveBeenCalledOnce();
+    expect(release).not.toHaveBeenCalled();
+    await call({ op: "rename", title: "Original" });
+    expect(service.rename).toHaveBeenCalledWith(id, "Original");
+  });
+});
+
+it("applies the first profile default only after delayed browser login", async () => {
+  const { host, service, id, model } = fixture();
+  const auth = host.auth();
+  auth.login = vi.fn().mockResolvedValue({ state: "manual", promptId: "pending", connected: false });
+  auth.status = vi.fn().mockResolvedValue({ state: "idle", connected: true });
+  host.auth = () => auth;
+  const snapshot = service.get().snapshot;
+  Object.assign(snapshot, { modelRef: null, questions: [] });
+  service.get = () => ({ seq: 0, snapshot });
+  const setModel = vi.fn();
+  Object.assign(service, { setModel });
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await expect(call({ op: "open", folder: "board", session: id, subscription: false })).resolves.toEqual({
+      id,
+      model,
+    });
+    await expect(call({ op: "providers", request: { action: "login" } })).resolves.toEqual({
+      prompt: "pending",
+    });
+    expect(setModel).not.toHaveBeenCalled();
+    await call({ op: "providers", request: { action: "wait" } });
+    expect(setModel).toHaveBeenCalledWith(id, model);
+  });
+});
+
+it("retains the original session when opening another folder fails", async () => {
+  const { host, service, id, release, acquire } = fixture();
+  const snapshot = service.get().snapshot;
+  snapshot.questions = [];
+  service.get = () => ({ seq: 0, snapshot });
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    acquire.mockRejectedValueOnce(veraError("NOT_FOUND"));
+    await expect(call({ op: "navigate", folder: "missing" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(release).not.toHaveBeenCalled();
+    await call({ op: "rename", title: "Original" });
+    expect(service.rename).toHaveBeenCalledWith(id, "Original");
+  });
 });

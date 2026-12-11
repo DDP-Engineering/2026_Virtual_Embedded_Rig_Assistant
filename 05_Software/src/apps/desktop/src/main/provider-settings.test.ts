@@ -16,6 +16,18 @@ beforeAll(async () => {
 const key = "fake-private-WP08-do-not-echo-8Zx4";
 const custom = { name: "Local model", baseUrl: "http://localhost:11434/v1", model: "fake-model" };
 describe("safe provider settings", () => {
+  it("checks terminal endpoint changes against overlapping edits inside the write queue", async () => {
+    const h = harness();
+    await h.settings.load();
+    await h.service.save({ provider: "custom", config: custom });
+    const id = "custom:local-model";
+    const updated = { ...custom, baseUrl: "http://localhost:9000/v1" };
+    const replace = h.service.save({ provider: "custom", id, config: updated, apiKey: key });
+    const stale = h.service.save({ provider: "custom", id, config: custom }, { bindKeyToEndpoint: true });
+    await expect(replace).resolves.toEqual({ status: "saved" });
+    await expect(stale).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await h.service.list()).custom[0]?.baseUrl).toBe(updated.baseUrl);
+  });
   // REQ-FUNC-9e37b9f0
   it("ticks only the chosen model of a new connection and keeps its ticks across edits", async () => {
     const h = harness();

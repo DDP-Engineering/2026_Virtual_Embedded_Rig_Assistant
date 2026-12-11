@@ -88,6 +88,8 @@ export async function runPreview(
     0,
   );
   screen.addChild(heading);
+  const hint = new Text("", 0, 0);
+  if (session?.control) screen.addChild(hint);
   screen.addChild(history);
   const status = new Text("", 0, 0);
   const panel = new Text("", 0, 0);
@@ -132,6 +134,7 @@ export async function runPreview(
       .then((value) => {
         if (closed || request !== revision) return;
         footer = terminalStatusSchema.parse(value);
+        introduction();
         screen.requestRender();
       })
       .catch(() => {
@@ -205,8 +208,9 @@ export async function runPreview(
     try {
       const result = await action();
       if (closed) return;
-      if (typeof result === "string") show(result);
-      else if (revision === focusRevision && !reviewing) {
+      if (typeof result === "string") {
+        if (result) show(result);
+      } else if (revision === focusRevision && !reviewing) {
         menu = result;
         paintPanel();
       }
@@ -238,6 +242,25 @@ export async function runPreview(
         response.disableSubmit = false;
       });
   };
+  function introduction() {
+    hint.setText(model || footer?.model ? "" : copyControl.navigation.start);
+  }
+  introduction();
+  const offBinding = session?.onBinding?.(() => {
+    model = session.model;
+    heading.setText(session.id);
+    history.clear();
+    status.setText("");
+    pending.clear();
+    calls.clear();
+    reply = undefined;
+    messageId = undefined;
+    text = "";
+    footer = undefined;
+    focusDecision();
+    introduction();
+    refreshStatus();
+  });
   const off = session?.subscribe((_seq, event) => {
     if (
       [
@@ -291,6 +314,7 @@ export async function runPreview(
       case "session.updated":
         if (event.modelRef) {
           model = event.modelRef;
+          introduction();
           if (!session.control) heading.setText(`${session.id}  ${displayText(model)}`);
         }
         break;
@@ -356,8 +380,9 @@ export async function runPreview(
     if (session) {
       if (input.startsWith("/") && !input.includes("\n")) {
         if (input === "/exit") stop();
-        else void command(() => terminalControl(input, session, model, copyControl));
-      } else void send(input);
+        else void command(() => terminalControl(input, session, model, copyControl, paintPanel));
+      } else if (session.control && !model && !footer?.model) introduction();
+      else void send(input);
       return;
     }
     history.addChild(new Text(`\n${copy.you} › ${displayText(input)}`, 0, 0));
@@ -381,7 +406,7 @@ export async function runPreview(
       stop();
       return { consume: true };
     }
-    if (session && matchesKey(data, "f2") && pending.size) {
+    if (session && !menu && matchesKey(data, "f2") && pending.size) {
       focusDecision(pending.values().next().value);
       return { consume: true };
     }
@@ -448,6 +473,7 @@ export async function runPreview(
   } finally {
     closed = true;
     off?.();
+    offBinding?.();
     signal.removeEventListener("abort", stop);
     endReplay();
     screen.stop();

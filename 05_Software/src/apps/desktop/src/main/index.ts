@@ -2385,6 +2385,17 @@ if (!firstInstance) {
           invitation,
           {
             acquire: (folder) => runtimes.acquireTerminal(folder),
+            providerChanged(id) {
+              emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
+              if (id?.startsWith("custom:"))
+                emitAppEvent({ topic: "app", id: "app", event: { type: "provider.quota.changed", id } });
+            },
+            async afterArchive(s, snapshot, sessionId) {
+              if (workbenchKey(snapshot) !== foregroundKey()) return;
+              const { browser } = s.browserSession(sessionId);
+              if (browser instanceof AgentBrowser) browser.clearPresentation();
+              await browserHost.closeSession({ workbenchId: snapshot.config.id, sessionId });
+            },
             plugins,
             catalog,
             pluginCredentials,

@@ -6,6 +6,7 @@ import { modelReferenceSchema } from "./providers.js";
 import { sessionIdSchema, stopReasonSchema } from "./session.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
 import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
+import { terminalFolder, terminalProvidersCall } from "./terminal-navigation.js";
 import { terminalPluginCall } from "./terminal-plugin-setup.js";
 import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.js";
 import { setTerminalLayoutSchema } from "./terminal-status.js";
@@ -26,6 +27,16 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
       .max(1_000_000)
       .refine((text) => text.trim().length > 0),
   }),
+  terminalProvidersCall,
+  z.strictObject({
+    op: z.literal("navigate"),
+    folder: terminalFolder.optional(),
+    session: sessionIdSchema.optional(),
+  }),
+  z.strictObject({ op: z.literal("sessions") }),
+  z.strictObject({ op: z.literal("workbenches") }),
+  z.strictObject({ op: z.literal("rename"), title: z.string().trim().min(1).max(60) }),
+  z.strictObject({ op: z.literal("archive") }),
   z.strictObject({ op: z.literal("stop") }),
   z.strictObject({ op: z.literal("models") }),
   z.strictObject({ op: z.literal("status") }),
@@ -61,7 +72,12 @@ export const terminalInvitationSchema = z.strictObject({
 });
 export type TerminalInvitation = z.infer<typeof terminalInvitationSchema>;
 export const terminalRequestSchema = z.strictObject({ n: z.int().positive(), call: terminalCallSchema });
+export const terminalReadySchema = z.strictObject({
+  id: sessionIdSchema,
+  model: z.union([modelReferenceSchema, z.literal("")]),
+});
 export const terminalReplySchema = z.discriminatedUnion("type", [
+  terminalReadySchema.extend({ type: z.literal("binding"), folder: terminalFolder }),
   z.strictObject({ type: z.literal("result"), n: z.int().positive(), value: z.unknown() }),
   z.strictObject({ type: z.literal("error"), n: z.int().positive(), error: veraErrorSchema }),
   z.strictObject({
@@ -72,7 +88,7 @@ export const terminalReplySchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("signin"), prompt: z.string().max(128).optional() }),
 ]);
 export type TerminalReply = z.infer<typeof terminalReplySchema>;
-export const terminalReadySchema = z.strictObject({ id: sessionIdSchema, model: modelReferenceSchema });
+
 export const terminalChoicesSchema = z.array(modelReferenceSchema);
 export const terminalReasoningSchema = z.strictObject({
   modelRef: modelReferenceSchema,

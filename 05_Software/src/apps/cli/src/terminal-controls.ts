@@ -8,6 +8,8 @@ import {
 import type { CliSession } from "./session-host.js";
 import { openCapabilities } from "./terminal-capabilities.js";
 import type { ControlCopy } from "./terminal-control-copy.js";
+import { openNavigation } from "./terminal-navigation.js";
+import { openProviders } from "./terminal-providers.js";
 import { openSettings, type TerminalPanel } from "./terminal-settings.js";
 import { openStatusEditor, statusDetails } from "./terminal-status.js";
 
@@ -30,6 +32,12 @@ const commands = [
   "/statusline",
   "/settings",
   "/permissions",
+  "/providers",
+  "/workbench",
+  "/new",
+  "/resume",
+  "/rename",
+  "/archive",
   "/exit",
 ];
 
@@ -75,6 +83,7 @@ export async function terminalControl(
   session: CliSession,
   model: string,
   copy: ControlCopy,
+  redraw?: () => void,
 ): Promise<string | TerminalMenu | TerminalPanel> {
   const match = /^(\/\S+)(?:\s+([^\n]*))?$/.exec(input);
   const command = match?.[1];
@@ -89,6 +98,9 @@ export async function terminalControl(
   }
   if (!session.control) return copy.profileOnly;
   const call = session.control.bind(session);
+  if (command === "/providers") return openProviders(call, copy, argument, redraw);
+  if (["/workbench", "/new", "/resume", "/rename", "/archive"].includes(command))
+    return openNavigation(call, copy, command, argument, session.id);
   if (command === "/statusline") return openStatusEditor(call, copy, argument);
   if (command === "/settings" || command === "/permissions")
     return openSettings(call, copy, argument, command === "/permissions");

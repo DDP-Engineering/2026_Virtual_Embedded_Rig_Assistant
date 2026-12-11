@@ -69,6 +69,7 @@ export interface CliSession {
   readonly id: string;
   readonly model: string;
   readonly workbench?: string;
+  onBinding?(listener: () => void): () => void;
   answer?(id: string, reply: QuestionReply): void;
   control?(call: TerminalCall): Promise<unknown>;
   subscribe(
