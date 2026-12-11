@@ -984,6 +984,7 @@ export class WorkbenchService {
     removeCommandPrefixes: readonly string[] = [],
     folders: { add?: readonly string[]; remove?: readonly string[] } = {},
     embeddingSwitch?: EmbeddingSwitchApproval,
+    validateCurrent?: (current: WorkbenchConfig) => void | Promise<void>,
   ): Promise<{ config: WorkbenchConfig; warnings: WorkbenchWarning[] }> {
     return this.run(() =>
       this.writes.run(async () => {
@@ -1005,6 +1006,8 @@ export class WorkbenchService {
         if (expectedId !== undefined && state.config.id !== expectedId) throw veraError("CONFLICT");
         const current = await this.config(state.folder);
         if (current.id !== state.config.id) throw veraError("CONFLICT");
+        // Check a pending editor's observed value inside the write queue.
+        if (validateCurrent) await validateCurrent(current);
         const currentIds = current.agent.allowed_commands.map(commandPrefixId);
         if (removals.data.some((id) => !currentIds.includes(id))) throw veraError("CONFLICT");
         const folderIds = current.additional_folders.map(folderId);

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-5049afee"
+
+title = "Choose session permission mode in the terminal"
+
+status = "active"
+
+requirement = """
+When an operator uses /permissions in a profile terminal, VERA shall apply the selected permission mode to the connected session only.
+"""
+
+verification = "Select a mode by keyboard and verify the host sets the bound session mode while the workbench default remains unchanged."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

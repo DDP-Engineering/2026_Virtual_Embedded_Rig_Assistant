@@ -45,7 +45,7 @@ it("limits direct selections to enabled models and the current model's offered r
   expect(await terminalControl("/reasoning high", session, model, copy)).toContain("high");
   expect(control).toHaveBeenLastCalledWith({ op: "setReasoning", model, value: "high" });
   const menu = await terminalControl("/reasoning", session, model, copy);
-  if (typeof menu === "string") throw Error("Expected reasoning picker");
+  if (typeof menu === "string" || "input" in menu) throw Error("Expected reasoning picker");
   expect(menu.labels).toEqual([copy.default, "low", "high"]);
   await menu.choose(menu.values[0] ?? "");
   expect(control).toHaveBeenLastCalledWith({ op: "setReasoning", model, value: null });
@@ -72,7 +72,11 @@ it("limits suggestions to available commands at the end of one command name", as
   const provider = commandCompletion(session, () => active);
   const suggestions = (lines: string[], column: number) =>
     provider.getSuggestions(lines, 0, column, { signal: new AbortController().signal });
-  expect((await suggestions(["/s"], 2))?.items.map((item) => item.value)).toEqual(["/skills", "/status"]);
+  expect((await suggestions(["/s"], 2))?.items.map((item) => item.value)).toEqual([
+    "/skills",
+    "/status",
+    "/settings",
+  ]);
   for (const [lines, column] of [
     [["/model "], 7],
     [["say /s"], 6],
@@ -91,3 +95,71 @@ it("limits suggestions to available commands at the end of one command name", as
   });
   expect(offered?.items.map((item) => item.value)).toEqual(["/help", "/status", "/exit"]);
 });
+
+it("browses scoped settings without provider calls and refreshes on conflicts", async () => {
+  const { session } = fixture();
+  let value = 45;
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "settings") return [{ key: "toolCallsPerTurn", value, origin: "profile" }];
+    if (call.op === "setSetting") {
+      value = 61;
+      throw { code: "CONFLICT" };
+    }
+    throw Error("unexpected provider call");
+  });
+  session.control = control;
+  expect(await terminalControl("/settings other", session, model, copy)).toBe(copy.invalid);
+  const browser = await terminalControl("/settings", session, model, copy);
+  if (typeof browser === "string" || !("input" in browser)) throw Error("Expected settings browser");
+  expect(control).toHaveBeenCalledWith({ op: "settings", scope: "workbench" });
+  expect(browser.render()).toMatch(/toolCallsPerTurn.*45/s);
+  expect(browser.render()).toContain("10–500");
+  expect(browser.render()).toContain("Profile");
+  expect(browser.render()).toContain("Applies right away");
+  await browser.input("\x1b[C");
+  expect(control).toHaveBeenLastCalledWith({ op: "settings", scope: "session" });
+  await browser.input("z");
+  expect(browser.render()).not.toContain("toolCallsPerTurn");
+  await browser.input("\x7f");
+  await browser.input("\r");
+  await browser.input("9");
+  await browser.input("\r");
+  expect(control).toHaveBeenCalledTimes(2);
+  await browser.input("1");
+  await browser.input("\r");
+  expect(control).toHaveBeenCalledWith(
+    expect.objectContaining({ op: "setSetting", scope: "session", value: 91 }),
+  );
+  expect(browser.render()).toContain("61");
+  expect(session.send).not.toHaveBeenCalled();
+});
+
+it.each(["session", "workbench"])(
+  "requires review and explicit consent before Bypass in %s",
+  async (scope) => {
+    const { session } = fixture();
+    const control = vi.fn(async (call: TerminalCall) => {
+      if (call.op === "settings") return [{ key: "permissions", value: "ask", origin: scope }];
+      if (call.op === "bypassRules") return { rules: ["Board: erase"], token: "a".repeat(64) };
+      if (call.op === "setSetting") return null;
+      throw Error("unexpected operation");
+    });
+    session.control = control;
+    const browser = await terminalControl(
+      scope === "session" ? "/permissions" : "/settings",
+      session,
+      model,
+      copy,
+    );
+    if (typeof browser === "string" || !("input" in browser)) throw Error("Expected picker");
+    if (scope === "workbench") await browser.input("\r");
+    for (const key of ["\x1b[B", "\x1b[B", "\r"]) await browser.input(key);
+    expect(browser.render()).toContain("Board: erase");
+    await browser.input("\x1b");
+    expect(control.mock.calls.some(([c]) => c.op === "setSetting")).toBe(false);
+    for (const key of ["\r", "\x1b[B", "\r"]) await browser.input(key);
+    expect(control).toHaveBeenCalledWith(
+      expect.objectContaining({ op: "setSetting", scope, value: "bypass", confirmation: "a".repeat(64) }),
+    );
+  },
+);

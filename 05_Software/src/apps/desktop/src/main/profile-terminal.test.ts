@@ -9,7 +9,14 @@ import {
   terminalProof,
   writeTerminalLine,
 } from "@vera/core";
-import { type SessionEvent, type TerminalCall, terminalReplySchema } from "@vera/shared";
+import {
+  mergeAdvanced,
+  type SessionEvent,
+  type TerminalCall,
+  terminalCallSchema,
+  terminalReplySchema,
+  terminalRowsSchema,
+} from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { connectProfileTerminal } from "./profile-terminal.js";
 
@@ -66,6 +73,23 @@ async function connection(
   }
 }
 function fixture() {
+  const profile = {
+    advanced: { privateValue: "protected-value" } as Record<string, unknown>,
+    defaultModel: null,
+  };
+  const config = {
+    id: "board",
+    plugins: { enabled: ["board"] },
+    agent: { model: null, permission_mode: "ask" },
+    advanced: {} as Record<string, unknown>,
+  };
+  const session = { mode: "ask", advanced: {} as Record<string, unknown> };
+  const setMode = vi.fn((_id: string, mode: string) => {
+    session.mode = mode;
+  });
+  const setAdvanced = vi.fn((_id: string, key: string, value: number | null) => {
+    session.advanced = mergeAdvanced(session.advanced, { [key]: value });
+  });
   const model = "custom:lab/two";
   const id = "ses_00000000000000000000000000";
   const send = vi.fn(() => ({ turnId: "turn" }));
@@ -74,10 +98,13 @@ function fixture() {
     e.type === "message.delta" ? { ...e, text: "masked" } : e,
   );
   const service = {
+    setMode,
+    setAdvanced,
     create: () => ({ id }),
     get: () => ({
       seq: 0,
       snapshot: {
+        ...session,
         modelRef: model,
         approvals: [],
         questions: [
@@ -107,15 +134,47 @@ function fixture() {
   const release = vi.fn(async () => {});
   const acquire = vi.fn(async () => ({
     runtime: {
-      workbench: { getSnapshot: () => ({ config: { id: "board", agent: {} } }), getDatabase: () => ({}) },
+      workbench: {
+        getSnapshot: () => ({ config }),
+        getDatabase: () => ({}),
+        enabledPlugins: () => ["board"],
+        updateConfig: async (
+          patch: { advanced?: Record<string, number>; agent?: object },
+          expected: string,
+          _removed: unknown,
+          _folders: unknown,
+          _embedding: unknown,
+          guard: (current: typeof config) => Promise<void>,
+        ) => {
+          expect(expected).toBe("board");
+          await guard(config);
+          Object.assign(config.agent, patch.agent);
+          if (patch.advanced) config.advanced = mergeAdvanced(config.advanced, patch.advanced);
+        },
+      },
       sessions: { run: (op: (s: typeof service) => unknown) => op(service) },
     },
     release,
   }));
   const host = {
+    settings: {
+      get: () => ({ settings: profile }),
+      update: async (patch: { advanced: Record<string, number> }) => {
+        profile.advanced = mergeAdvanced(profile.advanced, patch.advanced);
+      },
+    },
+    pluginListings: {
+      list: async () => [
+        { id: "board", issues: [], irreversible: [{ match: "erase" }] },
+        { id: "board", issues: [], tier: "trial", irreversible: [{ match: "skip" }] },
+      ],
+    },
     acquire,
     project,
-    credentials: { containsSecret: (v: string) => v.includes("protected-value") },
+    credentials: {
+      containsSecret: (v: string) => JSON.stringify(v).includes("protected-value"),
+      scrub: (v: string) => v,
+    },
     gateway: () => ({
       api: { capabilities: () => ({}) },
       modelReference: () => model,
@@ -134,6 +193,10 @@ function fixture() {
   } as unknown as Parameters<typeof connectProfileTerminal>[1];
   return {
     host,
+    config,
+    session,
+    setMode,
+    setAdvanced,
     send,
     release,
     acquire,
@@ -142,6 +205,101 @@ function fixture() {
     emit: () => subscribed?.(3, { type: "message.delta", messageId: "message", text: "protected-value" }),
   };
 }
+it("projects only allowed keys and applies override, reset and default changes to the bound owner", async () => {
+  const { host, config, session, setAdvanced, setMode, id, model } = fixture();
+  const scopes = ["profile", "workbench", "session"] as const;
+  expect(terminalCallSchema.safeParse({ op: "settings", scope: "workbench" }).success).toBe(true);
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const row = async (scope: (typeof scopes)[number], key: string) => {
+      const rows = terminalRowsSchema.parse(await call({ op: "settings", scope }));
+      expect(JSON.stringify(rows)).not.toContain("protected-value");
+      const item = rows.find((r) => r.key === key);
+      if (!item) throw Error(key);
+      return item;
+    };
+    const key = "toolCallsPerTurn";
+    for (const [i, scope] of scopes.entries()) {
+      const expected = await row(scope, key);
+      await call({ op: "setSetting", scope, expected, value: 40 + i });
+      expect(await row(scope, key)).toMatchObject({ value: 40 + i, origin: scope });
+      await expect(call({ op: "setSetting", scope, expected, value: 50 })).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+    }
+    expect(setAdvanced).toHaveBeenCalledWith(id, key, 42);
+    await call({ op: "setSetting", scope: "session", expected: await row("session", key), value: null });
+    expect(await row("session", key)).toMatchObject({ value: 41, origin: "workbench" });
+    await expect(
+      call({
+        op: "setSetting",
+        scope: "workbench",
+        expected: await row("session", "autoCompaction"),
+        value: false,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID" });
+    await expect(
+      call({ op: "setSetting", scope: "workbench", expected: await row("workbench", key), value: 501 }),
+    ).rejects.toMatchObject({ code: "INVALID" });
+    expect(config.advanced[key]).toBe(41);
+    await call({
+      op: "setSetting",
+      scope: "workbench",
+      expected: await row("workbench", "defaultModel"),
+      value: model,
+    });
+    expect(config.agent.model).toBe(model);
+    await call({
+      op: "setSetting",
+      scope: "workbench",
+      expected: await row("workbench", "defaultModel"),
+      value: null,
+    });
+    expect(config.agent.model).toBeNull();
+    for (const scope of ["workbench", "session"] as const) {
+      const expected = await row(scope, "permissions");
+      await expect(call({ op: "setSetting", scope, expected, value: "bypass" })).rejects.toMatchObject({
+        code: "DENIED",
+      });
+      await call({ op: "setSetting", scope, expected, value: "read-only" });
+      if (scope === "workbench") expect(session.mode).toBe("ask");
+    }
+    expect(setMode).toHaveBeenCalledWith(id, "read-only", false);
+    expect(config.agent.permission_mode).toBe("read-only");
+    const review = (await call({ op: "bypassRules" })) as { rules: string[]; token: string };
+    expect(review.rules).toEqual(["board: erase"]);
+    config.plugins.enabled = [];
+    await expect(
+      call({
+        op: "setSetting",
+        scope: "workbench",
+        expected: await row("workbench", "permissions"),
+        value: "bypass",
+        confirmation: review.token,
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(config.agent.permission_mode).toBe("read-only");
+    const expected = await row("session", "permissions");
+    const list = host.pluginListings.list;
+    host.pluginListings.list = async () => {
+      session.mode = "ask";
+      return list();
+    };
+    await expect(
+      call({ op: "setSetting", scope: "session", expected, value: "bypass", confirmation: review.token }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(session.mode).toBe("ask");
+    await call({
+      op: "setSetting",
+      scope: "session",
+      expected: await row("session", "permissions"),
+      value: "bypass",
+      confirmation: review.token,
+    });
+    expect(setMode).toHaveBeenLastCalledWith(id, "bypass", true);
+  });
+});
 it("rejects an unauthenticated terminal before touching a workbench", async () => {
   const { host, acquire } = fixture();
   await connection(host, async ({ socket }) => {

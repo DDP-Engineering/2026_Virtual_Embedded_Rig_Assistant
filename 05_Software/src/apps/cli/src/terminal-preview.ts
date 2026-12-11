@@ -15,6 +15,7 @@ import { terminalControlCopy } from "./terminal-control-copy.js";
 import { commandCompletion, type TerminalMenu, terminalControl } from "./terminal-controls.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
+import type { TerminalPanel } from "./terminal-settings.js";
 
 const plain = (value: string) => value;
 
@@ -108,7 +109,7 @@ export async function runPreview(
   const pending = new Map<string, TerminalDecision>();
   const calls = new Map<string, { name: string; view: Text }>();
   let reviewing: TerminalDecision | undefined;
-  let menu: TerminalMenu | undefined;
+  let menu: TerminalMenu | TerminalPanel | undefined;
   let applying = false;
   if (session)
     editor.setAutocompleteProvider(
@@ -117,15 +118,15 @@ export async function runPreview(
   let focusRevision = 0;
   function paintPanel() {
     if (reviewing) panel.setText(displayText(decisionText(reviewing, copyControl)));
+    else if (menu && "input" in menu) panel.setText(displayText(menu.render()));
     else if (menu) {
       const first = Math.max(0, menu.index - 3);
+      const selected = menu.index;
       panel.setText(
         displayText(
           [
             `${menu.title}   ↑/↓ · Enter · Esc`,
-            ...menu.labels
-              .slice(first, first + 7)
-              .map((s, i) => (first + i === menu?.index ? "› " : "  ") + s),
+            ...menu.labels.slice(first, first + 7).map((s, i) => (first + i === selected ? "› " : "  ") + s),
           ].join("\n"),
         ),
       );
@@ -151,7 +152,7 @@ export async function runPreview(
     history.addChild(new Text(displayText(value), 0, 0));
     screen.requestRender();
   }
-  async function command(action: () => Promise<string | TerminalMenu>) {
+  async function command(action: () => Promise<string | TerminalMenu | TerminalPanel>) {
     if (applying) return;
     const revision = focusRevision;
     applying = true;
@@ -312,7 +313,7 @@ export async function runPreview(
     screen.requestRender();
   };
   screen.addInputListener((data) => {
-    if (data.startsWith("\x1b[200~") && data.endsWith("\x1b[201~")) {
+    if (!menu && data.startsWith("\x1b[200~") && data.endsWith("\x1b[201~")) {
       return { data: `\x1b[200~${displayText(data.slice(6, -6))}\x1b[201~` };
     }
     if (matchesKey(data, "ctrl+c")) {
@@ -328,7 +329,20 @@ export async function runPreview(
       return { consume: true };
     }
     if (menu) {
-      if (matchesKey(data, "escape")) {
+      if ("input" in menu) {
+        const selected = menu;
+        const result = selected.input(data);
+        if (result === "close") menu = undefined;
+        else if (result)
+          void result
+            .catch(() => {
+              if (!closed) show(copyControl.failed);
+            })
+            .finally(() => {
+              if (!closed && menu === selected) paintPanel();
+            });
+        paintPanel();
+      } else if (matchesKey(data, "escape")) {
         menu = undefined;
         paintPanel();
       } else if (matchesKey(data, "up") || matchesKey(data, "down")) {
