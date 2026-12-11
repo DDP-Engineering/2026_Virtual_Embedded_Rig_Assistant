@@ -50,6 +50,9 @@ const docs = (
 // REQ-FUNC-4ee03ca8
 it("scans first-level documentation folders by kind and size, skipping code, ignored and VCS folders", async () => {
   const root = await bench();
+  await mkdir(join(root, "pinouts"));
+  await writeFile(join(root, "pinouts/pins.csv"), "pin,signal");
+  await writeFile(join(root, "pinouts/registers.tsv"), "addr\tname");
   const before = await readdir(root, { recursive: true });
   const scan = await scanDocuments(root, ignored);
   expect(scan).toEqual({
@@ -58,6 +61,7 @@ it("scans first-level documentation folders by kind and size, skipping code, ign
       { path: ".", bytes: 10, kinds: { text: 1 } },
       { path: "datasheets", bytes: 26, kinds: { pdf: 2 } },
       { path: "notes", bytes: 24, kinds: { markdown: 1, office: 2 } },
+      { path: "pinouts", bytes: 19, kinds: { text: 2 } },
     ],
     truncated: false,
   });

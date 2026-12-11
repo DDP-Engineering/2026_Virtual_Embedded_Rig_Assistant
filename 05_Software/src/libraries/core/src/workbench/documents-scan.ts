@@ -34,9 +34,8 @@ const officeExtensions = new Set([
 function scanKind(path: string): DocumentScanKind | undefined {
   const ext = extname(path).toLowerCase();
   if (officeExtensions.has(ext)) return isOfficeOwnerFile(path) ? undefined : "office";
-  if (ext === ".txt") return "text";
   const kind = documentKind(path);
-  return kind === "pdf" || kind === "markdown" || kind === "html" ? kind : undefined;
+  return kind === "pdf" || kind === "markdown" || kind === "html" || kind === "text" ? kind : undefined;
 }
 /** Legacy binary Office formats and RTF are recognised as documentation but not extracted. */
 const isPendingOffice = (path: string, kind: DocumentKind) =>

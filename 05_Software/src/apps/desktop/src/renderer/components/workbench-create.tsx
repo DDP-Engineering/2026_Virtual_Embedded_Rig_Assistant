@@ -6,6 +6,7 @@ import {
   type WorkbenchInspection,
   type WorkbenchSnapshot,
   workbenchDocsSchema,
+  workbenchPatchSchema,
   workbenchSchema,
   workbenchTemplate,
 } from "@vera/shared";
@@ -47,6 +48,7 @@ export function WorkbenchCreate({
   // An invalid limit in Documents & RAG keeps Create off until it is corrected.
   const valid =
     workbenchDocsSchema.safeParse(config.docs).success &&
+    workbenchPatchSchema.safeParse({ embeddings: config.embeddings, retrieval: config.retrieval }).success &&
     questionTimeoutMinutesSchema.optional().safeParse(config.agent.question_timeout_minutes).success;
   async function perform(action: () => Promise<void>) {
     if (disabled) return;

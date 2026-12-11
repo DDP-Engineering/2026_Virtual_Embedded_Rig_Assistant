@@ -6,13 +6,13 @@ title = "Keep the Docs actions on the search row"
 
 status = "active"
 
-requirement = "The Docs panel shall place Reindex and Collapse all as labelled icon buttons on the same row as its single search box, and shall disable Collapse all while no folder is expanded or the search box has text."
+requirement = "The Docs panel shall place Reindex and Collapse all as labelled icon buttons on the same row as its single search box, and shall disable Collapse all while no folder is expanded or the search box has text. An active filename filter can be refreshed explicitly without changing the query."
 
-verification = "Renderer test: the Docs toolbar holds the search input and the Reindex and Collapse all icon buttons with their accessible names; Collapse all is disabled with nothing expanded, enabled with an expanded folder, disabled after typing in the search box and enabled again after clearing it. Browser e2e: the Docs tab has one input, and Reindex, Collapse all and the search box share one row."
+verification = "Renderer test: the Docs toolbar holds the search input and the Reindex and Collapse all icon buttons with their accessible names; Collapse all is disabled with nothing expanded, enabled with an expanded folder, disabled after typing in the search box and enabled again after clearing it. Refresh repeats the active filename query without rebuilding the index. Browser e2e: the Docs tab has one input, and Reindex, Collapse all and the search box share one row."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tab.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/files-index-controls.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.test.ts::collapses expanded folders with the accessible icon beside search and preserves filtering", "05_Software/tests/e2e/documents.spec.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.test.ts::shows the workbench as a lazily expanded tree with document status and dimmed other files", "05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.test.ts::collapses expanded folders with the accessible icon beside search and preserves filtering", "05_Software/tests/e2e/documents.spec.ts"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-30
+updated = 2026-12-11

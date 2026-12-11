@@ -7,7 +7,7 @@ Select for ordinary-file toolbar modes (Rendered/Text/Hex) and remembered extens
 zoom (image-source.ts, image-viewer.tsx), `docs.readBytes`, byte-backed text with encodings, word
 wrap, find and go-to-line, large-text windows and the Hex viewer.
 Start under05_Software at renderer/components/documents (file-mode.ts; hex-{source,rows,viewer} for
-byte viewing; text-encoding.ts, read-text-file.ts, use-text-rows.ts,
+byte viewing; byte-window.ts validates and decodes the common Hex and text response; text-encoding.ts, read-text-file.ts, use-text-rows.ts,
 large-text-{source,index,find,window,rows,viewer} for byte-backed text), core/workbench/read-bytes.ts
 and main/display-bytes.ts. Focused tests are file-mode.test.ts, hex-source.test.ts, hex-viewer.test.ts,
 large-text.test.ts, read-text-file.test.ts, read-bytes.test.ts, display-bytes.test.ts and

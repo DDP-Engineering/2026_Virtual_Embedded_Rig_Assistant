@@ -25,7 +25,7 @@ a current snapshot and coalesced workbench updates.
 ## Public interface
 
 - Docs tab layout (documents/docs-tab.tsx): one search box (`data-docs-search`,
-  "Search files and documents", 200 characters), then one `.docs-toolbar` row with Reindex and
+  "Search files and documents", 200 characters) with a refresh action for the settled filename filter, then one `.docs-toolbar` row with Reindex and
   Collapse all (wrapping only when too narrow; Collapse all is disabled while the box has
   text), Git controls when enabled and the tree. While the count guard stops indexing
   (documents/index-guard.tsx, `data-index-guard`, role alert), Files shows the localized

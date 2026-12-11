@@ -206,7 +206,8 @@ export function Composer({
     setMatches([]);
     setCompletionError(undefined);
     setSelected(0);
-    if (token && !locked)
+    if (!token || locked) return;
+    const timer = window.setTimeout(() => {
       void api
         .invoke("workbench.files", { query: token.query })
         .then((paths) => {
@@ -215,7 +216,9 @@ export function Composer({
         .catch((e) => {
           if (!cancelled) setCompletionError(e);
         });
+    }, 150);
     return () => {
+      window.clearTimeout(timer);
       cancelled = true;
     };
   }, [token, locked]);

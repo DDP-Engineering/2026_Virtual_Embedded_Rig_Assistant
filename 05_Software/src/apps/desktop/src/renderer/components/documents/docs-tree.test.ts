@@ -534,9 +534,16 @@ it("shows the workbench as a lazily expanded tree with document status and dimme
   await settle();
   expect(row("firmware/main.c")?.dataset.indexed).toBe("false");
   expect(row("firmware/drivers")?.dataset.treeType).toBe("folder");
+  const invoke = vi.spyOn(api, "invoke");
   // The search box narrows the tree to name matches instead of the whole folder.
   await type("main");
   await vi.waitFor(() => expect(visible()).toEqual(["firmware", "firmware/main.c"]), { timeout: 3000 });
+  invoke.mockClear();
+  await click(container.querySelector('[data-action="refresh-file-filter"]'));
+  await vi.waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("docs.find", { workbenchId: id, query: "main" }),
+  );
+  expect(invoke).not.toHaveBeenCalledWith("docs.reindex", expect.anything());
   expect(container.querySelector('[role="tree"]')).not.toBeNull();
 });
 

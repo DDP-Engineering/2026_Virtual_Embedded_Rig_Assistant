@@ -1,5 +1,6 @@
 import { type ViewerContent, veraError } from "@vera/shared";
 import { api } from "../../api/index.js";
+import { decodeByteWindow } from "./byte-window.js";
 
 export const HEX_WINDOW_BYTES = 65536;
 const QUERY_LIMIT = 4096;
@@ -122,24 +123,10 @@ export class HexSource {
       this.cache.set(key, known);
       return known;
     }
-    const { workbenchId, path, size } = this.file;
+    const { workbenchId, path } = this.file;
     const reply = await api.invoke("docs.readBytes", { workbenchId, path, offset, length });
     this.alive(signal);
-    if (
-      reply.workbenchId !== workbenchId ||
-      reply.path !== path ||
-      reply.offset !== offset ||
-      reply.size !== size ||
-      reply.data.length > Math.ceil(length / 3) * 4
-    )
-      throw veraError("CONFLICT");
-    let bytes: Uint8Array;
-    try {
-      bytes = Uint8Array.from(atob(reply.data), (char) => char.charCodeAt(0));
-    } catch {
-      throw veraError("CONFLICT");
-    }
-    if (bytes.length !== Math.min(length, size - offset)) throw veraError("CONFLICT");
+    const bytes = decodeByteWindow(reply, this.file, offset, length);
     if (cache) {
       this.cache.set(key, bytes);
       if (this.cache.size > 4) this.cache.delete(this.cache.keys().next().value ?? "");

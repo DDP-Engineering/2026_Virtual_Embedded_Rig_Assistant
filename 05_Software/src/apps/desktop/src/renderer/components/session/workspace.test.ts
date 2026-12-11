@@ -1322,9 +1322,12 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
     'textarea[aria-label="Message"]',
   ) as HTMLTextAreaElement;
   input.focus();
-  await typeText(input, "Read @WORK");
-  await settle();
-  expect(container.querySelector('[role="listbox"]')).toBeTruthy();
+  const invoke = vi.spyOn(api, "invoke");
+  for (const prefix of ["@", "@W", "@WO", "@WOR", "@WORK"]) await typeText(input, `Read ${prefix}`);
+  await vi.waitFor(() => expect(container.querySelector('[role="listbox"]')).toBeTruthy());
+  expect(invoke.mock.calls.filter(([name]) => name === "workbench.files")).toEqual([
+    ["workbench.files", { query: "WORK" }],
+  ]);
   await act(async () => {
     key(input, "ArrowDown");
     key(input, "Enter");

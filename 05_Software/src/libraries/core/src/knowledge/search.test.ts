@@ -691,11 +691,11 @@ it("returns full extraction with exact reduced refs; rejects mixed/out-of-range/
     await writeFile(join(h.root, ".vera/.veraignore"), "docs/a.log\n");
     await expect(h.knowledge.read({ path: "docs/a.log" }, h.signal)).rejects.toThrow();
     await writeFile(join(h.root, "docs/a.pdf"), "changed");
-    expect(await h.knowledge.validPdfRef("docs/a.pdf#p=1")).toBe(false);
+    expect(await h.knowledge.validDocumentRef("docs/a.pdf#p=1")).toBe(false);
     await expect(h.knowledge.read({ path: "docs/a.pdf", page: 1 }, h.signal)).rejects.toThrow(/changed/);
     await h.add("docs/large.pdf", "other PDF source", ["x".repeat(13000)]);
-    expect(await h.knowledge.validPdfRef("docs/large.pdf#p=1")).toBe(true);
-    expect(await h.knowledge.validPdfRef("docs/large.pdf#p=2")).toBe(false);
+    expect(await h.knowledge.validDocumentRef("docs/large.pdf#p=1")).toBe(true);
+    expect(await h.knowledge.validDocumentRef("docs/large.pdf#p=2")).toBe(false);
     // A page over the read budget is read in parts, each citing the page.
     expect(await h.knowledge.read({ path: "docs/large.pdf", page: 1 }, h.signal)).toEqual({
       path: "docs/large.pdf",

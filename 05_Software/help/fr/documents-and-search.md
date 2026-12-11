@@ -44,7 +44,7 @@ Sous **Modifier le banc** → **Indexation**, **Recherche de documents** défini
 
 ## L’onglet Fichiers
 
-L’onglet **Fichiers** affiche tout le dossier du banc de travail sous forme d’arborescence. Les fichiers ignorés par VERA apparaissent en italique. Le champ **Rechercher des fichiers et documents** filtre l’arborescence par nom de fichier et liste sous **Dans les documents** les passages correspondants des documents indexés. Revenez à la fenêtre VERA pour actualiser l’arborescence de fichiers et les résultats de recherche après des modifications effectuées hors de l’application.
+L’onglet **Fichiers** affiche tout le dossier du banc de travail sous forme d’arborescence. Les fichiers ignorés par VERA apparaissent en italique. Le champ **Rechercher des fichiers et documents** filtre l’arborescence par nom de fichier et liste sous **Dans les documents** les passages correspondants des documents indexés. Revenez à la fenêtre VERA pour actualiser l’arborescence de fichiers et les résultats de recherche après des modifications effectuées hors de l’application. Sélectionnez **Actualiser les fichiers correspondants** pour relancer la recherche de fichiers avec le même texte.
 
 Le menu d’un fichier propose **Ouvrir**, **Joindre comme contexte**, **Ouvrir avec** (l’application par défaut ou une autre application), **Afficher dans l’Explorateur** (le Finder ou le dossier sur les autres systèmes), **Copier** (chemin absolu, chemin relatif ou nom du fichier) et **Propriétés**, qui inclut l’état d’indexation.
 

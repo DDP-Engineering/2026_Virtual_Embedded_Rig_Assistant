@@ -446,10 +446,6 @@ export class DocumentKnowledge {
       ...reference(ref),
     };
   }
-  async validPdfRef(ref: string): Promise<boolean> {
-    const parsed = parseRef(ref);
-    return !!parsed && (parsed.kind === "page" || parsed.kind === "page-range") && this.validDocumentRef(ref);
-  }
   /** Issuance is checked by citations; validate the source and locator bounds independently of output caps. */
   async validDocumentRef(ref: string, verified?: DocumentCitationCache): Promise<boolean> {
     const parsed = parseRef(ref);

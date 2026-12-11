@@ -44,7 +44,7 @@ Unter **Workbench bearbeiten** → **Indizierung** legt **Dokumentsuche** die St
 
 ## Der Tab Dateien
 
-Der Tab **Dateien** zeigt den gesamten Workbench-Ordner als Baum. Von VERA ignorierte Dateien werden kursiv dargestellt. Das Feld **Dateien und Dokumente suchen** filtert den Baum nach Dateinamen und listet unter **In Dokumenten** passende Textstellen aus indizierten Dokumenten auf. Wechseln Sie zurück zum VERA-Fenster, um nach Änderungen außerhalb der App den Dateibaum und die Suchergebnisse zu aktualisieren.
+Der Tab **Dateien** zeigt den gesamten Workbench-Ordner als Baum. Von VERA ignorierte Dateien werden kursiv dargestellt. Das Feld **Dateien und Dokumente suchen** filtert den Baum nach Dateinamen und listet unter **In Dokumenten** passende Textstellen aus indizierten Dokumenten auf. Wechseln Sie zurück zum VERA-Fenster, um nach Änderungen außerhalb der App den Dateibaum und die Suchergebnisse zu aktualisieren. Wählen Sie **Passende Dateien aktualisieren**, um erneut nach demselben Dateinamen zu suchen.
 
 Das Menü einer Datei bietet **Öffnen**, **Als Kontext anhängen**, **Öffnen in** (die Standard-App oder eine andere App), **Im Explorer anzeigen** (Finder bzw. Ordner auf anderen Systemen), **Kopieren** (absoluter Pfad, relativer Pfad oder Dateiname) und **Eigenschaften**, einschließlich des Indexstatus.
 

@@ -1,5 +1,6 @@
 import { DOCS_BYTE_WINDOW_LIMIT, veraError } from "@vera/shared";
 import { api } from "../../api/index.js";
+import { decodeByteWindow } from "./byte-window.js";
 import type { TextEncoding } from "./text-encoding.js";
 
 export const TEXT_WINDOW_BYTES = 64 * 1024;
@@ -78,7 +79,7 @@ export class LargeTextSource {
       this.cache.set(key, known);
       return known;
     }
-    const { workbenchId, path, size } = this.file;
+    const { workbenchId, path } = this.file;
     const revision = this.file.verified?.revision;
     const reply = await api.invoke("docs.readBytes", {
       workbenchId,
@@ -88,23 +89,7 @@ export class LargeTextSource {
       ...(revision ? { revision } : {}),
     });
     this.alive(signal);
-    if (
-      reply.workbenchId !== workbenchId ||
-      reply.path !== path ||
-      reply.offset !== offset ||
-      reply.size !== size
-    )
-      throw veraError("CONFLICT");
-    let data: TextBytes;
-    try {
-      if (reply.data.length > Math.ceil(length / 3) * 4) throw veraError("CONFLICT");
-      const binary = atob(reply.data);
-      data = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
-    } catch {
-      throw veraError("CONFLICT");
-    }
-    if (data.length !== Math.min(length, size - offset)) throw veraError("CONFLICT");
+    const data: TextBytes = decodeByteWindow(reply, this.file, offset, length);
     if (revision) {
       if (
         reply.revision !== revision ||
