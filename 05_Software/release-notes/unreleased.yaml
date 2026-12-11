@@ -8,3 +8,10 @@ entries:
       ro: Încearcă prototipul offline cu comanda chat. Scrie și redimensionează terminalul în timpul redării.
       de: Teste die Offline-Vorschau. Tippe und ändere die Fenstergröße während der Beispielantwort.
       fr: Essayez l’aperçu hors ligne avec la commande chat. Écrivez et redimensionnez pendant la réponse.
+  - category: improved
+    topic: { en: Model context, ro: Contextul modelului, de: Modellkontext, fr: Contexte du modèle }
+    text:
+      en: Long model names have more room beside the turn and tool counters.
+      ro: Numele lungi de modele au mai mult loc lângă contoarele de ture și apeluri de instrumente.
+      de: Lange Modellnamen haben neben den Zählern für Runden und Werkzeugaufrufe mehr Platz.
+      fr: Les noms de modèles longs ont plus de place à côté des compteurs de tours et d’appels d’outils.

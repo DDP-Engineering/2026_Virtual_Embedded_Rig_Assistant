@@ -10,6 +10,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - The CLI opens an interactive offline terminal preview with `chat` on Windows and Linux.
 
+### Changed
+
+- Usage and Limits gives the model name more room and keeps the turn and tool counters compact.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added
