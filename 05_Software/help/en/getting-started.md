@@ -49,3 +49,7 @@ If the agent wants to change a file or run a program, it asks first with an appr
 - Let the agent work with your bench tools: [Plugins](plugins.md).
 - Learn how sessions, steering and export work: [Chat and sessions](chat-and-sessions.md).
 - Adjust text sizes, theme and updates: [Settings](settings.md).
+
+## Try the offline terminal preview
+
+In a terminal, run `.\vera-cli.cmd chat --lang en` from the VERA folder on Windows, or `vera-cli chat --lang en` on an installed Linux system (`./vera-cli` in the extracted package). Enter sends your text and plays a fixed sample. While it streams, try typing a second draft or resizing the window. Shift+Enter or Ctrl+J adds a line, Esc stops the sample and Ctrl+C exits. Drafts and replies exist only during the preview.

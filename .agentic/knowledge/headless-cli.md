@@ -2,13 +2,15 @@
 
 ## Routing
 
-Select for `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
+Select for the offline `vera chat` terminal preview, `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
 
 ## Purpose and boundaries
 
-CLI runs one durable SessionService turn over core/shared with Node-only host adapters. WorkbenchService owns locking and SQLite lifetime. Explicit headless ReplayGateway selects an isolated supplied script; desktop composition owns its separate compiled test boundary.
+The `chat` command loads a pi-tui main-screen renderer with an ephemeral editor and deterministic local sample. The headless CLI runs one durable SessionService turn over core/shared with Node-only host adapters. WorkbenchService owns locking and SQLite lifetime. Explicit headless ReplayGateway selects an isolated supplied script; desktop composition owns its separate compiled test boundary.
 
 ## Public interface
+
+`chat [--lang en|ro|de|fr]` opens the offline preview on interactive stdin and stdout. Enter starts a synthetic response, Esc cancels the sample, and Ctrl+C leaves the terminal. The preview rejects redirection and TERM=dumb before initializing the renderer. The entry point dynamically loads either the preview or the headless host. No provider, workbench, credentials or session are opened by the preview.
 
 `vera run --advanced key=value` can be repeated, and the last value for a key wins. Each value is validated against the shared Advanced registry for the session scope; an unknown key or an out-of-range value is a usage error (exit 2). `run.ts` passes them as the host's run values (`advanced.run`): they win over stored session values for that run and are never recorded in the session. The host also reads `settings.advanced` and the workbench `advanced` map. Session keys are `toolCallsPerTurn`, `noOutputTimeout` and the switch `autoCompaction`, which takes on/off/true/false; the gateway's hosted header wait is the resolved application `headerWait`. Proof: `src/apps/cli/src/run-args.test.ts`.
 
@@ -79,6 +81,7 @@ Replay, OpenAI and custom model output use SessionService live agent projection 
 
 | Change | Start | Verification |
 |---|---|---|
+| Interactive preview and restore | terminal-command,terminal-copy,terminal-preview | terminal-preview.test.ts; packaged terminal probes |
 | Options/exits/event format/resume | index,args,run | tests/integration/cli.test.ts |
 | Node adapters/redaction/cleanup | host-ports,run | host-ports.test.ts;process failures/signals |
 | Bundle/bin/command | build-cli,package manifests | typecheck;real npm vera acceptance |

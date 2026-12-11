@@ -110,7 +110,7 @@ All paths are under `05_Software/`.
 - `tests/tooling/{boundaries,skeleton,build-mode}.test.ts` — boundary, layout and emitted-build regression tests, with private VERA_BUILD_ROOT output directories so verification leaves the running native acceptance output intact.
 - `src/libraries/{shared,core}/{package.json,tsconfig.json,src/index.ts}` — library definitions and public exports.
 - src/libraries/core/vitest.config.ts — core Node tests with shared source resolution.
-- `src/apps/cli/{package.json,tsconfig.json,src/index.ts}` — headless CLI.
+- `src/apps/cli/{package.json,tsconfig.json,src/index.ts}` — CLI dispatch, interactive preview and headless host.
 - `tests/support/test-e2e.mjs`, `dev-test-server.mjs` — build/acceptance and isolated Vite launchers.
 - `tests/support/network-{guard,setup}.ts`, `tests/tooling/network-guard.test.ts` — unit-test transport interception and guard regression.
 - `tests/e2e/network-guard.ts`, `shell.spec.ts` — connection interception and real-process acceptance.

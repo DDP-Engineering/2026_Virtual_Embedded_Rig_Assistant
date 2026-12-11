@@ -1672,3 +1672,10 @@ it.each([true, false])(
     expect(result.stderr).not.toContain("replay/script");
   },
 );
+it("declines the offline terminal preview before rendering on redirected streams", async () => {
+  const result = await launch(["chat", "--lang", "en"]).result;
+  expect(result.code).toBe(2);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("interactive terminal");
+  expect(result.stderr).not.toContain("\x1b");
+});

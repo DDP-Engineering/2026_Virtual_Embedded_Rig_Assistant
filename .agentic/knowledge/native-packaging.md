@@ -12,6 +12,13 @@ to [software-tooling](software-tooling.md); window/security lifecycle belongs to
 
 ## Purpose and boundaries
 
+The CLI preview uses the same embedded Electron runtime as the headless CLI. Staging includes the
+CLI workspace's runtime dependencies, pi-tui's MIT notice and the matching x64 native helper.
+The Windows `vera-cli.cmd` calls the x64 .NET Framework console executable built from
+`src/apps/cli/windows/ConsoleHost.cs`. It captures both original console modes, grants the chat entry
+permission to reopen console input only for an interactive launch, forwards arguments to Electron,
+and restores the modes on exit. Linux uses the existing shell launcher.
+
 The package pipeline emits host Windows/Linux x64 artifacts with the pinned runtime closure,
 verified model files and size/hash reports. Compiled instrumented shells exercise temporary
 SQLite and real local CPU embeddings; external host evidence binds results to artifact hashes

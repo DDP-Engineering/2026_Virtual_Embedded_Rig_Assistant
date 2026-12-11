@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- The CLI opens an interactive offline terminal preview with `chat` on Windows and Linux.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added

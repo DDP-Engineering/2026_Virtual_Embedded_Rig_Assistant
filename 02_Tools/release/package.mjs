@@ -86,8 +86,7 @@ export function cliLauncher(platform, executableName) {
     ? [
         "@echo off",
         "setlocal DisableDelayedExpansion",
-        'set "ELECTRON_RUN_AS_NODE=1"',
-        `"%~dp0${executableName}.exe" "%~dp0resources\\app.asar\\${cliBundle}\\index.js" %*`,
+        '"%~dp0vera-cli.exe" %*',
         "exit /b %errorlevel%",
         "",
       ].join("\r\n")
@@ -277,6 +276,26 @@ export async function stageRuntime(
     cliLauncher(process.platform, mode === "test" ? "vera-test" : "vera"),
     { mode: 0o755 },
   );
+  if (process.platform === "win32") {
+    const compiler = join(process.env.SystemRoot, "Microsoft.NET/Framework64/v4.0.30319/csc.exe");
+    const result = spawnSync(
+      compiler,
+      [
+        "/nologo",
+        "/noconfig",
+        "/reference:System.dll",
+        "/target:exe",
+        "/platform:x64",
+        "/optimize+",
+        ...(mode === "test" ? ["/define:VERA_TEST"] : []),
+        `/out:${join(stage, "vera-cli.exe")}`,
+        join(root, "src/apps/cli/windows/ConsoleHost.cs"),
+      ],
+      { stdio: "inherit", windowsHide: true },
+    );
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error("Windows CLI console host compilation failed");
+  }
   await mkdir(join(stage, "resources"), { recursive: true });
   await stageEmbeddingModels(stage, modelFiles);
   const uvManifest = JSON.parse(await readFile(join(root, "src/uv/uv-manifest.json"), "utf8"));
@@ -318,7 +337,9 @@ export async function stageRuntime(
     "playwright-core",
   ];
   const cliCore = JSON.parse(await readFile(join(root, "src/libraries/core/package.json"), "utf8"));
+  const cliApp = JSON.parse(await readFile(join(root, "src/apps/cli/package.json"), "utf8"));
   const runtimeDependencies = {
+    ...Object.fromEntries(Object.entries(cliApp.dependencies).filter(([name]) => !name.startsWith("@vera/"))),
     ...Object.fromEntries(desktopRuntime.map((name) => [name, desktop.dependencies[name]])),
     ...Object.fromEntries(
       Object.entries(cliCore.dependencies).filter(([name]) => !name.startsWith("@vera/")),
@@ -372,7 +393,14 @@ export async function stageRuntime(
   for (const name of Object.keys(runtimeDependencies))
     await copyDependency(
       name,
-      join(root, desktopRuntime.includes(name) ? "src/apps/desktop" : "src/libraries/core"),
+      join(
+        root,
+        desktopRuntime.includes(name)
+          ? "src/apps/desktop"
+          : name in cliApp.dependencies
+            ? "src/apps/cli"
+            : "src/libraries/core",
+      ),
     );
   if (process.platform === "linux") {
     const native = join(stage, "node_modules/node-pty/prebuilds/linux-x64");
@@ -427,10 +455,12 @@ async function packageApp() {
     "../02_Tools/environment/software.mjs",
     "../02_Tools/release/update-config.mjs",
     "../02_Tools/release/third-party.mjs",
+    "../02_Tools/delivery/licenses/pi-tui-MIT.txt",
     "src/apps/desktop/electron-builder.yml",
     "src/apps/desktop/electron.vite.config.ts",
     "package-lock.json",
     "src/apps/cli/package.json",
+    "src/apps/cli/windows/ConsoleHost.cs",
     "src/libraries/core/package.json",
     "../02_Tools/environment/prepare-model.mjs",
     "src/libraries/shared/src/embedding-models.ts",
@@ -523,24 +553,16 @@ async function packageApp() {
     await chmod(debLauncher, 0o755);
   }
   function checkPackagedCli(appOutDir) {
-    const executable = join(
-      appOutDir,
-      `${distribution.executableName}${process.platform === "win32" ? ".exe" : ""}`,
-    );
-    const cliHelp = spawnSync(
-      executable,
-      [join(appOutDir, "resources/app.asar", cliBundle, "index.js"), "--help"],
-      {
-        env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
-        encoding: "utf8",
-        timeout: 30_000,
-        windowsHide: true,
-      },
-    );
+    const executable = join(appOutDir, process.platform === "win32" ? "vera-cli.exe" : launcher);
+    const options = { env, encoding: "utf8", timeout: 30_000, windowsHide: true };
+    const cliHelp = spawnSync(executable, ["--help"], options);
     if (cliHelp.status !== 0 || !cliHelp.stdout?.includes(`Usage: ${launcher} run`))
       throw new Error(
         `Packaged CLI help failed (${cliHelp.status ?? cliHelp.signal}): ${cliHelp.error?.message || cliHelp.stderr || cliHelp.stdout}`,
       );
+    const redirected = spawnSync(executable, ["chat", "--lang", "en"], options);
+    if (redirected.status !== 2 || redirected.stdout || !redirected.stderr?.includes("interactive terminal"))
+      throw new Error("Packaged CLI did not reject redirected chat before entering terminal mode");
   }
   const builderOptions = {
     projectDir: staged.stage,
@@ -573,6 +595,7 @@ async function packageApp() {
       extraFiles: [
         { from: "resources/THIRD-PARTY-NOTICES.txt", to: "THIRD-PARTY-NOTICES.txt" },
         { from: launcher, to: launcher },
+        ...(process.platform === "win32" ? [{ from: "vera-cli.exe", to: "vera-cli.exe" }] : []),
       ],
       ...(process.platform === "linux" && {
         deb: { fpm: [`${debLauncher}=/usr/bin/${testBuild ? "vera-test-cli" : "vera-cli"}`] },

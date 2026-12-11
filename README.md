@@ -100,14 +100,18 @@ bundled plugin catalog. See the [tooling guide](02_Tools/README.md).
 
 ### Use the command line
 
-The desktop packages include the headless CLI. On Windows, run `vera-cli.cmd` from the installed or
+The desktop packages include the CLI. On Windows, run `vera-cli.cmd` from the installed or
 extracted folder. The Linux deb installs `vera-cli` on the system path. For AppImage, extract it with
 `--appimage-extract` and run `./squashfs-root/vera-cli`. Pass `--help` to see the available commands.
+
+For the offline terminal preview, pass `chat` and optionally `--lang en|ro|de|fr`.
+Press Enter to play a sample response, Esc to stop the replay, and Ctrl+C to exit.
 
 From a source checkout:
 
 ```bash
 cd 05_Software
+python ../02_Tools/environment/npmw.py run vera -- chat
 python ../02_Tools/environment/npmw.py run vera -- run --workbench <folder> --prompt "Summarise the board" --model <model-id>
 ```
 

@@ -1,0 +1,31 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { terminalCommand } from "./terminal-command.js";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+it.each([
+  [false, true, "xterm"],
+  [true, false, "xterm"],
+  [true, true, "dumb"],
+] as const)("rejects stdinTTY=%s stdoutTTY=%s TERM=%s before rendering", async (input, output, term) => {
+  vi.stubEnv("TERM", term);
+  const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+  const stdin = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
+  const out = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
+  try {
+    Object.defineProperty(process.stdin, "isTTY", { configurable: true, value: input });
+    Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: output });
+    expect(await terminalCommand(["--lang", "fr"])).toBe(2);
+    expect(stderr).toHaveBeenCalledWith("VERA: Ouvrez chat dans un terminal interactif.\n");
+    expect(stdout).not.toHaveBeenCalled();
+  } finally {
+    if (stdin) Object.defineProperty(process.stdin, "isTTY", stdin);
+    else Reflect.deleteProperty(process.stdin, "isTTY");
+    if (out) Object.defineProperty(process.stdout, "isTTY", out);
+    else Reflect.deleteProperty(process.stdout, "isTTY");
+  }
+});

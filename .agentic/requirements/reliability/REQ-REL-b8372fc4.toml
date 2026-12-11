@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-b8372fc4"
+
+title = "Restore terminal ownership on preview exit"
+
+status = "active"
+
+requirement = """
+When the terminal preview ends, the CLI shall release its owned interactive terminal state on ordinary exit, interruption and runtime failure.
+"""
+
+verification = "Run the preview with a controlled terminal, request exit and inject a rendering failure; check restoration after both paths."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/terminal-command.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

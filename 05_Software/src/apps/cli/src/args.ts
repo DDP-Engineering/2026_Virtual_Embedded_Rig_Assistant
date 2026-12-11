@@ -21,6 +21,7 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
   --provider replay --script <file>
   --provider openai --model <id>
   --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
+  ${commandName} chat [--lang en|ro|de|fr]  (offline terminal preview)
   ${commandName} plugin install --path <folder|zip> --data <dir>
   ${commandName} plugin list --workbench <dir> --data <dir>
   ${commandName} plugin review --id <id> --workbench <dir> --data <dir>

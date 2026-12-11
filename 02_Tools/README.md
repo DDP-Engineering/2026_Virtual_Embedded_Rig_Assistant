@@ -104,6 +104,7 @@ as the software. `runtime/` and `cache/` are never linted.
 | File | Purpose | Invocation and result |
 |---|---|---|
 | `package.mjs` | Prepares resources, builds the desktop, assembles native dependencies and produces the platform installers; checks payload and build separation and reports sizes without a limit | `npm run package` for release, `npm run package:test` for the instrumented build. Staging in `05_Software/release_tmp/`, artifacts and `package-report.json` in `release_tmp/{release,test}/`. Publishes nothing. |
+| [Windows CLI console host](../05_Software/src/apps/cli/windows/ConsoleHost.cs) | Windows packaging builds this small console executable with the inbox x64 .NET Framework 4 compiler. It forwards arguments to the packaged Electron runtime and restores the terminal modes after interactive use. | The packaged `vera-cli.cmd` calls the host. |
 | `package-checks.mjs` | Reusable checks for PDF.js resources, native files, test hooks and payload content | Imported by packaging, the update probe and packaging tests. |
 | `embedding-payload.mjs` | The packaged members of the registered embedding models from their source pins, and the check of installed paths against those pins | Imported by `package.mjs` and `delivery/verify-embedding-archive.mjs`. |
 | `third-party.mjs` | The third-party libraries in the desktop bundle with version and license, from `package-lock.json` | Imported by the desktop build (Settings → About) and packaging (`THIRD-PARTY-NOTICES.txt`); tests in `05_Software/tests/tooling/third-party.test.ts`. |

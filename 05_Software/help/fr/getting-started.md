@@ -49,3 +49,7 @@ Si l’agent veut modifier un fichier ou exécuter un programme, il vous le dema
 - Laissez l’agent travailler avec les outils de votre poste de test : [Plugins](plugins.md).
 - Découvrez le fonctionnement des sessions, de l’orientation d’un tour en cours et de l’export : [Discussion et sessions](chat-and-sessions.md).
 - Réglez la taille du texte, le thème et les mises à jour : [Paramètres](settings.md).
+
+## Essayer l’aperçu du terminal hors ligne
+
+Dans un terminal Windows, lancez `.\vera-cli.cmd chat --lang fr` depuis le dossier VERA. Sous Linux, utilisez `vera-cli chat --lang fr` après installation (`./vera-cli` dans le paquet extrait). Entrée envoie votre texte et lance une réponse prédéfinie. Pendant la lecture, essayez de rédiger un second message ou de redimensionner la fenêtre. Maj+Entrée ou Ctrl+J insère une ligne, Échap arrête la lecture et Ctrl+C ferme l’aperçu. Les textes restent en mémoire uniquement pendant l’aperçu.

@@ -49,3 +49,7 @@ Dacă agentul vrea să modifice un fișier sau să ruleze un program, îți cere
 - Lasă agentul să lucreze cu instrumentele de pe bancul tău de lucru: [Pluginuri](plugins.md).
 - Află cum funcționează sesiunile, ghidarea și exportul: [Chat și sesiuni](chat-and-sessions.md).
 - Ajustează dimensiunile textului, tema și actualizările: [Setări](settings.md).
+
+## Încearcă prototipul de terminal offline
+
+Dintr-un terminal, rulează `.\vera-cli.cmd chat --lang ro` din folderul VERA pe Windows sau `vera-cli chat --lang ro` după instalarea pe Linux (`./vera-cli` din pachetul extras). Enter trimite textul și pornește un răspuns demonstrativ predefinit. În timpul redării poți scrie un alt mesaj sau redimensiona fereastra. Shift+Enter sau Ctrl+J adaugă un rând, Esc oprește redarea și Ctrl+C închide prototipul. Mesajele există doar cât timp este deschis prototipul.
