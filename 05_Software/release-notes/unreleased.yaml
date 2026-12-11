@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Workbench in the terminal, ro: Workbench în terminal, de: Workbench im Terminal, fr: Workbench dans le terminal }
+    text:
+      en: Use /plugins, /tools and /skills to inspect and change what is enabled in the open workbench.
+      ro: Cu /plugins, /tools și /skills verifici și alegi ce este activ în workbench-ul deschis.
+      de: Prüfe und ändere mit /plugins, /tools und /skills die Auswahl der offenen Workbench.
+      fr: Utilisez /plugins, /tools et /skills pour vérifier et modifier les choix du workbench ouvert.
+  - category: new
     topic: { en: Terminal status line, ro: Bara de stare în terminal, de: Terminal-Statuszeile, fr: Barre d’état du terminal }
     text:
       en: See the model and context as you type. Use /statusline to choose fields and their order.

@@ -68,7 +68,9 @@ Starte `vera-cli chat --workbench "./board"`, um Profil, Modell, Werkzeuge, Plug
 
 Mit `/` öffnest du die Befehlsliste. Die ersten Buchstaben filtern sie. Mit ↑/↓ wählst du einen Befehl, Tab ergänzt seinen Namen, Enter führt ihn aus und Esc kehrt zur Eingabe zurück.
 
-Starte `vera-cli` in einer Workbench oder einem ihrer Unterordner, um eine Sitzung zu öffnen. `/help` zeigt die Befehle und `/status` die Workbench, die Sitzung und das Modell. Wähle mit `/model` oder `/reasoning`, den Pfeiltasten und Enter. `/plugins` und `/skills` zeigen die aktiven Plugins und Skills, `/tools` die konfigurierten Werkzeuge.
+Starte `vera-cli` in einer Workbench oder einem ihrer Unterordner, um eine Sitzung zu öffnen. `/help` zeigt die Befehle und `/status` die Workbench, die Sitzung und das Modell. Wähle mit `/model` oder `/reasoning`, den Pfeiltasten und Enter.
+
+Verwalte Plugins, Werkzeuge und Skills der aktuellen Workbench mit `/plugins`, `/tools` und `/skills`. Tippe zum Filtern, wähle mit ↑/↓ und öffne mit Enter die Details und Aktionen. Enter führt die Aktion aus, F5 aktualisiert die Liste und Esc geht zurück. Änderungen gelten ab der nächsten Runde. Jeder Befehl unterstützt auch `list`, `info <id>`, `enable <id>` und `disable <id>`. `/skills show <name>` zeigt den Skill-Text lokal an.
 
 `/settings` öffnet die Workbench-Einstellungen. Nutze ←/→ oder starte mit `/settings profile`, `/settings workbench` oder `/settings session`. Tippe zum Filtern, wähle mit ↑/↓ und drücke Enter zum Bearbeiten und erneut zum Speichern. Entf entfernt einen eigenen Wert, F5 aktualisiert und Esc geht zurück. Standardmodell und Standardberechtigungen gelten für neue Sitzungen. Nutze `/permissions` für diese Sitzung. Lies die Warnung vor dem Aktivieren von Bypass.
 

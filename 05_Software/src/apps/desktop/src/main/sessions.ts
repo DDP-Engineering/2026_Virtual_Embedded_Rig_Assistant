@@ -1,5 +1,6 @@
 import {
   type AgentBrowserPort,
+  browserToolNames,
   buildSystemPrompt,
   type Clock,
   createMaskingResolver,
@@ -49,6 +50,7 @@ import {
   type SessionSummary,
   sessionSubscriptionSchema,
   sessionUnsubscriptionSchema,
+  type TerminalCapability,
   veraError,
   veraErrorSchema,
   type WorkbenchConfig,
@@ -75,19 +77,29 @@ export interface RunPreparation {
 }
 
 export class SessionsHost {
-  /** Inventory from the most recent ordinary preparation. Turns apply mode, model and live permission checks. */
-  capabilities() {
-    const disabled = this.disabledTools();
-    const tools = [...new ToolRegistry().available(), ...this.pluginTools]
-      .filter((tool) => !disabled.includes(tool.name))
-      .map((tool) => tool.name);
-    return { plugins: this.pluginIds, skills: this.skillMetadata.map((skill) => skill.name), tools };
+  /** Runtime restrictions are independent of the workbench selection. */
+  capabilities(mode: PermissionMode, images: boolean, sessionId: string) {
+    const disabled = this.disabledTools(false);
+    const browser = this.options.browser?.(this.options.workbench.getSnapshot(), sessionId);
+    const restriction = (tool: ToolDefinition): TerminalCapability["reason"] => {
+      if (mode === "read-only" && (tool.class === "write" || tool.name === "run_command")) return "readOnly";
+      if (tool.name === "view_image" && !images) return "images";
+      if (disabled.includes(tool.name)) return "settings";
+      if (tool.name === "run_program" && !this.programEntries.some((p) => !p.missing)) return "program";
+      const command = browserToolNames.find((name) => name === tool.name);
+      if (command && !browser?.available(command)) return "browser";
+      return undefined;
+    };
+    return [...new ToolRegistry().available(), ...this.pluginTools].map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      reason: restriction(tool),
+    }));
   }
-  private pluginIds: string[] = [];
-  private disabledTools() {
+  private disabledTools(workbench = true) {
     const settings = this.options.settings.get().settings;
     return [
-      ...(this.config?.tools.disabled ?? []),
+      ...(workbench ? (this.config?.tools.disabled ?? []) : []),
       ...unavailableWebTools(settings.webAccess),
       ...unavailablePartsTools(
         settings.webAccess.enabled,
@@ -290,7 +302,6 @@ export class SessionsHost {
             ? await this.options.workbench.loadPlugins(snapshot.config.id)
             : [];
         assertCurrent();
-        this.pluginIds = loaded.map((p) => p.manifest.id);
         this.partsPlugin = loaded.some(officialPartsPlugin);
         this.wiresharkPackage = loaded.find(officialCapturePlugin)?.record.sha256;
         this.dumpcapPackage = loaded.find(officialDumpcapPlugin)?.record.sha256;

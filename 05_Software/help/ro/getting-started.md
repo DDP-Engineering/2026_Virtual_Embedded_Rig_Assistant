@@ -68,7 +68,9 @@ Rulează `vera-cli chat --workbench "./board"` pentru a folosi profilul, modelul
 
 Tastează `/` pentru lista de comenzi și primele litere pentru a o filtra. Folosește ↑/↓ pentru selecție, Tab pentru completarea numelui, Enter pentru executare și Esc pentru a continua editarea.
 
-Dintr-un workbench sau un subfolder al său, rulează `vera-cli` pentru a deschide o sesiune. Cu `/help` vezi comenzile, iar cu `/status` vezi workbench-ul, sesiunea și modelul. Folosește `/model` sau `/reasoning`, săgețile și Enter pentru a selecta. Vezi pluginurile și skill-urile activate cu `/plugins` și `/skills`, iar instrumentele configurate cu `/tools`.
+Dintr-un workbench sau un subfolder al său, rulează `vera-cli` pentru a deschide o sesiune. Cu `/help` vezi comenzile, iar cu `/status` vezi workbench-ul, sesiunea și modelul. Folosește `/model` sau `/reasoning`, săgețile și Enter pentru a selecta.
+
+Gestionează pluginurile, instrumentele și skill-urile workbench-ului curent cu `/plugins`, `/tools` și `/skills`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru detalii și acțiuni. Enter aplică acțiunea, F5 reîncarcă lista și Esc revine. Modificările se aplică turelor următoare. Poți folosi și `list`, `info <id>`, `enable <id>` sau `disable <id>` după fiecare comandă. `/skills show <name>` afișează local textul skill-ului.
 
 `/settings` deschide setările workbench-ului. Folosește ←/→ sau pornește cu `/settings profile`, `/settings workbench` ori `/settings session`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru editare, apoi din nou pentru salvare. Del elimină valoarea locală, F5 reîncarcă, iar Esc revine. Modelul și permisiunile implicite se aplică sesiunilor noi. Folosește `/permissions` pentru sesiunea curentă. Citește avertismentul înainte să activezi Bypass.
 

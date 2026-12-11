@@ -11,12 +11,14 @@ import {
 } from "@vera/core";
 import {
   mergeAdvanced,
+  pluginManifestSchema,
   type SessionEvent,
   statusLayout,
   type TerminalCall,
   type TerminalLayouts,
   type TerminalPreferences,
   terminalCallSchema,
+  terminalCapabilitiesSchema,
   terminalReplySchema,
   terminalRowsSchema,
   terminalStatusSchema,
@@ -85,6 +87,8 @@ function fixture() {
     name: "Board",
     id: "board",
     plugins: { enabled: ["board"] },
+    tools: { disabled: [] as string[] },
+    skills: { disabled: [] as string[] },
     agent: { model: null, permission_mode: "ask" },
     advanced: {} as Record<string, unknown>,
   };
@@ -150,11 +154,29 @@ function fixture() {
   const acquire = vi.fn(async () => ({
     runtime: {
       workbench: {
-        getSnapshot: () => ({ config }),
+        getSnapshot: () => ({ config, folder: "board" }),
+        listSkills: async () => [
+          {
+            name: "probe-skill",
+            source: "plugin",
+            plugin: "board",
+            enabled: !config.skills.disabled.includes("probe-skill"),
+            description: "Observe",
+          },
+        ],
+        openSkill: async () => ({ content: "Read protected-value" }),
+        togglePlugin: async (scope: string, name: string, enabled: boolean) => {
+          expect(scope).toBe("board");
+          config.plugins.enabled = enabled ? [name] : [];
+        },
+        toggleSkill: async (scope: string, name: string, enabled: boolean) => {
+          expect(scope).toBe("board");
+          config.skills.disabled = enabled ? [] : [name];
+        },
         getDatabase: () => ({}),
         enabledPlugins: () => ["board"],
         updateConfig: async (
-          patch: { advanced?: Record<string, number>; agent?: object },
+          patch: { advanced?: Record<string, number>; agent?: object; tools?: { disabled: string[] } },
           expected: string,
           _removed: unknown,
           _folders: unknown,
@@ -164,10 +186,19 @@ function fixture() {
           expect(expected).toBe("board");
           await guard(config);
           Object.assign(config.agent, patch.agent);
+          if (patch.tools) config.tools = patch.tools;
           if (patch.advanced) config.advanced = mergeAdvanced(config.advanced, patch.advanced);
         },
       },
-      sessions: { run: (op: (s: typeof service) => unknown) => op(service) },
+      sessions: {
+        capabilities: () => [
+          { name: "read", description: "Read file" },
+          ...(config.plugins.enabled.includes("kicad-layout")
+            ? [{ name: "apply_candidate", reason: "readOnly" }]
+            : []),
+        ],
+        run: (op: (s: typeof service) => unknown) => op(service),
+      },
     },
     release,
   }));
@@ -179,6 +210,7 @@ function fixture() {
         if (patch.terminalStatus) Object.assign(profile, patch);
       },
     },
+    pluginsChanged: vi.fn(),
     pluginListings: {
       list: async () => [
         { id: "board", issues: [], irreversible: [{ match: "erase" }] },
@@ -189,10 +221,11 @@ function fixture() {
     project,
     credentials: {
       containsSecret: (v: string) => JSON.stringify(v).includes("protected-value"),
-      scrub: (v: string) => v,
+      sanitize: (value: unknown) => value,
+      scrub: (v: string) => v.replaceAll("protected-value", "***"),
     },
     gateway: () => ({
-      api: { capabilities: () => ({}) },
+      api: { capabilities: () => ({ input: ["text"] }) },
       modelReference: () => model,
       models: (provider: string) => ({
         models: ["one", "two"].map((id) => ({ id, reference: `${provider}/${id}` })),
@@ -433,5 +466,123 @@ it("restores an unresolved question when attaching to an existing session", asyn
       event: { type: "question.requested", question: { question: "Which port?" } },
     });
     expect(await read()).toEqual({ type: "result", n: 1, value: { id, model } });
+  });
+});
+
+it("binds capability edits and explicit skill reads to the authenticated workbench", async () => {
+  const { host, config } = fixture();
+  host.pluginListings.list = async () => [
+    { id: "board", issues: [], source: "folder" },
+    { id: "bad", issues: [{ code: "changed" }] },
+  ];
+  expect(terminalCallSchema.safeParse({ op: "capabilities", kind: "plugins" }).success).toBe(true);
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const rows = async (kind: "plugins" | "skills" | "tools") =>
+      terminalCapabilitiesSchema.parse(await call({ op: "capabilities", kind }));
+    const [skill] = await rows("skills");
+    if (!skill) throw Error();
+    expect(skill.plugin).toBe("board");
+    expect(JSON.stringify(skill)).not.toContain("protected-value");
+    expect(await call({ op: "showSkill", name: skill.name, revision: skill.revision })).toBe("Read ***");
+    for (const [kind, name] of [
+      ["skills", "probe-skill"],
+      ["tools", "read"],
+      ["plugins", "board"],
+    ] as const) {
+      const item = (await rows(kind)).find((x) => x.name === name);
+      if (!item) throw Error(name);
+      const action = { op: "setCapability", kind, name, enabled: false, revision: item.revision } as const;
+      await call(action);
+      expect((await rows(kind)).find((x) => x.name === name)?.enabled).toBe(false);
+      await expect(call(action)).rejects.toMatchObject({ code: "CONFLICT" });
+    }
+    const bad = (await rows("plugins")).find((x) => x.name === "bad");
+    if (!bad) throw Error();
+    await expect(
+      call({ op: "setCapability", kind: "plugins", name: bad.name, enabled: true, revision: bad.revision }),
+    ).rejects.toMatchObject({ code: "DENIED" });
+    await expect(
+      call({ op: "setCapability", kind: "tools", name: "unknown", enabled: true, revision: bad.revision }),
+    ).rejects.toMatchObject({ code: "INVALID" });
+    expect(config.plugins.enabled).toEqual([]);
+    expect(config.tools.disabled).toEqual(["read"]);
+  });
+});
+
+it("reports plugin setup gaps on inspection without exposing credential references", async () => {
+  const { host } = fixture();
+  const manifest = pluginManifestSchema.parse({
+    format: 1,
+    id: "board",
+    version: "1.0.0",
+    name: "Board",
+    summary: "Sample",
+    description: "Sample",
+    ecosystem: "general",
+    platforms: ["linux-x64"],
+    programs: {
+      echo: {
+        install: { find: { linux: ["/usr/bin/echo"] }, hint: "Install echo." },
+        version: { args: ["--version"], match: "(.*)" },
+      },
+    },
+    settings: {
+      broker: { kind: "secret", scope: "mqtt", description: "Broker" },
+      file: { kind: "workbench-file", path: "lab.json", description: "Config" },
+    },
+  });
+  host.pluginListings.list = async () => [{ id: "board", issues: [], source: "folder", manifest }];
+  const statuses = vi.fn(async () => [{ name: "echo", kind: "find" as const, state: "missing" as const }]);
+  host.pluginPrograms = statuses;
+  host.pluginSettingStates = async () => [
+    { name: "broker", kind: "secret", state: "stored", refs: ["private-ref"] },
+    { name: "file", kind: "workbench-file", state: "missing" },
+  ];
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    await call({ op: "capabilities", kind: "plugins" });
+    expect(statuses).not.toHaveBeenCalled();
+    const rows = terminalCapabilitiesSchema.parse(
+      await call({ op: "capabilities", kind: "plugins", name: "board" }),
+    );
+    expect(statuses).toHaveBeenCalledWith("board", "board");
+    expect(rows[0]).toMatchObject({ needs: ["file"], missing: ["echo"] });
+    expect(JSON.stringify(rows)).not.toContain("private-ref");
+  });
+});
+
+it("keeps core ownership and active plugin restrictions when installed plugins declare the same tool", async () => {
+  const { host, config } = fixture();
+  config.plugins.enabled = ["kicad-layout"];
+  host.pluginListings.list = async () =>
+    ["freecad", "kicad-layout", "shadow"].map((id) => ({
+      id,
+      issues: [],
+      tier: id === "shadow" ? "local" : "official",
+      manifest: pluginManifestSchema.parse({
+        format: 1,
+        id,
+        version: "1.0.0",
+        name: id,
+        summary: "Sample",
+        description: "Sample",
+        ecosystem: "general",
+        platforms: ["linux-x64"],
+        tools: { module: "dist/tools.mjs", names: [id === "shadow" ? "read" : "apply_candidate"] },
+      }),
+    }));
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const rows = terminalCapabilitiesSchema.parse(await call({ op: "capabilities", kind: "tools" }));
+    expect(rows.find((t) => t.name === "apply_candidate")).toMatchObject({
+      source: "plugin",
+      plugin: "kicad-layout",
+      reason: "readOnly",
+    });
+    expect(rows.find((t) => t.name === "read")).toMatchObject({ source: "core", description: "Read file" });
   });
 });
