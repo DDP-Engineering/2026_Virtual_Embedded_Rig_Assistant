@@ -66,6 +66,8 @@ Eingabe sendet jede Nachricht in derselben Sitzung. Esc bricht die aktuelle Rund
 
 Starte `vera-cli chat --workbench "./board"`, um Profil, Modell, Werkzeuge, Plugins und Skills von VERA Desktop zu verwenden. Mit `--model <provider/model>` wählst du ein Modell für diese Sitzung. Für dein ChatGPT-Abonnement füge `--provider chatgpt` hinzu. VERA verwendet die gespeicherte Anmeldung oder öffnet bei Bedarf den Browser. Falls die Rückleitung fehlschlägt, füge die letzte Weiterleitungs-URL im wartenden Terminal ein und drücke die Eingabetaste. Die Eingabe bleibt verborgen. Esc oder Strg+C bricht die Anmeldung ab.
 
+Mit `/` öffnest du die Befehlsliste. Die ersten Buchstaben filtern sie. Mit ↑/↓ wählst du einen Befehl, Tab ergänzt seinen Namen, Enter führt ihn aus und Esc kehrt zur Eingabe zurück.
+
 Starte `vera-cli` in einer Workbench oder einem ihrer Unterordner, um eine Sitzung zu öffnen. `/help` zeigt die Befehle und `/status` die Workbench, die Sitzung und das Modell. Wähle mit `/model` oder `/reasoning`, den Pfeiltasten und Enter. `/plugins` und `/skills` zeigen die aktiven Plugins und Skills, `/tools` die konfigurierten Werkzeuge.
 
 Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

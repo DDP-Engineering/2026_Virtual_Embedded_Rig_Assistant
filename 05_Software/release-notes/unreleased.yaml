@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: improved
+    topic: { en: Terminal commands, ro: Comenzi în terminal, de: Terminalbefehle, fr: Commandes du terminal }
+    text:
+      en: Type / and the first letters to find and complete a terminal command.
+      ro: Tastează / și primele litere pentru a găsi și completa o comandă în terminal.
+      de: Gib / und die ersten Buchstaben ein, um einen Terminalbefehl zu finden und zu vervollständigen.
+      fr: Saisissez / et les premières lettres pour trouver et compléter une commande du terminal.
+  - category: improved
     topic: { en: Terminal controls, ro: Comenzi în terminal, de: Terminalbedienung, fr: Commandes du terminal }
     text:
       en: Choose a model and reasoning level, view tools, and respond to requests from the terminal.

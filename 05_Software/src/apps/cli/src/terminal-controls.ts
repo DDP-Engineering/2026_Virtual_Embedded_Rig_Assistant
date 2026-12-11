@@ -1,3 +1,4 @@
+import type { AutocompleteProvider } from "@earendil-works/pi-tui";
 import {
   modelReferenceSchema,
   terminalCapabilitiesSchema,
@@ -17,6 +18,42 @@ export interface TerminalMenu {
 
 const commands = ["/help", "/model", "/reasoning", "/tools", "/plugins", "/skills", "/status", "/exit"];
 
+function sessionCommands(session: CliSession) {
+  return session.control ? commands : commands.filter((name) => ["/help", "/status", "/exit"].includes(name));
+}
+
+/** Complete only a command name in the active conversation editor. */
+export function commandCompletion(session: CliSession, active: () => boolean): AutocompleteProvider {
+  const names = sessionCommands(session);
+  return {
+    async getSuggestions(lines, row, column) {
+      const prefix = lines[0];
+      if (
+        !active() ||
+        lines.length !== 1 ||
+        row !== 0 ||
+        !prefix?.startsWith("/") ||
+        column !== prefix.length
+      )
+        return null;
+      const items = names.filter((name) => name.startsWith(prefix)).map((value) => ({ value, label: value }));
+      return items.length ? { prefix, items } : null;
+    },
+    applyCompletion(lines, cursorLine, cursorCol, item, prefix) {
+      if (
+        !active() ||
+        lines.length !== 1 ||
+        lines[0] !== prefix ||
+        cursorLine !== 0 ||
+        cursorCol !== prefix.length
+      )
+        return { lines, cursorLine, cursorCol };
+      const completed = `${item.value} `;
+      return { lines: [completed], cursorLine: 0, cursorCol: completed.length };
+    },
+  };
+}
+
 /** Evaluate a submitted slash command without sending its text to the provider. */
 export async function terminalControl(
   input: string,
@@ -28,7 +65,7 @@ export async function terminalControl(
   const command = match?.[1];
   const argument = match?.[2]?.trim();
   if (!command || !commands.includes(command)) return copy.unknown;
-  if (command === "/help") return `${commands.join("   ")}\n${copy.help}`;
+  if (command === "/help") return `${sessionCommands(session).join("   ")}\n${copy.help}`;
   if (command === "/status") {
     const current = session.control
       ? terminalReasoningSchema.parse(await session.control({ op: "reasoning" }))

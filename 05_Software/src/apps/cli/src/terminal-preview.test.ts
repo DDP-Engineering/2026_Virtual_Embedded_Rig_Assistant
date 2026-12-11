@@ -311,3 +311,59 @@ it("keeps decision keys on the pending request if a model catalog arrives after 
     await closed;
   }
 });
+
+it("lists slash commands while typing and completes or invokes only the selected local command", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const control = vi.fn<NonNullable<CliSession["control"]>>(async (request) => {
+    if (request.op === "models") return ["openai/one", "openai/two"];
+    if (request.op === "model") return request.model;
+    if (request.op === "reasoning") return { modelRef: "openai/one", selected: null, options: [] };
+    throw Error("Unexpected control");
+  });
+  const session: CliSession = {
+    id: "session",
+    model: "openai/one",
+    control,
+    send: vi.fn(),
+    waitIdle: async () => null,
+    stop: vi.fn(),
+    isPending: () => false,
+    decide: vi.fn(),
+    subscribe: () => () => {},
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    ui.type("/");
+    await vi.waitFor(() => expect(ui.output()).toContain("/model"));
+    ui.type("s");
+    await vi.waitFor(() => expect(ui.output()).toContain("/status"));
+    ui.type("\x1b[B");
+    ui.type("\r");
+    await vi.waitFor(() => expect(control).toHaveBeenCalledWith({ op: "reasoning" }));
+    ui.type("/");
+    ui.type("m");
+    ui.type("o");
+    await vi.waitFor(() => expect(ui.output()).toContain("/mo"));
+    await new Promise<void>((done) => setImmediate(done));
+    ui.type("\t");
+    expect(control).not.toHaveBeenCalledWith({ op: "models" });
+    ui.type("\x1b[200~ openai/two\x1b[201~");
+    ui.type("\r");
+    await vi.waitFor(() => expect(control).toHaveBeenCalledWith({ op: "model", model: "openai/two" }));
+    ui.type("/");
+    ui.type("r");
+    await new Promise<void>((done) => setImmediate(done));
+    ui.type("\x1b");
+    ui.type("x");
+    ui.type("\r");
+    await vi.waitFor(() => expect(ui.output()).toContain("Unknown command"));
+    expect(session.send).not.toHaveBeenCalled();
+    ui.type("\x1b[200~discuss /model\x1b[201~");
+    ui.type("\r");
+    expect(session.send).toHaveBeenCalledWith("discuss /model");
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});

@@ -66,6 +66,8 @@ Enter trimite fiecare mesaj în aceeași sesiune. Esc anulează tura activă, in
 
 Rulează `vera-cli chat --workbench "./board"` pentru a folosi profilul, modelul, instrumentele, pluginurile și abilitățile din VERA Desktop. Cu `--model <provider/model>` alegi un model pentru sesiunea curentă. Pentru abonamentul ChatGPT adaugă `--provider chatgpt`. VERA folosește autentificarea salvată sau deschide browserul când este nevoie. Dacă browserul nu revine, lipește adresa finală de redirecționare în terminal și apasă Enter. Intrarea este ascunsă. Esc sau Ctrl+C anulează autentificarea.
 
+Tastează `/` pentru lista de comenzi și primele litere pentru a o filtra. Folosește ↑/↓ pentru selecție, Tab pentru completarea numelui, Enter pentru executare și Esc pentru a continua editarea.
+
 Dintr-un workbench sau un subfolder al său, rulează `vera-cli` pentru a deschide o sesiune. Cu `/help` vezi comenzile, iar cu `/status` vezi workbench-ul, sesiunea și modelul. Folosește `/model` sau `/reasoning`, săgețile și Enter pentru a selecta. Vezi pluginurile și skill-urile activate cu `/plugins` și `/skills`, iar instrumentele configurate cu `/tools`.
 
 Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.

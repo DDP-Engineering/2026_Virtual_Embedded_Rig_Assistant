@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Find terminal commands as you type a slash and the first letters of their names.
 - Select terminal session models and reasoning, inspect tools, and answer approvals and questions from the keyboard.
 
 - Terminal chat supports browser sign-in with a ChatGPT subscription on Windows and Linux.
