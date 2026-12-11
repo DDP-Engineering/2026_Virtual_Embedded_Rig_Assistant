@@ -187,6 +187,12 @@ export async function runPreview(
     if (reviewing && decisionId(reviewing) === id) focusDecision();
     else paintPanel();
   }
+  function clearDecisions() {
+    pending.clear();
+    // Desktop can finish a turn while a local panel owns hidden credential input.
+    if (reviewing) focusDecision();
+    else paintPanel();
+  }
   function show(value: string) {
     history.addChild(new Text(displayText(value), 0, 0));
     screen.requestRender();
@@ -279,8 +285,7 @@ export async function runPreview(
         break;
       case "turn.done":
       case "session.interrupted":
-        pending.clear();
-        focusDecision();
+        clearDecisions();
         calls.clear();
         break;
       case "session.updated":
@@ -325,8 +330,7 @@ export async function runPreview(
       session.send(input);
       const result = await session.waitIdle();
       if (!closed) {
-        pending.clear();
-        focusDecision();
+        clearDecisions();
         const reason = result?.stopReason;
         status.setText(
           reason === "end"
@@ -398,6 +402,7 @@ export async function runPreview(
             .finally(() => {
               if (!closed && menu === selected) {
                 if (selected.closed) {
+                  if (selected.result) show(selected.result);
                   menu = undefined;
                   refreshStatus();
                 }

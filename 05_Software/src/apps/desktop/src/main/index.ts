@@ -25,6 +25,7 @@ import {
   PluginStore,
   ProgramRunner,
   Provisioner,
+  type ProvisionerStore,
   pluginPlatform,
   queuePluginRuntimeCleanup,
   ResourceLeases,
@@ -654,7 +655,7 @@ const uvBinary = join(
   process.platform === "win32" ? "uv.exe" : "uv",
 );
 /** Installs programs only on plugins.provision; resolves them for sessions without installing anything. */
-function createProvisioner(store: PluginStore): Provisioner {
+function createProvisioner(store: ProvisionerStore): Provisioner {
   return new Provisioner({
     store,
     root: join(dataLocations.paths.userData, "plugins", "runtime"),
@@ -2384,6 +2385,19 @@ if (!firstInstance) {
           invitation,
           {
             acquire: (folder) => runtimes.acquireTerminal(folder),
+            plugins,
+            catalog,
+            pluginCredentials,
+            partsAccess,
+            provisionPlugin: (store, workbenchId, id, signal) =>
+              provisionJobs.run({ workbenchId, id }, async (cancel, report) => {
+                const host = createProvisioner(store);
+                try {
+                  return await host.install(id, AbortSignal.any([signal, cancel]), provisioner, report);
+                } finally {
+                  await host.drain();
+                }
+              }),
             settings,
             pluginListings,
             pluginsChanged,

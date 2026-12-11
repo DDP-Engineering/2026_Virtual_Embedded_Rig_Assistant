@@ -12,6 +12,8 @@ owns the status block that shows Needs configuration. [Plugins](plugins.md) is t
 
 ## Purpose and boundaries
 
+The profile terminal command `/plugins configure <id>` resolves settings from the verified plugin in the bound workbench. It lists parameter states and collects secret entries in a hidden panel outside the composer. The host checks the package hash and declaration before saving via PluginCredentialService or PartsAccessService. Storage uses the credential vault when protected storage is available and memory otherwise.
+
 Plugin credentials (spec REQ-DATA-96d18686 §1): a program that declares `credentials {option, scope}` (scope `mqtt`,
 `wokwi` or `codesys`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin, and
 nothing else does.

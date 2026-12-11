@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-SEC-a5002578"
+title = "Protect terminal plugin credential entry"
+status = "active"
+requirement = "When an operator sets a declared plugin credential, VERA shall collect sensitive values outside the composer with hidden input and send them only to the matching Desktop credential service."
+verification = "Enter a synthetic credential, check every rendered frame and response for leaks and verify that an undeclared credential is refused."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-plugin-copy.ts","05_Software/src/apps/cli/src/terminal-plugin-setup.ts","05_Software/src/apps/desktop/src/main/terminal-plugin-setup.ts","05_Software/src/libraries/shared/src/terminal-plugin-setup.ts","05_Software/src/apps/cli/src/terminal-capabilities.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/index.ts","05_Software/src/apps/desktop/src/main/parts-access.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/shared/src/terminal-session.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-preview.test.ts","05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

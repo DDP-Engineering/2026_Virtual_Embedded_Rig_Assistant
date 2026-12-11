@@ -9,6 +9,7 @@ import {
   terminalCapabilitiesSchema,
 } from "@vera/shared";
 import type { ControlCopy } from "./terminal-control-copy.js";
+import { openPluginSetup } from "./terminal-plugin-setup.js";
 import type { TerminalPanel } from "./terminal-settings.js";
 
 type Call = (request: TerminalCall) => Promise<unknown>;
@@ -23,6 +24,10 @@ export async function openCapabilities(
   argument?: string,
 ): Promise<TerminalPanel | string> {
   const c = copy.capability;
+  const setup = copy.setup;
+  const plugins = kind === "plugins";
+  if (plugins && argument && /^(install|review|configure|provision|trust)(?:\s|$)/.test(argument))
+    return openPluginSetup(call, copy, argument);
   const labels = copy.settings;
   const title = copy[kind] + "  ·  " + labels.workbench;
   const allowed = kind === "skills" ? ["enable", "disable", "show", "info"] : ["enable", "disable", "info"];
@@ -63,6 +68,8 @@ export async function openCapabilities(
         );
     }
     if (item.setupUnknown) text.push(c.unavailableSetup);
+    if (plugins && item.missing?.length) text.push("/plugins provision " + item.name);
+    if (plugins && item.needs?.length) text.push("/plugins configure " + item.name);
     return text.join("\n");
   }
   let rows = await load(name);
@@ -83,6 +90,11 @@ export async function openCapabilities(
     choice = 0,
     working = false,
     message = "";
+  let child: TerminalPanel | undefined;
+  const startSetup = (command: string) =>
+    task(async () => {
+      child = await openPluginSetup(call, copy, command);
+    });
   let body: string | undefined,
     offset = 0,
     last = 0;
@@ -94,9 +106,17 @@ export async function openCapabilities(
     const actions = [];
     if (kind === "skills" && !item.reason) actions.push(c.show);
     if (canSelectCapability(kind, item)) actions.push(item.enabled ? c.disable : c.enable);
+    if (plugins) {
+      if (item.source === "workbench") actions.push(setup.trust);
+      if (!item.reason) {
+        actions.push(setup.configure);
+        if (item.programs?.length) actions.push(setup.provision);
+      }
+    }
     return actions;
   }
   function render(width = 80) {
+    if (child) return child.render(width);
     const out = [title];
     if (body !== undefined) {
       const lines = wrapTextWithAnsi(body, Math.max(1, width));
@@ -114,6 +134,7 @@ export async function openCapabilities(
       const items = visible(),
         start = Math.max(0, index - 3);
       out.push(labels.filter + "  " + filter + "▏");
+      if (plugins) out.push("F3 " + c.catalog + "  ·  F4 " + setup.local);
       if (!items.length) out.push(labels.noResults);
       for (const [i, item] of items.slice(start, start + 7).entries())
         out.push(truncateToWidth((start + i === index ? "› " : "  ") + line(item), width));
@@ -153,7 +174,17 @@ export async function openCapabilities(
   }
   function input(data: string): ReturnType<TerminalPanel["input"]> {
     if (working) return;
+    if (child) {
+      const step = child.input(data);
+      if (step === "close") child = undefined;
+      else return step;
+      return;
+    }
     message = "";
+    if (plugins && !selected) {
+      if (matchesKey(data, "f3")) return startSetup("install catalog");
+      if (matchesKey(data, "f4")) return startSetup("install");
+    }
     if (matchesKey(data, "escape")) {
       if (body !== undefined) body = undefined;
       else if (selected) selected = undefined;
@@ -171,6 +202,11 @@ export async function openCapabilities(
       const actions = options(target);
       if (!actions.length) return;
       if (dir) choice = (choice + dir + actions.length) % actions.length;
+      if (enter && plugins) {
+        if (actions[choice] === setup.trust) return startSetup("trust " + target.name);
+        if (actions[choice] === setup.configure) return startSetup("configure " + target.name);
+        if (actions[choice] === setup.provision) return startSetup("provision " + target.name);
+      }
       if (enter)
         return task(async () => {
           if (actions[choice] === c.show) {
@@ -208,5 +244,14 @@ export async function openCapabilities(
       }
     }
   }
-  return { input, render };
+  return {
+    input,
+    render,
+    get closed() {
+      return !!child?.closed;
+    },
+    get result() {
+      return child?.result;
+    },
+  };
 }

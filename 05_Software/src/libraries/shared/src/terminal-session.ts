@@ -6,6 +6,7 @@ import { modelReferenceSchema } from "./providers.js";
 import { sessionIdSchema, stopReasonSchema } from "./session.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
 import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
+import { terminalPluginCall } from "./terminal-plugin-setup.js";
 import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.js";
 import { setTerminalLayoutSchema } from "./terminal-status.js";
 
@@ -40,6 +41,7 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
     value: reasoningOptionSchema.nullable(),
   }),
   capabilitiesCall,
+  terminalPluginCall,
   capabilityEdit,
   showSkillCall,
   z.strictObject({

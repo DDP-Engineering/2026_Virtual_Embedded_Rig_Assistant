@@ -9,6 +9,7 @@ import {
   type PartsAccessSnapshot,
   type PartsAccessTest,
   type PartsAccessTestResult,
+  type PartsCredential,
   type PartsSupplierId,
   partsAccessSaveSchema,
   partsAccessTestSchema,
@@ -82,6 +83,16 @@ export class PartsAccessService {
     return operation;
   }
   save(request: PartsAccessSave) {
+    return this.persist(request, true);
+  }
+  /** Store only the supplier credential when the editor does not own the preferences. */
+  saveKey(supplier: PartsSupplierId, credential: PartsCredential) {
+    return this.persist(
+      { preferences: partsSearchDefaults, supplier, credential, storageConsent: false },
+      false,
+    );
+  }
+  private persist(request: PartsAccessSave, savePreferences: boolean) {
     const secret = request?.credential?.secret;
     if (typeof secret === "string") this.host.credentials.registerSecret(secret);
     const parsed = partsAccessSaveSchema.safeParse(request);
@@ -108,10 +119,11 @@ export class PartsAccessService {
             input.storageConsent === undefined ? undefined : { storageConsent: input.storageConsent },
           );
         }
-        await this.host.settings.update({ partsSearch: input.preferences });
+        if (savePreferences) await this.host.settings.update({ partsSearch: input.preferences });
       } catch {
         await restore();
-        if (before) await this.host.settings.update({ partsSearch: before }).catch(() => {});
+        if (savePreferences && before)
+          await this.host.settings.update({ partsSearch: before }).catch(() => {});
         throw veraError("INTERNAL");
       } finally {
         this.saving = false;

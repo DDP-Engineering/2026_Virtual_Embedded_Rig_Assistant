@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-9a121492"
+title = "Trust the reviewed workbench plugin from the terminal"
+status = "active"
+requirement = "When an operator confirms a scoped plugin review, VERA shall trust that hash for the leased workbench using Desktop trust storage."
+verification = "Trust a scoped fixture while another folder has focus and verify the scoped store receives the hash and the profile installer is untouched."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-plugin-copy.ts","05_Software/src/apps/cli/src/terminal-plugin-setup.ts","05_Software/src/apps/desktop/src/main/terminal-plugin-setup.ts","05_Software/src/libraries/shared/src/terminal-plugin-setup.ts","05_Software/src/apps/cli/src/terminal-capabilities.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/index.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/shared/src/terminal-session.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12
