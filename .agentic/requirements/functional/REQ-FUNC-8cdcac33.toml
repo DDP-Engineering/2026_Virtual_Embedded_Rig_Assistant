@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-8cdcac33"
+
+title = "Use the shared VERA profile in terminal sessions"
+
+status = "active"
+
+requirement = """
+When a user opens a profile-backed workbench conversation in the terminal, VERA shall use the configured Desktop provider and the same workbench session services for its turns.
+"""
+
+verification = "Configure a provider, open a terminal conversation with the shared profile, send two messages and check the same session and configured provider while the Desktop window stays independent."
+
+affected_paths = ["05_Software/src/apps/cli/src/profile-terminal.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.ts", "05_Software/src/apps/desktop/src/main/workbench-runtimes.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts", "05_Software/src/apps/desktop/src/main/workbench-runtimes.test.ts", "05_Software/src/apps/cli/src/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

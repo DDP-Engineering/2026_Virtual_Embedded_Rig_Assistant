@@ -23,7 +23,7 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
   --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
   ${commandName} chat [--lang en|ro|de|fr]  (offline terminal preview)
   ${commandName} chat --workbench <dir> [--lang en|ro|de|fr] [--session <id>]
-    --provider chatgpt [--model <id>] | --provider replay --script <file> | --provider openai --model <id> | --provider custom --base-url <url> --model <id>
+    [--model <provider/model>] | --provider chatgpt [--model <id>] | --provider replay --script <file> | --provider openai --model <id> | --provider custom --base-url <url> --model <id>
   ${commandName} plugin install --path <folder|zip> --data <dir>
   ${commandName} plugin list --workbench <dir> --data <dir>
   ${commandName} plugin review --id <id> --workbench <dir> --data <dir>
@@ -41,7 +41,7 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
 Provider defaults to openai; format defaults to jsonl. Keys: a UTF-8 --key-file
 or the environment variable named by --key-env, for any provider; without
 either, OPENAI_API_KEY for openai only (never sent to a custom provider).
-ChatGPT chat keeps its installation ID in a per-user CLI profile. Other commands default to temporary data.
+Workbench chat uses the Desktop profile. Explicit Replay, endpoint and headless runs default to temporary data.
 Exit codes: 0=end/help, 1=error/aborted/limit, 2=usage error.`;
 export class UsageError extends Error {}
 export interface RunOptions {

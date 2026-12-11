@@ -1,0 +1,76 @@
+import { z } from "zod";
+import { veraErrorSchema } from "./errors.js";
+import { sessionEventSchema } from "./events.js";
+import { reasoningOptionSchema } from "./provider-discovery.js";
+import { modelReferenceSchema } from "./providers.js";
+import { sessionIdSchema, stopReasonSchema } from "./session.js";
+import { questionIdSchema, questionReplySchema } from "./session-questions.js";
+
+/** Only operations on the one session opened by this connection cross the terminal boundary. */
+export const terminalCallSchema = z.discriminatedUnion("op", [
+  z.strictObject({
+    op: z.literal("open"),
+    folder: z.string().min(1).max(32768),
+    session: sessionIdSchema.optional(),
+    model: modelReferenceSchema.optional(),
+    subscription: z.boolean(),
+  }),
+  z.strictObject({
+    op: z.literal("send"),
+    text: z
+      .string()
+      .max(1_000_000)
+      .refine((text) => text.trim().length > 0),
+  }),
+  z.strictObject({ op: z.literal("stop") }),
+  z.strictObject({ op: z.literal("models") }),
+  z.strictObject({ op: z.literal("model"), model: modelReferenceSchema }),
+  z.strictObject({ op: z.literal("reasoning") }),
+  z.strictObject({
+    op: z.literal("setReasoning"),
+    model: modelReferenceSchema,
+    value: reasoningOptionSchema.nullable(),
+  }),
+  z.strictObject({ op: z.literal("capabilities") }),
+  z.strictObject({
+    op: z.literal("approval"),
+    id: z.string().min(1).max(128),
+    hash: z.string().regex(/^[a-f0-9]{64}$/),
+    decision: z.enum(["approved", "denied"]),
+    confirmation: z.string().max(4096).optional(),
+  }),
+  z.strictObject({ op: z.literal("answer"), id: questionIdSchema, reply: questionReplySchema }),
+  z.strictObject({ op: z.literal("redirect"), id: z.string().max(128), text: z.string().min(1).max(16400) }),
+]);
+export type TerminalCall = z.infer<typeof terminalCallSchema>;
+export const terminalInvitationSchema = z.strictObject({
+  id: z.uuid(),
+  key: z.string().regex(/^[a-f0-9]{64}$/),
+});
+export type TerminalInvitation = z.infer<typeof terminalInvitationSchema>;
+export const terminalRequestSchema = z.strictObject({ n: z.int().positive(), call: terminalCallSchema });
+export const terminalReplySchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("result"), n: z.int().positive(), value: z.unknown() }),
+  z.strictObject({ type: z.literal("error"), n: z.int().positive(), error: veraErrorSchema }),
+  z.strictObject({
+    type: z.literal("event"),
+    seq: z.int().nonnegative().optional(),
+    event: sessionEventSchema,
+  }),
+  z.strictObject({ type: z.literal("signin"), prompt: z.string().max(128).optional() }),
+]);
+export type TerminalReply = z.infer<typeof terminalReplySchema>;
+export const terminalReadySchema = z.strictObject({ id: sessionIdSchema, model: modelReferenceSchema });
+export const terminalChoicesSchema = z.array(modelReferenceSchema);
+export const terminalReasoningSchema = z.strictObject({
+  modelRef: modelReferenceSchema,
+  options: z.array(reasoningOptionSchema),
+  selected: reasoningOptionSchema.nullable(),
+});
+export const terminalCapabilitiesSchema = z.strictObject({
+  plugins: z.array(z.string()),
+  skills: z.array(z.string()),
+  tools: z.array(z.string()),
+});
+
+export const terminalIdleSchema = z.strictObject({ stopReason: stopReasonSchema }).nullable();

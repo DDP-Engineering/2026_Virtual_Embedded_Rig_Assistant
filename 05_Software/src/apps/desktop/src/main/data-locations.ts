@@ -15,9 +15,12 @@ export function configureDataLocations(
   host: { getPath(name: "userData"): string; setPath(name: "userData", path: string): void },
   executable: string,
   override?: string,
+  owner: "desktop" | "terminal" = "desktop",
 ): { portable: boolean; paths: PathProvider } {
   const portable = isPortable(executable);
-  const selected = portable ? join(dirname(executable), "data") : override;
+  // Portable Desktop always uses adjacent data. Terminal --data explicitly selects an isolated profile.
+  const selected =
+    portable && !(owner === "terminal" && override) ? join(dirname(executable), "data") : override;
   if (selected) {
     // Electron requires overrides to exist, including the first portable launch.
     mkdirSync(selected, { recursive: true });

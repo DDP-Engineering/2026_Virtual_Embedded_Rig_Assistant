@@ -37,9 +37,7 @@ On WSL2, record the platform and use Xvfb with Chromium sandboxing enabled.
 
 Install the pinned Playwright Chromium once with `npx playwright install chromium` from `05_Software` before browser acceptance.
 
-Terminal subscription sign-in launches the Windows system browser or Linux xdg-open. WSL can dispatch to
-the Windows browser through interop. Browser sign-in uses the provider callback on port 1455. Automated
-native terminal tests use synthetic OAuth and model transport; the user's live consent stays in the browser.
+Profile-backed terminal chat runs the matching packaged or built Electron main process. It can start without a Desktop window and uses headless Ozone on Linux without a display. Desktop safeStorage owns saved provider credentials. Terminal subscription sign-in uses the Desktop system browser and provider callback on port 1455. Native tests use isolated profiles and synthetic provider transport.
 
 ## Configuration and services
 

@@ -54,6 +54,9 @@ it("records the send time of sent and queued prompts, keeps it across restart an
   const sent = service.send(id, "Read the board");
   await ready;
   now += 60_000;
+  expect(() => service.send(id, "From another terminal", { requireIdle: true })).toThrow(
+    expect.objectContaining({ code: "BUSY" }),
+  );
   const queued = service.send(id, "Next");
   now += 60_000;
   release();

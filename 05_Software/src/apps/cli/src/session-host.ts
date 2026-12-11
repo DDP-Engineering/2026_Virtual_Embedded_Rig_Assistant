@@ -6,7 +6,6 @@ import {
   buildSystemPrompt,
   ConfiguredWebProvider,
   configuredPartsProvider,
-  createCollections,
   createCommandShellHost,
   createDownloadPdfExtractor,
   createMaskingResolver,
@@ -16,7 +15,6 @@ import {
   type LlmGateway,
   leaseRoot,
   loadPluginTools,
-  loginChatgpt,
   ModelCalibrationStore,
   officialCapturePlugin,
   officialDumpcapPlugin,
@@ -41,6 +39,7 @@ import {
   partsSearchDefaults,
   resolveAdvanced,
   type SessionEvent,
+  type TerminalCall,
   veraError,
 } from "@vera/shared";
 import type { SessionOptions } from "./args.js";
@@ -68,6 +67,7 @@ type ApprovalRequest = Extract<SessionEvent, { type: "approval.requested" }>;
 export interface CliSession {
   readonly id: string;
   readonly model: string;
+  control?(call: TerminalCall): Promise<unknown>;
   subscribe(
     listener: (seq: number | undefined, event: SessionEvent) => void,
     approval?: (request: ApprovalRequest) => void,
@@ -86,7 +86,6 @@ export async function withSessionHost<T>(
   signal: AbortSignal,
   key: string | undefined,
   consume: (session: CliSession) => Promise<T>,
-  readSubscriptionRedirect?: (signal: AbortSignal) => Promise<string>,
 ): Promise<T> {
   const resources: (() => Promise<unknown>)[] = [];
   let outcome: { value: T } | { error: unknown };
@@ -116,7 +115,7 @@ export async function withSessionHost<T>(
     for (const value of [options.prompt, options.workbench, options.model, options.baseUrl, options.session])
       if (value && logger.scrub(value) !== value) throw veraError("INVALID");
     const provider = options.provider === "custom" ? "custom:cli" : options.provider;
-    if (key && provider === "chatgpt") throw veraError("INVALID");
+    if (provider === "chatgpt") throw veraError("INVALID");
     if (key) await store.modify(provider, async () => ({ type: "api_key", key }));
     const config = structuredClone(settings.get().settings);
     for (const [provider, variable] of [
@@ -205,20 +204,7 @@ export async function withSessionHost<T>(
         now: () => nodeClock.now().getTime(),
         headerWaitMs: () => resolveAdvanced("headerWait", { app: config.advanced }).value * 1000,
       });
-      if (provider === "chatgpt") {
-        if (!readSubscriptionRedirect) throw veraError("INVALID");
-        const { authorizeTerminal, openSubscriptionBrowser, subscriptionModel } = await import(
-          "./terminal-chatgpt.js"
-        );
-        await authorizeTerminal(
-          signal,
-          openSubscriptionBrowser,
-          (interaction) =>
-            loginChatgpt(createCollections(store).subscription, interaction, () => config.installationId),
-          readSubscriptionRedirect,
-        );
-        model = subscriptionModel((await gateway.models(provider, signal)).models, options.model);
-      } else model = `${provider}/${options.model}`;
+      model = `${provider}/${options.model}`;
     }
     gateway.capabilities(model);
     signal.throwIfAborted();

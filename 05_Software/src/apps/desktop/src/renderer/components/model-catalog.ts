@@ -1,14 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ProviderCatalog } from "@vera/shared";
+import { offeredModels, type ProviderCatalog } from "@vera/shared";
 import type { TFunction } from "i18next";
 import { api } from "../api/index.js";
 
 export type CatalogModel = ProviderCatalog["models"][number];
 
-/** A provider's ticked models, in catalog order; a provider with no list offers its whole catalog. */
-export function offeredModels(models: readonly CatalogModel[], enabled: readonly string[] | undefined) {
-  return enabled ? models.filter((model) => enabled.includes(model.id)) : [...models];
-}
+export { offeredModels };
 
 /** Both model selectors use one catalog and refresh when connection settings change. */
 export function useModelCatalog() {

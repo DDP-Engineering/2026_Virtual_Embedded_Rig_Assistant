@@ -18,8 +18,7 @@ and drains accepted updates/log writes on quit. Shared owns persisted and patch 
 
 `<userData>` is `%APPDATA%\VERA` on Windows and `~/.config/VERA` on Linux (`VERA Test` in instrumented
 builds, from `app.setName`); `--user-data-dir=<dir>` selects that folder; a portable `vera.portable`
-marker selects `<app folder>/data/` and wins over `--user-data-dir`. The CLI uses `--data <dir>` or an
-owned temporary folder removed on exit.
+marker selects `<app folder>/data/` for Desktop. Profile-backed terminal chat shares that choice, with explicit `--data <dir>` selecting an isolated profile even for portable installations. Headless runs default to an owned temporary folder removed on exit.
 
 | `<userData>` path | Content (owner) |
 |---|---|
@@ -108,7 +107,7 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   by a hash of the provider/model reference and any custom connection address and protocol.
   Readers treat absent or invalid records as cold estimates. The records contain no request content.
 - A regular executable-adjacent vera.portable selects adjacent data before readiness and the
-  instance lock; otherwise explicit user-data-dir precedes installed userData. Selected override
+  instance lock for Desktop. An explicitly selected terminal profile takes precedence. Without the marker an explicit user-data-dir precedes installed userData. Selected override
   directories are created recursively before Electron setPath, whose contract requires existence.
 - Logs contain ISO UTC timestamp, debug/info/warn/error level, message and optional data in
   userData/logs/vera-YYYY-MM-DD.log. registerSecret returns idempotent unregistration. Entries wait in one

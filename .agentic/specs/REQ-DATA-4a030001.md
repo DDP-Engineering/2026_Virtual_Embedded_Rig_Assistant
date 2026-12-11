@@ -36,8 +36,8 @@ The previous target is never deleted before rename. Settings objects returned to
 
 ## Host paths and logs
 A regular vera.portable marker beside process.execPath selects the executable directory/data
-before app.whenReady and the instance lock. Portable selection takes priority over explicit
-user-data-dir; without a marker an explicit user-data-dir is used for isolated tests.
+before app.whenReady and the instance lock. Desktop portable selection takes priority over explicit
+user-data-dir. A terminal with an explicit --data selects that profile even with a portable marker. Without a marker an explicit user-data-dir is used for isolated tests.
 The selected portable or explicit override directory is created recursively before Electron setPath,
 app readiness and the instance lock. Existing contents are preserved; real creation errors propagate
 without falling back to installed or override storage. Installed mode uses Electron userData
