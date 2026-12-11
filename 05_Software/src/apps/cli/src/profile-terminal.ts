@@ -103,7 +103,10 @@ export async function withProfileSession<T>(
   const sockets = new Set<Socket>();
   const pending = new Map<number, ReturnType<typeof terminalPromise<unknown>>>();
   const listeners = new Set<(seq: number | undefined, e: SessionEvent) => void>();
-  const approvals = new Set<string>();
+  const decisions = new Map<
+    string,
+    Extract<SessionEvent, { type: "question.requested" | "approval.requested" }>
+  >();
   const signing = new AbortController();
   let active: Socket | undefined;
   let next = 0;
@@ -157,8 +160,12 @@ export async function withProfileSession<T>(
         return;
       }
       if (reply.type === "event") {
-        if (reply.event.type === "approval.requested") approvals.add(reply.event.approvalId);
-        if (reply.event.type === "approval.decided") approvals.delete(reply.event.approvalId);
+        const e = reply.event;
+        if (e.type === "approval.requested") decisions.set(e.approvalId, e);
+        if (e.type === "approval.decided") decisions.delete(e.approvalId);
+        if (e.type === "question.requested") decisions.set(e.question.questionId, e);
+        if (e.type === "question.settled") decisions.delete(e.questionId);
+        if (e.type === "turn.done" || e.type === "session.interrupted") decisions.clear();
         for (const listener of listeners) listener(reply.seq, reply.event);
         return;
       }
@@ -192,6 +199,7 @@ export async function withProfileSession<T>(
     let idle: ReturnType<CliSession["waitIdle"]> = Promise.resolve(null);
     const session: CliSession = {
       ...ready,
+      workbench: options.open.folder,
       control: call,
       subscribe(listener, approval) {
         const onEvent = (seq: number | undefined, e: SessionEvent) => {
@@ -199,6 +207,7 @@ export async function withProfileSession<T>(
           if (e.type === "approval.requested") approval?.(e);
         };
         listeners.add(onEvent);
+        for (const e of decisions.values()) onEvent(undefined, e);
         return () => {
           listeners.delete(onEvent);
         };
@@ -210,7 +219,7 @@ export async function withProfileSession<T>(
       stop() {
         void call({ op: "stop" }).catch(() => {});
       },
-      isPending: (id) => approvals.has(id),
+      isPending: (id) => decisions.get(id)?.type === "approval.requested",
       decide(request, decision, confirmation) {
         void call({
           op: "approval",

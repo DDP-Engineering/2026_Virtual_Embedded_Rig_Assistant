@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: improved
+    topic: { en: Terminal controls, ro: Comenzi în terminal, de: Terminalbedienung, fr: Commandes du terminal }
+    text:
+      en: Choose a model and reasoning level, view tools, and respond to requests from the terminal.
+      ro: Alege modelul și nivelul de raționament, vezi instrumentele și răspunde cererilor în terminal.
+      de: Wähle Modell und Denkaufwand, prüfe Werkzeuge und beantworte Anfragen im Terminal.
+      fr: Choisissez le modèle et le raisonnement, consultez les outils et répondez depuis le terminal.
+  - category: improved
     topic: { en: Terminal profile, ro: Profil în terminal, de: Terminal-Profil, fr: Profil du terminal }
     text:
       en: Open a workbench in the terminal with your Desktop model, sign-in, tools, plugins and skills.

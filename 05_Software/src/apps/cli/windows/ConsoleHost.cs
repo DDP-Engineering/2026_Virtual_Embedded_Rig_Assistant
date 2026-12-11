@@ -32,7 +32,7 @@ internal static class ConsoleHost
 #endif
         IntPtr input = GetStdHandle(-10), output = GetStdHandle(-11);
         uint inputMode = 0, outputMode = 0;
-        bool interactive = args.Length > 0 && args[0] == "chat" &&
+        bool interactive = (args.Length == 0 || args[0] == "chat") &&
             GetConsoleMode(input, out inputMode) && GetConsoleMode(output, out outputMode);
         var command = new ProcessStartInfo(Path.Combine(directory, executable)) {
             UseShellExecute = false,

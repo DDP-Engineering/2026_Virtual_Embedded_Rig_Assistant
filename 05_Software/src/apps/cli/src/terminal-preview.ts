@@ -11,7 +11,10 @@ import {
   TuiMainScreen,
 } from "@earendil-works/pi-tui";
 import type { CliSession } from "./session-host.js";
+import { terminalControlCopy } from "./terminal-control-copy.js";
+import { type TerminalMenu, terminalControl } from "./terminal-controls.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
+import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
 
 const plain = (value: string) => value;
 
@@ -55,32 +58,40 @@ export async function runPreview(
   const copy = previewCopy[language];
   const accent = (text: string) =>
     process.stdout.hasColors?.() && process.env.NO_COLOR === undefined ? `\x1b[36m${text}\x1b[39m` : text;
-  const editor = new Editor(screen, {
-    borderColor: accent,
-    selectList: {
-      selectedPrefix: plain,
-      selectedText: plain,
-      description: plain,
-      scrollInfo: plain,
-      noMatch: plain,
-    },
-  });
+  const makeEditor = () =>
+    new Editor(screen, {
+      borderColor: accent,
+      selectList: {
+        selectedPrefix: plain,
+        selectedText: plain,
+        description: plain,
+        scrollInfo: plain,
+        noMatch: plain,
+      },
+    });
+  const editor = makeEditor();
+  const response = makeEditor();
+  const copyControl = terminalControlCopy[language];
   const history = new Container();
   screen.addChild(new Text(accent(`VERA  ·  ${session ? copy.liveTitle : copy.title}`), 0, 0));
-  screen.addChild(
-    new Text(
-      session
-        ? `${session.id}  ${displayText(session.model)}`
-        : `${copy.intro}\n${copy.live}: vera-cli chat --help`,
-      0,
-      0,
-    ),
+  let model = session?.model ?? "";
+  const heading = new Text(
+    session ? `${session.id}  ${displayText(model)}` : `${copy.intro}\n${copy.live}: vera-cli chat --help`,
+    0,
+    0,
   );
+  screen.addChild(heading);
   screen.addChild(history);
   const status = new Text("", 0, 0);
-  if (session) screen.addChild(status);
-  screen.addChild(editor);
-  screen.addChild(new Text(session ? copy.liveKeys : copy.keys, 0, 0));
+  const panel = new Text("", 0, 0);
+  const inputBox = new Container();
+  if (session) {
+    screen.addChild(status);
+    screen.addChild(panel);
+  }
+  inputBox.addChild(editor);
+  screen.addChild(inputBox);
+  screen.addChild(new Text(session ? `${copy.liveKeys}  ·  /help` : copy.keys, 0, 0));
   screen.setFocus(editor);
 
   let stop = () => {};
@@ -94,6 +105,89 @@ export async function runPreview(
   let reply: Text | undefined;
   let messageId: string | undefined;
   let text = "";
+  const pending = new Map<string, TerminalDecision>();
+  const calls = new Map<string, { name: string; view: Text }>();
+  let reviewing: TerminalDecision | undefined;
+  let menu: TerminalMenu | undefined;
+  let applying = false;
+  let focusRevision = 0;
+  function paintPanel() {
+    if (reviewing) panel.setText(displayText(decisionText(reviewing, copyControl)));
+    else if (menu) {
+      const first = Math.max(0, menu.index - 3);
+      panel.setText(
+        displayText(
+          [
+            `${menu.title}   ↑/↓ · Enter · Esc`,
+            ...menu.labels
+              .slice(first, first + 7)
+              .map((s, i) => (first + i === menu?.index ? "› " : "  ") + s),
+          ].join("\n"),
+        ),
+      );
+    } else panel.setText(pending.size ? copyControl.decision : "");
+    screen.requestRender();
+  }
+  function focusDecision(next?: TerminalDecision) {
+    focusRevision++;
+    reviewing = next;
+    menu = undefined;
+    inputBox.clear();
+    response.setText("");
+    inputBox.addChild(next ? response : editor);
+    screen.setFocus(next ? response : editor);
+    paintPanel();
+  }
+  function settled(id: string) {
+    pending.delete(id);
+    if (reviewing && decisionId(reviewing) === id) focusDecision();
+    else paintPanel();
+  }
+  function show(value: string) {
+    history.addChild(new Text(displayText(value), 0, 0));
+    screen.requestRender();
+  }
+  async function command(action: () => Promise<string | TerminalMenu>) {
+    if (applying) return;
+    const revision = focusRevision;
+    applying = true;
+    editor.disableSubmit = true;
+    try {
+      const result = await action();
+      if (closed) return;
+      if (typeof result === "string") show(result);
+      else if (revision === focusRevision && !reviewing) {
+        menu = result;
+        paintPanel();
+      }
+    } catch {
+      if (!closed) show(copyControl.failed);
+    } finally {
+      applying = false;
+      if (!closed) {
+        editor.disableSubmit = false;
+        screen.requestRender();
+      }
+    }
+  }
+  response.onSubmit = (input) => {
+    const target = reviewing;
+    if (!target || !session || !input.trim() || response.disableSubmit) return;
+    response.disableSubmit = true;
+    void submitDecision(target, input.trim(), session)
+      .then(() => {
+        if (!closed && reviewing === target) settled(decisionId(target));
+      })
+      .catch(() => {
+        if (!closed && reviewing === target) {
+          show(copyControl.invalid);
+          paintPanel();
+        }
+      })
+      .finally(() => {
+        response.disableSubmit = false;
+      });
+  };
   const off = session?.subscribe((_seq, event) => {
     switch (event.type) {
       case "message.user":
@@ -112,10 +206,48 @@ export async function runPreview(
         break;
       case "approval.requested":
       case "question.requested":
-        status.setText(copy.waiting);
+        pending.set(decisionId(event), event);
+        paintPanel();
         break;
       case "approval.decided":
+        settled(event.approvalId);
+        break;
       case "question.settled":
+        settled(event.questionId);
+        break;
+      case "turn.done":
+      case "session.interrupted":
+        pending.clear();
+        focusDecision();
+        calls.clear();
+        break;
+      case "session.updated":
+        if (event.modelRef) {
+          model = event.modelRef;
+          heading.setText(`${session.id}  ${displayText(model)}`);
+        }
+        break;
+      case "tool.started": {
+        const name = displayText(event.name);
+        const view = new Text(`› ${name}…`, 0, 0);
+        calls.set(event.callId, { name, view });
+        history.addChild(view);
+        break;
+      }
+      case "tool.done": {
+        const previous = calls.get(event.callId);
+        const summary = displayText(event.summary).split("\n")[0]?.slice(0, 240) ?? "";
+        const line =
+          (event.ok ? copyControl.completed : copyControl.toolFailed) +
+          "  " +
+          (previous?.name ?? "") +
+          "  " +
+          summary;
+        if (previous) previous.view.setText(line);
+        else show(line);
+        calls.delete(event.callId);
+        break;
+      }
       case "turn.started":
         status.setText(copy.working);
         break;
@@ -131,6 +263,8 @@ export async function runPreview(
       session.send(input);
       const result = await session.waitIdle();
       if (!closed) {
+        pending.clear();
+        focusDecision();
         const reason = result?.stopReason;
         status.setText(
           reason === "end"
@@ -154,7 +288,10 @@ export async function runPreview(
   editor.onSubmit = (input) => {
     if (!input.trim()) return;
     if (session) {
-      void send(input);
+      if (input.startsWith("/") && !input.includes("\n")) {
+        if (input === "/exit") stop();
+        else void command(() => terminalControl(input, session, model, copyControl));
+      } else void send(input);
       return;
     }
     history.addChild(new Text(`\n${copy.you} › ${displayText(input)}`, 0, 0));
@@ -176,6 +313,31 @@ export async function runPreview(
     }
     if (matchesKey(data, "ctrl+c")) {
       stop();
+      return { consume: true };
+    }
+    if (session && matchesKey(data, "f2") && pending.size) {
+      focusDecision(pending.values().next().value);
+      return { consume: true };
+    }
+    if (reviewing && matchesKey(data, "escape")) {
+      focusDecision();
+      return { consume: true };
+    }
+    if (menu) {
+      if (matchesKey(data, "escape")) {
+        menu = undefined;
+        paintPanel();
+      } else if (matchesKey(data, "up") || matchesKey(data, "down")) {
+        const n = menu.values.length;
+        menu.index = (menu.index + (matchesKey(data, "down") ? 1 : -1) + n) % n;
+        paintPanel();
+      } else if (matchesKey(data, "enter")) {
+        const selected = menu;
+        menu = undefined;
+        paintPanel();
+        const value = selected.values[selected.index];
+        if (value !== undefined) void command(() => selected.choose(value));
+      }
       return { consume: true };
     }
     if (session && editor.disableSubmit && matchesKey(data, "escape")) {

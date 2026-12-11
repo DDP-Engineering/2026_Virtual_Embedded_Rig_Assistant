@@ -65,3 +65,7 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 Enter sends each message to the same session. Esc cancels the active turn, including a turn waiting for a decision. Ctrl+C closes chat. To continue later, pass the displayed ID with `--session` and select the same workbench.
 
 Run `vera-cli chat --workbench "./board"` to use the same profile, model, tools, plugins and skills as VERA Desktop. Add `--model <provider/model>` to select a model for this session. For a ChatGPT subscription, add `--provider chatgpt`. VERA uses the saved sign-in or opens your browser when needed. If the callback fails, paste the final redirect URL into the waiting terminal and press Enter. Input is hidden. Esc or Ctrl+C cancels sign-in.
+
+From a workbench or one of its subfolders, run `vera-cli` to open a session. Use `/help` for commands, `/status` for the workbench, session and model, and `/model` or `/reasoning` to select with the arrow keys and Enter. Inspect enabled plugins and skills with `/plugins` and `/skills`, and configured tools with `/tools`.
+
+When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal. With `/text 2` the reply is the literal text `2`.

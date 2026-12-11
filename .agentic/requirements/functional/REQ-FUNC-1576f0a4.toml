@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-1576f0a4"
+
+title = "Open interactive chat from a workbench directory"
+
+status = "active"
+
+requirement = """
+When invoked without arguments from an interactive terminal within a VERA workbench, VERA shall open a conversation in the nearest enclosing workbench.
+"""
+
+verification = "Start from a subdirectory and observe the selected workbench; outside a workbench inspect the launch instruction and verify redirected usage."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/index.ts", "05_Software/src/apps/cli/windows/ConsoleHost.cs"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-command.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

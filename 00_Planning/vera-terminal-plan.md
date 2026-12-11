@@ -1,8 +1,9 @@
 # VERA interactive terminal plan
 
 Date: 2026-12-11. Packages 1 and 2 implemented the pi-tui renderer and multi-turn sessions.
-The first ChatGPT terminal sign-in landed in `42b3ea52`. The shared-profile and session-control
-work below extends that implementation on `master`.
+ChatGPT terminal sign-in landed in `42b3ea52`. Shared Desktop profile sessions landed in
+`e046a786`. The keyboard controls and workbench entry are tracked in
+[the session controls task](../.agentic/tasks/TASK-f4a3da0e.md).
 
 ## Release outcome
 
@@ -24,8 +25,8 @@ Proposed public entry points:
 
 | Invocation | Behavior |
 |---|---|
-| `vera-cli chat [--workbench <folder>]` | Open interactive chat, with a workbench picker or first-run setup when needed. Explicit mode during implementation. |
-| `vera-cli` in a supported terminal | Open interactive chat once the release gate passes. |
+| `vera-cli chat --workbench <folder>` | Open interactive chat on the VERA profile. Pass `--session <id>` to continue a saved conversation. |
+| `vera-cli` in a supported terminal | Open chat in the enclosing VERA workbench. Outside a workbench, show how to open one explicitly. |
 | `vera-cli` with redirected streams or an unsupported terminal | Print usage and point scripts to `run` and users to a supported terminal. Preserve the existing no-argument behavior for redirected streams. |
 | `vera-cli run ...` | Keep the existing one-turn automation interface, JSONL and pretty output, approval rules and exit codes. |
 | `vera-cli --help` | Explain both entry points. Keep help readable when redirected. |
@@ -48,17 +49,18 @@ citations and permission decisions.
 
 ## Architecture and data ownership
 
-VERA already has the agent, tools and storage. The new interface belongs under
-`05_Software/src/apps/cli/`. Extract the reusable Node host setup from `runTurn` in
-[`run.ts`](../05_Software/src/apps/cli/src/run.ts), retain a headless output adapter and add an
-interactive adapter. Load the renderer only for interactive chat. Desktop keeps its existing
-Electron host.
+The terminal UI lives in `05_Software/src/apps/cli/`. Interactive profile sessions use the
+same Electron host as Desktop, starting it without a window when necessary. The host owns the
+credentials, model catalog, workbench database and permission decisions. The CLI client receives
+session events over a local authenticated channel. Explicit scripted Replay or endpoint-based
+invocations can use the standalone CLI host. Both hosts use the VERA core.
 
 ```mermaid
 flowchart LR
-  D[VERA Desktop] --> C[VERA core]
+  D[VERA Desktop] --> S[VERA profile host]
   H[Headless CLI run] --> N[CLI Node host]
-  T[Interactive CLI chat] --> N
+  T[Interactive profile chat] --> S
+  S --> C[VERA core]
   N --> C
   C --> W[Workbench configuration and session database]
   C --> P[Providers, tools and approval policy]
@@ -71,16 +73,16 @@ flowchart LR
   [Session service](../05_Software/src/libraries/core/src/sessions/service.ts) ·
   [State projection](../05_Software/src/libraries/shared/src/session-state.ts)
 - **Workbench ownership.** Use the existing `.vera/workbench.yaml` and session database via
-  `WorkbenchService`. Desktop and the terminal can continue the same project in sequence.
-  If another process holds the workbench, show the lock and offer retry or a different workbench.
-  Use the current single-writer rules and close the previous host before switching workbenches.
+  `WorkbenchService`. Desktop and terminal clients of one profile can use the same workbench
+  concurrently. A terminal holds a workbench lease for its conversation. Another profile must
+  still respect the workbench writer lock. Closing a terminal releases its own lease.
   [Workbench service](../05_Software/src/libraries/core/src/workbench/service.ts)
 - **Settings and credentials.** Interactive chat uses the current VERA Desktop profile on the
   same machine, including the portable installation's profile where applicable. Open protected
   credentials through VERA's existing storage policy. Reuse an existing connection, present
   sign-in when required, and keep an explicit isolated profile available for tests. A running
   Desktop and a terminal must preserve each other's settings and workbench writes.
-  [CLI paths and credentials](../05_Software/src/apps/cli/src/host-ports.ts) ·
+  [Terminal profile client](../05_Software/src/apps/cli/src/profile-terminal.ts) ·
   [Desktop credential store](../05_Software/src/apps/desktop/src/main/credentials.ts)
 - **Output and policy.** Use VERA's masking and diagnostics scrubbing before rendering. Treat tool
   output, provider errors, paths and model text as text. Strip terminal-control sequences and keep
@@ -158,6 +160,12 @@ Acceptance:
 
 ### 3. Conversational screen, approvals and questions
 
+The shared-profile TUI supports `/help`, `/model`, `/reasoning`, `/tools`,
+`/plugins`, `/skills`, `/status` and `/exit`. F2 opens an outstanding decision.
+Windows and Ubuntu PTY acceptance selected a second model and reasoning level, loaded both a
+user skill and a plugin skill, answered a question and verified a refused and an approved file
+write. Expandable result details and citation navigation remain part of the wider screen work.
+
 Depends on 2. Add multiline editing, prompt history within the process, streaming Markdown as
 terminal text, collapsed tool summaries with expandable masked details, and citation labels with
 path and locator. Show a short footer for workbench, model, mode and active operation. Provide a
@@ -179,6 +187,11 @@ Acceptance:
 
 ### 4. Workbench and session navigation, onboarding
 
+Launch from a workbench or its subdirectories with `vera-cli`. The explicit
+`chat --workbench <folder> --session <id>` path continued a Desktop conversation on both
+platforms, and Desktop read the resulting reply. Interactive workbench creation and the session
+picker remain open.
+
 Depends on 2 and 3. Add a first-run picker and explicit workbench creation using the core service,
 session listing and resume, and model onboarding with local endpoint guidance. Make basic actions
 discoverable through `/help`, `/workbench`, `/new`, `/resume`, `/model`, `/status` and `/exit`.
@@ -192,8 +205,8 @@ Acceptance:
   configured local model endpoint. A wrong endpoint, missing key or unknown model gives a
   recoverable message while preserving the draft.
 - Restart the TUI, find the previous workbench and resume its saved conversation. Open the same
-  session in Desktop after closing the TUI and reverse the sequence. With Desktop holding the
-  workbench, TUI presents a clear recovery action and performs no mutations.
+  session in Desktop after closing the TUI and reverse the sequence. With Desktop already using
+  the same profile, continue an idle session from the terminal. An active turn keeps its owner.
 - New labels, action hints and help ship in English, Romanian, German and French. Selection
   screens show the full current workbench and model before a prompt can be sent.
 
@@ -238,5 +251,5 @@ Acceptance:
   [Release procedure](../01_Documentation/Releases.md) · [Current package layout](../07_Delivery/README.md)
 
 Package 1 qualifies the selected pi-tui renderer and records the launch constraints. Packages 2–4 form
-the first usable interactive CLI. Packages 5–6 are the delivery gate before promoting TTY launch
-without arguments in the Desktop packages.
+the first usable interactive CLI. Packages 5–6 cover performance qualification and validation
+of the interactive CLI in the four Desktop distribution formats before release.

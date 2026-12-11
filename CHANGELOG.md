@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Select terminal session models and reasoning, inspect tools, and answer approvals and questions from the keyboard.
+
 - Terminal chat supports browser sign-in with a ChatGPT subscription on Windows and Linux.
 
 - Terminal chat keeps follow-up messages in one workbench session and supports cancelling an active turn.

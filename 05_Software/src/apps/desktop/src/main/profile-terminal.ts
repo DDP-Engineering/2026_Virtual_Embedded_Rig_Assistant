@@ -175,7 +175,8 @@ class BoundSession {
       if (call.session && (call.model || call.subscription)) s.setModel(id, model);
       this.id = id;
       this.service = s;
-      this.unsubscribe = s.subscribe(id, s.get(id).seq, (seq, event) => {
+      const current = s.get(id);
+      const publish = (seq: number | undefined, event: SessionEvent) => {
         if (event.type === "turn.done" && event.turnId === this.ownedTurn) this.ownedTurn = undefined;
         if (!this.signal.aborted)
           this.emit({
@@ -183,7 +184,14 @@ class BoundSession {
             ...(seq === undefined ? {} : { seq }),
             event: this.host.project(workbench.getSnapshot(), id, event),
           });
-      });
+      };
+      if (call.session) {
+        for (const { decision, by: _by, ...request } of current.snapshot.approvals)
+          if (decision === null) publish(undefined, { type: "approval.requested", ...request });
+        for (const { outcome, ...question } of current.snapshot.questions)
+          if (outcome === null) publish(undefined, { type: "question.requested", question });
+      }
+      this.unsubscribe = s.subscribe(id, current.seq, publish);
       return { id, model };
     });
   }
@@ -238,6 +246,8 @@ class BoundSession {
           { scope },
         );
       case "answer":
+        if (call.reply.kind === "text" && this.host.credentials.containsSecret(call.reply.text))
+          throw veraError("INVALID");
         return sessions.answerQuestion(scope, id, call.id, call.reply);
       case "model":
         return sessions.run(
