@@ -166,7 +166,7 @@ describe("package", { timeout: 60_000 }, () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "renode",
-      version: "0.3.1",
+      version: "0.3.2",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -926,6 +926,30 @@ describe("report (L06-G, REQ-FUNC-ea40de9f, REQ-FUNC-31a21cb5)", { timeout: 120_
 describe("VERA's runner stopping a run (real processes, stand-in engine, L06-E, REQ-REL-c7579edf)", {
   timeout: 120_000,
 }, () => {
+  it.runIf(windows)("publishes the next checkpoint after a reader releases the previous result", async () => {
+    const script = `from pathlib import Path
+import sys
+import threading
+sys.path.insert(0, sys.argv[1])
+from renode_support.result import Run
+run = Run("test", "reader", None)
+run.folder = Path(sys.argv[2])
+run.write(force=True)
+with (run.folder / "result.json").open() as reader:
+    release = threading.Timer(0.1, reader.close)
+    release.start()
+    try:
+        run.document["cases"] = [{"id": "timer", "status": "running"}]
+        run.write(force=True)
+    finally:
+        release.join()`;
+    const result = spawnSync(python, ["-B", "-c", script, dirname(simScript), root], { encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(await readFile(join(root, "result.json"), "utf8")).cases).toEqual([
+      { id: "timer", status: "running" },
+    ]);
+  });
+
   it("leaves no engine process and an identified partial result that report completes as stopped", async () => {
     configure({ hangAt: 0.5, spawnChild: true });
     const runner = new core.ProgramRunner({ host: new core.NodeProcessHost(spawn), clock: { sleep } });
@@ -949,11 +973,12 @@ describe("VERA's runner stopping a run (real processes, stand-in engine, L06-E, 
         background: true,
       });
       const resultPath = join(root, "embedded-lab-results", "stop1", "result.json");
-      for (let i = 0; i < 400; i++) {
-        if (existsSync(resultPath) && JSON.parse(readFileSync(resultPath, "utf8")).cases?.length >= 3) break;
-        await sleep(50);
-      }
-      await sleep(500);
+      await expect
+        .poll(
+          async () => (existsSync(resultPath) ? JSON.parse(await readFile(resultPath, "utf8")).cases : []),
+          { interval: 100, timeout: 60_000 },
+        )
+        .toContainEqual(expect.objectContaining({ id: "timer", status: "running" }));
       const stopped = await run.stop();
       expect(stopped).toMatchObject({ stopped: true });
       for (let i = 0; i < 100 && entries().some((e) => [e.pid, e.child].filter(Boolean).some(alive)); i++)

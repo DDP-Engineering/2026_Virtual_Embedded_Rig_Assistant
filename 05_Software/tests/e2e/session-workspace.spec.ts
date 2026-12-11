@@ -21,13 +21,9 @@ test("compact composer grows, caps, shrinks and keeps context on demand at deskt
   await page.locator('[data-action="new-session"]').click();
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeEnabled();
-  const timestamp = page.locator('[data-session][aria-current="page"] time');
-  await expect(timestamp).toBeVisible();
-  await expect(timestamp).toHaveAttribute("datetime", /T/);
-  await expect(timestamp).toHaveAttribute("title", /^Last activity: /);
-  await expect(page.locator('[data-session][aria-current="page"] [data-session-status]')).toHaveClass(
-    "sr-only",
-  );
+  const current = page.locator('[data-session][aria-current="page"]');
+  await expect(current.locator("strong")).toBeVisible();
+  await expect(current.locator("[data-session-status]")).toHaveClass("sr-only");
   await expect(page.locator(".session-workspace").getByRole("button", { name: /Export/ })).toHaveCount(0);
   await expect(page.locator("[data-usage]")).toHaveCount(0);
   const height = () => input.evaluate((node) => node.getBoundingClientRect().height);
@@ -54,7 +50,6 @@ test("compact composer grows, caps, shrinks and keeps context on demand at deskt
     expect(bounds && bounds.x + bounds.width).toBeLessThanOrEqual(width);
   }
   await input.fill("");
-  const current = page.locator('[data-session][aria-current="page"]');
   const row = current.locator("..");
   await row.locator("summary").click();
   await expect(row.getByRole("button", { name: "Export Markdown", exact: true })).toBeVisible();
