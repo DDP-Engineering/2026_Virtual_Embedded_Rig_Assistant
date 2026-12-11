@@ -666,7 +666,6 @@
     "moveDown": "Move down",
     "restore": "Restore",
     "archived": "Archived sessions",
-    "lastActivity": "Last activity: {{date}}",
     "turnSlotFree": "A turn can start now. Send your message again."
   },
   "question": {

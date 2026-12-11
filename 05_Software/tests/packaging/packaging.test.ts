@@ -97,16 +97,26 @@ it("rejects secrets and excessive paths without leaking secret values", async ()
     pathToFileURL(join(root, "../02_Tools/release/package-checks.mjs")).href
   );
   const secret = `sk-proj-${"A".repeat(40)}`;
+  const pemHeader = "-----BEGIN PRIVATE KEY-----";
+  const pemBody = "A".repeat(64);
   const problems = inspectPayloadFiles([
     { path: "credentials.json", bytes: Buffer.from(`{"apiKey":"${secret}"}`) },
     { path: "out/main/index.js", bytes: Buffer.from(`const key = '${secret}';`) },
     { path: `${"x".repeat(161)}.txt`, bytes: Buffer.from("safe") },
+    { path: "private.pem", bytes: Buffer.from(`${pemHeader}\n${pemBody}\n-----END PRIVATE KEY-----`) },
+    { path: "embedded-key.js", bytes: Buffer.from(JSON.stringify(`${pemHeader}\n${pemBody}`)) },
   ]);
   expect(problems.join("\n")).toMatch(/secret.*credentials/);
   expect(problems.join("\n")).toMatch(/secret.*index/);
   expect(problems.join("\n")).toMatch(/path-length/);
+  expect(problems).toContain("secret-material: private.pem");
+  expect(problems).toContain("secret-material: embedded-key.js");
   expect(problems.join("\n")).not.toContain(secret);
-  expect(inspectPayloadFiles([{ path: "out/main/index.js", bytes: Buffer.from("safe") }])).toEqual([]);
+  expect(
+    inspectPayloadFiles([
+      { path: "import.js", bytes: Buffer.from(`const isPem = (value) => value.startsWith('${pemHeader}');`) },
+    ]),
+  ).toEqual([]);
 });
 
 it("requires native CPU files and rejects foreign native platform payloads", async () => {

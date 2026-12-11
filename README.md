@@ -2,7 +2,7 @@
 
 **An AI agent workbench for electronics and embedded engineering, on your desktop.**
 
-![Version](https://img.shields.io/badge/version-0.10.0%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.11.0%20pre--release-orange)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-lightgrey)
 
@@ -56,7 +56,7 @@ instruments.
 
 ## Status
 
-VERA is **pre-release**. This checkout targets **0.10.0**.
+VERA is **pre-release**. This checkout targets **0.11.0**.
 Stored formats can still change between versions, and no migrations are provided yet. See the
 [changelog](CHANGELOG.md) for what changed and [project.md](.agentic/context/project.md) for the product
 definition.
@@ -99,6 +99,12 @@ On Ubuntu, use `python3`. The preparation scripts fetch the local embedding asse
 bundled plugin catalog. See the [tooling guide](02_Tools/README.md).
 
 ### Use the command line
+
+The desktop packages include the headless CLI. On Windows, run `vera-cli.cmd` from the installed or
+extracted folder. The Linux deb installs `vera-cli` on the system path. For AppImage, extract it with
+`--appimage-extract` and run `./squashfs-root/vera-cli`. Pass `--help` to see the available commands.
+
+From a source checkout:
 
 ```bash
 cd 05_Software

@@ -5,23 +5,18 @@ import { type PluginStore, Provisioner, pluginPlatform } from "@vera/core";
 import type { PluginSettings } from "@vera/shared";
 import { nodeClock } from "./host-ports.js";
 import { createCliProcessHost } from "./process-host.js";
+import { packagedResources } from "./resources.js";
 
 /**
- * The pinned uv of the source workspace (`05_Software/src/uv/<platform>/`), found from the CLI build in
- * `05_Software/src/apps/cli/dist/` and nowhere else: a uv planted in another folder is never run.
+ * The pinned uv in the installed resources directory or the exact source workspace location.
  */
 export function cliUv(from = dirname(fileURLToPath(import.meta.url))): string | undefined {
   const platform = pluginPlatform(process.platform, process.arch);
   if (!platform) return undefined;
-  const candidate = resolve(
-    from,
-    "..",
-    "..",
-    "..",
-    "uv",
-    platform,
-    process.platform === "win32" ? "uv.exe" : "uv",
-  );
+  const name = process.platform === "win32" ? "uv.exe" : "uv";
+  const candidate = packagedResources
+    ? join(packagedResources, "uv", name)
+    : resolve(from, "..", "..", "..", "uv", platform, name);
   return existsSync(candidate) ? candidate : undefined;
 }
 

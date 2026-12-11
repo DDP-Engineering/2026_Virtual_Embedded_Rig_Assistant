@@ -55,6 +55,7 @@ import { cliPartsProvider, partsFromEnvironment } from "./parts-env.js";
 import { cliProgramCredentials, pluginCredentialsFromEnvironment } from "./plugin-credentials-env.js";
 import { createCliProcessHost } from "./process-host.js";
 import { createCliProvisioner } from "./provisioning.js";
+import { packagedResources } from "./resources.js";
 import { sessionOutput } from "./session-output.js";
 import { cliVersion } from "./version.js";
 import { createCliWorkerPool } from "./worker-pool.js";
@@ -123,10 +124,15 @@ export async function runTurn(
       store,
       (secret) => logger.registerSecret(secret),
     );
+    const bundled = packagedResources
+      ? join(packagedResources, "plugins")
+      : typeof __VERA_BUNDLED_PLUGINS__ === "string"
+        ? __VERA_BUNDLED_PLUGINS__
+        : undefined;
     const moduleTrust = {
       root: join(location.paths.userData, "plugins"),
       ...(typeof __VERA_PLUGIN_CATALOG_KEY__ === "string" && { publicKey: __VERA_PLUGIN_CATALOG_KEY__ }),
-      ...(typeof __VERA_BUNDLED_PLUGINS__ === "string" && { bundled: __VERA_BUNDLED_PLUGINS__ }),
+      ...(bundled && { bundled }),
     };
     const parts = configuredPartsProvider(
       new PluginStore({ root: moduleTrust.root }),

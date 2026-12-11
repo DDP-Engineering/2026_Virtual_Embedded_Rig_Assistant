@@ -1,7 +1,11 @@
 import { createRequire } from "node:module";
 
+declare const __VERA_CLI_VERSION__: string | undefined;
+
 /**
- * The CLI's own version. Resolved by package name, so it holds for the source, the built `dist` and the
- * private bundles in `node_modules/.cache`, which do not sit beside the package file.
+ * The CLI's own version, embedded in packaged builds and resolved from the workspace for source runners.
  */
-export const cliVersion: string = createRequire(import.meta.url)("@vera/cli/package.json").version;
+export const cliVersion =
+  typeof __VERA_CLI_VERSION__ === "string"
+    ? __VERA_CLI_VERSION__
+    : (createRequire(import.meta.url)("@vera/cli/package.json").version as string);

@@ -118,10 +118,9 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 - Workbench session disclosure uses a distinct 2rem button with Lucide right/down
   chevrons, translated state-aware tooltip/accessible label and expanded/controls
   semantics; name selection keeps opening the workbench overview.
-- Each sidebar session row displays the localized date/time of updatedAt (last
-  recorded activity). Selecting the row does not write an access time; a running or
-  awaiting-approval row adds a spinner or shield icon before the date, and the status stays in
-  screen-reader text and action guards (REQ-UX-9a0489f1).
+- Each sidebar session row shows its title and any activity or delegation indicators on one line.
+  Running, approval-waiting and question-waiting sessions keep status icons, screen-reader text
+  and action guards (REQ-UX-9a0489f1). Workbench names stay on one line with the full name in a tooltip.
 - Each sidebar session row has one ellipsis menu: Markdown/JSON export of that row,
   rename, confirmed delete, archive/restore. Mutations lock for read-only workbenches and active/approval turns.
   Archived sessions remain accessible in a collapsible section and can be restored.

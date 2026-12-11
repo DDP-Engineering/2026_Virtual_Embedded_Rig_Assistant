@@ -688,12 +688,6 @@ button.markdown-link:hover {
   min-width: 0;
   gap: 0.5rem;
 }
-.session-entry > button {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 0.25rem;
-}
 .session-entry form,
 .session-entry label {
   display: grid;
@@ -2308,7 +2302,7 @@ legend {
 
 .workbench-navigation {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.35rem;
 }
 .workbench-group {
   min-width: 0;
@@ -2325,7 +2319,9 @@ legend {
   flex: 1;
   min-width: 0;
   text-align: start;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .workbench-group-name[aria-current="page"] {
   background: var(--accent);
@@ -2335,7 +2331,7 @@ legend {
 }
 .workbench-menu summary {
   cursor: pointer;
-  padding: 0.4rem;
+  padding: 0.25rem 0.4rem;
   list-style: none;
 }
 .workbench-menu[open] > div {
@@ -2355,7 +2351,8 @@ legend {
   text-align: start;
 }
 .workbench-group .session-list {
-  padding: 0.5rem 0 0.5rem 1rem;
+  gap: 0.2rem;
+  padding: 0.25rem 0 0.25rem 1rem;
 }
 .session-list-toolbar {
   display: grid;
@@ -3430,8 +3427,14 @@ legend {
   align-items: center;
   gap: 0.2rem;
 }
-.session-entry > button {
+.session-entry > [data-session] {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
   min-width: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  text-align: start;
 }
 .session-entry > form {
   grid-column: 1 / -1;
@@ -3468,12 +3471,25 @@ legend {
   border-inline-start: 1px solid var(--border);
 }
 .session-entry > button strong {
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.session-row-status {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 50%;
+  white-space: nowrap;
+}
+.session-row-status:empty {
+  display: none;
+}
 .session-delegated-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted-foreground);
 }
 .session-options > summary {
@@ -3520,7 +3536,7 @@ legend {
 }
 .archived-sessions > summary {
   cursor: pointer;
-  padding: 0.6rem 0;
+  padding: 0.3rem 0;
   color: var(--muted-foreground);
 }
 @media (max-width: 800px) {
@@ -3653,8 +3669,7 @@ legend {
 }
 .session-activity {
   display: inline-flex;
-  margin-inline-end: 0.3rem;
-  vertical-align: -0.15em;
+  flex-shrink: 0;
   color: var(--primary);
 }
 .activity-spinner {

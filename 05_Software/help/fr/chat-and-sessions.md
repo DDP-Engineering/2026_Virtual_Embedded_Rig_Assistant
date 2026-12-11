@@ -13,7 +13,7 @@ Une session est une conversation avec l’agent au sein d’un banc de travail. 
 - **Nouvelle session** démarre une conversation dans le banc de travail ouvert. S’il existe une session vide inutilisée, VERA l’ouvre au lieu d’en créer une autre.
 - Le premier message devient le titre. Utilisez **Renommer** à tout moment, y compris pendant un tour.
 - Sélectionnez la loupe **Rechercher des sessions** à côté de **Nouvelle session** pour chercher par titre et par texte des messages. Appuyez sur **Échap** dans le champ de recherche ou sélectionnez de nouveau la loupe pour retrouver la liste complète. Utilisez les commandes de pagination sous les listes longues pour voir les autres sessions.
-- Chaque ligne de session indique l’heure de sa dernière activité et possède un menu avec **Exporter en Markdown**, **Exporter en JSON**, **Renommer**, **Monter**, **Descendre**, **Archiver** et **Supprimer**.
+- Chaque ligne de session possède un menu avec **Exporter en Markdown**, **Exporter en JSON**, **Renommer**, **Monter**, **Descendre**, **Archiver** et **Supprimer**.
 - Une session affiche son état : **Inactive**, **En cours**, **En attente d’approbation** ou **Erreur**. Une session en cours porte une marque qui tourne près de l’heure, et une session en attente d’approbation un bouclier.
 
 ## Sessions des autres bancs de travail

@@ -1,0 +1,10 @@
+version: 0.11.0
+date: 2026-12-11
+entries:
+  - category: new
+    topic: { en: Command line, ro: Linie de comandă, de: Kommandozeile, fr: Ligne de commande }
+    text:
+      en: Desktop packages for Windows and Linux include the VERA command-line tool.
+      ro: Pachetele desktop pentru Windows și Linux includ linia de comandă VERA.
+      de: Die Desktop-Pakete für Windows und Linux enthalten das VERA-Kommandozeilenwerkzeug.
+      fr: Les paquets de bureau Windows et Linux incluent l’outil en ligne de commande VERA.

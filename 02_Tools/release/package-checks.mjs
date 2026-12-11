@@ -69,7 +69,10 @@ export function inspectPayloadFiles(files) {
     if (bytes && /\.(?:js|cjs|mjs|json|jsonl|html|css|txt|md|pem|env)$/i.test(path)) {
       const text = bytes.toString("utf8");
       if (
-        /(?:sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(
+        /(?:sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[A-Z0-9]{16})/.test(
+          text,
+        ) ||
+        /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----(?:\r?\n|\\r\\n|\\n)[ \t]*[A-Za-z0-9+/=]{16}/.test(
           text,
         )
       )
@@ -202,16 +205,20 @@ export async function payloadFiles(directory) {
 
 export async function checkStagedPayload(directory, platform, options = {}) {
   const files = await payloadFiles(directory);
-  const problems = inspectPayloadFiles(
-    await Promise.all(
-      files.map(async (file) => ({
+  const problems = [];
+  // Keep the staging scan below the host's open-file limit and bound its memory use.
+  const batchSize = 64;
+  for (let offset = 0; offset < files.length; offset += batchSize) {
+    const batch = await Promise.all(
+      files.slice(offset, offset + batchSize).map(async (file) => ({
         path: file.path,
         bytes: /\.(?:js|cjs|mjs|json|jsonl|html|css|txt|md|pem|env)$/i.test(file.path)
           ? await readFile(join(directory, file.path))
           : undefined,
       })),
-    ),
-  );
+    );
+    problems.push(...inspectPayloadFiles(batch));
+  }
   if (problems.length) throw new Error(`prepack checks failed: ${problems.join("; ")}`);
   const paths = files.filter((file) => file.size > 0).map((file) => file.path);
   validateNativeFiles(paths, platform);

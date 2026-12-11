@@ -13,7 +13,7 @@ O sesiune este o conversație cu agentul în cadrul unui workbench. VERA salveaz
 - **Sesiune nouă** pornește o conversație în workbench-ul deschis. Dacă există o sesiune goală nefolosită, VERA o deschide pe aceea în loc să creeze alta.
 - Primul mesaj devine titlul. Folosește **Redenumește** oricând, inclusiv în timpul unei ture.
 - Apasă lupa **Caută sesiuni** de lângă **Sesiune nouă** pentru a căuta după titlu și textul mesajelor. Apasă **Esc** în câmpul de căutare sau apasă din nou lupa pentru a reveni la lista completă. Folosește comenzile de paginare de sub listele lungi pentru a vedea mai multe sesiuni.
-- Fiecare rând de sesiune afișează ora ultimei activități și are un meniu cu **Exportă Markdown**, **Exportă JSON**, **Redenumește**, **Mută mai sus**, **Mută mai jos**, **Arhivează** și **Șterge**.
+- Fiecare rând de sesiune are un meniu cu **Exportă Markdown**, **Exportă JSON**, **Redenumește**, **Mută mai sus**, **Mută mai jos**, **Arhivează** și **Șterge**.
 - O sesiune își afișează starea: **Inactiv**, **În lucru**, **Așteaptă aprobare** sau **Eroare**. O sesiune în lucru are un semn care se rotește lângă oră, iar una care așteaptă aprobare un scut.
 
 ## Sesiuni din alte workbench-uri

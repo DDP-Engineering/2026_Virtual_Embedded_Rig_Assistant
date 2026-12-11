@@ -35,7 +35,10 @@ test("native sidebar has one action menu and New session atomically reuses unuse
     const initial = await page.evaluate(
       async ({ a, b }) => {
         const api = (window as unknown as { vera: VeraBridge }).vera;
-        const first = await api.invoke("workbench.create", { folder: a, name: "Sidebar A" });
+        const first = await api.invoke("workbench.create", {
+          folder: a,
+          name: "Sidebar A with a long workbench name that would wrap",
+        });
         const empty = await api.invoke("session.create", {
           modelRef: "replay/read-then-answer",
           mode: "auto-edit",
@@ -52,6 +55,10 @@ test("native sidebar has one action menu and New session atomically reuses unuse
         });
         await api.invoke("session.send", { sessionId: used.id, text: "Read the board" });
         await finished;
+        await api.invoke("session.rename", {
+          sessionId: used.id,
+          title: "Used session with a long title in the sidebar",
+        });
         const second = await api.invoke("workbench.create", { folder: b, name: "Sidebar B" });
         const otherEmpty = await api.invoke("session.create", {});
         await api.invoke("workbench.open", { folder: a });
@@ -69,6 +76,13 @@ test("native sidebar has one action menu and New session atomically reuses unuse
     const menus = page.locator(".session-options");
     const openMenus = page.locator(".workbench-menu[open],.session-options[open]");
     await expect(menus).toHaveCount(2);
+    const sidebarRowHeights = await page
+      .locator("[data-workbench-entry] > .workbench-group-heading, .session-entry")
+      .evaluateAll((rows) => {
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return rows.map((row) => row.getBoundingClientRect().height / rem);
+      });
+    expect(sidebarRowHeights.every((height) => height > 0 && height <= 2.5)).toBe(true);
     // Open the lower row first so its popup does not cover the next mouse target.
     await menus.nth(1).locator("summary").click();
     await expect(openMenus).toHaveCount(1);

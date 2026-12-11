@@ -45,6 +45,7 @@ Dacă agentul vrea să modifice un fișier sau să ruleze un program, îți cere
 
 ## Pașii următori
 
+- Rulează CLI-ul VERA din terminal. Pe Windows, deschide folderul aplicației instalate sau al arhivei ZIP extrase și rulează `./vera-cli.cmd --help`. Cu pachetul deb pentru Linux, rulează `vera-cli --help`. Pentru AppImage, extrage pachetul cu `--appimage-extract` și rulează `./squashfs-root/vera-cli --help`.
 - Lasă agentul să lucreze cu instrumentele de pe bancul tău de lucru: [Pluginuri](plugins.md).
 - Află cum funcționează sesiunile, ghidarea și exportul: [Chat și sesiuni](chat-and-sessions.md).
 - Ajustează dimensiunile textului, tema și actualizările: [Setări](settings.md).
