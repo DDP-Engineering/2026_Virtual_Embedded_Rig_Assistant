@@ -149,6 +149,8 @@ SessionHost may own a WebDownloads instance, exposed as listDownloads/openDownlo
 
 ## Key behaviors
 
+- The shared session-state reducer flags retained context as `contextPending` at turn start, model changes and running compaction. The terminal suppresses that measurement until a new request reading replaces it. The first new reading uses only its own context fields. The separate recorded totals remain available.
+
 REQ-FUNC-f404af3a bookmark projection; FUNC-0cfb4e5a durable publication; SEC-65a6ec17 session user-only targets; SEC-2ca61d1b writable/unarchived mutation; DATA-c7e31f58 restart/export; SEC-d857f50f private agent-independent preference.
 
 REQ-FUNC-63733e2c durable queued steering; REQ-UX-3001bd00 pending/delivery replay; REQ-FUNC-5e2438d5 reducer; FUNC-c76b4c8f CRUD; DATA-24394d5f durable transcript/events; REL-384b6464 BUSY/stop; NFR-83ac0a94 limits; FUNC-2e1261c2 citations; FUNC-eca9b9a1 replay/coalescing; REL-2098b145 recovery; FUNC-2b462360 IPC; SEC-5a7ef5e4 permission seam.

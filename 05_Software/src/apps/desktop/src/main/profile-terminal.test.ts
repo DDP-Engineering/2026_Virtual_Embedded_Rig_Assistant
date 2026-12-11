@@ -12,10 +12,14 @@ import {
 import {
   mergeAdvanced,
   type SessionEvent,
+  statusLayout,
   type TerminalCall,
+  type TerminalLayouts,
+  type TerminalPreferences,
   terminalCallSchema,
   terminalReplySchema,
   terminalRowsSchema,
+  terminalStatusSchema,
 } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { connectProfileTerminal } from "./profile-terminal.js";
@@ -78,6 +82,7 @@ function fixture() {
     defaultModel: null,
   };
   const config = {
+    name: "Board",
     id: "board",
     plugins: { enabled: ["board"] },
     agent: { model: null, permission_mode: "ask" },
@@ -105,6 +110,16 @@ function fixture() {
       seq: 0,
       snapshot: {
         ...session,
+        title: "Demo",
+        items: [],
+        turns: [{ recordedUsage: { inputTokens: 123, outputTokens: 24 } }],
+        usage: {
+          requestViewTokens: 31,
+          contextTokens: 40,
+          contextWindow: 100,
+          inputBudgetTokens: 75,
+          estimated: true,
+        },
         modelRef: model,
         approvals: [],
         questions: [
@@ -159,8 +174,9 @@ function fixture() {
   const host = {
     settings: {
       get: () => ({ settings: profile }),
-      update: async (patch: { advanced: Record<string, number> }) => {
-        profile.advanced = mergeAdvanced(profile.advanced, patch.advanced);
+      update: async (patch: { advanced?: Record<string, number>; terminalStatus?: TerminalPreferences }) => {
+        if (patch.advanced) profile.advanced = mergeAdvanced(profile.advanced, patch.advanced);
+        if (patch.terminalStatus) Object.assign(profile, patch);
       },
     },
     pluginListings: {
@@ -205,6 +221,61 @@ function fixture() {
     emit: () => subscribed?.(3, { type: "message.delta", messageId: "message", text: "protected-value" }),
   };
 }
+it("reports status from the bound session and never prepares a model to inspect it", async () => {
+  const { host, model } = fixture();
+  const gateway = host.gateway();
+  const prepare = vi.fn(async () => {});
+  gateway.api.prepareModel = prepare;
+  host.gateway = () => gateway;
+  expect(terminalCallSchema.safeParse({ op: "status" }).success).toBe(true);
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    prepare.mockClear();
+    expect(await call({ op: "status" })).toMatchObject({
+      model,
+      mode: "ask",
+      workbench: "Board",
+      reasoning: null,
+      layouts: {},
+      turns: 1,
+      tools: 0,
+      usage: { tokens: 31, window: 100, budget: 75, estimated: true, input: 123, output: 24 },
+    });
+    expect(prepare).not.toHaveBeenCalled();
+  });
+});
+it("isolates layout changes, detects stale saves and restores inherited layouts", async () => {
+  const { host, config } = fixture();
+  const before = structuredClone(config);
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const read = async () => terminalStatusSchema.parse(await call({ op: "status" })).layouts;
+    const expected: TerminalLayouts = {};
+    const layout = { preset: "custom", fields: ["mode"] } as const;
+    for (const scope of ["profile", "workbench", "session"] as const) {
+      const update = {
+        op: "setLayout" as const,
+        scope,
+        expected,
+        layout: { ...layout, fields: [...layout.fields] },
+      };
+      await call(update);
+      await expect(call(update)).rejects.toMatchObject({ code: "CONFLICT" });
+      expected[scope] = update.layout;
+      expect(await read()).toEqual(expected);
+      expect(statusLayout(await read()).origin).toBe(scope);
+    }
+    for (const scope of ["session", "workbench", "profile"] as const) {
+      await call({ op: "setLayout", scope, expected, layout: null });
+      delete expected[scope];
+      expect(await read()).toEqual(expected);
+    }
+    expect(statusLayout(await read()).origin).toBe("default");
+  });
+  expect(config).toEqual(before);
+});
 it("projects only allowed keys and applies override, reset and default changes to the bound owner", async () => {
   const { host, config, session, setAdvanced, setMode, id, model } = fixture();
   const scopes = ["profile", "workbench", "session"] as const;

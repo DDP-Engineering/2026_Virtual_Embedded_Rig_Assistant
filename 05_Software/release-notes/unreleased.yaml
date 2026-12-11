@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Terminal status line, ro: Bara de stare în terminal, de: Terminal-Statuszeile, fr: Barre d’état du terminal }
+    text:
+      en: See the model and context as you type. Use /statusline to choose fields and their order.
+      ro: Vezi modelul și contextul în timp ce scrii. Cu /statusline alegi câmpurile și ordinea lor.
+      de: Sieh Modell und Kontext beim Tippen. Wähle mit /statusline die Felder und ihre Reihenfolge.
+      fr: Voyez le modèle et le contexte. Choisissez les champs et leur ordre avec /statusline.
+  - category: new
     topic: { en: Terminal settings, ro: Setări în terminal, de: Terminaleinstellungen, fr: Paramètres du terminal }
     text:
       en: Edit profile, workbench and session settings and choose session permissions in the terminal.

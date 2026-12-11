@@ -10,12 +10,14 @@ import {
   Text,
   TuiMainScreen,
 } from "@earendil-works/pi-tui";
+import { type TerminalStatus, terminalStatusSchema } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
 import { commandCompletion, type TerminalMenu, terminalControl } from "./terminal-controls.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
 import type { TerminalPanel } from "./terminal-settings.js";
+import { statusLine } from "./terminal-status.js";
 
 const plain = (value: string) => value;
 
@@ -77,7 +79,11 @@ export async function runPreview(
   screen.addChild(new Text(accent(`VERA  ·  ${session ? copy.liveTitle : copy.title}`), 0, 0));
   let model = session?.model ?? "";
   const heading = new Text(
-    session ? `${session.id}  ${displayText(model)}` : `${copy.intro}\n${copy.live}: vera-cli chat --help`,
+    session
+      ? session.control
+        ? session.id
+        : `${session.id}  ${displayText(model)}`
+      : `${copy.intro}\n${copy.live}: vera-cli chat --help`,
     0,
     0,
   );
@@ -88,10 +94,25 @@ export async function runPreview(
   const inputBox = new Container();
   if (session) {
     screen.addChild(status);
-    screen.addChild(panel);
+    screen.addChild({
+      invalidate: () => panel.invalidate(),
+      render(width) {
+        if (menu && "input" in menu && !reviewing) panel.setText(displayText(menu.render(width)));
+        return panel.render(width);
+      },
+    });
   }
   inputBox.addChild(editor);
   screen.addChild(inputBox);
+  let footer: TerminalStatus | undefined;
+  let revision = 0;
+  if (session?.control)
+    screen.addChild({
+      invalidate() {},
+      render(width) {
+        return [accent(footer ? statusLine(footer, copyControl.status, width) : "—")];
+      },
+    });
   screen.addChild(new Text(session ? `${copy.liveKeys}  ·  /help` : copy.keys, 0, 0));
   screen.setFocus(editor);
 
@@ -103,6 +124,24 @@ export async function runPreview(
     editor.disableSubmit = false;
   }
   let closed = false;
+  function refreshStatus() {
+    if (!session?.control || closed) return;
+    const request = ++revision;
+    void session
+      .control({ op: "status" })
+      .then((value) => {
+        if (closed || request !== revision) return;
+        footer = terminalStatusSchema.parse(value);
+        screen.requestRender();
+      })
+      .catch(() => {
+        if (!closed && request === revision) {
+          footer = undefined;
+          screen.requestRender();
+        }
+      });
+  }
+  refreshStatus();
   let reply: Text | undefined;
   let messageId: string | undefined;
   let text = "";
@@ -118,7 +157,7 @@ export async function runPreview(
   let focusRevision = 0;
   function paintPanel() {
     if (reviewing) panel.setText(displayText(decisionText(reviewing, copyControl)));
-    else if (menu && "input" in menu) panel.setText(displayText(menu.render()));
+    else if (menu && "input" in menu) panel.invalidate();
     else if (menu) {
       const first = Math.max(0, menu.index - 3);
       const selected = menu.index;
@@ -194,6 +233,24 @@ export async function runPreview(
       });
   };
   const off = session?.subscribe((_seq, event) => {
+    if (
+      [
+        "session.updated",
+        "turn.started",
+        "turn.done",
+        "tool.started",
+        "usage.updated",
+        "session.interrupted",
+      ].includes(event.type)
+    ) {
+      if (
+        event.type === "turn.started" ||
+        (event.type === "session.updated" && event.modelRef !== undefined) ||
+        (event.type === "usage.updated" && event.compactionStatus === "running")
+      )
+        footer = undefined;
+      refreshStatus();
+    }
     switch (event.type) {
       case "message.user":
         history.addChild(new Text(`\n${copy.you} › ${displayText(event.text)}`, 0, 0));
@@ -229,7 +286,7 @@ export async function runPreview(
       case "session.updated":
         if (event.modelRef) {
           model = event.modelRef;
-          heading.setText(`${session.id}  ${displayText(model)}`);
+          if (!session.control) heading.setText(`${session.id}  ${displayText(model)}`);
         }
         break;
       case "tool.started": {
@@ -339,7 +396,13 @@ export async function runPreview(
               if (!closed) show(copyControl.failed);
             })
             .finally(() => {
-              if (!closed && menu === selected) paintPanel();
+              if (!closed && menu === selected) {
+                if (selected.closed) {
+                  menu = undefined;
+                  refreshStatus();
+                }
+                paintPanel();
+              }
             });
         paintPanel();
       } else if (matchesKey(data, "escape")) {

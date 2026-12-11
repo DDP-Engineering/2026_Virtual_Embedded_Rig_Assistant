@@ -3,8 +3,10 @@ import type { SessionService, SettingsService, WorkbenchService } from "@vera/co
 import {
   advancedPatchSchema,
   advancedScope,
+  boundLayouts,
   modelReferenceSchema,
   permissionModeSchema,
+  statusLayout,
   type TerminalCall,
   terminalChoicesSchema,
   terminalSettingRows,
@@ -57,7 +59,7 @@ export async function terminalSettings(
     const session = service.get(id).snapshot;
     const profile = host.settings.get().settings;
     const clean = (model: string | null) => (model === null ? null : host.credentials.scrub(model));
-    return terminalSettingRows(
+    const result = terminalSettingRows(
       scope,
       { app: profile.advanced, workbench: current.advanced, session: session.advanced },
       {
@@ -66,10 +68,14 @@ export async function terminalSettings(
         mode: scope === "session" ? session.mode : current.agent.permission_mode,
       },
     );
+    const { layout, origin } = statusLayout(boundLayouts(profile.terminalStatus, current.id, id), scope);
+    result.push({ key: "statusline", value: layout.preset, origin });
+    return result;
   }
   if (call.op === "settings") return rows();
   const { expected, value, confirmation } = call;
   const { key } = expected;
+  if (key === "statusline") throw veraError("INVALID");
   function validate(current: WorkbenchConfig = workbench.getSnapshot().config) {
     signal.throwIfAborted();
     const row = rows(current).find((r) => r.key === key);

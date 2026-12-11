@@ -11,9 +11,11 @@ import {
   terminalScopeSchema,
 } from "@vera/shared";
 import type { ControlCopy } from "./terminal-control-copy.js";
+import { statusEditor } from "./terminal-status.js";
 
 export interface TerminalPanel {
-  render(): string;
+  render(width?: number): string;
+  readonly closed?: boolean;
   input(data: string): void | "close" | Promise<void>;
 }
 
@@ -60,6 +62,7 @@ export async function openSettings(
   let index = 0;
   let filter = "";
   let editor: Editor | undefined;
+  let layout: TerminalPanel | undefined;
   let message = "";
   let working = false;
   const format = (v: Value) =>
@@ -73,7 +76,11 @@ export async function openSettings(
             ? text.bypass.option
             : String(v);
   const label = ({ key }: TerminalRow) =>
-    key === "permissions" || key === "defaultModel" ? text[key] : text.labels[key];
+    key === "statusline"
+      ? control.status.title
+      : key === "permissions" || key === "defaultModel"
+        ? text[key]
+        : text.labels[key];
   const visible = () =>
     rows.filter((r) => `${r.key} ${label(r)}`.toLowerCase().includes(filter.toLowerCase()));
   function choices(row: TerminalRow, options: readonly Value[]): Editor {
@@ -93,6 +100,7 @@ export async function openSettings(
   await load();
   function details(row: TerminalRow) {
     const { key } = row;
+    if (key === "statusline") return control.status.local;
     if (key === "defaultModel" || key === "permissions")
       return scope === "session" ? text.timing.live : text.newSessions;
     const def = advancedSettings[key];
@@ -104,7 +112,8 @@ export async function openSettings(
           : def.options.join(" / ");
     return `${range}  ·  ${text.timing[def.applies]}`;
   }
-  function render() {
+  function render(width?: number) {
+    if (layout) return layout.render(width);
     const items = visible();
     const row = items[index];
     const title =
@@ -137,7 +146,9 @@ export async function openSettings(
       [
         editor?.kind === "number" ? "" : "↑/↓",
         `Enter ${editor ? (editor.kind === "confirm" ? text.confirm : text.save) : text.edit}`,
-        !editor && row && row.origin === scope && row.key !== "permissions" ? `Del ${text.reset}` : "",
+        !editor && row && row.origin === scope && row.key !== "permissions" && row.key !== "statusline"
+          ? `Del ${text.reset}`
+          : "",
         !editor ? `F5 ${text.refresh}` : "",
         `Esc ${text.back}`,
       ]
@@ -169,6 +180,10 @@ export async function openSettings(
   }
   function edit(row: TerminalRow) {
     const { key } = row;
+    if (key === "statusline")
+      return task(async () => {
+        layout = await statusEditor(call, control, scope);
+      });
     if (key === "defaultModel")
       return task(async () => {
         const options = terminalChoicesSchema.parse(await call({ op: "models" }));
@@ -186,6 +201,14 @@ export async function openSettings(
   }
   function input(data: string): ReturnType<TerminalPanel["input"]> {
     if (working) return;
+    if (layout) {
+      const result = layout.input(data);
+      if (result === "close") {
+        layout = undefined;
+        return;
+      }
+      return result;
+    }
     message = "";
     if (matchesKey(data, "escape")) {
       if (editor?.kind === "confirm") editor = editor.picker;
@@ -204,7 +227,12 @@ export async function openSettings(
       } else if (matchesKey(data, "f5")) return task(() => load());
       else if (step(data) && items.length) index = (index + step(data) + items.length) % items.length;
       else if (enter && row) return edit(row);
-      else if (matchesKey(data, "delete") && row?.origin === scope && row.key !== "permissions")
+      else if (
+        matchesKey(data, "delete") &&
+        row?.origin === scope &&
+        row.key !== "permissions" &&
+        row.key !== "statusline"
+      )
         return save(row, null);
       else if (matchesKey(data, "backspace")) {
         filter = filter.slice(0, -1);
@@ -243,5 +271,11 @@ export async function openSettings(
       });
     if (value !== undefined) return save(row, value);
   }
-  return { render, input };
+  return {
+    render,
+    input,
+    get closed() {
+      return !!layout?.closed;
+    },
+  };
 }

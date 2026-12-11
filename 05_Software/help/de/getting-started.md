@@ -72,4 +72,8 @@ Starte `vera-cli` in einer Workbench oder einem ihrer Unterordner, um eine Sitzu
 
 `/settings` öffnet die Workbench-Einstellungen. Nutze ←/→ oder starte mit `/settings profile`, `/settings workbench` oder `/settings session`. Tippe zum Filtern, wähle mit ↑/↓ und drücke Enter zum Bearbeiten und erneut zum Speichern. Entf entfernt einen eigenen Wert, F5 aktualisiert und Esc geht zurück. Standardmodell und Standardberechtigungen gelten für neue Sitzungen. Nutze `/permissions` für diese Sitzung. Lies die Warnung vor dem Aktivieren von Bypass.
 
+Die Zeile unter dem Entwurf zeigt Modell, verfügbare Denkstufe, Kontextauslastung und Berechtigungen. `/status` zeigt Details. `~` bedeutet geschätzt und `—` unbekannt. Die Prozentsätze beziehen die Anfragegröße auf das gesamte Kontextfenster oder das Eingabebudget.
+
+Öffne `/statusline` oder wähle `statusline` in `/settings`. Mit ←/→ wählst du den Bereich, mit 1/2/3 das Layout und mit ↑/↓ das Feld. Leertaste schaltet es um, +/− verschiebt es. Enter speichert, Esc verwirft und Entf zeigt das Zurücksetzen als Vorschau. VERA prüft die lokalen Einstellungen für Sitzung, Workbench und Profil in dieser Reihenfolge, dann gilt Kompakt.
+
 Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

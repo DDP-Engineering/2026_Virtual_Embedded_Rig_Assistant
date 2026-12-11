@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-6bcc22b5"
+title = "Report current terminal usage without provider calls"
+status = "active"
+requirement = "When rendering the status line or /status the terminal shall report projected model and context usage separately from recorded consumption, marking estimated and missing values and preserving the full reference and path in /status without calling providers."
+verification = "Compare a synthetic Desktop session with the footer and details including request-view tokens, input budget, absent usage and totals, observing provider calls."
+affected_paths = ["05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/terminal-status.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-status.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/libraries/shared/src/session-state.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/shared/src/settings.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts","05_Software/src/libraries/shared/src/terminal-status.test.ts","05_Software/src/libraries/shared/src/session-state.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-DATA-20667a56"
+title = "Save local terminal layouts by scope"
+status = "active"
+requirement = "When a terminal layout is saved or reset the profile shall resolve the first available layout from session, workbench, profile and built-in order without modifying shared workbench configuration."
+verification = "Save and reset scoped layouts, verify inheritance after resume and isolation between IDs and reject invalid fields or stale saves."
+affected_paths = ["05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/terminal-status.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-status.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/libraries/shared/src/session-state.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/shared/src/settings.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts","05_Software/src/libraries/shared/src/terminal-status.test.ts","05_Software/src/libraries/shared/src/session-state.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

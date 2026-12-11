@@ -72,4 +72,8 @@ From a workbench or one of its subfolders, run `vera-cli` to open a session. Use
 
 `/settings` opens workbench settings. Use ←/→ or start with `/settings profile`, `/settings workbench` or `/settings session`. Type to filter, move with ↑/↓ and press Enter to edit and again to save. Del removes an override, F5 refreshes and Esc goes back. Model and permission defaults apply to new sessions. Use `/permissions` for this session. Review the warning before enabling Bypass.
 
+The line below your draft shows model, reasoning when available, context use and permission mode. `/status` shows the full details. `~` marks an estimate, `—` an unknown value. The percentages divide request size by the full window or the input budget.
+
+Open `/statusline` or select `statusline` in `/settings`. Use ←/→ to select a scope, 1/2/3 for layouts and ↑/↓ to select a field. Space toggles a field, +/− moves it. Del previews a reset, Enter saves and Esc cancels. VERA checks your local session, workbench and profile preferences in that order, then uses Compact.
+
 When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal. With `/text 2` the reply is the literal text `2`.

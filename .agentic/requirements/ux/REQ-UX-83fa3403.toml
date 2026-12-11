@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-83fa3403"
+title = "Keep terminal session state visible while composing"
+status = "active"
+requirement = "In a profile conversation the terminal shall display a compact status line with model, supported reasoning, context window use, permission mode and workbench as space permits, keeping pending decisions and turn actions separate."
+verification = "Render at 60, 80 and 120 columns, check a long model suffix and unsupported reasoning, resize while responding and during a decision."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-status.ts","05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/cli/src/terminal-status-copy.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/cli/src/terminal-preview.test.ts","05_Software/src/apps/cli/src/terminal-status.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

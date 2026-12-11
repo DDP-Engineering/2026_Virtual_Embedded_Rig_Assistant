@@ -72,4 +72,8 @@ Depuis un workbench ou l’un de ses sous-dossiers, lancez `vera-cli` pour ouvri
 
 `/settings` ouvre les paramètres du workbench. Utilisez ←/→ ou commencez par `/settings profile`, `/settings workbench` ou `/settings session`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour modifier, puis à nouveau pour enregistrer. Suppr retire la valeur locale, F5 actualise et Échap revient en arrière. Le modèle et les autorisations par défaut concernent les nouvelles sessions. Utilisez `/permissions` pour la session en cours. Lisez l’avertissement avant d’activer Bypass.
 
+Sous le brouillon figurent le modèle, le raisonnement disponible, le contexte utilisé et les autorisations. `/status` affiche les détails. `~` marque une estimation et `—` une valeur inconnue. Les pourcentages rapportent la taille de la requête à la fenêtre complète ou au budget d’entrée.
+
+Ouvrez `/statusline` ou choisissez `statusline` dans `/settings`. Utilisez ←/→ pour la portée, 1/2/3 pour la disposition et ↑/↓ pour le champ. Espace coche ou décoche, +/− déplace le champ. Entrée enregistre, Échap annule et Suppr prévisualise la réinitialisation. VERA vérifie les préférences locales de session, du workbench et du profil dans cet ordre, puis utilise le mode compact.
+
 Appuyez sur F2 pour examiner une demande. Saisissez `approve` ou `deny`. Si un mot de confirmation apparaît, saisissez `approve` suivi de ce mot. Pour répondre à une question, entrez le numéro du choix, une réponse libre ou `/cancel`. Échap revient au brouillon. Quittez le terminal avec `/exit` ou Ctrl+C. Avec `/text 2`, vous envoyez le texte littéral `2`.

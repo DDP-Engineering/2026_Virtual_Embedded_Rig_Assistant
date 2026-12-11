@@ -6,6 +6,7 @@ import { modelReferenceSchema } from "./providers.js";
 import { sessionIdSchema, stopReasonSchema } from "./session.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
 import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.js";
+import { setTerminalLayoutSchema } from "./terminal-status.js";
 
 /** Only operations on the one session opened by this connection cross the terminal boundary. */
 export const terminalCallSchema = z.discriminatedUnion("op", [
@@ -25,6 +26,8 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("stop") }),
   z.strictObject({ op: z.literal("models") }),
+  z.strictObject({ op: z.literal("status") }),
+  setTerminalLayoutSchema,
   z.strictObject({ op: z.literal("settings"), scope: terminalScopeSchema }),
   z.strictObject({ op: z.literal("bypassRules") }),
   terminalSettingSchema,

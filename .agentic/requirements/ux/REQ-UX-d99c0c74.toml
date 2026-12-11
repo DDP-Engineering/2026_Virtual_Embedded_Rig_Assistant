@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-d99c0c74"
+title = "Preview and edit terminal status fields"
+status = "active"
+requirement = "When opened from /statusline or /settings the status editor shall offer keyboard preview of compact, detailed or custom field selections, order and scope before saving or discarding changes."
+verification = "Choose presets, toggle and reorder fields, then cancel and verify no persistence, or save and compare the footer."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-status.ts","05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/cli/src/terminal-status-copy.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/cli/src/terminal-preview.test.ts","05_Software/src/apps/cli/src/terminal-status.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

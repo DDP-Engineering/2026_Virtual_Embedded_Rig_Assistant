@@ -317,6 +317,18 @@ it("lists slash commands while typing and completes or invokes only the selected
   const controller = new AbortController();
   const control = vi.fn<NonNullable<CliSession["control"]>>(async (request) => {
     if (request.op === "models") return ["openai/one", "openai/two"];
+    if (request.op === "status")
+      return {
+        model: "openai/one",
+        reasoning: null,
+        mode: "ask",
+        workbench: "Board",
+        title: "",
+        layouts: {},
+        turns: 1,
+        tools: 0,
+        usage: {},
+      };
     if (request.op === "model") return request.model;
     if (request.op === "reasoning") return { modelRef: "openai/one", selected: null, options: [] };
     throw Error("Unexpected control");
@@ -340,7 +352,7 @@ it("lists slash commands while typing and completes or invokes only the selected
     await vi.waitFor(() => expect(ui.output()).toContain("/status"));
     ui.type("\x1b[B");
     ui.type("\r");
-    await vi.waitFor(() => expect(control).toHaveBeenCalledWith({ op: "reasoning" }));
+    await vi.waitFor(() => expect(ui.output()).toContain("Full model"));
     ui.type("/");
     ui.type("m");
     ui.type("o");

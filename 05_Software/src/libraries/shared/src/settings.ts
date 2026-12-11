@@ -8,6 +8,7 @@ import { urlParts } from "./plugins.js";
 import { appPrivacySchema, maskingDefaults } from "./privacy.js";
 import { modelReferenceSchema, providerSettingsSchema } from "./providers.js";
 import { sessionIdSchema } from "./session.js";
+import { terminalPreferencesSchema } from "./terminal-status.js";
 import { updateChannelSchema, updateModeSchema } from "./updates.js";
 import { webAccessDefaults, webAccessSettingsSchema } from "./web-access.js";
 import { workbenchIdSchema } from "./workbench.js";
@@ -148,6 +149,7 @@ const mutable = {
   recentWorkbenches: z.array(recentWorkbenchSchema),
   /** Session ids per workbench in the order the user arranged them (TASK-c99ca08c). */
   sessionOrder: z.record(workbenchIdSchema, z.array(sessionIdSchema)).optional(),
+  terminalStatus: terminalPreferencesSchema.optional(),
   /** Application-scope Advanced values, validated when saved and when resolved (REQ-DATA-33a90ef2). */
   advanced: z.record(z.string(), z.unknown()).optional(),
   /** Shows the Advanced sections of Settings, Edit workbench and the session menu (REQ-UX-fcd1ad10). */
@@ -195,6 +197,7 @@ export const settingsServicePatchSchema = settingsPatchSchema.extend({
   partsSearch: partsSearchSettingsSchema.optional(),
   providers: providerSettingsSchema.optional(),
   sessionOrder: mutable.sessionOrder,
+  terminalStatus: mutable.terminalStatus,
 });
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 export type SettingsServicePatch = z.infer<typeof settingsServicePatchSchema>;
