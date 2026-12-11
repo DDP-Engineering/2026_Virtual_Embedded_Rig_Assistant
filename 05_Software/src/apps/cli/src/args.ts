@@ -21,6 +21,7 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
   --provider replay --script <file>
   --provider openai --model <id>
   --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
+  ${commandName}  (interactive terminal in a VERA workbench)
   ${commandName} chat [--lang en|ro|de|fr]  (offline terminal preview)
   ${commandName} chat --workbench <dir> [--lang en|ro|de|fr] [--session <id>]
     [--model <provider/model>] | --provider chatgpt [--model <id>] | --provider replay --script <file> | --provider openai --model <id> | --provider custom --base-url <url> --model <id>

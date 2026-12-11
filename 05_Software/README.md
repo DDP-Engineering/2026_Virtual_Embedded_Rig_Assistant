@@ -286,6 +286,10 @@ during playback. The prototype keeps the conversation in memory and needs no mod
 
 ## Workbench terminal chat
 
+From a workbench or one of its subfolders, run `vera-cli` to open a session. Use `/help` for commands, `/status` for the workbench, session and model, and `/model` or `/reasoning` to select with the arrow keys and Enter. Inspect enabled plugins and skills with `/plugins` and `/skills`, and configured tools with `/tools`.
+
+When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal.
+
 Run `vera-cli chat --workbench <dir>` to use the Desktop profile and its configured model, authenticated providers and workbench tools, plugins and skills. `--model <provider/model>` selects another model for this session. `--data <dir>` selects an isolated Desktop profile. From source, run `npm run build` first through the project wrapper so the profile host is available.
 Use `--provider chatgpt` for the subscription. VERA reuses saved sign-in or opens the system browser when needed. When no secure credential storage is available, a new terminal sign-in stays in memory for the lifetime of the profile host.
 

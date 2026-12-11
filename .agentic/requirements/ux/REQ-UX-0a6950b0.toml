@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-0a6950b0"
+
+title = "Operate a workbench session with keyboard commands"
+
+status = "active"
+
+requirement = """
+When a user submits a terminal session command, VERA shall operate the requested session control locally using the active host and display its result.
+"""
+
+verification = "Use the terminal to select a model, set its reasoning and inspect capabilities; verify the host calls and that no slash command was sent as a prompt."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-preview.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts", "05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

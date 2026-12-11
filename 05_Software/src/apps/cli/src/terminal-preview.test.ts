@@ -169,3 +169,145 @@ it("continues the same live conversation after cancelling a decision and preserv
     await closed;
   }
 });
+
+it("keeps local model selection out of the model conversation", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const session: CliSession = {
+    id: "ses_fixture",
+    model: "openai/one",
+    control: vi.fn(async (call) => (call.op === "models" ? ["openai/one", "openai/two"] : "openai/two")),
+    send: vi.fn(),
+    subscribe: () => () => {},
+    waitIdle: async () => null,
+    isPending: () => false,
+    stop: vi.fn(),
+    decide: vi.fn(),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    ui.type("\x1b[200~/model openai/two\x1b[201~");
+    ui.type("\r");
+    await vi.waitFor(() =>
+      expect(session.control).toHaveBeenCalledWith({ op: "model", model: "openai/two" }),
+    );
+    expect(session.send).not.toHaveBeenCalled();
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it("answers a question in a separate editor and restores the composer draft", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  let notify: (event: SessionEvent) => void = () => {};
+  const session: CliSession = {
+    id: "session",
+    model: "openai/one",
+    control: vi.fn(async () => null),
+    send: vi.fn(),
+    waitIdle: async () => null,
+    isPending: () => true,
+    stop: vi.fn(),
+    decide: vi.fn(),
+    subscribe(listener) {
+      notify = (e) => listener(undefined, e);
+      return () => {};
+    },
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    ui.type("\x1b[200~my draft\x1b[201~");
+    const id = "q_00000000000000000000000000";
+    notify({
+      type: "question.requested",
+      question: {
+        turnId: "turn",
+        callId: "call",
+        questionId: id,
+        question: "Which port?",
+        choices: ["COM1", "COM2"],
+        recommended: null,
+        deadline: null,
+      },
+    });
+    ui.type("\x1bOQ");
+    ui.type("2");
+    ui.type("\r");
+    await vi.waitFor(() =>
+      expect(session.control).toHaveBeenCalledWith({
+        op: "answer",
+        id,
+        reply: { kind: "choice", choice: 2 },
+      }),
+    );
+    notify({
+      type: "question.settled",
+      questionId: id,
+      turnId: "turn",
+      outcome: { kind: "choice", choice: 2, answer: "COM2", source: "user" },
+    });
+    ui.type("\r");
+    expect(session.send).toHaveBeenCalledWith("my draft");
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it("keeps decision keys on the pending request if a model catalog arrives after F2", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  let releaseCatalog = (_models: string[]) => {};
+  const catalog = new Promise<string[]>((resolve) => {
+    releaseCatalog = resolve;
+  });
+  let notify: (e: SessionEvent) => void = () => {};
+  const session: CliSession = {
+    id: "session",
+    model: "openai/one",
+    send: vi.fn(),
+    stop: vi.fn(),
+    isPending: () => true,
+    decide: vi.fn(),
+    waitIdle: async () => null,
+    subscribe(fn) {
+      notify = (e) => fn(undefined, e);
+      return () => {};
+    },
+    control: vi.fn(async (call) => (call.op === "models" ? catalog : null)),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    ui.type("\x1b[200~/model\x1b[201~");
+    ui.type("\r");
+    notify({
+      type: "question.requested",
+      question: {
+        questionId: "q_00000000000000000000000000",
+        turnId: "turn",
+        callId: "call",
+        question: "Which port?",
+        choices: ["COM1", "COM2"],
+        recommended: null,
+        deadline: null,
+      },
+    });
+    ui.type("\x1bOQ");
+    releaseCatalog(["openai/one", "openai/two"]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    ui.type("2");
+    ui.type("\r");
+    await vi.waitFor(() =>
+      expect(session.control).toHaveBeenCalledWith({
+        op: "answer",
+        id: "q_00000000000000000000000000",
+        reply: { kind: "choice", choice: 2 },
+      }),
+    );
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});

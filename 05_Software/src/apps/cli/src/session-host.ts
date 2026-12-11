@@ -37,6 +37,7 @@ import {
   type AdvancedKey,
   customSettingsSchema,
   partsSearchDefaults,
+  type QuestionReply,
   resolveAdvanced,
   type SessionEvent,
   type TerminalCall,
@@ -67,6 +68,8 @@ type ApprovalRequest = Extract<SessionEvent, { type: "approval.requested" }>;
 export interface CliSession {
   readonly id: string;
   readonly model: string;
+  readonly workbench?: string;
+  answer?(id: string, reply: QuestionReply): void;
   control?(call: TerminalCall): Promise<unknown>;
   subscribe(
     listener: (seq: number | undefined, event: SessionEvent) => void,
@@ -86,6 +89,7 @@ export async function withSessionHost<T>(
   signal: AbortSignal,
   key: string | undefined,
   consume: (session: CliSession) => Promise<T>,
+  interactive = false,
 ): Promise<T> {
   const resources: (() => Promise<unknown>)[] = [];
   let outcome: { value: T } | { error: unknown };
@@ -324,6 +328,9 @@ export async function withSessionHost<T>(
       clock: nodeClock,
       workers,
       skills,
+      ...(interactive && {
+        questionTimeoutMinutes: () => workbench.getSnapshot().config.agent.question_timeout_minutes ?? null,
+      }),
       programs: programHost,
       wiresharkPackage: plugins.find(officialCapturePlugin)?.record.sha256,
       dumpcapPackage: plugins.find(officialDumpcapPlugin)?.record.sha256,
@@ -422,6 +429,12 @@ export async function withSessionHost<T>(
           return () => {
             if (subscriptions.delete(off)) off();
           };
+        },
+        workbench: snapshot.folder,
+        answer(questionId, reply) {
+          assertActive();
+          if (reply.kind === "text" && logger.scrub(reply.text) !== reply.text) throw veraError("INVALID");
+          service.answerQuestion(id, questionId, reply);
         },
         send(prompt) {
           assertActive();

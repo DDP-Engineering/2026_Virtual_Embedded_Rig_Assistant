@@ -106,7 +106,7 @@ extracted folder. The Linux deb installs `vera-cli` on the system path. For AppI
 
 Open `chat --workbench <dir>` to use your Desktop profile, model, tools, plugins and skills. Add `--model <provider/model>` to choose another model for this session. With `--provider chatgpt`, VERA reuses your subscription and opens browser sign-in when required.
 For a conversation with a local model, pass `chat --workbench <dir> --provider custom --base-url <url>/v1 --model <id>`.
-See `chat --help` for provider options. For the offline terminal preview, pass `chat` and optionally `--lang en|ro|de|fr`.
+From a workbench or its subfolders, run `vera-cli`. Use `/help` for keyboard commands and F2 to review a pending decision. See `chat --help` for provider options. For the offline terminal preview, pass `chat` and optionally `--lang en|ro|de|fr`.
 Press Enter to play a sample response, Esc to stop the replay, and Ctrl+C to exit.
 
 From a source checkout:

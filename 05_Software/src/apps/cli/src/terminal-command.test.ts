@@ -36,3 +36,21 @@ it("describes multi-turn chat without opening a console or workbench", async () 
   expect(stdout.mock.calls.flat().join("")).toContain("--workbench");
   expect(stdout.mock.calls.flat().join("")).toContain("--provider");
 });
+
+it("finds the nearest workbench above the terminal directory", async () => {
+  const { workbenchAncestor } = await import("./terminal-command.js");
+  const { mkdtemp, mkdir, writeFile, rm } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = await mkdtemp(join(tmpdir(), "vera-cli-entry-"));
+  try {
+    const nested = join(root, "board", "docs");
+    await mkdir(nested, { recursive: true });
+    expect(await workbenchAncestor(nested)).toBeUndefined();
+    await mkdir(join(root, "board", ".vera"));
+    await writeFile(join(root, "board", ".vera", "workbench.yaml"), "format: 1");
+    expect(await workbenchAncestor(nested)).toBe(join(root, "board"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

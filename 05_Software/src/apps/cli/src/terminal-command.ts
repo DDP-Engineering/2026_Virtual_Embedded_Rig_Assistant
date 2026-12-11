@@ -1,6 +1,9 @@
 import { closeSync, openSync } from "node:fs";
+import { lstat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { ReadStream } from "node:tty";
 import { packagedResources } from "./resources.js";
+import { terminalControlCopy } from "./terminal-control-copy.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 
 function supported(value: string): value is PreviewLanguage {
@@ -17,8 +20,24 @@ const chatUsage = [
   "  --provider replay --script <file>",
 ].join("\n");
 
+/** Locate the nearest manifest; the workbench service validates it when opening the session. */
+export async function workbenchAncestor(directory: string): Promise<string | undefined> {
+  let current = directory;
+  for (;;) {
+    try {
+      await lstat(join(current, ".vera", "workbench.yaml"));
+      return current;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    const parent = dirname(current);
+    if (parent === current) return;
+    current = parent;
+  }
+}
+
 /** Run the terminal only when both streams belong to an interactive console. */
-export async function terminalCommand(args: string[]): Promise<number> {
+export async function terminalCommand(args: string[], discover = false): Promise<number> {
   const system = Intl.DateTimeFormat().resolvedOptions().locale.split("-")[0] ?? "en";
   let language: PreviewLanguage = supported(system) ? system : "en";
   const connection = [...args];
@@ -52,6 +71,14 @@ export async function terminalCommand(args: string[]): Promise<number> {
 
   let signInKeys: { handoff(): void; restore(): void } | undefined;
   try {
+    if (discover) {
+      const folder = await workbenchAncestor(process.cwd());
+      if (!folder) {
+        process.stderr.write(`${terminalControlCopy[language].open} vera-cli chat --workbench "<dir>"\n`);
+        return 2;
+      }
+      connection.push("--workbench", folder);
+    }
     if (consoleInput && !process.stdin.isTTY) {
       // Only the console host can confirm that stdin was a TTY before Electron replaced fd 0.
       const fd = openSync(String.raw`\\.\CONIN$`, "r+");
@@ -116,8 +143,13 @@ export async function terminalCommand(args: string[]): Promise<number> {
       const key = options.keyFile
         ? (await readFile(options.keyFile, "utf8")).trim()
         : environmentKey(options.provider, process.env, options.keyEnv).key;
-      await withSessionHost(options, logger, controller.signal, key, (session) =>
-        runPreview(language, controller.signal, undefined, session),
+      await withSessionHost(
+        options,
+        logger,
+        controller.signal,
+        key,
+        (session) => runPreview(language, controller.signal, undefined, session),
+        true,
       );
     } else await runPreview(language, controller.signal);
     return 0;

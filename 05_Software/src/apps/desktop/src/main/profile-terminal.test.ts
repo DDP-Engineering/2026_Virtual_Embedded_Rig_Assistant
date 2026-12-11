@@ -75,7 +75,25 @@ function fixture() {
   );
   const service = {
     create: () => ({ id }),
-    get: () => ({ seq: 0 }),
+    get: () => ({
+      seq: 0,
+      snapshot: {
+        modelRef: model,
+        approvals: [],
+        questions: [
+          {
+            questionId: "q_00000000000000000000000000",
+            turnId: "turn",
+            callId: "call",
+            question: "Which port?",
+            choices: ["COM1", "COM2"],
+            recommended: null,
+            deadline: null,
+            outcome: null,
+          },
+        ],
+      },
+    }),
     subscribe: (_id: string, _seq: number, onEvent: (seq: number | undefined, e: SessionEvent) => void) => {
       subscribed = onEvent;
       return () => {
@@ -170,5 +188,21 @@ it("projects events through the workbench owner before delivery and rejects a re
     const closed = new Promise<void>((done) => socket.once("close", () => done()));
     writeTerminalLine(socket, { n: 2, call: { op: "send", text: "hello", session: "other" } });
     await closed;
+  });
+});
+
+it("restores an unresolved question when attaching to an existing session", async () => {
+  const { host, id, model } = fixture();
+  await connection(host, async ({ authenticate, read, socket }) => {
+    authenticate();
+    writeTerminalLine(socket, {
+      n: 1,
+      call: { op: "open", folder: "board", subscription: false, session: id },
+    });
+    expect(await read()).toMatchObject({
+      type: "event",
+      event: { type: "question.requested", question: { question: "Which port?" } },
+    });
+    expect(await read()).toEqual({ type: "result", n: 1, value: { id, model } });
   });
 });
