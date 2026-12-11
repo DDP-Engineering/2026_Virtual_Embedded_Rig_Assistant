@@ -11,7 +11,7 @@ import type { PermissionMode } from "./session.js";
 export const terminalScopeSchema = z.enum(["profile", "workbench", "session"]);
 export type TerminalScope = z.infer<typeof terminalScopeSchema>;
 export const terminalRowSchema = z.strictObject({
-  key: z.enum([...advancedKeys, "defaultModel", "permissions"] as const),
+  key: z.enum([...advancedKeys, "defaultModel", "permissions", "statusline"] as const),
   value: z.union([z.int(), z.boolean(), z.string(), z.null()]),
   origin: z.enum([...terminalScopeSchema.options, "default"]),
 });

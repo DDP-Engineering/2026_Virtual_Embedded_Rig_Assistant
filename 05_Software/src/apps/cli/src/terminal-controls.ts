@@ -4,10 +4,12 @@ import {
   terminalCapabilitiesSchema,
   terminalChoicesSchema,
   terminalReasoningSchema,
+  terminalStatusSchema,
 } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import type { ControlCopy } from "./terminal-control-copy.js";
 import { openSettings, type TerminalPanel } from "./terminal-settings.js";
+import { openStatusEditor, statusDetails } from "./terminal-status.js";
 
 export interface TerminalMenu {
   title: string;
@@ -25,6 +27,7 @@ const commands = [
   "/plugins",
   "/skills",
   "/status",
+  "/statusline",
   "/settings",
   "/permissions",
   "/exit",
@@ -79,20 +82,14 @@ export async function terminalControl(
   if (!command || !commands.includes(command)) return copy.unknown;
   if (command === "/help") return `${sessionCommands(session).join("   ")}\n${copy.help}`;
   if (command === "/status") {
-    const current = session.control
-      ? terminalReasoningSchema.parse(await session.control({ op: "reasoning" }))
-      : undefined;
-    return [
-      session.workbench,
-      session.id,
-      current?.modelRef ?? model,
-      ...(current?.options.length ? [`${copy.reasoning}  ${current.selected ?? copy.default}`] : []),
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const details = session.control
+      ? statusDetails(terminalStatusSchema.parse(await session.control({ op: "status" })), copy.status)
+      : model;
+    return [session.workbench, session.id, details].filter(Boolean).join("\n");
   }
   if (!session.control) return copy.profileOnly;
   const call = session.control.bind(session);
+  if (command === "/statusline") return openStatusEditor(call, copy, argument);
   if (command === "/settings" || command === "/permissions")
     return openSettings(call, copy, argument, command === "/permissions");
   if (command === "/model" || command === "/reasoning") {

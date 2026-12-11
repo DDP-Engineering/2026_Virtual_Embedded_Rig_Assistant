@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Customize the terminal status line by profile, workbench or session and inspect context and recorded usage with `/status`.
+
 - Profile terminals can edit scoped settings, model and permission defaults, and session permissions.
 
 - Find terminal commands as you type a slash and the first letters of their names.

@@ -95,9 +95,13 @@ Replay, OpenAI and custom model output use SessionService live agent projection 
 
 ## Key behaviors
 
+The profile terminal shows the effective model, supported reasoning, context use and permission mode next to the composer. `/status` adds the full workbench path and identifiers, input budget occupancy and recorded token totals. `/statusline` and the statusline row in `/settings` preview local preferences. Arrow keys move between scopes and fields, Space toggles a field, +/− reorder, 1/2/3 select layouts and Del previews inheritance. Enter saves and Esc discards. Rendering and resize use the last local projection. Pending decisions keep a separate action area.
+
 REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ-SEC-25008e88 redaction; REQ-PLAT-83f14f47 ports/cleanup; REQ-NFR-3d884630 policy parity.
 
 ## Files
+
+- Status and layout projection: shared, CLI and Desktop main `terminal-status.ts`, CLI `terminal-status-copy.ts`. Tests in `terminal-status.test.ts`, `terminal-controls.test.ts` and `profile-terminal.test.ts`.
 
 Under 05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/session-host.ts,src/host-ports.ts,src/session-output.ts,src/session-output.test.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts,src/plugin.ts,src/provisioning.ts,src/catalog.ts,src/kit-tools.ts}; 02_Tools/build/build-cli.mjs; package.json/package-lock.json; tests/integration/cli.test.ts; tests/fixtures/workbenches/demo-board/board.txt; README.md.
 

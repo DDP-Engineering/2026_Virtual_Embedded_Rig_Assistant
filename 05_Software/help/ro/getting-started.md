@@ -72,4 +72,8 @@ Dintr-un workbench sau un subfolder al său, rulează `vera-cli` pentru a deschi
 
 `/settings` deschide setările workbench-ului. Folosește ←/→ sau pornește cu `/settings profile`, `/settings workbench` ori `/settings session`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru editare, apoi din nou pentru salvare. Del elimină valoarea locală, F5 reîncarcă, iar Esc revine. Modelul și permisiunile implicite se aplică sesiunilor noi. Folosește `/permissions` pentru sesiunea curentă. Citește avertismentul înainte să activezi Bypass.
 
+Sub mesaj vezi modelul, raționamentul disponibil, contextul utilizat și permisiunile. `/status` arată detaliile. `~` indică o estimare, iar `—` o valoare necunoscută. Procentele raportează dimensiunea cererii la fereastra completă sau la bugetul de intrare.
+
+Deschide `/statusline` sau alege `statusline` în `/settings`. Cu ←/→ alegi nivelul, cu 1/2/3 aspectul și cu ↑/↓ un câmp. Spațiu îl activează sau dezactivează, iar +/− îl mută. Enter salvează, Esc anulează, Del previzualizează resetarea. VERA verifică preferințele locale pentru sesiune, workbench și profil, în această ordine, apoi folosește aspectul compact.
+
 Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.

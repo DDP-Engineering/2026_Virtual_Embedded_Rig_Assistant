@@ -156,6 +156,8 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 
 ## Key behaviors
 
+- Profile `settings.json` stores optional `terminalStatus` layouts in version 1. Session ID overrides workbench ID, then profile and Compact. Only the authenticated terminal host writes the scoped layout through the internal settings service, checking for intervening edits. No workbench or Desktop layout file changes.
+
 - REQ-DATA-1ec20f7a / REQ-DATA-d46e6974 / REQ-DATA-fadf40d6 — notification defaults, partial writes and strict validation.
 - REQ-DATA-13eeeac5 / REQ-DATA-9b9ac01e — partial privacy persistence and invalid privacy rejection.
 - REQ-FUNC-dd574280 — effective area choice with live app defaults.

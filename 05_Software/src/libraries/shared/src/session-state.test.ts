@@ -266,7 +266,12 @@ it("drops unfinalized live text at an aborted boundary and detaches event-owned 
 
 /** Compare the original reducer contract; reply ownership has its own event/replay assertions. */
 function originalProjection(state: shared.SessionState): shared.SessionState {
-  const { recordedCompactionUsage: _compaction, compactionUsageBaseline: _baseline, ...original } = state;
+  const {
+    recordedCompactionUsage: _compaction,
+    compactionUsageBaseline: _baseline,
+    contextPending: _pending,
+    ...original
+  } = state;
   return {
     ...original,
     turns: state.turns.map(({ recordedUsage: _, ...turn }) => turn),

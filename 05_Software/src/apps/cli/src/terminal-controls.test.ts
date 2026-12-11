@@ -13,6 +13,18 @@ function fixture(options = ["low", "high"]) {
     switch (call.op) {
       case "models":
         return [model];
+      case "status":
+        return {
+          model,
+          reasoning: "low",
+          mode: "ask",
+          workbench: "Board",
+          title: "demo",
+          layouts: {},
+          turns: 3,
+          tools: 4,
+          usage: { tokens: 302, window: 1000, budget: 800, estimated: true },
+        };
       case "reasoning":
         return reasoning;
       case "setReasoning":
@@ -66,6 +78,22 @@ it("shows host capabilities, status and available commands without a model turn"
   expect(session.send).not.toHaveBeenCalled();
 });
 
+it("edits a local status layout with preview and discards changes with Escape", async () => {
+  const { session, control } = fixture();
+  const info = await terminalControl("/status", session, model, copy);
+  expect(info).toContain("~30%");
+  expect(info).toContain("~38%");
+  const panel = await terminalControl("/statusline", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing status editor");
+  expect(panel.render()).toContain("~30%");
+  await panel.input("2");
+  expect(panel.render()).toContain("Detailed");
+  await panel.input(" ");
+  expect(panel.render()).toContain("Custom");
+  expect(panel.input("\x1b")).toBe("close");
+  expect(control.mock.calls.map(([r]) => r.op)).toEqual(["status", "status"]);
+});
+
 it("limits suggestions to available commands at the end of one command name", async () => {
   const { session } = fixture();
   let active = true;
@@ -75,6 +103,7 @@ it("limits suggestions to available commands at the end of one command name", as
   expect((await suggestions(["/s"], 2))?.items.map((item) => item.value)).toEqual([
     "/skills",
     "/status",
+    "/statusline",
     "/settings",
   ]);
   for (const [lines, column] of [

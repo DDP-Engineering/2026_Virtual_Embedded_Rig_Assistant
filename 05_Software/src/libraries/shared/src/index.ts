@@ -47,6 +47,7 @@ export * from "./settings.js";
 export * from "./skills.js";
 export * from "./terminal-session.js";
 export * from "./terminal-settings.js";
+export * from "./terminal-status.js";
 export * from "./terminals.js";
 export * from "./tools/decode-register.js";
 export * from "./tools/parse-log.js";

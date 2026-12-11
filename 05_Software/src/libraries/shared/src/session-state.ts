@@ -151,8 +151,10 @@ export const sessionStateSchema = z.strictObject({
   planComments: z.array(planCommentViewSchema),
   planReviews: z.array(planReviewSchema),
   usage: usageEventSchema.omit({ type: true }),
+  /** The retained measurement describes the prior request while fresh context is pending. */
+  contextPending: z.literal(true).optional(),
   recordedCompactionUsage: recordedUsageSchema.optional(),
-  compactionUsageBaseline: recordedUsageSchema.optional(),
+  compactionUsageBaseline: recordedUsageSchema.extend({ superseded: z.literal(true).optional() }).optional(),
 });
 export type SessionState = z.infer<typeof sessionStateSchema>;
 export function emptySessionState(): SessionState {
@@ -312,7 +314,7 @@ function settledUsage(usage: Usage): Usage {
  * The historical summary is a separate request, not the chat request: while it runs only consumption
  * and the status change, and the context figures stay those of the last chat request until the next.
  */
-function foldUsage(usage: Usage, event: z.infer<typeof usageEventSchema>): Usage {
+function foldUsage(usage: Usage, event: z.infer<typeof usageEventSchema>, pending: boolean): Usage {
   if (event.compactionStatus === "running")
     return {
       ...usage,
@@ -321,6 +323,7 @@ function foldUsage(usage: Usage, event: z.infer<typeof usageEventSchema>): Usage
       compactionStatus: "running",
     };
   const { type: _, ...u } = event;
+  if (pending && (event.requestViewTokens !== undefined || event.contextTokens !== undefined)) return u;
   return { ...usage, ...u };
 }
 
@@ -332,7 +335,11 @@ function projectRecordedUsage(d: Draft, event: z.infer<typeof usageEventSchema>)
     // Each pass may announce its own cumulative counters. Keep the operation's initial
     // baseline across a turn start; a lower counter means an interrupted operation reset.
     if (!baseline || inputTokens < baseline.inputTokens || outputTokens < baseline.outputTokens)
-      s.compactionUsageBaseline = { inputTokens, outputTokens };
+      s.compactionUsageBaseline = {
+        inputTokens,
+        outputTokens,
+        ...(baseline?.superseded ? { superseded: true } : {}),
+      };
     return;
   }
   delete s.compactionUsageBaseline;
@@ -367,6 +374,11 @@ function reduce(d: Draft, event: SessionEvent): void {
   switch (event.type) {
     case "session.updated": {
       const { type: _, advanced, ...fields } = event;
+      if (event.modelRef !== undefined && event.modelRef !== s.modelRef) {
+        s.contextPending = true;
+        if (s.compactionUsageBaseline)
+          s.compactionUsageBaseline = { ...s.compactionUsageBaseline, superseded: true };
+      }
       Object.assign(s, fields);
       if (advanced) {
         const next: Record<string, number | boolean> = { ...s.advanced };
@@ -382,6 +394,7 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     case "turn.started":
       s.activeTurnId = event.turnId;
+      s.contextPending = true;
       s.usage = nextTurnUsage(s.usage);
       s.status = "running";
       d.list("turns").push({ turnId: event.turnId, steps: 0, stopReason: null });
@@ -594,7 +607,19 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "usage.updated": {
+      // A standalone summary can finish after the operator switches models. Its consumption
+      // still belongs to the session, while its context measurement belongs to the old model.
+      const superseded =
+        s.compactionUsageBaseline?.superseded &&
+        !event.promptIds &&
+        event.compactionStatus &&
+        event.compactionStatus !== "none";
       projectRecordedUsage(d, event);
+      const pending = !!s.contextPending;
+      if (superseded || event.compactionStatus === "running") s.contextPending = true;
+      else if (event.requestViewTokens !== undefined || event.contextTokens !== undefined)
+        delete s.contextPending;
+      else if (event.compactionStatus === "completed") s.contextPending = true;
       const input = Math.max(0, event.inputTokens - s.usage.inputTokens);
       const output = Math.max(0, event.outputTokens - s.usage.outputTokens);
       const owners = new Set(event.promptIds);
@@ -619,7 +644,7 @@ function reduce(d: Draft, event: SessionEvent): void {
         if (owners.size > 1) usage.shared = true;
         user.usage = usage;
       }
-      s.usage = foldUsage(s.usage, event);
+      s.usage = foldUsage(s.usage, event, pending);
       break;
     }
     case "error": {

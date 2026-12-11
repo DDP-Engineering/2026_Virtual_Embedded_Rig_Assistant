@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-REL-5a691b3a"
+title = "Invalidate obsolete terminal context measurements"
+status = "active"
+requirement = "On a model switch or while a new context measurement is pending the terminal shall suppress obsolete context figures until a valid reading arrives, including after resume and compaction."
+verification = "Replay model and compaction events and check that stale values do not survive, while recorded totals remain available."
+affected_paths = ["05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/terminal-status.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-status.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/libraries/shared/src/session-state.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/shared/src/settings.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts","05_Software/src/libraries/shared/src/terminal-status.test.ts","05_Software/src/libraries/shared/src/session-state.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

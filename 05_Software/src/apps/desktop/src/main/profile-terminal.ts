@@ -9,6 +9,7 @@ import {
   writeTerminalLine,
 } from "@vera/core";
 import {
+  boundLayouts,
   offeredModels,
   type SessionEvent,
   type TerminalCall,
@@ -25,6 +26,7 @@ import type { ProviderGateway } from "./provider-gateway.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
 import { type TerminalSettingsHost, terminalSettings } from "./terminal-settings.js";
+import { saveLayout, sessionStatus } from "./terminal-status.js";
 
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
@@ -210,6 +212,38 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "setLayout":
+        return saveLayout(this.host.settings, scope.workbenchId, id, call, this.signal);
+      case "status":
+        return sessions.run(
+          (service) => {
+            const state = service.get(id).snapshot;
+            const owner = workbench.getSnapshot();
+            const gateway = this.host.gateway();
+            const model = gateway.modelReference(state.modelRef, owner.config.agent.model);
+            const options = gateway.api.capabilities(model).reasoningOptions;
+            const selected = state.reasoning;
+            const labels = this.host.project(owner, id, {
+              type: "session.updated",
+              title: state.title,
+              modelRef: model,
+            });
+            if (labels.type !== "session.updated") throw veraError("INVALID");
+            const scrub = (s: string) => this.host.credentials.scrub(s);
+            return sessionStatus(state, {
+              model: scrub(labels.modelRef ?? ""),
+              title: scrub(labels.title ?? ""),
+              workbench: scrub(owner.config.name),
+              reasoning: options?.length
+                ? selected && options.includes(selected)
+                  ? scrub(selected)
+                  : ""
+                : null,
+              layouts: boundLayouts(this.host.settings.get().settings.terminalStatus, scope.workbenchId, id),
+            });
+          },
+          { scope },
+        );
       case "settings":
       case "setSetting":
       case "bypassRules":
