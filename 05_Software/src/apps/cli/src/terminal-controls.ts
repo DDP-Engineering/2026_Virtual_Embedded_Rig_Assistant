@@ -1,12 +1,12 @@
 import type { AutocompleteProvider } from "@earendil-works/pi-tui";
 import {
   modelReferenceSchema,
-  terminalCapabilitiesSchema,
   terminalChoicesSchema,
   terminalReasoningSchema,
   terminalStatusSchema,
 } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
+import { openCapabilities } from "./terminal-capabilities.js";
 import type { ControlCopy } from "./terminal-control-copy.js";
 import { openSettings, type TerminalPanel } from "./terminal-settings.js";
 import { openStatusEditor, statusDetails } from "./terminal-status.js";
@@ -130,6 +130,5 @@ export async function terminalControl(
   }
   const key = command.slice(1);
   if (key !== "skills" && key !== "tools" && key !== "plugins") return copy.unknown;
-  const values = terminalCapabilitiesSchema.parse(await call({ op: "capabilities" }))[key];
-  return `${copy[key]}\n${values.length ? values.join("  ·  ") : copy.empty}`;
+  return openCapabilities(call, copy, key, argument);
 }

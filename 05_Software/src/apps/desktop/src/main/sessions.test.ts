@@ -548,3 +548,15 @@ it("resolves host operations when the settled observer throws", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it("distinguishes runtime restrictions from the terminal's configured tool selections", async () => {
+  const { host, id } = await fixture();
+  const tools = host.capabilities("read-only", false, id);
+  const reason = (name: string) => tools.find((t) => t.name === name)?.reason;
+  expect(reason("write")).toBe("readOnly");
+  expect(reason("run_command")).toBe("readOnly");
+  expect(reason("view_image")).toBe("images");
+  expect(reason("browser_open")).toBe("browser");
+  expect(reason("run_program")).toBe("program");
+  expect(reason("read")).toBeUndefined();
+});

@@ -87,7 +87,8 @@ after trimming) are required; every block has its schema default.
 - WorkbenchService recognizes shared built-ins and runtime delegation tools by default when reporting unknown disabled names. Injected host catalogs retain their existing authority.
 
 - plugins.enabled (default []) is the opt-in list of [plugins](plugins-store.md) for this workbench; togglePlugin writes it
-  on the write queue like toggleSkill, enabledPlugins reads the current config, and ids that are not installed under
+  on the write queue like toggleSkill. Both accept a caller's selection guard after reading the current file
+  inside that queue. enabledPlugins reads the current config, and ids that are not installed under
   <userData>/plugins are UNKNOWN_NAME warnings. The config event sanitizer scrubs it like skills.disabled.
 
 - skillCatalog/listSkills/openSkill/saveSkill/toggleSkill admit [skills](skills.md)

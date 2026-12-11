@@ -68,7 +68,9 @@ Lancez `vera-cli chat --workbench "./board"` pour utiliser le profil, le modèle
 
 Saisissez `/` pour afficher les commandes et leurs premières lettres pour filtrer la liste. Sélectionnez avec ↑/↓, complétez le nom avec Tab, exécutez avec Entrée ou poursuivez la saisie avec Échap.
 
-Depuis un workbench ou l’un de ses sous-dossiers, lancez `vera-cli` pour ouvrir une session. `/help` présente les commandes et `/status` affiche le workbench, la session et le modèle. Choisissez avec `/model` ou `/reasoning`, les flèches et Entrée. Consultez les plugins et compétences activés avec `/plugins` et `/skills`, et les outils configurés avec `/tools`.
+Depuis un workbench ou l’un de ses sous-dossiers, lancez `vera-cli` pour ouvrir une session. `/help` présente les commandes et `/status` affiche le workbench, la session et le modèle. Choisissez avec `/model` ou `/reasoning`, les flèches et Entrée.
+
+Gérez les plugins, outils et compétences du workbench ouvert avec `/plugins`, `/tools` et `/skills`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour les détails et les actions. Entrée applique l’action, F5 actualise la liste et Échap revient en arrière. Les changements s’appliquent aux tours suivants. Chaque commande accepte aussi `list`, `info <id>`, `enable <id>` et `disable <id>`. `/skills show <name>` affiche le texte de la compétence localement.
 
 `/settings` ouvre les paramètres du workbench. Utilisez ←/→ ou commencez par `/settings profile`, `/settings workbench` ou `/settings session`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour modifier, puis à nouveau pour enregistrer. Suppr retire la valeur locale, F5 actualise et Échap revient en arrière. Le modèle et les autorisations par défaut concernent les nouvelles sessions. Utilisez `/permissions` pour la session en cours. Lisez l’avertissement avant d’activer Bypass.
 

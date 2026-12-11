@@ -5,6 +5,7 @@ import { reasoningOptionSchema } from "./provider-discovery.js";
 import { modelReferenceSchema } from "./providers.js";
 import { sessionIdSchema, stopReasonSchema } from "./session.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
+import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
 import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.js";
 import { setTerminalLayoutSchema } from "./terminal-status.js";
 
@@ -38,7 +39,9 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
     model: modelReferenceSchema,
     value: reasoningOptionSchema.nullable(),
   }),
-  z.strictObject({ op: z.literal("capabilities") }),
+  capabilitiesCall,
+  capabilityEdit,
+  showSkillCall,
   z.strictObject({
     op: z.literal("approval"),
     id: z.string().min(1).max(128),
@@ -73,11 +76,6 @@ export const terminalReasoningSchema = z.strictObject({
   modelRef: modelReferenceSchema,
   options: z.array(reasoningOptionSchema),
   selected: reasoningOptionSchema.nullable(),
-});
-export const terminalCapabilitiesSchema = z.strictObject({
-  plugins: z.array(z.string()),
-  skills: z.array(z.string()),
-  tools: z.array(z.string()),
 });
 
 export const terminalIdleSchema = z.strictObject({ stopReason: stopReasonSchema }).nullable();

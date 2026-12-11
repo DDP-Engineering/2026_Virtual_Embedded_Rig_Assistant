@@ -1094,6 +1094,27 @@ function pluginsChanged(id?: string): void {
   provisioner.invalidate(id);
   invalidatePrograms();
 }
+
+/** Reuse only references queried within a single plugin settings request. */
+function pluginSecretLookup() {
+  const scopes = new Map<string, Promise<readonly string[]>>();
+  const secrets = (scope: "mqtt" | "wokwi" | "codesys" | "parts") => {
+    let refs = scopes.get(scope);
+    if (!refs) {
+      refs =
+        scope === "parts"
+          ? partsAccess.get().then((access) =>
+              Object.entries(access.keys)
+                .filter(([, key]) => key?.keyConfigured)
+                .map(([supplier]) => supplier),
+            )
+          : pluginCredentials[scope].list().then((list) => list.credentials.map((entry) => entry.ref));
+      scopes.set(scope, refs);
+    }
+    return refs;
+  };
+  return secrets;
+}
 /** Every open workbench, background ones included, recomputes its program prompt entries on its next session call. */
 function invalidatePrograms(): void {
   for (const runtime of runtimes.all()) runtime.sessions.invalidatePrograms();
@@ -1482,22 +1503,7 @@ ipcMain.handle(
       "plugins.configuration": async ({ workbenchId, plugins: declared }) => {
         const snapshot = workbenchId ? workbench().getSnapshot() : undefined;
         if (workbenchId && snapshot?.config.id !== workbenchId) throw veraError("CONFLICT");
-        const scopes = new Map<string, Promise<readonly string[]>>();
-        const secrets = (scope: "mqtt" | "wokwi" | "codesys" | "parts") => {
-          let refs = scopes.get(scope);
-          if (!refs) {
-            refs =
-              scope === "parts"
-                ? partsAccess.get().then((access) =>
-                    Object.entries(access.keys)
-                      .filter(([, key]) => key?.keyConfigured)
-                      .map(([supplier]) => supplier),
-                  )
-                : pluginCredentials[scope].list().then((list) => list.credentials.map((entry) => entry.ref));
-            scopes.set(scope, refs);
-          }
-          return refs;
-        };
+        const secrets = pluginSecretLookup();
         return {
           plugins: await Promise.all(
             declared.map(async ({ key, settings }) => ({
@@ -2380,6 +2386,13 @@ if (!firstInstance) {
             acquire: (folder) => runtimes.acquireTerminal(folder),
             settings,
             pluginListings,
+            pluginsChanged,
+            pluginSettingStates: (folder, parameters) =>
+              settingStates(parameters, { workbench: folder, secrets: pluginSecretLookup() }),
+            pluginPrograms: (folder, id) =>
+              scopedProvisioners.run(plugins.forWorkbench(folder), (host) =>
+                host.statuses(id, undefined, provisioner),
+              ),
             gateway: () => modelGateway,
             providers,
             credentials,

@@ -314,13 +314,19 @@ export class WorkbenchService {
     return [...state.config.plugins.enabled];
   }
   /** Plugin enablement is opt-in and stored per workbench in plugins.enabled. */
-  togglePlugin(id: string, plugin: string, enabled: boolean) {
+  togglePlugin(
+    id: string,
+    plugin: string,
+    enabled: boolean,
+    validateCurrent?: (config: WorkbenchConfig) => void,
+  ) {
     return this.run(() =>
       this.writes.run(async () => {
         const state = await this.writable();
         if (state.config.id !== id) throw veraError("CONFLICT");
         const current = await this.config(state.folder);
         if (current.id !== id) throw veraError("CONFLICT");
+        validateCurrent?.(current);
         const kept = current.plugins.enabled.filter((item) => item !== plugin);
         const list = !enabled
           ? kept
@@ -341,13 +347,19 @@ export class WorkbenchService {
       }),
     );
   }
-  toggleSkill(id: string, name: string, enabled: boolean) {
+  toggleSkill(
+    id: string,
+    name: string,
+    enabled: boolean,
+    validateCurrent?: (config: WorkbenchConfig) => void,
+  ) {
     return this.run(() =>
       this.writes.run(async () => {
         const state = await this.writable();
         if (state.config.id !== id) throw veraError("CONFLICT");
         const current = await this.config(state.folder);
         if (current.id !== id) throw veraError("CONFLICT");
+        validateCurrent?.(current);
         const disabled = current.skills.disabled.filter((item) => item !== name);
         if (!enabled) disabled.push(name);
         const config = mergeWorkbench(current, { skills: { disabled } });

@@ -30,7 +30,14 @@ function fixture(options = ["low", "high"]) {
       case "setReasoning":
         return { ...reasoning, selected: call.value };
       case "capabilities":
-        return { tools: ["read"], skills: ["board"], plugins: ["probe"] };
+        return [
+          {
+            name: { tools: "read", skills: "board", plugins: "probe" }[call.kind],
+            source: "workbench",
+            enabled: true,
+            revision: "a".repeat(64),
+          },
+        ];
       default:
         throw Error("Unexpected request");
     }
@@ -67,9 +74,9 @@ it("limits direct selections to enabled models and the current model's offered r
 it("shows host capabilities, status and available commands without a model turn", async () => {
   const { session } = fixture();
   for (const [command, label] of [
-    ["/tools", "read"],
-    ["/plugins", "probe"],
-    ["/skills", "board"],
+    ["/tools info read", "read"],
+    ["/plugins info probe", "probe"],
+    ["/skills list", "board"],
     ["/status", "my-board"],
     ["/help", "/reasoning"],
   ] as const) {
@@ -192,3 +199,55 @@ it.each(["session", "workbench"])(
     );
   },
 );
+
+it("filters the workbench catalog, selects actions, and refreshes a stale selection", async () => {
+  const { session } = fixture();
+  let enabled = false;
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "capabilities")
+      return [{ name: "probe", source: "folder", enabled, programs: ["echo"], revision: "a".repeat(64) }];
+    if (call.op === "setCapability") {
+      enabled = true;
+      throw { code: "CONFLICT" };
+    }
+    throw Error("unrequested");
+  });
+  session.control = control;
+  const panel = await terminalControl("/plugins", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("Expected capability browser");
+  await panel.input("z");
+  expect(panel.render()).not.toContain("probe");
+  await panel.input("\x7f");
+  await panel.input("\r");
+  expect(panel.render()).toContain("echo");
+  await panel.input("\r");
+  expect(control).toHaveBeenCalledWith(
+    expect.objectContaining({ op: "setCapability", kind: "plugins", name: "probe", enabled: true }),
+  );
+  expect(panel.render()).toContain(copy.settings.conflict);
+  expect(panel.render()).toContain("Enabled");
+  expect(session.send).not.toHaveBeenCalled();
+});
+it("loads skill contents only on request and keeps commands out of the conversation", async () => {
+  const { session } = fixture();
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "capabilities")
+      return [
+        {
+          name: "echo-guide",
+          source: "plugin",
+          plugin: "echo-tools",
+          enabled: true,
+          revision: "b".repeat(64),
+        },
+      ];
+    if (call.op === "showSkill") return "SKILL BODY";
+    throw Error("unexpected");
+  });
+  session.control = control;
+  expect(await terminalControl("/skills list", session, model, copy)).toContain("echo-tools");
+  expect(control).toHaveBeenCalledTimes(1);
+  expect(await terminalControl("/skills show echo-guide", session, model, copy)).toContain("SKILL BODY");
+  expect(await terminalControl("/skills show ../other", session, model, copy)).toBe(copy.invalid);
+  expect(session.send).not.toHaveBeenCalled();
+});

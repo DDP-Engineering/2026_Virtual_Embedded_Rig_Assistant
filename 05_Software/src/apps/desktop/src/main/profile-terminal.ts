@@ -9,6 +9,7 @@ import {
   writeTerminalLine,
 } from "@vera/core";
 import {
+  acceptsImages,
   boundLayouts,
   offeredModels,
   type SessionEvent,
@@ -25,12 +26,13 @@ import type { CredentialFile } from "./credentials.js";
 import type { ProviderGateway } from "./provider-gateway.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
-import { type TerminalSettingsHost, terminalSettings } from "./terminal-settings.js";
+import { type TerminalCapabilityHost, terminalCapabilities } from "./terminal-capabilities.js";
+import { terminalSettings } from "./terminal-settings.js";
 import { saveLayout, sessionStatus } from "./terminal-status.js";
 
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
-interface Host extends TerminalSettingsHost {
+interface Host extends TerminalCapabilityHost {
   acquire(folder: string): Promise<Lease>;
   gateway: () => ProviderGateway;
   providers: ProviderSettings;
@@ -346,11 +348,30 @@ class BoundSession {
           .flatMap((c) => (c.status === "fulfilled" ? c.value : []))
           .filter((ref) => !this.host.credentials.containsSecret(ref));
       }
-      case "capabilities":
-        return sessions.run(() => this.host.credentials.sanitize(sessions.capabilities()), {
-          scope,
-          purpose: "ordinary",
-        });
+      case "showSkill":
+      case "setCapability":
+      case "capabilities": {
+        const ordinary = call.op !== "showSkill" && call.kind === "tools";
+        return sessions.run(
+          (service) =>
+            terminalCapabilities(
+              call,
+              this.host,
+              workbench,
+              () => {
+                const state = service.get(id).snapshot;
+                const gateway = this.host.gateway();
+                const model = gateway.modelReference(
+                  state.modelRef,
+                  workbench.getSnapshot().config.agent.model,
+                );
+                return sessions.capabilities(state.mode, acceptsImages(gateway.api.capabilities(model)), id);
+              },
+              this.signal,
+            ),
+          { scope, purpose: ordinary ? "ordinary" : "metadata" },
+        );
+      }
     }
   }
   stop() {

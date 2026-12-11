@@ -45,6 +45,7 @@ export * from "./session-questions.js";
 export * from "./session-state.js";
 export * from "./settings.js";
 export * from "./skills.js";
+export * from "./terminal-capabilities.js";
 export * from "./terminal-session.js";
 export * from "./terminal-settings.js";
 export * from "./terminal-status.js";

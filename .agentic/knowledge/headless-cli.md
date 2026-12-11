@@ -95,11 +95,15 @@ Replay, OpenAI and custom model output use SessionService live agent projection 
 
 ## Key behaviors
 
+Profile commands `/plugins`, `/tools` and `/skills` open keyboard catalogs with origin and selection in the leased workbench. Filtering stays local. Enter opens actions, F5 refreshes and Esc returns. The `list`, `info`, `enable` and `disable` forms address the same host. An explicit `/skills show <name>` reads the resolved skill locally. Plugin details include program and configuration gaps. Tool allowances stay distinct from runtime restrictions. The host compares a revision from the current catalog and checks selections inside the configuration queue.
+
 The profile terminal shows the effective model, supported reasoning, context use and permission mode next to the composer. `/status` adds the full workbench path and identifiers, input budget occupancy and recorded token totals. `/statusline` and the statusline row in `/settings` preview local preferences. Arrow keys move between scopes and fields, Space toggles a field, +/− reorder, 1/2/3 select layouts and Del previews inheritance. Enter saves and Esc discards. Rendering and resize use the last local projection. Pending decisions keep a separate action area.
 
 REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ-SEC-25008e88 redaction; REQ-PLAT-83f14f47 ports/cleanup; REQ-NFR-3d884630 policy parity.
 
 ## Files
+
+- Capability pickers and host projections use `terminal-capabilities.ts` in CLI, shared and Desktop main. `terminal-controls.test.ts`, `profile-terminal.test.ts` and `sessions.test.ts` cover keyboard selection, scoped mutations, skill reads and runtime restrictions.
 
 - Status and layout projection: shared, CLI and Desktop main `terminal-status.ts`, CLI `terminal-status-copy.ts`. Tests in `terminal-status.test.ts`, `terminal-controls.test.ts` and `profile-terminal.test.ts`.
 
