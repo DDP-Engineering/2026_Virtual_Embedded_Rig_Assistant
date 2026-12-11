@@ -7,7 +7,7 @@ title = "Interact with an offline terminal preview"
 status = "active"
 
 requirement = """
-When an engineer opens chat in an interactive terminal, the CLI shall provide a local, editable, multiline terminal preview with a deterministic streamed sample.
+When an engineer opens chat without workbench connection options in an interactive terminal, the CLI shall provide a local, editable, multiline terminal preview with a deterministic streamed sample.
 """
 
 verification = "Submit a multiline draft and observe the local replay; edit a second draft as the sample streams and resize the terminal."

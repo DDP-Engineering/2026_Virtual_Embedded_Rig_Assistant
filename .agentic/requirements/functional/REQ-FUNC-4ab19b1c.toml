@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4ab19b1c"
+
+title = "Continue terminal turns in one workbench session"
+
+status = "active"
+
+requirement = """
+When an engineer submits a follow-up after a completed or cancelled terminal turn, VERA shall run it with the same workbench session and its retained context.
+"""
+
+verification = "Send two prompts, cancel a waiting or streaming turn, then send another and inspect the shared session history."
+
+affected_paths = ["05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/run.ts"]
+
+linked_tests = ["05_Software/tests/integration/cli-session.test.ts", "05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

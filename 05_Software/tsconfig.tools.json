@@ -22,6 +22,9 @@
   ],
   "references": [
     {
+      "path": "./src/apps/cli"
+    },
+    {
       "path": "./src/apps/desktop"
     },
     {

@@ -29,3 +29,10 @@ it.each([
     else Reflect.deleteProperty(process.stdout, "isTTY");
   }
 });
+
+it("describes multi-turn chat without opening a console or workbench", async () => {
+  const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  expect(await terminalCommand(["--help", "--lang", "en"])).toBe(0);
+  expect(stdout.mock.calls.flat().join("")).toContain("--workbench");
+  expect(stdout.mock.calls.flat().join("")).toContain("--provider");
+});

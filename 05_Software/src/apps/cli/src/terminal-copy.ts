@@ -1,5 +1,14 @@
 export const previewCopy = {
   en: {
+    liveTitle: "Workbench chat",
+    liveKeys: "Enter send  ·  Shift+Enter newline  ·  Esc cancel turn  ·  Ctrl+C exit",
+    working: "Working…",
+    waiting: "Waiting for a decision. Press Esc to cancel this turn.",
+    cancelled: "Turn cancelled",
+    turnFailed: "Turn failed",
+    limit: "Turn limit reached",
+    live: "Live chat",
+    hostFailed: "Cannot open the workbench chat. Check the workbench and provider options.",
     title: "Offline terminal preview",
     intro: "Send any message to play a sample response. You can edit your next draft while it streams.",
     keys: "Enter send  ·  Shift+Enter newline  ·  Esc stop replay  ·  Ctrl+C exit",
@@ -12,6 +21,15 @@ export const previewCopy = {
     failed: "The terminal preview could not continue.",
   },
   ro: {
+    liveTitle: "Conversație în workbench",
+    liveKeys: "Enter trimite  ·  Shift+Enter rând nou  ·  Esc anulează tura  ·  Ctrl+C ieșire",
+    working: "Se procesează…",
+    waiting: "Se așteaptă o decizie. Apasă Esc pentru a anula tura.",
+    cancelled: "Tură anulată",
+    turnFailed: "Tura a eșuat",
+    limit: "Limita turei a fost atinsă",
+    live: "Conversație cu modelul",
+    hostFailed: "Conversația nu a putut porni. Verifică workbench-ul și opțiunile furnizorului.",
     title: "Prototip de terminal offline",
     intro:
       "Trimite un mesaj pentru un răspuns demonstrativ. Poți scrie următorul mesaj în timp ce apare răspunsul.",
@@ -25,6 +43,15 @@ export const previewCopy = {
     failed: "Prototipul de terminal nu a putut continua.",
   },
   de: {
+    liveTitle: "Workbench-Chat",
+    liveKeys: "Enter senden  ·  Shift+Enter neue Zeile  ·  Esc Runde abbrechen  ·  Strg+C beenden",
+    working: "In Arbeit…",
+    waiting: "Eine Entscheidung steht aus. Esc bricht die Runde ab.",
+    cancelled: "Runde abgebrochen",
+    turnFailed: "Runde fehlgeschlagen",
+    limit: "Rundenlimit erreicht",
+    live: "Chat mit Modell",
+    hostFailed: "Chat konnte nicht geöffnet werden. Prüfe Workbench und Anbieteroptionen.",
     title: "Offline-Terminalvorschau",
     intro:
       "Sende eine Nachricht für eine Beispielantwort. Während sie erscheint, kannst du die nächste Nachricht schreiben.",
@@ -38,6 +65,15 @@ export const previewCopy = {
     failed: "Die Terminalvorschau konnte nicht fortgesetzt werden.",
   },
   fr: {
+    liveTitle: "Conversation dans le workbench",
+    liveKeys: "Entrée envoyer  ·  Maj+Entrée nouvelle ligne  ·  Échap annuler le tour  ·  Ctrl+C quitter",
+    working: "En cours…",
+    waiting: "En attente d’une décision. Échap annule le tour.",
+    cancelled: "Tour annulé",
+    turnFailed: "Échec du tour",
+    limit: "Limite du tour atteinte",
+    live: "Conversation avec le modèle",
+    hostFailed: "Impossible d’ouvrir la conversation. Vérifiez le workbench et le fournisseur.",
     title: "Aperçu du terminal hors ligne",
     intro:
       "Envoyez un message pour lire un exemple de réponse. Vous pouvez rédiger le suivant pendant la lecture.",

@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Terminal chat, ro: Conversații în terminal, de: Terminal-Chat, fr: Conversation en terminal }
+    text:
+      en: Chat with a model in one workbench session. Press Esc to cancel a turn and send a follow-up.
+      ro: Discută cu modelul în aceeași sesiune. Esc anulează tura ca să poți trimite alt mesaj.
+      de: Chatte in einer Workbench-Sitzung mit dem Modell. Esc bricht die aktuelle Runde ab.
+      fr: Dialoguez avec le modèle dans une même session. Échap annule le tour en cours.
+  - category: new
     topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
     text:
       en: Try the offline terminal preview. Type and resize while a sample reply streams.

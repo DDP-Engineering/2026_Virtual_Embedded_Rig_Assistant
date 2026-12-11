@@ -22,6 +22,8 @@ export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text
   --provider openai --model <id>
   --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]
   ${commandName} chat [--lang en|ro|de|fr]  (offline terminal preview)
+  ${commandName} chat --workbench <dir> [--lang en|ro|de|fr] [--session <id>]
+    --provider replay --script <file> | --provider openai --model <id> | --provider custom --base-url <url> --model <id>
   ${commandName} plugin install --path <folder|zip> --data <dir>
   ${commandName} plugin list --workbench <dir> --data <dir>
   ${commandName} plugin review --id <id> --workbench <dir> --data <dir>
@@ -324,16 +326,25 @@ export function parseCommand(
   if (argv[0] === "plugin") return pluginCommand(argv);
   if (argv[0] === "catalog") return catalogCommand(argv);
   if (argv[0] !== "run") throw new UsageError("Expected command run, plugin, catalog, index or search.");
+  const parsed = parseSessionOptions(argv.slice(1), "run");
+  if (!parsed.prompt) throw new UsageError("run requires --workbench and --prompt.");
+  return { ...parsed, prompt: parsed.prompt };
+}
+
+export type SessionOptions = Omit<RunOptions, "prompt" | "format" | "approve" | "kind">;
+
+/** Parse the shared connection options, excluding headless-only controls from chat. */
+export function parseSessionOptions(args: string[], command: "run" | "chat") {
   try {
     const { values, tokens } = parseArgs({
-      args: argv.slice(1),
+      args,
       strict: true,
       allowPositionals: false,
       tokens: true,
       options: Object.fromEntries(
         [
           "workbench",
-          "prompt",
+          ...(command === "run" ? ["prompt", "format", "approve"] : []),
           "session",
           "data",
           "key-file",
@@ -344,8 +355,6 @@ export function parseCommand(
           "base-url",
           "context-window",
           "max-output",
-          "format",
-          "approve",
         ]
           .map((key): [string, { type: "string"; multiple?: boolean }] => [key, { type: "string" }])
           .concat([["advanced", { type: "string", multiple: true }]]),
@@ -365,7 +374,7 @@ export function parseCommand(
     };
     const workbench = text("workbench"),
       prompt = text("prompt");
-    if (!workbench || !prompt) throw new UsageError("run requires --workbench and --prompt.");
+    if (!workbench) throw new UsageError(`${command} requires --workbench.`);
     const provider = text("provider") ?? "openai",
       format = text("format") ?? "jsonl";
     if (!["replay", "openai", "custom"].includes(provider)) throw new UsageError("Invalid --provider.");
@@ -424,9 +433,9 @@ export function parseCommand(
       throw new UsageError("Invalid custom provider configuration.");
     return {
       workbench: resolve(workbench),
-      prompt,
+      ...(prompt === undefined ? {} : { prompt }),
       provider: provider as RunOptions["provider"],
-      format,
+      format: format as RunOptions["format"],
       model: model ?? "script",
       ...(script ? { script: resolve(script) } : {}),
       ...(baseUrl ? { baseUrl } : {}),
@@ -436,7 +445,7 @@ export function parseCommand(
       ...(data ? { data: resolve(data) } : {}),
       ...(keyFile ? { keyFile: resolve(keyFile) } : {}),
       ...(keyEnv ? { keyEnv } : {}),
-      ...(approve ? { approve } : {}),
+      ...(approve ? { approve: approve as NonNullable<RunOptions["approve"]> } : {}),
       ...(Object.keys(advanced).length ? { advanced } : {}),
     };
   } catch (error) {
