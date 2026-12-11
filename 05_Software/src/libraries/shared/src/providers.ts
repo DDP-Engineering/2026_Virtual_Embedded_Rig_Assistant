@@ -238,3 +238,11 @@ export type ProviderModelsEnable = z.infer<typeof providerModelsEnableSchema>;
 export type ProviderList = z.infer<typeof providerListSchema>;
 export type ProviderSave = z.input<typeof providerSaveSchema>;
 export type ProviderRemove = z.infer<typeof providerRemoveSchema>;
+
+/** Ticked models in catalog order. A connection without an explicit selection offers its full catalog. */
+export function offeredModels(
+  models: readonly ProviderCatalog["models"][number][],
+  enabled: readonly string[] | undefined,
+) {
+  return enabled ? models.filter((model) => enabled.includes(model.id)) : [...models];
+}

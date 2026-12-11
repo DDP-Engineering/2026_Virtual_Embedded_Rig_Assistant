@@ -29,6 +29,7 @@ import {
   type TerminalReader,
   type ToolDefinition,
   type ToolModuleTrust,
+  ToolRegistry,
   type TurnAdmission,
   unavailablePartsTools,
   unavailableWebTools,
@@ -74,6 +75,27 @@ export interface RunPreparation {
 }
 
 export class SessionsHost {
+  /** Inventory from the most recent ordinary preparation. Turns apply mode, model and live permission checks. */
+  capabilities() {
+    const disabled = this.disabledTools();
+    const tools = [...new ToolRegistry().available(), ...this.pluginTools]
+      .filter((tool) => !disabled.includes(tool.name))
+      .map((tool) => tool.name);
+    return { plugins: this.pluginIds, skills: this.skillMetadata.map((skill) => skill.name), tools };
+  }
+  private pluginIds: string[] = [];
+  private disabledTools() {
+    const settings = this.options.settings.get().settings;
+    return [
+      ...(this.config?.tools.disabled ?? []),
+      ...unavailableWebTools(settings.webAccess),
+      ...unavailablePartsTools(
+        settings.webAccess.enabled,
+        settings.partsSearch ?? partsSearchDefaults,
+        this.partsPlugin,
+      ),
+    ];
+  }
   private service: SessionService | undefined;
   private db: ReturnType<WorkbenchService["getDatabase"]> | undefined;
   private config: WorkbenchConfig | undefined;
@@ -268,6 +290,7 @@ export class SessionsHost {
             ? await this.options.workbench.loadPlugins(snapshot.config.id)
             : [];
         assertCurrent();
+        this.pluginIds = loaded.map((p) => p.manifest.id);
         this.partsPlugin = loaded.some(officialPartsPlugin);
         this.wiresharkPackage = loaded.find(officialCapturePlugin)?.record.sha256;
         this.dumpcapPackage = loaded.find(officialDumpcapPlugin)?.record.sha256;
@@ -456,15 +479,7 @@ export class SessionsHost {
             workbench: () => options.workbench.getSnapshot().config.advanced,
           },
           get disabledTools() {
-            return [
-              ...(self.config?.tools.disabled ?? []),
-              ...unavailableWebTools(options.settings.get().settings.webAccess),
-              ...unavailablePartsTools(
-                options.settings.get().settings.webAccess.enabled,
-                options.settings.get().settings.partsSearch ?? partsSearchDefaults,
-                self.partsPlugin,
-              ),
-            ];
+            return self.disabledTools();
           },
           model: (ref) => options.gateway().modelReference(ref, this.config?.agent.model),
           prompt: (mode) => prompt(mode, false),

@@ -16,6 +16,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Terminal workbench chat uses the Desktop profile, saved provider connections, credentials, tools, plugins and skills.
+
 - Usage and Limits gives the model name more room and keeps the turn and tool counters compact.
 
 ## [0.11.0] - 2026-12-11

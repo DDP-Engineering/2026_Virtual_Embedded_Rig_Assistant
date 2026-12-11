@@ -10,6 +10,7 @@ function supported(value: string): value is PreviewLanguage {
 const chatUsage = [
   "vera-cli chat [--lang en|ro|de|fr]",
   "vera-cli chat --workbench <dir> [--session <id>] [--data <dir>] [--lang en|ro|de|fr]",
+  "  [--model <provider/model>] (VERA profile)",
   "  --provider custom --base-url <url> --model <id> [--context-window <tokens>] [--max-output <tokens>]",
   "  --provider openai --model <id> [--key-env <NAME> | --key-file <file>]",
   "  --provider chatgpt [--model <id>]",
@@ -48,7 +49,7 @@ export async function terminalCommand(args: string[]): Promise<number> {
   const previous = Object.getOwnPropertyDescriptor(process, "stdin");
   let keyboard: ReadStream | undefined;
   let resize: NodeJS.Timeout | undefined;
-  let subscription = false;
+
   let signInKeys: { handoff(): void; restore(): void } | undefined;
   try {
     if (consoleInput && !process.stdin.isTTY) {
@@ -68,6 +69,35 @@ export async function terminalCommand(args: string[]): Promise<number> {
     }
     const { runPreview } = await import("./terminal-preview.js");
     if (connection.length) {
+      const { profileOptions, withProfileSession } = await import("./profile-terminal.js");
+      let profile: ReturnType<typeof profileOptions>;
+      try {
+        profile = profileOptions(connection);
+      } catch {
+        process.stderr.write(`${chatUsage}\n`);
+        return 2;
+      }
+      if (profile) {
+        const { takeSignInKeys, readHiddenRedirect } = await import("./terminal-chatgpt.js");
+        signInKeys = takeSignInKeys(process.stdin, stop);
+        let announced = false;
+        await withProfileSession(
+          profile,
+          controller.signal,
+          async (prompt, signal) => {
+            if (!announced) {
+              process.stdout.write(`${copy.signIn}\n`);
+              announced = true;
+            }
+            return prompt ? readHiddenRedirect(process.stdin, signal) : undefined;
+          },
+          (session, signal) => {
+            signInKeys?.handoff();
+            return runPreview(language, signal, undefined, session);
+          },
+        );
+        return 0;
+      }
       const { parseSessionOptions } = await import("./args.js");
       let options: ReturnType<typeof parseSessionOptions>;
       try {
@@ -82,42 +112,25 @@ export async function terminalCommand(args: string[]): Promise<number> {
       const { readFile } = await import("node:fs/promises");
       // The renderer owns the console. Diagnostics must never interleave with its raw-mode frames.
       const logger = new ConsoleLogger(() => {});
-      let readRedirect: ((signal: AbortSignal) => Promise<string>) | undefined;
-      subscription = options.provider === "chatgpt";
-      if (subscription) {
-        const { subscriptionProfile, takeSignInKeys, readHiddenRedirect } = await import(
-          "./terminal-chatgpt.js"
-        );
-        options.data ??= subscriptionProfile();
-        signInKeys = takeSignInKeys(process.stdin, stop);
-        readRedirect = (signal) => readHiddenRedirect(process.stdin, signal);
-        process.stdout.write(`${copy.signIn}\n`);
-      }
       if (process.env.OPENAI_API_KEY) logger.registerSecret(process.env.OPENAI_API_KEY);
       const key = options.keyFile
         ? (await readFile(options.keyFile, "utf8")).trim()
         : environmentKey(options.provider, process.env, options.keyEnv).key;
-      await withSessionHost(
-        options,
-        logger,
-        controller.signal,
-        key,
-        (session) => {
-          // Keep the same raw console read alive as ownership passes to pi-tui.
-          signInKeys?.handoff();
-          return runPreview(language, controller.signal, undefined, session);
-        },
-        readRedirect,
+      await withSessionHost(options, logger, controller.signal, key, (session) =>
+        runPreview(language, controller.signal, undefined, session),
       );
     } else await runPreview(language, controller.signal);
     return 0;
   } catch (error) {
     let message: string = connection.length ? copy.hostFailed : copy.failed;
-    if (subscription) {
-      const { SubscriptionError } = await import("./terminal-chatgpt.js");
-      if (controller.signal.aborted) return 1;
-      if (error instanceof SubscriptionError) message = copy[error.key];
-    }
+    if (controller.signal.aborted) return 1;
+    const failure =
+      error && typeof error === "object" && "messageKey" in error ? error.messageKey : undefined;
+    if (failure === "chatgpt.browserFailed") message = copy.browserFailed;
+    else if (failure === "chatgpt.timeout") message = copy.loginTimeout;
+    else if (failure === "chatgpt.portBusy") message = copy.callbackBusy;
+    else if (failure === "chatgpt.loginFailed") message = copy.loginFailed;
+    else if (failure === "chatgpt.missingModel") message = copy.missingModel;
     process.stderr.write(`VERA: ${message}\n`);
     return 1;
   } finally {

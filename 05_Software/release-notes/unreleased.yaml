@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: improved
+    topic: { en: Terminal profile, ro: Profil în terminal, de: Terminal-Profil, fr: Profil du terminal }
+    text:
+      en: Open a workbench in the terminal with your Desktop model, sign-in, tools, plugins and skills.
+      ro: Folosește în terminal modelul, conexiunile, instrumentele, pluginurile și abilitățile din Desktop.
+      de: Öffne eine Workbench im Terminal mit Modell, Anmeldung, Werkzeugen, Plugins und Skills aus Desktop.
+      fr: Retrouvez le modèle, les connexions, les outils, les plugins et les compétences dans le terminal.
   - category: new
     topic: { en: ChatGPT, ro: ChatGPT, de: ChatGPT, fr: ChatGPT }
     text:

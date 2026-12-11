@@ -286,10 +286,8 @@ during playback. The prototype keeps the conversation in memory and needs no mod
 
 ## Workbench terminal chat
 
-Run `vera-cli chat --workbench <dir> --provider chatgpt` for browser subscription sign-in. Choose a catalog
-model with `--model <id>`; the first visible account model is selected by default. Tokens stay in memory
-through follow-up turns. The installation ID comes from `--data` or the dedicated subscription profile
-under `%LOCALAPPDATA%/VERA CLI` (Windows) or `$XDG_CONFIG_HOME/vera-cli` (Linux, default `~/.config/vera-cli`).
+Run `vera-cli chat --workbench <dir>` to use the Desktop profile and its configured model, authenticated providers and workbench tools, plugins and skills. `--model <provider/model>` selects another model for this session. `--data <dir>` selects an isolated Desktop profile. From source, run `npm run build` first through the project wrapper so the profile host is available.
+Use `--provider chatgpt` for the subscription. VERA reuses saved sign-in or opens the system browser when needed. When no secure credential storage is available, a new terminal sign-in stays in memory for the lifetime of the profile host.
 
 Run `python ../02_Tools/environment/npmw.py run vera -- chat --workbench <dir> --provider custom --base-url <url>/v1 --model <id>`
 from this folder. Supply an existing VERA workbench. Use `chat --help` for OpenAI and Replay options.

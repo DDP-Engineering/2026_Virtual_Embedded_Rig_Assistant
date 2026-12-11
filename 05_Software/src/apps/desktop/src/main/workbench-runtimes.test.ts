@@ -362,3 +362,19 @@ it("announces each lifecycle change and settled release, and keeps subscriptions
   expect(changed.count).toBe(5);
   expect(events.filter((event) => event.endsWith("unsubscribe"))).toEqual([]);
 });
+
+it("retains a terminal workbench without switching the Desktop foreground", async () => {
+  const { runtimes } = harness();
+  await runtimes.open("A");
+  const first = await runtimes.acquireTerminal("B");
+  const second = await runtimes.acquireTerminal("B");
+  expect(first.runtime).toBe(second.runtime);
+  expect(runtimes.foreground.workbench.getSnapshot().folder).toBe("A");
+  await first.release();
+  expect(runtimes.all()).toContain(second.runtime);
+  await runtimes.open("B");
+  await runtimes.close();
+  expect(second.runtime.workbench.getSnapshot().folder).toBe("B");
+  await second.release();
+  expect(runtimes.all()).not.toContain(second.runtime);
+});

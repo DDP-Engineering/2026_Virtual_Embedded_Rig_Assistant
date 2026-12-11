@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-be0736a5"
+
+title = "Keep profile credentials in the trusted session host"
+
+status = "active"
+
+requirement = """
+While a terminal uses a VERA profile, the trusted Desktop host shall limit its authenticated local connection to the bound workbench session and keep credential-store values in the host.
+"""
+
+verification = "Exercise a private terminal connection, reject unmatched handshakes and invalid requests, and verify that terminal events follow Desktop masking and the connection provides no credential read operation."
+
+affected_paths = ["05_Software/src/libraries/core/src/terminal-link.ts", "05_Software/src/libraries/shared/src/terminal-session.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

@@ -18,7 +18,7 @@ constraints); process entry points are `05_Software/src/apps/desktop/src/main/in
 | Worker threads in main | `grep`, `parse_log` and `decode_register` in `NodeWorkerPool` (2 workers, the Worker deadline counted from when a task gets its worker); PDF text of web downloads; plugin listing; Whisper transcription. |
 | Worker threads in the Indexer | One disposable thread per PDF or Office extraction (base deadline 120 s, 30 s per MiB for large files, at most 15 min); one persistent embedding thread per embedding model in use. |
 | Child processes | Plugin programs, `run_command` shells, terminal shells and `uv`, started only through the `ProcessHost` port. |
-| CLI | Its own Node process running the same core and worker entries, without a utility process. |
+| CLI | Headless commands compose core in Node. Profile-backed terminal chat uses a private authenticated local connection to the single Electron main process, which may run without a window. |
 
 A host enforces worker deadlines and aborts by terminating and replacing the worker, so a stalled worker blocks neither IPC nor other workers.
 

@@ -1,6 +1,8 @@
 # VERA interactive terminal plan
 
-Date: 2026-12-11. Decision: pi-tui selected. Package 1 delivers the offline prototype; packages 2–6 are proposed. Implementation base: `master` at `e0eb4f8f`, app version 0.11.0.
+Date: 2026-12-11. Packages 1 and 2 implemented the pi-tui renderer and multi-turn sessions.
+The first ChatGPT terminal sign-in landed in `42b3ea52`. The shared-profile and session-control
+work below extends that implementation on `master`.
 
 ## Release outcome
 
@@ -10,6 +12,13 @@ model, send several prompts, follow tool activity, respond to a VERA approval or
 the session after closing the terminal. Use VERA's workbench vocabulary and show citations to files
 and documentation. Keep the screen focused on the transcript, the prompt and the current
 workbench, model and permission mode.
+
+VERA Desktop and the interactive CLI are clients of the same VERA session capabilities.
+One terminal process owns one foreground conversation. Opening a terminal on the same machine
+should offer the user's configured providers and protected sign-ins, workbench plugins, tools
+and skills, with the same trust decisions and model-specific reasoning choices. The engineer
+can inspect and change the session's choices using the keyboard. Use the existing shared
+provider catalog and session services as the source for choices and permission checks.
 
 Proposed public entry points:
 
@@ -66,13 +75,11 @@ flowchart LR
   If another process holds the workbench, show the lock and offer retry or a different workbench.
   Use the current single-writer rules and close the previous host before switching workbenches.
   [Workbench service](../05_Software/src/libraries/core/src/workbench/service.ts)
-- **Settings and credentials.** Give the TUI a durable CLI profile by default, with an explicit
-  `--data` override. Restore non-secret settings and recent workbenches from that profile. Guide users
-  through Replay, a local/OpenAI-compatible endpoint or OpenAI using current provider capabilities.
-  Use existing env/key-file inputs and masked ephemeral entry where needed. Keep profile files free
-  of plaintext credentials. The separate ChatGPT subscription feature uses browser sign-in for
-  terminal chat and holds the OAuth grant in memory until the command exits. Shared Desktop
-  login and an OS-backed CLI vault are separate work.
+- **Settings and credentials.** Interactive chat uses the current VERA Desktop profile on the
+  same machine, including the portable installation's profile where applicable. Open protected
+  credentials through VERA's existing storage policy. Reuse an existing connection, present
+  sign-in when required, and keep an explicit isolated profile available for tests. A running
+  Desktop and a terminal must preserve each other's settings and workbench writes.
   [CLI paths and credentials](../05_Software/src/apps/cli/src/host-ports.ts) ·
   [Desktop credential store](../05_Software/src/apps/desktop/src/main/credentials.ts)
 - **Output and policy.** Use VERA's masking and diagnostics scrubbing before rendering. Treat tool

@@ -103,8 +103,26 @@ it("regular marker switches userData to executable-adjacent data before readines
     expect(bootstrap.indexOf("configureDataLocations(")).toBeGreaterThan(-1);
     expect(bootstrap.indexOf("configureDataLocations(")).toBeLessThan(bootstrap.indexOf(".whenReady()"));
     expect(bootstrap.indexOf("configureDataLocations(")).toBeLessThan(
-      bootstrap.indexOf("requestSingleInstanceLock()"),
+      bootstrap.indexOf("requestSingleInstanceLock("),
     );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it("uses the explicitly selected terminal profile in a portable installation", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vera-terminal-portable-"));
+  try {
+    await writeFile(join(dir, "vera.portable"), "");
+    const override = join(dir, "synthetic");
+    const selected = configureDataLocations(
+      directoryHost(join(dir, "installed")),
+      join(dir, "vera.exe"),
+      override,
+      "terminal",
+    );
+    expect(selected.paths.userData).toBe(override);
+    expect(existsSync(join(dir, "data"))).toBe(false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

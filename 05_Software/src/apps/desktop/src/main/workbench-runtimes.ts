@@ -40,6 +40,7 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
   private current: R;
   /** Background runtimes by canonical folder, in the order they were retained. */
   private readonly retained = new Map<string, R>();
+  private readonly terminalLeases = new Map<R, number>();
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
   private shutdown = false;
@@ -103,11 +104,57 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
   }
   /** Closes the foreground workbench, ending its turns; background workbenches keep running. */
   close(): Promise<void> {
-    return this.lifecycle(() => this.release(this.current, folderOf(this.current)));
+    return this.lifecycle(async () => {
+      const current = this.current;
+      const folder = folderOf(current);
+      if (folder && this.terminalLeases.has(current)) {
+        this.retained.set(folder, current);
+        this.current = this.make();
+      } else await this.release(current, folder);
+    });
+  }
+  /** Keep a terminal workbench open independently of the visible window and other terminals. */
+  acquireTerminal(input: string) {
+    return this.lifecycle(async () => {
+      const folder = await this.current.workbench.locate(input);
+      const runtime =
+        folderOf(this.current) === folder ? this.current : (this.retained.get(folder) ?? this.make());
+      if (!folderOf(runtime)) {
+        await runtime.sessions.lifecycle(() => runtime.workbench.open(folder), false);
+        this.retained.set(folder, runtime);
+      }
+      this.terminalLeases.set(runtime, (this.terminalLeases.get(runtime) ?? 0) + 1);
+      let released = false;
+      return {
+        runtime,
+        release: () =>
+          this.serial(async () => {
+            if (released) return;
+            released = true;
+            const n = (this.terminalLeases.get(runtime) ?? 1) - 1;
+            if (n) {
+              this.terminalLeases.set(runtime, n);
+              return;
+            }
+            this.terminalLeases.delete(runtime);
+            if (
+              !this.shutdown &&
+              runtime !== this.current &&
+              this.retained.get(folder) === runtime &&
+              runtime.sessions.idle()
+            ) {
+              this.retained.delete(folder);
+              await this.retire(runtime, folder);
+              this.announce();
+            }
+          }),
+      };
+    });
   }
   /** Synchronous check-and-lock for a safe update: refuses while any runtime or lifecycle change has work. */
   beginShutdown(): boolean {
-    if (this.pending || this.all().some((runtime) => runtime.sessions.busy())) return false;
+    if (this.pending || this.terminalLeases.size || this.all().some((runtime) => runtime.sessions.busy()))
+      return false;
     this.shutdown = true;
     for (const runtime of this.all()) runtime.sessions.beginShutdown();
     return true;
@@ -140,7 +187,7 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
     // The previous workbench keeps its work and its session subscriptions, which belong to their sessions.
     const folder = folderOf(previous);
     if (folder === undefined) return;
-    if (!previous.sessions.idle()) this.retained.set(folder, previous);
+    if (!previous.sessions.idle() || this.terminalLeases.has(previous)) this.retained.set(folder, previous);
     else await this.retire(previous, folder);
   }
   /** A background runtime whose owned work settled is released, unless it has work again or came back. */
@@ -149,7 +196,7 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
     void this.serial(async () => {
       const folder = folderOf(runtime);
       if (this.shutdown || folder === undefined || this.retained.get(folder) !== runtime) return;
-      if (!runtime.sessions.idle()) return;
+      if (!runtime.sessions.idle() || this.terminalLeases.has(runtime)) return;
       this.retained.delete(folder);
       await this.retire(runtime, folder);
       this.announce();

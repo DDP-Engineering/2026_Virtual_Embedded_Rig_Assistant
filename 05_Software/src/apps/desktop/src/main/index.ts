@@ -35,6 +35,7 @@ import {
   settingStates,
   splitModelReference,
   TurnLimit,
+  terminalPromise,
   WebDownloads,
   type WorkbenchHost,
   WorkbenchService,
@@ -52,6 +53,8 @@ import {
   resolveAdvanced,
   type Settings,
   settingsChangedEvent,
+  type TerminalInvitation,
+  terminalInvitationSchema,
   veraError,
   veraErrorSchema,
   type WorkbenchSnapshot,
@@ -135,6 +138,7 @@ import { PluginCredentialService, programCredentials } from "./plugin-credential
 import { PluginListingHost } from "./plugin-list-host.js";
 import { PluginProvisionJobs } from "./plugin-provision-jobs.js";
 import { createDesktopProcessHost } from "./process-host.js";
+import { connectProfileTerminal } from "./profile-terminal.js";
 import { testProgramResolver } from "./program-resolver.js";
 import { ProviderGateway } from "./provider-gateway.js";
 import { ProviderSettings } from "./provider-settings.js";
@@ -187,13 +191,22 @@ app.commandLine.appendSwitch("disable-http2");
 installSessionPolicy(app);
 // pi-ai's public standalone entrypoint makes its variable OAuth imports available in bundles.
 registerBunOAuthFlows();
+const initialTerminal = app.commandLine.hasSwitch("vera-terminal")
+  ? terminalInvitationSchema.parse(JSON.parse(process.env.VERA_TERMINAL_INVITATION ?? "null"))
+  : undefined;
+delete process.env.VERA_TERMINAL_INVITATION;
 const userData = app.commandLine.getSwitchValue("user-data-dir");
-const dataLocations = configureDataLocations(app, process.execPath, userData);
+const dataLocations = configureDataLocations(
+  app,
+  process.execPath,
+  userData,
+  initialTerminal ? "terminal" : "desktop",
+);
 const wiresharkSnapshots = new WiresharkFrameSnapshots(dataLocations.paths.userData);
 const allowDelegatedFullAccess = () => delegatedFullAccessEnabled(dataLocations.paths.userData);
 // Electron keys the lock on the user data folder, so it follows the data locations. A second instance
 // leaves here, before it opens the first one's stores, key files, workers or native modules.
-const firstInstance = app.requestSingleInstanceLock();
+const firstInstance = app.requestSingleInstanceLock(initialTerminal ? { veraTerminal: initialTerminal } : {});
 if (!firstInstance) app.exit(0);
 
 protocol.registerSchemesAsPrivileged([
@@ -2350,7 +2363,42 @@ async function createWindow(state: WindowState): Promise<void> {
 if (!firstInstance) {
   app.quit();
 } else {
+  const terminalShutdown = new AbortController();
+  const links = new Set<Promise<void>>();
+  const startup = terminalPromise<WindowState>();
+  void startup.promise.catch(() => {});
+  let wantWindow = !initialTerminal;
   let draining = false;
+  function attach(invitation: TerminalInvitation) {
+    if (draining) return;
+    const link = startup.promise
+      .then(async () => {
+        await credentialsReady;
+        await connectProfileTerminal(
+          invitation,
+          {
+            acquire: (folder) => runtimes.acquireTerminal(folder),
+            gateway: () => modelGateway,
+            providers,
+            credentials,
+            auth: () => chatgpt,
+            project: (owner, id, event) => {
+              const value = projectEvent({ topic: "session", id, event }, () => owner);
+              if (value.topic !== "session") throw veraError("INVALID");
+              return value.event;
+            },
+          },
+          terminalShutdown.signal,
+        );
+      })
+      .catch(() => logger.log("warn", "terminal.connection.failed"))
+      .finally(() => {
+        links.delete(link);
+        if (!wantWindow && !links.size && !draining) app.quit();
+      });
+    links.add(link);
+  }
+  if (initialTerminal) attach(initialTerminal);
   let drained = false;
   app.on("before-quit", (event) => {
     if (drained) return;
@@ -2362,12 +2410,20 @@ if (!firstInstance) {
     if (draining) return;
     draining = true;
     quitting = true;
+    terminalShutdown.abort();
+    startup.reject(veraError("DENIED"));
     const captureClosed = capture.close();
     terminals.suspend();
     catalogChecks.close();
     void drainShutdown(
       // Installs and probes stop with the app; their uv and tar process trees are killed.
       [
+        [
+          "profile terminals",
+          async () => {
+            await Promise.allSettled([...links]);
+          },
+        ],
         ["provisioner", () => provisioner.drain()],
         ["plugin provision jobs", () => provisionJobs.close()],
         ["scopedProvisioners", () => scopedProvisioners.close()],
@@ -2430,12 +2486,31 @@ if (!firstInstance) {
         app.quit();
       });
   });
-  app.on("second-instance", () => {
-    if (window?.isMinimized()) window.restore();
-    window?.show();
-    window?.focus();
+  async function showDesktop(state: WindowState) {
+    if (draining || !wantWindow) return;
+    if (window) {
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    } else {
+      await createWindow(state);
+      updates?.start();
+      catalogChecks.start();
+    }
+  }
+  app.on("second-instance", (_event, _args, _cwd, data) => {
+    if (data && typeof data === "object" && "veraTerminal" in data) {
+      const invitation = terminalInvitationSchema.safeParse(data.veraTerminal);
+      if (invitation.success) attach(invitation.data);
+      return;
+    }
+    wantWindow = true;
+    void startup.promise.then(showDesktop).catch(() => logger.log("error", "app.window.failed"));
   });
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => {
+    wantWindow = false;
+    if (!links.size) app.quit();
+  });
   app
     .whenReady()
     .then(async () => {
@@ -2600,9 +2675,8 @@ if (!firstInstance) {
         app.exit(await runPackagingProbe(app.commandLine.getSwitchValue("packaging-probe")));
         return;
       }
-      await createWindow(windowState);
-      updates.start();
-      catalogChecks.start();
+      startup.resolve(windowState);
+      await showDesktop(windowState);
     })
     .catch(async (error: unknown) => {
       const known = veraErrorSchema.safeParse(error).data;
@@ -2614,7 +2688,7 @@ if (!firstInstance) {
         ...(known ? { messageKey: known.messageKey } : logFailureDetails(error)),
       });
       // Without this the application exits with no window and no reason.
-      if (!__VERA_TEST__)
+      if (!__VERA_TEST__ && wantWindow)
         dialog.showErrorBox(
           app.getName(),
           Object.entries(detail)

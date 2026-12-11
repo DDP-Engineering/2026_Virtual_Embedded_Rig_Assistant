@@ -142,9 +142,14 @@ export class ProviderGateway {
       return { acceptsImages: acceptsImages(this.api.capabilities(reference)) };
     });
   }
-  models(id: string): Promise<ProviderCatalog> {
+  models(id: string, signal?: AbortSignal): Promise<ProviderCatalog> {
     return this.track(async () =>
-      providerCatalogSchema.parse(await this.api.models(id, this.lifetime.signal)),
+      providerCatalogSchema.parse(
+        await this.api.models(
+          id,
+          signal ? AbortSignal.any([signal, this.lifetime.signal]) : this.lifetime.signal,
+        ),
+      ),
     );
   }
   test(id: string, model?: string, onStep?: (step: ProviderTestStep) => void): Promise<ProviderTestResult> {

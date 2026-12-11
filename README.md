@@ -104,7 +104,7 @@ The desktop packages include the CLI. On Windows, run `vera-cli.cmd` from the in
 extracted folder. The Linux deb installs `vera-cli` on the system path. For AppImage, extract it with
 `--appimage-extract` and run `./squashfs-root/vera-cli`. Pass `--help` to see the available commands.
 
-Sign in to a ChatGPT subscription with `chat --workbench <dir> --provider chatgpt`. Complete browser sign-in once per terminal invocation.
+Open `chat --workbench <dir>` to use your Desktop profile, model, tools, plugins and skills. Add `--model <provider/model>` to choose another model for this session. With `--provider chatgpt`, VERA reuses your subscription and opens browser sign-in when required.
 For a conversation with a local model, pass `chat --workbench <dir> --provider custom --base-url <url>/v1 --model <id>`.
 See `chat --help` for provider options. For the offline terminal preview, pass `chat` and optionally `--lang en|ro|de|fr`.
 Press Enter to play a sample response, Esc to stop the replay, and Ctrl+C to exit.

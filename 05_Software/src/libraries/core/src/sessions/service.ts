@@ -1543,7 +1543,13 @@ export class SessionService {
       throw veraError("BUSY");
     validatePlanReview(this.hub.get(id).snapshot, expected, (value) => this.maskContent("agent", value));
   }
-  send(id: string, text: string): { turnId: string; messageId: string } {
+  send(
+    id: string,
+    text: string,
+    options: { requireIdle?: boolean } = {},
+  ): { turnId: string; messageId: string } {
+    // An independent terminal may cancel its own turn, so it must not join an existing turn as a queued prompt.
+    if (options.requireIdle && this.active.has(id)) throw veraError("BUSY");
     return this.admitMessage(id, text);
   }
   /** Validate files before admitting the message to the current or next turn. */
