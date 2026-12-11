@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-353ec584"
+
+title = "Discover and complete session commands by prefix"
+
+status = "active"
+
+requirement = """
+When the active conversation composer contains a leading slash command name prefix, VERA shall suggest the matching local session commands as the operator types.
+"""
+
+verification = "Type / and /re, navigate matches, complete with Tab, invoke with Enter, dismiss with Escape and verify that command arguments and ordinary prompts remain editable."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-preview.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts", "05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

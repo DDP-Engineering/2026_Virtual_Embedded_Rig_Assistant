@@ -2,7 +2,7 @@ import type { TerminalCall } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
-import { terminalControl } from "./terminal-controls.js";
+import { commandCompletion, terminalControl } from "./terminal-controls.js";
 
 const model = "custom:lab/two";
 const copy = terminalControlCopy.en;
@@ -64,4 +64,30 @@ it("shows host capabilities, status and available commands without a model turn"
     expect(await terminalControl(command, session, model, copy)).toContain(label);
   }
   expect(session.send).not.toHaveBeenCalled();
+});
+
+it("limits suggestions to available commands at the end of one command name", async () => {
+  const { session } = fixture();
+  let active = true;
+  const provider = commandCompletion(session, () => active);
+  const suggestions = (lines: string[], column: number) =>
+    provider.getSuggestions(lines, 0, column, { signal: new AbortController().signal });
+  expect((await suggestions(["/s"], 2))?.items.map((item) => item.value)).toEqual(["/skills", "/status"]);
+  for (const [lines, column] of [
+    [["/model "], 7],
+    [["say /s"], 6],
+    [["/s", ""], 2],
+    [["/status"], 2],
+    [["/none"], 5],
+  ] as const)
+    expect(await suggestions([...lines], column)).toBeNull();
+  const item = { value: "/skills", label: "/skills" };
+  expect(provider.applyCompletion(["/status"], 0, 7, item, "/s").lines).toEqual(["/status"]);
+  active = false;
+  expect(await suggestions(["/s"], 2)).toBeNull();
+  const { control: _control, ...standalone } = session;
+  const offered = await commandCompletion(standalone, () => true).getSuggestions(["/"], 0, 1, {
+    signal: new AbortController().signal,
+  });
+  expect(offered?.items.map((item) => item.value)).toEqual(["/help", "/status", "/exit"]);
 });

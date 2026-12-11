@@ -12,7 +12,7 @@ import {
 } from "@earendil-works/pi-tui";
 import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
-import { type TerminalMenu, terminalControl } from "./terminal-controls.js";
+import { commandCompletion, type TerminalMenu, terminalControl } from "./terminal-controls.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
 
@@ -110,6 +110,10 @@ export async function runPreview(
   let reviewing: TerminalDecision | undefined;
   let menu: TerminalMenu | undefined;
   let applying = false;
+  if (session)
+    editor.setAutocompleteProvider(
+      commandCompletion(session, () => !editor.disableSubmit && !menu && !reviewing),
+    );
   let focusRevision = 0;
   function paintPanel() {
     if (reviewing) panel.setText(displayText(decisionText(reviewing, copyControl)));
