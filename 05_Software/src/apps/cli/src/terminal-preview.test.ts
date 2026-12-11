@@ -121,6 +121,7 @@ it("continues the same live conversation after cancelling a decision and preserv
   const unsubscribe = vi.fn();
   const session: CliSession = {
     id: "ses_board",
+    model: "replay/script",
     subscribe(listener) {
       notify = (event) => listener(undefined, event);
       return unsubscribe;

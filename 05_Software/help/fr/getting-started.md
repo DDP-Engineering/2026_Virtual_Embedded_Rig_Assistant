@@ -63,3 +63,5 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 ```
 
 Entrée envoie chaque message dans la même session. Échap annule le tour en cours, y compris pendant l’attente d’une décision. Ctrl+C ferme la conversation. Pour la reprendre, utilisez l’identifiant affiché avec `--session` et le même workbench.
+
+Pour utiliser votre abonnement ChatGPT, lancez `vera-cli chat --workbench "./board" --provider chatgpt` et connectez-vous dans le navigateur. Si le navigateur ne peut pas revenir à VERA, collez son URL de redirection finale dans le terminal en attente et appuyez sur Entrée. La saisie est masquée. Échap ou Ctrl+C annule la connexion. VERA sélectionne le premier modèle disponible pour votre compte. Utilisez `--model <id>` pour en choisir un autre dans la liste. La connexion dure jusqu’à la fermeture du terminal VERA. Reconnectez-vous pour reprendre une session enregistrée.

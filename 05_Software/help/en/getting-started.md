@@ -63,3 +63,5 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 ```
 
 Enter sends each message to the same session. Esc cancels the active turn, including a turn waiting for a decision. Ctrl+C closes chat. To continue later, pass the displayed ID with `--session` and select the same workbench.
+
+To use your ChatGPT subscription, run `vera-cli chat --workbench "./board" --provider chatgpt` and complete sign-in in your browser. If the browser cannot return to VERA, paste its final redirect URL into the waiting terminal and press Enter. The input is hidden. Esc or Ctrl+C cancels sign-in. VERA selects the first model listed for your account; use `--model <id>` to select another listed model. Sign-in lasts until you close this TUI. Sign in again to resume a saved session.

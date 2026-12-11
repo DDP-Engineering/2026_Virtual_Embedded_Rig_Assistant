@@ -286,6 +286,11 @@ during playback. The prototype keeps the conversation in memory and needs no mod
 
 ## Workbench terminal chat
 
+Run `vera-cli chat --workbench <dir> --provider chatgpt` for browser subscription sign-in. Choose a catalog
+model with `--model <id>`; the first visible account model is selected by default. Tokens stay in memory
+through follow-up turns. The installation ID comes from `--data` or the dedicated subscription profile
+under `%LOCALAPPDATA%/VERA CLI` (Windows) or `$XDG_CONFIG_HOME/vera-cli` (Linux, default `~/.config/vera-cli`).
+
 Run `python ../02_Tools/environment/npmw.py run vera -- chat --workbench <dir> --provider custom --base-url <url>/v1 --model <id>`
 from this folder. Supply an existing VERA workbench. Use `chat --help` for OpenAI and Replay options.
 Each prompt uses the same durable session. Esc cancels an active turn, including one waiting for approval

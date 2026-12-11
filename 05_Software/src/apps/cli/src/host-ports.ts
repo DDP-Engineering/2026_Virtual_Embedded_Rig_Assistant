@@ -12,6 +12,7 @@ import {
   type FileAccess,
   type Logger,
   type PathProvider,
+  registerCredentialSecrets,
   scrub,
 } from "@vera/core";
 
@@ -83,8 +84,7 @@ export class MemoryCredentials implements CredentialStore {
             this.register(text);
           }
         } else {
-          this.register(value.access);
-          this.register(value.refresh);
+          registerCredentialSecrets(value, (secret) => this.register(secret));
         }
         this.values.set(id, structuredClone(value));
       }

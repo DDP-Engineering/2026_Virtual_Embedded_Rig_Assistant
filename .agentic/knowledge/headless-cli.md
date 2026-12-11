@@ -8,6 +8,8 @@ Select for workbench-backed `vera chat` and its offline preview, `vera run`, `ve
 
 The `chat` command loads a pi-tui editor. Explicit connection flags bind it to a durable workbench session; no connection flags select the offline sample. The headless CLI runs one durable SessionService turn over core/shared with Node-only host adapters. WorkbenchService owns locking and SQLite lifetime. Explicit headless ReplayGateway selects an isolated supplied script; desktop composition owns its separate compiled test boundary.
 
+Interactive `--provider chatgpt` signs in through the system browser and the shared subscription OAuth provider. The CLI keeps tokens in memory, loads the account catalog, and uses the selected model for the entire workbench session. `terminal-chatgpt.ts` owns the native browser handoff, hidden manual callback and cancellation input. A dedicated profile retains the installation ID when the user omits `--data`.
+
 ## Public interface
 
 `chat [--lang en|ro|de|fr]` opens the offline preview on interactive stdin and stdout. Enter starts a synthetic response, Esc cancels the sample, and Ctrl+C leaves the terminal. The preview rejects redirection and TERM=dumb before initializing the renderer. The entry point dynamically loads either the preview or the headless host. No provider, workbench, credentials or session are opened by the preview. With `chat --workbench <dir>` and the run provider options, `withSessionHost` binds a session ID to one opened workbench until exit. Every follow-up uses the same service; Esc cancels an active turn or pending decision. The renderer subscribes to projected events and receives no headless approval flags. Only the headless adapter answers approval requests.

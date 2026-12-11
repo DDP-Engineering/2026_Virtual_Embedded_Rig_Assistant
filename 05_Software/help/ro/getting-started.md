@@ -63,3 +63,5 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 ```
 
 Enter trimite fiecare mesaj în aceeași sesiune. Esc anulează tura activă, inclusiv atunci când aceasta așteaptă o decizie. Ctrl+C închide conversația. Pentru a o relua, folosește identificatorul afișat cu `--session` și același workbench.
+
+Pentru abonamentul ChatGPT, rulează `vera-cli chat --workbench "./board" --provider chatgpt` și finalizează autentificarea în browser. Dacă browserul nu poate reveni în VERA, lipește adresa finală de redirecționare în terminalul care așteaptă și apasă Enter. Intrarea este ascunsă. Esc sau Ctrl+C anulează autentificarea. VERA selectează primul model disponibil din cont. Cu `--model <id>` poți alege alt model din listă. Autentificarea durează până închizi TUI. Autentifică-te din nou pentru a relua o sesiune salvată.

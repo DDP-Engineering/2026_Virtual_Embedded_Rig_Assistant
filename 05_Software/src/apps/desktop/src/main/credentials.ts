@@ -6,6 +6,7 @@ import {
   type CredentialWriteOptions,
   type FileAccess,
   type Logger,
+  registerCredentialSecrets,
   scrub,
 } from "@vera/core";
 import { veraError } from "@vera/shared";
@@ -28,8 +29,6 @@ type Document = { schemaVersion: 1; entries: Record<string, unknown> };
  * would hide it in every text and refuse every name that contains it.
  */
 const SECRET_MIN_LENGTH = 16;
-/** Credential fields that hold a public identifier, not a secret. */
-const identifierFields = new Set(["username", "user", "id"]);
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -83,29 +82,7 @@ export class CredentialFile implements CredentialStore {
     this.host.logger.registerSecret(secret);
   }
   private register(value: Credential): void {
-    const walk = (item: unknown): void => {
-      if (typeof item === "string") this.registerSecret(item);
-      else if (Array.isArray(item)) item.forEach(walk);
-      else if (object(item))
-        for (const [key, field] of Object.entries(item)) if (!identifierFields.has(key)) walk(field);
-    };
-    const { type: _type, ...rest } = value;
-    const fields: Record<string, unknown> = rest;
-    // These published OAuth permission names are not credentials. Registering "profile" or
-    // "email" would redact ordinary protocol/tool keys. Unknown scopes and all other metadata
-    // retain conservative scrubbing, including extension tokens.
-    if (value.type === "oauth" && Array.isArray(fields.scopes)) {
-      const publicScopes = new Set([
-        "openid",
-        "profile",
-        "email",
-        "offline_access",
-        "resource.invoke",
-        "chatgpt.tokens.use.direct",
-      ]);
-      fields.scopes = fields.scopes.filter((scope) => typeof scope !== "string" || !publicScopes.has(scope));
-    }
-    walk(fields);
+    registerCredentialSecrets(value, (secret) => this.registerSecret(secret));
   }
   scrub(text: string): string {
     return scrub(text, this.secrets);

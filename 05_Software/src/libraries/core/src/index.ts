@@ -25,6 +25,7 @@ export * from "./knowledge/search.js";
 export * from "./knowledge/selection.js";
 export * from "./knowledge/viewer.js";
 export * from "./knowledge/worker-host.js";
+export * from "./llm/chatgpt-login.js";
 export * from "./llm/connection.js";
 export { providerDiscoveryTimeoutError } from "./llm/errors.js";
 export * from "./llm/gateway.js";

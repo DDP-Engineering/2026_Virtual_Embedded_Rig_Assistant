@@ -1,5 +1,13 @@
 export const previewCopy = {
   en: {
+    signIn:
+      "Complete ChatGPT sign-in in your browser. If the browser cannot return, paste the final redirect URL here and press Enter (hidden input). Esc or Ctrl+C cancels.",
+    browserFailed: "Could not open the sign-in page in your system browser.",
+    loginFailed: "ChatGPT sign-in failed. Restart chat to try again.",
+    callbackBusy: "Port 1455 is busy. Finish the other sign-in and try again.",
+    loginTimeout: "ChatGPT sign-in timed out. Restart chat to try again.",
+    missingModel:
+      "The requested model is unavailable in this ChatGPT account. Omit --model to select an available model.",
     liveTitle: "Workbench chat",
     liveKeys: "Enter send  ·  Shift+Enter newline  ·  Esc cancel turn  ·  Ctrl+C exit",
     working: "Working…",
@@ -21,6 +29,14 @@ export const previewCopy = {
     failed: "The terminal preview could not continue.",
   },
   ro: {
+    signIn:
+      "Finalizează autentificarea ChatGPT în browser. Dacă browserul nu revine, lipește aici adresa finală de redirecționare și apasă Enter (intrare ascunsă). Esc sau Ctrl+C anulează.",
+    browserFailed: "Pagina de autentificare nu s-a putut deschide în browserul implicit.",
+    loginFailed: "Autentificarea ChatGPT a eșuat. Repornește conversația pentru a reîncerca.",
+    callbackBusy: "Portul 1455 este ocupat. Încheie cealaltă autentificare și reîncearcă.",
+    loginTimeout: "Timpul de autentificare ChatGPT a expirat. Repornește conversația pentru a reîncerca.",
+    missingModel:
+      "Modelul solicitat este indisponibil în acest cont ChatGPT. Omite --model pentru a selecta un model disponibil.",
     liveTitle: "Conversație în workbench",
     liveKeys: "Enter trimite  ·  Shift+Enter rând nou  ·  Esc anulează tura  ·  Ctrl+C ieșire",
     working: "Se procesează…",
@@ -43,6 +59,14 @@ export const previewCopy = {
     failed: "Prototipul de terminal nu a putut continua.",
   },
   de: {
+    signIn:
+      "Schließe die ChatGPT-Anmeldung im Browser ab. Falls die Rückkehr fehlschlägt, füge die letzte Weiterleitungs-URL hier ein und drücke Enter (verdeckte Eingabe). Esc oder Strg+C bricht ab.",
+    browserFailed: "Die Anmeldeseite konnte im Standardbrowser nicht geöffnet werden.",
+    loginFailed: "Die ChatGPT-Anmeldung ist fehlgeschlagen. Starte den Chat erneut.",
+    callbackBusy: "Port 1455 ist belegt. Schließe die andere Anmeldung ab und versuche es erneut.",
+    loginTimeout: "Die Zeit für die ChatGPT-Anmeldung ist abgelaufen. Starte den Chat erneut.",
+    missingModel:
+      "Das angeforderte Modell ist für dieses ChatGPT-Konto nicht verfügbar. Lasse --model weg, um ein verfügbares Modell zu wählen.",
     liveTitle: "Workbench-Chat",
     liveKeys: "Enter senden  ·  Shift+Enter neue Zeile  ·  Esc Runde abbrechen  ·  Strg+C beenden",
     working: "In Arbeit…",
@@ -65,6 +89,14 @@ export const previewCopy = {
     failed: "Die Terminalvorschau konnte nicht fortgesetzt werden.",
   },
   fr: {
+    signIn:
+      "Terminez la connexion à ChatGPT dans votre navigateur. Si le navigateur ne revient pas, collez ici l’URL de redirection finale et appuyez sur Entrée (saisie masquée). Échap ou Ctrl+C annule la connexion.",
+    browserFailed: "Impossible d’ouvrir la page de connexion dans le navigateur par défaut.",
+    loginFailed: "La connexion à ChatGPT a échoué. Relancez la conversation pour réessayer.",
+    callbackBusy: "Le port 1455 est occupé. Terminez l’autre connexion, puis réessayez.",
+    loginTimeout: "Le délai de connexion à ChatGPT a expiré. Relancez la conversation pour réessayer.",
+    missingModel:
+      "Le modèle demandé est indisponible pour ce compte ChatGPT. Omettez --model pour sélectionner un modèle disponible.",
     liveTitle: "Conversation dans le workbench",
     liveKeys: "Entrée envoyer  ·  Maj+Entrée nouvelle ligne  ·  Échap annuler le tour  ·  Ctrl+C quitter",
     working: "En cours…",

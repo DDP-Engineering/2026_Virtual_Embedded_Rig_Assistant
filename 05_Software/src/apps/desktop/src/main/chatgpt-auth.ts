@@ -2,6 +2,7 @@ import {
   type AuthInteraction,
   type CredentialStore,
   createCollections,
+  loginChatgpt,
   type MutableModels,
   type SettingsService,
 } from "@vera/core";
@@ -142,32 +143,7 @@ export class ChatgptAuth {
         const collection =
           this.host.createCollection?.(this.mapped(store)) ??
           createCollections(credentials, store).subscription;
-        const provider = collection.getProvider("openai");
-        const oauth = provider?.auth.oauth;
-        if (!provider || !oauth) throw veraError("INTERNAL");
-        let providerTask: Promise<unknown> | undefined;
-        collection.setProvider({
-          ...provider,
-          auth: {
-            oauth: {
-              ...oauth,
-              login: (i, options) => {
-                const task = oauth.login(i, options);
-                providerTask = task;
-                return task;
-              },
-            },
-          },
-        });
-        try {
-          await collection.login("openai", "oauth", interaction, {
-            agentName: "VERA",
-            getDeviceId: () => this.host.settings.get().settings.installationId,
-          });
-        } finally {
-          // Models.login races cancellation; drain the provider so its callback port is released.
-          await providerTask?.catch(() => {});
-        }
+        await loginChatgpt(collection, interaction, () => this.host.settings.get().settings.installationId);
         attempt.ctrl.signal.throwIfAborted();
         if (this.host.settings.get().settings.defaultModel === null) {
           const model = collection.getModels("openai")[0];

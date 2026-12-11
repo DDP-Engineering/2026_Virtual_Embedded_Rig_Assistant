@@ -63,3 +63,5 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 ```
 
 Eingabe sendet jede Nachricht in derselben Sitzung. Esc bricht die aktuelle Runde ab, auch wenn sie auf eine Entscheidung wartet. Strg+C schließt den Chat. Zum Fortsetzen verwende die angezeigte ID mit `--session` und dieselbe Workbench.
+
+Für dein ChatGPT-Abonnement starte `vera-cli chat --workbench "./board" --provider chatgpt` und schließe die Anmeldung im Browser ab. Falls der Browser nicht zu VERA zurückkehren kann, füge die letzte Weiterleitungs-URL im wartenden Terminal ein und drücke Enter. Die Eingabe bleibt verborgen. Esc oder Strg+C bricht die Anmeldung ab. VERA wählt das erste für dein Konto verfügbare Modell. Mit `--model <id>` wählst du ein anderes aufgeführtes Modell. Die Anmeldung gilt bis zum Schließen der TUI. Melde dich erneut an, um eine gespeicherte Sitzung fortzusetzen.

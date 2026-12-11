@@ -67,7 +67,15 @@ export async function runPreview(
   });
   const history = new Container();
   screen.addChild(new Text(accent(`VERA  ·  ${session ? copy.liveTitle : copy.title}`), 0, 0));
-  screen.addChild(new Text(session ? session.id : `${copy.intro}\n${copy.live}: vera-cli chat --help`, 0, 0));
+  screen.addChild(
+    new Text(
+      session
+        ? `${session.id}  ${displayText(session.model)}`
+        : `${copy.intro}\n${copy.live}: vera-cli chat --help`,
+      0,
+      0,
+    ),
+  );
   screen.addChild(history);
   const status = new Text("", 0, 0);
   if (session) screen.addChild(status);
