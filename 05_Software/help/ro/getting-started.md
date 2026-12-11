@@ -53,3 +53,13 @@ Dacă agentul vrea să modifice un fișier sau să ruleze un program, îți cere
 ## Încearcă prototipul de terminal offline
 
 Dintr-un terminal, rulează `.\vera-cli.cmd chat --lang ro` din folderul VERA pe Windows sau `vera-cli chat --lang ro` după instalarea pe Linux (`./vera-cli` din pachetul extras). Enter trimite textul și pornește un răspuns demonstrativ predefinit. În timpul redării poți scrie un alt mesaj sau redimensiona fereastra. Shift+Enter sau Ctrl+J adaugă un rând, Esc oprește redarea și Ctrl+C închide prototipul. Mesajele există doar cât timp este deschis prototipul.
+
+## Conversează cu un model din terminal
+
+Deschide un workbench VERA existent cu lansatorul instalat. Înlocuiește folderul, adresa serverului și identificatorul modelului din exemplu.
+
+```text
+vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang ro
+```
+
+Enter trimite fiecare mesaj în aceeași sesiune. Esc anulează tura activă, inclusiv atunci când aceasta așteaptă o decizie. Ctrl+C închide conversația. Pentru a o relua, folosește identificatorul afișat cu `--session` și același workbench.

@@ -1,6 +1,8 @@
 import { stripVTControlCharacters } from "node:util";
 import type { Terminal } from "@earendil-works/pi-tui";
+import type { SessionEvent } from "@vera/shared";
 import { expect, it, vi } from "vitest";
+import type { CliSession } from "./session-host.js";
 import { runPreview } from "./terminal-preview.js";
 
 function fixture() {
@@ -105,5 +107,64 @@ it("restores the shell when a scheduled replay frame fails after input was accep
   } finally {
     controller.abort();
     await observed;
+  }
+});
+
+it("continues the same live conversation after cancelling a decision and preserves the next draft", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  let notify: (event: SessionEvent) => void = () => {};
+  let interrupted = () => {};
+  const wait = new Promise<{ stopReason: "aborted" }>((done) => {
+    interrupted = () => done({ stopReason: "aborted" });
+  });
+  const unsubscribe = vi.fn();
+  const session: CliSession = {
+    id: "ses_board",
+    subscribe(listener) {
+      notify = (event) => listener(undefined, event);
+      return unsubscribe;
+    },
+    send: vi.fn(),
+    waitIdle: vi.fn().mockReturnValueOnce(wait).mockResolvedValue({ stopReason: "end" }),
+    stop: vi.fn(interrupted),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    await vi.waitFor(() => expect(ui.output()).toContain(session.id));
+    ui.type("A");
+    ui.type("\r");
+    expect(session.send).toHaveBeenCalledWith("A");
+    notify({
+      type: "question.requested",
+      question: {
+        turnId: "turn",
+        callId: "call",
+        questionId: "q_00000000000000000000000000",
+        question: "Continue?",
+        choices: ["Yes", "No"],
+        recommended: null,
+        deadline: null,
+      },
+    });
+    await vi.waitFor(() => expect(ui.output()).toContain("Waiting for a decision"));
+    ui.type("B");
+    ui.type("\r");
+    expect(session.send).toHaveBeenCalledTimes(1);
+    ui.type("\x1b");
+    await vi.waitFor(() => expect(ui.output()).toContain("Turn cancelled"));
+    ui.type("\r");
+    expect(session.send).toHaveBeenLastCalledWith("B");
+    notify({ type: "message.done", messageId: "answer", text: "From the model.", citations: [] });
+    await vi.waitFor(() => expect(ui.output()).toContain("VERA › From the model."));
+    expect(session.decide).not.toHaveBeenCalled();
+    ui.type("\x03");
+    await closed;
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  } finally {
+    controller.abort();
+    await closed;
   }
 });

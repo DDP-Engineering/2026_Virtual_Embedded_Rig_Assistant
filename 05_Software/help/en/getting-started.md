@@ -53,3 +53,13 @@ If the agent wants to change a file or run a program, it asks first with an appr
 ## Try the offline terminal preview
 
 In a terminal, run `.\vera-cli.cmd chat --lang en` from the VERA folder on Windows, or `vera-cli chat --lang en` on an installed Linux system (`./vera-cli` in the extracted package). Enter sends your text and plays a fixed sample. While it streams, try typing a second draft or resizing the window. Shift+Enter or Ctrl+J adds a line, Esc stops the sample and Ctrl+C exits. Drafts and replies exist only during the preview.
+
+## Chat with a model in the terminal
+
+Open an existing VERA workbench with the installed launcher. Replace the folder, server address and model ID in the example.
+
+```text
+vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang en
+```
+
+Enter sends each message to the same session. Esc cancels the active turn, including a turn waiting for a decision. Ctrl+C closes chat. To continue later, pass the displayed ID with `--session` and select the same workbench.

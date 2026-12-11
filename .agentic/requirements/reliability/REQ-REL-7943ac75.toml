@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-7943ac75"
+
+title = "Release interactive session ownership on exit"
+
+status = "active"
+
+requirement = """
+When an interactive workbench session host closes, VERA shall release its owned resources and invalidate its session handle.
+"""
+
+verification = "Close with a subscribed turn, reopen a workbench, and verify an old handle and foreign session ID cannot target the previous session."
+
+affected_paths = ["05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/run.ts"]
+
+linked_tests = ["05_Software/tests/integration/cli-session.test.ts", "05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-11
+updated = 2026-12-11

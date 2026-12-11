@@ -2,19 +2,19 @@
 
 ## Routing
 
-Select for the offline `vera chat` terminal preview, `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
+Select for workbench-backed `vera chat` and its offline preview, `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,session-host,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
 
 ## Purpose and boundaries
 
-The `chat` command loads a pi-tui main-screen renderer with an ephemeral editor and deterministic local sample. The headless CLI runs one durable SessionService turn over core/shared with Node-only host adapters. WorkbenchService owns locking and SQLite lifetime. Explicit headless ReplayGateway selects an isolated supplied script; desktop composition owns its separate compiled test boundary.
+The `chat` command loads a pi-tui editor. Explicit connection flags bind it to a durable workbench session; no connection flags select the offline sample. The headless CLI runs one durable SessionService turn over core/shared with Node-only host adapters. WorkbenchService owns locking and SQLite lifetime. Explicit headless ReplayGateway selects an isolated supplied script; desktop composition owns its separate compiled test boundary.
 
 ## Public interface
 
-`chat [--lang en|ro|de|fr]` opens the offline preview on interactive stdin and stdout. Enter starts a synthetic response, Esc cancels the sample, and Ctrl+C leaves the terminal. The preview rejects redirection and TERM=dumb before initializing the renderer. The entry point dynamically loads either the preview or the headless host. No provider, workbench, credentials or session are opened by the preview.
+`chat [--lang en|ro|de|fr]` opens the offline preview on interactive stdin and stdout. Enter starts a synthetic response, Esc cancels the sample, and Ctrl+C leaves the terminal. The preview rejects redirection and TERM=dumb before initializing the renderer. The entry point dynamically loads either the preview or the headless host. No provider, workbench, credentials or session are opened by the preview. With `chat --workbench <dir>` and the run provider options, `withSessionHost` binds a session ID to one opened workbench until exit. Every follow-up uses the same service; Esc cancels an active turn or pending decision. The renderer subscribes to projected events and receives no headless approval flags. Only the headless adapter answers approval requests.
 
-`vera run --advanced key=value` can be repeated, and the last value for a key wins. Each value is validated against the shared Advanced registry for the session scope; an unknown key or an out-of-range value is a usage error (exit 2). `run.ts` passes them as the host's run values (`advanced.run`): they win over stored session values for that run and are never recorded in the session. The host also reads `settings.advanced` and the workbench `advanced` map. Session keys are `toolCallsPerTurn`, `noOutputTimeout` and the switch `autoCompaction`, which takes on/off/true/false; the gateway's hosted header wait is the resolved application `headerWait`. Proof: `src/apps/cli/src/run-args.test.ts`.
+`vera run --advanced key=value` can be repeated, and the last value for a key wins. Each value is validated against the shared Advanced registry for the session scope; an unknown key or an out-of-range value is a usage error (exit 2). `session-host.ts` passes them as the host's run values (`advanced.run`): they win over stored session values for that run and are never recorded in the session. The host also reads `settings.advanced` and the workbench `advanced` map. Session keys are `toolCallsPerTurn`, `noOutputTimeout` and the switch `autoCompaction`, which takes on/off/true/false; the gateway's hosted header wait is the resolved application `headerWait`. Proof: `src/apps/cli/src/run-args.test.ts`.
 
-`run.ts` composes `createCommandShellHost` with the live settings.shell and logger scrubber, reusing
+`session-host.ts` composes `createCommandShellHost` with the live settings.shell and logger scrubber, reusing
 its ProgramRunner/session cleanup. The durable approval path handles run_command and reads saved workbench prefixes for Auto-edit; the TTY prompt
 shows the literal command, cwd and shell. Existing approval flags apply. Command output follows the live agent choice; diagnostics retain logger scrubbing and commands use closed stdin. `tests/integration/commands.test.ts` exercises the
 shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immediate prompt consumers.
@@ -81,7 +81,7 @@ Replay, OpenAI and custom model output use SessionService live agent projection 
 
 | Change | Start | Verification |
 |---|---|---|
-| Interactive preview and restore | terminal-command,terminal-copy,terminal-preview | terminal-preview.test.ts; packaged terminal probes |
+| Interactive preview and restore | terminal-command,terminal-copy,terminal-preview | terminal-preview.test.ts; tests/integration/cli-session.test.ts; packaged terminal probes |
 | Options/exits/event format/resume | index,args,run | tests/integration/cli.test.ts |
 | Node adapters/redaction/cleanup | host-ports,run | host-ports.test.ts;process failures/signals |
 | Bundle/bin/command | build-cli,package manifests | typecheck;real npm vera acceptance |
@@ -93,7 +93,7 @@ REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ
 
 ## Files
 
-Under 05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/host-ports.ts,src/session-output.ts,src/session-output.test.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts,src/plugin.ts,src/provisioning.ts,src/catalog.ts,src/kit-tools.ts}; 02_Tools/build/build-cli.mjs; package.json/package-lock.json; tests/integration/cli.test.ts; tests/fixtures/workbenches/demo-board/board.txt; README.md.
+Under 05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/session-host.ts,src/host-ports.ts,src/session-output.ts,src/session-output.test.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts,src/plugin.ts,src/provisioning.ts,src/catalog.ts,src/kit-tools.ts}; 02_Tools/build/build-cli.mjs; package.json/package-lock.json; tests/integration/cli.test.ts; tests/fixtures/workbenches/demo-board/board.txt; README.md.
 
 CLI selects Exa/Tavily/Brave through ConfiguredWebProvider and applies the same current global enabled/authentication preference. Anonymous ignores keys. API-key mode reads explicit EXA_API_KEY/TAVILY_API_KEY/BRAVE_SEARCH_API_KEY for the selected provider through MemoryCredentials with redaction; it fails closed when absent and never reads Electron safeStorage credentials. No extra CLI flags or endpoint configuration. See [web access](web-search.md).
 

@@ -81,7 +81,7 @@ Run every command from `05_Software`. When Node is not on PATH, prefix it with t
 | `npm run dev` | Electron main, sandboxed preload and React renderer with loopback Vite on 127.0.0.1:5173 (strict port). |
 | `VITE_API=mock npm run dev:renderer` | Browser renderer only, with simulated data, through the same Vite configuration. |
 | `npm run build` | Emits main ESM, sandboxed preload CommonJS and renderer assets into `src/apps/desktop/out`. Production uses the confined `vera://app` origin. |
-| `npm run build:cli` | Bundles the `vera` entry, offline terminal preview, headless host and workers with the pinned esbuild. |
+| `npm run build:cli` | Bundles the `vera` entry, terminal chat, shared CLI session host and workers with the pinned esbuild. |
 | `npm run vera -- <args>` | Builds the CLI, then runs it, for example `vera run`, `vera catalog check`, `vera catalog build`, `vera plugin install`. See [headless CLI](../knowledge/headless-cli.md). |
 | `npm run format` | Biome formatting and safe fixes, for `05_Software` and the `02_Tools` script folders. |
 | `npm run help:shortcuts` | Regenerates `help/<lang>/shortcuts.md` from the shortcut registry. |

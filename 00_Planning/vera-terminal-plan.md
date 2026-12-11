@@ -103,11 +103,11 @@ Acceptance:
 - If a platform or packaging check fails, diagnose the pi-tui integration and rerun that check.
   Revisit the renderer decision only for a documented user-visible limitation.
 
-**Prototype.** Run `vera-cli chat --lang en` (`ro`, `de` and `fr` are also available).
+**Package 1, implemented.** Run `vera-cli chat --lang en` (`ro`, `de` and `fr` are also available).
 From the source checkout, run `python ../02_Tools/environment/npmw.py run vera -- chat --lang en`
 in `05_Software`. Enter submits a draft and streams a fixed local response. Esc stops playback
-and Ctrl+C exits. This prototype keeps all text in memory. A live model, workbench and saved
-conversation belong to later packages.
+and Ctrl+C exits. This offline preview keeps its text in memory. For a workbench conversation,
+use the package 2 invocation below.
 
 The prototype uses pi-tui 1.9.1 on the main screen. On Windows the console launcher captures
 the original terminal modes before starting Electron and restores them on exit. On Linux the
@@ -115,6 +115,24 @@ launcher runs Electron directly. Platform evidence and acceptance observations a
 [the package 1 task](../.agentic/tasks/TASK-bfe819dc.md).
 
 ### 2. Shared CLI host and interactive lifecycle
+
+**Package 2, implemented.** Start a workbench conversation with a local OpenAI-compatible provider:
+
+```text
+vera-cli chat --workbench "<workbench directory>" --provider custom --base-url http://localhost:1234/v1 --model "<model ID>"
+```
+
+In the source checkout, use `python ../02_Tools/environment/npmw.py run vera -- chat` from
+`05_Software` with the same options. Pass `--provider replay --script <file>` for a deterministic
+session. The terminal stays open between turns. Esc cancels the active turn and Ctrl+C exits.
+Use `--session <id>` to continue a saved conversation in the same workbench. A turn that
+requires a manual decision can be cancelled with Esc. Keyboard approval controls belong to
+package 3.
+
+On Windows and Ubuntu 24.04 under WSL2, a second prompt recalled a unique board label through
+LM Studio. A deterministic endpoint also verified that cancellation before or during a reply
+closed the request and allowed another turn under the same stored session ID.
+See [the package 2 task](../.agentic/tasks/TASK-f50a9dd4.md).
 
 Depends on 1. Separate host lifetime from turn execution. Keep one workbench lease and agent service
 through several prompts, with predictable cleanup on exit and switch. Route `chat` and existing

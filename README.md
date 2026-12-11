@@ -104,7 +104,8 @@ The desktop packages include the CLI. On Windows, run `vera-cli.cmd` from the in
 extracted folder. The Linux deb installs `vera-cli` on the system path. For AppImage, extract it with
 `--appimage-extract` and run `./squashfs-root/vera-cli`. Pass `--help` to see the available commands.
 
-For the offline terminal preview, pass `chat` and optionally `--lang en|ro|de|fr`.
+For a conversation with a model, pass `chat --workbench <dir> --provider custom --base-url <url>/v1 --model <id>`.
+See `chat --help` for provider options. For the offline terminal preview, pass `chat` and optionally `--lang en|ro|de|fr`.
 Press Enter to play a sample response, Esc to stop the replay, and Ctrl+C to exit.
 
 From a source checkout:

@@ -8,6 +8,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Terminal chat keeps follow-up messages in one workbench session and supports cancelling an active turn.
+
 - The CLI opens an interactive offline terminal preview with `chat` on Windows and Linux.
 
 ### Changed

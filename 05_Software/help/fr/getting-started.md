@@ -53,3 +53,13 @@ Si l’agent veut modifier un fichier ou exécuter un programme, il vous le dema
 ## Essayer l’aperçu du terminal hors ligne
 
 Dans un terminal Windows, lancez `.\vera-cli.cmd chat --lang fr` depuis le dossier VERA. Sous Linux, utilisez `vera-cli chat --lang fr` après installation (`./vera-cli` dans le paquet extrait). Entrée envoie votre texte et lance une réponse prédéfinie. Pendant la lecture, essayez de rédiger un second message ou de redimensionner la fenêtre. Maj+Entrée ou Ctrl+J insère une ligne, Échap arrête la lecture et Ctrl+C ferme l’aperçu. Les textes restent en mémoire uniquement pendant l’aperçu.
+
+## Dialoguer avec un modèle dans le terminal
+
+Ouvrez un workbench VERA existant avec le lanceur installé. Remplacez le dossier, l’adresse du serveur et l’identifiant du modèle dans cet exemple.
+
+```text
+vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang fr
+```
+
+Entrée envoie chaque message dans la même session. Échap annule le tour en cours, y compris pendant l’attente d’une décision. Ctrl+C ferme la conversation. Pour la reprendre, utilisez l’identifiant affiché avec `--session` et le même workbench.

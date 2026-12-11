@@ -53,3 +53,13 @@ Möchte der Agent eine Datei ändern oder ein Programm ausführen, fragt er zuer
 ## Offline-Terminalvorschau ausprobieren
 
 Starte im Terminal unter Windows `.\vera-cli.cmd chat --lang de` aus dem VERA-Ordner. Unter Linux verwende nach der Installation `vera-cli chat --lang de` (im entpackten Paket `./vera-cli`). Eingabe sendet deinen Text und startet eine feste Beispielantwort. Während der Wiedergabe kannst du weiterschreiben oder die Fenstergröße ändern. Umschalt+Eingabe oder Strg+J fügt eine Zeile ein, Esc stoppt die Wiedergabe und Strg+C beendet die Vorschau. Die Texte bleiben nur für die Dauer der Vorschau im Speicher.
+
+## Im Terminal mit einem Modell chatten
+
+Öffne eine vorhandene VERA-Workbench mit dem installierten Starter. Ersetze den Ordner, die Serveradresse und die Modell-ID im Beispiel.
+
+```text
+vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang de
+```
+
+Eingabe sendet jede Nachricht in derselben Sitzung. Esc bricht die aktuelle Runde ab, auch wenn sie auf eine Entscheidung wartet. Strg+C schließt den Chat. Zum Fortsetzen verwende die angezeigte ID mit `--session` und dieselbe Workbench.

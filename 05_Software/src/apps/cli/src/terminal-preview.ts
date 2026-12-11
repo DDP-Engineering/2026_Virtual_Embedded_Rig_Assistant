@@ -10,6 +10,7 @@ import {
   Text,
   TuiMainScreen,
 } from "@earendil-works/pi-tui";
+import type { CliSession } from "./session-host.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 
 const plain = (value: string) => value;
@@ -38,8 +39,13 @@ class PreviewScreen extends TuiMainScreen {
   }
 }
 
-/** Own the terminal for one offline sample session; the host supplies signals and locale. */
-export async function runPreview(language: PreviewLanguage, signal: AbortSignal, terminal?: Terminal) {
+/** Own the terminal for a sample or workbench-backed session. */
+export async function runPreview(
+  language: PreviewLanguage,
+  signal: AbortSignal,
+  terminal?: Terminal,
+  session?: CliSession,
+) {
   if (signal.aborted) return;
   // Pi's developer traces include the draft. VERA's offline preview keeps it in memory.
   delete process.env.PI_TUI_WRITE_LOG;
@@ -60,11 +66,13 @@ export async function runPreview(language: PreviewLanguage, signal: AbortSignal,
     },
   });
   const history = new Container();
-  screen.addChild(new Text(accent(`VERA  ·  ${copy.title}`), 0, 0));
-  screen.addChild(new Text(copy.intro, 0, 0));
+  screen.addChild(new Text(accent(`VERA  ·  ${session ? copy.liveTitle : copy.title}`), 0, 0));
+  screen.addChild(new Text(session ? session.id : `${copy.intro}\n${copy.live}: vera-cli chat --help`, 0, 0));
   screen.addChild(history);
+  const status = new Text("", 0, 0);
+  if (session) screen.addChild(status);
   screen.addChild(editor);
-  screen.addChild(new Text(copy.keys, 0, 0));
+  screen.addChild(new Text(session ? copy.liveKeys : copy.keys, 0, 0));
   screen.setFocus(editor);
 
   let stop = () => {};
@@ -74,8 +82,73 @@ export async function runPreview(language: PreviewLanguage, signal: AbortSignal,
     ticker = undefined;
     editor.disableSubmit = false;
   }
+  let closed = false;
+  let reply: Text | undefined;
+  let messageId: string | undefined;
+  let text = "";
+  const off = session?.subscribe((_seq, event) => {
+    switch (event.type) {
+      case "message.user":
+        history.addChild(new Text(`\n${copy.you} › ${displayText(event.text)}`, 0, 0));
+        break;
+      case "message.delta":
+      case "message.done":
+        if (!reply || event.messageId !== messageId) {
+          messageId = event.messageId;
+          text = "";
+          reply = new Text("", 0, 0);
+          history.addChild(reply);
+        }
+        text = event.type === "message.done" ? event.text : text + event.text;
+        reply.setText(`VERA › ${displayText(text)}`);
+        break;
+      case "approval.requested":
+      case "question.requested":
+        status.setText(copy.waiting);
+        break;
+      case "approval.decided":
+      case "question.settled":
+      case "turn.started":
+        status.setText(copy.working);
+        break;
+      default:
+        return;
+    }
+    screen.requestRender();
+  });
+  async function send(input: string) {
+    if (!session) return;
+    editor.disableSubmit = true;
+    try {
+      session.send(input);
+      const result = await session.waitIdle();
+      if (!closed) {
+        const reason = result?.stopReason;
+        status.setText(
+          reason === "end"
+            ? ""
+            : reason === "aborted"
+              ? copy.cancelled
+              : reason === "limit"
+                ? copy.limit
+                : copy.turnFailed,
+        );
+      }
+    } catch {
+      if (!closed) status.setText(copy.turnFailed);
+    } finally {
+      if (!closed) {
+        editor.disableSubmit = false;
+        screen.requestRender();
+      }
+    }
+  }
   editor.onSubmit = (input) => {
-    if (!input) return;
+    if (!input.trim()) return;
+    if (session) {
+      void send(input);
+      return;
+    }
     history.addChild(new Text(`\n${copy.you} › ${displayText(input)}`, 0, 0));
     const reply = new Text(`${copy.sample} ›`, 0, 0);
     history.addChild(reply);
@@ -97,6 +170,10 @@ export async function runPreview(language: PreviewLanguage, signal: AbortSignal,
       stop();
       return { consume: true };
     }
+    if (session && editor.disableSubmit && matchesKey(data, "escape")) {
+      session.stop();
+      return { consume: true };
+    }
     if (ticker && matchesKey(data, "escape")) {
       endReplay();
       history.addChild(new Text(copy.stopped, 0, 0));
@@ -113,6 +190,8 @@ export async function runPreview(language: PreviewLanguage, signal: AbortSignal,
       screen.start();
     });
   } finally {
+    closed = true;
+    off?.();
     signal.removeEventListener("abort", stop);
     endReplay();
     screen.stop();

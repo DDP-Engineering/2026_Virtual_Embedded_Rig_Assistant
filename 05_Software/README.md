@@ -284,6 +284,14 @@ Use `--lang en|ro|de|fr` after `chat` for an explicit language. In a packaged in
 or Ctrl+J adds a line, Esc stops replay and Ctrl+C exits. Type a second draft or resize the terminal
 during playback. The prototype keeps the conversation in memory and needs no model or workbench.
 
+## Workbench terminal chat
+
+Run `python ../02_Tools/environment/npmw.py run vera -- chat --workbench <dir> --provider custom --base-url <url>/v1 --model <id>`
+from this folder. Supply an existing VERA workbench. Use `chat --help` for OpenAI and Replay options.
+Each prompt uses the same durable session. Esc cancels an active turn, including one waiting for approval
+or an answer. Ctrl+C exits and releases the workbench. Pass the displayed session ID with `--session`
+to continue the conversation in the same workbench.
+
 ## Headless CLI
 
 Index and search local workbench documents with `npm run vera -- index --workbench <dir>`
