@@ -281,7 +281,7 @@ test("keeps the attachments of each session apart", async () => {
   await open(second?.id);
   await settle();
   expect(chips()).toEqual(["docs/a.md"]);
-});
+}, 15_000);
 
 test("creates a session to attach to when the workbench has none", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });

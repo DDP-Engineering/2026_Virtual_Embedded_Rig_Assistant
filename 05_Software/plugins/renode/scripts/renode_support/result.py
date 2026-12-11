@@ -174,7 +174,15 @@ class Run:
         try:
             with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
-            os.replace(temporary, self.folder / "result.json")
+            # Windows readers can briefly deny replacement of the previous checkpoint.
+            for attempt in range(6):
+                try:
+                    os.replace(temporary, self.folder / "result.json")
+                    break
+                except PermissionError as error:
+                    if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == 5:
+                        raise
+                    time.sleep(0.02 * 2**attempt)
         except OSError:
             pass
 

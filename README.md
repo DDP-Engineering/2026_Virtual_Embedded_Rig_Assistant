@@ -29,8 +29,8 @@ instruments.
 - **Workbenches.** A workbench is a local folder with the project's documents, skills and settings
   under `.vera/`. Workbenches can be pinned, edited or opened read-only.
 - **Local document search.** PDF, Office, OpenDocument, HTML, Markdown and text files are indexed on
-  the machine, with local embeddings. Answers cite pages, headings or lines, and a citation opens
-  the built-in viewer at that place.
+  the machine, with local embeddings. Workbench setup also detects CSV pinouts and TSV register maps.
+  Answers cite pages, headings or lines, and a citation opens the built-in viewer at that place.
 - **Chat and files.** View an open document or Git diff beside the chat. Pin tabs, reopen a closed
   tab or search by title or path. A file named in a reply opens with one click. A reply cut at the
   model's output limit goes on by itself. Dictation with Whisper works offline.

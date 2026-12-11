@@ -127,7 +127,9 @@ test("native detected shell choices start compatible terminals and preserve exis
         .getByRole("button", { name: "Save", exact: true });
       await save.click();
       await expect(save).toBeDisabled();
-      expect((await invoke(page, "app.settings.get", {})).settings.shell).toBe(choice.executable);
+      await expect
+        .poll(async () => (await invoke(page, "app.settings.get", {})).settings.shell)
+        .toBe(choice.executable);
       await page.locator('[data-action="leave-settings"]').click();
       if (!(await page.locator("#tab-terminal").isVisible()))
         await page.locator('[data-toggle="right"]').click();

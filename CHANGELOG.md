@@ -6,6 +6,12 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
+### Added
+
+- Windows and Linux desktop packages include the headless VERA command-line tool.
+
 ### Changed
 
 - Session rows omit dates, and the sidebar fits more sessions and workbenches.
@@ -17,9 +23,4 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Workbench creation detects folders containing only CSV or TSV files.
 - Indexing settings explain invalid chunk overlap before a workbench is created.
-
-## [0.11.0] - 2026-12-11
-
-### Added
-
-- Windows and Linux desktop packages include the headless VERA command-line tool.
+- renode 0.3.2: A brief Windows file lock no longer drops the simulation checkpoint needed after a stop.

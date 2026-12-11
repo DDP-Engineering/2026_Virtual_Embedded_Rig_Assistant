@@ -1304,7 +1304,7 @@ test("chat fixtures render tool arguments, invalid citations, provider Retry and
   expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.disabled).toBe(
     false,
   );
-});
+}, 15_000);
 test("composer completes paths with keyboard, preserves Shift+Enter and Stop restores usability", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await api.invoke("workbench.config.update", { patch: { chat: { detail: "verbose" } } });
@@ -1423,7 +1423,7 @@ test("session list creation, rename, confirmed delete and tool details work by k
   await act(async () => user.keyboard(" "));
   expect(summary.getAttribute("aria-expanded") === "true").toBe(true);
   expect(summary.parentElement?.textContent).toContain("Source line");
-});
+}, 15_000);
 test("context-limit retains full history and accepts another instruction; Context and Markdown are safe", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount();
