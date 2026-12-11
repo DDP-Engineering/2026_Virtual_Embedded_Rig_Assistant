@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Terminal navigation, ro: Navigare în terminal, de: Terminalnavigation, fr: Navigation dans le terminal }
+    text:
+      en: Set up providers, switch workbenches and manage your sessions in the terminal.
+      ro: Configurează furnizori, schimbă workbench-ul și gestionează sesiunile din terminal.
+      de: Richte Anbieter ein, wechsle Workbenches und verwalte deine Sitzungen im Terminal.
+      fr: Configurez les fournisseurs, changez de workbench et gérez vos sessions dans le terminal.
+  - category: new
     topic: { en: Plugin setup, ro: Configurare pluginuri, de: Plugin-Einrichtung, fr: Configuration des plugins }
     text:
       en: Review and install plugins, trust workbench packages and configure credentials in the terminal.

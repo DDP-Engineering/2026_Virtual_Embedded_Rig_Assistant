@@ -434,3 +434,46 @@ it.each(["turn.done", "session.interrupted"] as const)(
     }
   },
 );
+
+it("removes the setup hint when the profile acquires its first model", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  let publish: (event: SessionEvent) => void = () => {};
+  const session: CliSession = {
+    id: "ses_empty",
+    model: "",
+    control: vi.fn(async () => ({
+      model: "",
+      reasoning: null,
+      mode: "ask",
+      workbench: "Demo",
+      title: "",
+      turns: 0,
+      tools: 0,
+      usage: {},
+      layouts: {},
+    })),
+    subscribe(fn) {
+      publish = (event) => fn(undefined, event);
+      return () => {};
+    },
+    send: vi.fn(),
+    waitIdle: vi.fn(),
+    stop: vi.fn(),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    await vi.waitFor(() => expect(ui.output()).toContain("Choose /providers"));
+    ui.terminal.write.mockClear();
+    publish({ type: "session.updated", modelRef: "custom:lab/two" });
+    ui.terminal.columns = 72;
+    ui.resize();
+    await vi.waitFor(() => expect(ui.output()).toContain("ses_empty"));
+    expect(ui.output()).not.toContain("Choose /providers");
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});

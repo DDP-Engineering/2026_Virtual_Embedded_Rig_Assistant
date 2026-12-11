@@ -146,7 +146,10 @@ export class ProviderSettings {
       return failed;
     }
   }
-  save(request: ProviderSave): Promise<{ status: "saved" | "consent-required" }> {
+  save(
+    request: ProviderSave,
+    options?: { bindKeyToEndpoint: boolean },
+  ): Promise<{ status: "saved" | "consent-required" }> {
     // Submitted keys register even when configuration validation rejects the request.
     if (typeof request?.apiKey === "string") this.credentials.registerSecret(request.apiKey);
     const parsed = providerSaveSchema.safeParse(request);
@@ -179,6 +182,15 @@ export class ProviderSettings {
         const found = input.id ? providers.custom.findIndex((c) => `custom:${c.slug}` === input.id) : -1;
         if (input.id && found < 0) throw veraError("NOT_FOUND");
         const previous = providers.custom[found];
+        // Check the current connection inside the queue, after any concurrent editor has saved.
+        if (
+          options?.bindKeyToEndpoint &&
+          previous &&
+          !previous.preset &&
+          previous.baseUrl !== input.config.baseUrl &&
+          input.apiKey === undefined
+        )
+          throw veraError("CONFLICT");
         if (previous && !samePresetBinding(previous.preset, input.config.preset)) throw veraError("DENIED");
         if (input.config.preset && input.config.supportsTools !== undefined) throw veraError("INVALID");
         const slug =

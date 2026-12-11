@@ -20,6 +20,7 @@ import { subscriptionStore } from "./subscription-store.js";
 const LOGIN_TIMEOUT_MS = 600000;
 type Prompt = { id: string; resolve: (value: string) => void; reject: (reason: unknown) => void };
 type Attempt = {
+  owner?: symbol | undefined;
   ctrl: AbortController;
   consent?: boolean;
   prompt?: Prompt | undefined;
@@ -41,8 +42,9 @@ export class ChatgptAuth {
       createCollection?: (store: CredentialStore) => MutableModels;
     },
   ) {}
-  async status(): Promise<ChatgptStatus> {
+  async status(owner?: symbol): Promise<ChatgptStatus> {
     const c = await this.host.credentials.read("chatgpt");
+    if (owner && this.pending && owner !== this.pending.owner) throw veraError("CONFLICT");
     return chatgptStatusSchema.parse({
       connected: c?.type === "oauth",
       ...(c?.type === "oauth" && Number.isFinite(new Date(c.expires).getTime())
@@ -61,7 +63,7 @@ export class ChatgptAuth {
       ...(this.error ? { error: this.error } : {}),
     });
   }
-  async login(input: ChatgptLogin): Promise<ChatgptStatus> {
+  async login(input: ChatgptLogin, owner?: symbol): Promise<ChatgptStatus> {
     if (this.closed) throw veraError("DENIED");
     if (this.loggingOut) throw veraError("BUSY");
     const parsed = chatgptLoginSchema.safeParse(input);
@@ -69,7 +71,13 @@ export class ChatgptAuth {
     const request = parsed.data;
     if ("manualCode" in request) {
       const p = this.pending?.prompt;
-      if (!p || p.id !== request.promptId || this.pending?.ctrl.signal.aborted) throw veraError("CONFLICT");
+      if (
+        (owner && owner !== this.pending?.owner) ||
+        !p ||
+        p.id !== request.promptId ||
+        this.pending?.ctrl.signal.aborted
+      )
+        throw veraError("CONFLICT");
       this.host.credentials.registerSecret(request.manualCode);
       if (this.pending) this.pending.prompt = undefined;
       p.resolve(request.manualCode);
@@ -84,6 +92,7 @@ export class ChatgptAuth {
     this.consentRequired = false;
     this.error = undefined;
     const attempt: Attempt = {
+      owner,
       ctrl: new AbortController(),
       task: Promise.resolve(),
       timedOut: false,
@@ -187,8 +196,9 @@ export class ChatgptAuth {
   async settled(): Promise<void> {
     await this.pending?.task;
   }
-  async cancel(): Promise<Record<string, never>> {
+  async cancel(owner?: symbol): Promise<Record<string, never>> {
     const attempt = this.pending;
+    if (owner && attempt?.owner !== owner) return {};
     attempt?.ctrl.abort();
     await attempt?.task;
     this.consentRequired = false;

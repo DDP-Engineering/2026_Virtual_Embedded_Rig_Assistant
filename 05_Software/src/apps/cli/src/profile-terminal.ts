@@ -107,6 +107,8 @@ export async function withProfileSession<T>(
     string,
     Extract<SessionEvent, { type: "question.requested" | "approval.requested" }>
   >();
+  let ready: { id: string; model: string; folder: string };
+  let onBinding: (() => void) | undefined;
   const signing = new AbortController();
   let active: Socket | undefined;
   let next = 0;
@@ -159,6 +161,12 @@ export async function withProfileSession<T>(
           });
         return;
       }
+      if (reply.type === "binding") {
+        ready = reply;
+        decisions.clear();
+        onBinding?.();
+        return;
+      }
       if (reply.type === "event") {
         const e = reply.event;
         if (e.type === "approval.requested") decisions.set(e.approvalId, e);
@@ -194,12 +202,25 @@ export async function withProfileSession<T>(
     launch(invitation, options.data, authenticated.reject);
     await authenticated.promise;
     clearTimeout(timer);
-    const ready = terminalReadySchema.parse(await call(options.open));
+    ready = { ...terminalReadySchema.parse(await call(options.open)), folder: options.open.folder };
     signing.abort();
     let idle: ReturnType<CliSession["waitIdle"]> = Promise.resolve(null);
     const session: CliSession = {
-      ...ready,
-      workbench: options.open.folder,
+      get id() {
+        return ready.id;
+      },
+      get model() {
+        return ready.model;
+      },
+      get workbench() {
+        return ready.folder;
+      },
+      onBinding(listener) {
+        onBinding = listener;
+        return () => {
+          onBinding = undefined;
+        };
+      },
       control: call,
       subscribe(listener, approval) {
         const onEvent = (seq: number | undefined, e: SessionEvent) => {

@@ -396,3 +396,208 @@ it("lists file, fixed value and credential state, pointing a missing program to 
   expect(panel.render()).toContain("Stored");
   expect(panel.render()).toContain("lab");
 });
+
+it("offers profile navigation and saves a discovered endpoint without echoing the draft key", async () => {
+  const { session } = fixture();
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "providers") {
+      switch (call.request.action) {
+        case "list":
+          return {
+            openai: { id: "openai", configured: false, hint: null, storage: null },
+            chatgpt: { id: "chatgpt" },
+            custom: [],
+            secureStorage: true,
+            connected: false,
+          };
+        case "discover":
+          return {
+            baseUrl: "http://localhost:9000/v1",
+            models: [{ id: "one", name: "One", reasoningOptions: [] }],
+          };
+        case "save":
+          return null;
+      }
+    }
+    throw Error("unexpected");
+  });
+  session.control = control;
+  const help = await terminalControl("/help", session, model, copy);
+  for (const cmd of ["providers", "workbench", "new", "rename", "resume", "archive"])
+    expect(help).toContain("/" + cmd);
+  const panel = await terminalControl("/providers add lmstudio", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing provider panel");
+  for (const data of [
+    "Bench",
+    "\r",
+    "http://localhost:9000/v1",
+    "\r",
+    "private-key",
+    "\r",
+    "\r",
+    "\r",
+    "\r",
+    "\r",
+  ]) {
+    await panel.input(data);
+    expect(panel.render()).not.toContain("private-key");
+  }
+  expect(control).toHaveBeenLastCalledWith({
+    op: "providers",
+    request: {
+      action: "save",
+      value: expect.objectContaining({
+        apiKey: "private-key",
+        config: expect.objectContaining({ model: "one", protocol: "lmstudio" }),
+      }),
+    },
+  });
+  expect(session.send).not.toHaveBeenCalled();
+});
+it("confirms archive, renames the current session and switches through the keyboard picker", async () => {
+  const { session } = fixture();
+  const id = "ses_00000000000000000000000001";
+  const control = vi.fn(async (request: TerminalCall) =>
+    request.op === "sessions" ? [{ id, title: "Another" }] : null,
+  );
+  session.control = control;
+  await terminalControl("/rename A title", session, model, copy);
+  expect(control).toHaveBeenCalledWith({ op: "rename", title: "A title" });
+  const panel = async (cmd: string) => {
+    const p = await terminalControl(cmd, session, model, copy);
+    if (typeof p === "string" || !("input" in p)) throw Error("missing panel");
+    return p;
+  };
+  const first = await panel("/archive");
+  expect(first.input("\x1b")).toBe("close");
+  expect(control).toHaveBeenCalledTimes(1);
+  const confirm = await panel("/archive");
+  await confirm.input("\r");
+  expect(control).toHaveBeenLastCalledWith({ op: "archive" });
+  const choose = await panel("/resume");
+  expect(choose.render()).toContain("Another");
+  await choose.input("\r");
+  expect(control).toHaveBeenLastCalledWith({ op: "navigate", session: id });
+  await terminalControl("/new", session, model, copy);
+  expect(control).toHaveBeenLastCalledWith({ op: "navigate" });
+});
+it("cancels model edits and sign-in without changing the model or leaking the manual response", async () => {
+  let complete = () => {};
+  const wait = new Promise<void>((done) => {
+    complete = done;
+  });
+  const { session } = fixture();
+  const control = vi.fn(async (request: TerminalCall) => {
+    if (request.op !== "providers") throw Error("unexpected");
+    switch (request.request.action) {
+      case "list":
+        return {
+          openai: { id: "openai", configured: true, hint: null, storage: null, enabledModels: ["one"] },
+          chatgpt: { id: "chatgpt" },
+          custom: [],
+          secureStorage: true,
+          connected: false,
+        };
+      case "models":
+        return ["one", "two"];
+      case "login":
+        return { prompt: "manual" };
+      case "wait":
+        return wait;
+      case "cancel":
+        complete();
+        return null;
+      default:
+        return null;
+    }
+  });
+  session.control = control;
+  for (const cmd of ["/providers models openai", "/providers login chatgpt"]) {
+    const p = await terminalControl(cmd, session, model, copy);
+    if (typeof p === "string" || !("input" in p)) throw Error("missing provider panel");
+    if (cmd.includes("login")) {
+      const signing = p.input("\r");
+      await vi.waitFor(() => expect(p.render()).toContain(copy.navigation.code));
+      await p.input("private");
+      expect(p.render()).not.toContain("private");
+      await p.input("\x1b");
+      await signing;
+      continue;
+    } else {
+      await p.input("\x1b[B");
+      await p.input(" ");
+    }
+    await p.input("\x1b");
+  }
+  expect(control.mock.calls.map(([r]) => (r.op === "providers" ? r.request.action : r.op))).toEqual([
+    "list",
+    "models",
+    "list",
+    "login",
+    "wait",
+    "cancel",
+  ]);
+});
+
+it.each(["browser", "manual"])("finishes %s sign-in with a fallback field open", async (mode) => {
+  const { session } = fixture();
+  let complete = () => {};
+  const wait = new Promise<void>((done) => {
+    complete = done;
+  });
+  const control = vi.fn(async (request: TerminalCall) => {
+    if (request.op !== "providers") throw Error("unexpected");
+    switch (request.request.action) {
+      case "list":
+        return {
+          openai: { id: "openai", configured: false, hint: null, storage: null },
+          chatgpt: { id: "chatgpt" },
+          custom: [],
+          secureStorage: true,
+          connected: false,
+        };
+      case "login":
+        return { prompt: "fallback" };
+      case "wait":
+        return wait;
+      case "redirect":
+        complete();
+        return null;
+      default:
+        throw Error("unexpected");
+    }
+  });
+  session.control = control;
+  const redraw = vi.fn();
+  const panel = await terminalControl("/providers login chatgpt", session, model, copy, redraw);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing provider panel");
+  const pending = panel.input("\r");
+  await vi.waitFor(() => expect(redraw).toHaveBeenCalledOnce());
+  expect(panel.render()).toContain(copy.navigation.code);
+  await panel.input("private");
+  expect(panel.render()).not.toContain("private");
+  if (mode === "browser") complete();
+  else await panel.input("\r");
+  await pending;
+  expect(panel.closed).toBe(true);
+  expect(panel.result).toBe(copy.settings.saved);
+  expect(control).toHaveBeenCalledTimes(mode === "browser" ? 3 : 4);
+  expect(session.send).not.toHaveBeenCalled();
+});
+
+it("keeps malformed discovery endpoints out of the authenticated stream", async () => {
+  const { session } = fixture();
+  const control = vi.fn(async () => ({
+    openai: { id: "openai", configured: false, hint: null, storage: null },
+    chatgpt: { id: "chatgpt" },
+    custom: [],
+    secureStorage: true,
+    connected: false,
+  }));
+  session.control = control;
+  const panel = await terminalControl("/providers add lmstudio", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing provider panel");
+  for (const data of ["Bench", "\r", "not-a-url", "\r", "\r"]) await panel.input(data);
+  expect(panel.render()).toContain(copy.failed);
+  expect(control).toHaveBeenCalledTimes(1);
+});

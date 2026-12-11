@@ -109,6 +109,15 @@ const waiting = (i: AuthInteraction) =>
     i.signal?.addEventListener("abort", () => reject(i.signal?.reason), { once: true });
   });
 describe("ChatGPT login lifecycle", () => {
+  it("only cancels an owned terminal login", async () => {
+    const h = await harness(waiting);
+    const owner = Symbol("owner");
+    await h.auth.login({}, owner);
+    await h.auth.cancel(Symbol("another"));
+    expect((await h.auth.status()).state).toBe("pending");
+    await h.auth.cancel(owner);
+    expect((await h.auth.status()).state).toBe("idle");
+  });
   it("drains delayed OAuth startup on cancellation and rejects stale prompts before a new login", async () => {
     let release: (() => void) | undefined;
     let count = 0;

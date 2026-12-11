@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Configure providers and switch workbenches, create, resume, rename and archive sessions from the terminal.
 - Review, install, trust and configure plugins and set up their programs in the interactive terminal.
 
 - Browse, inspect, enable and disable plugins, tools and skills in the terminal's active workbench.

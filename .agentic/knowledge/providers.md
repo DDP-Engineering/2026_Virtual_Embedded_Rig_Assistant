@@ -7,7 +7,7 @@ providers.list/save/remove and Settings Providers. Connection tests route to [LL
 provider-settings.ts under `05_Software/src/apps/desktop/src`. Configuration schemas live in shared providers.ts.
 [Application data](app-data.md) owns settings validation/atomic ports; [IPC boundary](ipc-boundary.md)
 owns sender/schema transport; [renderer foundation](renderer-foundation.md) owns shell/accessibility.
-[LLM gateway](llm-gateway.md) owns model requests, capabilities and connection tests. Desktop and profile-backed terminal chat share the same ChatgptAuth instance and credentials. A terminal sign-in uses secure storage when available and memory when unavailable. ChatgptAuth owns the Desktop OAuth lifecycle; subscription-store preserves its storage choice through refresh.
+[LLM gateway](llm-gateway.md) owns model requests, capabilities and connection tests. Desktop and profile-backed terminal chat share the same ChatgptAuth instance and credentials. A terminal sign-in uses secure storage when available and memory when unavailable. The terminal-providers adapter binds manual redirects and cancellation to the owner of the login attempt. Its profile actions route provider edits to ProviderSettings and discovery and connection tests to ProviderGateway. Keys and manual codes use hidden input. A browser callback can still complete while the manual fallback is visible. The host writes a first session model only after success. ProviderSettings checks terminal endpoint changes in its write queue to prevent a stale editor from reusing a key for another URL. ChatgptAuth owns the Desktop OAuth lifecycle; subscription-store preserves its storage choice through refresh.
 
 ## Purpose and boundaries
 

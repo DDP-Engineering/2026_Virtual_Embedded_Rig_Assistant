@@ -28,12 +28,14 @@ import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
 import { terminalCapabilities } from "./terminal-capabilities.js";
 import { type TerminalPluginHost, TerminalPluginSetup } from "./terminal-plugin-setup.js";
+import { type TerminalProviderHost, TerminalProviders } from "./terminal-providers.js";
 import { terminalSettings } from "./terminal-settings.js";
 import { saveLayout, sessionStatus } from "./terminal-status.js";
 
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
-interface Host extends TerminalPluginHost {
+interface Host extends TerminalPluginHost, TerminalProviderHost {
+  afterArchive?(s: SessionService, snapshot: WorkbenchSnapshot, id: string): Promise<void>;
   acquire(folder: string): Promise<Lease>;
   gateway: () => ProviderGateway;
   providers: ProviderSettings;
@@ -109,7 +111,9 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
 }
 
 class BoundSession {
-  private readonly pluginSetup = new TerminalPluginSetup();
+  private pluginSetup = new TerminalPluginSetup();
+  private readonly connections: TerminalProviders;
+  private switching = false;
   private opened = false;
   private lease: Lease | undefined;
   private id: string | undefined;
@@ -118,16 +122,22 @@ class BoundSession {
   private sending: AbortController | undefined;
   private ownedTurn: string | undefined;
   private promptId: string | undefined;
+  private readonly loginOwner = Symbol("initial terminal login");
   constructor(
     private host: Host,
     private emit: (reply: TerminalReply) => void,
     private signal: AbortSignal,
-  ) {}
+  ) {
+    this.connections = new TerminalProviders(host, signal);
+  }
   private async signIn() {
     const auth = this.host.auth();
     if ((await auth.status()).connected) return;
     this.signal.throwIfAborted();
-    const start = await auth.login(this.host.credentials.secureStorage ? {} : { storageConsent: false });
+    const start = await auth.login(
+      this.host.credentials.secureStorage ? {} : { storageConsent: false },
+      this.loginOwner,
+    );
     let status = start;
     try {
       while (!status.connected) {
@@ -142,72 +152,120 @@ class BoundSession {
         status = await auth.status();
       }
     } finally {
-      if (this.signal.aborted) await auth.cancel();
+      if (this.signal.aborted) await auth.cancel(this.loginOwner);
       this.promptId = undefined;
     }
   }
+  private selected(existing: string | null, workbench: string | null) {
+    try {
+      return this.host.gateway().modelReference(existing, workbench);
+    } catch (e) {
+      if (e && typeof e === "object" && "messageKey" in e && e.messageKey === "provider.noModel") return "";
+      throw e;
+    }
+  }
+  private requireIdle() {
+    if (this.service && this.id) {
+      const state = this.service.get(this.id).snapshot;
+      if (
+        this.sending ||
+        state.activeTurnId ||
+        state.approvals.some((r) => r.decision === null) ||
+        state.questions.some((q) => q.outcome === null)
+      )
+        throw veraError("BUSY");
+    }
+  }
   private async open(call: Extract<TerminalCall, { op: "open" }>) {
-    if (this.opened) throw veraError("CONFLICT");
-    this.opened = true;
     if (this.host.credentials.containsSecret(call.folder)) throw veraError("INVALID");
-    this.lease = await this.host.acquire(call.folder);
-    this.signal.throwIfAborted();
-    const { workbench, sessions } = this.lease.runtime;
-    const owner = workbench.getSnapshot();
-    const resume = call.session;
-    const existing = resume ? await sessions.run((s) => s.get(resume).snapshot.modelRef) : null;
-    const gateway = this.host.gateway();
-    if (call.subscription) await this.signIn();
-    let model: string;
-    if (call.subscription && !call.model) {
-      const subscribed = existing ?? owner.config.agent.model;
-      if (subscribed?.startsWith("chatgpt/")) model = subscribed;
-      else {
-        const [p, catalog] = await Promise.all([
-          this.host.providers.list(),
-          gateway.models("chatgpt", this.signal),
-        ]);
-        const first = offeredModels(catalog.models, p.chatgpt.enabledModels)[0];
-        if (!first) throw { ...veraError("NOT_FOUND"), messageKey: "chatgpt.missingModel" };
-        model = first.reference;
-      }
-    } else model = call.model ?? gateway.modelReference(existing, owner.config.agent.model);
-    if (!call.subscription && model.startsWith("chatgpt/")) await this.signIn();
-    if (this.host.credentials.containsSecret(model)) throw veraError("INVALID");
-    await gateway.api.prepareModel?.(model, this.signal);
-    gateway.api.capabilities(model);
-    return sessions.run((s) => {
+    const previous = this.lease;
+    this.requireIdle();
+    const next = await this.host.acquire(call.folder);
+    try {
       this.signal.throwIfAborted();
-      const id = call.session ?? s.create(model).id;
-      if (call.session && (call.model || call.subscription)) s.setModel(id, model);
-      this.id = id;
-      this.service = s;
-      const current = s.get(id);
-      const publish = (seq: number | undefined, event: SessionEvent) => {
-        if (event.type === "turn.done" && event.turnId === this.ownedTurn) this.ownedTurn = undefined;
-        if (!this.signal.aborted)
-          this.emit({
-            type: "event",
-            ...(seq === undefined ? {} : { seq }),
-            event: this.host.project(workbench.getSnapshot(), id, event),
-          });
-      };
-      if (call.session) {
-        for (const { decision, by: _by, ...request } of current.snapshot.approvals)
-          if (decision === null) publish(undefined, { type: "approval.requested", ...request });
-        for (const { outcome, ...question } of current.snapshot.questions)
-          if (outcome === null) publish(undefined, { type: "question.requested", question });
+      const { workbench, sessions } = next.runtime;
+      const owner = workbench.getSnapshot();
+      const resume = call.session;
+      const existing = resume ? await sessions.run((s) => s.get(resume).snapshot.modelRef) : null;
+      const gateway = this.host.gateway();
+      if (call.subscription) await this.signIn();
+      let model: string;
+      if (call.subscription && !call.model) {
+        const subscribed = existing ?? owner.config.agent.model;
+        if (subscribed?.startsWith("chatgpt/")) model = subscribed;
+        else {
+          const [p, catalog] = await Promise.all([
+            this.host.providers.list(),
+            gateway.models("chatgpt", this.signal),
+          ]);
+          const first = offeredModels(catalog.models, p.chatgpt.enabledModels)[0];
+          if (!first) throw { ...veraError("NOT_FOUND"), messageKey: "chatgpt.missingModel" };
+          model = first.reference;
+        }
+      } else model = call.model ?? this.selected(existing, owner.config.agent.model);
+      if (!previous && !call.subscription && model.startsWith("chatgpt/")) await this.signIn();
+      if (this.host.credentials.containsSecret(model)) throw veraError("INVALID");
+      if (model) {
+        await gateway.api.prepareModel?.(model, this.signal);
+        gateway.api.capabilities(model);
       }
-      this.unsubscribe = s.subscribe(id, current.seq, publish);
-      return { id, model };
-    });
+      return await sessions.run((s) => {
+        this.signal.throwIfAborted();
+        this.requireIdle();
+        const id = call.session ?? s.create(model || null).id;
+        if (call.session && (call.model || call.subscription)) s.setModel(id, model);
+        const current = s.get(id);
+        const publish = (seq: number | undefined, event: SessionEvent) => {
+          if (event.type === "turn.done" && event.turnId === this.ownedTurn) this.ownedTurn = undefined;
+          if (!this.signal.aborted)
+            this.emit({
+              type: "event",
+              ...(seq === undefined ? {} : { seq }),
+              event: this.host.project(workbench.getSnapshot(), id, event),
+            });
+        };
+        const unsubscribe = s.subscribe(id, current.seq, publish);
+        this.unsubscribe?.();
+        this.unsubscribe = unsubscribe;
+        this.lease = next;
+        this.id = id;
+        this.service = s;
+        this.pluginSetup = new TerminalPluginSetup();
+        if (previous) this.emit({ type: "binding", folder: owner.folder, id, model });
+        if (call.session) {
+          for (const { decision, by: _by, ...request } of current.snapshot.approvals)
+            if (decision === null) publish(undefined, { type: "approval.requested", ...request });
+          for (const { outcome, ...question } of current.snapshot.questions)
+            if (outcome === null) publish(undefined, { type: "question.requested", question });
+        }
+        return { id, model };
+      });
+    } finally {
+      if (this.lease === next) await previous?.release();
+      else await next.release();
+    }
   }
   async call(call: TerminalCall): Promise<unknown> {
     this.signal.throwIfAborted();
-    if (call.op === "open") return this.open(call);
+    if (this.switching && call.op !== "redirect" && call.op !== "status") throw veraError("BUSY");
+    if (call.op === "open" || call.op === "navigate") {
+      if ((call.op === "open" && this.opened) || (call.op === "navigate" && !this.id))
+        throw veraError("CONFLICT");
+      const folder = call.folder ?? this.lease?.runtime.workbench.getSnapshot().folder;
+      if (!folder) throw veraError("INVALID");
+      this.opened = true;
+      this.switching = true;
+      try {
+        return await this.open(
+          call.op === "open" ? call : { op: "open", folder, session: call.session, subscription: false },
+        );
+      } finally {
+        this.switching = false;
+      }
+    }
     if (call.op === "redirect") {
       if (!this.promptId || this.promptId !== call.id) throw veraError("CONFLICT");
-      await this.host.auth().login({ promptId: call.id, manualCode: call.text });
+      await this.host.auth().login({ promptId: call.id, manualCode: call.text }, this.loginOwner);
       return;
     }
     const { runtime } = this.lease ?? {};
@@ -216,6 +274,67 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "providers": {
+        const result = await this.connections.handle(call.request);
+        if (
+          call.request.action === "save" ||
+          ((call.request.action === "login" || call.request.action === "wait") &&
+            result &&
+            !("prompt" in result))
+        ) {
+          await sessions.run(
+            (s) => {
+              const state = s.get(id).snapshot;
+              if (state.modelRef === null) {
+                const model = this.selected(null, workbench.getSnapshot().config.agent.model);
+                if (model) s.setModel(id, model);
+              }
+            },
+            { scope },
+          );
+        }
+        return result;
+      }
+      case "workbenches":
+        return this.host.settings
+          .get()
+          .settings.recentWorkbenches.filter((r) => !this.host.credentials.containsSecret(r.folder))
+          .map(({ folder, name }) => ({ folder, name: this.host.credentials.scrub(name) }));
+      case "sessions":
+        return sessions.run(
+          (s) =>
+            s
+              .list()
+              .filter((row) => !row.archived)
+              .map(({ id, title }) => {
+                const safe = this.host.project(workbench.getSnapshot(), id, {
+                  type: "session.updated",
+                  title,
+                });
+                return {
+                  id,
+                  title: safe.type === "session.updated" ? this.host.credentials.scrub(safe.title ?? "") : "",
+                };
+              }),
+          { scope },
+        );
+      case "rename":
+        if (this.host.credentials.containsSecret(call.title)) throw veraError("INVALID");
+        return sessions.run(
+          (s) => {
+            s.rename(id, call.title);
+          },
+          { scope },
+        );
+      case "archive":
+        return sessions.run(
+          async (s) => {
+            this.requireIdle();
+            s.setArchived(id, true);
+            await this.host.afterArchive?.(s, workbench.getSnapshot(), id);
+          },
+          { scope },
+        );
       case "pluginSetup":
         return this.pluginSetup.call(call.request, this.host, workbench, this.signal);
       case "setLayout":
@@ -226,13 +345,13 @@ class BoundSession {
             const state = service.get(id).snapshot;
             const owner = workbench.getSnapshot();
             const gateway = this.host.gateway();
-            const model = gateway.modelReference(state.modelRef, owner.config.agent.model);
-            const options = gateway.api.capabilities(model).reasoningOptions;
+            const model = this.selected(state.modelRef, owner.config.agent.model);
+            const options = model ? gateway.api.capabilities(model).reasoningOptions : undefined;
             const selected = state.reasoning;
             const labels = this.host.project(owner, id, {
               type: "session.updated",
               title: state.title,
-              modelRef: model,
+              modelRef: model || null,
             });
             if (labels.type !== "session.updated") throw veraError("INVALID");
             const scrub = (s: string) => this.host.credentials.scrub(s);
@@ -388,6 +507,7 @@ class BoundSession {
   }
   async close() {
     this.unsubscribe?.();
+    await this.connections.cancel();
     await this.lease?.release();
   }
 }
