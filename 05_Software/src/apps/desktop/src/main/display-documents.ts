@@ -68,6 +68,9 @@ export class DisplayDocuments {
   }
   path(id: string, path: string): string {
     this.current(id);
+    return this.encodePath(path);
+  }
+  private encodePath(path: string): string {
     return this.identities.encode(this.owner, path, (value) => this.redact(value) !== value);
   }
   /** Projects Git labels with the same identities that ordinary Files rows use. */
@@ -262,15 +265,18 @@ export class DisplayDocuments {
     return { workbenchId: id, documents: documents.map((doc) => this.document(id, doc)) };
   }
   async tree(id: string, path: string) {
-    const listed = await this.run(id, () => this.workbench().listFolder(id, this.resolve(id, path)));
+    const original = this.resolve(id, path);
+    const listed = await this.run(id, () => this.workbench().listFolder(id, original));
+    const masked = this.maskingFor(this.current(id).config, "display");
+    const label = (value: string) => (masked ? this.redact(value) : value);
     return {
       workbenchId: id,
-      path: this.path(id, this.resolve(id, path)),
+      path: this.encodePath(original),
       entries: listed.entries.map((entry) => ({
         ...entry,
-        name: this.scrub(id, entry.name),
-        path: this.path(id, entry.path),
-        displayPath: this.scrub(id, entry.path),
+        name: label(entry.name),
+        path: this.encodePath(entry.path),
+        displayPath: label(entry.path),
       })),
       truncated: listed.truncated,
     };

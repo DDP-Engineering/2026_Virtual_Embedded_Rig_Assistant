@@ -189,6 +189,9 @@ test("New Workbench creates with the configured draft and offers Open for an exi
   const folder = join(root, "stm32-g4");
   await mkdir(join(folder, ".vera/skills/probe-swd"), { recursive: true });
   await mkdir(join(folder, "datasheets"));
+  await mkdir(join(folder, "pinouts"));
+  await writeFile(join(folder, "pinouts/pins.csv"), "pin,signal\nPA0,TACHO_47\n");
+  await writeFile(join(folder, "pinouts/registers.tsv"), "addr\tname\n0x20\tCTRL\n");
   await mkdir(join(folder, "notes"));
   await mkdir(join(folder, "src"));
   await writeFile(join(folder, "datasheets/stm32g474.pdf"), "%PDF-1.7 fixture");
@@ -237,7 +240,8 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     await expect(create.locator('[data-docs-folder="datasheets"] input')).toBeChecked();
     await expect(create.locator('[data-docs-folder="notes"] input')).toBeChecked();
     await expect(create.locator('[data-docs-folder="src"]')).toHaveCount(0);
-    await expect(create.locator("[data-docs-preview]")).toContainText("Documents to index: 3 (");
+    await expect(create.locator('[data-docs-folder="pinouts"] input')).toBeChecked();
+    await expect(create.locator("[data-docs-preview]")).toContainText("Documents to index: 5 (");
     await create.locator('[data-project-section="tools"]').click();
     await create.locator("[data-pager-size]").selectOption("50");
     await create.locator('[data-tool-toggle="web_search"]').uncheck();
@@ -251,6 +255,13 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     await create.locator('[data-project-section="instructions"]').click();
     await create.locator("#pinned-content").fill("# stm32-g4\n\nDevice under test: STM32G474.\n");
     await create.locator('[data-project-section="embeddings"]').click();
+    await create.locator("[data-project-chunk]").fill("400");
+    const overlap = create.locator("[data-project-overlap]");
+    await overlap.fill("400");
+    await expect(overlap).toHaveAccessibleDescription("Overlap must be smaller than the chunk size.");
+    await expect(create.locator('[data-action="create-workbench"]')).toBeDisabled();
+    await overlap.fill("80");
+    await expect(create.locator('[data-action="create-workbench"]')).toBeEnabled();
     await create.locator("[data-project-chunk]").fill("800");
     await create.locator("[data-project-overlap]").fill("100");
     await create.locator("[data-retrieval-results]").fill("12");
@@ -259,7 +270,7 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     await expect(page.locator('[data-workbench="active"]')).toContainText("stm32-g4");
     const yaml = parse(await readFile(join(folder, ".vera/workbench.yaml"), "utf8"));
     expect(yaml.tools.disabled).toEqual(["web_search"]);
-    expect(yaml.docs.include).toEqual(["datasheets/**", "notes/**"]);
+    expect(yaml.docs.include).toEqual(["datasheets/**", "notes/**", "pinouts/**"]);
     expect(yaml.skills.disabled).toEqual(["probe-swd"]);
     expect(yaml.agent.model).toBe("custom:workbench-fixture/fixture-model");
     expect(yaml.embeddings).toEqual({ model: "Xenova/bge-small-en-v1.5", chunk_size: 800, overlap: 100 });
@@ -276,13 +287,18 @@ test("New Workbench creates with the configured draft and offers Open for an exi
             const { config } = await vera.invoke("workbench.config.get", {});
             const { documents } = await vera.invoke("docs.list", { workbenchId: config.id });
             return documents
-              .filter((d) => d.path.startsWith("notes/"))
+              .filter((d) => d.path.startsWith("notes/") || d.path.startsWith("pinouts/"))
               .map((d) => `${d.path}:${d.kind}:${d.status}`)
               .sort();
           }),
         { timeout: 30000 },
       )
-      .toEqual(["notes/bringup.md:markdown:indexed", "notes/review.docx:document:indexed"]);
+      .toEqual([
+        "notes/bringup.md:markdown:indexed",
+        "notes/review.docx:document:indexed",
+        "pinouts/pins.csv:text:indexed",
+        "pinouts/registers.tsv:text:indexed",
+      ]);
     await page.locator("[data-workbench-entry] .workbench-menu summary").first().click();
     await page.locator('[data-action="close-workbench"]').click();
     await page.locator('[data-i18n="nav.welcome"]').click();

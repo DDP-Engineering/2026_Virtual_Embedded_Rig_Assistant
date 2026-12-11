@@ -44,7 +44,7 @@ Under **Edit workbench** → **Indexing**, **Document search** sets the agent's 
 
 ## The Files tab
 
-The **Files** tab shows the whole workbench folder as a tree. Files ignored by VERA are shown in italics. The box **Search files and documents** filters the tree by file name and lists matching passages from indexed documents under **In documents**. Return to the VERA window to refresh the file tree and search results after changes made outside the app.
+The **Files** tab shows the whole workbench folder as a tree. Files ignored by VERA are shown in italics. The box **Search files and documents** filters the tree by file name and lists matching passages from indexed documents under **In documents**. Return to the VERA window to refresh the file tree and search results after changes made outside the app. Choose **Refresh matching files** to rerun the filename search with the current text.
 
 The menu of a file offers **Open**, **Attach as context**, **Open in** (the default app or another app), **Show in Explorer** (Finder or folder on other systems), **Copy** (absolute path, relative path or file name) and **Properties**, which includes the index status.
 

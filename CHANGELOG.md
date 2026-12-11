@@ -9,6 +9,14 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - Session rows omit dates, and the sidebar fits more sessions and workbenches.
+- Files can refresh a filename search after an external change.
+- Large folders open with less work per file.
+- Chat looks up a file mention once typing pauses.
+
+### Fixed
+
+- Workbench creation detects folders containing only CSV or TSV files.
+- Indexing settings explain invalid chunk overlap before a workbench is created.
 
 ## [0.11.0] - 2026-12-11
 

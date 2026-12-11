@@ -1,7 +1,7 @@
 // REQ-UX-28ad0003 REQ-UX-2504362b REQ-UX-d455531b REQ-UX-0c1aea14 REQ-UX-597b7c82
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { veraError } from "@vera/shared";
-import { ListCollapse } from "lucide-react";
+import { ListCollapse, ListRestart } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -106,16 +106,31 @@ export function DocsTab({
         readOnly={readOnly}
         editExclusions={editExclusions}
         search={
-          <input
-            type="search"
-            data-docs-search
-            aria-label={t("documents.search")}
-            placeholder={t("documents.search")}
-            // The name filter accepts 200 characters; document search would take more.
-            maxLength={200}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <>
+            <input
+              type="search"
+              data-docs-search
+              aria-label={t("documents.search")}
+              placeholder={t("documents.search")}
+              // The name filter accepts 200 characters; document search would take more.
+              maxLength={200}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {search && search === query.trim() && (
+              <button
+                type="button"
+                data-action="refresh-file-filter"
+                aria-label={t("documents.refreshFilter")}
+                title={t("documents.refreshFilter")}
+                onClick={() =>
+                  void client.invalidateQueries({ queryKey: ["docs.find", workbenchId, search], exact: true })
+                }
+              >
+                <ListRestart aria-hidden="true" />
+              </button>
+            )}
+          </>
         }
         collapse={
           <button

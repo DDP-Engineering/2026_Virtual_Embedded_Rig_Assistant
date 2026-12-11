@@ -87,7 +87,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   independently of output caps. Citations in one message share a source check and compact
   locator bounds. The empty slug `path#h=` is the untitled leading section
   of an HTML, document or spreadsheet source; it is never valid for Markdown, whose
-  preamble is cited by line range (REQ-FUNC-2a51bc39, REQ-FUNC-845e3114). validPdfRef retains the page-only compatibility entrypoint. Shared refs.ts
+  preamble is cited by line range (REQ-FUNC-2a51bc39, REQ-FUNC-845e3114). Shared refs.ts
   owns syntax/format/labels; sessions owns successful-tool provenance and current
   text-line/session-artifact validation; transcript chips own presentation.
 - Desktop and CLI bind search coverage to the owning live workbench through

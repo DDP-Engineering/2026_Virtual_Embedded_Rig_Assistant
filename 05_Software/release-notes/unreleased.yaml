@@ -8,3 +8,24 @@ entries:
       ro: În bara laterală încap mai multe sesiuni și workbench-uri. Datele sesiunilor sunt ascunse.
       de: Die Seitenleiste zeigt mehr Sitzungen und Werkbänke. Datumsangaben entfallen.
       fr: La barre latérale affiche plus de sessions et de bancs de travail, sans date de session.
+  - category: fixed
+    topic: { en: New workbench, ro: Workbench nou, de: Neue Werkbank, fr: Nouveau banc de travail }
+    text:
+      en: Setup detects CSV and TSV folders and explains when indexing chunks overlap too much.
+      ro: Vera detectează dosarele CSV și TSV și explică dacă segmentele de indexare se suprapun prea mult.
+      de: VERA erkennt CSV- und TSV-Ordner und erklärt, wenn sich Indexabschnitte zu stark überlappen.
+      fr: VERA détecte les dossiers CSV et TSV et signale un chevauchement excessif des segments.
+  - category: improved
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Large folders open faster. You can refresh matching files while keeping your search.
+      ro: Dosarele mari se deschid mai rapid. Poți actualiza fișierele găsite păstrând căutarea.
+      de: Große Ordner öffnen sich schneller. Suchergebnisse lassen sich bei gleicher Suche aktualisieren.
+      fr: Les grands dossiers s’ouvrent plus vite. Actualisez les fichiers trouvés en gardant la recherche.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: When you type @ to mention a file, VERA waits for a pause before searching.
+      ro: Când tastezi @ pentru a menționa un fișier, VERA caută după o pauză de tastare.
+      de: Bei einer Dateierwähnung mit @ sucht VERA nach einer kurzen Eingabepause.
+      fr: Quand vous tapez @ pour mentionner un fichier, VERA attend une pause avant la recherche.

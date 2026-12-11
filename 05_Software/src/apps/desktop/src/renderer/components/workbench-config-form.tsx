@@ -105,6 +105,8 @@ export function WorkbenchConfigForm({
   removeCommandPrefix?: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const overlapErrorId = useId();
+  const invalidOverlap = config.embeddings.overlap >= config.embeddings.chunkSize;
   const questionToggleId = useId();
   const questionTimeout = config.agent.question_timeout_minutes;
   // The draft's Document volume warning over the application one (REQ-UX-d64e808a).
@@ -388,6 +390,8 @@ export function WorkbenchConfigForm({
                     type="number"
                     min={0}
                     max={Math.min(600, config.embeddings.chunkSize - 1)}
+                    aria-invalid={invalidOverlap || undefined}
+                    aria-describedby={invalidOverlap ? overlapErrorId : undefined}
                     data-project-overlap
                     value={config.embeddings.overlap}
                     onChange={(e) =>
@@ -398,6 +402,11 @@ export function WorkbenchConfigForm({
                     }
                   />
                 </label>
+                {invalidOverlap && (
+                  <p role="alert" id={overlapErrorId}>
+                    {t("projects.overlapInvalid")}
+                  </p>
+                )}
               </div>
               <div className="index-card">
                 <h4>{t("retrieval.title")}</h4>

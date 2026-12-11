@@ -97,6 +97,24 @@ function fixture() {
   };
 }
 describe("Display boundary", () => {
+  it("reads a fixed number of workbench snapshots when projecting large folders", async () => {
+    const { display, host } = fixture();
+    const snapshots = vi.spyOn(host, "getSnapshot");
+    for (const count of [10, 1000]) {
+      host.listFolder.mockResolvedValueOnce({
+        entries: Array.from({ length: count }, (_, i) => ({
+          path: `build/item-${i}.o`,
+          name: `item-${i}.o`,
+          type: "file",
+          ignored: false,
+        })),
+        truncated: false,
+      });
+      snapshots.mockClear();
+      expect((await display.tree(id, "build")).entries).toHaveLength(count);
+      expect(snapshots.mock.calls.length).toBeLessThan(10);
+    }
+  });
   it("masks Git history author, subject and path with the current Display policy before bounding text", () => {
     const f = fixture();
     const path = rawPaths[0] as string;

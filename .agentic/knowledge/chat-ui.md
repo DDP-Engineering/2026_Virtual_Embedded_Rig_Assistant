@@ -71,7 +71,8 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   caret-local @ paths with arrows/Enter/Tab/Escape. Connected subscription status enables a separate ChatGPT catalog query; sign-out removes those choices. Failed sends retain draft.
 - Attached entries: App keeps per-session lists in `AttachmentsContext`
   (components/session/attachments.tsx); the Files tree's Attach as context adds to the active
-  session (or one created with reuseEmpty) and opens its chat. The composer shows them above the
+  session (or one created with reuseEmpty) and opens its chat. Typed @ paths trigger a lookup after a 150 ms pause.
+  The composer shows attachments above the
   message box as chips (name, path as title, "Remove attachment: <path>") and sends
   `withMentions(text, paths)` (lib/attachments.ts): the text, then `@path` mentions on a new line
   (`@"path"` with whitespace), or the mentions alone; at most 20, no duplicates; an accepted send

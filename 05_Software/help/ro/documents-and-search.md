@@ -44,7 +44,7 @@ La **Editează workbench-ul** → **Indexare**, **Căutare în documente** setea
 
 ## Fila Fișiere
 
-Fila **Fișiere** afișează întregul folder al workbench-ului ca arbore. Fișierele ignorate de VERA sunt afișate cu caractere cursive. Caseta **Caută fișiere și documente** filtrează arborele după numele fișierului și listează la **În documente** pasajele potrivite din documentele indexate. Revino la fereastra VERA pentru a actualiza arborele de fișiere și rezultatele căutării după schimbări făcute în afara aplicației.
+Fila **Fișiere** afișează întregul folder al workbench-ului ca arbore. Fișierele ignorate de VERA sunt afișate cu caractere cursive. Caseta **Caută fișiere și documente** filtrează arborele după numele fișierului și listează la **În documente** pasajele potrivite din documentele indexate. Revino la fereastra VERA pentru a actualiza arborele de fișiere și rezultatele căutării după schimbări făcute în afara aplicației. Alege **Actualizează fișierele găsite** pentru a relua căutarea după nume cu același text.
 
 Meniul unui fișier oferă **Deschide**, **Atașează ca context**, **Deschide în** (aplicația implicită sau altă aplicație), **Arată în Explorer** (Finder sau folderul pe alte sisteme), **Copiază** (calea absolută, calea relativă sau numele fișierului) și **Proprietăți**, care include starea indexării.
 

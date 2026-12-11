@@ -116,7 +116,7 @@ after trimming) are required; every block has its schema default.
 - WorkbenchService.scanDocuments(folder), previewDocuments(folder, docs) and relativeFolder(root, picked)
   (core workbench/documents-scan.ts; IPC workbench.scanDocs/previewDocs/relativeFolder). The scan walks at most
   20000 entries and 8 levels without links or ignored paths and returns first-level folders holding PDF, office,
-  Markdown, HTML or .txt documents with per-kind counts and bytes (names and counts only). The preview runs
+  Markdown, HTML or text documents (.txt, .csv, .tsv) with per-kind counts and bytes (names and counts only). The preview runs
   the indexer's selectDocuments() itself (ignore policy, kinds, ordinary files, maxFileMB), so its files/bytes equal
   the indexed volume; its only bound is PREVIEW_TIME_LIMIT_MS (5 s, `truncated` exactly when it stopped the count).
   It returns the count guard (documentGuard over docs.maxFiles; the active workbench's own folder applies its Index
