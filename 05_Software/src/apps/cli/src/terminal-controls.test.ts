@@ -210,6 +210,47 @@ it("limits suggestions to available commands at the end of one command name", as
   expect(offered?.items.map((item) => item.value)).toEqual(["/help", "/status", "/exit"]);
 });
 
+it("requires a second deliberate choice before disabling agent masking", async () => {
+  const { session } = fixture();
+  const expected = { key: "maskAgent", value: true, origin: "profile" };
+  const control = vi.fn(async (call: TerminalCall) => (call.op === "settings" ? [expected] : null));
+  session.control = control;
+  const panel = await terminalControl("/settings", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("Expected settings browser");
+  for (const key of ["\r", "\x1b[B", "\r", "\x1b"]) await panel.input(key);
+  expect(control).toHaveBeenCalledTimes(1);
+  for (const key of ["\r", "\x1b[B", "\r"]) await panel.input(key);
+  expect(control).toHaveBeenCalledWith({
+    op: "setSetting",
+    scope: "profile",
+    expected,
+    value: false,
+    confirmMaskOff: true,
+  });
+});
+
+it("separates regular preferences from advanced controls and saves the shared language", async () => {
+  const { session } = fixture();
+  const expected = { key: "language", value: "en", origin: "profile" };
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "settings") return [expected, { key: "toolCallsPerTurn", value: 45, origin: "profile" }];
+    if (call.op === "setSetting") return null;
+    throw Error("unexpected operation");
+  });
+  session.control = control;
+  const panel = await terminalControl("/settings", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("Expected settings browser");
+  expect(panel.render()).toContain("Language");
+  expect(panel.render()).toContain("--lang");
+  expect(panel.render()).not.toContain("toolCallsPerTurn");
+  for (const key of ["\r", "\x1b[B", "\r"]) await panel.input(key);
+  expect(control).toHaveBeenCalledWith({ op: "setSetting", scope: "profile", expected, value: "ro" });
+  const advanced = await terminalControl("/advanced profile", session, model, copy);
+  if (typeof advanced === "string" || !("input" in advanced)) throw Error("Expected Advanced");
+  expect(advanced.render()).toContain("toolCallsPerTurn");
+  expect(advanced.render()).not.toContain("Language");
+});
+
 it("browses scoped settings without provider calls and refreshes on conflicts", async () => {
   const { session } = fixture();
   let value = 45;
@@ -223,7 +264,7 @@ it("browses scoped settings without provider calls and refreshes on conflicts", 
   });
   session.control = control;
   expect(await terminalControl("/settings other", session, model, copy)).toBe(copy.invalid);
-  const browser = await terminalControl("/settings", session, model, copy);
+  const browser = await terminalControl("/advanced", session, model, copy);
   if (typeof browser === "string" || !("input" in browser)) throw Error("Expected settings browser");
   expect(control).toHaveBeenCalledWith({ op: "settings", scope: "workbench" });
   expect(browser.render()).toMatch(/toolCallsPerTurn.*45/s);
@@ -260,7 +301,7 @@ it.each(["session", "workbench"])(
     });
     session.control = control;
     const browser = await terminalControl(
-      scope === "session" ? "/permissions" : "/settings",
+      scope === "session" ? "/permissions" : "/settings workbench",
       session,
       model,
       copy,

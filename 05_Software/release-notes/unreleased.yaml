@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: improved
+    topic: { en: Preferences, ro: Preferințe, de: Einstellungen, fr: Préférences }
+    text:
+      en: Set your language in /settings. Use /advanced for limits and other advanced controls.
+      ro: Alege limba în /settings. Folosește /advanced pentru limite și alte opțiuni avansate.
+      de: Wähle die Sprache in /settings. Unter /advanced findest du Limits und erweiterte Optionen.
+      fr: Choisissez la langue dans /settings. Les limites et options avancées sont dans /advanced.
+  - category: improved
     topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
     text:
       en: Only /exit appears in terminal command lists. You can still type /quit.

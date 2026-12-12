@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c888ec51"
+
+title = "Use the shared profile language for interactive workbenches"
+
+status = "active"
+
+requirement = """
+When starting an interactive workbench, VERA shall select the explicit language, otherwise the profile language or the system language for automatic selection.
+"""
+
+verification = "Check explicit override, profile and system fallback at startup."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-command.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-command.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

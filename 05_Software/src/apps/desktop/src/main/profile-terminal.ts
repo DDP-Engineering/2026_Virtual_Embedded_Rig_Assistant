@@ -41,6 +41,7 @@ import { saveLayout, sessionStatus } from "./terminal-status.js";
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
 interface Host extends TerminalPluginHost, TerminalProviderHost {
+  applyTheme(theme: import("@vera/shared").Settings["theme"]): void;
   releases(language: string): Release[];
   update(): Promise<string | null>;
   userData: string;
