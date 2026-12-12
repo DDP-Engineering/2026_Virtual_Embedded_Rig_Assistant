@@ -13,7 +13,8 @@ Command completion landed in `195508cd`. The table links each package to its imp
 | [2. Capabilities](../.agentic/tasks/TASK-cf89003d.md) · `36219c17` | `/plugins`, `/tools` and `/skills` inspect and manage the connected workbench. Use `/skills show <name>` to inspect a skill. |
 | [3. Setup and trust](../.agentic/tasks/TASK-7711264b.md) · `e8960185` | Use `/plugins` with `review`, `install`, `trust`, `configure` or `provision`. Confirm the reviewed package before installing or trusting it. Enter secrets only in the hidden field. |
 | [4. Providers and navigation](../.agentic/tasks/TASK-b052d69e.md) · `79bcce9e` | `/providers` manages profile connections and enabled models. Use `/workbench` to open an existing workbench and `/new`, `/resume`, `/rename` and `/archive` to manage sessions. |
-| [5. Context and export](../.agentic/tasks/TASK-de7a3039.md) | `/context` shows measurements. `/compact` requests a summary. `/export` saves a local Markdown or JSON file using Desktop's export masking settings. |
+| [5. Context and export](../.agentic/tasks/TASK-de7a3039.md) · `a2f82fdc` | `/context` shows measurements. `/compact` requests a summary. `/export` saves a local Markdown or JSON file using Desktop's export masking settings. |
+| [Terminal experience](../.agentic/tasks/TASK-5db4b0c9.md) | Read release highlights at startup and browse `/changelog`. Use `/hotkeys`, Page Up, Page Down and Ctrl+End to navigate. Refresh with `/reload`, manage ChatGPT with `/login` and `/logout`, and leave with `/quit`. Review a local VERA JSON export using `/import` to continue its text in a separate session. |
 
 This batch uses targeted tests on Windows and Ubuntu 24.04 under WSL2. The full milestone and installed and portable launcher checks are deferred to release at the user's request.
 

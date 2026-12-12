@@ -7,7 +7,7 @@ import { exportSession } from "./session-export.js";
 
 type Destination = Extract<TerminalCall, { op: "export" }>;
 
-function local(path: string) {
+export function local(path: string) {
   if (!isAbsolute(path) || /^[\\/]{2}|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(path)) return false;
   if (process.platform !== "win32") return true;
   return (

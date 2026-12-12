@@ -1,5 +1,5 @@
+import { releasesFor } from "@vera/shared";
 import { expect, it } from "vitest";
-import { releasesFor } from "./release-notes.js";
 
 const note = (category: string, en: string, fr?: string) => ({
   category,

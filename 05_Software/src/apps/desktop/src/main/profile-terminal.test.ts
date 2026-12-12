@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, rmdir, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, rmdir, symlink, writeFile } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -279,6 +279,88 @@ function fixture(folder = "board") {
     emit: () => subscribed?.(3, { type: "message.delta", messageId: "message", text: "protected-value" }),
   };
 }
+it("reviews a local transcript once, refreshes resources and binds only the imported history", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-import-"));
+  const { host, service, id, setMode, send } = fixture(root);
+  host.userData = join(root, "profile");
+  const path = join(root, "chat.json");
+  const imported = "ses_00000000000000000000000001";
+  const importTranscript = vi.fn(() => ({ id: imported, modelRef: null }));
+  const snapshot = service.get().snapshot;
+  snapshot.questions = [];
+  Object.assign(service, {
+    importTranscript,
+    get: (selected: string) => ({
+      seq: 1,
+      snapshot: {
+        ...snapshot,
+        items: [{ kind: "user", id: "m", text: selected === id ? "old" : "protected-value" }],
+      },
+    }),
+  });
+  const lease = await host.acquire(root);
+  const reload = vi.fn().mockResolvedValue(lease.runtime.workbench.getSnapshot().config);
+  lease.runtime.workbench.readConfig = reload;
+  host.acquire = async () => lease;
+  const listing = vi.spyOn(host.pluginListings, "list");
+  const data = {
+    ...service.exportSession(),
+    events: [
+      { type: "message.user", messageId: "u", text: "Import" },
+      { type: "tool.started", callId: "c", name: "read", args: { path: "not-followed" } },
+      { type: "message.done", messageId: "a", text: "Reply", citations: [] },
+    ].map((event, index) => ({ seq: index + 1, createdAt: null, event })),
+  };
+  try {
+    await mkdir(host.userData);
+    await writeFile(path, JSON.stringify(data));
+    await connection(host, async ({ authenticate, call, socket, read }) => {
+      authenticate();
+      expect(await call({ op: "open", folder: root, session: id, subscription: false })).toMatchObject({
+        history: [{ role: "user", text: "old" }],
+      });
+      expect(await call({ op: "reload" })).toEqual({ skills: 1, plugins: 2 });
+      expect(reload).toHaveBeenCalledOnce();
+      expect(listing).toHaveBeenCalledWith(root, true);
+      expect(setMode).not.toHaveBeenCalled();
+      const review = async (file = path) =>
+        (await call({ op: "reviewImport", path: file })) as { token: string };
+      const protectedPath = join(host.userData, "secret.json");
+      await writeFile(protectedPath, JSON.stringify(data));
+      await expect(review(protectedPath)).rejects.toMatchObject({ code: "DENIED" });
+      const bad = join(root, "bad.json");
+      await writeFile(bad, "{}");
+      await expect(review(bad)).rejects.toMatchObject({ code: "INVALID" });
+      await writeFile(bad, Buffer.alloc(8 * 1024 * 1024 + 1));
+      await expect(review(bad)).rejects.toMatchObject({ code: "INVALID" });
+      const first = await review();
+      expect(first).toMatchObject({ count: 2, title: "***" });
+      data.session.mode = "bypass";
+      await writeFile(path, JSON.stringify(data));
+      await expect(call({ op: "import", token: first.token })).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(importTranscript).not.toHaveBeenCalled();
+      const second = await review();
+      writeTerminalLine(socket, { n: 9, call: { op: "import", token: second.token } });
+      expect(await read()).toMatchObject({
+        type: "binding",
+        id: imported,
+        history: [{ role: "user", text: "***" }],
+      });
+      expect(await read()).toMatchObject({ type: "result", n: 9 });
+      expect(importTranscript).toHaveBeenCalledWith(id, "***", [
+        { role: "user", text: "Import" },
+        { role: "assistant", text: "Reply" },
+      ]);
+      writeTerminalLine(socket, { n: 10, call: { op: "import", token: second.token } });
+      expect(await read()).toMatchObject({ type: "error", n: 10, error: { code: "CONFLICT" } });
+      expect(importTranscript).toHaveBeenCalledOnce();
+      expect(send).not.toHaveBeenCalled();
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it("reports status from the bound session and never prepares a model to inspect it", async () => {
   const { host, model } = fixture();
   const gateway = host.gateway();

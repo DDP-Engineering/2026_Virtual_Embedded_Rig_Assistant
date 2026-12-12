@@ -1,5 +1,6 @@
 import { capabilityCopy } from "./terminal-capability-copy.js";
 import { contextCopy } from "./terminal-context-copy.js";
+import { experienceCopy } from "./terminal-experience-copy.js";
 import { navigationCopy } from "./terminal-navigation-copy.js";
 import { pluginSetupCopy } from "./terminal-plugin-copy.js";
 import { settingsCopy } from "./terminal-settings-copy.js";
@@ -8,6 +9,7 @@ import { statusCopy } from "./terminal-status-copy.js";
 export const terminalControlCopy = {
   en: {
     context: contextCopy.en,
+    experience: experienceCopy.en,
     navigation: navigationCopy.en,
     setup: pluginSetupCopy.en,
     settings: settingsCopy.en,
@@ -39,6 +41,7 @@ export const terminalControlCopy = {
   },
   ro: {
     context: contextCopy.ro,
+    experience: experienceCopy.ro,
     navigation: navigationCopy.ro,
     setup: pluginSetupCopy.ro,
     settings: settingsCopy.ro,
@@ -71,6 +74,7 @@ export const terminalControlCopy = {
   },
   de: {
     context: contextCopy.de,
+    experience: experienceCopy.de,
     navigation: navigationCopy.de,
     setup: pluginSetupCopy.de,
     settings: settingsCopy.de,
@@ -102,6 +106,7 @@ export const terminalControlCopy = {
   },
   fr: {
     context: contextCopy.fr,
+    experience: experienceCopy.fr,
     navigation: navigationCopy.fr,
     setup: pluginSetupCopy.fr,
     settings: settingsCopy.fr,

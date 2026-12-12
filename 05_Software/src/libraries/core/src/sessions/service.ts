@@ -63,7 +63,7 @@ import { ContextPolicy } from "../agent/context.js";
 import { imagePaths, imageRequestMessage } from "../agent/message-images.js";
 import type { ModelCalibrationStore } from "../agent/model-calibration.js";
 import type { PermissionEngine } from "../agent/permissions.js";
-import { ReferenceRuntime, toolResult } from "../agent/runtime.js";
+import { ReferenceRuntime, toolResult, zeroUsage } from "../agent/runtime.js";
 import type {
   AgentRuntime,
   CompactionOutcome,
@@ -561,12 +561,56 @@ export class SessionService {
       return this.summary(this.row(id));
     })();
   }
-  private insertSession(modelRef: string | null, mode: PermissionMode, reasoning?: string): string {
+  /** Rebuild display and request history together. Never admit a turn or adopt exported identifiers. */
+  importTranscript(
+    currentId: string,
+    title: string,
+    messages: readonly { role: "user" | "assistant"; text: string }[],
+  ): SessionSummary {
+    const current = this.idle(currentId);
+    if (!messages.length) throw veraError("INVALID");
+    const scrub = (value: string) => this.host.scrub?.(value) ?? value;
+    const mode =
+      current.permission_mode === "read-only" || this.host.mode === "read-only" ? "read-only" : "ask";
+    return this.host.db.transaction(() => {
+      const id = this.insertSession(current.model_ref, mode, undefined, scrub(title).trim().slice(0, 60));
+      const transcript: Message[] = [];
+      for (const entry of messages) {
+        const text = scrub(entry.text);
+        const messageId = ulid();
+        const timestamp = this.host.clock.now().getTime();
+        if (entry.role === "user") {
+          this.hub.record(id, { type: "message.user", messageId, text });
+          transcript.push({ role: "user", content: text, timestamp });
+        } else {
+          this.hub.record(id, { type: "message.done", messageId, text, citations: [] });
+          transcript.push({
+            role: "assistant",
+            content: [{ type: "text", text }],
+            timestamp,
+            api: "import",
+            provider: "import",
+            model: "import",
+            stopReason: "stop",
+            usage: zeroUsage(),
+          });
+        }
+      }
+      this.sync(id, transcript);
+      return this.summary(this.row(id));
+    })();
+  }
+  private insertSession(
+    modelRef: string | null,
+    mode: PermissionMode,
+    reasoning?: string,
+    title = "",
+  ): string {
     const id = `ses_${ulid()}`;
     const now = this.now();
     this.sessions.create({
       id,
-      title: "",
+      title,
       created_at: now,
       updated_at: now,
       model_ref: modelRef,
@@ -576,7 +620,7 @@ export class SessionService {
     });
     this.hub.record(id, {
       type: "session.updated",
-      title: "",
+      title,
       status: "idle",
       modelRef,
       mode,

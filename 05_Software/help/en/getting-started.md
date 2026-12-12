@@ -88,4 +88,8 @@ Use `/context` to inspect context and input budget use. `~` marks estimates. Con
 
 Use `/export` to choose Markdown or JSON. Enter the absolute path of a new `.md` or `.json` file outside `.vera` and the VERA profile. Check the destination and current export masking. Enter confirms either action and Esc cancels before it starts.
 
+The header shows your installed version and release highlights. Open `/changelog` for the bundled notes and `/hotkeys` for shortcuts. An available update appears when checks are enabled. Page Up and Page Down scroll the conversation, including recent messages after resuming. Ctrl+End follows new output again. Use `/reload` to refresh workbench settings, plugins and skills in place. `/login` and `/logout` open the ChatGPT confirmation in the shared profile. `/quit` also exits.
+
+Use `/import` with the absolute path of a local VERA JSON export outside the profile and `.vera` (up to 8 MiB and 20,000 events). Review the file, digest, message count and destination workbench. Esc cancels. Enter creates a separate session from user and assistant text. VERA skips attachments, operations and permissions. Later messages can send this history to the selected provider. Only import trusted conversations.
+
 When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal. With `/text 2` the reply is the literal text `2`.

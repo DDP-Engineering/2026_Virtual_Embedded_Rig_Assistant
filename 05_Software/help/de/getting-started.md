@@ -88,4 +88,8 @@ Mit `/context` siehst du die Nutzung von Kontextfenster und Eingabebudget. `~` k
 
 Wähle mit `/export` Markdown oder JSON und gib den absoluten Pfad einer neuen `.md`- oder `.json`-Datei außerhalb von `.vera` und des VERA-Profils ein. Prüfe Ziel und Maskierung beim Export. Mit Enter bestätigst du den Export oder die Zusammenfassung, mit Esc brichst du vor dem Start ab.
 
+In der Kopfzeile stehen die installierte Version und Neuerungen. `/changelog` öffnet die Versionshinweise und `/hotkeys` die Tastenkürzel. Bei aktivierter Update-Prüfung erscheinen verfügbare Updates. Mit Bild auf und Bild ab blätterst du im Gespräch, auch in den letzten Nachrichten einer fortgesetzten Sitzung. Strg+Ende folgt wieder der Ausgabe. `/reload` lädt Einstellungen, Plugins und Skills der Workbench neu. `/login` und `/logout` öffnen die ChatGPT-Bestätigung im gemeinsamen Profil. Auch `/quit` beendet die Sitzung im Terminal.
+
+Gib bei `/import` den absoluten Pfad eines lokalen VERA-JSON-Exports außerhalb des Profils und von `.vera` an (bis 8 MiB und 20.000 Ereignisse). Prüfe Datei, Prüfsumme, Nachrichtenanzahl und Ziel-Workbench. Esc bricht ab. Enter erstellt eine eigene Sitzung aus Nutzer- und Assistententext. VERA ignoriert Anhänge, Aktionen und Berechtigungen. Spätere Anfragen können diesen Verlauf an den gewählten Anbieter senden. Importiere nur vertrauenswürdige Gespräche.
+
 Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

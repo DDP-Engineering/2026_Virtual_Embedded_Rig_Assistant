@@ -12,6 +12,10 @@ Core SessionService owns one workbench's durable sessions over injected AgentRun
 
 ## Public interface
 
+`SessionService.importTranscript` creates a new idle session, fresh message identities and a plain
+request transcript in one transaction. It retains a read-only restriction or starts in ask mode.
+It admits no turns, tools or permissions from the imported source.
+
 - The live SessionHub observer feeds the Desktop host committed successful ordinary top-level turns and
   approval requests and decisions independently of replay. `successfulOrdinaryTurn` classifies the
   matching active turn without a Desktop dependency. The approval query checks the exact live gate
@@ -133,6 +137,7 @@ SessionHost may own a WebDownloads instance, exposed as listDownloads/openDownlo
 
 | Change | Start | Focused proof |
 |---|---|---|
+| Resume imported chat | SessionService.importTranscript | compaction-durable.test.ts |
 | Prepared writes/startup barrier | tools/changes.ts,SessionService,desktop SessionsHost | sessions/write-edit.test.ts,main/sessions.test.ts,tests/e2e/write-edit.spec.ts |
 | Modes/digest/decisions/abort | agent/approvals.ts,sessions/service.ts | sessions/approvals.test.ts; tests/e2e/approvals.spec.ts |
 | Full filesystem Bypass/revocation | sessions/service.ts,tools/context.ts,PathGuard | sessions/bypass.test.ts; tests/e2e/bypass.spec.ts |

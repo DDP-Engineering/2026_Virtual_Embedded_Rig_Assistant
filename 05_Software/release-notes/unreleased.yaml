@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Browse release notes, scroll back during replies and import chats into new sessions.
+      ro: Vezi noutățile, derulează în timpul răspunsului și importă conversații în sesiuni noi.
+      de: Lies die Neuerungen, blättere während der Antwort und importiere Chats in neue Sitzungen.
+      fr: Consultez les nouveautés, remontez le fil et importez des échanges dans de nouvelles sessions.
   - category: fixed
     topic: { en: Terminal menus, ro: Meniuri în terminal, de: Terminalmenüs, fr: Menus du terminal }
     text:

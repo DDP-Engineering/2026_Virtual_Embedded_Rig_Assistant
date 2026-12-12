@@ -17,8 +17,11 @@ import { terminalControlCopy } from "./terminal-control-copy.js";
 import { commandCompletion, type TerminalMenu, terminalControl } from "./terminal-controls.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
+import { highlights, releases } from "./terminal-experience.js";
+import { TerminalHistory } from "./terminal-history.js";
 import type { TerminalPanel } from "./terminal-settings.js";
 import { statusLine } from "./terminal-status.js";
+import { cliVersion } from "./version.js";
 
 const plain = (value: string) => value;
 
@@ -76,8 +79,23 @@ export async function runPreview(
   const editor = makeEditor();
   const response = makeEditor();
   const copyControl = terminalControlCopy[language];
-  const history = new Container();
-  screen.addChild(new Text(accent(`VERA  ·  ${session ? copy.liveTitle : copy.title}`), 0, 0));
+  const history = new TerminalHistory();
+  const header = new Container();
+  const controls = new Container();
+  const details = copyControl.experience;
+  const color = process.stdout.hasColors?.() && process.env.NO_COLOR === undefined;
+  const highlight = (value: string) => (color ? `\x1b[33m${value}\x1b[39m` : value);
+  const title = accent(`VERA ${cliVersion}  ·  ${session ? copy.liveTitle : copy.title}`);
+  header.addChild(new Text(title + (session?.control ? "  ·  /changelog  /hotkeys" : ""), 0, 0));
+  const welcome = new Text("", 0, 0);
+  const update = new Text("", 0, 0);
+  if (session?.control) {
+    header.addChild({
+      invalidate: () => welcome.invalidate(),
+      render: (width) => (history.children.length ? [] : welcome.render(width)),
+    });
+    header.addChild(update);
+  }
   let model = session?.model ?? "";
   const heading = new Text(
     session
@@ -88,35 +106,49 @@ export async function runPreview(
     0,
     0,
   );
-  screen.addChild(heading);
+  header.addChild(heading);
   const hint = new Text("", 0, 0);
-  if (session?.control) screen.addChild(hint);
-  screen.addChild(history);
+  if (session?.control) header.addChild(hint);
   const status = new Text("", 0, 0);
   const panel = new Text("", 0, 0);
   const inputBox = new Container();
   if (session) {
-    screen.addChild(status);
-    screen.addChild({
+    controls.addChild(status);
+    controls.addChild({
       invalidate: () => panel.invalidate(),
       render(width) {
-        if (menu && "input" in menu && !reviewing) panel.setText(displayText(menu.render(width)));
+        if (menu && "input" in menu && !reviewing)
+          panel.setText(displayText(menu.render(width, Math.max(3, screen.terminal.rows - 9))));
         return panel.render(width);
       },
     });
   }
   inputBox.addChild(editor);
-  screen.addChild(inputBox);
+  controls.addChild(inputBox);
   let footer: TerminalStatus | undefined;
   let revision = 0;
   if (session?.control)
-    screen.addChild({
+    controls.addChild({
       invalidate() {},
       render(width) {
         return [accent(footer ? statusLine(footer, copyControl.status, width) : "—")];
       },
     });
-  screen.addChild(new Text(session ? `${copy.liveKeys}  ·  /help` : copy.keys, 0, 0));
+  controls.addChild(new Text(session ? `${copy.liveKeys}  ·  /help` : copy.keys, 0, 0));
+  screen.addChild({
+    invalidate() {
+      header.invalidate();
+      controls.invalidate();
+      history.invalidate();
+    },
+    render(width) {
+      const bottom = controls.render(width);
+      const available = Math.max(0, screen.terminal.rows - bottom.length);
+      const intro = header.render(width).slice(0, Math.max(0, available - 2));
+      const cue = highlight("↓ Ctrl+End  ·  " + details.jump);
+      return [...intro, ...history.viewport(width, available - intro.length, cue), ...bottom];
+    },
+  });
   screen.setFocus(editor);
 
   let stop = () => {};
@@ -127,6 +159,40 @@ export async function runPreview(
     editor.disableSubmit = false;
   }
   let closed = false;
+  if (session?.control) {
+    const call = session.control.bind(session);
+    void releases(call, copyControl)
+      .then((changes) => {
+        if (closed) return;
+        welcome.setText(highlights(changes).join("\n"));
+        screen.requestRender();
+      })
+      .catch(() => {});
+    void call({ op: "update" })
+      .then((version) => {
+        if (closed || typeof version !== "string" || !version) return;
+        update.setText(highlight("  ↑ " + details.update + "  ·  " + displayText(version)));
+        screen.requestRender();
+      })
+      .catch(() => {});
+  }
+  let activity: NodeJS.Timeout | undefined;
+  function endActivity() {
+    clearInterval(activity);
+    activity = undefined;
+    status.setText("");
+  }
+  function working() {
+    endActivity();
+    const started = Date.now();
+    const paint = () => {
+      const seconds = Math.floor((Date.now() - started) / 1000);
+      status.setText(accent("● " + copy.working + "  " + seconds + " s"));
+      screen.requestRender();
+    };
+    paint();
+    activity = setInterval(paint, 1000);
+  }
   function refreshStatus() {
     if (!session?.control || closed) return;
     const request = ++revision;
@@ -247,11 +313,19 @@ export async function runPreview(
     hint.setText(model || footer?.model ? "" : copyControl.navigation.start);
   }
   introduction();
+  function restoreHistory() {
+    history.clear();
+    for (const entry of session?.history ?? []) {
+      const label = entry.role === "user" ? "\n" + copy.you : "VERA";
+      history.addChild(new Text(accent(label + " › ") + displayText(entry.text), 0, 0));
+    }
+  }
+  restoreHistory();
   const offBinding = session?.onBinding?.(() => {
     model = session.model;
     heading.setText(session.id);
-    history.clear();
-    status.setText("");
+    restoreHistory();
+    endActivity();
     pending.clear();
     calls.clear();
     reply = undefined;
@@ -283,7 +357,7 @@ export async function runPreview(
     }
     switch (event.type) {
       case "message.user":
-        history.addChild(new Text(`\n${copy.you} › ${displayText(event.text)}`, 0, 0));
+        history.addChild(new Text(accent(`\n${copy.you} › `) + displayText(event.text), 0, 0));
         break;
       case "message.delta":
       case "message.done":
@@ -294,7 +368,7 @@ export async function runPreview(
           history.addChild(reply);
         }
         text = event.type === "message.done" ? event.text : text + event.text;
-        reply.setText(`VERA › ${displayText(text)}`);
+        reply.setText(accent("VERA › ") + displayText(text));
         break;
       case "approval.requested":
       case "question.requested":
@@ -309,6 +383,7 @@ export async function runPreview(
         break;
       case "turn.done":
       case "session.interrupted":
+        endActivity();
         clearDecisions();
         calls.clear();
         break;
@@ -341,7 +416,7 @@ export async function runPreview(
         break;
       }
       case "turn.started":
-        status.setText(copy.working);
+        working();
         break;
       default:
         return;
@@ -352,9 +427,11 @@ export async function runPreview(
     if (!session) return;
     editor.disableSubmit = true;
     try {
+      working();
       session.send(input);
       const result = await session.waitIdle();
       if (!closed) {
+        endActivity();
         clearDecisions();
         const reason = result?.stopReason;
         status.setText(
@@ -368,6 +445,7 @@ export async function runPreview(
         );
       }
     } catch {
+      endActivity();
       if (!closed) status.setText(copy.turnFailed);
     } finally {
       if (!closed) {
@@ -378,10 +456,16 @@ export async function runPreview(
   }
   editor.onSubmit = (input) => {
     if (!input.trim()) return;
+    history.follow();
     if (session) {
       if (input.startsWith("/") && !input.includes("\n")) {
-        if (input === "/exit") stop();
-        else void command(() => terminalControl(input, session, model, copyControl, paintPanel));
+        if (input.trim() === "/exit" || (session.control && input.trim() === "/quit")) stop();
+        else
+          void command(async () => {
+            const result = await terminalControl(input, session, model, copyControl, paintPanel);
+            if (input.trim() === "/reload") refreshStatus();
+            return result;
+          });
       } else if (session.control && !model && !footer?.model) introduction();
       else void send(input);
       return;
@@ -407,6 +491,10 @@ export async function runPreview(
     }
     if (matchesKey(data, "ctrl+c")) {
       stop();
+      return { consume: true };
+    }
+    if (!menu && history.navigate(data)) {
+      screen.requestRender();
       return { consume: true };
     }
     if (session && !menu && matchesKey(data, "f2") && pending.size) {
@@ -475,6 +563,7 @@ export async function runPreview(
     });
   } finally {
     closed = true;
+    endActivity();
     off?.();
     offBinding?.();
     signal.removeEventListener("abort", stop);

@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-567396e7"
+title = "Browse terminal changes and key bindings"
+status = "active"
+requirement = "When the operator enters /changelog or /hotkeys, the profile terminal shall present localized offline reference pages navigable without sending a conversation turn."
+verification = "Browse the notes, return with Escape and inspect hotkeys without a send."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-experience.ts","05_Software/src/apps/cli/src/terminal-experience-copy.ts","05_Software/src/apps/cli/src/terminal-history.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/desktop/electron.vite.config.ts","05_Software/src/libraries/shared/src/release-notes.ts","05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/index.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-preview.test.ts","05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/renderer/lib/release-notes.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

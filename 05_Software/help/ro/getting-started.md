@@ -88,4 +88,8 @@ Folosește `/context` pentru a vedea utilizarea contextului și a bugetului de i
 
 Folosește `/export` pentru a alege Markdown sau JSON. Introdu calea absolută a unui fișier nou `.md` sau `.json` în afara folderului `.vera` și a profilului VERA. Verifică destinația și mascarea la export. Enter confirmă exportul sau compactarea, iar Esc anulează operația înainte de pornire.
 
+În antet vezi versiunea instalată și noutățile. Deschide `/changelog` pentru notele versiunilor și `/hotkeys` pentru scurtături. Dacă verificarea este activată, apare și versiunea disponibilă pentru actualizare. Page Up și Page Down derulează conversația, inclusiv mesajele recente dintr-o sesiune reluată. Ctrl+End revine la mesajele noi. `/reload` reîncarcă setările, pluginurile și abilitățile workbench-ului. `/login` și `/logout` deschid confirmarea pentru ChatGPT în profilul comun. Poți ieși și cu `/quit`.
+
+Folosește `/import` cu calea absolută a unui export JSON VERA local din afara profilului și a folderului `.vera` (maximum 8 MiB și 20.000 de evenimente). Verifică fișierul, amprenta, numărul de mesaje și workbench-ul de destinație. Esc anulează. Enter creează o sesiune nouă cu textul utilizatorului și al asistentului. VERA ignoră atașamentele, operațiile și permisiunile. La următorul mesaj, istoricul poate ajunge la furnizorul selectat. Importă doar conversații de încredere.
+
 Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.

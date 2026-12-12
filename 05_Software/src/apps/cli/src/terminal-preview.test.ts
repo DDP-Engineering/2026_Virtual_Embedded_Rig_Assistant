@@ -4,6 +4,7 @@ import type { SessionEvent } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import type { CliSession } from "./session-host.js";
 import { runPreview } from "./terminal-preview.js";
+import { cliVersion } from "./version.js";
 
 function fixture() {
   let input: (data: string) => void = () => {};
@@ -36,6 +37,81 @@ function fixture() {
     output: () => stripVTControlCharacters(terminal.write.mock.calls.flat().join("")),
   };
 }
+
+it("offers release highlights, shortcuts and a stable reading position during a turn", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  let notify: (event: SessionEvent) => void = () => {};
+  const history: { role: "assistant"; text: string }[] = [];
+  let rebind = () => {};
+  const session: CliSession = {
+    id: "ses_read",
+    model: "replay/script",
+    send: vi.fn(),
+    stop: vi.fn(),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+    history,
+    onBinding(listener) {
+      rebind = listener;
+      return () => {};
+    },
+    subscribe(listener) {
+      notify = (event) => listener(undefined, event);
+      return () => {};
+    },
+    waitIdle: async () => null,
+    control: async (call) => {
+      if (call.op === "update") return "9.0.0";
+      if (call.op === "releases")
+        return [
+          {
+            version: cliVersion,
+            date: null,
+            groups: [{ category: "new", items: [{ topic: "Board", text: "Highlights" }] }],
+          },
+        ];
+      throw Error("offline");
+    },
+  };
+  vi.stubEnv("NO_COLOR", "1");
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    await vi.waitFor(() => expect(ui.output()).toContain("Highlights"));
+    expect(ui.output()).toContain(cliVersion);
+    expect(ui.output()).toContain("9.0.0");
+    ui.terminal.write.mockClear();
+    for (let i = 0; i < 60; i++) history.push({ role: "assistant", text: `history-${i}` });
+    rebind();
+    ui.terminal.columns = 60;
+    ui.terminal.rows = 20;
+    ui.resize();
+    await vi.waitFor(() => expect(ui.output()).toContain("history-59"));
+    expect(ui.output()).not.toContain("Highlights");
+    expect(ui.output()).toContain("9.0.0");
+    ui.type("\x1b[200~draft\x1b[201~");
+    ui.type("\x1b[5;1:3~");
+    await vi.waitFor(() => expect(ui.output()).toContain("draft"));
+    expect(ui.output()).not.toContain("Jump to latest");
+    ui.type("\x1b[5~");
+    await vi.waitFor(() => expect(ui.output()).toContain("Jump to latest"));
+    ui.terminal.write.mockClear();
+    notify({ type: "turn.started", turnId: "turn" });
+    notify({ type: "message.delta", messageId: "stream", text: "New answer" });
+    ui.terminal.columns = 68;
+    ui.resize();
+    await vi.waitFor(() => expect(ui.output()).toContain("Working"));
+    expect(ui.output()).not.toContain("New answer");
+    ui.type("\x1b[1;5F");
+    await vi.waitFor(() => expect(ui.output()).toContain("New answer"));
+    expect(ui.output()).toContain("draft");
+    expect(session.send).not.toHaveBeenCalled();
+  } finally {
+    controller.abort();
+    await closed;
+    vi.unstubAllEnvs();
+  }
+});
 
 it("keeps a second draft through a streamed reply and resize and treats multiline paste as text", async () => {
   const ui = fixture();

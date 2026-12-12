@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-REL-f0c42fe7"
+title = "Reject unsuitable terminal transcripts"
+status = "active"
+requirement = "When the chosen import source is invalid, protected, too large or changed since review, VERA shall reject the import without replacing the active session."
+verification = "Try an invalid file, a changed source, a protected path and an excessive size and confirm the original session remains."
+affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-import.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-experience.ts","05_Software/src/apps/desktop/src/main/terminal-export.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts","05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

@@ -51,6 +51,7 @@ import {
   type HelpPageSummary,
   helpLanguages,
   isMiniMaxPlan,
+  releasesFor,
   resolveAdvanced,
   type Settings,
   settingsChangedEvent,
@@ -172,6 +173,7 @@ import { createDesktopWorkerPool } from "./worker-pool.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 declare const __VERA_DEV__: boolean;
+declare const __VERA_RELEASE_NOTES__: unknown[];
 declare const __VERA_TEST__: boolean;
 declare const __VERA_SESSION_PERF__: boolean;
 if (__VERA_SESSION_PERF__) installSessionPerformance();
@@ -414,7 +416,7 @@ const settings = new SettingsService({
     emitAppEvent({ topic: "app", id: "app", event: settingsChangedEvent(announcedSettings, next) });
     announcedSettings = next;
     turnLimit.refresh();
-    updates?.settingsChanged();
+    if (window) updates?.settingsChanged();
     // Settings change only after load, inside app.whenReady, when the catalog checks exist.
     catalogChecks.settingsChanged();
   },
@@ -2385,6 +2387,8 @@ if (!firstInstance) {
           invitation,
           {
             acquire: (folder) => runtimes.acquireTerminal(folder),
+            releases: (language) => releasesFor(__VERA_RELEASE_NOTES__, language),
+            update: async () => updates?.terminalVersion() ?? null,
             userData: dataLocations.paths.userData,
             maskExports: (owner) => maskingFor(owner.config, "exports"),
             providerChanged(id) {

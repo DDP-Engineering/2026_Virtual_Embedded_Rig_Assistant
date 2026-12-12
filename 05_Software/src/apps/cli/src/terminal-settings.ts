@@ -14,7 +14,7 @@ import type { ControlCopy } from "./terminal-control-copy.js";
 import { statusEditor } from "./terminal-status.js";
 
 export interface TerminalPanel {
-  render(width?: number): string;
+  render(width?: number, height?: number): string;
   readonly closed?: boolean;
   readonly result?: string | undefined;
   input(data: string): void | "close" | Promise<void>;

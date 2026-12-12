@@ -39,6 +39,7 @@ export class Updates {
   private timer: ReturnType<typeof setInterval> | undefined;
   private deferred: ReturnType<typeof setInterval> | undefined;
   private preference: UpdatePreference | undefined;
+  private checking?: Promise<UpdateSnapshot>;
   constructor(
     private readonly host: {
       distribution: UpdateSnapshot["distribution"];
@@ -94,7 +95,22 @@ export class Updates {
       }
     }
   }
+  /** A terminal can share a Desktop check or make one quiet lookup on a terminal-only host. */
+  async terminalVersion(): Promise<string | null> {
+    const enabled = () => this.host.configured && !this.closed && this.host.preferences().mode !== "off";
+    if (!enabled()) return null;
+    if (!this.preference && this.state.phase === "idle") {
+      this.checking = this.lookup(false);
+    }
+    if (this.state.phase === "checking") await this.checking;
+    return enabled() ? (this.state.offer?.version ?? null) : null;
+  }
   async check(): Promise<UpdateSnapshot> {
+    if (this.working) throw veraError("BUSY");
+    this.checking = this.lookup(true);
+    return this.checking;
+  }
+  private async lookup(autoDownload: boolean): Promise<UpdateSnapshot> {
     if (this.closed || this.admitted) throw veraError("DENIED");
     if (this.working) throw veraError("BUSY");
     // The verified download and its backend remain pinned through restart.
@@ -121,8 +137,10 @@ export class Updates {
     } finally {
       this.working = false;
     }
-    if (this.state.phase === "idle" && this.host.preferences().mode !== "off") return this.check();
+    if (this.state.phase === "idle" && this.host.preferences().mode !== "off")
+      return this.lookup(autoDownload);
     if (
+      autoDownload &&
       this.state.phase === "available" &&
       this.host.preferences().mode === "download" &&
       this.host.distribution === "installed"
