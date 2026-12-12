@@ -118,6 +118,7 @@ export function fixtures() {
           changes: [],
           artifacts: [{ artifactId: `art_${tier}_${side}`, name: "capture.md", bytes: 16 }],
           todos: [],
+          contextPending: true,
           usage: { inputTokens: 0, outputTokens: 0 },
           planRevision: 0,
           planFeedbackRevision: 0,
