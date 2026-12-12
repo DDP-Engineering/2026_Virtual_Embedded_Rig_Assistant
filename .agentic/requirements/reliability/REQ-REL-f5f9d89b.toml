@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-REL-f5f9d89b"
+title = "Explain unavailable manual compaction"
+status = "active"
+requirement = "When manual compaction is unavailable, the profile terminal shall report the reason supplied by the compactor or indicate that the reason is unknown if none was supplied."
+verification = "Attempt compaction on empty history, a retained recent tail and an over-budget prefix, check distinct messages and verify the fallback on a runtime with no reason."
+affected_paths = ["05_Software/src/libraries/core/src/agent/compaction.ts","05_Software/src/libraries/core/src/agent/runtime.ts","05_Software/src/libraries/core/src/agent/types.ts","05_Software/src/libraries/core/src/sessions/service.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/cli/src/terminal-context.ts","05_Software/src/libraries/shared/src/session.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-context-copy.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/agent/compaction-settings.test.ts","05_Software/src/libraries/core/src/sessions/compaction-advanced.test.ts","05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir, rmdir } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, rmdir, symlink } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
-import { dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import {
   terminalAddress,
   terminalLines,
@@ -80,7 +81,7 @@ async function connection(
     if (process.platform !== "win32") await rmdir(dirname(address));
   }
 }
-function fixture() {
+function fixture(folder = "board") {
   const profile = {
     advanced: { privateValue: "protected-value" } as Record<string, unknown>,
     defaultModel: null,
@@ -109,6 +110,24 @@ function fixture() {
     e.type === "message.delta" ? { ...e, text: "masked" } : e,
   );
   const service = {
+    compactNow: vi.fn(async (_id: string, why: (reason: string) => void) => {
+      why("tail");
+      return "unavailable";
+    }),
+    exportSession: () => ({
+      schemaVersion: 1,
+      session: {
+        id,
+        title: "protected-value",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        modelRef: model,
+        mode: "ask",
+        archived: false,
+        status: "idle",
+      },
+      events: [],
+    }),
     setMode,
     setAdvanced,
     rename: vi.fn(),
@@ -159,7 +178,7 @@ function fixture() {
   const acquire = vi.fn(async () => ({
     runtime: {
       workbench: {
-        getSnapshot: () => ({ config, folder: "board" }),
+        getSnapshot: () => ({ config, folder }),
         listSkills: async () => [
           {
             name: "probe-skill",
@@ -859,4 +878,62 @@ it("retains the original session when opening another folder fails", async () =>
     await call({ op: "rename", title: "Original" });
     expect(service.rename).toHaveBeenCalledWith(id, "Original");
   });
+});
+it("binds compaction to the leased session and reports the actual reason", async () => {
+  const { host, service, id } = fixture();
+  expect(terminalCallSchema.safeParse({ op: "compact" }).success).toBe(true);
+  await connection(host, async ({ authenticate, call }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    expect(await call({ op: "compact" })).toEqual({ status: "unavailable", reason: "tail" });
+    expect(service.compactNow).toHaveBeenCalledWith(id, expect.any(Function));
+    const gateway = host.gateway();
+    host.gateway = () =>
+      Object.assign(gateway, {
+        modelReference: () => {
+          throw { messageKey: "provider.noModel" };
+        },
+      });
+    expect(await call({ op: "compact" })).toEqual({ status: "unavailable", reason: "model" });
+    expect(service.compactNow).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("validates the live masking choice and writes only new local session exports", async () => {
+  expect(terminalCallSchema.safeParse({ op: "exportOptions" }).success).toBe(true);
+  const root = await mkdtemp(join(tmpdir(), "vera-terminal-export-"));
+  try {
+    const { host } = fixture(root);
+    const profile = join(root, "profile");
+    await mkdir(profile);
+    await mkdir(join(root, ".vera"));
+    await symlink(join(root, ".vera"), join(root, "alias"), "junction");
+    let masking = true;
+    Object.assign(host, { userData: profile, maskExports: () => masking });
+    await connection(host, async ({ authenticate, call }) => {
+      authenticate();
+      await call({ op: "open", folder: root, subscription: false });
+      expect(await call({ op: "exportOptions" })).toEqual({ masking: true });
+      const path = join(root, "safe.json");
+      const save = (dest: string, mask = true) =>
+        call({ op: "export", format: "json", path: dest, masking: mask });
+      masking = false;
+      await expect(save(path)).rejects.toMatchObject({ code: "CONFLICT" });
+      await expect(readFile(path)).rejects.toMatchObject({ code: "ENOENT" });
+      await save(path, false);
+      expect(await readFile(path, "utf8")).toContain("protected-value");
+      masking = true;
+      await expect(save(path)).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await readFile(path, "utf8")).toContain("protected-value");
+      for (const folder of [profile, join(root, ".vera"), join(root, "alias"), "relative"]) {
+        await expect(save(join(folder, "refuse.json"))).rejects.toMatchObject({ code: "DENIED" });
+      }
+      await save(join(root, "masked.json"));
+      const content = await readFile(join(root, "masked.json"), "utf8");
+      expect(content).not.toContain("protected-value");
+      expect(JSON.parse(content).session.title).toBe("***");
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

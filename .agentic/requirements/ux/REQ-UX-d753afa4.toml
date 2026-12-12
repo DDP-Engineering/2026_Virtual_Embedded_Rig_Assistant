@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-d753afa4"
+title = "Confirm a local terminal export"
+status = "active"
+requirement = "When the operator chooses /export, the terminal shall request confirmation of the selected destination, format and masking state before writing the current session."
+verification = "Choose a destination in the keyboard picker, cancel and observe no file, then confirm another format with the reviewed masking state."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-context.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-context-copy.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

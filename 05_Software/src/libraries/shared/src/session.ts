@@ -61,3 +61,15 @@ export type SessionSummary = z.infer<typeof sessionSummarySchema>;
 export type PermissionMode = z.infer<typeof permissionModeSchema>;
 export type SessionStatus = z.infer<typeof sessionStatusSchema>;
 export type TodoItem = z.infer<typeof todoItemSchema>;
+
+/** Diagnostic only. Ordinary usage events and persisted compaction policy keep their own contracts. */
+export const compactionReasonSchema = z.enum([
+  "empty",
+  "covered",
+  "tail",
+  "noBoundary",
+  "summaryBudget",
+  "requestBudget",
+  "unsupported",
+]);
+export type CompactionReason = z.infer<typeof compactionReasonSchema>;

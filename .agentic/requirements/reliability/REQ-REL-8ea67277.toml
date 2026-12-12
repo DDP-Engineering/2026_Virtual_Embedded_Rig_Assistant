@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-REL-8ea67277"
+title = "Explain refusal of a busy or unavailable terminal action"
+status = "active"
+requirement = "When the bound session refuses compaction due to an active operation, missing model or denied access, the terminal shall show the corresponding failure without changing the transcript."
+verification = "Refuse compaction on a busy and an archived session and with no configured model, verify localized errors without sending the command as chat."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-context.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-context-copy.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

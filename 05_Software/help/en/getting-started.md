@@ -84,4 +84,8 @@ The line below your draft shows model, reasoning when available, context use and
 
 Open `/statusline` or select `statusline` in `/settings`. Use ←/→ to select a scope, 1/2/3 for layouts and ↑/↓ to select a field. Space toggles a field, +/− moves it. Del previews a reset, Enter saves and Esc cancels. VERA checks your local session, workbench and profile preferences in that order, then uses Compact.
 
+Use `/context` to inspect context and input budget use. `~` marks estimates. Confirm `/compact` to summarize earlier history without changing the transcript. VERA shows the reason when known if compaction is unavailable.
+
+Use `/export` to choose Markdown or JSON. Enter the absolute path of a new `.md` or `.json` file outside `.vera` and the VERA profile. Check the destination and current export masking. Enter confirms either action and Esc cancels before it starts.
+
 When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal. With `/text 2` the reply is the literal text `2`.

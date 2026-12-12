@@ -10,6 +10,8 @@ Core searches existing persisted message events and builds deterministic Markdow
 
 ## Public interface
 
+For a profile terminal, `terminal-export.ts` reuses `exportSession` with the bound session, an absolute local path and the live export masking setting. It refuses stale masking choices, the active workbench runtime, profile contents and existing targets. A private temporary file and an exclusive hard link publish the complete archive on a supporting filesystem. The destination directory must already exist.
+
 Format-1 JSON archives include `message.bookmarked` events unchanged. Folding them reconstructs `bookmarkedMessageIds`; Markdown appends `(bookmarked)` to user headings with an active bookmark, including pending users. Set/clear history stays in JSON, while Markdown reflects current membership. core sessions/bookmarks.test.ts verifies database restart, archive replay and Markdown annotations.
 
 Format-1 JSON retains optional image paths on `message.user` and `message.queued`. The Markdown user message includes a literal fenced path list. Both outputs scrub path text with the current exports choice, including for pending messages. `sessions/session-images.test.ts` and `main/session-export.test.ts` cover these projections.

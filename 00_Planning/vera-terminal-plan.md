@@ -5,7 +5,9 @@ ChatGPT terminal sign-in landed in `42b3ea52`. Shared Desktop profile sessions l
 `e046a786`. The keyboard controls and workbench entry are tracked in
 [the session controls task](../.agentic/tasks/TASK-f4a3da0e.md).
 The [terminal command catalog and configuration plan](vera-terminal-commands.md) maps Codex
-and pi commands to proposed VERA profile, workbench and session settings.
+and pi commands to VERA profile, workbench and session settings. Its
+[implementation records](vera-terminal-commands.md#implementation-progress) use a separate
+package sequence for the command work, including package 1b.
 Its [status-line design](vera-terminal-commands.md#status-visible-while-composing) compares
 Codex CLI, pi and OpenCode and specifies the default fields, layout picker, scopes and PTY checks.
 
@@ -193,8 +195,9 @@ Acceptance:
 
 Launch from a workbench or its subdirectories with `vera-cli`. The explicit
 `chat --workbench <folder> --session <id>` path continued a Desktop conversation on both
-platforms, and Desktop read the resulting reply. Interactive workbench creation and the session
-picker remain open.
+platforms, and Desktop read the resulting reply. The commands batch added a picker for existing
+workbenches, session navigation and provider onboarding. Creating a workbench from the terminal
+remains open.
 
 Depends on 2 and 3. Add a first-run picker and explicit workbench creation using the core service,
 session listing and resume, and model onboarding with local endpoint guidance. Make basic actions

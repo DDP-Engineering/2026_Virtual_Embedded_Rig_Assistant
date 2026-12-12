@@ -9,6 +9,7 @@ import type {
 import {
   acceptsImages,
   advancedSettings,
+  type CompactionReason,
   type ModelCapabilities,
   networkFailure,
   providerOffline,
@@ -297,7 +298,11 @@ export class ReferenceRuntime implements AgentRuntime {
    * the next request waits for it (REQ-FUNC-99acfc19). Below the trigger it makes no model call.
    * `force` makes one summary pass regardless of the trigger (Compact now, REQ-FUNC-eeaf29bd).
    */
-  async compact(transcript?: Message[], force = false): Promise<CompactionOutcome> {
+  async compact(
+    transcript?: Message[],
+    force = false,
+    explain?: (reason: CompactionReason) => void,
+  ): Promise<CompactionOutcome> {
     const init = this.init;
     if (!init || this.controller) return "none";
     const totals = { ...this.lastTotals };
@@ -334,6 +339,7 @@ export class ReferenceRuntime implements AgentRuntime {
         this.compactor.scale(init.model),
         true,
         force,
+        explain,
       );
       if (!started) {
         outcome = view.compactionStatus === "unavailable" ? "unavailable" : "none";

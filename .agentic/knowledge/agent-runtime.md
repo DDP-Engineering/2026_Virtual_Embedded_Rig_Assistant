@@ -12,6 +12,8 @@ The synchronous prompt builder consumes workbench name, decoded pinned text, res
 
 ## Public interface
 
+A caller of `compact(messages, true, explain)` can receive the actual rejection reason from the forced pass. Empty or already summarized history, a retained recent tail, an incomplete segment, required input over budget and a summary request over budget are distinct. The diagnostic callback never alters selection or the usage event format.
+
 ToolDef optionally supplies synchronous `publish(args, output)`. After awaited execution and abort
 checking, ReferenceRuntime invokes it before tool.done or transcript disclosure; a rejection becomes
 an ordinary failed result. ToolDef can also supply a live availability predicate,

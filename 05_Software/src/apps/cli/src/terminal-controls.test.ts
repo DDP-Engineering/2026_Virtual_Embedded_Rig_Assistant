@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { TerminalCall } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import type { CliSession } from "./session-host.js";
@@ -424,7 +425,7 @@ it("offers profile navigation and saves a discovered endpoint without echoing th
   session.control = control;
   const help = await terminalControl("/help", session, model, copy);
   for (const cmd of ["providers", "workbench", "new", "rename", "resume", "archive"])
-    expect(help).toContain("/" + cmd);
+    expect(help).toContain(`/${cmd}`);
   const panel = await terminalControl("/providers add lmstudio", session, model, copy);
   if (typeof panel === "string" || !("input" in panel)) throw Error("missing provider panel");
   for (const data of [
@@ -600,4 +601,80 @@ it("keeps malformed discovery endpoints out of the authenticated stream", async 
   for (const data of ["Bench", "\r", "not-a-url", "\r", "\r"]) await panel.input(data);
   expect(panel.render()).toContain(copy.failed);
   expect(control).toHaveBeenCalledTimes(1);
+});
+it("reports the status projection without provider traffic", async () => {
+  const { session, control } = fixture();
+  const text = await terminalControl("/context", session, model, copy);
+  expect(text).toContain("~30%");
+  expect(text).toContain("~38%");
+  expect(text).toContain("~302/1000");
+  expect(control).toHaveBeenCalledTimes(1);
+  const unmeasured = await control({ op: "status" });
+  session.control = async () => ({ ...unmeasured, usage: {} });
+  expect(await terminalControl("/context", session, model, copy)).toContain("—");
+  expect(session.send).not.toHaveBeenCalled();
+});
+
+it("confirms local compaction, explains unavailable history and never submits a message", async () => {
+  const { session } = fixture();
+  const compact = vi
+    .fn()
+    .mockResolvedValueOnce({ status: "unavailable", reason: "tail" })
+    .mockResolvedValueOnce({ status: "unavailable" })
+    .mockResolvedValueOnce({ status: "completed" });
+  session.control = compact;
+  const open = async () => {
+    const panel = await terminalControl("/compact", session, model, copy);
+    if (typeof panel === "string" || !("input" in panel)) throw Error("compact panel");
+    return panel;
+  };
+  expect((await open()).input("\x1b")).toBe("close");
+  expect(compact).not.toHaveBeenCalled();
+  for (const pattern of [/recent history/i, /unknown/i, /completed/i]) {
+    const panel = await open();
+    await panel.input("\r");
+    expect(panel.result).toMatch(pattern);
+  }
+  expect(compact).toHaveBeenCalledWith({ op: "compact" });
+  compact.mockResolvedValueOnce({ status: "unavailable", reason: "model" });
+  const missing = await open();
+  await missing.input("\r");
+  expect(missing.result).toMatch(/model/i);
+  for (const [code, pattern] of [
+    ["BUSY", /busy/i],
+    ["DENIED", /denied/i],
+    ["NOT_FOUND", /could not be completed/i],
+  ] as const) {
+    compact.mockRejectedValueOnce({ code });
+    const panel = await open();
+    await panel.input("\r");
+    expect(panel.result).toMatch(pattern);
+  }
+  expect(session.send).not.toHaveBeenCalled();
+});
+
+it("selects format and destination before confirming the reviewed masking choice", async () => {
+  const { session } = fixture();
+  const send = vi.fn(async (req: TerminalCall) => (req.op === "exportOptions" ? { masking: true } : null));
+  session.control = send;
+  const path = resolve("new transcript.json");
+  const open = async (text: string) => {
+    const panel = await terminalControl(text, session, model, copy);
+    if (typeof panel === "string" || !("input" in panel)) throw Error("export panel");
+    return panel;
+  };
+  const cancelled = await open("/export");
+  await cancelled.input("\r");
+  await cancelled.input(resolve("draft.md"));
+  await cancelled.input("\r");
+  expect(cancelled.render()).toContain(resolve("draft.md"));
+  expect(cancelled.input("\x1b")).toBe("close");
+  expect(send.mock.calls.every(([c]) => c.op === "exportOptions")).toBe(true);
+  const panel = await open(`/export json ${path}`);
+  expect(panel.render()).toContain(path);
+  expect(panel.render()).toMatch(/masking.*on/i);
+  await panel.input("\r");
+  expect(send).toHaveBeenLastCalledWith({ op: "export", path, format: "json", masking: true });
+  expect(panel.result).toContain(path);
+  expect(session.send).not.toHaveBeenCalled();
 });

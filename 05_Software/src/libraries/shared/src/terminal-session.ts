@@ -3,7 +3,8 @@ import { veraErrorSchema } from "./errors.js";
 import { sessionEventSchema } from "./events.js";
 import { reasoningOptionSchema } from "./provider-discovery.js";
 import { modelReferenceSchema } from "./providers.js";
-import { sessionIdSchema, stopReasonSchema } from "./session.js";
+import { compactionReasonSchema, sessionIdSchema, stopReasonSchema } from "./session.js";
+import { sessionExportFormatSchema } from "./session-export.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
 import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
 import { terminalFolder, terminalProvidersCall } from "./terminal-navigation.js";
@@ -28,6 +29,14 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
       .refine((text) => text.trim().length > 0),
   }),
   terminalProvidersCall,
+  z.strictObject({ op: z.literal("compact") }),
+  z.strictObject({ op: z.literal("exportOptions") }),
+  z.strictObject({
+    op: z.literal("export"),
+    format: sessionExportFormatSchema,
+    path: z.string().min(1).max(32768),
+    masking: z.boolean(),
+  }),
   z.strictObject({
     op: z.literal("navigate"),
     folder: terminalFolder.optional(),
@@ -97,3 +106,9 @@ export const terminalReasoningSchema = z.strictObject({
 });
 
 export const terminalIdleSchema = z.strictObject({ stopReason: stopReasonSchema }).nullable();
+
+export const terminalCompactionSchema = z.strictObject({
+  status: z.enum(["none", "completed", "unavailable", "failed"]),
+  reason: compactionReasonSchema.or(z.literal("model")).optional(),
+});
+export const terminalExportOptionsSchema = z.strictObject({ masking: z.boolean() });

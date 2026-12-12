@@ -84,4 +84,8 @@ Die Zeile unter dem Entwurf zeigt Modell, verfügbare Denkstufe, Kontextauslastu
 
 Öffne `/statusline` oder wähle `statusline` in `/settings`. Mit ←/→ wählst du den Bereich, mit 1/2/3 das Layout und mit ↑/↓ das Feld. Leertaste schaltet es um, +/− verschiebt es. Enter speichert, Esc verwirft und Entf zeigt das Zurücksetzen als Vorschau. VERA prüft die lokalen Einstellungen für Sitzung, Workbench und Profil in dieser Reihenfolge, dann gilt Kompakt.
 
+Mit `/context` siehst du die Nutzung von Kontextfenster und Eingabebudget. `~` kennzeichnet Schätzwerte. Bestätige `/compact`, um frühere Nachrichten zusammenzufassen. Der Verlauf bleibt erhalten. Ist keine Zusammenfassung möglich, zeigt VERA den bekannten Grund an.
+
+Wähle mit `/export` Markdown oder JSON und gib den absoluten Pfad einer neuen `.md`- oder `.json`-Datei außerhalb von `.vera` und des VERA-Profils ein. Prüfe Ziel und Maskierung beim Export. Mit Enter bestätigst du den Export oder die Zusammenfassung, mit Esc brichst du vor dem Start ab.
+
 Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

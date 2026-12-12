@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-SEC-f894fc2d"
+title = "Protect existing files and application data during terminal export"
+status = "active"
+requirement = "When the destination already exists, is not an absolute local file or resolves into protected runtime or profile storage, the terminal export shall refuse to write it."
+verification = "Attempt an existing path, a relative name, application data and an alias into .vera, verify preserved files and compare with a new file under an ordinary directory."
+affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-export.ts","05_Software/src/libraries/shared/src/terminal-session.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/session-export.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

@@ -5,7 +5,7 @@ import type {
   ToolCall,
   ToolResultMessage,
 } from "@earendil-works/pi-ai";
-import type { VeraError } from "@vera/shared";
+import type { CompactionReason, VeraError } from "@vera/shared";
 import type { z } from "zod";
 import type { LlmGateway } from "../llm/gateway.js";
 import type { ContextCompactor } from "./compaction.js";
@@ -118,7 +118,11 @@ export interface AgentRuntime {
    * is the stored transcript the next turn starts from, so the summary's fingerprint matches it.
    * `force` summarizes once regardless of the trigger (Compact now, REQ-FUNC-eeaf29bd).
    */
-  compact?(messages?: Message[], force?: boolean): Promise<CompactionOutcome>;
+  compact?(
+    messages?: Message[],
+    force?: boolean,
+    explain?: (reason: CompactionReason) => void,
+  ): Promise<CompactionOutcome>;
 }
 /** What one compaction did: nothing to do, a summary recorded, no room for one, or a failed summary. */
 export type CompactionOutcome = "none" | "completed" | "unavailable" | "failed";

@@ -4,7 +4,18 @@ The command catalog records the VERA `48ef904f` baseline on 2026-12-11. An engin
 
 ## Implementation progress
 
-- Command completion shipped in `195508cd`. Package 1 adds [scoped settings and session permissions](../.agentic/tasks/TASK-48f9aaa4.md). Open `/settings` for the current workbench, `/settings profile` or `/settings session` for the other scopes, and `/permissions` for the active session. VERA stores the permission default in the workbench. Changing it leaves existing sessions alone.
+Command completion landed in `195508cd`. The table links each package to its implementation and validation record. These commands apply to a conversation using the shared VERA profile.
+
+| Package | Commands and scope |
+|---|---|
+| [1. Settings](../.agentic/tasks/TASK-48f9aaa4.md) · `0296f560` | `/settings` starts with the current workbench. Select `profile`, `workbench` or `session` explicitly. `/permissions` edits the active session. A change to the workbench permission default leaves existing sessions alone. |
+| [1b. Status line](../.agentic/tasks/TASK-f40de613.md) · `17c66631` | `/statusline` edits the profile layout by default. Choose a workbench or session override with the arrow keys. `/status` shows the full values. |
+| [2. Capabilities](../.agentic/tasks/TASK-cf89003d.md) · `36219c17` | `/plugins`, `/tools` and `/skills` inspect and manage the connected workbench. Use `/skills show <name>` to inspect a skill. |
+| [3. Setup and trust](../.agentic/tasks/TASK-7711264b.md) · `e8960185` | Use `/plugins` with `review`, `install`, `trust`, `configure` or `provision`. Confirm the reviewed package before installing or trusting it. Enter secrets only in the hidden field. |
+| [4. Providers and navigation](../.agentic/tasks/TASK-b052d69e.md) · `79bcce9e` | `/providers` manages profile connections and enabled models. Use `/workbench` to open an existing workbench and `/new`, `/resume`, `/rename` and `/archive` to manage sessions. |
+| [5. Context and export](../.agentic/tasks/TASK-de7a3039.md) | `/context` shows measurements. `/compact` requests a summary. `/export` saves a local Markdown or JSON file using Desktop's export masking settings. |
+
+This batch uses targeted tests on Windows and Ubuntu 24.04 under WSL2. The full milestone and installed and portable launcher checks are deferred to release at the user's request.
 
 ## What the reference clients offer
 
@@ -21,7 +32,7 @@ Other entries in the inspected Codex registry include `/presets`, `/daybreak`, `
 
 [Codex slash registry](https://github.com/openai/codex/blob/24f95b8ce11b58453b2fc93c0c27e16b8a881034/codex-rs/tui/src/slash_command.rs) · [Codex shell commands](https://github.com/openai/codex/blob/24f95b8ce11b58453b2fc93c0c27e16b8a881034/codex-rs/cli/src/main.rs) · [pi built-in slash commands](https://github.com/earendil-works/pi/blob/5a621bc02e96c7d0b78b72b7f30c93e5b9c0550d/packages/coding-agent/src/core/slash-commands.ts) · [pi personal and project settings](https://github.com/earendil-works/pi/blob/5a621bc02e96c7d0b78b72b7f30c93e5b9c0550d/packages/coding-agent/docs/settings.md) · [pi package and resource management](https://github.com/earendil-works/pi/blob/5a621bc02e96c7d0b78b72b7f30c93e5b9c0550d/packages/coding-agent/docs/packages.md)
 
-## Command catalog proposed for VERA
+## Command catalog at planning time
 
 | Command | Behavior at the baseline | Proposed interactive behavior and owner |
 |---|---|---|

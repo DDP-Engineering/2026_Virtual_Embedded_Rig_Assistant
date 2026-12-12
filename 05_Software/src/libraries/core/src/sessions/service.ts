@@ -10,6 +10,7 @@ import {
   advancedSettings,
   type ChangeDetail,
   type ChangeSummary,
+  type CompactionReason,
   type ComposerImageSource,
   changeIdSchema,
   foldSessionEvents,
@@ -2663,7 +2664,7 @@ export class SessionService {
    * record the summary (REQ-FUNC-eeaf29bd). Refused on archived or read-only sessions and while a turn,
    * compaction, delete or shutdown runs (REQ-FUNC-13068fbb).
    */
-  async compactNow(id: string): Promise<CompactionOutcome> {
+  async compactNow(id: string, explain?: (reason: CompactionReason) => void): Promise<CompactionOutcome> {
     const row = this.row(id);
     this.writable();
     if (row.archived) throw veraError("DENIED");
@@ -2703,7 +2704,10 @@ export class SessionService {
       approve: async () => "denied",
     };
     const runtime = this.host.runtime?.(runtimeHost) ?? new ReferenceRuntime(runtimeHost);
-    if (!runtime.compact) return "unavailable";
+    if (!runtime.compact) {
+      explain?.("unsupported");
+      return "unavailable";
+    }
     runtime.start({
       systemPrompt: this.host.prompt(row.permission_mode),
       model,
@@ -2735,7 +2739,7 @@ export class SessionService {
           ),
         );
     });
-    const compaction = runtime.compact(this.transcript(id), true).then(async (outcome) => {
+    const compaction = runtime.compact(this.transcript(id), true, explain).then(async (outcome) => {
       await processing;
       return outcome;
     });
