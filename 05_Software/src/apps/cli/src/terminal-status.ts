@@ -47,6 +47,19 @@ function values(s: TerminalStatus, c: Copy) {
     tools: String(s.tools),
   };
 }
+export function contextDetails(state: TerminalStatus, c: Copy) {
+  const data = values(state, c);
+  const budget = state.usage.budget;
+  return [
+    `${c.reference}  ${data.reference || missing}`,
+    `${c.context}  ${data.context}`,
+    `${c.tokens}  ${data.tokens}`,
+    `${c.budget}  ${data.budget}${budget ? `  ·  ${budget}` : ""}`,
+    `${c.input}  ${data.input}`,
+    `${c.output}  ${data.output}`,
+    c.ratios,
+  ].join("\n");
+}
 export function statusDetails(state: TerminalStatus, c: Copy) {
   const data = values(state, c);
   return [

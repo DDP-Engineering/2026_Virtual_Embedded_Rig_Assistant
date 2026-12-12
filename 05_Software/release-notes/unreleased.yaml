@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Session history, ro: Istoric sesiune, de: Sitzungsverlauf, fr: Historique }
+    text:
+      en: Inspect context, summarize earlier messages and export sessions from the terminal.
+      ro: Verifică utilizarea contextului, rezumă mesajele vechi și exportă sesiuni din terminal.
+      de: Prüfe die Kontextnutzung, fasse ältere Nachrichten zusammen und exportiere Sitzungen im Terminal.
+      fr: Consultez le contexte, résumez les anciens messages et exportez les sessions dans le terminal.
+  - category: new
     topic: { en: Terminal navigation, ro: Navigare în terminal, de: Terminalnavigation, fr: Navigation dans le terminal }
     text:
       en: Set up providers, switch workbenches and manage your sessions in the terminal.

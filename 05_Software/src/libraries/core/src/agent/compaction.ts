@@ -1,7 +1,7 @@
 // REQ-FUNC-e5b6a1c9: derived context only; the transcript is never mutated.
 import { createHash } from "node:crypto";
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
-import type { ModelCapabilities } from "@vera/shared";
+import type { CompactionReason, ModelCapabilities } from "@vera/shared";
 import type { ContextInput, ContextPolicy, ContextView } from "./context.js";
 import { minimumResult, sourceRefs } from "./context.js";
 import { compactedImageNote, imagePaths, type UserImageMessage } from "./message-images.js";
@@ -235,9 +235,10 @@ export class ContextCompactor {
     scale?: number,
     background = false,
     force = false,
+    explain?: (reason: CompactionReason) => void,
   ): Promise<CompactionView> {
     if (!background) await this.settled();
-    let view = await this.pass(input, capabilities, policy, summarize, currentStart, scale, force);
+    let view = await this.pass(input, capabilities, policy, summarize, currentStart, scale, force, explain);
     if (force) return view;
     // Continue while the view does not fit, or still sits above the trigger and more history can be
     // summarized: a view left above the trigger would compact again at the very next request.
@@ -259,6 +260,7 @@ export class ContextCompactor {
     currentStart: number,
     scale: number | undefined,
     force = false,
+    explain?: (reason: CompactionReason) => void,
   ): Promise<CompactionView> {
     const settings = this.settings;
     const count = (request: ContextInput, reduce = true) =>
@@ -284,8 +286,10 @@ export class ContextCompactor {
     };
     if (!summarize || !this.above) return finish(base, cached ? "completed" : "none");
     const current = currentStart;
-    if (!count({ ...input, messages: input.messages.slice(Math.max(0, current)) }).fits)
+    if (!count({ ...input, messages: input.messages.slice(Math.max(0, current)) }).fits) {
+      explain?.("requestBudget");
       return finish(base, "unavailable");
+    }
 
     // The recent tail is kept verbatim only while the view fits; a view over budget may summarize into it.
     const last = raw.fits
@@ -362,7 +366,20 @@ export class ContextCompactor {
         }
       }
     }
-    if (!candidate) return finish(base, "unavailable");
+    if (!candidate) {
+      if (explain) {
+        if (!input.messages.length) explain("empty");
+        else if (covered === input.messages.length) explain("covered");
+        else if (cuts.length) explain("summaryBudget");
+        else if (
+          last < current &&
+          validCuts(input.messages, current).some((cut) => cut > last && cut > covered)
+        )
+          explain("tail");
+        else explain("noBoundary");
+      }
+      return finish(base, "unavailable");
+    }
     const history = historical.slice(0, candidate.end - covered);
     let response: AssistantMessage | undefined;
     try {

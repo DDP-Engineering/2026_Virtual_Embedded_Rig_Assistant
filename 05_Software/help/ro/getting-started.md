@@ -84,4 +84,8 @@ Sub mesaj vezi modelul, raționamentul disponibil, contextul utilizat și permis
 
 Deschide `/statusline` sau alege `statusline` în `/settings`. Cu ←/→ alegi nivelul, cu 1/2/3 aspectul și cu ↑/↓ un câmp. Spațiu îl activează sau dezactivează, iar +/− îl mută. Enter salvează, Esc anulează, Del previzualizează resetarea. VERA verifică preferințele locale pentru sesiune, workbench și profil, în această ordine, apoi folosește aspectul compact.
 
+Folosește `/context` pentru a vedea utilizarea contextului și a bugetului de intrare. `~` indică o estimare. Confirmă `/compact` pentru a rezuma istoricul fără a modifica conversația. Dacă sesiunea nu poate fi compactată, VERA afișează motivul cunoscut.
+
+Folosește `/export` pentru a alege Markdown sau JSON. Introdu calea absolută a unui fișier nou `.md` sau `.json` în afara folderului `.vera` și a profilului VERA. Verifică destinația și mascarea la export. Enter confirmă exportul sau compactarea, iar Esc anulează operația înainte de pornire.
+
 Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.

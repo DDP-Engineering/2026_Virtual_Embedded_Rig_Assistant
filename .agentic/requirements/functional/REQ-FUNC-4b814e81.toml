@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-4b814e81"
+title = "Confirm compaction of the current terminal session"
+status = "active"
+requirement = "When the operator confirms /compact, the terminal shall request one manual compaction through the bound session service and report its outcome."
+verification = "Cancel a pending compact command and observe no request, then confirm and check one service call and its displayed result."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-context.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-context-copy.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

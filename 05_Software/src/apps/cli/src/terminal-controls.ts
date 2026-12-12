@@ -7,6 +7,7 @@ import {
 } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import { openCapabilities } from "./terminal-capabilities.js";
+import { openContext } from "./terminal-context.js";
 import type { ControlCopy } from "./terminal-control-copy.js";
 import { openNavigation } from "./terminal-navigation.js";
 import { openProviders } from "./terminal-providers.js";
@@ -38,6 +39,9 @@ const commands = [
   "/resume",
   "/rename",
   "/archive",
+  "/context",
+  "/compact",
+  "/export",
   "/exit",
 ];
 
@@ -98,6 +102,8 @@ export async function terminalControl(
   }
   if (!session.control) return copy.profileOnly;
   const call = session.control.bind(session);
+  if (["/context", "/compact", "/export"].includes(command))
+    return openContext(call, copy, command, argument);
   if (command === "/providers") return openProviders(call, copy, argument, redraw);
   if (["/workbench", "/new", "/resume", "/rename", "/archive"].includes(command))
     return openNavigation(call, copy, command, argument, session.id);

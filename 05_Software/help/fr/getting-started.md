@@ -84,4 +84,8 @@ Sous le brouillon figurent le modèle, le raisonnement disponible, le contexte u
 
 Ouvrez `/statusline` ou choisissez `statusline` dans `/settings`. Utilisez ←/→ pour la portée, 1/2/3 pour la disposition et ↑/↓ pour le champ. Espace coche ou décoche, +/− déplace le champ. Entrée enregistre, Échap annule et Suppr prévisualise la réinitialisation. VERA vérifie les préférences locales de session, du workbench et du profil dans cet ordre, puis utilise le mode compact.
 
+Utilisez `/context` pour consulter la part utilisée de la fenêtre de contexte et du budget d’entrée. `~` indique une estimation. Confirmez `/compact` pour résumer l’historique sans modifier la conversation. Si le résumé est indisponible, VERA en indique la raison lorsqu’elle est connue.
+
+Avec `/export`, choisissez Markdown ou JSON et saisissez le chemin absolu d’un nouveau fichier `.md` ou `.json` hors de `.vera` et du profil VERA. Vérifiez la destination et le masquage à l’export. Entrée confirme l’export ou le résumé et Échap annule l’opération avant son démarrage.
+
 Appuyez sur F2 pour examiner une demande. Saisissez `approve` ou `deny`. Si un mot de confirmation apparaît, saisissez `approve` suivi de ce mot. Pour répondre à une question, entrez le numéro du choix, une réponse libre ou `/cancel`. Échap revient au brouillon. Quittez le terminal avec `/exit` ou Ctrl+C. Avec `/text 2`, vous envoyez le texte littéral `2`.

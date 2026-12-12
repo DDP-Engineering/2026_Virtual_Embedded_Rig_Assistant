@@ -1,4 +1,5 @@
 import { capabilityCopy } from "./terminal-capability-copy.js";
+import { contextCopy } from "./terminal-context-copy.js";
 import { navigationCopy } from "./terminal-navigation-copy.js";
 import { pluginSetupCopy } from "./terminal-plugin-copy.js";
 import { settingsCopy } from "./terminal-settings-copy.js";
@@ -6,6 +7,7 @@ import { statusCopy } from "./terminal-status-copy.js";
 
 export const terminalControlCopy = {
   en: {
+    context: contextCopy.en,
     navigation: navigationCopy.en,
     setup: pluginSetupCopy.en,
     settings: settingsCopy.en,
@@ -36,6 +38,7 @@ export const terminalControlCopy = {
     toolFailed: "Failed",
   },
   ro: {
+    context: contextCopy.ro,
     navigation: navigationCopy.ro,
     setup: pluginSetupCopy.ro,
     settings: settingsCopy.ro,
@@ -67,6 +70,7 @@ export const terminalControlCopy = {
     toolFailed: "Eșuat",
   },
   de: {
+    context: contextCopy.de,
     navigation: navigationCopy.de,
     setup: pluginSetupCopy.de,
     settings: settingsCopy.de,
@@ -97,6 +101,7 @@ export const terminalControlCopy = {
     toolFailed: "Fehlgeschlagen",
   },
   fr: {
+    context: contextCopy.fr,
     navigation: navigationCopy.fr,
     setup: pluginSetupCopy.fr,
     settings: settingsCopy.fr,

@@ -11,6 +11,7 @@ import {
 import {
   acceptsImages,
   boundLayouts,
+  type CompactionReason,
   offeredModels,
   type SessionEvent,
   type TerminalCall,
@@ -27,6 +28,7 @@ import type { ProviderGateway } from "./provider-gateway.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
 import { terminalCapabilities } from "./terminal-capabilities.js";
+import { exportTerminalSession } from "./terminal-export.js";
 import { type TerminalPluginHost, TerminalPluginSetup } from "./terminal-plugin-setup.js";
 import { type TerminalProviderHost, TerminalProviders } from "./terminal-providers.js";
 import { terminalSettings } from "./terminal-settings.js";
@@ -35,6 +37,8 @@ import { saveLayout, sessionStatus } from "./terminal-status.js";
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
 interface Host extends TerminalPluginHost, TerminalProviderHost {
+  userData: string;
+  maskExports(owner: WorkbenchSnapshot): boolean;
   afterArchive?(s: SessionService, snapshot: WorkbenchSnapshot, id: string): Promise<void>;
   acquire(folder: string): Promise<Lease>;
   gateway: () => ProviderGateway;
@@ -274,6 +278,42 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "compact": {
+        let reason: CompactionReason | "model" | undefined;
+        // The summary calls the provider. Keep only admission on the workbench queue, as in Desktop.
+        const { completion } = await sessions.run(
+          (service) => {
+            if (
+              !this.selected(service.get(id).snapshot.modelRef, workbench.getSnapshot().config.agent.model)
+            ) {
+              reason = "model";
+              return { completion: Promise.resolve("unavailable") };
+            }
+            return {
+              completion: service.compactNow(id, (value) => {
+                reason = value;
+              }),
+            };
+          },
+          { scope },
+        );
+        const status = await completion;
+        return { status, reason };
+      }
+      case "exportOptions":
+        return { masking: this.host.maskExports(workbench.getSnapshot()) };
+      case "export":
+        return sessions.run(
+          (service) =>
+            exportTerminalSession(service, id, call, {
+              root: workbench.getSnapshot().folder,
+              userData: this.host.userData,
+              masking: () => this.host.maskExports(workbench.getSnapshot()),
+              scrub: (text) => this.host.credentials.scrub(text),
+              signal: this.signal,
+            }),
+          { scope },
+        );
       case "providers": {
         const result = await this.connections.handle(call.request);
         if (

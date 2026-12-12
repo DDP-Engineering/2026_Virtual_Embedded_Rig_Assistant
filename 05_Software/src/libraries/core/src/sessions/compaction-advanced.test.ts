@@ -165,3 +165,13 @@ it("ends silent streams after the resolved no-output timeout, session over appli
   await env.service.waitIdle(id);
   expect(timeouts).toEqual([900_000, 45_000]);
 });
+
+it("returns the compactor's reason before any user history exists", async () => {
+  const gateway = gatewayFor();
+  const env = await durableSetup(gateway);
+  const id = env.service.create().id;
+  const reasons: string[] = [];
+  expect(await env.service.compactNow(id, (reason) => reasons.push(reason))).toBe("unavailable");
+  expect(reasons).toEqual(["empty"]);
+  expect(gateway.summaries).toHaveLength(0);
+});

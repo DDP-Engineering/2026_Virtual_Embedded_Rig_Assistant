@@ -174,3 +174,34 @@ it("summarizes below the trigger when forced, once", async () => {
   expect(paused.compactionStatus).toBe("completed");
   expect(summarize).toHaveBeenCalledTimes(2);
 });
+
+it("explains the actual barrier to a forced summary without making a summary request", async () => {
+  const summarize = vi.fn<SummarizeHistory>(async () => summary());
+  const why = vi.fn();
+  const compact = async (messages: Message[], tailTokens: number, current = messages.length) => {
+    const view = await compactor({ tailTokens }).prepare(
+      request(messages),
+      caps,
+      exact,
+      summarize,
+      current,
+      undefined,
+      false,
+      true,
+      why,
+    );
+    expect(view.compactionStatus).toBe("unavailable");
+  };
+  await compact([], 0);
+  expect(why).toHaveBeenLastCalledWith("empty");
+  await compact(exchange(), 4000);
+  expect(why).toHaveBeenLastCalledWith("tail");
+  const oversized: Message[] = [{ role: "user", timestamp: 1, content: "x".repeat(30000) }];
+  await compact(oversized, 0);
+  expect(why).toHaveBeenLastCalledWith("summaryBudget");
+  await compact(oversized, 0, 0);
+  expect(why).toHaveBeenLastCalledWith("requestBudget");
+  await compact(exchange(), 0, 0);
+  expect(why).toHaveBeenLastCalledWith("noBoundary");
+  expect(summarize).not.toHaveBeenCalled();
+});

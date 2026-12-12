@@ -2385,6 +2385,8 @@ if (!firstInstance) {
           invitation,
           {
             acquire: (folder) => runtimes.acquireTerminal(folder),
+            userData: dataLocations.paths.userData,
+            maskExports: (owner) => maskingFor(owner.config, "exports"),
             providerChanged(id) {
               emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
               if (id?.startsWith("custom:"))
