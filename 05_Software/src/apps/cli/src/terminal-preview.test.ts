@@ -198,6 +198,59 @@ it("keeps local model selection out of the model conversation", async () => {
   }
 });
 
+it("moves once per arrow press in the status picker and preserves deliberate repeats", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const session: CliSession = {
+    id: "ses_fixture",
+    model: "openai/one",
+    control: vi.fn(async () => ({
+      model: "openai/one",
+      reasoning: "high",
+      mode: "ask",
+      workbench: "Demo",
+      title: "",
+      turns: 0,
+      tools: 0,
+      usage: {},
+      layouts: {},
+    })),
+    send: vi.fn(),
+    subscribe: () => () => {},
+    waitIdle: async () => null,
+    isPending: () => false,
+    stop: vi.fn(),
+    decide: vi.fn(),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    ui.type("\x1b[200~/statusline\x1b[201~");
+    ui.type("\r");
+    await vi.waitFor(() => expect(ui.output()).toContain("› [×] Model"));
+    ui.type("\x1b[1;1:1B");
+    ui.type("\x1b[1;1:3B");
+    await vi.waitFor(() => expect(ui.output()).toContain("› [×] Reasoning"));
+    ui.type("\x1b[1;1:1B");
+    ui.type("\x1b[1;1:2B");
+    ui.type("\x1b[1;1:3B");
+    await vi.waitFor(() => expect(ui.output()).toContain("› [×] Permissions"));
+    ui.type("\x1b[A");
+    ui.type("\x1b[A");
+    ui.type(" ");
+    ui.type("\r");
+    expect(session.control).toHaveBeenCalledWith(
+      expect.objectContaining({
+        op: "setLayout",
+        layout: { preset: "custom", fields: ["model", "context", "mode", "workbench"] },
+      }),
+    );
+    expect(session.send).not.toHaveBeenCalled();
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
 it("answers a question in a separate editor and restores the composer draft", async () => {
   const ui = fixture();
   const controller = new AbortController();

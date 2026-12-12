@@ -3,6 +3,7 @@ import { stripVTControlCharacters } from "node:util";
 import {
   Container,
   Editor,
+  isKeyRelease,
   matchesKey,
   ProcessTerminal,
   replaceControlCharacters,
@@ -399,6 +400,8 @@ export async function runPreview(
     screen.requestRender();
   };
   screen.addInputListener((data) => {
+    // Raw listeners run before pi-tui filters key releases for the focused editor.
+    if (isKeyRelease(data)) return { consume: true };
     if (!menu && data.startsWith("\x1b[200~") && data.endsWith("\x1b[201~")) {
       return { data: `\x1b[200~${displayText(data.slice(6, -6))}\x1b[201~` };
     }

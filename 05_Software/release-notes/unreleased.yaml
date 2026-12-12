@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: fixed
+    topic: { en: Terminal menus, ro: Meniuri în terminal, de: Terminalmenüs, fr: Menus du terminal }
+    text:
+      en: Arrow keys now move one row at a time in terminal menus.
+      ro: O apăsare pe săgeată mută selecția cu un singur rând în meniurile din terminal.
+      de: Ein Druck auf die Pfeiltaste bewegt die Auswahl im Terminalmenü um eine Zeile.
+      fr: Une pression sur une flèche déplace la sélection d’une seule ligne dans les menus du terminal.
   - category: new
     topic: { en: Session history, ro: Istoric sesiune, de: Sitzungsverlauf, fr: Historique }
     text:

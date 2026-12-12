@@ -33,6 +33,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Usage and Limits gives the model name more room and keeps the turn and tool counters compact.
 
+### Fixed
+
+- Terminal menus move one row per arrow press on terminals that also report key releases.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added
