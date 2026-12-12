@@ -148,3 +148,10 @@ entries:
       ro: Configurează căutarea web, cheile API și accesul la browser din setările terminalului.
       de: Richte Websuche, API-Schlüssel und Browserzugriff in den Terminaleinstellungen ein.
       fr: Configurez la recherche web, les clés API et le navigateur dans les réglages du terminal.
+  - category: fixed
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Space toggles selections reliably. Holding Enter no longer confirms the next menu.
+      ro: Spațiu schimbă selecția corect. Enter ținut apăsat nu mai confirmă meniul următor.
+      de: Die Leertaste schaltet die Auswahl um. Gedrücktes Enter bestätigt kein weiteres Menü.
+      fr: Espace modifie la sélection. Maintenir Entrée ne valide plus le menu suivant.

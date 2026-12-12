@@ -4,6 +4,7 @@ import {
   Container,
   Editor,
   isKeyRelease,
+  isKeyRepeat,
   matchesKey,
   ProcessTerminal,
   replaceControlCharacters,
@@ -521,6 +522,9 @@ export async function runPreview(
       return { consume: true };
     }
     if (menu) {
+      // Holding Enter to open a picker must not confirm the next page.
+      if (isKeyRepeat(data) && (matchesKey(data, "enter") || matchesKey(data, "space")))
+        return { consume: true };
       if ("input" in menu) {
         const selected = menu;
         const result = selected.input(data);

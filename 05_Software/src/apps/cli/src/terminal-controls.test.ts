@@ -700,7 +700,11 @@ it("cancels model edits and sign-in without changing the model or leaking the ma
       continue;
     } else {
       await p.input("\x1b[B");
+      const before = p.render();
+      await p.input("\x1b[32;1:1u");
+      expect(p.render()).not.toBe(before);
       await p.input(" ");
+      expect(p.render()).toBe(before);
     }
     await p.input("\x1b");
   }

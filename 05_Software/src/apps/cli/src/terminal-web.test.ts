@@ -65,6 +65,13 @@ it("cancels a pending connection test on Esc without saving or leaving the draft
   expect(screen()).toContain("Settings › Web access");
   expect(control).toHaveBeenCalledTimes(4);
 });
+it("keeps a masked key intact on navigation keys in the single-line field", async () => {
+  const { press, screen } = await open();
+  await press(down, down, down, enter, token, up, "\x1b[D", enter);
+  expect(screen()).toContain("Pending");
+  expect(screen()).not.toContain(token);
+});
+
 it("rejects oversized or multiline pastes without accepting a preceding fragment", async () => {
   const { press, screen, control } = await open();
   await press(down, down, down, enter, token, "a".repeat(4097), enter);

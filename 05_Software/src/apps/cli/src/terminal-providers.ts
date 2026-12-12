@@ -258,7 +258,7 @@ export async function openProviders(
       const { ids, id, selected } = current;
       index = nextRow(data, index, ids.length);
       const model = ids[index];
-      if (data === " " && model) {
+      if (matchesKey(data, "space") && model) {
         if (!selected.delete(model)) selected.add(model);
       }
       if (enter)

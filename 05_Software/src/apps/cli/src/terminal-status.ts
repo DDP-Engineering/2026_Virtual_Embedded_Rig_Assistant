@@ -201,11 +201,11 @@ export async function statusEditor(
     else if (data === "3") choose({ preset: "custom", fields: preview().fields });
     else if (matchesKey(data, "up") || matchesKey(data, "down"))
       index = (index + (matchesKey(data, "up") ? -1 : 1) + order.length) % order.length;
-    else if (data === " " || data === "+" || data === "-") {
+    else if (matchesKey(data, "space") || data === "+" || data === "-") {
       const field = order[index];
       if (!field) return;
       const selected = new Set(preview().fields);
-      if (data === " ") {
+      if (matchesKey(data, "space")) {
         if (selected.has(field)) selected.delete(field);
         else selected.add(field);
       } else {
