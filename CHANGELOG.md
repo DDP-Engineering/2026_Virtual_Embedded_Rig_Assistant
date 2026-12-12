@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Configure web search, manage masked API keys and set browser access in terminal settings.
 - Browse release notes and hotkeys, scroll chats, reload resources and import VERA JSON in the terminal.
 - Inspect context, compact session history and export local Markdown or JSON transcripts from the terminal.
 - Configure providers and switch workbenches, create, resume, rename and archive sessions from the terminal.
@@ -29,6 +30,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The CLI opens an interactive offline terminal preview with `chat` on Windows and Linux.
 
 ### Changed
+
+- Hide Desktop-only options in both terminal settings menus and remove the Ctrl+C hint from the chat footer.
 
 - Split shared terminal preferences in `/settings` from scoped `/advanced` controls and honor profile language on startup.
 

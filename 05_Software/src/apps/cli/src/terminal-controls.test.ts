@@ -233,7 +233,18 @@ it("separates regular preferences from advanced controls and saves the shared la
   const { session } = fixture();
   const expected = { key: "language", value: "en", origin: "profile" };
   const control = vi.fn(async (call: TerminalCall) => {
-    if (call.op === "settings") return [expected, { key: "toolCallsPerTurn", value: 45, origin: "profile" }];
+    if (call.op === "settings")
+      return [
+        expected,
+        { key: "theme", value: "dark", origin: "profile" },
+        { key: "webAccess", value: true, origin: "profile" },
+        { key: "dictationLanguage", value: "auto", origin: "profile" },
+        { key: "approvalRequests", value: true, origin: "profile" },
+        { key: "toolCallsPerTurn", value: 45, origin: "profile" },
+        { key: "transcriptRows", value: 40, origin: "profile" },
+        { key: "webSearchResults", value: 5, origin: "profile" },
+        { key: "docVolumeMB", value: 2048, origin: "profile" },
+      ];
     if (call.op === "setSetting") return null;
     throw Error("unexpected operation");
   });
@@ -242,12 +253,16 @@ it("separates regular preferences from advanced controls and saves the shared la
   if (typeof panel === "string" || !("input" in panel)) throw Error("Expected settings browser");
   expect(panel.render()).toContain("Language");
   expect(panel.render()).toContain("--lang");
+  expect(panel.render()).toContain("Web access");
+  expect(panel.render()).not.toMatch(/theme|dictation|notifications/i);
   expect(panel.render()).not.toContain("toolCallsPerTurn");
   for (const key of ["\r", "\x1b[B", "\r"]) await panel.input(key);
   expect(control).toHaveBeenCalledWith({ op: "setSetting", scope: "profile", expected, value: "ro" });
   const advanced = await terminalControl("/advanced profile", session, model, copy);
   if (typeof advanced === "string" || !("input" in advanced)) throw Error("Expected Advanced");
   expect(advanced.render()).toContain("toolCallsPerTurn");
+  expect(advanced.render()).toContain("webSearchResults");
+  expect(advanced.render()).not.toMatch(/transcriptRows|docVolumeMB/);
   expect(advanced.render()).not.toContain("Language");
 });
 

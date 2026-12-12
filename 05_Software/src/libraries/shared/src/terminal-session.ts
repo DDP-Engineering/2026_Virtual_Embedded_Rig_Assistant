@@ -11,6 +11,7 @@ import { terminalFolder, terminalProvidersCall } from "./terminal-navigation.js"
 import { terminalPluginCall } from "./terminal-plugin-setup.js";
 import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.js";
 import { setTerminalLayoutSchema } from "./terminal-status.js";
+import { terminalWebCall } from "./terminal-web.js";
 
 /** Only operations on the one session opened by this connection cross the terminal boundary. */
 export const terminalCallSchema = z.discriminatedUnion("op", [
@@ -29,6 +30,7 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
       .refine((text) => text.trim().length > 0),
   }),
   terminalProvidersCall,
+  terminalWebCall,
   z.strictObject({ op: z.literal("compact") }),
   z.strictObject({ op: z.literal("reload") }),
   z.strictObject({ op: z.literal("releases"), language: z.enum(["en", "ro", "de", "fr"]) }),

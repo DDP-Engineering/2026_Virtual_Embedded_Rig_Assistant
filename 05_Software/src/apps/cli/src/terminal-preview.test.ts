@@ -80,6 +80,8 @@ it("offers release highlights, shortcuts and a stable reading position during a 
     await vi.waitFor(() => expect(ui.output()).toContain("Highlights"));
     expect(ui.output()).toContain(cliVersion);
     expect(ui.output()).toContain("9.0.0");
+    expect(ui.output()).toContain("Esc cancel turn");
+    expect(ui.output()).not.toContain("Ctrl+C");
     ui.terminal.write.mockClear();
     for (let i = 0; i < 60; i++) history.push({ role: "assistant", text: `history-${i}` });
     rebind();

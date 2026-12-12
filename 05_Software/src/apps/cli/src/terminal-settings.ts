@@ -1,8 +1,6 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 import {
   advancedSettings,
-  dictationLanguageSchema,
-  dictationRecordingModeSchema,
   isTerminalProfileKey,
   permissionModeSchema,
   settingsSchema,
@@ -20,6 +18,7 @@ import { editLine } from "./terminal-navigation.js";
 import { preferenceCopy } from "./terminal-preferences-copy.js";
 import { openProviders } from "./terminal-providers.js";
 import { statusEditor } from "./terminal-status.js";
+import { openWeb } from "./terminal-web.js";
 
 export interface TerminalPanel {
   render(width?: number, height?: number): string;
@@ -30,6 +29,32 @@ export interface TerminalPanel {
 
 type Call = (request: TerminalCall) => Promise<unknown>;
 type Value = TerminalRow["value"];
+
+// The shared profile also contains settings for Desktop views and background services.
+const desktopOnly = new Set<TerminalRow["key"]>([
+  "theme",
+  "textScale",
+  "chatFontSize",
+  "codeFontSize",
+  "dictationLanguage",
+  "dictationRecordingMode",
+  "dictationTranscriptionTimeout",
+  "turnCompletion",
+  "approvalRequests",
+  "questionRequests",
+  "maskDisplay",
+  "docVolumeFiles",
+  "docVolumeMB",
+  "docsResults",
+  "terminals",
+  "terminalBufferK",
+  "terminalScrollback",
+  "updateInterval",
+  "catalogInterval",
+  "transcriptRows",
+  "transcriptChunkRows",
+  "pageSize",
+]);
 type Editor =
   | { kind: "shell"; value: string }
   | { kind: "number"; digits: string; min: number; max: number }
@@ -90,7 +115,6 @@ export async function openSettings(
   };
   function format(v: Value, key?: TerminalRow["key"]): string {
     if (key === "language" && typeof v === "string") return languages[v] ?? v;
-    if (key === "textScale" && typeof v === "number") return v * 100 + "%";
     if (key === "shell" && typeof v === "string") return v || prefs.system;
     if (typeof v === "boolean") return v ? text.on : text.off;
     if (v === null) return text.unset;
@@ -119,8 +143,10 @@ export async function openSettings(
       filter = "";
     }
     scope = target;
-    rows = next.filter((r) =>
-      permissions ? r.key === "permissions" : Object.hasOwn(advancedSettings, r.key) === advanced,
+    rows = next.filter(({ key }) =>
+      permissions
+        ? key === "permissions"
+        : !desktopOnly.has(key) && Object.hasOwn(advancedSettings, key) === advanced,
     );
     index = Math.min(index, Math.max(0, visible().length - 1));
     editor = permissions && rows[0] ? choices(rows[0], permissionModeSchema.options) : undefined;
@@ -130,12 +156,8 @@ export async function openSettings(
     const { key } = row;
     if (isTerminalProfileKey(key)) {
       if (key === "language") return prefs.restart;
-      if (key === "webAccess" || key === "webProvider") return prefs.desktop;
+      if (key === "webAccess" || key === "webProvider") return prefs.webEdit;
       if (key === "shell") return prefs.path;
-      if (key === "shortcuts" || key === "dictationLanguage" || key === "dictationRecordingMode")
-        return prefs.media;
-      if (key === "theme" || key === "chatFontSize" || key === "codeFontSize" || key === "textScale")
-        return prefs.appearance;
       return prefs.shared;
     }
     if (key === "statusline") return control.status.local;
@@ -195,9 +217,7 @@ export async function openSettings(
     lines.push(
       [
         editor?.kind === "number" ? "" : "↑/↓",
-        row?.key === "webProvider" || row?.key === "webAccess"
-          ? ""
-          : `Enter ${editor ? (editor.kind === "confirm" ? text.confirm : text.save) : text.edit}`,
+        `Enter ${editor ? (editor.kind === "confirm" ? text.confirm : text.save) : text.edit}`,
         !editor && row && resettable(row) ? `Del ${text.reset}` : "",
         !editor ? `F5 ${text.refresh}` : "",
         `Esc ${text.back}`,
@@ -255,37 +275,21 @@ export async function openSettings(
           });
         case "webProvider":
         case "webAccess":
-          return;
+          return task(async () => {
+            layout = await openWeb(call, control, async (saved) => {
+              layout = undefined;
+              if (saved)
+                await task(async () => {
+                  await load();
+                  message = text.saved;
+                });
+            });
+          });
         case "shell":
           editor = { kind: "shell", value: String(row.value) };
           return;
         case "language":
           editor = choices(row, schema.language.options);
-          return;
-        case "theme":
-          editor = choices(row, schema.theme.options);
-          return;
-        case "textScale":
-          editor = choices(
-            row,
-            schema.textScale.options.map((opt) => opt.value),
-          );
-          return;
-        case "chatFontSize":
-        case "codeFontSize":
-          editor = choices(
-            row,
-            schema[key].unwrap().options.map((opt) => opt.value),
-          );
-          return;
-        case "dictationLanguage":
-          editor = choices(row, dictationLanguageSchema.options);
-          return;
-        case "dictationRecordingMode":
-          editor = choices(row, dictationRecordingModeSchema.options);
-          return;
-        case "turnCompletion":
-          editor = choices(row, schema.notifications.shape.turnCompletion.options);
           return;
         case "updateMode":
           editor = choices(row, schema.updates.shape.mode.options);
@@ -293,8 +297,12 @@ export async function openSettings(
         case "updateChannel":
           editor = choices(row, schema.updates.shape.channel.options);
           return;
-        default:
+        case "maskRuns":
+        case "maskAgent":
+        case "maskExports":
           editor = choices(row, [true, false]);
+          return;
+        default:
           return;
       }
     }

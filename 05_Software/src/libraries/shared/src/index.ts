@@ -52,6 +52,7 @@ export * from "./terminal-plugin-setup.js";
 export * from "./terminal-session.js";
 export * from "./terminal-settings.js";
 export * from "./terminal-status.js";
+export * from "./terminal-web.js";
 export * from "./terminals.js";
 export * from "./tools/decode-register.js";
 export * from "./tools/parse-log.js";

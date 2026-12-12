@@ -289,6 +289,40 @@ function fixture(folder = "board") {
     emit: () => subscribed?.(3, { type: "message.delta", messageId: "message", text: "protected-value" }),
   };
 }
+it("routes web edits to the bound workbench and cancels its test on disconnect", async () => {
+  const get = { op: "web", request: { action: "get" } } as const;
+  expect(terminalCallSchema.safeParse(get).success).toBe(true);
+  const { host, config } = fixture();
+  const save = vi.fn().mockResolvedValue({ status: "saved" });
+  const pending = terminalPromise<unknown>();
+  const test = vi.fn(() => pending.promise);
+  const cancelTest = vi.fn(() => pending.resolve({ status: "cancelled", durationMs: 0 }));
+  Object.assign(host, { webAccess: { revision: 1, save, test, cancelTest } });
+  const lease = await host.acquire("board");
+  host.acquire = async () => lease;
+  const update = vi.spyOn(lease.runtime.workbench, "updateConfig");
+  await connection(host, async ({ authenticate, call, socket }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const web = { provider: "exa", authentication: "anonymous", enabled: false } as const;
+    const expected = { revision: 1, workbench: config.id, app: false, bench: false };
+    await call({ op: "web", request: { action: "save", expected, web, bench: true, app: true } });
+    expect(save).toHaveBeenCalledOnce();
+    expect(update.mock.calls[0]?.slice(0, 2)).toEqual([{ interactive_browser: true }, config.id]);
+    writeTerminalLine(socket, {
+      n: 3,
+      call: {
+        op: "web",
+        request: {
+          action: "test",
+          options: { testId: randomUUID(), provider: "exa", authentication: "anonymous" },
+        },
+      },
+    });
+    await vi.waitFor(() => expect(test).toHaveBeenCalledOnce());
+  });
+  expect(cancelTest).toHaveBeenCalledOnce();
+});
 it("reviews a local transcript once, refreshes resources and binds only the imported history", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-import-"));
   const { host, service, id, setMode, send } = fixture(root);

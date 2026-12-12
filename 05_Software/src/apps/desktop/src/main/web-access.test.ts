@@ -50,6 +50,16 @@ async function harness(secure = true) {
   });
   return { service, settings, credentials, files, disk, search, create };
 }
+it("rejects stale terminal writes even after a queued key change with identical metadata", async () => {
+  const { service } = await harness();
+  const request = { ...preferences, authentication: "api-key" as const, apiKey: key };
+  await service.save(request);
+  const previous = service.revision;
+  const change = service.save({ ...request, apiKey: key + "2" });
+  await expect(service.save(preferences, previous)).rejects.toMatchObject({ code: "CONFLICT" });
+  await change;
+  await expect(service.removeKey({ provider: "exa" }, previous)).rejects.toMatchObject({ code: "CONFLICT" });
+});
 it("saves preferences/key separately, masks metadata and anonymous never sends the stored key", async () => {
   const h = await harness();
   await h.service.save({ ...preferences, authentication: "api-key", apiKey: key });
