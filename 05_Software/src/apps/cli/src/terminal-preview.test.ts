@@ -318,7 +318,10 @@ it("moves once per arrow press in the status picker and preserves deliberate rep
     await vi.waitFor(() => expect(ui.output()).toContain("› [×] Permissions"));
     ui.type("\x1b[A");
     ui.type("\x1b[A");
-    ui.type(" ");
+    ui.type("\x1b[32;1:1u");
+    ui.type("\x1b[32;1:2u");
+    ui.type("\x1b[13;1:2u");
+    expect(session.control).not.toHaveBeenCalledWith(expect.objectContaining({ op: "setLayout" }));
     ui.type("\r");
     expect(session.control).toHaveBeenCalledWith(
       expect.objectContaining({

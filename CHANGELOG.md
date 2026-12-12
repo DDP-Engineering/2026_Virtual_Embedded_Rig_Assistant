@@ -45,6 +45,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Terminal menus handle extended Space, ignore repeated confirmations and keep Web access input on arrow keys.
 - Terminal menus move one row per arrow press on terminals that also report key releases.
 
 ## [0.11.0] - 2026-12-11

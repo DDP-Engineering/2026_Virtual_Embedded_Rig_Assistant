@@ -167,6 +167,13 @@ export class NestedMenu implements TerminalPanel {
           this.back();
         } else this.message = page.field.invalid;
       } else {
+        if (
+          matchesKey(data, "up") ||
+          matchesKey(data, "down") ||
+          matchesKey(data, "left") ||
+          matchesKey(data, "right")
+        )
+          return;
         const next = editLine(data, page.field.value, 4096);
         const clear = matchesKey(data, "ctrl+u") || matchesKey(data, "backspace");
         if (!clear && (next === page.field.value || page.field.rejected)) {
