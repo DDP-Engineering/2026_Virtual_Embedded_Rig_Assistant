@@ -1,0 +1,157 @@
+version: 0.12.0
+date: 2026-12-12
+entries:
+  - category: improved
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Terminal menus now show only relevant settings. The chat footer omits the Ctrl+C hint.
+      ro: Meniurile afișează doar setările utile terminalului. Am scos indicația Ctrl+C din subsol.
+      de: Das Terminal zeigt nur relevante Einstellungen. Der Hinweis auf Strg+C entfällt in der Fußzeile.
+      fr: Le terminal affiche les réglages utiles et omet le rappel Ctrl+C en bas de l’écran.
+  - category: improved
+    topic: { en: Preferences, ro: Preferințe, de: Einstellungen, fr: Préférences }
+    text:
+      en: Set your language in /settings. Use /advanced for limits and other advanced controls.
+      ro: Alege limba în /settings. Folosește /advanced pentru limite și alte opțiuni avansate.
+      de: Wähle die Sprache in /settings. Unter /advanced findest du Limits und erweiterte Optionen.
+      fr: Choisissez la langue dans /settings. Les limites et options avancées sont dans /advanced.
+  - category: improved
+    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
+    text:
+      en: Only /exit appears in terminal command lists. You can still type /quit.
+      ro: Listele de comenzi din terminal afișează doar /exit. Poți folosi în continuare /quit.
+      de: In den Befehlslisten steht nur /exit. Du kannst weiterhin /quit eingeben.
+      fr: Seule la commande /exit figure dans les listes. Vous pouvez toujours saisir /quit.
+  - category: improved
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: See which command produced each result and review plugin settings field by field.
+      ro: Vezi ce comandă a produs fiecare rezultat și verifică setările pluginurilor câmp cu câmp.
+      de: Sieh den Befehl zu jedem Ergebnis und prüfe die Plugin-Einstellungen Feld für Feld.
+      fr: Repérez la commande de chaque résultat et vérifiez les réglages des plugins champ par champ.
+  - category: improved
+    topic: { en: Terminal tools, ro: Instrumente în terminal, de: Terminalwerkzeuge, fr: Outils du terminal }
+    text:
+      en: Press Space in /tools to enable or disable a tool without leaving the list.
+      ro: Apasă Spațiu în /tools pentru a activa sau dezactiva un instrument direct din listă.
+      de: Aktiviere oder deaktiviere Werkzeuge in /tools mit der Leertaste direkt in der Liste.
+      fr: Dans /tools, appuyez sur Espace pour activer ou désactiver un outil sans quitter la liste.
+  - category: new
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Browse release notes, scroll back during replies and import chats into new sessions.
+      ro: Vezi noutățile, derulează în timpul răspunsului și importă conversații în sesiuni noi.
+      de: Lies die Neuerungen, blättere während der Antwort und importiere Chats in neue Sitzungen.
+      fr: Consultez les nouveautés, remontez le fil et importez des échanges dans de nouvelles sessions.
+  - category: fixed
+    topic: { en: Terminal menus, ro: Meniuri în terminal, de: Terminalmenüs, fr: Menus du terminal }
+    text:
+      en: Arrow keys now move one row at a time in terminal menus.
+      ro: O apăsare pe săgeată mută selecția cu un singur rând în meniurile din terminal.
+      de: Ein Druck auf die Pfeiltaste bewegt die Auswahl im Terminalmenü um eine Zeile.
+      fr: Une pression sur une flèche déplace la sélection d’une seule ligne dans les menus du terminal.
+  - category: new
+    topic: { en: Session history, ro: Istoric sesiune, de: Sitzungsverlauf, fr: Historique }
+    text:
+      en: Inspect context, summarize earlier messages and export sessions from the terminal.
+      ro: Verifică utilizarea contextului, rezumă mesajele vechi și exportă sesiuni din terminal.
+      de: Prüfe die Kontextnutzung, fasse ältere Nachrichten zusammen und exportiere Sitzungen im Terminal.
+      fr: Consultez le contexte, résumez les anciens messages et exportez les sessions dans le terminal.
+  - category: new
+    topic: { en: Terminal navigation, ro: Navigare în terminal, de: Terminalnavigation, fr: Navigation dans le terminal }
+    text:
+      en: Set up providers, switch workbenches and manage your sessions in the terminal.
+      ro: Configurează furnizori, schimbă workbench-ul și gestionează sesiunile din terminal.
+      de: Richte Anbieter ein, wechsle Workbenches und verwalte deine Sitzungen im Terminal.
+      fr: Configurez les fournisseurs, changez de workbench et gérez vos sessions dans le terminal.
+  - category: new
+    topic: { en: Plugin setup, ro: Configurare pluginuri, de: Plugin-Einrichtung, fr: Configuration des plugins }
+    text:
+      en: Review and install plugins, trust workbench packages and configure credentials in the terminal.
+      ro: Verifică și instalează pluginuri, autorizează pachete locale și adaugă chei din terminal.
+      de: Prüfe und installiere Plugins, bestätige lokale Pakete und speichere Schlüssel im Terminal.
+      fr: Vérifiez les plugins, approuvez les paquets locaux et enregistrez vos clés dans le terminal.
+  - category: new
+    topic: { en: Workbench in the terminal, ro: Workbench în terminal, de: Workbench im Terminal, fr: Workbench dans le terminal }
+    text:
+      en: Use /plugins, /tools and /skills to inspect and change what is enabled in the open workbench.
+      ro: Cu /plugins, /tools și /skills verifici și alegi ce este activ în workbench-ul deschis.
+      de: Prüfe und ändere mit /plugins, /tools und /skills die Auswahl der offenen Workbench.
+      fr: Utilisez /plugins, /tools et /skills pour vérifier et modifier les choix du workbench ouvert.
+  - category: new
+    topic: { en: Terminal status line, ro: Bara de stare în terminal, de: Terminal-Statuszeile, fr: Barre d’état du terminal }
+    text:
+      en: See the model and context as you type. Use /statusline to choose fields and their order.
+      ro: Vezi modelul și contextul în timp ce scrii. Cu /statusline alegi câmpurile și ordinea lor.
+      de: Sieh Modell und Kontext beim Tippen. Wähle mit /statusline die Felder und ihre Reihenfolge.
+      fr: Voyez le modèle et le contexte. Choisissez les champs et leur ordre avec /statusline.
+  - category: new
+    topic: { en: Terminal settings, ro: Setări în terminal, de: Terminaleinstellungen, fr: Paramètres du terminal }
+    text:
+      en: Edit profile, workbench and session settings and choose session permissions in the terminal.
+      ro: Modifică setările profilului, workbench-ului și sesiunii și alege permisiunile din terminal.
+      de: Passe Profil, Workbench und Sitzung im Terminal an und wähle die Sitzungsrechte.
+      fr: Réglez le profil, le workbench, la session et ses autorisations dans le terminal.
+  - category: improved
+    topic: { en: Terminal commands, ro: Comenzi în terminal, de: Terminalbefehle, fr: Commandes du terminal }
+    text:
+      en: Type / and the first letters to find and complete a terminal command.
+      ro: Tastează / și primele litere pentru a găsi și completa o comandă în terminal.
+      de: Gib / und die ersten Buchstaben ein, um einen Terminalbefehl zu finden und zu vervollständigen.
+      fr: Saisissez / et les premières lettres pour trouver et compléter une commande du terminal.
+  - category: improved
+    topic: { en: Terminal controls, ro: Comenzi în terminal, de: Terminalbedienung, fr: Commandes du terminal }
+    text:
+      en: Choose a model and reasoning level, view tools, and respond to requests from the terminal.
+      ro: Alege modelul și nivelul de raționament, vezi instrumentele și răspunde cererilor în terminal.
+      de: Wähle Modell und Denkaufwand, prüfe Werkzeuge und beantworte Anfragen im Terminal.
+      fr: Choisissez le modèle et le raisonnement, consultez les outils et répondez depuis le terminal.
+  - category: improved
+    topic: { en: Terminal profile, ro: Profil în terminal, de: Terminal-Profil, fr: Profil du terminal }
+    text:
+      en: Open a workbench in the terminal with your Desktop model, sign-in, tools, plugins and skills.
+      ro: Folosește în terminal modelul, conexiunile, instrumentele, pluginurile și abilitățile din Desktop.
+      de: Öffne eine Workbench im Terminal mit Modell, Anmeldung, Werkzeugen, Plugins und Skills aus Desktop.
+      fr: Retrouvez le modèle, les connexions, les outils, les plugins et les compétences dans le terminal.
+  - category: new
+    topic: { en: ChatGPT, ro: ChatGPT, de: ChatGPT, fr: ChatGPT }
+    text:
+      en: Sign in with your ChatGPT subscription to chat in a Windows or Linux terminal.
+      ro: Autentifică-te cu abonamentul ChatGPT pentru a conversa în terminal pe Windows sau Linux.
+      de: Melde dich mit deinem ChatGPT-Abonnement an, um im Terminal unter Windows oder Linux zu chatten.
+      fr: Connectez-vous avec votre abonnement ChatGPT pour discuter dans un terminal Windows ou Linux.
+  - category: new
+    topic: { en: Terminal chat, ro: Conversații în terminal, de: Terminal-Chat, fr: Conversation en terminal }
+    text:
+      en: Chat with a model in one workbench session. Press Esc to cancel a turn and send a follow-up.
+      ro: Discută cu modelul în aceeași sesiune. Esc anulează tura ca să poți trimite alt mesaj.
+      de: Chatte in einer Workbench-Sitzung mit dem Modell. Esc bricht die aktuelle Runde ab.
+      fr: Dialoguez avec le modèle dans une même session. Échap annule le tour en cours.
+  - category: new
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Try the offline terminal preview. Type and resize while a sample reply streams.
+      ro: Încearcă prototipul offline cu comanda chat. Scrie și redimensionează terminalul în timpul redării.
+      de: Teste die Offline-Vorschau. Tippe und ändere die Fenstergröße während der Beispielantwort.
+      fr: Essayez l’aperçu hors ligne avec la commande chat. Écrivez et redimensionnez pendant la réponse.
+  - category: improved
+    topic: { en: Model context, ro: Contextul modelului, de: Modellkontext, fr: Contexte du modèle }
+    text:
+      en: Long model names have more room beside the turn and tool counters.
+      ro: Numele lungi de modele au mai mult loc lângă contoarele de ture și apeluri de instrumente.
+      de: Lange Modellnamen haben neben den Zählern für Runden und Werkzeugaufrufe mehr Platz.
+      fr: Les noms de modèles longs ont plus de place à côté des compteurs de tours et d’appels d’outils.
+  - category: improved
+    topic: { en: Web access, ro: Acces web, de: Webzugriff, fr: Accès web }
+    text:
+      en: Set up web search, API keys and browser access in terminal settings.
+      ro: Configurează căutarea web, cheile API și accesul la browser din setările terminalului.
+      de: Richte Websuche, API-Schlüssel und Browserzugriff in den Terminaleinstellungen ein.
+      fr: Configurez la recherche web, les clés API et le navigateur dans les réglages du terminal.
+  - category: fixed
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Space toggles selections reliably. Holding Enter no longer confirms the next menu.
+      ro: Spațiu schimbă selecția corect. Enter ținut apăsat nu mai confirmă meniul următor.
+      de: Die Leertaste schaltet die Auswahl um. Gedrücktes Enter bestätigt kein weiteres Menü.
+      fr: Espace modifie la sélection. Maintenir Entrée ne valide plus le menu suivant.

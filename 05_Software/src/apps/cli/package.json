@@ -1,13 +1,13 @@
 {
   "name": "@vera/cli",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
   "dependencies": {
     "@earendil-works/pi-tui": "1.9.1",
-    "@vera/core": "0.11.0",
-    "@vera/shared": "0.11.0"
+    "@vera/core": "0.12.0",
+    "@vera/shared": "0.12.0"
   },
   "bin": {
     "vera": "dist/index.js"

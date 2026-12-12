@@ -6,6 +6,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
 ### Added
 
 - Configure web search, manage masked API keys and set browser access in terminal settings.
@@ -47,22 +49,3 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Terminal menus handle extended Space, ignore repeated confirmations and keep Web access input on arrow keys.
 - Terminal menus move one row per arrow press on terminals that also report key releases.
-
-## [0.11.0] - 2026-12-11
-
-### Added
-
-- Windows and Linux desktop packages include the headless VERA command-line tool.
-
-### Changed
-
-- Session rows omit dates, and the sidebar fits more sessions and workbenches.
-- Files can refresh a filename search after an external change.
-- Large folders open with less work per file.
-- Chat looks up a file mention once typing pauses.
-
-### Fixed
-
-- Workbench creation detects folders containing only CSV or TSV files.
-- Indexing settings explain invalid chunk overlap before a workbench is created.
-- renode 0.3.2: A brief Windows file lock no longer drops the simulation checkpoint needed after a stop.
