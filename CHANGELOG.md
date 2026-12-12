@@ -30,6 +30,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Toggle workbench tools directly with Space in the terminal's `/tools` checklist.
+- Label terminal command results, separate open panels and indent plugin review fields.
+- Show only `/exit` in terminal help and suggestions while accepting `/quit` as an alias.
+
 - Terminal workbench chat uses the Desktop profile, saved provider connections, credentials, tools, plugins and skills.
 
 - Usage and Limits gives the model name more room and keeps the turn and tool counters compact.

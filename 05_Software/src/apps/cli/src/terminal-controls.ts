@@ -50,12 +50,16 @@ const commands = [
   "/reload",
   "/login",
   "/logout",
-  "/quit",
   "/exit",
 ];
 
 function sessionCommands(session: CliSession) {
   return session.control ? commands : commands.filter((name) => ["/help", "/status", "/exit"].includes(name));
+}
+
+/** Never echo arguments or arbitrary command names into transcript headings. */
+export function commandLabel(input: string) {
+  return commands.find((name) => input === name || input.startsWith(name + " ")) ?? "/";
 }
 
 /** Complete only a command name in the active conversation editor. */

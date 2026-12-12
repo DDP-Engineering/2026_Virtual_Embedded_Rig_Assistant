@@ -1,5 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
-import { matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { isKeyRepeat, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   type CapabilityKind,
   canSelectCapability,
@@ -26,6 +26,7 @@ export async function openCapabilities(
   const c = copy.capability;
   const setup = copy.setup;
   const plugins = kind === "plugins";
+  const tools = kind === "tools";
   if (plugins && argument && /^(install|review|configure|provision|trust)(?:\s|$)/.test(argument))
     return openPluginSetup(call, copy, argument);
   const labels = copy.settings;
@@ -136,14 +137,25 @@ export async function openCapabilities(
       out.push(labels.filter + "  " + filter + "▏");
       if (plugins) out.push("F3 " + c.catalog + "  ·  F4 " + setup.local);
       if (!items.length) out.push(labels.noResults);
-      for (const [i, item] of items.slice(start, start + 7).entries())
-        out.push(truncateToWidth((start + i === index ? "› " : "  ") + line(item), width));
+      for (const [i, item] of items.slice(start, start + 7).entries()) {
+        const label = tools
+          ? [
+              (item.enabled ? "[×] " : "[ ] ") + oneLine(item.name),
+              item.reason && c[item.reason],
+              origin(item),
+            ]
+              .filter(Boolean)
+              .join("  ·  ")
+          : line(item);
+        out.push(truncateToWidth((start + i === index ? "› " : "  ") + label, width));
+      }
     }
     if (working) out.push("…");
     else if (message) out.push(message);
     out.push(
       [
         "↑/↓",
+        tools && !selected ? copy.status.toggle : "",
         !selected ? "Enter " + c.details : options(selected).length ? "Enter " + labels.confirm : "",
         !selected ? "F5 " + labels.refresh : "",
         "Esc " + labels.back,
@@ -157,6 +169,11 @@ export async function openCapabilities(
     rows = await load();
     selected = undefined;
     index = Math.min(index, Math.max(0, visible().length - 1));
+  }
+  async function change(item: TerminalCapability) {
+    await toggle(item, !item.enabled);
+    await refresh();
+    message = labels.saved;
   }
   async function task(action: () => Promise<void>) {
     working = true;
@@ -212,16 +229,16 @@ export async function openCapabilities(
           if (actions[choice] === c.show) {
             body = stripVTControlCharacters(await read(target));
             offset = 0;
-          } else {
-            await toggle(target, !target.enabled);
-            await refresh();
-            message = labels.saved;
-          }
+          } else await change(target);
         });
       return;
     }
     const items = visible();
     const row = items[index];
+    if (tools && matchesKey(data, "space")) {
+      if (row && !isKeyRepeat(data) && canSelectCapability(kind, row)) return task(() => change(row));
+      return;
+    }
     if (dir && items.length) index = (index + dir + items.length) % items.length;
     else if (matchesKey(data, "f5")) return task(refresh);
     else if (enter && row)

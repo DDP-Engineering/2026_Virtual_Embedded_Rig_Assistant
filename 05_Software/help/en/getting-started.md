@@ -76,6 +76,8 @@ Use `/workbench` to open a recent workbench or enter its folder. `/new` starts a
 
 Manage plugins, tools and skills in the open workbench with `/plugins`, `/tools` and `/skills`. Type to filter, select with ↑/↓ and press Enter for details and actions. Enter applies the chosen action, F5 refreshes the list and Esc goes back. Changes affect subsequent turns. You can also use `list`, `info <id>`, `enable <id>` or `disable <id>` after each command. `/skills show <name>` displays the skill text locally.
 
+In `/tools`, press Space to check or uncheck the selected tool. VERA saves the change to the workbench immediately.
+
 In `/plugins`, press F3 for the catalog or F4 for a folder or ZIP. Use `/plugins review <absolute path>` to inspect a package or `/plugins install <absolute path>` to install it in your profile. `/plugins install catalog <id>` selects a catalog package. `/plugins trust <id>` trusts the reviewed workbench copy on this computer. Check the SHA-256, source, program definitions and rules with ↑/↓. Type `yes` and press Enter to confirm or Esc to cancel. Enable plugins separately. `/plugins provision <id>` sets up programs. `/plugins configure <id>` shows declared settings. Select a secret and press Enter to set or replace a profile credential. Enter secrets only at the hidden prompt. Without protected storage, credentials stay in memory.
 
 `/settings` opens workbench settings. Use ←/→ or start with `/settings profile`, `/settings workbench` or `/settings session`. Type to filter, move with ↑/↓ and press Enter to edit and again to save. Del removes an override, F5 refreshes and Esc goes back. Model and permission defaults apply to new sessions. Use `/permissions` for this session. Review the warning before enabling Bypass.
