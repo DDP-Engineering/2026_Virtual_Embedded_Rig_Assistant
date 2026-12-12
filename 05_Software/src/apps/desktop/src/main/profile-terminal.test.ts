@@ -11,6 +11,7 @@ import {
   writeTerminalLine,
 } from "@vera/core";
 import {
+  defaultSettings,
   mergeAdvanced,
   pluginManifestSchema,
   type SessionEvent,
@@ -83,6 +84,10 @@ async function connection(
 }
 function fixture(folder = "board") {
   const profile = {
+    ...defaultSettings(randomUUID()),
+    language: "en",
+    notifications: { approvalRequests: true, turnCompletion: "always", questionRequests: true },
+    updates: { mode: "notify", channel: "latest" },
     advanced: { privateValue: "protected-value" } as Record<string, unknown>,
     defaultModel: null,
   };
@@ -229,7 +234,12 @@ function fixture(folder = "board") {
   const host = {
     settings: {
       get: () => ({ settings: profile }),
-      update: async (patch: { advanced?: Record<string, number>; terminalStatus?: TerminalPreferences }) => {
+      update: async (patch: {
+        language?: string;
+        advanced?: Record<string, number>;
+        terminalStatus?: TerminalPreferences;
+      }) => {
+        if (patch.language) profile.language = patch.language;
         if (patch.advanced) profile.advanced = mergeAdvanced(profile.advanced, patch.advanced);
         if (patch.terminalStatus) Object.assign(profile, patch);
       },
@@ -430,6 +440,25 @@ it("projects only allowed keys and applies override, reset and default changes t
       if (!item) throw Error(key);
       return item;
     };
+    const agent = await row("profile", "maskAgent");
+    await expect(
+      call({ op: "setSetting", scope: "profile", expected: agent, value: false }),
+    ).rejects.toMatchObject({ code: "DENIED" });
+    await expect(
+      call({
+        op: "setSetting",
+        scope: "profile",
+        expected: await row("profile", "shell"),
+        value: "bad\npath",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID" });
+    const language = await row("profile", "language");
+    const change = { op: "setSetting", scope: "profile", expected: language, value: "ro" } as const;
+    await expect(call({ ...change, scope: "session" })).rejects.toMatchObject({ code: "INVALID" });
+    await expect(call({ ...change, value: "unknown" })).rejects.toMatchObject({ code: "INVALID" });
+    await call(change);
+    await expect(call(change)).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(await row("profile", "language")).toMatchObject({ value: "ro" });
     const key = "toolCallsPerTurn";
     for (const [i, scope] of scopes.entries()) {
       const expected = await row(scope, key);

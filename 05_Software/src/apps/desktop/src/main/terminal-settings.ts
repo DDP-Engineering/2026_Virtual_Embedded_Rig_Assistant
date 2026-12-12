@@ -4,8 +4,10 @@ import {
   advancedPatchSchema,
   advancedScope,
   boundLayouts,
+  isTerminalProfileKey,
   modelReferenceSchema,
   permissionModeSchema,
+  type Settings,
   statusLayout,
   type TerminalCall,
   terminalChoicesSchema,
@@ -16,8 +18,10 @@ import {
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
 import type { PluginListingHost } from "./plugin-list-host.js";
+import { profilePatch, profileRows } from "./terminal-preferences.js";
 
 export interface TerminalSettingsHost {
+  applyTheme(theme: Settings["theme"]): void;
   settings: SettingsService;
   pluginListings: PluginListingHost;
   credentials: CredentialFile;
@@ -70,6 +74,7 @@ export async function terminalSettings(
     );
     const { layout, origin } = statusLayout(boundLayouts(profile.terminalStatus, current.id, id), scope);
     result.push({ key: "statusline", value: layout.preset, origin });
+    if (scope === "profile") result.unshift(...profileRows(profile, host.credentials));
     return result;
   }
   if (call.op === "settings") return rows();
@@ -92,7 +97,13 @@ export async function terminalSettings(
       if (patch.agent?.permission_mode === "bypass") await checkRules(current);
       validate(current);
     });
-  if (key === "permissions") {
+  if (isTerminalProfileKey(key)) {
+    if (scope !== "profile") throw veraError("INVALID");
+    const patch = profilePatch(key, value, call.confirmMaskOff);
+    if (host.credentials.containsSecret(patch)) throw veraError("INVALID");
+    const saved = await host.settings.update(patch, () => validate());
+    if (key === "theme") host.applyTheme(saved.settings.theme);
+  } else if (key === "permissions") {
     const parsed = permissionModeSchema.safeParse(value);
     if (!parsed.success) throw veraError("INVALID");
     const mode = parsed.data;

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4b713dc0"
+
+title = "Edit shared profile preferences from terminal settings"
+
+status = "active"
+
+requirement = """
+When a user saves a regular terminal preference, VERA shall apply only an allowed current profile value through the shared Desktop settings service.
+"""
+
+verification = "Save language, reread it, reject invalid, wrong-scope and stale writes without changes."
+
+affected_paths = ["05_Software/src/libraries/shared/src/terminal-settings.ts", "05_Software/src/apps/desktop/src/main/terminal-settings.ts", "05_Software/src/apps/desktop/src/main/terminal-preferences.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts", "05_Software/src/apps/desktop/src/main/terminal-preferences.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

@@ -2,12 +2,26 @@ import { closeSync, openSync } from "node:fs";
 import { lstat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { ReadStream } from "node:tty";
+import { terminalRowsSchema } from "@vera/shared";
 import { packagedResources } from "./resources.js";
+import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 
 function supported(value: string): value is PreviewLanguage {
   return Object.hasOwn(previewCopy, value);
+}
+
+/** Explicit --lang stays local to the process. System follows the launch locale. */
+export async function profileLanguage(
+  language: PreviewLanguage,
+  explicit: boolean,
+  control: CliSession["control"],
+) {
+  if (explicit || !control) return language;
+  const rows = terminalRowsSchema.parse(await control({ op: "settings", scope: "profile" }));
+  const saved = rows.find((row) => row.key === "language")?.value;
+  return typeof saved === "string" && supported(saved) ? saved : language;
 }
 
 const chatUsage = [
@@ -118,9 +132,10 @@ export async function terminalCommand(args: string[], discover = false): Promise
             }
             return prompt ? readHiddenRedirect(process.stdin, signal) : undefined;
           },
-          (session, signal) => {
+          async (session, signal) => {
+            const selected = await profileLanguage(language, index >= 0, session.control?.bind(session));
             signInKeys?.handoff();
-            return runPreview(language, signal, undefined, session);
+            return runPreview(selected, signal, undefined, session);
           },
         );
         return 0;

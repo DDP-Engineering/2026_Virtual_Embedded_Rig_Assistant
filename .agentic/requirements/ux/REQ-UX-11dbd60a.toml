@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-11dbd60a"
+
+title = "Separate regular terminal settings and Advanced controls"
+
+status = "active"
+
+requirement = """
+When a profile terminal user browses settings, VERA shall separate localized ordinary preferences in /settings from scoped advanced keys in /advanced.
+"""
+
+verification = "Open each picker and verify disjoint lists, focus language on entry and change scope."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-settings.ts", "05_Software/src/apps/cli/src/terminal-preferences-copy.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

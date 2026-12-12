@@ -30,6 +30,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Split shared terminal preferences in `/settings` from scoped `/advanced` controls and honor profile language on startup.
+
 - Toggle workbench tools directly with Space in the terminal's `/tools` checklist.
 - Label terminal command results, separate open panels and indent plugin review fields.
 - Show only `/exit` in terminal help and suggestions while accepting `/quit` as an alias.

@@ -10,9 +10,43 @@ import type { PermissionMode } from "./session.js";
 
 export const terminalScopeSchema = z.enum(["profile", "workbench", "session"]);
 export type TerminalScope = z.infer<typeof terminalScopeSchema>;
+export const terminalProfileKeys = [
+  "language",
+  "providers",
+  "webAccess",
+  "webProvider",
+  "shell",
+  "theme",
+  "textScale",
+  "chatFontSize",
+  "codeFontSize",
+  "dictationLanguage",
+  "dictationRecordingMode",
+  "shortcuts",
+  "updateMode",
+  "updateChannel",
+  "turnCompletion",
+  "approvalRequests",
+  "questionRequests",
+  "maskDisplay",
+  "maskRuns",
+  "maskAgent",
+  "maskExports",
+  "about",
+] as const;
+export type TerminalProfileKey = (typeof terminalProfileKeys)[number];
+export function isTerminalProfileKey(key: string): key is TerminalProfileKey {
+  return (terminalProfileKeys as readonly string[]).includes(key);
+}
 export const terminalRowSchema = z.strictObject({
-  key: z.enum([...advancedKeys, "defaultModel", "permissions", "statusline"] as const),
-  value: z.union([z.int(), z.boolean(), z.string(), z.null()]),
+  key: z.enum([
+    ...advancedKeys,
+    ...terminalProfileKeys,
+    "defaultModel",
+    "permissions",
+    "statusline",
+  ] as const),
+  value: z.union([z.number(), z.boolean(), z.string(), z.null()]),
   origin: z.enum([...terminalScopeSchema.options, "default"]),
 });
 export const terminalRowsSchema = z.array(terminalRowSchema);
@@ -27,6 +61,7 @@ export const terminalSettingSchema = z.strictObject({
   expected: terminalRowSchema,
   value: terminalRowSchema.shape.value,
   confirmation: terminalBypassSchema.shape.token.optional(),
+  confirmMaskOff: z.literal(true).optional(),
 });
 
 export function advancedScope(scope: TerminalScope): AdvancedScope {

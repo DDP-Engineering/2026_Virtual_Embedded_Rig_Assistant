@@ -2387,6 +2387,7 @@ if (!firstInstance) {
           invitation,
           {
             acquire: (folder) => runtimes.acquireTerminal(folder),
+            applyTheme: applySavedTheme,
             releases: (language) => releasesFor(__VERA_RELEASE_NOTES__, language),
             update: async () => updates?.terminalVersion() ?? null,
             userData: dataLocations.paths.userData,

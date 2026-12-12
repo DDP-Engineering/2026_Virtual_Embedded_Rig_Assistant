@@ -1,5 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { terminalCommand } from "./terminal-command.js";
+import { profileLanguage, terminalCommand } from "./terminal-command.js";
+
+it("prefers an explicit language then the shared profile then the system", async () => {
+  const control = vi.fn(async () => [{ key: "language", value: "ro", origin: "profile" }]);
+  expect(await profileLanguage("de", true, control)).toBe("de");
+  expect(control).not.toHaveBeenCalled();
+  expect(await profileLanguage("de", false, control)).toBe("ro");
+  control.mockResolvedValue([{ key: "language", value: "system", origin: "profile" }]);
+  expect(await profileLanguage("de", false, control)).toBe("de");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();

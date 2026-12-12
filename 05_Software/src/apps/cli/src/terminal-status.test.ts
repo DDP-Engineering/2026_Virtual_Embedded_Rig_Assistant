@@ -42,7 +42,7 @@ it("reorders and resets session fields from settings", async () => {
     if (req.op === "setLayout") return;
     throw Error("Unexpected operation");
   });
-  const browser = await openSettings(call, copy, "session", false);
+  const browser = await openSettings(call, copy, "session", "/settings");
   if (typeof browser === "string") throw Error("Expected settings browser");
   await browser.input("\r");
   expect(browser.render()).toContain("Preview");

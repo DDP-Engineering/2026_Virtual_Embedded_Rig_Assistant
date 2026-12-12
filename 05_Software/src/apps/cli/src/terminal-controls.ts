@@ -34,6 +34,7 @@ const commands = [
   "/status",
   "/statusline",
   "/settings",
+  "/advanced",
   "/permissions",
   "/providers",
   "/workbench",
@@ -136,8 +137,8 @@ export async function terminalControl(
   if (["/workbench", "/new", "/resume", "/rename", "/archive"].includes(command))
     return openNavigation(call, copy, command, argument, session.id);
   if (command === "/statusline") return openStatusEditor(call, copy, argument);
-  if (command === "/settings" || command === "/permissions")
-    return openSettings(call, copy, argument, command === "/permissions");
+  if (command === "/settings" || command === "/permissions" || command === "/advanced")
+    return openSettings(call, copy, argument, command, redraw);
   if (command === "/model" || command === "/reasoning") {
     let menu: TerminalMenu;
     if (command === "/model") {
