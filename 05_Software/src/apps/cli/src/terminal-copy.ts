@@ -9,7 +9,7 @@ export const previewCopy = {
     missingModel:
       "The requested model is unavailable in this ChatGPT account. Omit --model to select an available model.",
     liveTitle: "Workbench chat",
-    liveKeys: "Enter send  ·  Shift+Enter newline  ·  Esc cancel turn  ·  Ctrl+C exit",
+    liveKeys: "Enter send  ·  Shift+Enter newline  ·  Esc cancel turn",
     working: "Working…",
     waiting: "Waiting for a decision. Press Esc to cancel this turn.",
     cancelled: "Turn cancelled",
@@ -38,7 +38,7 @@ export const previewCopy = {
     missingModel:
       "Modelul solicitat este indisponibil în acest cont ChatGPT. Omite --model pentru a selecta un model disponibil.",
     liveTitle: "Conversație în workbench",
-    liveKeys: "Enter trimite  ·  Shift+Enter rând nou  ·  Esc anulează tura  ·  Ctrl+C ieșire",
+    liveKeys: "Enter trimite  ·  Shift+Enter rând nou  ·  Esc anulează tura",
     working: "Se procesează…",
     waiting: "Se așteaptă o decizie. Apasă Esc pentru a anula tura.",
     cancelled: "Tură anulată",
@@ -68,7 +68,7 @@ export const previewCopy = {
     missingModel:
       "Das angeforderte Modell ist für dieses ChatGPT-Konto nicht verfügbar. Lasse --model weg, um ein verfügbares Modell zu wählen.",
     liveTitle: "Workbench-Chat",
-    liveKeys: "Enter senden  ·  Shift+Enter neue Zeile  ·  Esc Runde abbrechen  ·  Strg+C beenden",
+    liveKeys: "Enter senden  ·  Shift+Enter neue Zeile  ·  Esc Runde abbrechen",
     working: "In Arbeit…",
     waiting: "Eine Entscheidung steht aus. Esc bricht die Runde ab.",
     cancelled: "Runde abgebrochen",
@@ -98,7 +98,7 @@ export const previewCopy = {
     missingModel:
       "Le modèle demandé est indisponible pour ce compte ChatGPT. Omettez --model pour sélectionner un modèle disponible.",
     liveTitle: "Conversation dans le workbench",
-    liveKeys: "Entrée envoyer  ·  Maj+Entrée nouvelle ligne  ·  Échap annuler le tour  ·  Ctrl+C quitter",
+    liveKeys: "Entrée envoyer  ·  Maj+Entrée nouvelle ligne  ·  Échap annuler le tour",
     working: "En cours…",
     waiting: "En attente d’une décision. Échap annule le tour.",
     cancelled: "Tour annulé",

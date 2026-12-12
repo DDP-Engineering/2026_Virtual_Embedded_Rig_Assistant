@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-cd819f3a"
+
+title = "Keep web keys private in terminal settings"
+
+status = "active"
+
+requirement = """
+When entering a web API key, the terminal shall confine it to masked input and provider-bound test or save requests with explicit consent for insecure persistence.
+"""
+
+verification = "Paste a synthetic key, inspect output, change provider, test and verify storage choices."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-web.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-web.test.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

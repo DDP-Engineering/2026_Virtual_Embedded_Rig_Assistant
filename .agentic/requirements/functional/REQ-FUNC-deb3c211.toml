@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-deb3c211"
+
+title = "Test web configuration from terminal settings"
+
+status = "active"
+
+requirement = """
+When a profile terminal requests a connection test, VERA shall show the temporary test outcome and cancel its own pending test on user cancellation or disconnect.
+"""
+
+verification = "Check success and cancel through a mock provider, disconnect with an ongoing test."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-web.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

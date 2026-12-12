@@ -22,6 +22,10 @@ export class WebAccessService {
   private queue: Promise<void> = Promise.resolve();
   private saving = false;
   private closed = false;
+  private version = 0;
+  get revision() {
+    return this.version;
+  }
   private attempt: TestAttempt | undefined;
   constructor(
     private readonly host: {
@@ -80,12 +84,14 @@ export class WebAccessService {
     );
     return operation;
   }
-  save(request: WebAccessSave) {
+  save(request: WebAccessSave, expected?: number, guard?: () => void) {
     if (typeof request?.apiKey === "string") this.host.credentials.registerSecret(request.apiKey);
     const parsed = webAccessSaveSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     return this.enqueue(async () => {
       const input = parsed.data;
+      if (expected !== undefined && this.version !== expected) throw veraError("CONFLICT");
+      guard?.();
       const id = credentialId(input.provider);
       const savedKey = await this.host.credentials.read(id);
       if (
@@ -126,11 +132,14 @@ export class WebAccessService {
       } catch {
         /* Committed preferences cannot be undone by an observer. */
       }
+      this.version++;
       return { status: "saved" as const };
     });
   }
-  removeKey({ provider }: { provider: WebProviderId }) {
+  removeKey({ provider }: { provider: WebProviderId }, expected?: number, guard?: () => void) {
     return this.enqueue(async () => {
+      if (expected !== undefined && this.version !== expected) throw veraError("CONFLICT");
+      guard?.();
       const state = this.host.settings.get();
       const id = credentialId(provider);
       const restore = await this.host.credentials.checkpoint(id);
@@ -157,6 +166,7 @@ export class WebAccessService {
       } catch {
         /* Delivery is best effort after a committed removal. */
       }
+      this.version++;
       return {};
     });
   }

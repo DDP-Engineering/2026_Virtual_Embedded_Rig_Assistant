@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-88d9a0e7"
+
+title = "Navigate nested terminal settings"
+
+status = "active"
+
+requirement = """
+When editing Web Access in terminal settings, the user shall see a breadcrumb and keyboard choices that preserve the draft on Back and discard it on cancellation.
+"""
+
+verification = "Navigate choices and browser switches, cancel and verify zero writes."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-web.ts", "05_Software/src/apps/cli/src/terminal-menu.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-web.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

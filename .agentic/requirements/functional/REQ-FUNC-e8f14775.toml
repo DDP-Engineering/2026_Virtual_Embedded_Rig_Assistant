@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e8f14775"
+
+title = "Save terminal web preferences"
+
+status = "active"
+
+requirement = """
+When a user saves web access from the terminal, VERA shall use the profile web service and apply browser switches to that profile and the bound workbench.
+"""
+
+verification = "Save draft preferences and both switches, checking scope and service calls."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-web.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts", "05_Software/src/apps/desktop/src/main/web-access.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

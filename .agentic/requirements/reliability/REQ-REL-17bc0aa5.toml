@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-17bc0aa5"
+
+title = "Reject stale terminal web edits"
+
+status = "active"
+
+requirement = """
+When underlying web settings change during terminal edits, the host shall reject stale writes with a conflict.
+"""
+
+verification = "Change a setting in another client then attempt to commit a draft and verify conflict."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-web.ts", "05_Software/src/apps/desktop/src/main/web-access.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts", "05_Software/src/apps/desktop/src/main/web-access.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-12
+updated = 2026-12-12

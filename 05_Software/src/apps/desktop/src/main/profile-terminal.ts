@@ -37,10 +37,13 @@ import { type TerminalPluginHost, TerminalPluginSetup } from "./terminal-plugin-
 import { type TerminalProviderHost, TerminalProviders } from "./terminal-providers.js";
 import { terminalSettings } from "./terminal-settings.js";
 import { saveLayout, sessionStatus } from "./terminal-status.js";
+import { TerminalWeb } from "./terminal-web.js";
+import type { WebAccessService } from "./web-access.js";
 
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
 interface Host extends TerminalPluginHost, TerminalProviderHost {
+  webAccess: WebAccessService;
   applyTheme(theme: import("@vera/shared").Settings["theme"]): void;
   releases(language: string): Release[];
   update(): Promise<string | null>;
@@ -122,6 +125,7 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
 }
 
 class BoundSession {
+  private web = new TerminalWeb();
   private pluginSetup = new TerminalPluginSetup();
   private readonly connections: TerminalProviders;
   private switching = false;
@@ -301,6 +305,8 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "web":
+        return this.web.call(call.request, this.host, workbench, this.signal);
       case "releases":
         return this.host.releases(call.language);
       case "update":

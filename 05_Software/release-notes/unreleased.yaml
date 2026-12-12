@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: improved
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: Terminal menus now show only relevant settings. The chat footer omits the Ctrl+C hint.
+      ro: Meniurile afișează doar setările utile terminalului. Am scos indicația Ctrl+C din subsol.
+      de: Das Terminal zeigt nur relevante Einstellungen. Der Hinweis auf Strg+C entfällt in der Fußzeile.
+      fr: Le terminal affiche les réglages utiles et omet le rappel Ctrl+C en bas de l’écran.
+  - category: improved
     topic: { en: Preferences, ro: Preferințe, de: Einstellungen, fr: Préférences }
     text:
       en: Set your language in /settings. Use /advanced for limits and other advanced controls.
@@ -134,3 +141,10 @@ entries:
       ro: Numele lungi de modele au mai mult loc lângă contoarele de ture și apeluri de instrumente.
       de: Lange Modellnamen haben neben den Zählern für Runden und Werkzeugaufrufe mehr Platz.
       fr: Les noms de modèles longs ont plus de place à côté des compteurs de tours et d’appels d’outils.
+  - category: improved
+    topic: { en: Web access, ro: Acces web, de: Webzugriff, fr: Accès web }
+    text:
+      en: Set up web search, API keys and browser access in terminal settings.
+      ro: Configurează căutarea web, cheile API și accesul la browser din setările terminalului.
+      de: Richte Websuche, API-Schlüssel und Browserzugriff in den Terminaleinstellungen ein.
+      fr: Configurez la recherche web, les clés API et le navigateur dans les réglages du terminal.
