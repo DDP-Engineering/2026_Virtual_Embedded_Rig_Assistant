@@ -68,6 +68,7 @@ type ApprovalRequest = Extract<SessionEvent, { type: "approval.requested" }>;
 export interface CliSession {
   readonly id: string;
   readonly model: string;
+  readonly history?: readonly { role: "user" | "assistant"; text: string }[];
   readonly workbench?: string;
   onBinding?(listener: () => void): () => void;
   answer?(id: string, reply: QuestionReply): void;

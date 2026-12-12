@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-912a32d7"
+title = "Expose terminal convenience aliases"
+status = "active"
+requirement = "When a profile user enters /login, /logout or /quit, the terminal shall route the alias through the corresponding ChatGPT connection, disconnection or exit flow with the existing confirmations."
+verification = "Check the alias result against the existing provider actions, cancel before sign-in and exit without sending a turn."
+affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-experience.ts","05_Software/src/apps/cli/src/terminal-experience-copy.ts","05_Software/src/apps/cli/src/terminal-history.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/desktop/electron.vite.config.ts","05_Software/src/libraries/shared/src/release-notes.ts","05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/index.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-preview.test.ts","05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/desktop/src/renderer/lib/release-notes.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

@@ -11,11 +11,19 @@ const fileSchema = z.object({
   entries: z.array(z.object({ category: z.enum(releaseCategories), topic: texts, text: texts })),
 });
 
-export interface Release {
-  version: string;
-  date: string | null;
-  groups: { category: ReleaseCategory; items: { topic: string; text: string }[] }[];
-}
+export const releasesSchema = z.array(
+  z.strictObject({
+    version: z.string(),
+    date: z.string().nullable(),
+    groups: z.array(
+      z.strictObject({
+        category: z.enum(releaseCategories),
+        items: z.array(z.strictObject({ topic: z.string(), text: z.string() })),
+      }),
+    ),
+  }),
+);
+export type Release = z.infer<typeof releasesSchema>[number];
 
 const core = (version: string) => version.split("-")[0]?.split(".").map(Number) ?? [];
 

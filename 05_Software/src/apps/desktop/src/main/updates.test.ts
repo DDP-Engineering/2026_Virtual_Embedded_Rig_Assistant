@@ -61,6 +61,25 @@ function setup(distribution: "installed" | "portable" | "managed" = "installed")
     },
   };
 }
+it("shares an optional update notice across terminals without downloading", async () => {
+  const h = setup();
+  h.mode("off");
+  expect(await h.u.terminalVersion()).toBeNull();
+  expect(h.check).not.toHaveBeenCalled();
+  h.mode("download");
+  expect(await Promise.all([h.u.terminalVersion(), h.u.terminalVersion()])).toEqual([
+    offer.version,
+    offer.version,
+  ]);
+  expect(await h.u.terminalVersion()).toBe(offer.version);
+  expect(h.check).toHaveBeenCalledTimes(1);
+  expect(h.download).not.toHaveBeenCalled();
+  h.mode("off");
+  expect(await h.u.terminalVersion()).toBeNull();
+  const offline = setup();
+  offline.check.mockRejectedValueOnce(new Error("offline"));
+  expect(await offline.u.terminalVersion()).toBeNull();
+});
 it("checks startup and six hours only when enabled; Check now works in Off", async () => {
   vi.useFakeTimers();
   const h = setup();

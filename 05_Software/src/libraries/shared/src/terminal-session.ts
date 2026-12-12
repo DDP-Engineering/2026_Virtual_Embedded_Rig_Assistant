@@ -30,6 +30,11 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
   }),
   terminalProvidersCall,
   z.strictObject({ op: z.literal("compact") }),
+  z.strictObject({ op: z.literal("reload") }),
+  z.strictObject({ op: z.literal("releases"), language: z.enum(["en", "ro", "de", "fr"]) }),
+  z.strictObject({ op: z.literal("update") }),
+  z.strictObject({ op: z.literal("reviewImport"), path: z.string().min(1).max(32768) }),
+  z.strictObject({ op: z.literal("import"), token: z.uuid() }),
   z.strictObject({ op: z.literal("exportOptions") }),
   z.strictObject({
     op: z.literal("export"),
@@ -84,6 +89,19 @@ export const terminalRequestSchema = z.strictObject({ n: z.int().positive(), cal
 export const terminalReadySchema = z.strictObject({
   id: sessionIdSchema,
   model: z.union([modelReferenceSchema, z.literal("")]),
+  history: z.array(z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string() })).optional(),
+});
+export type TerminalReady = z.infer<typeof terminalReadySchema>;
+export const terminalReloadSchema = z.strictObject({
+  skills: z.int().nonnegative(),
+  plugins: z.int().nonnegative(),
+});
+export const terminalImportReviewSchema = z.strictObject({
+  token: z.uuid(),
+  count: z.int().positive(),
+  title: z.string(),
+  workbench: z.string(),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
 });
 export const terminalReplySchema = z.discriminatedUnion("type", [
   terminalReadySchema.extend({ type: z.literal("binding"), folder: terminalFolder }),

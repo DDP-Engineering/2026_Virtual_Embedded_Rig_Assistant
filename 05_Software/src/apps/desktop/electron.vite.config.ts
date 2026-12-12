@@ -127,6 +127,7 @@ export default defineConfig(({ command }) => ({
       __VERA_TEST__: JSON.stringify(testBuild),
       __VERA_SESSION_PERF__: JSON.stringify(sessionPerformance),
       __VERA_DEV__: JSON.stringify(command === "serve"),
+      __VERA_RELEASE_NOTES__: JSON.stringify(releaseNotes()),
       __VERA_SIGNED__: JSON.stringify(process.env.VERA_SIGNED_BUILD === "1"),
       __VERA_UPDATE_URL__: JSON.stringify(updateUrl),
       __VERA_PLUGIN_CATALOG_URL__: JSON.stringify(pluginCatalogUrl),

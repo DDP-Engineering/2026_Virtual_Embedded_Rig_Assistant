@@ -10,6 +10,12 @@ Core searches existing persisted message events and builds deterministic Markdow
 
 ## Public interface
 
+Terminal /import accepts a local JSON export up to 8 MiB and 20,000 events. The profile owner
+validates a regular file outside the profile and .vera. A single-use review token binds the
+path, session and content digest. Confirmation reads and validates the file again before creating
+a separate session. Only delivered user and assistant text is retained. The next prompt can send
+the restored history to the selected provider.
+
 For a profile terminal, `terminal-export.ts` reuses `exportSession` with the bound session, an absolute local path and the live export masking setting. It refuses stale masking choices, the active workbench runtime, profile contents and existing targets. A private temporary file and an exclusive hard link publish the complete archive on a supporting filesystem. The destination directory must already exist.
 
 Format-1 JSON archives include `message.bookmarked` events unchanged. Folding them reconstructs `bookmarkedMessageIds`; Markdown appends `(bookmarked)` to user headings with an active bookmark, including pending users. Set/clear history stays in JSON, while Markdown reflects current membership. core sessions/bookmarks.test.ts verifies database restart, archive replay and Markdown annotations.
@@ -30,6 +36,7 @@ Full history and queued/delivered identities survive export independently of con
 
 | Change | Start | Verification seam |
 |---|---|---|
+| Terminal import | main/terminal-import, main/profile-terminal, CLI terminal-experience | profile-terminal.test.ts, terminal-controls.test.ts |
 | Format/archive | core sessions/export, shared session-export | export.test.ts frozen fixture/JSON reducer roundtrip; shared strict schema |
 | Search | service, EventsRepository.messageTexts | service.test.ts; tests/e2e/session-search.spec.ts |
 | Native disclosure | main session-export/artifacts/events | session-export.test.ts; existing ipc-router authorization |

@@ -12,6 +12,12 @@ Profile-backed workbench chat uses the same single-instance Electron host as Des
 
 ## Public interface
 
+The shared-profile TUI shows the installed version, two local highlights and any enabled update notice.
+Use /changelog and /hotkeys for paged references, /reload to re-read workbench resources, /login and
+/logout for ChatGPT confirmation, /import to review local VERA JSON, and /quit to exit. Page Up and
+Page Down browse history while Ctrl+End returns to live output. The host restores up to 500 projected
+messages within 512 Ki characters on binding. The display bound does not change stored context.
+
 Profile terminals inspect the current context using `/context` without submitting a turn. In `terminal-context.ts`, Enter confirms `/compact` or a reviewed `/export [md|json] [absolute path]` destination and Esc cancels before either action starts. Desktop owns the bound session service and writes exports locally. The terminal receives only the result.
 
 Profile sessions use `/settings [profile|workbench|session]` for Advanced overrides and defaults, and `/permissions` for the connected session. Left/right switch scopes, typing filters, Enter edits and saves, Del clears an override and F5 refreshes. The settings host reads current values at save time and refuses conflicts. Bypass requires a separate review of the bound workbench's irreversible rules.
@@ -89,6 +95,7 @@ Replay, OpenAI and custom model output use SessionService live agent projection 
 
 | Change | Start | Verification |
 |---|---|---|
+| History, activity and local references | terminal-preview, terminal-experience, terminal-history, profile-terminal | terminal-preview.test.ts, terminal-controls.test.ts, profile-terminal.test.ts |
 | Interactive preview and restore | terminal-command,terminal-copy,terminal-preview | terminal-preview.test.ts; tests/integration/cli-session.test.ts; packaged terminal probes |
 | Options/exits/event format/resume | index,args,run | tests/integration/cli.test.ts |
 | Node adapters/redaction/cleanup | host-ports,run | host-ports.test.ts;process failures/signals |

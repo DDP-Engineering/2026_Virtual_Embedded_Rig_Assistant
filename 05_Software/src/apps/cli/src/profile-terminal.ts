@@ -17,6 +17,7 @@ import {
   type SessionEvent,
   type TerminalCall,
   type TerminalInvitation,
+  type TerminalReady,
   terminalCallSchema,
   terminalIdleSchema,
   terminalReadySchema,
@@ -107,7 +108,7 @@ export async function withProfileSession<T>(
     string,
     Extract<SessionEvent, { type: "question.requested" | "approval.requested" }>
   >();
-  let ready: { id: string; model: string; folder: string };
+  let ready: TerminalReady & { folder: string };
   let onBinding: (() => void) | undefined;
   const signing = new AbortController();
   let active: Socket | undefined;
@@ -208,6 +209,9 @@ export async function withProfileSession<T>(
     const session: CliSession = {
       get id() {
         return ready.id;
+      },
+      get history() {
+        return ready.history ?? [];
       },
       get model() {
         return ready.model;

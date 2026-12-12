@@ -155,6 +155,34 @@ export async function durableSetup(gateway: LlmGateway) {
   };
 }
 
+it("resumes imported plain text under new IDs without replaying or inheriting privileges", async () => {
+  const gateway = scriptedGateway(32_768, () => 0);
+  const env = await durableSetup(gateway);
+  env.host.scrub = (text) => text.replaceAll("secret", "***");
+  const original = env.service.create(null, "bypass");
+  const messages = [
+    { role: "user", text: "/login secret" },
+    { role: "assistant", text: "Reply" },
+  ] as const;
+  const imported = env.service.importTranscript(original.id, "Trace", messages);
+  expect(imported.id).not.toBe(original.id);
+  expect(imported).toMatchObject({ title: "Trace", status: "idle", mode: "ask" });
+  expect(env.events(imported.id)).toEqual([
+    expect.objectContaining({ type: "session.updated" }),
+    expect.objectContaining({ type: "message.user", text: "/login ***" }),
+    expect.objectContaining({ type: "message.done", text: "Reply", citations: [] }),
+  ]);
+  expect(env.events(original.id)).toHaveLength(1);
+  const restricted = env.service.create(null, "read-only");
+  expect(env.service.importTranscript(restricted.id, "Trace", messages).mode).toBe("read-only");
+  expect(gateway.requests).toHaveLength(0);
+  await env.restart();
+  env.service.send(imported.id, "Continue");
+  expect((await env.service.waitIdle(imported.id))?.stopReason).toBe("end");
+  expect(JSON.stringify(gateway.requests[0]?.messages)).toContain("/login ***");
+  expect(JSON.stringify(gateway.requests[0]?.messages)).toContain("Reply");
+});
+
 type Usage = Extract<SessionEvent, { type: "usage.updated" }>;
 const preflight = (events: SessionEvent[]) =>
   events.filter((e): e is Usage => e.type === "usage.updated" && e.contextTokens !== undefined).at(-1);

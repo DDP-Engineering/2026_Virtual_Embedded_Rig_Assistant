@@ -18,6 +18,10 @@ The update mode also gates the plugin catalog's periodic checks ([Plugin catalog
 
 ## Public interface
 
+Profile terminals request a version notice through `Updates.terminalVersion`. This shares an existing
+Desktop check or makes one lookup on a terminal-only host if enabled and configured. The terminal
+never requests automatic download. Local highlights and /changelog use the shared release reader.
+
 update.get/check/restart use empty strict requests. update.download requires confirmed:true.
 update.openRelease requires confirmed:true and the current offer version. Shared updates.ts
 defines snapshots; AppEvents update.available/update.changed deliver state.
@@ -78,6 +82,7 @@ hand upgrades in place and keeps app data; an older installer rolls back the sam
 | Change | Start | Focused proof |
 |---|---|---|
 | modes/safety | main/updates.ts | updates.test.ts |
+| Terminal notice and highlights | main/profile-terminal.ts, main/updates.ts, shared/release-notes.ts | updates.test.ts, terminal-preview.test.ts, release-notes.test.ts |
 | channels/integrity | main/update-backend.ts | update-backend.test.ts, tests/packaging/probe-upgrade.mjs |
 | admission | core sessions/service.ts, main/sessions.ts/index.ts | approvals.test.ts, sessions.test.ts |
 | UI/IPC | shared updates/ipc/events, renderer updates.tsx | shared/UI tests, tests/e2e/updates.spec.ts |

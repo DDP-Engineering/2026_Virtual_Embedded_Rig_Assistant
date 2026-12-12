@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { connect } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
 import {
@@ -13,6 +14,7 @@ import {
   boundLayouts,
   type CompactionReason,
   offeredModels,
+  type Release,
   type SessionEvent,
   type TerminalCall,
   type TerminalInvitation,
@@ -29,6 +31,8 @@ import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
 import { terminalCapabilities } from "./terminal-capabilities.js";
 import { exportTerminalSession } from "./terminal-export.js";
+import { terminalHistory } from "./terminal-history.js";
+import { readTranscript } from "./terminal-import.js";
 import { type TerminalPluginHost, TerminalPluginSetup } from "./terminal-plugin-setup.js";
 import { type TerminalProviderHost, TerminalProviders } from "./terminal-providers.js";
 import { terminalSettings } from "./terminal-settings.js";
@@ -37,6 +41,8 @@ import { saveLayout, sessionStatus } from "./terminal-status.js";
 type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
 interface Host extends TerminalPluginHost, TerminalProviderHost {
+  releases(language: string): Release[];
+  update(): Promise<string | null>;
   userData: string;
   maskExports(owner: WorkbenchSnapshot): boolean;
   afterArchive?(s: SessionService, snapshot: WorkbenchSnapshot, id: string): Promise<void>;
@@ -118,6 +124,7 @@ class BoundSession {
   private pluginSetup = new TerminalPluginSetup();
   private readonly connections: TerminalProviders;
   private switching = false;
+  private review: { token: string; path: string; digest: string; id: string } | undefined;
   private opened = false;
   private lease: Lease | undefined;
   private id: string | undefined;
@@ -180,6 +187,45 @@ class BoundSession {
         throw veraError("BUSY");
     }
   }
+  private bind(next: Lease, s: SessionService, id: string, model: string, resume: boolean) {
+    const { workbench } = next.runtime;
+    const owner = workbench.getSnapshot();
+    const previous = this.lease;
+    const current = s.get(id);
+    const history = resume
+      ? terminalHistory(
+          current.snapshot.items,
+          (event) => this.host.project(owner, id, event),
+          (text) => this.host.credentials.scrub(text),
+        )
+      : [];
+    const ready = { id, model, ...(history?.length && { history }) };
+    const publish = (seq: number | undefined, event: SessionEvent) => {
+      if (event.type === "turn.done" && event.turnId === this.ownedTurn) this.ownedTurn = undefined;
+      if (!this.signal.aborted)
+        this.emit({
+          type: "event",
+          ...(seq === undefined ? {} : { seq }),
+          event: this.host.project(workbench.getSnapshot(), id, event),
+        });
+    };
+    const unsubscribe = s.subscribe(id, current.seq, publish);
+    this.unsubscribe?.();
+    this.unsubscribe = unsubscribe;
+    this.review = undefined;
+    this.lease = next;
+    this.id = id;
+    this.service = s;
+    this.pluginSetup = new TerminalPluginSetup();
+    if (previous) this.emit({ type: "binding", folder: owner.folder, ...ready });
+    if (resume) {
+      for (const { decision, by: _by, ...request } of current.snapshot.approvals)
+        if (decision === null) publish(undefined, { type: "approval.requested", ...request });
+      for (const { outcome, ...question } of current.snapshot.questions)
+        if (outcome === null) publish(undefined, { type: "question.requested", question });
+    }
+    return ready;
+  }
   private async open(call: Extract<TerminalCall, { op: "open" }>) {
     if (this.host.credentials.containsSecret(call.folder)) throw veraError("INVALID");
     const previous = this.lease;
@@ -218,31 +264,7 @@ class BoundSession {
         this.requireIdle();
         const id = call.session ?? s.create(model || null).id;
         if (call.session && (call.model || call.subscription)) s.setModel(id, model);
-        const current = s.get(id);
-        const publish = (seq: number | undefined, event: SessionEvent) => {
-          if (event.type === "turn.done" && event.turnId === this.ownedTurn) this.ownedTurn = undefined;
-          if (!this.signal.aborted)
-            this.emit({
-              type: "event",
-              ...(seq === undefined ? {} : { seq }),
-              event: this.host.project(workbench.getSnapshot(), id, event),
-            });
-        };
-        const unsubscribe = s.subscribe(id, current.seq, publish);
-        this.unsubscribe?.();
-        this.unsubscribe = unsubscribe;
-        this.lease = next;
-        this.id = id;
-        this.service = s;
-        this.pluginSetup = new TerminalPluginSetup();
-        if (previous) this.emit({ type: "binding", folder: owner.folder, id, model });
-        if (call.session) {
-          for (const { decision, by: _by, ...request } of current.snapshot.approvals)
-            if (decision === null) publish(undefined, { type: "approval.requested", ...request });
-          for (const { outcome, ...question } of current.snapshot.questions)
-            if (outcome === null) publish(undefined, { type: "question.requested", question });
-        }
-        return { id, model };
+        return this.bind(next, s, id, model, !!call.session);
       });
     } finally {
       if (this.lease === next) await previous?.release();
@@ -278,6 +300,70 @@ class BoundSession {
     const { workbench, sessions } = runtime;
     const scope = { workbenchId: workbench.getSnapshot().config.id, db: workbench.getDatabase() };
     switch (call.op) {
+      case "releases":
+        return this.host.releases(call.language);
+      case "update":
+        // A slow feed must never keep the terminal session alive after disconnection.
+        return new Promise<string | null>((resolve) => {
+          const end = () => resolve(null);
+          this.signal.addEventListener("abort", end, { once: true });
+          void this.host
+            .update()
+            .then(resolve, end)
+            .finally(() => this.signal.removeEventListener("abort", end));
+        });
+      case "reload": {
+        const { folder } = workbench.getSnapshot();
+        const config = await workbench.readConfig();
+        const plugins = await this.host.pluginListings.list(folder, true);
+        const skills = await workbench.listSkills(config.id);
+        return { skills: skills.length, plugins: plugins.length };
+      }
+      case "reviewImport":
+      case "import": {
+        const lease = this.lease;
+        const review = this.review;
+        this.review = undefined;
+        if (!lease) throw veraError("CONFLICT");
+        this.requireIdle();
+        this.switching = true;
+        try {
+          const owner = workbench.getSnapshot();
+          const scrub = (text: string) => this.host.credentials.scrub(text);
+          if (call.op === "reviewImport") {
+            const { digest, title, messages } = await readTranscript(
+              call.path,
+              owner.folder,
+              this.host.userData,
+              scrub,
+            );
+            this.signal.throwIfAborted();
+            const token = randomUUID();
+            this.review = { token, path: call.path, digest, id };
+            return { token, count: messages.length, title, workbench: scrub(owner.folder), digest };
+          }
+          if (!review || review.token !== call.token || review.id !== id) throw veraError("CONFLICT");
+          const source = await readTranscript(
+            review.path,
+            owner.folder,
+            this.host.userData,
+            scrub,
+            review.digest,
+          );
+          return await sessions.run(
+            (service) => {
+              this.signal.throwIfAborted();
+              this.requireIdle();
+              const model = this.selected(service.get(id).snapshot.modelRef, owner.config.agent.model);
+              const created = service.importTranscript(id, source.title, source.messages);
+              this.bind(lease, service, created.id, model, true);
+            },
+            { scope },
+          );
+        } finally {
+          this.switching = false;
+        }
+      }
       case "compact": {
         let reason: CompactionReason | "model" | undefined;
         // The summary calls the provider. Keep only admission on the workbench queue, as in Desktop.

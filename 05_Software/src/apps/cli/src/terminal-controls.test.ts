@@ -58,6 +58,81 @@ function fixture(options = ["low", "high"]) {
   return { session, control };
 }
 
+it("browses local references, confirms provider shortcuts and imports only after review", async () => {
+  const { session } = fixture();
+  const token = "00000000-0000-4000-8000-000000000001";
+  let connected = false;
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "releases")
+      return [
+        {
+          version: "0.10.0",
+          date: null,
+          groups: [
+            {
+              category: "new",
+              items: Array.from({ length: 20 }, (_, i) => ({ topic: "Item" + i, text: "Board" })),
+            },
+          ],
+        },
+      ];
+    if (call.op === "reload") return { skills: 4, plugins: 3 };
+    if (call.op === "providers" && call.request.action === "remove") {
+      connected = false;
+      return null;
+    }
+    if (call.op === "providers" && call.request.action === "list")
+      return {
+        openai: { id: "openai", configured: false, hint: null, storage: null, enabledModels: [] },
+        chatgpt: { id: "chatgpt" },
+        custom: [],
+        secureStorage: true,
+        connected,
+      };
+    if (call.op === "reviewImport")
+      return { token, count: 3, title: "Probe", workbench: "Board", digest: "a".repeat(64) };
+    if (call.op === "import") return null;
+    throw Error("unexpected");
+  });
+  session.control = control;
+  const run = (command: string) => terminalControl(command, session, model, copy);
+  const help = await run("/help");
+  for (const name of ["hotkeys", "login", "logout", "import", "reload", "changelog", "quit"])
+    expect(help).toContain("/" + name);
+  async function panel(cmd: string) {
+    const result = await run(cmd);
+    if (typeof result === "string" || !("input" in result)) throw Error("missing " + cmd);
+    return result;
+  }
+  const log = await panel("/changelog");
+  expect(log.render(80)).toContain("Item0");
+  await log.input("\x1b[6~");
+  expect(log.render(80)).not.toContain("Item0");
+  expect(log.input("\x1b")).toBe("close");
+  expect((await panel("/hotkeys")).render(80)).toContain("Ctrl+End");
+  expect(await run("/reload")).toContain("4");
+  const login = await panel("/login");
+  expect(login.render(80)).toContain("ChatGPT");
+  expect(login.input("\x1b")).toBe("close");
+  expect(control).toHaveBeenLastCalledWith({ op: "providers", request: { action: "list" } });
+  connected = true;
+  const logout = await panel("/logout");
+  expect(logout.render(80)).toContain("chatgpt?");
+  expect(logout.input("\x1b")).toBe("close");
+  expect(connected).toBe(true);
+  await (await panel("/logout")).input("\r");
+  expect(control).toHaveBeenLastCalledWith({ op: "providers", request: { action: "remove", id: "chatgpt" } });
+  expect(connected).toBe(false);
+  const command = "/import " + resolve("board.json");
+  const review = await panel(command);
+  expect(review.render(80)).toContain("Probe");
+  expect(review.input("\x1b")).toBe("close");
+  expect(control).toHaveBeenLastCalledWith({ op: "reviewImport", path: resolve("board.json") });
+  await (await panel(command)).input("\r");
+  expect(control).toHaveBeenLastCalledWith({ op: "import", token });
+  expect(session.send).not.toHaveBeenCalled();
+});
+
 it("limits direct selections to enabled models and the current model's offered reasoning", async () => {
   const { session, control } = fixture();
   expect(await terminalControl("/model openai/hidden", session, model, copy)).toBe(copy.invalid);

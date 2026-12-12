@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-SEC-6e79dd6e"
+title = "Bind a terminal transcript import to its review"
+status = "active"
+requirement = "Before creating a session from a local VERA JSON transcript, the terminal shall require explicit confirmation of the reviewed source with its content digest and destination workbench."
+verification = "Open a review, cancel and confirm no creation, then accept the unchanged review exactly once."
+affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-import.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-experience.ts","05_Software/src/apps/desktop/src/main/terminal-export.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/profile-terminal.test.ts","05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-12
+updated = 2026-12-12

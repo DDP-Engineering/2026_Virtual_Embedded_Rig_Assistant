@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Browse release notes and hotkeys, scroll chats, reload resources and import VERA JSON in the terminal.
 - Inspect context, compact session history and export local Markdown or JSON transcripts from the terminal.
 - Configure providers and switch workbenches, create, resume, rename and archive sessions from the terminal.
 - Review, install, trust and configure plugins and set up their programs in the interactive terminal.

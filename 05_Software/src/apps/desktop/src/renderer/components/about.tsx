@@ -1,7 +1,7 @@
 import type { AppInfo } from "@vera/shared";
+import { type ReleaseCategory, releasesFor } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 import ddpLogo from "../assets/ddp-logo-dark.png";
-import { type ReleaseCategory, releasesFor } from "../lib/release-notes.js";
 import { Metadata } from "./metadata.js";
 
 /** Third-party libraries of the desktop, core and shared workspaces, read from package-lock.json at build time. */

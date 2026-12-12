@@ -39,6 +39,7 @@ export * from "./provider-discovery.js";
 export * from "./provider-presets.js";
 export * from "./providers.js";
 export * from "./refs.js";
+export * from "./release-notes.js";
 export * from "./session.js";
 export * from "./session-export.js";
 export * from "./session-questions.js";
