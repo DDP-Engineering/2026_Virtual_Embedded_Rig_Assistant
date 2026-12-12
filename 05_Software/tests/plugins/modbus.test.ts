@@ -1174,6 +1174,16 @@ describe("capture, stop and compare", { timeout: 90_000 }, () => {
     expect(Object.keys(resultOf(run).capture.stats)).toHaveLength(64);
   });
 
+  async function waitForSamples(id: string) {
+    const csv = join(root, "electrical-automation-results", id, "capture.csv");
+    // Exclude Python startup from the sampling interval. Always send Stop, even if sampling stalls.
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      if (existsSync(csv) && readFileSync(csv, "utf8").trim().split("\n").length >= 3) return;
+      await sleep(50);
+    }
+  }
+
   it("stops a capture at the next safe point when VERA asks", async () => {
     const control = join(root, "control");
     await mkdir(control);
@@ -1191,10 +1201,12 @@ describe("capture, stop and compare", { timeout: 90_000 }, () => {
         "30",
         "--interval",
         "500",
+        "--run-id",
+        "stop",
       ],
       { VERA_RUN_CONTROL: control },
     );
-    await sleep(1500);
+    await waitForSamples("stop");
     await writeFile(join(control, "stop"), "");
     const stopped = Date.now();
     const run = await pending;
@@ -1231,7 +1243,7 @@ describe("capture, stop and compare", { timeout: 90_000 }, () => {
       ],
       { cwd: root, env: { ...cleanEnv(), ...environment() } },
     );
-    await sleep(1500);
+    await waitForSamples("term");
     child.kill("SIGTERM");
     const code = await new Promise<number | null>((done) => child.on("close", done));
     expect(code).toBe(3);

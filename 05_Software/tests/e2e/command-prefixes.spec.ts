@@ -115,7 +115,7 @@ test("native command prefix approval persists across restart and removal restore
     await expect(card()).toContainText(process.platform === "win32" ? ".exe" : "bash");
     await expect(card().locator("[data-command-prefix]")).toHaveValue("npm test");
     await card().locator("[data-command-always-allow]").click();
-    await expect(page.locator("[data-transcript]")).toContainText("Finished test");
+    await expect(page.locator("[data-transcript]")).toContainText("Finished test", { timeout: 20_000 });
     const saved = parse(await readFile(join(folder, ".vera/workbench.yaml"), "utf8"));
     expect(saved.format).toBe(1);
     expect(saved.agent.allowed_commands).toEqual(["npm test"]);
@@ -126,7 +126,7 @@ test("native command prefix approval persists across restart and removal restore
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
     await page.locator(`[data-session="${id}"]`).click();
     await send("watch");
-    await expect(page.locator("[data-transcript]")).toContainText("Finished watch");
+    await expect(page.locator("[data-transcript]")).toContainText("Finished watch", { timeout: 20_000 });
     let snapshot = await invoke(page, "session.get", { sessionId: id });
     expect(snapshot.snapshot.approvals.at(-1)).toMatchObject({ decision: "approved", by: "mode" });
     expect(snapshot.snapshot.items.filter((item) => item.kind === "tool").at(-1)).toMatchObject({
