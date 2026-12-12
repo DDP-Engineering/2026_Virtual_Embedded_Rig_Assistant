@@ -97,7 +97,8 @@ it("browses local references, confirms provider shortcuts and imports only after
   session.control = control;
   const run = (command: string) => terminalControl(command, session, model, copy);
   const help = await run("/help");
-  for (const name of ["hotkeys", "login", "logout", "import", "reload", "changelog", "quit"])
+  expect(help).not.toContain("/quit");
+  for (const name of ["hotkeys", "login", "logout", "import", "reload", "changelog", "exit"])
     expect(help).toContain("/" + name);
   async function panel(cmd: string) {
     const result = await run(cmd);
@@ -195,6 +196,7 @@ it("limits suggestions to available commands at the end of one command name", as
     [["/s", ""], 2],
     [["/status"], 2],
     [["/none"], 5],
+    [["/q"], 2],
   ] as const)
     expect(await suggestions([...lines], column)).toBeNull();
   const item = { value: "/skills", label: "/skills" };
@@ -276,6 +278,44 @@ it.each(["session", "workbench"])(
   },
 );
 
+it("toggles the filtered tool in place with Space and keeps Enter for details", async () => {
+  const { session } = fixture();
+  let enabled = false;
+  const revision = "a".repeat(64);
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "capabilities")
+      return [
+        { name: "read", source: "core", enabled: true, revision },
+        { name: "write", source: "core", enabled, revision, reason: "readOnly" },
+      ];
+    if (call.op !== "setCapability") throw Error("unexpected");
+    enabled = call.enabled;
+  });
+  session.control = control;
+  const panel = await terminalControl("/tools", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("Expected tool picker");
+  expect(panel.render()).toContain("› [×] read");
+  await panel.input("w");
+  expect(panel.render()).toContain("› [ ] write");
+  await panel.input(" ");
+  expect(control).toHaveBeenCalledWith({
+    op: "setCapability",
+    kind: "tools",
+    name: "write",
+    revision,
+    enabled: true,
+  });
+  expect(panel.render()).toContain("› [×] write");
+  expect(panel.render()).toContain(copy.capability.readOnly);
+  await panel.input("\x1b[32;1:2u");
+  expect(enabled).toBe(true);
+  await panel.input(" ");
+  expect(panel.render()).toContain("› [ ] write");
+  await panel.input("\r");
+  expect(panel.render()).toContain(copy.capability.enable);
+  expect(session.send).not.toHaveBeenCalled();
+});
+
 it("filters the workbench catalog, selects actions, and refreshes a stale selection", async () => {
   const { session } = fixture();
   let enabled = false;
@@ -342,7 +382,7 @@ it("reviews plugin programs and the destination, cancelling or committing only o
           source: "/tmp/new meter",
           workbench: "Demo",
           version: "1.0.0",
-          programs: ["echo · find"],
+          programs: ['echo  {"install":{"find":{"windows":["echo.exe"]}}}'],
           issues: [],
           enabled: false,
         }
@@ -352,8 +392,11 @@ it("reviews plugin programs and the destination, cancelling or committing only o
   const panel = await terminalControl("/plugins install /tmp/new meter", session, model, copy);
   if (typeof panel === "string" || !("input" in panel)) throw Error("missing install review");
   expect(panel.render(120)).toContain(sha256);
-  expect(panel.render(120)).toContain("echo");
   expect(panel.render(120)).toContain("Profile");
+  expect(panel.render(120)).toContain("◆ echo");
+  expect(panel.render(120)).toContain('"install": {');
+  for (let i = 0; i < 6; i++) await panel.input("\x1b[B");
+  expect(panel.render(120)).toContain("echo.exe");
   expect(panel.input("\x1b")).toBe("close");
   expect(control).toHaveBeenCalledTimes(1);
   const next = await terminalControl("/plugins install /tmp/new meter", session, model, copy);

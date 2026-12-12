@@ -1,6 +1,27 @@
 version: Unreleased
 date: null
 entries:
+  - category: improved
+    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
+    text:
+      en: Only /exit appears in terminal command lists. You can still type /quit.
+      ro: Listele de comenzi din terminal afișează doar /exit. Poți folosi în continuare /quit.
+      de: In den Befehlslisten steht nur /exit. Du kannst weiterhin /quit eingeben.
+      fr: Seule la commande /exit figure dans les listes. Vous pouvez toujours saisir /quit.
+  - category: improved
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: See which command produced each result and review plugin settings field by field.
+      ro: Vezi ce comandă a produs fiecare rezultat și verifică setările pluginurilor câmp cu câmp.
+      de: Sieh den Befehl zu jedem Ergebnis und prüfe die Plugin-Einstellungen Feld für Feld.
+      fr: Repérez la commande de chaque résultat et vérifiez les réglages des plugins champ par champ.
+  - category: improved
+    topic: { en: Terminal tools, ro: Instrumente în terminal, de: Terminalwerkzeuge, fr: Outils du terminal }
+    text:
+      en: Press Space in /tools to enable or disable a tool without leaving the list.
+      ro: Apasă Spațiu în /tools pentru a activa sau dezactiva un instrument direct din listă.
+      de: Aktiviere oder deaktiviere Werkzeuge in /tools mit der Leertaste direkt in der Liste.
+      fr: Dans /tools, appuyez sur Espace pour activer ou désactiver un outil sans quitter la liste.
   - category: new
     topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
     text:

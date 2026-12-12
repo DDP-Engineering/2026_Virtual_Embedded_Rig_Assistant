@@ -25,6 +25,18 @@ type Input = "path" | "catalog" | "review" | "config" | "ref" | "username" | "se
 
 const clean = (v: string) => stripVTControlCharacters(v).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ");
 
+function reviewFields(line: string): string[] {
+  const start = line.indexOf("{");
+  if (start < 0) return [line];
+  try {
+    const fields = JSON.stringify(JSON.parse(line.slice(start)), null, 2).split("\n");
+    const name = line.slice(0, start).trim();
+    return name ? ["  ◆ " + name, ...fields.map((row) => "    " + row)] : fields;
+  } catch {
+    return [line];
+  }
+}
+
 /** The panel owns credential entry. No value passes through the chat editor or command history. */
 export async function openPluginSetup(
   call: Call,
@@ -119,15 +131,15 @@ export async function openPluginSetup(
     const dest = source === "trust" ? s.workbench : source === "provision" ? cap.programs : s.profile;
     return [
       r.id + "  " + r.version + (r.tier ? "  ·  " + r.tier : ""),
-      cap.origin + "  " + r.source,
-      c.target + "  " + dest + (r.installed ? "  ·  " + c.replace + " " + r.installed : ""),
-      s.workbench + "  " + r.workbench + "  ·  " + (r.enabled ? cap.enabled : cap.disabled),
+      cap.origin + "  →  " + r.source,
+      c.target + "  →  " + dest + (r.installed ? "  ·  " + c.replace + " " + r.installed : ""),
+      s.workbench + "  →  " + r.workbench + "  ·  " + (r.enabled ? cap.enabled : cap.disabled),
       c.impact,
       "SHA-256  " + r.sha256,
       ...r.issues.map((issue) => (issue === "id" ? c.mismatch + "  ·  " + r.id : issue)),
-      cap.programs + "  " + (r.programs.length ? "" : copy.empty),
-      ...r.programs,
-      ...(r.rules?.length ? [c.rules, ...r.rules] : []),
+      "── " + cap.programs + " ──" + (r.programs.length ? "" : "  " + copy.empty),
+      ...r.programs.flatMap(reviewFields),
+      ...(r.rules?.length ? ["── " + c.rules + " ──", ...r.rules.flatMap(reviewFields)] : []),
     ]
       .map(clean)
       .join("\n");

@@ -10,11 +10,12 @@ import {
   type Terminal,
   Text,
   TuiMainScreen,
+  truncateToWidth,
 } from "@earendil-works/pi-tui";
 import { type TerminalStatus, terminalStatusSchema } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
-import { commandCompletion, type TerminalMenu, terminalControl } from "./terminal-controls.js";
+import { commandCompletion, commandLabel, type TerminalMenu, terminalControl } from "./terminal-controls.js";
 import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
 import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
 import { highlights, releases } from "./terminal-experience.js";
@@ -118,8 +119,14 @@ export async function runPreview(
       invalidate: () => panel.invalidate(),
       render(width) {
         if (menu && "input" in menu && !reviewing)
-          panel.setText(displayText(menu.render(width, Math.max(3, screen.terminal.rows - 9))));
-        return panel.render(width);
+          panel.setText(displayText(menu.render(width, Math.max(3, screen.terminal.rows - 10))));
+        const lines = panel.render(width);
+        if (!menu || reviewing) return lines;
+        const title = "── " + activeCommand + " ";
+        return [
+          accent(truncateToWidth(title + "─".repeat(Math.max(0, width - title.length)), width)),
+          ...lines,
+        ];
       },
     });
   }
@@ -219,6 +226,7 @@ export async function runPreview(
   const calls = new Map<string, { name: string; view: Text }>();
   let reviewing: TerminalDecision | undefined;
   let menu: TerminalMenu | TerminalPanel | undefined;
+  let activeCommand = "";
   let applying = false;
   if (session)
     editor.setAutocompleteProvider(
@@ -263,11 +271,17 @@ export async function runPreview(
     if (reviewing) focusDecision();
     else paintPanel();
   }
-  function show(value: string) {
-    history.addChild(new Text(displayText(value), 0, 0));
+  function show(value: string, label?: string) {
+    const text = displayText(value);
+    const prefix = !label
+      ? ""
+      : text.includes("\n")
+        ? accent("── " + label + " ──") + "\n"
+        : accent("◆ " + label + "  →  ");
+    history.addChild(new Text(prefix + text, 0, 0));
     screen.requestRender();
   }
-  async function command(action: () => Promise<string | TerminalMenu | TerminalPanel>) {
+  async function command(label: string, action: () => Promise<string | TerminalMenu | TerminalPanel>) {
     if (applying) return;
     const revision = focusRevision;
     applying = true;
@@ -276,13 +290,14 @@ export async function runPreview(
       const result = await action();
       if (closed) return;
       if (typeof result === "string") {
-        if (result) show(result);
+        if (result) show(result, label);
       } else if (revision === focusRevision && !reviewing) {
+        activeCommand = label;
         menu = result;
         paintPanel();
       }
     } catch {
-      if (!closed) show(copyControl.failed);
+      if (!closed) show(copyControl.failed, label);
     } finally {
       applying = false;
       if (!closed) {
@@ -461,7 +476,7 @@ export async function runPreview(
       if (input.startsWith("/") && !input.includes("\n")) {
         if (input.trim() === "/exit" || (session.control && input.trim() === "/quit")) stop();
         else
-          void command(async () => {
+          void command(commandLabel(input), async () => {
             const result = await terminalControl(input, session, model, copyControl, paintPanel);
             if (input.trim() === "/reload") refreshStatus();
             return result;
@@ -513,12 +528,12 @@ export async function runPreview(
         else if (result)
           void result
             .catch(() => {
-              if (!closed) show(copyControl.failed);
+              if (!closed) show(copyControl.failed, activeCommand);
             })
             .finally(() => {
               if (!closed && menu === selected) {
                 if (selected.closed) {
-                  if (selected.result) show(selected.result);
+                  if (selected.result) show(selected.result, activeCommand);
                   menu = undefined;
                   refreshStatus();
                 }
@@ -538,7 +553,7 @@ export async function runPreview(
         menu = undefined;
         paintPanel();
         const value = selected.values[selected.index];
-        if (value !== undefined) void command(() => selected.choose(value));
+        if (value !== undefined) void command(activeCommand, () => selected.choose(value));
       }
       return { consume: true };
     }

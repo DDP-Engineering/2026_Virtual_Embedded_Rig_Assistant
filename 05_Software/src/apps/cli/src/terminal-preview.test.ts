@@ -267,6 +267,10 @@ it("keeps local model selection out of the model conversation", async () => {
     await vi.waitFor(() =>
       expect(session.control).toHaveBeenCalledWith({ op: "model", model: "openai/two" }),
     );
+    await vi.waitFor(() => expect(ui.output()).toContain("◆ /model  →  openai/two"));
+    ui.type("\x1b[200~/quit\x1b[201~");
+    ui.type("\r");
+    await vi.waitFor(() => expect(ui.terminal.stop).toHaveBeenCalled());
     expect(session.send).not.toHaveBeenCalled();
   } finally {
     controller.abort();
