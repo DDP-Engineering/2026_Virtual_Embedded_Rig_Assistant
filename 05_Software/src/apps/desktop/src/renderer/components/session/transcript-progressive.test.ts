@@ -4,6 +4,7 @@
 
 import { emptySessionState, type SessionState } from "@vera/shared";
 import { act, createElement } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setAppAdvanced } from "../../hooks/app-advanced.js";
@@ -210,6 +211,23 @@ it("mounts every row for a search, so the oldest match is outlined", async () =>
   await render(conversation(1000), "");
   expect(articles()).toHaveLength(2000);
 }, 15000);
+
+it("keeps history rendering out of the urgent Ctrl+Home update and honors a return to the end", async () => {
+  await render(conversation(150));
+  const node = viewport();
+  await act(async () => {
+    flushSync(() =>
+      node.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", ctrlKey: true, bubbles: true })),
+    );
+    expect(node.scrollTop).toBe(0);
+    expect(articles()).toHaveLength(40);
+    node.dispatchEvent(new Event("vera:transcript-follow"));
+  });
+  for (let i = 0; i < 6 && articles().length < 300; i++)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(articles()).toHaveLength(300);
+  expect(node.scrollTop).toBe(300 * ROW - VIEWPORT);
+});
 
 it("handles Ctrl+Home before native scrolling can anchor a partially mounted history", async () => {
   await render(conversation(100));

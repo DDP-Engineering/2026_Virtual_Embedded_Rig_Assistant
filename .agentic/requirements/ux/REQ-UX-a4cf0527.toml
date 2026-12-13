@@ -14,7 +14,7 @@ verification = "Renderer test: a 300-row transcript first mounts 40 rows and the
 
 affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/app-advanced.ts", "05_Software/src/apps/desktop/src/renderer/hooks/use-preferences.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-progressive.test.ts", "05_Software/src/libraries/shared/src/advanced-settings.test.ts"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-progressive.test.ts::mounts the resolved first rows and chunk size, read when the session is shown", "05_Software/src/libraries/shared/src/advanced-settings.test.ts::registers the desktop ranges, defaults, scopes and timing"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-progressive.test.ts::mounts the resolved first rows and chunk size, read when the session is shown", "05_Software/src/libraries/shared/src/advanced-settings.test.ts::registers the desktop ranges, defaults, scopes and timing", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-progressive.test.ts::keeps history rendering out of the urgent Ctrl+Home update and honors a return to the end"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-13

@@ -162,16 +162,17 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   layout effect runs only for commits that change `state`, `reasoning`, `updates` or `detail`.
 - A streaming assistant message renders as blocks (`streamingBlocks`: split at blank lines outside code
   fences), each through memoized `Markdown`, so only the growing last block is parsed again per frame;
-  `message.done` renders the whole text once.
+  `message.done` renders the whole text once. Markdown lazily reuses the syntax highlighter's language
+  registry across rows. The document tree, file, citation checks and controls belong to each render.
 - The transcript mounts the newest Transcript rows first shown (application Advanced, default 40) in its first
   commit and prepends older rows in chunks of Transcript rows per load (default 100), both read when the session
   is shown (REQ-UX-a4cf0527),
   one per `requestIdleCallback` (250 ms timeout) inside `startTransition`, until all are mounted; the window
   start is pinned once rows exist, so later rows never unmount older ones, and resets on session change.
   A search mounts every row (matches are outlined in all of them). Scrolling within one screen of the oldest
-  mounted row (wheel, Home, the rail) mounts the rest now: one chunk per task (`setTimeout` 0), each an
-  ordinary render, not a transition (a transition of the whole history restarted on every scroll or focus
-  update and took 2-3× as long; one render of 2,000 messages froze input for ~2 s). At scroll position 0
+  mounted row (wheel, Home, the rail) skips idle waits and schedules one chunk per task (`setTimeout` 0).
+  Each chunk has its own transition so input can interrupt it without restarting the whole history.
+  Ctrl+Home on a partially loaded transcript sets the scroll position immediately. At scroll position 0
   the view stays at the top until the first message is in. While following, prepended chunks keep the end in view; a reader who scrolled up keeps
   the place through Chromium's native scroll anchoring. Navigator markers appear as their rows mount.
   Rows do not use `content-visibility`: its estimated heights would resize rows as they scroll into view
