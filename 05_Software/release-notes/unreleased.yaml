@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: fixed
+    topic: { en: Conversations, ro: Conversații, de: Gespräche, fr: Conversations }
+    text:
+      en: Ctrl+Home reaches the first message even while older messages are loading.
+      ro: Ctrl+Home ajunge la primul mesaj chiar și când se încarcă mesajele mai vechi.
+      de: Strg+Pos1 springt zur ersten Nachricht, auch wenn ältere Nachrichten noch geladen werden.
+      fr: Ctrl+Début rejoint le premier message même pendant le chargement des anciens messages.
