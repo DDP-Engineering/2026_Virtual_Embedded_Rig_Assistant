@@ -7,5 +7,6 @@ Temporary planning material. The folder stays in the repository even when it hol
 | `plan/` | the work packages of the current batch; deleted once the batch is implemented |
 | root files | short-lived inventories or analyses for pending work; deleted once implemented |
 
-The software itself is described in [.agentic](../.agentic/context/project.md) (context, component
-knowledge and requirements), not here.
+See the [project overview](../.agentic/context/project.md) for the current implementation,
+including the [CLI and interactive terminal](../.agentic/knowledge/headless-cli.md)
+and [official plugins](../.agentic/knowledge/official-plugins.md).

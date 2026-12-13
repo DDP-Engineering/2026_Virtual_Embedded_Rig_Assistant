@@ -105,12 +105,12 @@ describe.skipIf(!python)("vision-inspection helper", () => {
     recipe = JSON.parse(readFileSync(join(parts, "recipe.json"), "utf8"));
   }, 600_000);
   afterAll(async () => {
-    if (parts) await rm(parts, { recursive: true, force: true });
+    if (parts) await rm(parts, { recursive: true, force: true, maxRetries: 3 });
   });
   beforeEach(async () => {
     root = await realpath(await mkdtemp(join(tmpdir(), "vera-inspection-")));
     return async () => {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 3 });
     };
   });
 
@@ -181,6 +181,10 @@ describe.skipIf(!python)("vision-inspection helper", () => {
     expect(inspect(["validate-recipe", "--recipe", noPlane]).json.problems[0].message).toContain(
       "mm needs a plane",
     );
+    expect(existsSync(join(root, "vision-results"))).toBe(false);
+  });
+
+  it("rejects mismatched references and unusable calibration without writing results", async () => {
     const badReference = await recipeFile("bad-reference.json", (copy) => {
       copy.plane.chessboard.image = "images/good-01.png";
     });
@@ -196,6 +200,15 @@ describe.skipIf(!python)("vision-inspection helper", () => {
       copy.calibration = "small-cal.json";
     });
     expect(inspect(["validate-recipe", "--recipe", otherSize]).json.problems[0].message).toContain("640x480");
+    await writeFile(join(parts, "unusable-cal.json"), JSON.stringify({ ...calibration, usable: false }));
+    const unusable = await recipeFile("unusable.json", (copy) => {
+      copy.calibration = "unusable-cal.json";
+    });
+    expect(inspect(["validate-recipe", "--recipe", unusable]).json.problems[0].message).toContain("unusable");
+    expect(existsSync(join(root, "vision-results"))).toBe(false);
+  });
+
+  it("reports invalid rules, units, regions and reference sizes without writing results", async () => {
     const more: [string, (copy: Json) => void, string][] = [
       [
         "no-rule.json",
@@ -212,11 +225,6 @@ describe.skipIf(!python)("vision-inspection helper", () => {
       expect(run.code, name).toBe(2);
       expect(run.json.problems.map((problem: Json) => problem.message).join("\n"), name).toContain(text);
     }
-    await writeFile(join(parts, "unusable-cal.json"), JSON.stringify({ ...calibration, usable: false }));
-    const unusable = await recipeFile("unusable.json", (copy) => {
-      copy.calibration = "unusable-cal.json";
-    });
-    expect(inspect(["validate-recipe", "--recipe", unusable]).json.problems[0].message).toContain("unusable");
     expect(existsSync(join(root, "vision-results"))).toBe(false);
   });
 

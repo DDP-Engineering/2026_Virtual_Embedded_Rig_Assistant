@@ -26,7 +26,8 @@ Windows runtime DLLs. `--output-root=<absolute folder>` confines packaging to an
 `--windows-runtime=<absolute folder>` stages a separate runtime cache with the same committed pins
 and Microsoft signature checks; `VERA_VC_REDIST_DIR` selects its source DLL folder.
 
-Requirements on the machine: Python 3.11.4+ and Git. Everything else is installed inside this folder.
+Both platforms require Python 3.11.4+ and Git. Setup installs Node.js in `02_Tools/runtime/`
+and project dependencies in `05_Software/node_modules/`.
 
 | | Windows | Ubuntu |
 |---|---|---|
@@ -36,8 +37,8 @@ Requirements on the machine: Python 3.11.4+ and Git. Everything else is installe
 The setup script:
 - downloads Node.js (version and SHA-256 pinned in [toolchain.json](environment/toolchain.json))
   into `runtime/`;
-- runs `npm ci` in `05_Software` once it has a `package-lock.json`, with the npm and Electron
-  download caches in `cache/`;
+- runs `npm ci` in `05_Software` when `node_modules/.package-lock.json` is missing or older than
+  `package-lock.json`. The npm and Electron download caches live in `02_Tools/cache/`.
 - on Ubuntu, checks the system libraries Electron and headless end-to-end tests need, and prints the
   `sudo apt install …` line for any that are missing. It never installs system packages itself.
 
@@ -50,7 +51,11 @@ From `05_Software`, select the changed test files:
 ```
 python ../02_Tools/environment/npmw.py npx vitest run <test-files>
 python ../02_Tools/environment/npmw.py node --version
+python ../02_Tools/environment/npmw.py npm run vera -- chat
 ```
+
+The last command builds the CLI and opens an offline terminal preview. For a profile session,
+append `--workbench "<existing workbench path>"`. See [terminal usage](../05_Software/help/en/getting-started.md).
 
 The full `npm run verify:all` and the complete E2E suite run at a milestone or before a release,
 not for every change. See the [verification policy](verification-policy.md).

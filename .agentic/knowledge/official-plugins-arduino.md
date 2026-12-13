@@ -113,9 +113,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   for a BME280 sketch, `attach`, a copied EEPROM example, defines, symbols for a sketch that does not fit, the
   compilation database and the passthrough); an Arduino Leonardo (native USB) proved upload over serial, port and
   identity tracking across re-enumeration and the `--watch` readback, also through a real VERA session
-  (06_SoftwareDocu/2026-11-30-arduino-evaluation-path); an ESP32-D0WD-V3 DevKit behind a CH340 proved the Espressif
+  (45ee27c3:06_SoftwareDocu/2026-11-30-arduino-evaluation-path); an ESP32-D0WD-V3 DevKit behind a CH340 proved the Espressif
   index and `esp32:esp32` install from the chat (2.3 GB download, 11 GB on disk), upload, `--watch` readback from the
-  boot banner on and `decode` of a panic, in real VERA sessions (06_SoftwareDocu/2026-11-30-esp32-evaluation-path,
+  boot banner on and `decode` of a panic, in real VERA sessions (45ee27c3:06_SoftwareDocu/2026-11-30-esp32-evaluation-path,
   2026-11-30-esp32-bringup-path). The arduino-build-fix skill states a core's size before its install. Network
   upload and native Ubuntu are pending.
 
@@ -155,7 +155,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `package-not-found`, `download-failed`, all before the board) and kept in the run folder, then written below
   `--target` (default `/lib`) like deploy-files. Evidence: the simulated board with the fake client and a local
   index; the real mpremote 1.29.0 (opt-in); on 2026-11-30 a VERA session on an ESP32 (CH340) with MicroPython
-  1.29.0 (06_SoftwareDocu/2026-11-30-micropython-path). Opening the port through the CH340 does not reset the board.
+  1.29.0 (45ee27c3:06_SoftwareDocu/2026-11-30-micropython-path). Opening the port through the CH340 does not reset the board.
   Skill micropython-install: chip-id/flash-id, the micropython.org firmware page per chip, `web_download`, `erase-flash`,
   `write-flash` at `0x1000` (ESP32, S2) or `0x0` (S3, C3, C6), wait for the first boot, identify; recovery of a board
   whose boot.py or main.py blocks the REPL; on a Pico: the RPI_PICO firmware page, `web_download`, flash-uf2.

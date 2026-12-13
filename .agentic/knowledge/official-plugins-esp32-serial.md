@@ -59,7 +59,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `; exit $LASTEXITCODE` (EIM 0.23.0 then reports a failure as 1). Evidence, 2026-11-30: EIM 0.23.0 put ESP-IDF
   v6.1.1 where `-p` pointed and the toolchains and `eim_idf.json` in `C:\Espressif\tools` (5.2 GB), where the
   addr2line search paths find them; a VERA session on an ESP32-D0WD-V3 built, sized, reconfigured, flashed,
-  decoded a panic and read a core dump (06_SoftwareDocu/2026-11-30-esp32-idf-path).
+  decoded a panic and read a core dump (45ee27c3:06_SoftwareDocu/2026-11-30-esp32-idf-path).
 - esp32-idf 0.2.0: `xtensa-addr2line` and `riscv-addr2line` are `optional: true` (EIM installs only the chosen
   targets' toolchains). Program `idf-decode` (`scripts/idf_decode.py`, standard library, `uses` both addr2line
   programs) takes `--elf` and `--log` or `--address`, both inside the cwd and outside `.vera`; it reads the ELF
