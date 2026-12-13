@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "family": "performance",
+  "platform": "windows",
+  "subject": "desktop/quick/typing",
+  "sourceHash": "b72d742c0900ca0290db86520a274584e41b20472dba24b2c5fd062cbb868cef",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_182649",
+  "compatibility": "82eabccb3c7e8e2b5fd5860a61dd640671ce52c05d1d1e3c71e3cb66d600b494",
+  "status": "diagnostic",
+  "metrics": {
+    "large/stream/streamMs": 24302.09999999404,
+    "typingMs": 155.29999999701977,
+    "typingP95Ms": 228.59999999403954
+  }
+}

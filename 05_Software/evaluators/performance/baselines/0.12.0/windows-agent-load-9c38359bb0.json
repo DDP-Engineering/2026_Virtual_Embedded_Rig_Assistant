@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "family": "performance",
+  "platform": "windows",
+  "subject": "agent-load",
+  "sourceHash": "f2a839ea168de8eb49bbbd56a13fee5155539028f8b8f2f48e0b3b00a380808a",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_094529",
+  "compatibility": "8d55a1466ff4062fde88ab1e8b585099ae5dc32536d60e9f0875842f58976670",
+  "status": "measured",
+  "metrics": {
+    "indexing/demo/totalMs": 7924.665299999997,
+    "indexing/demo/peakRssMiB": 415.04296875,
+    "indexing/hard/totalMs": 7207.4124999999985,
+    "indexing/hard/peakRssMiB": 417.76953125,
+    "calls/replay/turnMs": 339.4889000000003,
+    "calls/replay/callGapMs": 45.693349999999555,
+    "calls/replay/peakRssMiB": 157.23046875
+  }
+}

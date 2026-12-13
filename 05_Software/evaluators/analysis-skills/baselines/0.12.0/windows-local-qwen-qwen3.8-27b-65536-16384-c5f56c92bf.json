@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "family": "analysis-skills",
+  "platform": "windows",
+  "subject": "local/qwen/qwen3.8-27b/65536-16384",
+  "sourceHash": "e22f61aa4b6be31b2ced8d4bf341b4ca3381dadd7f4713ea046de0d7cdcdedaa",
+  "commit": null,
+  "dirty": null,
+  "measured": "2026-12-12_161817",
+  "compatibility": "c37267b4709f920801dfd63c0813b582455e5a8368af34f891f1f76b340c1342",
+  "status": "passed",
+  "metrics": {
+    "checksPassed": 1
+  }
+}

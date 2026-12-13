@@ -1,6 +1,7 @@
 # Shared evaluator modules
 
-Code used by several families. Not a family and has no command of its own. Layout and rules:
+Code used by several families. [Release references](references/README.md) provides the cross-family
+comparison and promotion commands. Layout and rules:
 [evaluators README](../README.md).
 
 | Module | Role |

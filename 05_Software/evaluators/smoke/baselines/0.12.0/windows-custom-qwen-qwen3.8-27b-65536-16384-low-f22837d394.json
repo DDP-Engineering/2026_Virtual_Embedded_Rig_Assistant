@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "family": "smoke",
+  "platform": "windows",
+  "subject": "custom/qwen/qwen3.8-27b/65536-16384/low",
+  "sourceHash": "270792b550359a23cf3077674e198fbc456735ce7652ccf2eb2b87e896cd9dd8",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_152612",
+  "compatibility": "c4e8cd23e52c5fc047eebfc2b4281fc7c50f052add543b4a838dd41bded313b5",
+  "status": "passed",
+  "metrics": {
+    "completed": 1,
+    "casesPassed": 1,
+    "cited": 1,
+    "attempts": 2,
+    "unfinished": 0
+  }
+}

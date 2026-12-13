@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "family": "routing",
+  "platform": "windows",
+  "subject": "custom/qwen/qwen3.8-27b/65536-16384/low",
+  "sourceHash": "ee4e9515a2ad9d9a8895da0d34d217f04e322ccc60ffb831f0de370a9a61f139",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_153911",
+  "compatibility": "765d1d931aed54fd36043c6fb764a5d52d8e0d959679cecdf9a9b41c22feea74",
+  "status": "failed",
+  "metrics": {
+    "skillFirst": 0.59375,
+    "guessedPort": 0,
+    "readOnlyFault": 0,
+    "casesPassed": 0.59375,
+    "attempts": 32,
+    "unfinished": 0
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "family": "retrieval",
+  "platform": "windows",
+  "subject": "layout/Xenova/bge-small-en-v1.5",
+  "sourceHash": "cff8f8eaaeb08e596910f7111d4741fab598c0c428765be48faa247b7f5e1bdb",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_094300",
+  "compatibility": "a0c6632cd0ed0052fa522e35bfecf612173b3bb2dde3f4d4a751021c87f5a19a",
+  "status": "passed",
+  "metrics": {
+    "stringsFound": 1,
+    "rowsTogether": 1,
+    "ocrCorrect": 1,
+    "recallAt5": 1,
+    "recallAt5En": 1,
+    "recallAt5Ro": 1
+  }
+}

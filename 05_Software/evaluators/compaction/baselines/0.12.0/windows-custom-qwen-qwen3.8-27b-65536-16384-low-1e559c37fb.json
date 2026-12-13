@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "family": "compaction",
+  "platform": "windows",
+  "subject": "custom/qwen/qwen3.8-27b/65536-16384/low",
+  "sourceHash": "79a8939fcbece6aac005fc4c1616c1748d906c9a4dfcf269cbd42994205e0659",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_152906",
+  "compatibility": "5482775516562d8d4659d82d2f252f5b04b3421815a67d5cd6383280d2dbfc5a",
+  "status": "failed",
+  "metrics": {
+    "compacted": 0,
+    "decisionsRetained": 1,
+    "instructionFollowed": 0,
+    "invented": 0,
+    "attempts": 2,
+    "unfinished": 0
+  }
+}

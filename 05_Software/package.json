@@ -53,6 +53,8 @@
     "eval:models": "node evaluators/models/run.mjs",
     "eval:performance": "node evaluators/performance/run.mjs",
     "eval:tui": "node evaluators/tui/run.mjs",
+    "eval:baseline": "node evaluators/shared/references/run.mjs baseline",
+    "eval:compare": "node evaluators/shared/references/run.mjs compare",
     "eval:compaction": "node evaluators/compaction/run.mjs",
     "eval:grounding": "node evaluators/grounding/run.mjs",
     "eval:verification": "node evaluators/verification/run.mjs",

@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Keep reviewed evaluator scores by release and compare them with the original and previous measurements.
 - Measure interactive terminal responsiveness, navigation and streaming offline on Windows and Linux.
 
 ## [0.12.0] - 2026-12-12

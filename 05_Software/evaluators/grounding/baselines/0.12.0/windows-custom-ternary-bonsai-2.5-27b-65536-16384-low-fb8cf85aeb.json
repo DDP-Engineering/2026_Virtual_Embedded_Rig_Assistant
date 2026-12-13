@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "family": "grounding",
+  "platform": "windows",
+  "subject": "custom/ternary-bonsai-2.5-27b/65536-16384/low",
+  "sourceHash": "4832dad5c96efc2927a45a3d814433366e3db00eb2920a7913dcd0c54ca610b4",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_164017",
+  "compatibility": "96795e75145e9be80c80766ccf183f8c4af2e9d6e968219062e44384680e4fcf",
+  "status": "passed",
+  "metrics": {
+    "factCorrect": 1,
+    "onTarget": 0.9642857142857143,
+    "abstained": 0.9166666666666666,
+    "fabricated": 0.08333333333333333,
+    "casesPassed": 0.925,
+    "attempts": 40,
+    "unfinished": 0
+  }
+}
