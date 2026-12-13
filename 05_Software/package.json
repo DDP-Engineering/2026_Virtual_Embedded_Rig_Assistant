@@ -52,6 +52,7 @@
     "eval:analysis-skills": "node evaluators/analysis-skills/run.mjs",
     "eval:models": "node evaluators/models/run.mjs",
     "eval:performance": "node evaluators/performance/run.mjs",
+    "eval:tui": "node evaluators/tui/run.mjs",
     "eval:compaction": "node evaluators/compaction/run.mjs",
     "eval:grounding": "node evaluators/grounding/run.mjs",
     "eval:verification": "node evaluators/verification/run.mjs",
