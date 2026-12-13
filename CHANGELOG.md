@@ -11,6 +11,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Keep reviewed evaluator scores by release and compare them with the original and previous measurements.
 - Measure interactive terminal responsiveness, navigation and streaming offline on Windows and Linux.
 
+### Changed
+
+- Load long Desktop conversations faster and keep navigation responsive while older messages appear.
+
 ### Fixed
 
 - Keep Ctrl+Home at the first message while Desktop loads older messages in a long conversation.

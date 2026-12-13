@@ -117,9 +117,8 @@ export function Transcript({
   /** The reader reached the top of the mounted rows: after mounting the rest, show the first message. */
   const toTop = useRef(false);
   /**
-   * The reader neared the oldest mounted row, so the rest mounts now: chunk after chunk, each an ordinary
-   * render. One transition of a 2,000-message history restarted from scratch on every scroll or focus
-   * update meanwhile (two or three times the work), and one ordinary render froze input for seconds.
+   * Near the oldest row, skip idle waits. Limit each transition to one chunk so input can interrupt
+   * rendering without restarting work on the entire history.
    */
   const mountAll = useRef(false);
   const latestShown = useRef(false);
@@ -156,6 +155,9 @@ export function Transcript({
       );
   const shown = useMemo(() => (first ? rows.slice(first) : rows), [rows, first]);
   const hasRows = rows.length > 0;
+  const prependChunk = useCallback(() => {
+    startTransition(() => setStart(Math.max(0, first - rowCounts.current.chunk)));
+  }, [first]);
   useEffect(() => {
     // Pin the window once rows exist, so rows that arrive later never unmount older ones.
     if (search || (start === null && hasRows) || (revealIndex >= 0 && start !== first)) {
@@ -163,17 +165,16 @@ export function Transcript({
       return;
     }
     if (!start) return;
-    const chunk = rowCounts.current.chunk;
     if (mountAll.current) {
       // The next chunk after the browser has handled input and painted the previous one.
-      const timer = setTimeout(() => setStart(Math.max(0, first - chunk)), 0);
+      const timer = setTimeout(prependChunk, 0);
       return () => clearTimeout(timer);
     }
     // A transition keeps input and streaming responsive while a chunk renders.
     return whenIdle(() => {
-      if (!mountAll.current) startTransition(() => setStart(Math.max(0, first - chunk)));
+      if (!mountAll.current) prependChunk();
     });
-  }, [search, start, first, hasRows, revealIndex]);
+  }, [search, start, first, hasRows, revealIndex, prependChunk]);
   const shownFirst = useRef(first);
   // The reader scrolled up and then sent a message: the workspace asks for the end, so the message is
   // not posted off screen. New content from the agent alone never moves a reader who scrolled up.
@@ -223,7 +224,7 @@ export function Transcript({
     toTop.current = pinTop;
     if (mountAll.current) return;
     mountAll.current = true;
-    setStart(Math.max(0, first - rowCounts.current.chunk));
+    prependChunk();
   }
   const navigate = (id: string) => {
     const node = scroll.current;

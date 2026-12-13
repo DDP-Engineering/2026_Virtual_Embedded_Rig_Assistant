@@ -263,7 +263,9 @@ function remarkBlockSource() {
   };
 }
 const remarkPlugins = [remarkGfm, remarkCitations, remarkBlockSource];
-const rehypePlugins = [rehypeHighlight];
+// Each Markdown row creates a processor. Reuse the grammar registry, never the message tree or file.
+let highlight: ReturnType<typeof rehypeHighlight> | undefined;
+const rehypePlugins = [() => (highlight ??= rehypeHighlight())];
 const NO_CITATIONS: { ref: string; valid: boolean }[] = [];
 /**
  * Renders message Markdown. Memoized on its props: the unified pipeline (GFM, citations, code

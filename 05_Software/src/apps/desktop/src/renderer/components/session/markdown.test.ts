@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// REQ-UX-34535128
+// REQ-UX-34535128 REQ-UX-4bea0002
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
+import rehypeHighlight from "rehype-highlight";
 import { expect, it, vi } from "vitest";
 import { api } from "../../api/index.js";
 import { ExternalSourceScope } from "./external-source-link.js";
@@ -10,6 +11,33 @@ import "../../i18n.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("../../api/index.js", () => ({ api: { invoke: vi.fn().mockResolvedValue({}) } }));
+vi.mock("rehype-highlight", { spy: true });
+
+it("initializes highlighting once across history rows and keeps their code independent", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        createElement(
+          "div",
+          null,
+          createElement(Markdown, { text: "```c\nint first = 5;\n```" }),
+          createElement(Markdown, { text: "```unknown-lang\nsecond\n```" }),
+          createElement(Markdown, { text: "```js\nconst third = 7;\n```" }),
+        ),
+      ),
+    );
+    const code = container.querySelectorAll("pre code");
+    expect(code).toHaveLength(3);
+    expect(code[0]?.querySelector(".hljs-type")?.textContent).toBe("int");
+    expect(code[1]?.textContent?.trim()).toBe("second");
+    expect(code[2]?.querySelector(".hljs-keyword")?.textContent).toBe("const");
+    expect(rehypeHighlight).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute("open", "");
 };

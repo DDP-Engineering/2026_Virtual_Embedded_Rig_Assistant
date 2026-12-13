@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: improved
+    topic: { en: History, ro: Istoric, de: Verlauf, fr: Historique }
+    text:
+      en: Long conversations load faster and respond more quickly while you scroll back.
+      ro: Conversațiile lungi se încarcă mai repede și răspund mai prompt când derulezi spre început.
+      de: Lange Gespräche laden schneller und reagieren beim Zurückscrollen zügiger.
+      fr: Les longues conversations se chargent plus vite et restent plus réactives pendant le défilement.
   - category: fixed
     topic: { en: Conversations, ro: Conversații, de: Gespräche, fr: Conversations }
     text:
