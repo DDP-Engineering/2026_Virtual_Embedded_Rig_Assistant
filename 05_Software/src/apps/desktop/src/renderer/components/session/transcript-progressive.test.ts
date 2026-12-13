@@ -211,7 +211,31 @@ it("mounts every row for a search, so the oldest match is outlined", async () =>
   expect(articles()).toHaveLength(2000);
 }, 15000);
 
-it("mounts the rest chunk after chunk when the reader reaches the top, and Ctrl+Home lands on the first message", async () => {
+it("handles Ctrl+Home before native scrolling can anchor a partially mounted history", async () => {
+  await render(conversation(100));
+  const node = viewport();
+  const home = (shiftKey = false) =>
+    new KeyboardEvent("keydown", { key: "Home", ctrlKey: true, shiftKey, bubbles: true, cancelable: true });
+  const selection = home(true);
+  node.dispatchEvent(selection);
+  expect(selection.defaultPrevented).toBe(false);
+  const nested = home();
+  articles()[0]?.dispatchEvent(nested);
+  expect(nested.defaultPrevented).toBe(false);
+  const jump = home();
+  await act(async () => node.dispatchEvent(jump));
+  expect(jump.defaultPrevented).toBe(true);
+  expect(node.scrollTop).toBe(0);
+  for (let i = 0; i < 5 && articles().length < 200; i++)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(articles()).toHaveLength(200);
+  expect(node.scrollTop).toBe(0);
+  const mounted = home();
+  node.dispatchEvent(mounted);
+  expect(mounted.defaultPrevented).toBe(false);
+});
+
+it("mounts the rest chunk after chunk when the reader scrolls to the top", async () => {
   await render(conversation(1000));
   const node = viewport();
   node.scrollTop = 0;

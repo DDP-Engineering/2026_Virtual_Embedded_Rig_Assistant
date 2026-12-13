@@ -130,6 +130,7 @@ export function Transcript({
     rowCounts.current = windowRows();
     clearTimeout(highlightTimer.current);
     suspended.current = null;
+    toTop.current = false;
     mountAll.current = false;
     setHighlight(null);
     setStart(null);
@@ -180,6 +181,7 @@ export function Transcript({
     const node = scroll.current;
     if (!node) return;
     const follow = () => {
+      toTop.current = false;
       suspended.current = null;
       away.current = false;
       following.current = true;
@@ -217,10 +219,17 @@ export function Transcript({
     settledMax.current = node.scrollHeight - node.clientHeight;
   }, [state, reasoning, updates, detail, first]);
   useEffect(() => () => clearTimeout(highlightTimer.current), []);
+  function mountHistory(pinTop: boolean) {
+    toTop.current = pinTop;
+    if (mountAll.current) return;
+    mountAll.current = true;
+    setStart(Math.max(0, first - rowCounts.current.chunk));
+  }
   const navigate = (id: string) => {
     const node = scroll.current;
     const element = anchors.get(id);
     if (!node) return false;
+    toTop.current = false;
     if (!element?.isConnected) {
       mountAll.current = true;
       setStart(0);
@@ -307,6 +316,27 @@ export function Transcript({
           aria-label={t("chat.transcript")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable transcript receives keyboard scrolling and a visible focus ring.
           tabIndex={0}
+          onKeyDown={(e) => {
+            // Native Ctrl+Home can still be animating when prepended rows shift its destination.
+            if (
+              !first ||
+              e.target !== e.currentTarget ||
+              e.key !== "Home" ||
+              !e.ctrlKey ||
+              e.altKey ||
+              e.metaKey ||
+              e.shiftKey ||
+              e.nativeEvent.isComposing ||
+              e.defaultPrevented
+            )
+              return;
+            e.preventDefault();
+            following.current = false;
+            away.current = true;
+            suspended.current = null;
+            mountHistory(true);
+            e.currentTarget.scrollTop = 0;
+          }}
           onScroll={(e) => {
             const node = e.currentTarget;
             const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
@@ -321,13 +351,8 @@ export function Transcript({
             }
             settledMax.current = node.scrollHeight - node.clientHeight;
             // Within a screen of the oldest mounted row (scrolling, Home, the rail): mount the rest now.
-            if (first > 0 && !atEnd && node.scrollTop < node.clientHeight) {
-              toTop.current = node.scrollTop < 1;
-              if (!mountAll.current) {
-                mountAll.current = true;
-                setStart(Math.max(0, first - rowCounts.current.chunk));
-              }
-            }
+            if (first > 0 && !atEnd && node.scrollTop < node.clientHeight) mountHistory(node.scrollTop < 1);
+            else if (node.scrollTop >= 1) toTop.current = false;
             if (suspended.current !== null && (!atEnd || Math.abs(node.scrollTop - suspended.current) < 2))
               return;
             suspended.current = null;

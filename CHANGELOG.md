@@ -11,6 +11,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Keep reviewed evaluator scores by release and compare them with the original and previous measurements.
 - Measure interactive terminal responsiveness, navigation and streaming offline on Windows and Linux.
 
+### Fixed
+
+- Keep Ctrl+Home at the first message while Desktop loads older messages in a long conversation.
+
 ## [0.12.0] - 2026-12-12
 
 ### Added
