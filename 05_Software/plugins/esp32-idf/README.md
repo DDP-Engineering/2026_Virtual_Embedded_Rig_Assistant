@@ -45,7 +45,7 @@ source commit [043ca81de5b723c4e1b95635929da912811e9586](https://github.com/espr
 `src-tauri/src/cli/cli_args.rs` (`Run.command: String`), `src-tauri/src/lib/version_manager.rs`
 (`run_command_in_context`, `build_activation_script`) and `src-tauri/src/lib/command_executor.rs`
 (Bash `-c`, Windows PowerShell script). EIM 0.23.0 was run on Windows on 2026-11-30 with a real ESP-IDF v6.1.1
-and an ESP32 board (06_SoftwareDocu/2026-11-30-esp32-idf-path).
+and an ESP32 board (45ee27c3:06_SoftwareDocu/2026-11-30-esp32-idf-path).
 
 Downloaded artifact SHA-256:
 
@@ -90,7 +90,7 @@ or core-dump reading on its port.
 Deterministic tests use a vendor stand-in, the real provisioner/runner/session and platform string
 parsers. On 2026-11-30 a VERA session on Windows with ESP-IDF v6.1.1 (EIM 0.23.0) and an ESP32-D0WD-V3
 board created, built, sized, reconfigured, flashed and repaired a project, decoded a seeded panic to its
-source line with the flashed ELF and read a core dump (06_SoftwareDocu/2026-11-30-esp32-idf-path). Linux and
+source line with the flashed ELF and read a core dump (45ee27c3:06_SoftwareDocu/2026-11-30-esp32-idf-path). Linux and
 RISC-V boards remain open.
 
 Reference: [IDF frontend](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-py.html),

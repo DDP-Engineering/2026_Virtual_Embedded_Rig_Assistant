@@ -10,26 +10,19 @@ Explanatory software documentation:
 - [Wireshark coverage and Desktop workflows](Wireshark-coverage.md) records
   supported saved-capture profiles, native evidence and pending platform checks.
 
-Evaluation methods, results and retained baselines live with their harnesses in
-[`05_Software/evaluators/`](../05_Software/evaluators/README.md). Store reports prepared for users
-as `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`, relative to the repository root.
+## Evaluations
 
-- [Local model evaluation after the citation fix](2026-11-24-vera-local-model-evaluation.html)
-  documents the November 23–24, 2026 compatibility and grounding runs.
-- [Arduino evaluation path](2026-11-30-arduino-evaluation-path/README.md) records the developer workflow with
-  VERA on a real Arduino Leonardo (actor, VERA, interface, result), the versions and commit used, the session
-  data and the findings.
-- [ESP32 evaluation path](2026-11-30-esp32-evaluation-path/README.md) repeats it on an ESP32 DevKit (CH340) with
-  the Arduino core installed from the chat.
-- [ESP32 bring-up path](2026-11-30-esp32-bringup-path/README.md) reads the chip, backs up, erases, restores and
-  verifies the flash, reviews the eFuses, refuses a permanent change and finds a crash, on the same board.
-- [ESP32 Bluetooth LE path](2026-11-30-esp32-ble-path/README.md) makes the board a BLE peripheral and scans,
-  declares, identifies, reads, records and writes it from the PC.
-- [ESP32 hardware-in-the-loop path](2026-11-30-esp32-hil-path/README.md) turns the board checks into a HIL
-  test plan run with one approval, and catches a planted regression.
-- [ESP32 ESP-IDF path](2026-11-30-esp32-idf-path/README.md) installs ESP-IDF v6.1.1 with EIM and builds, flashes,
-  sizes, reconfigures, decodes a panic and reads a core dump on the same board.
+[Evaluator methods and accepted baselines](../05_Software/evaluators/README.md) live beside
+the harnesses. The [release artifact smoke tests](../05_Software/tests/packaging/smoke/README.md)
+document package validation.
 
-The release artifact smoke is
-described beside its code in
-[`05_Software/tests/packaging/smoke/`](../05_Software/tests/packaging/smoke/README.md).
+## Historical evidence
+
+Git revision `45ee27c3` contains the November 24 to December 3, 2026 reports, hardware
+workflows and session exports. From the repository root, list the evidence or read a report
+without restoring the old files:
+
+```sh
+git ls-tree --name-only 45ee27c3:06_SoftwareDocu
+git show 45ee27c3:06_SoftwareDocu/2026-12-02-wireshark/README.md
+```

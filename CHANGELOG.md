@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Update cross-spawn and ws to address security advisories in runtime dependencies.
+
 ## [0.12.1] - 2026-12-13
 
 ### Added
