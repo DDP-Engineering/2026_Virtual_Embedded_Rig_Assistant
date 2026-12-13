@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "family": "performance",
+  "platform": "wsl2",
+  "subject": "desktop/quick/stream",
+  "sourceHash": "de3b6cd0d2d5879670d54b3c22de8c9bfa068d99f8d950b65339a182eb7aef3d",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_101830",
+  "compatibility": "bdc3547db20387bfec5ace7ac049b939754780883f21bab70c32b13b8b63af3b",
+  "status": "diagnostic",
+  "metrics": {
+    "small/stream/streamMs": 4052.6999999997206,
+    "medium/stream/streamMs": 4096.5,
+    "large/stream/streamMs": 4254.5999999996275,
+    "payload/stream/streamMs": 4098.899999999907
+  }
+}

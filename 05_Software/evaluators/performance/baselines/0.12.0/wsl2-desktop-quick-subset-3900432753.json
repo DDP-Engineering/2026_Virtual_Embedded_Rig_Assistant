@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "family": "performance",
+  "platform": "wsl2",
+  "subject": "desktop/quick/subset",
+  "sourceHash": "8d9148233fd19d7c51b5823fe4dd5b8ccb88377925d7f34c27a5bbf2d21d789b",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_102058",
+  "compatibility": "80667d3dcdf5a55133df01b91f5933e4b227ffeec39a838e3960f576eaba8358",
+  "status": "diagnostic",
+  "metrics": {
+    "small/first/firstScreenMs": 778.7070820000081,
+    "small/warm/firstScreenMs": 191.58841499999107,
+    "small/cross/firstScreenMs": 199.06312099999923
+  }
+}

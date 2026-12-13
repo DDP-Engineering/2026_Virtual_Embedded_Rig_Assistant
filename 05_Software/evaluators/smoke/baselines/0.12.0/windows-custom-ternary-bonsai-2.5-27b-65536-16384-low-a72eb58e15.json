@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "family": "smoke",
+  "platform": "windows",
+  "subject": "custom/ternary-bonsai-2.5-27b/65536-16384/low",
+  "sourceHash": "944e0f1c78088646d2ad2a8f1b96f715781dfab5cd0d0e77a4e94ea9086a4bc2",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_163519",
+  "compatibility": "4223edbd0214fc528baa5f0c175305f525cf457bf01d1851c4ae521fa1372cd3",
+  "status": "passed",
+  "metrics": {
+    "completed": 1,
+    "casesPassed": 1,
+    "cited": 1,
+    "attempts": 2,
+    "unfinished": 0
+  }
+}

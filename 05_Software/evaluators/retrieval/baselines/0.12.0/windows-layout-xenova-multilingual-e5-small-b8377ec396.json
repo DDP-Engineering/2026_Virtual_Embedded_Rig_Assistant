@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "family": "retrieval",
+  "platform": "windows",
+  "subject": "layout/Xenova/multilingual-e5-small",
+  "sourceHash": "e03bb5734f5ef5472ae38c0185f91fa508fac606e69c9f3b37571ede503651e5",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_094345",
+  "compatibility": "bc99b74b83885a10250d9e3f4ecae0ae1262e2b61863deabbc12f36c453c3d02",
+  "status": "passed",
+  "metrics": {
+    "stringsFound": 1,
+    "rowsTogether": 1,
+    "ocrCorrect": 1,
+    "recallAt5": 1,
+    "recallAt5En": 1,
+    "recallAt5Ro": 1
+  }
+}

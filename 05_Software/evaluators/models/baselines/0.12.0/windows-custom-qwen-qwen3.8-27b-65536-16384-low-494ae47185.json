@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "family": "models",
+  "platform": "windows",
+  "subject": "custom/qwen/qwen3.8-27b/65536-16384/low",
+  "sourceHash": "f4fe225248f173f13bd4a39221c1aeef9ccb040394f15a2d9111091c11cc8741",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_152637",
+  "compatibility": "df129a2bed4e5c63ec438e1fac222a4ddab35f4f5088fdf7757bf55415ea1d46",
+  "status": "passed",
+  "metrics": {
+    "taskOk": 0.9,
+    "completed": 1,
+    "timedOut": 0,
+    "firstTokenMs": 5414.7180499999995,
+    "totalMs": 14341.195130000002,
+    "attempts": 10,
+    "unfinished": 0
+  }
+}

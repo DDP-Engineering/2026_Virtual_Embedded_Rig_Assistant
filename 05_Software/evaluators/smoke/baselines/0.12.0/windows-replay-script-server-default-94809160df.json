@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "family": "smoke",
+  "platform": "windows",
+  "subject": "replay/script/server-default",
+  "sourceHash": "953689f94926db88e3de03e14d793c9a790707aa75652d52fd7a7f751638ea1b",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_094229",
+  "compatibility": "f7f7d22c0f939ec145d8f3018a78318cded98e703240290a63d4858d7bbf1918",
+  "status": "passed",
+  "metrics": {
+    "completed": 1,
+    "casesPassed": 1,
+    "cited": 1,
+    "attempts": 2,
+    "unfinished": 0
+  }
+}

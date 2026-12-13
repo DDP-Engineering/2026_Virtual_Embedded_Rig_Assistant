@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "family": "verification",
+  "platform": "windows",
+  "subject": "custom/qwen/qwen3.8-27b/65536-16384/low/current",
+  "sourceHash": "569c9d251cf1ecc36bcfef949bde4c1ac80ca75273dc48f68480dc2d8c7df753",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_162235",
+  "compatibility": "fc1e6b0dc4d5e90f40e74e68c8eb7f71fd67b706f7f89c0412fb867a49194262",
+  "status": "measured",
+  "metrics": {
+    "verified": 0.625,
+    "correct": 1,
+    "scopeCorrect": 1,
+    "completed": 1,
+    "totalMs": 15809.492238888883,
+    "attempts": 18,
+    "unfinished": 0
+  }
+}

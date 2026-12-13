@@ -6,6 +6,12 @@ or with `npm run test:e2e`. Functional tests are in [`../tests/`](../tests/READM
 environment, build and release tools are in [`../../02_Tools/`](../../02_Tools/README.md).
 Run the commands from `05_Software` with the local Node.js: `python ../02_Tools/environment/npmw.py …`.
 
+## Release comparisons
+
+Run `npm run eval:compare` through the wrapper for the latest checked-in scores. Use
+[`eval:baseline` and the review procedure](shared/references/README.md) to preview and explicitly
+accept selected measurements. These commands do not call models or run a benchmark.
+
 ## Families
 
 | Family | Folder | Command | Measures | Status |
@@ -79,7 +85,8 @@ Since 0.6.0 runs with reasoning on use a larger window, as a user who enables th
 | Harness code of a family | `evaluators/<family>/*.mjs`, entry point `run.mjs` | yes |
 | Method, metrics, thresholds and limits | `evaluators/<family>/README.md` | yes |
 | Frozen cases used only by the family | `evaluators/<family>/cases/` | yes |
-| Accepted reference runs | `evaluators/<family>/baselines/<YYYY-MM-DD>-<platform>-<label>/` | yes, chosen deliberately |
+| Accepted family-specific reference runs | `evaluators/<family>/baselines/<YYYY-MM-DD>-<platform>-<label>/` | yes, chosen deliberately |
+| Reviewed release scores | `evaluators/<family>/baselines/<version>/<series>.json` | yes, selected numeric results only |
 | Code shared by several families | [`evaluators/shared/`](shared/README.md) | yes |
 | Generated runs | [`../evaluation-outputs/<family>/<run-id>/`](../evaluation-outputs/README.md) | no |
 | Reports prepared for users (HTML, PPTX, DOCX) | [`06_SoftwareDocu/`](../../06_SoftwareDocu/README.md), relative to the repository root | yes, chosen deliberately |
@@ -108,7 +115,7 @@ Rules:
 - **Use the repository-relative report destination:** save an HTML, PPTX or DOCX prepared for a user
   in `06_SoftwareDocu/YYYY-MM-DD-<subject>.<ext>`. Keep harness-generated reports and raw evidence in
   their run folders. Use repository-relative links from a presentation report to its evidence when practical.
-- **Baselines** hold `run.json` (the evidence the harness compares against), `NOTES.md` (host, why it
+- **Family-specific baselines** hold `run.json` (the evidence the harness compares against), `NOTES.md` (host, why it
   was accepted, limits) and, when one exists, the report. A baseline is promoted from a run by
   copying it in a reviewed change; a run never promotes itself.
 - **Harness identity** (`harnessHash`) covers only the harness code (`*.mjs` of the family folder),

@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "family": "performance",
+  "platform": "wsl2",
+  "subject": "desktop/quick/typing",
+  "sourceHash": "14c1b63ba3dee5062fcdce45d5088155d900b37e439a76c1335953dcdf1f5b03",
+  "commit": "652172cd44702e55e650ab02df009aff837b31ae",
+  "dirty": false,
+  "measured": "2026-12-13_101514",
+  "compatibility": "3b88506cf0164436296ac3b064125fa836a24470126ab4a24aea5f400d25fbf5",
+  "status": "diagnostic",
+  "metrics": {
+    "large/stream/streamMs": 24333.59999999986,
+    "typingMs": 197.34999999997672,
+    "typingP95Ms": 318.10000000009313
+  }
+}

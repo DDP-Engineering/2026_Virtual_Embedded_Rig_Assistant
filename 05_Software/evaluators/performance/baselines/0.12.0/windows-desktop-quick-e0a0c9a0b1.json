@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "family": "performance",
+  "platform": "windows",
+  "subject": "desktop/quick",
+  "sourceHash": "22476ce3e0f458fc2a42e06e3a73731faec48597a0bdd74cf2cac3d436584e04",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_181658",
+  "compatibility": "f6faac0fc1064c88adf822065f8c485043e6f98f58d4f79e1e8c3db516b4219f",
+  "status": "diagnostic",
+  "metrics": {
+    "small/first/firstScreenMs": 362.66909999999916,
+    "small/warm/firstScreenMs": 166.22560000000522,
+    "small/cross/firstScreenMs": 192.20629999999073,
+    "small/stream/streamMs": 4206.4000000059605,
+    "medium/first/firstScreenMs": 801.6201000000001,
+    "medium/warm/firstScreenMs": 460.5630999999994,
+    "medium/cross/firstScreenMs": 304.30079999999725,
+    "medium/stream/streamMs": 4102.29999999702,
+    "large/first/firstScreenMs": 781.3263999999617,
+    "large/warm/firstScreenMs": 520.6065999999992,
+    "large/cross/firstScreenMs": 315.0866999999853,
+    "large/stream/streamMs": 4249,
+    "payload/first/firstScreenMs": 480.14200000005076,
+    "payload/warm/firstScreenMs": 355.5567999999039,
+    "payload/cross/firstScreenMs": 351.4511000000639,
+    "payload/stream/streamMs": 4084
+  }
+}

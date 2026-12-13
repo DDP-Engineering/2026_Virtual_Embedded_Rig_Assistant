@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "family": "wireshark",
+  "platform": "windows",
+  "subject": "custom/ternary-bonsai-2.5-27b/65536-16384/low",
+  "sourceHash": "2ec0fd3b286d0b79dce9f33f0ad42c145ea8115da589793c170acd19dc4157cd",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_173035",
+  "compatibility": "3e8f0956faf57cde5a5271c70b5ae38293dc08200a78d1686b2fa3208c6f2150",
+  "status": "failed",
+  "metrics": {
+    "toolSelection": 0.42857142857142855,
+    "exactFrames": 1,
+    "recovery": 0,
+    "eventDisclosure": 0,
+    "modelDisclosure": 0,
+    "attempts": 7,
+    "unfinished": 0,
+    "casesPassed": 0.2857142857142857
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "family": "routing",
+  "platform": "windows",
+  "subject": "custom/ternary-bonsai-2.5-27b/65536-16384/low",
+  "sourceHash": "1b1227e80a8e9e2e58633eaa9911d84c214de29b1b97a2db45c1019cb9013280",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_165213",
+  "compatibility": "57c440810c9ec8d9d44c5cb082598d5c08571f32227283ebf6e892357081d6cd",
+  "status": "passed",
+  "metrics": {
+    "skillFirst": 0.9375,
+    "guessedPort": 0,
+    "readOnlyFault": 0,
+    "casesPassed": 0.9375,
+    "attempts": 32,
+    "unfinished": 0
+  }
+}

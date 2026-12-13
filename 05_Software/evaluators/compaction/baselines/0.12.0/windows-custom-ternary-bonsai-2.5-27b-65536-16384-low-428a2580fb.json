@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "family": "compaction",
+  "platform": "windows",
+  "subject": "custom/ternary-bonsai-2.5-27b/65536-16384/low",
+  "sourceHash": "5b02c7b488ea045f84e6dbf5878ab0697db39bedb0370184593c2afd728fc315",
+  "commit": "a9655af001de1154e36d8d6fd75575ddf9dff3b5",
+  "dirty": false,
+  "measured": "2026-12-12_163848",
+  "compatibility": "f20109365d9dd93908a5d3777fed47a12b9df4af0e59dbd96c1cea85b76c3833",
+  "status": "failed",
+  "metrics": {
+    "compacted": 0,
+    "decisionsRetained": 1,
+    "instructionFollowed": 0,
+    "invented": 0,
+    "attempts": 2,
+    "unfinished": 0
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "family": "analysis-skills",
+  "platform": "windows",
+  "subject": "local/ternary-bonsai-2.5-27b/65536-16384",
+  "sourceHash": "5337afaabdc11bdeb61e14a8581f2a74459e3c32333d64942a757ace7dc9f7fc",
+  "commit": null,
+  "dirty": null,
+  "measured": "2026-12-12_173511",
+  "compatibility": "c37267b4709f920801dfd63c0813b582455e5a8368af34f891f1f76b340c1342",
+  "status": "failed",
+  "metrics": {
+    "checksPassed": 0.875
+  }
+}
