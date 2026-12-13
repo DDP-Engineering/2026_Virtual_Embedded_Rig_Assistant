@@ -1,0 +1,17 @@
+version: 0.12.1
+date: 2026-12-13
+entries:
+  - category: improved
+    topic: { en: History, ro: Istoric, de: Verlauf, fr: Historique }
+    text:
+      en: Long conversations load faster and respond more quickly while you scroll back.
+      ro: Conversațiile lungi se încarcă mai repede și răspund mai prompt când derulezi spre început.
+      de: Lange Gespräche laden schneller und reagieren beim Zurückscrollen zügiger.
+      fr: Les longues conversations se chargent plus vite et restent plus réactives pendant le défilement.
+  - category: fixed
+    topic: { en: Conversations, ro: Conversații, de: Gespräche, fr: Conversations }
+    text:
+      en: Ctrl+Home reaches the first message even while older messages are loading.
+      ro: Ctrl+Home ajunge la primul mesaj chiar și când se încarcă mesajele mai vechi.
+      de: Strg+Pos1 springt zur ersten Nachricht, auch wenn ältere Nachrichten noch geladen werden.
+      fr: Ctrl+Début rejoint le premier message même pendant le chargement des anciens messages.
