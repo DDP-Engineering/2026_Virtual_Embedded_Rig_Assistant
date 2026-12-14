@@ -14,6 +14,14 @@
 | **À propos** | Version, environnement d’exécution, licence et composants tiers |
 | **Dictée** | Modèles Whisper locaux et langue parlée |
 
+## Importer des discussions
+
+Ouvrez **Importer des discussions** pour afficher les conversations locales des projets Claude Code et des dossiers de sessions Codex. Vous pouvez choisir un autre dossier pour chaque source. Sélectionnez les discussions et le banc de destination, puis choisissez **Importer la sélection**. VERA ouvre les fichiers sources en lecture seule.
+
+VERA importe les messages visibles de l’utilisateur et de l’assistant dans des sessions distinctes. Si vous importez à nouveau une discussion dans le même banc, elle est signalée comme déjà importée. Lorsque vous envoyez un nouveau message dans une session importée, son historique visible peut servir de contexte au fournisseur choisi.
+
+Pour choisir la source manuellement, sélectionnez le dossier `projects` de Claude Code ou le dossier de profil Codex. VERA lit les transcriptions JSONL non compressées. Si VERA détecte un retour à une branche antérieure dans une discussion Claude, l’importation est signalée comme ayant échoué.
+
 ## Données et confidentialité
 
 ### Notifications

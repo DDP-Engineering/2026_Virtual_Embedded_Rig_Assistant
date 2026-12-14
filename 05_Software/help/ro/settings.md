@@ -14,6 +14,14 @@
 | **Despre** | Versiunea, runtime-ul, licența și componentele terțe |
 | **Dictare** | Modele Whisper locale și limba vorbită |
 
+## Importă conversații
+
+Deschide **Importă conversații** pentru a lista conversațiile locale din proiectele Claude Code și dosarele de sesiuni Codex. Poți alege alt dosar pentru fiecare sursă. Bifează conversațiile, alege workbench-ul de destinație și apasă **Importă selecția**. VERA deschide fișierele sursă doar pentru citire.
+
+Mesajele vizibile ale utilizatorului și asistentului devin sesiuni separate. Dacă imporți din nou aceeași conversație în același workbench, VERA o marchează ca deja importată. Când trimiți un mesaj nou într-o sesiune importată, istoricul vizibil poate deveni context pentru furnizorul ales.
+
+La alegerea manuală a sursei, selectează dosarul `projects` pentru Claude Code sau dosarul de profil Codex. VERA citește transcrieri JSONL necomprimate. O conversație Claude în care se detectează o revenire la o ramură anterioară apare ca import eșuat.
+
 ## Date și confidențialitate
 
 ### Notificări

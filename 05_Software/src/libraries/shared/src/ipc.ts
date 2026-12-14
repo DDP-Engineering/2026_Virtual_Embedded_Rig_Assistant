@@ -3,6 +3,12 @@ import { advancedSettings } from "./advanced-settings.js";
 import { artifactContentSchema, artifactIdSchema, artifactSummarySchema } from "./artifacts.js";
 import { browserRuntimeViewSchema, browserSessionViewSchema, browserSettingsSchema } from "./browser.js";
 import { changeDetailSchema, changeIdSchema, changeSummarySchema } from "./changes.js";
+import {
+  chatImportCatalogSchema,
+  chatImportRequestSchema,
+  chatImportResultSchema,
+  chatImportSourceSchema,
+} from "./chat-import.js";
 import { chatgptLoginSchema, chatgptStatusSchema } from "./chatgpt.js";
 import { commandPrefixDisplaySchema, commandPrefixIdsSchema, commandPrefixSchema } from "./command-prefix.js";
 import { composerImageSchema, composerImageSourceSchema, rasterFormatSchema } from "./composer-images.js";
@@ -1143,6 +1149,13 @@ export const channels = {
   "dictation.finish": defineChannel("dictation.finish", dictationSubmitSchema, dictationOutcomeSchema),
   "dictation.cancel": defineChannel("dictation.cancel", dictationJobSchema, z.strictObject({})),
   "app.settings.get": defineChannel("app.settings.get", z.strictObject({}), settingsSnapshotSchema),
+  "chatImport.list": defineChannel("chatImport.list", z.strictObject({}), chatImportCatalogSchema),
+  "chatImport.chooseSource": defineChannel(
+    "chatImport.chooseSource",
+    z.strictObject({ source: chatImportSourceSchema }),
+    chatImportCatalogSchema.nullable(),
+  ),
+  "chatImport.import": defineChannel("chatImport.import", chatImportRequestSchema, chatImportResultSchema),
   "commands.shells": defineChannel(
     "commands.shells",
     z.strictObject({}),

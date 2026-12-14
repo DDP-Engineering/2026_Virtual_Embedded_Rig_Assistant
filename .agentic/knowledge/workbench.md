@@ -232,7 +232,7 @@ All paths below are relative to05_Software.
 - src/libraries/core/package.json and package-lock.json — exact yaml/ulid/ignore pins.
 - src/apps/desktop/src/main/index.ts — service wiring, native picker, handlers and shutdown.
 - src/apps/desktop/src/main/workbench-runtimes.ts with workbench-runtimes.test.ts (scripted runtimes) and
-  workbench-runtimes.replay.test.ts (real services, held replay turn) — foreground and background runtimes.
+  workbench-runtimes.replay.test.ts (real services, held replay turn) — foreground and background runtimes. Chat import holds a guarded lease for the selected recent folder and workbench ID, uses its normal writable session service, and releases it after the batch without promoting it.
 - tests/e2e/workbench-runtimes.spec.ts — native A/B replay turns across navigation.
 - src/apps/desktop/src/preload/bridge.ts and bridge.test.ts — scoped subscriptions.
 - src/apps/desktop/src/renderer/api/{ipc,subscriptions}.ts — validated API subscriptions.

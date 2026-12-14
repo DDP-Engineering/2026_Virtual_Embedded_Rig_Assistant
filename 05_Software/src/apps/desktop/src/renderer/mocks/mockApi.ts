@@ -2241,6 +2241,24 @@ What this plugin does.
       case "app.settings.get":
         value = { settings };
         break;
+      case "chatImport.list":
+        value = {
+          sources: [
+            { source: "claude", availability: "missing", limited: false },
+            { source: "codex", availability: "missing", limited: false },
+          ],
+          destinations: [],
+          chats: [],
+        };
+        break;
+      case "chatImport.chooseSource":
+        value = null;
+        break;
+      case "chatImport.import":
+        value = channels["chatImport.import"].request
+          .parse(input.data)
+          .ids.map((id) => ({ id, status: "failed" }));
+        break;
       case "app.settings.delegatedFullAccess.get":
         value = { enabled: delegatedFullAccess };
         break;

@@ -27,6 +27,8 @@ through its API. [IPC boundary](ipc-boundary.md) owns shared contracts, dispatch
 
 ## Public interface
 
+- Settings > Import chats asynchronously lists plain Claude Code project and Codex session and archive JSONL metadata from local roots. Source selection can open a native folder dialog. The page uses a typed batch import, retains selected rows across pager pages, offers a recent workbench as destination, and shows imported, duplicate and failed outcomes. Codex uses completed display messages and applies rollback markers; a detected Claude rewind branch fails that item. The native `import-chats.spec.ts` verifies the main window stays on its original workbench while a background destination receives the new sessions.
+
 Desktop main requests silent generic localized notifications for eligible ordinary completions, pending
 approvals and pending questions. Dispatch reads saved preferences and the native window state.
 Questions notify once per live request while VERA is in the background. Settlement cancels queued

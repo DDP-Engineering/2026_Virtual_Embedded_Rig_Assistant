@@ -99,6 +99,7 @@ Clean, offline Windows execution and real VC++ self-containment are required bef
 [Verification policy](../../02_Tools/verification-policy.md) rules: a ticket runs the smallest sufficient tests for the changed behavior and its immediate consumers, plus the static checks. Complete suites run once per milestone and before a release, on Windows and Ubuntu 24.04 (WSL2 accepted). Static checks are not test results. Per-component test files are named in each [knowledge page](../knowledge/) and in the [test inventory](../../05_Software/tests/README.md); this section holds only what is common.
 
 - Desktop Files Git fixtures use Git 2.40+ from the system installation. They create disposable local repos and run without network or credentials. The native Git tab scenario uses bundled replay to check a scrollable Chat transcript alongside TXT/PDF, comparison and history tabs. See [Files Git status](../knowledge/files-git-status.md).
+- The native `import-chats.spec.ts` uses disposable directories as `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. It covers a separate destination, per-chat failures and a repeat import without accessing real histories or providers.
 - Typed Wireshark replay uses an externally discovered TShark and local fixtures. Set
   `VERA_REQUIRE_TSHARK=1` for acceptance to make a missing executable fail the focused check.
   The saved capture comparison case uses independent offline PCAPNG fixtures with planted

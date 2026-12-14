@@ -644,6 +644,7 @@ const mixed: shared.SessionEvent[] = [
   { type: "error", code: "PROVIDER", messageKey: "errors.PROVIDER", retryable: true },
   { type: "turn.done", turnId: "t2", stopReason: "error" },
   { type: "session.updated", status: "idle", modelRef: null, reasoning: null },
+  { type: "session.imported", key: "a".repeat(64) },
 ];
 
 function deepFreeze<T>(value: T): T {
@@ -659,6 +660,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
   it("covers every session event type in the mixed sequence", () => {
     const all: Record<shared.SessionEvent["type"], true> = {
       "session.updated": true,
+      "session.imported": true,
       "session.interrupted": true,
       "turn.started": true,
       "turn.done": true,

@@ -113,16 +113,17 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
       } else await this.release(current, folder);
     });
   }
-  /** Keep a terminal workbench open independently of the visible window and other terminals. */
-  acquireTerminal(input: string) {
+  /** Keep a workbench open independently of the visible window and other callers. */
+  acquire(input: string, guard?: WorkbenchOpenGuard) {
     return this.lifecycle(async () => {
       const folder = await this.current.workbench.locate(input);
+      if (guard && folder !== input) throw veraError("NOT_FOUND");
       const runtime =
         folderOf(this.current) === folder ? this.current : (this.retained.get(folder) ?? this.make());
       if (!folderOf(runtime)) {
-        await runtime.sessions.lifecycle(() => runtime.workbench.open(folder), false);
+        await runtime.sessions.lifecycle(() => runtime.workbench.open(folder, guard), false);
         this.retained.set(folder, runtime);
-      }
+      } else guard?.(runtime.workbench.getSnapshot(), runtime.workbench.getDatabase());
       this.terminalLeases.set(runtime, (this.terminalLeases.get(runtime) ?? 0) + 1);
       let released = false;
       return {

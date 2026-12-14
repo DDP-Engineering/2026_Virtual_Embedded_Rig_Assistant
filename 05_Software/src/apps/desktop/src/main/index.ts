@@ -89,6 +89,7 @@ import { BrowserHost } from "./browser/host.js";
 import { BrowserAccessPolicy, type BrowserOwner } from "./browser/policy.js";
 import { BrowserRuntime } from "./browser/runtime.js";
 import { CatalogChecks } from "./catalog-checks.js";
+import { ChatImports, chatImportRoots } from "./chat-import.js";
 import { ChatgptAuth } from "./chatgpt-auth.js";
 import { CredentialFile } from "./credentials.js";
 import { configureDataLocations } from "./data-locations.js";
@@ -983,6 +984,29 @@ const runtimes = new WorkbenchRuntimes({
 });
 /** Session requests reach the runtime holding their session or named workbench, whichever is shown. */
 const router = new SessionRouter(() => runtimes.all());
+const chatImports = new ChatImports({
+  roots: chatImportRoots(),
+  recent: () => settings.get().settings.recentWorkbenches,
+  scrub: (text) => credentials.scrub(text),
+  withWorkbench: async (target, task) => {
+    function verify(snapshot: WorkbenchSnapshot) {
+      if (snapshot.folder !== target.folder || snapshot.config.id !== target.id) throw veraError("NOT_FOUND");
+      if (snapshot.readOnly) throw veraError("DENIED");
+    }
+    const lease = await runtimes.acquire(target.folder, verify);
+    try {
+      return await task((key, title, messages) =>
+        lease.runtime.sessions.run(
+          (service) => service.importExternalTranscript(key, title, messages) !== null,
+          {},
+          () => verify(lease.runtime.workbench.getSnapshot()),
+        ),
+      );
+    } finally {
+      await lease.release();
+    }
+  },
+});
 ipcMain.handle("vera:subscription", async (event, action, payload) => {
   await credentialsReady;
   return router.subscription(event, action, payload);
@@ -2150,6 +2174,14 @@ ipcMain.handle(
       "app.settings.get": () => {
         return settings.get();
       },
+      "chatImport.list": () => chatImports.list(),
+      "chatImport.chooseSource": async ({ source }) => {
+        if (!window || window.isDestroyed()) return null;
+        const selection = await dialog.showOpenDialog(window, { properties: ["openDirectory"] });
+        const folder = selection.filePaths[0];
+        return selection.canceled || !folder ? null : chatImports.list({ source, folder });
+      },
+      "chatImport.import": (request) => chatImports.import(request),
       "app.settings.update": async (patch) => {
         if (credentials.containsSecret(patch)) throw { code: "INVALID", messageKey: "errors.INVALID" };
         const result = await settings.update(patch);
@@ -2427,7 +2459,7 @@ if (!firstInstance) {
         await connectProfileTerminal(
           invitation,
           {
-            acquire: (folder) => runtimes.acquireTerminal(folder),
+            acquire: (folder) => runtimes.acquire(folder),
             webAccess,
             applyTheme: applySavedTheme,
             releases: (language) => releasesFor(__VERA_RELEASE_NOTES__, language),

@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-f2e13325"
+title = "Import selected chat messages into a workbench"
+status = "active"
+requirement = "When the user confirms a chat selection and an available destination, VERA shall create a fresh session in that workbench from the visible user and assistant text of each selected conversation."
+verification = "Import into a non-foreground workbench from both sources; check message order in reopened sessions and confirm tool operations and unselected chats are absent."
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/chat-import.ts", "05_Software/src/apps/desktop/src/main/workbench-runtimes.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/compaction-durable.test.ts", "05_Software/tests/e2e/import-chats.spec.ts"]
+created = 2026-12-14
+updated = 2026-12-14

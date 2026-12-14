@@ -13,6 +13,7 @@ import {
   type CompactionReason,
   type ComposerImageSource,
   changeIdSchema,
+  externalChatImportKeySchema,
   foldSessionEvents,
   isLiveSessionEvent,
   type MaskingArea,
@@ -577,36 +578,62 @@ export class SessionService {
   ): SessionSummary {
     const current = this.idle(currentId);
     if (!messages.length) throw veraError("INVALID");
-    const scrub = (value: string) => this.host.scrub?.(value) ?? value;
     const mode =
       current.permission_mode === "read-only" || this.host.mode === "read-only" ? "read-only" : "ask";
+    return this.host.db.transaction(() =>
+      this.writeImportedTranscript(title, messages, current.model_ref, mode),
+    )();
+  }
+
+  /** Imports an external source once per workbench and returns null for an existing copy. */
+  importExternalTranscript(
+    key: string,
+    title: string,
+    messages: readonly { role: "user" | "assistant"; text: string }[],
+  ): SessionSummary | null {
+    this.writable();
+    if (!messages.length || !externalChatImportKeySchema.safeParse(key).success) throw veraError("INVALID");
     return this.host.db.transaction(() => {
-      const id = this.insertSession(current.model_ref, mode, undefined, scrub(title).trim().slice(0, 60));
-      const transcript: Message[] = [];
-      for (const entry of messages) {
-        const text = scrub(entry.text);
-        const messageId = ulid();
-        const timestamp = this.host.clock.now().getTime();
-        if (entry.role === "user") {
-          this.hub.record(id, { type: "message.user", messageId, text });
-          transcript.push({ role: "user", content: text, timestamp });
-        } else {
-          this.hub.record(id, { type: "message.done", messageId, text, citations: [] });
-          transcript.push({
-            role: "assistant",
-            content: [{ type: "text", text }],
-            timestamp,
-            api: "import",
-            provider: "import",
-            model: "import",
-            stopReason: "stop",
-            usage: zeroUsage(),
-          });
-        }
-      }
-      this.sync(id, transcript);
-      return this.summary(this.row(id));
+      if (new EventsRepository(this.host.db).hasExternalImport(key)) return null;
+      const mode = this.host.mode === "read-only" ? "read-only" : "ask";
+      return this.writeImportedTranscript(title, messages, null, mode, key);
     })();
+  }
+
+  private writeImportedTranscript(
+    title: string,
+    messages: readonly { role: "user" | "assistant"; text: string }[],
+    modelRef: string | null,
+    mode: PermissionMode,
+    key?: string,
+  ): SessionSummary {
+    const scrub = (value: string) => this.host.scrub?.(value) ?? value;
+    const id = this.insertSession(modelRef, mode, undefined, scrub(title).trim().slice(0, 60));
+    if (key) this.hub.record(id, { type: "session.imported", key });
+    const transcript: Message[] = [];
+    for (const entry of messages) {
+      const text = scrub(entry.text);
+      const messageId = ulid();
+      const timestamp = this.host.clock.now().getTime();
+      if (entry.role === "user") {
+        this.hub.record(id, { type: "message.user", messageId, text });
+        transcript.push({ role: "user", content: text, timestamp });
+      } else {
+        this.hub.record(id, { type: "message.done", messageId, text, citations: [] });
+        transcript.push({
+          role: "assistant",
+          content: [{ type: "text", text }],
+          timestamp,
+          api: "import",
+          provider: "import",
+          model: "import",
+          stopReason: "stop",
+          usage: zeroUsage(),
+        });
+      }
+    }
+    this.sync(id, transcript);
+    return this.summary(this.row(id));
   }
   private insertSession(
     modelRef: string | null,

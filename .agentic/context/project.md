@@ -36,6 +36,8 @@ Its desktop time limits cover Interactive Browser navigation, dictation and expl
 Application Notifications stores independent turn-completion, approval and question preferences
 in format-1 settings. The four-locale panel uses the same confirmed Save and Cancel flow as Updates.
 
+Desktop Settings discovers local Claude Code and Codex chats and imports selected visible messages into a chosen workbench. Source reads stay in Desktop main. The session service commits a source marker with each imported session so retries in the same workbench report duplicates.
+
 ## Supported operation
 
 Desktop notifications surface eligible live ordinary replies, pending approvals and pending questions

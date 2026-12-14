@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-REL-4565527c"
+title = "Report chats that could not be imported"
+status = "active"
+requirement = "When a selected source transcript cannot be imported, VERA shall report the failure for that conversation without creating a partial session for it."
+verification = "Select an invalid or vanished transcript along with a valid one; verify the failed row outcome and that the valid session is created."
+affected_paths = ["05_Software/src/apps/desktop/src/main/chat-import.ts", "05_Software/src/apps/desktop/src/renderer/components/import-chats.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/chat-import.test.ts", "05_Software/tests/e2e/import-chats.spec.ts"]
+created = 2026-12-14
+updated = 2026-12-14

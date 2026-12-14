@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { externalChatImportKeySchema } from "./chat-import.js";
 import { dictationJobIdSchema } from "./dictation.js";
 import {
   documentGuardSchema,
@@ -179,6 +180,7 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     /** Session-scope Advanced values; null clears one (REQ-DATA-96ef3dd6). */
     advanced: z.record(z.string().max(64), z.union([z.number(), z.boolean(), z.null()])).optional(),
   }),
+  z.strictObject({ type: z.literal("session.imported"), key: externalChatImportKeySchema }),
   z.strictObject({ type: z.literal("session.interrupted"), turnId: z.string() }),
   z.strictObject({ type: z.literal("turn.started"), turnId: z.string(), messageId: z.string().optional() }),
   z.strictObject({

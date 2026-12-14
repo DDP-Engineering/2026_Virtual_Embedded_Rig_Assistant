@@ -12,6 +12,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Opt in to suggested next steps for new chats, with a workbench override and an inline suggestion you can insert with Tab.
 - Keep the computer awake while VERA is running and allow the display to turn off.
 - Optionally keep VERA running in the system tray when closing its window on Windows or Linux.
+- Import local Claude Code and Codex chats into a selected workbench from Settings.
 
 ### Changed
 

@@ -6,6 +6,7 @@ import {
 } from "@vera/shared";
 import {
   Globe,
+  Import,
   Info,
   Keyboard,
   Mic,
@@ -22,6 +23,7 @@ import { AppearanceSettings } from "./appearance-settings.js";
 import { CommandSettings } from "./command-settings.js";
 import { DictationSettings } from "./dictation-settings.js";
 import { ErrorMessage } from "./error-message.js";
+import { ImportChats } from "./import-chats.js";
 import { ShortcutsSettings } from "./keyboard-shortcuts.js";
 import { PrivacySettings } from "./privacy-settings.js";
 import { Providers } from "./providers.js";
@@ -39,6 +41,7 @@ export function useSettingsSections() {
     { id: "shortcuts", icon: Keyboard, label: t("settings.shortcuts") },
     { id: "updates", icon: RefreshCw, label: t("settings.updates") },
     { id: "data", icon: Shield, label: t("settings.data") },
+    { id: "import-chats", icon: Import, label: t("importChats.title") },
     { id: "advanced", icon: SlidersHorizontal, label: t("settings.advanced") },
     { id: "about", icon: Info, label: t("settings.about") },
   ];
@@ -96,6 +99,7 @@ export function Settings({
         />
       )}
       {section === "web" && <WebAccessPanel dirtyChanged={dirtyChanged} />}
+      {section === "import-chats" && <ImportChats />}
       {section === "commands" && (
         <CommandSettings
           shell={snapshot.settings.shell}
