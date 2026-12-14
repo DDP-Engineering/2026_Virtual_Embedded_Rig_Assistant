@@ -20,6 +20,7 @@ import {
 } from "@vera/shared";
 import { ContextCompactor, type SummarizeHistory } from "./compaction.js";
 import type { UserImageMessage } from "./message-images.js";
+import { nextStepsInstruction, nextStepsStream, readNextSteps } from "./next-steps.js";
 import { toolSpecs } from "./tool.js";
 import { turnToolOffers } from "./tool-offers.js";
 import type {
@@ -369,7 +370,10 @@ export class ReferenceRuntime implements AgentRuntime {
     const maxImages = init.maxImagesPerStep ?? advancedSettings.imagesPerMessage.default;
     // After the tool-call limit, one last request without tools lets the model say what is done and what remains.
     let summarizing = false;
-    const system = () => (summarizing ? `${init.systemPrompt}\n\n${TOOL_LIMIT_SUMMARY}` : init.systemPrompt);
+    const baseSystem = init.suggestNextSteps
+      ? `${init.systemPrompt}\n\n${nextStepsInstruction}`
+      : init.systemPrompt;
+    const system = () => (summarizing ? `${baseSystem}\n\n${TOOL_LIMIT_SUMMARY}` : baseSystem);
     let inputTokens = 0;
     let outputTokens = 0;
     let promptIds = [initialPromptId];
@@ -516,6 +520,7 @@ export class ReferenceRuntime implements AgentRuntime {
         });
       };
       let streamed = "";
+      const visibleDelta = init.suggestNextSteps ? nextStepsStream() : undefined;
       const retainPartial = (partial?: AssistantMessage) => {
         if (!streamed) return;
         const message: AssistantMessage = {
@@ -549,8 +554,11 @@ export class ReferenceRuntime implements AgentRuntime {
           maxOutputTokens: view.reservedOutputTokens,
         })) {
           if (event.type === "text") {
-            streamed += event.delta;
-            this.emit({ type: "message.delta", messageId, text: event.delta });
+            const text = visibleDelta ? visibleDelta(event.delta) : event.delta;
+            if (text) {
+              streamed += text;
+              this.emit({ type: "message.delta", messageId, text });
+            }
           } else if (event.type === "tool")
             this.emit({ type: "tool.delta", messageId, index: event.index, text: event.delta });
           else if (event.type === "done") final = event.message;
@@ -593,14 +601,23 @@ export class ReferenceRuntime implements AgentRuntime {
         return "error";
       }
       this.transcript.push(structuredClone(final));
-      const text = final.content
+      const reply = final.content
         .filter((c) => c.type === "text")
         .map((c) => c.text)
         .join("");
-      if (text && !streamed) this.emit({ type: "message.delta", messageId, text });
-      this.emit({ type: "message.done", messageId, text, message: final });
-      reportUsage(final);
       const calls = final.content.filter((c): c is ToolCall => c.type === "toolCall");
+      const { text, nextSteps } = init.suggestNextSteps ? readNextSteps(reply) : { text: reply };
+      if (text && !streamed) this.emit({ type: "message.delta", messageId, text });
+      this.emit({
+        type: "message.done",
+        messageId,
+        text,
+        message: final,
+        ...(nextSteps && final.stopReason === "stop" && !calls.length && (summarizing || !pending().length)
+          ? { nextSteps }
+          : {}),
+      });
+      reportUsage(final);
       if (text.trim() || calls.length) answered = true;
       if (summarizing) {
         for (const call of calls)

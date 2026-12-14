@@ -175,7 +175,7 @@ export function WorkbenchEditor({
           ? { skills: { disabled: skillActivation.apply(current.config.skills.disabled) } }
           : {}),
         plugins: { enabled: config.plugins.enabled },
-        chat: { detail: config.chat.detail },
+        chat: { detail: config.chat.detail, suggest_next_steps: config.chat.suggest_next_steps },
         interface: {
           right_panel_tabs: config.interface.right_panel_tabs,
           git_status: config.interface.git_status,

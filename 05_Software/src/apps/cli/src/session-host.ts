@@ -39,6 +39,7 @@ import {
   partsSearchDefaults,
   type QuestionReply,
   resolveAdvanced,
+  resolveNextSteps,
   type SessionEvent,
   type TerminalCall,
   veraError,
@@ -308,6 +309,11 @@ export async function withSessionHost<T>(
       allowDelegatedFullAccess: () => delegatedFullAccessEnabled(location.paths.userData),
       root: snapshot.folder,
       readOnly: snapshot.readOnly,
+      suggestNextSteps: () =>
+        resolveNextSteps(
+          settings.get().settings.suggestNextSteps,
+          workbench.getSnapshot().config.chat.suggest_next_steps,
+        ),
       gateway,
       ...(options.provider !== "replay" && {
         modelCalibrations: new ModelCalibrationStore(

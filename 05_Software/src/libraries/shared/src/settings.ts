@@ -143,6 +143,7 @@ const mutable = {
   chatFontSize: fontSizeSchema.optional(),
   codeFontSize: fontSizeSchema.optional(),
   fileOpenMode: fileOpenModeSchema.optional(),
+  suggestNextSteps: z.boolean().optional(),
   defaultModel: modelReferenceSchema.nullable(),
   providers: providerSettingsSchema,
   updates: z.strictObject({ mode: updateModeSchema, channel: updateChannelSchema }),
@@ -177,6 +178,7 @@ export const settingsPatchSchema = z.strictObject({
   chatFontSize: mutable.chatFontSize,
   codeFontSize: mutable.codeFontSize,
   fileOpenMode: mutable.fileOpenMode,
+  suggestNextSteps: mutable.suggestNextSteps,
   defaultModel: mutable.defaultModel.optional(),
   recentWorkbenches: mutable.recentWorkbenches.optional(),
   updates: z

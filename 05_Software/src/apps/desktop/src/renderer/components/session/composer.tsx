@@ -9,7 +9,16 @@ import {
   WORKBENCH_IMAGE_DRAG,
 } from "@vera/shared";
 import { ArrowUp, ImagePlus, Square, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { insertDictation } from "../../dictation/draft-insertion.js";
@@ -51,6 +60,8 @@ export function Composer({
   waitingForReply = false,
   sessionId,
   workbenchId,
+  nextStepInput,
+  nextStepOnTab,
 }: {
   inspectorControls?: ReactNode;
   dictationMode?: DictationRecordingMode | undefined;
@@ -58,6 +69,8 @@ export function Composer({
   waitingForReply?: boolean;
   sessionId?: string;
   workbenchId?: string;
+  nextStepInput?: Ref<(text: string) => void>;
+  nextStepOnTab?: string | undefined;
   state: ComposerState;
   disabled: boolean;
   draftDisabled?: boolean;
@@ -141,6 +154,8 @@ export function Composer({
   const running = !!state.activeTurnId;
   const submitting = useRef(false);
   const locked = disabled || archived || draftDisabled;
+  const suggestion = !locked && !text ? nextStepOnTab : undefined;
+  const showsFirstStep = !locked && !!nextStepOnTab && (!text || text === nextStepOnTab);
   const sendingBlocked = locked || sendingLocked || state.status === "awaiting_approval";
   // Reopening an editable session restores focus if the host temporarily disabled the composer.
   const refocus = useRef(false);
@@ -171,6 +186,15 @@ export function Composer({
     },
     [updateDraft],
   );
+  const acceptNextStep = useCallback(
+    (text: string) => {
+      if (locked) return;
+      insert(readDraft(), text);
+      input.current?.focus();
+    },
+    [locked, insert, readDraft],
+  );
+  useImperativeHandle(nextStepInput, () => acceptNextStep, [acceptNextStep]);
   const dictation = useComposerDictation({
     sessionId,
     enabled: dictationEnabled,
@@ -338,55 +362,81 @@ export function Composer({
         <label className="sr-only" htmlFor="chat-message">
           {t("chat.message")}
         </label>
-        <textarea
-          id="chat-message"
-          ref={input}
-          rows={1}
-          placeholder={t("chat.messagePlaceholder")}
-          aria-label={t("chat.message")}
-          aria-autocomplete="list"
-          aria-controls={matches.length ? "path-completions" : undefined}
-          aria-activedescendant={matches.length ? `path-option-${selected}` : undefined}
-          value={text}
-          disabled={locked}
-          onChange={(e) => {
-            updateDraft(e.target.value);
-            detect(e.target.value, e.target.selectionStart);
-          }}
-          onClick={(e) => detect(text, e.currentTarget.selectionStart)}
-          onPaste={(event) => {
-            const files = Array.from(event.clipboardData.files).filter(
-              (file) => file.type.startsWith("image/") || rasterExtension(file.name),
-            );
-            // A spreadsheet or document puts text and a picture of it on the clipboard: the text is meant.
-            if (!files.length || event.clipboardData.getData("text/plain")) return;
-            event.preventDefault();
-            addImages(files);
-          }}
-          onKeyUp={(e) => {
-            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
-              detect(text, e.currentTarget.selectionStart);
-          }}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
-            if (matches.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-              e.preventDefault();
-              setSelected((n) => (n + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length);
-            } else if (matches.length && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) {
-              e.preventDefault();
-              const path = matches[selected];
-              if (path) choose(path);
-            } else if (e.key === "Escape" && token) {
-              e.preventDefault();
-              e.stopPropagation();
-              setToken(undefined);
-              setMatches([]);
-            } else if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-        />
+        <div className="composer-input" data-inline-next-step={showsFirstStep ? "true" : undefined}>
+          <textarea
+            id="chat-message"
+            ref={input}
+            rows={1}
+            placeholder={suggestion ?? t("chat.messagePlaceholder")}
+            data-next-step={suggestion ? "true" : undefined}
+            aria-label={t("chat.message")}
+            aria-description={suggestion ? t("nextSteps.acceptWithTab", { suggestion }) : undefined}
+            aria-autocomplete="list"
+            aria-controls={matches.length ? "path-completions" : undefined}
+            aria-activedescendant={matches.length ? `path-option-${selected}` : undefined}
+            value={text}
+            disabled={locked}
+            onChange={(e) => {
+              updateDraft(e.target.value);
+              detect(e.target.value, e.target.selectionStart);
+            }}
+            onClick={(e) => detect(text, e.currentTarget.selectionStart)}
+            onPaste={(event) => {
+              const files = Array.from(event.clipboardData.files).filter(
+                (file) => file.type.startsWith("image/") || rasterExtension(file.name),
+              );
+              // A spreadsheet or document puts text and a picture of it on the clipboard: the text is meant.
+              if (!files.length || event.clipboardData.getData("text/plain")) return;
+              event.preventDefault();
+              addImages(files);
+            }}
+            onKeyUp={(e) => {
+              if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
+                detect(text, e.currentTarget.selectionStart);
+            }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (matches.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                e.preventDefault();
+                setSelected((n) => (n + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length);
+              } else if (matches.length && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) {
+                e.preventDefault();
+                const path = matches[selected];
+                if (path) choose(path);
+              } else if (
+                e.key === "Tab" &&
+                suggestion &&
+                !e.currentTarget.value &&
+                !e.shiftKey &&
+                !e.altKey &&
+                !e.ctrlKey &&
+                !e.metaKey
+              ) {
+                e.preventDefault();
+                acceptNextStep(suggestion);
+              } else if (e.key === "Escape" && token) {
+                e.preventDefault();
+                e.stopPropagation();
+                setToken(undefined);
+                setMatches([]);
+              } else if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void submit();
+              }
+            }}
+          />
+          {suggestion && (
+            <button
+              className="composer-next-step-key"
+              type="button"
+              tabIndex={-1}
+              aria-label={t("nextSteps.insertSuggestion")}
+              onClick={() => acceptNextStep(suggestion)}
+            >
+              <kbd>{t("nextSteps.tabKey")}</kbd>
+            </button>
+          )}
+        </div>
         {matches.length > 0 && (
           <div id="path-completions" role="listbox" aria-label={t("chat.paths")} className="path-completions">
             {matches.map((path, index) => (

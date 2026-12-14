@@ -44,6 +44,12 @@ Ask the agent to inspect a workbench image by giving its relative path. With an 
 
 The agent can reopen a composer image from this session using its saved path after you send it. It can inspect up to eight images in one step and keeps the eight most recent tool images in the current turn.
 
+## Suggested next steps
+
+Turn on **Suggest next steps** in **Settings > Appearance and language**. A workbench can inherit the app setting or override it in **Edit workbench > Agent and chat**. The setting is off by default and is recorded when a session is created.
+
+In an enabled session, a finished reply can offer up to three suggestions, such as a test the agent could run next. The first suggestion from the latest reply appears in italic inside the empty message box. Press **Tab** there or click the **Tab** indicator to insert it. Click a suggestion below a reply to insert it at the cursor. The draft stays editable until you send it. Saved suggestions are available when you reopen the session.
+
 ## Dictate a message
 
 Choose a model in [Settings > Dictation](settings.md). In push-to-talk mode, hold the microphone button or its configured shortcut. With the button focused, hold Space or Enter. Release to transcribe. In start/stop mode, press the button or shortcut once to record and again to transcribe. Escape or Cancel dictation discards the recording or transcription and lets a running agent turn continue. Leaving the chat or losing window focus cancels dictation.

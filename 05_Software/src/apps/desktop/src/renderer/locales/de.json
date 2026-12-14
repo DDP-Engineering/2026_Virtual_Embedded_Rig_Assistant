@@ -282,6 +282,9 @@
     "codesysCredentials": "CODESYS-Gerätebenutzer"
   },
   "appearance": {
+    "interfaceGroup": "Oberfläche",
+    "chatGroup": "Tabs und Chat",
+    "textGroup": "Textgröße",
     "theme": "Design",
     "light": "Hell",
     "dark": "Dunkel",
@@ -472,6 +475,16 @@
     "failureNoDetail": "Der Modellanbieter hat einen Fehler ohne Details gemeldet. Wiederholen Sie den Durchlauf.",
     "timeout": "Das Modell hat nicht innerhalb von {{seconds}} s geantwortet.",
     "discoveryTimeout": "Die Modellsuche wurde nicht innerhalb von {{seconds}} s abgeschlossen."
+  },
+  "nextSteps": {
+    "preference": "Nächste Schritte vorschlagen",
+    "suggestions": "Vorgeschlagene nächste Schritte",
+    "acceptWithTab": "Vorschlag: {{suggestion}}. Drücken Sie Tab, um ihn einzufügen.",
+    "insertSuggestion": "Vorschlag einfügen",
+    "tabKey": "Tab",
+    "inherit": "App-Einstellung verwenden",
+    "on": "Ein",
+    "off": "Aus"
   },
   "chatDetail": {
     "label": "Detailgrad",

@@ -1,6 +1,20 @@
 version: Unreleased
 date: null
 entries:
+  - category: improved
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: "Find language, theme, chat and text size settings in clearly named groups."
+      ro: "Găsești setările pentru limbă, temă, chat și dimensiunea textului în grupuri distincte."
+      de: "Einstellungen für Sprache, Design, Chat und Textgröße sind in Gruppen gegliedert."
+      fr: "Retrouvez la langue, le thème, le chat et la taille du texte dans des groupes distincts."
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: "Enable up to three next steps. Press Tab to insert the suggestion shown in the empty message box."
+      ro: "Activează până la trei sugestii. Apasă Tab pentru a prelua sugestia din câmpul de mesaj gol."
+      de: "Aktiviere bis zu drei Vorschläge. Übernimm den Vorschlag im leeren Nachrichtenfeld mit Tab."
+      fr: "Activez jusqu’à trois suggestions. Appuyez sur Tab pour insérer celle affichée dans le champ vide."
   - category: new
     topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
     text:

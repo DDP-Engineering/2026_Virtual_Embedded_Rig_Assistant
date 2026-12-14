@@ -3151,6 +3151,30 @@ legend {
   outline-offset: 0;
   border-radius: 0.5rem;
 }
+.composer-input {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.composer textarea[data-next-step] {
+  padding-inline-end: 2.75rem;
+}
+.composer textarea[data-next-step]::placeholder {
+  color: var(--muted-foreground);
+  font-style: italic;
+  opacity: 1;
+}
+.composer .composer-next-step-key {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-end: 0.5rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.8em;
+}
 .composer-reasoning-notice:not(:empty) {
   display: flex;
   flex-wrap: wrap;
@@ -4347,7 +4371,6 @@ fieldset.workbench-capabilities {
   overflow-x: auto;
 }
 
-/* Appearance and language: one 3-column grid shared by the theme cards and the text sizes. */
 #section-appearance fieldset {
   margin: 0;
   padding: 0;
@@ -4358,24 +4381,63 @@ fieldset.workbench-capabilities {
   padding: 0;
   margin-bottom: 0.5rem;
 }
-.appearance-language-row {
+.appearance-preferences {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1.25rem;
+}
+.appearance-preferences > section {
+  min-width: 0;
+}
+.appearance-preferences h3,
+.appearance-typography h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.appearance-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: 0.75rem 1rem;
+  margin-top: 0.7rem;
+}
+.appearance-fields > label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.appearance-fields select {
+  width: 100%;
+  min-width: 0;
+}
+.appearance-fields > .appearance-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.65rem;
+}
+.appearance-checkbox input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.appearance-typography {
+  display: grid;
+  gap: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.appearance-typography-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
-}
-.appearance-language-row .language-field {
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 .typography-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 1rem;
-}
-@media (width < 900px) {
-  .typography-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .typography-grid .typography-control {
   display: grid;
@@ -5251,6 +5313,38 @@ fieldset.workbench-capabilities {
 }
 .transcript-item.assistant > .markdown:first-of-type {
   padding-right: 2.25rem;
+}
+.suggested-next-steps {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.suggested-next-steps button {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-style: italic;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.suggested-next-steps button:enabled:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+.session-workspace:has(.composer-input[data-inline-next-step])
+  :is(
+    .suggested-next-steps[data-first-step-in-composer]:has(> button:only-child),
+    .suggested-next-steps[data-first-step-in-composer] > button:first-child
+  ) {
+  display: none;
 }
 .chat-code-block {
   min-width: 0;

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { advancedPatchSchema, mergeAdvanced } from "./advanced-settings.js";
 import { commandPrefixListSchema, storedCommandPrefixesSchema } from "./command-prefix.js";
 import { defaultEmbeddingModelId, embeddingModelIds } from "./embedding-models.js";
+import { nextStepsPreferenceSchema } from "./next-steps.js";
 import { workbenchPrivacySchema } from "./privacy.js";
 import { permissionModeSchema } from "./session.js";
 import { questionTimeoutMinutesSchema } from "./session-questions.js";
@@ -86,7 +87,10 @@ const plugins = z.looseObject({ enabled: z.array(z.string().min(1)).default([]) 
 /** Presentation only: execution, permissions and stored session history are unchanged. */
 export const chatDetailSchema = z.enum(["verbose", "normal", "minimal"]);
 export type ChatDetail = z.infer<typeof chatDetailSchema>;
-const chat = z.looseObject({ detail: chatDetailSchema.default("normal") });
+const chat = z.looseObject({
+  detail: chatDetailSchema.default("normal"),
+  suggest_next_steps: nextStepsPreferenceSchema.optional(),
+});
 /** Content tabs in display order; Close is a control, not a configurable tab. */
 export const rightPanelTabIds = [
   "docs",
@@ -171,7 +175,12 @@ export const workbenchPatchSchema = z.strictObject({
   interactive_browser: workbenchSchema.shape.interactive_browser,
   privacy: workbenchPrivacySchema.optional(),
   additional_folders: additionalFoldersSchema.optional(),
-  chat: z.strictObject({ detail: chatDetailSchema.optional() }).optional(),
+  chat: z
+    .strictObject({
+      detail: chatDetailSchema.optional(),
+      suggest_next_steps: nextStepsPreferenceSchema.optional(),
+    })
+    .optional(),
   interface: z
     .strictObject({
       right_panel_tabs: rightPanelTabsSchema.optional(),

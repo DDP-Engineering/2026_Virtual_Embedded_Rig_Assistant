@@ -44,6 +44,12 @@ Geben Sie dem Agenten den relativen Pfad eines Bildes im Workbench, damit er es 
 
 Der Agent kann ein in dieser Sitzung gesendetes Bild über seinen gespeicherten Pfad erneut öffnen. Pro Schritt kann er bis zu acht Bilder betrachten. Die acht zuletzt mit dem Werkzeug geöffneten Bilder bleiben im aktuellen Durchlauf verfügbar.
 
+## Vorgeschlagene nächste Schritte
+
+Aktivieren Sie **Nächste Schritte vorschlagen** unter **Einstellungen > Darstellung und Sprache**. Unter **Workbench bearbeiten > Agent und Chat** kann eine Workbench die App-Einstellung übernehmen oder überschreiben. Die Einstellung ist standardmäßig aus und wird bei der Erstellung der Sitzung festgelegt.
+
+In einer aktivierten Sitzung kann eine fertige Antwort bis zu drei Vorschläge enthalten, etwa einen Test, den der Agent als Nächstes ausführen könnte. Der erste Vorschlag der letzten Antwort steht kursiv im leeren Nachrichtenfeld. Drücken Sie dort **Tab** oder klicken Sie auf die **Tab**-Anzeige, um ihn zu übernehmen. Klicken Sie auf einen Vorschlag unter einer Antwort, um ihn an der Cursorposition einzufügen. Der Entwurf bleibt bis zum Senden bearbeitbar. Gespeicherte Vorschläge bleiben beim erneuten Öffnen der Sitzung verfügbar.
+
 ## Eine Nachricht diktieren
 
 Wählen Sie ein Modell unter [Einstellungen > Diktat](settings.md). Halten Sie zum Diktieren die Mikrofontaste oder ihre Tastenkombination gedrückt. Wenn die Mikrofontaste fokussiert ist, halten Sie Leertaste oder Eingabetaste gedrückt. Lassen Sie zum Transkribieren los. Im Start/Stopp-Modus drücken Sie einmal für die Aufnahme und erneut für die Transkription. Mit Esc oder Diktat abbrechen verwerfen Sie die Aufnahme oder Transkription. Der Agent kann weiterarbeiten. Das Diktat wird abgebrochen, wenn Sie den Chat verlassen oder das Fenster den Fokus verliert.

@@ -31,6 +31,7 @@ import {
   planCommentDeleteSchema,
   planReviewRequestSchema,
   planReviewRestoreSchema,
+  projectNextSteps,
   type QuestionReply,
   questionReplySchema,
   resolveAdvanced,
@@ -161,6 +162,8 @@ export interface SessionHost {
   reviewPrompt?(mode: PermissionMode): string;
   readOnly?: boolean;
   mode?: PermissionMode;
+  /** Effective preference at creation time. Existing sessions keep their own value. */
+  suggestNextSteps?(): boolean;
   /**
    * A fixed tool-call cap that replaces the Advanced resolution, for embedding hosts and tests that need
    * a cap below the setting's range.
@@ -555,7 +558,12 @@ export class SessionService {
           ORDER BY s.updated_at DESC,s.id DESC LIMIT 1
         `)
           .get() as { id: string } | undefined;
-        if (empty) return this.summary(this.row(empty.id));
+        if (
+          empty &&
+          new EventsRepository(this.host.db).initialNextSteps(empty.id) ===
+            (this.host.suggestNextSteps?.() === true)
+        )
+          return this.summary(this.row(empty.id));
       }
       const id = this.insertSession(modelRef, mode);
       return this.summary(this.row(id));
@@ -625,6 +633,7 @@ export class SessionService {
       modelRef,
       mode,
       ...(reasoning === undefined ? {} : { reasoning }),
+      ...(this.host.suggestNextSteps?.() && { suggestNextSteps: true }),
     });
     return id;
   }
@@ -2283,6 +2292,7 @@ export class SessionService {
       tools,
       compactToolOffers: this.host.compactToolOffers === true && !review && !model.startsWith("replay/"),
       messages: history,
+      suggestNextSteps: !review && !delegated && new EventsRepository(this.host.db).initialNextSteps(id),
       contextPolicy,
       contextCompactor,
       maxToolCallsPerTurn: this.host.maxToolCallsPerTurn ?? this.resolveAdvanced(id, "toolCallsPerTurn"),
@@ -2531,10 +2541,12 @@ export class SessionService {
       const text = repairIssuedHeadingCitations(event.text, transcript, (marker) =>
         this.maskContent("agent", marker),
       );
+      const nextSteps = event.nextSteps && projectNextSteps(event.nextSteps, this.masker("agent"));
       publicEvent = {
         type: "message.done",
         messageId: event.messageId,
         text,
+        ...(nextSteps?.length && { nextSteps }),
         citations: await validateCitations(
           this.host.root,
           text,

@@ -67,6 +67,8 @@ export function SessionWorkspace({
   const { t } = useTranslation();
   const bindings = useContext(ShortcutContext);
   const { view, error, retry } = useSessionView(id, changed, workbenchId);
+  const nextStepInput = useRef<((text: string) => void) | null>(null);
+  const insertNextStep = useCallback((step: string) => nextStepInput.current?.(step), []);
   const [failure, setFailure] = useState<unknown>();
   const turns = useTurnCapacity();
   // A send refused at the turn limit shows the limit until capacity frees, then that a turn can start.
@@ -135,6 +137,12 @@ export function SessionWorkspace({
   // (Attach as context) shows the Chat tab first; window shortcuts wait until it is shown.
   const tabs = useDocumentTabs();
   const shown = useChatVisible(tabs?.active);
+  const latestReply =
+    composerReady && shown && !archived && !activeTurnId
+      ? view?.state.items.findLast((item) => item.kind === "user" || item.kind === "assistant")
+      : undefined;
+  const nextStepOnTab =
+    latestReply?.kind === "assistant" && !latestReply.streaming ? latestReply.nextSteps?.[0] : undefined;
   const selectTab = tabs?.select;
   const pendingTranscriptFocus = useRef<
     { sessionId: string; workbenchId: string; questionId: string | undefined; checking: boolean } | undefined
@@ -465,6 +473,10 @@ export function SessionWorkspace({
           search={search}
           sessionId={id}
           disabled={readOnly || archived}
+          nextStepPreviewMessage={nextStepOnTab ? latestReply?.id : undefined}
+          onNextStep={
+            controls && !readOnly && !archived && !activeReview && !actionPending ? insertNextStep : undefined
+          }
         />
       )}
       {failure !== undefined && !turnSlotFree && <ErrorMessage error={failure} />}
@@ -481,6 +493,8 @@ export function SessionWorkspace({
           dictationMode={dictationMode}
           chatVisible={shown}
           workbenchId={workbenchId}
+          nextStepInput={nextStepInput}
+          nextStepOnTab={nextStepOnTab}
           state={controls.state}
           waitingForReply={
             view?.state.status === "running" &&

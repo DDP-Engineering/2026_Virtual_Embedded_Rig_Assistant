@@ -76,6 +76,8 @@ export function Transcript({
   disabled = false,
   detail = "normal",
   revealQuestionId,
+  onNextStep,
+  nextStepPreviewMessage,
 }: {
   detail?: ChatDetail;
   state: SessionState;
@@ -89,6 +91,8 @@ export function Transcript({
   sessionId?: string | undefined;
   disabled?: boolean;
   revealQuestionId?: string | undefined;
+  onNextStep?: ((text: string) => void) | undefined;
+  nextStepPreviewMessage?: string | undefined;
 }) {
   const { t } = useTranslation();
   const bookmarks = useSessionBookmarks(sessionId, state.bookmarkedMessageIds, disabled || !sessionId);
@@ -456,6 +460,8 @@ export function Transcript({
                   bookmarked={bookmarks.has(item.id)}
                   bookmarkDisabled={disabled || !sessionId || bookmarks.busy(item.id)}
                   onBookmark={bookmarks.toggle}
+                  onNextStep={onNextStep}
+                  previewFirstStep={nextStepPreviewMessage === item.id}
                 />
               );
             })}
@@ -523,6 +529,8 @@ const MessageRow = memo(function MessageRow({
   bookmarked,
   bookmarkDisabled,
   onBookmark,
+  onNextStep,
+  previewFirstStep,
 }: {
   item: Extract<Item, { kind: "user" | "assistant" }>;
   match: boolean;
@@ -535,6 +543,8 @@ const MessageRow = memo(function MessageRow({
   bookmarked: boolean;
   bookmarkDisabled: boolean;
   onBookmark: (id: string, value: boolean) => void;
+  onNextStep: ((text: string) => void) | undefined;
+  previewFirstStep: boolean;
 }) {
   const { t } = useTranslation();
   const openDocument = useDocumentViewer();
@@ -619,6 +629,20 @@ const MessageRow = memo(function MessageRow({
               workbenchId={workbenchId}
               assistantActions
             />
+          )}
+          {!item.streaming && !!item.nextSteps?.length && (
+            <fieldset
+              className="suggested-next-steps"
+              data-first-step-in-composer={previewFirstStep ? "true" : undefined}
+              aria-label={t("nextSteps.suggestions")}
+              disabled={!onNextStep}
+            >
+              {item.nextSteps.map((step) => (
+                <button key={step} type="button" onClick={() => onNextStep?.(step)}>
+                  {step}
+                </button>
+              ))}
+            </fieldset>
           )}
           {item.streaming && <span role="status">{t("chat.streaming")}</span>}
         </ExternalSourceScope>

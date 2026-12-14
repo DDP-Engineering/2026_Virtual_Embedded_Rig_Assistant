@@ -12,6 +12,7 @@ import { downloadApprovalSchema, validDownloadApproval } from "./downloads.js";
 import { providerRetryAfterSchema } from "./errors.js";
 import { gitStatusUpdateSchema } from "./git-status.js";
 import type { Channel, Request, Response } from "./ipc.js";
+import { nextStepsSchema } from "./next-steps.js";
 import { openAiRateLimitModelSchema } from "./openai-rate-limits.js";
 import {
   planCommentSchema,
@@ -172,6 +173,7 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     modelRef: z.string().nullable().optional(),
     mode: permissionModeSchema.optional(),
     reasoning: reasoningOptionSchema.nullable().optional(),
+    suggestNextSteps: z.literal(true).optional(),
     /** Session-scope Advanced values; null clears one (REQ-DATA-96ef3dd6). */
     advanced: z.record(z.string().max(64), z.union([z.number(), z.boolean(), z.null()])).optional(),
   }),
@@ -225,6 +227,7 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     messageId: z.string(),
     text: z.string(),
     citations: z.array(z.strictObject({ ref: z.string(), valid: z.boolean() })),
+    nextSteps: nextStepsSchema.optional(),
   }),
   z.strictObject({
     type: z.literal("tool.started"),

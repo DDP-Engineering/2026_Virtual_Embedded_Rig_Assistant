@@ -282,6 +282,9 @@
     "codesysCredentials": "Utilisateurs d’équipement CODESYS"
   },
   "appearance": {
+    "interfaceGroup": "Interface",
+    "chatGroup": "Onglets et chat",
+    "textGroup": "Taille du texte",
     "theme": "Thème",
     "light": "Clair",
     "dark": "Sombre",
@@ -472,6 +475,16 @@
     "failureNoDetail": "Le fournisseur du modèle a renvoyé une erreur sans détails. Relancez le tour.",
     "timeout": "Le modèle n’a pas répondu dans un délai de {{seconds}} s.",
     "discoveryTimeout": "La détection des modèles ne s’est pas terminée en {{seconds}} s."
+  },
+  "nextSteps": {
+    "preference": "Suggérer les prochaines étapes",
+    "suggestions": "Prochaines étapes suggérées",
+    "acceptWithTab": "Suggestion : {{suggestion}}. Appuyez sur Tab pour l’insérer.",
+    "insertSuggestion": "Insérer la suggestion",
+    "tabKey": "Tab",
+    "inherit": "Utiliser le réglage de l’application",
+    "on": "Activé",
+    "off": "Désactivé"
   },
   "chatDetail": {
     "label": "Niveau de détail",

@@ -144,6 +144,66 @@ it("does not reuse archived, submitted, queued or other-workbench sessions", asy
   cleanup.push(() => readOnly.close());
   expect(() => readOnly.create(null, "ask", true)).toThrow(expect.objectContaining({ code: "DENIED" }));
 });
+
+it("keeps the creation-time next-step preference and saves suggestions outside the reply text", async () => {
+  let enabled = false;
+  const { service, gateway, host } = await setup({
+    suggestNextSteps: () => enabled,
+    scrub: (text) => text.replaceAll("private-value", "[REDACTED]"),
+  });
+  const requests: boolean[] = [];
+  gateway.stream = async function* (request) {
+    const suggested = request.system.includes("<vera-next-steps>");
+    requests.push(suggested);
+    const text = suggested
+      ? 'Checked the board.\n<vera-next-steps>["Run the missing tests","Verify private-value"]</vera-next-steps>'
+      : "Checked the board.";
+    yield { type: "text", delta: text.slice(0, 29) };
+    yield { type: "text", delta: text.slice(29) };
+    yield {
+      type: "done",
+      message: {
+        role: "assistant",
+        api: "replay",
+        provider: "replay",
+        model: "fixture",
+        usage: zeroUsage(),
+        stopReason: "stop",
+        timestamp: 123,
+        content: [{ type: "text", text }],
+      },
+    };
+  };
+  const older = service.create();
+  enabled = true;
+  const newer = service.create(null, "ask", true);
+  expect(newer.id).not.toBe(older.id);
+  expect(service.create(null, "ask", true).id).toBe(newer.id);
+  enabled = false;
+  const live: SessionEvent[] = [];
+  service.subscribe(newer.id, service.revision(newer.id).seq, (_seq, event) => live.push(event));
+  for (const id of [older.id, newer.id]) {
+    await service.send(id, "Inspect");
+    expect(await service.waitIdle(id)).toEqual({ stopReason: "end" });
+  }
+  expect(requests).toEqual([false, true]);
+  expect(
+    live
+      .flatMap((event) => (event.type === "message.delta" ? [event.text] : []))
+      .join("")
+      .trim(),
+  ).toBe("Checked the board.");
+  await service.close();
+  const reopened = new core.SessionService(host);
+  cleanup.push(() => reopened.close());
+  expect(reopened.get(older.id).snapshot.suggestNextSteps).toBeUndefined();
+  const state = reopened.get(newer.id).snapshot;
+  expect(state.suggestNextSteps).toBe(true);
+  expect(state.items.find((item) => item.kind === "assistant")).toMatchObject({
+    text: "Checked the board.",
+    nextSteps: ["Run the missing tests", "Verify [REDACTED]"],
+  });
+});
 // REQ-FUNC-1b882a4b REQ-FUNC-70479d66; runtime execution deferred by user.
 it("searches full persisted and pending messages literally and exports their ordered events", async () => {
   const { service, handle } = await setup();

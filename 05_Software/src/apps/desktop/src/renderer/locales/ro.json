@@ -282,6 +282,9 @@
     "codesysCredentials": "Utilizatori de dispozitiv CODESYS"
   },
   "appearance": {
+    "interfaceGroup": "Interfață",
+    "chatGroup": "File și chat",
+    "textGroup": "Dimensiunea textului",
     "theme": "Temă",
     "light": "Luminoasă",
     "dark": "Întunecată",
@@ -472,6 +475,16 @@
     "failureNoDetail": "Furnizorul modelului a returnat o eroare fără detalii. Reia tura.",
     "timeout": "Modelul nu a răspuns în {{seconds}} s.",
     "discoveryTimeout": "Detectarea modelelor nu s-a încheiat în {{seconds}} s."
+  },
+  "nextSteps": {
+    "preference": "Sugerează pași următori",
+    "suggestions": "Pași următori sugerați",
+    "acceptWithTab": "Sugestie: {{suggestion}}. Apasă Tab pentru a o insera.",
+    "insertSuggestion": "Inserează sugestia",
+    "tabKey": "Tab",
+    "inherit": "Folosește setarea globală",
+    "on": "Activat",
+    "off": "Dezactivat"
   },
   "chatDetail": {
     "label": "Nivel de detaliu",
