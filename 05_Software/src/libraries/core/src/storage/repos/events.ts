@@ -38,6 +38,15 @@ export class EventsRepository {
       .get(sessionId) as { reasoning: string | null } | undefined;
     return row?.reasoning ?? null;
   }
+  /** The preference captured by the first session event, before any turn. */
+  initialNextSteps(sessionId: string): boolean {
+    const row = this.db
+      .prepare(
+        "SELECT json_type(payload_json, '$.suggestNextSteps') AS enabled FROM events WHERE session_id=? AND seq=1 AND type='session.updated'",
+      )
+      .get(sessionId) as { enabled: string | null } | undefined;
+    return row?.enabled === "true";
+  }
   /**
    * The message texts of a session. With `fragment` (printable ASCII), only the rows whose text can
    * contain it without regard to case are read and parsed: a superset the caller checks again.

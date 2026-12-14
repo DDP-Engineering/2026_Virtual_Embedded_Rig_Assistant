@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { resolveNextSteps } from "./next-steps.js";
 import {
   defaultRightPanelTabs,
   documentFolderPattern,
@@ -45,6 +46,19 @@ it("resolves Files preferences through the live app default and validates workbe
   expect(resolveFileOpenMode("separate", inherited.interface.file_open_mode)).toBe("separate");
   expect(workbenchPatchSchema.safeParse({ interface: { file_open_mode: "always" } }).success).toBe(false);
   expect(schema.safeParse({ ...base, interface: { file_open_mode: null } }).success).toBe(false);
+});
+
+it("resolves suggestion overrides for new sessions and validates workbench choices", () => {
+  const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
+  expect(resolveNextSteps(undefined, base.chat.suggest_next_steps)).toBe(false);
+  expect(resolveNextSteps(true, base.chat.suggest_next_steps)).toBe(true);
+  const off = mergeWorkbench(base, { chat: { suggest_next_steps: "off" } });
+  expect(resolveNextSteps(true, off.chat.suggest_next_steps)).toBe(false);
+  const on = mergeWorkbench(off, { chat: { suggest_next_steps: "on" } });
+  expect(resolveNextSteps(false, on.chat.suggest_next_steps)).toBe(true);
+  const inherit = mergeWorkbench(on, { chat: { suggest_next_steps: "inherit" } });
+  expect(resolveNextSteps(false, inherit.chat.suggest_next_steps)).toBe(false);
+  expect(workbenchPatchSchema.safeParse({ chat: { suggest_next_steps: true } }).success).toBe(false);
 });
 
 // REQ-DATA-7521ac37

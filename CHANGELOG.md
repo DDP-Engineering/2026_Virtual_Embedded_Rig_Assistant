@@ -9,9 +9,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Added
 
 - Choose separate tabs or a reusable preview when opening files, with a workbench override.
+- Opt in to suggested next steps for new chats, with a workbench override and an inline suggestion you can insert with Tab.
 
 ### Changed
 
+- Group appearance preferences into Interface, Tabs and chat, and Text size.
 - Combine Changes and Artifacts and show Files, Changes and artifacts, Plan and Terminal by default.
 - Delete the `interface.right_panel_tabs` entry in `.vera/workbench.yaml` if it contains `artifacts`.
 

@@ -26,6 +26,12 @@ test("Appearance keeps interface, conversation and code sizes independent and re
   await page.goto(`${rendererUrl}`);
   await page.locator('[data-i18n="nav.settings"]').click();
   await page.locator('[data-section="appearance"]').click();
+  const interfaceSettings = page.getByRole("region", { name: "Interface", exact: true });
+  await expect(interfaceSettings.getByRole("combobox", { name: "Interface language" })).toBeVisible();
+  await expect(interfaceSettings.getByRole("combobox", { name: "Theme" })).toBeVisible();
+  const chatSettings = page.getByRole("region", { name: "Tabs and chat" });
+  await expect(chatSettings.getByRole("combobox", { name: "Tab opening mode" })).toBeVisible();
+  await expect(chatSettings.getByRole("checkbox", { name: "Suggest next steps" })).toBeVisible();
   for (const id of ["interface-font-size", "chat-font-size", "code-font-size"]) {
     const labels = await page.locator(`#${id} option`).allTextContents();
     expect(labels.map((label) => label.trim())).toEqual([
@@ -73,20 +79,15 @@ test("Appearance keeps interface, conversation and code sizes independent and re
   }
   await expect(page.locator("#chat-font-size")).toHaveValue("12");
   await expect(page.locator("#code-font-size")).toHaveValue("24");
-  const restore = page.locator('[data-action="reset-typography"]');
+  const textSettings = page.getByRole("region", { name: "Dimensiunea textului", exact: true });
+  const restore = textSettings.locator('[data-action="reset-typography"]');
   await expect(restore).toBeEnabled();
-  const row = await page.locator(".appearance-language-row").boundingBox();
-  const language = await page.locator("#language").boundingBox();
+  const row = await textSettings.locator(".appearance-typography-heading").boundingBox();
+  const size = await textSettings.locator("#interface-font-size").boundingBox();
   const button = await restore.boundingBox();
-  if (!row || !language || !button) throw Error("Missing language row controls");
+  if (!row || !size || !button) throw Error("Missing text size controls");
   expect(Math.abs(button.x + button.width - row.x - row.width)).toBeLessThan(1);
-  // At enlarged text sizes, platform font metrics can place the reset action on its own row.
-  if (button.y >= language.y + language.height) {
-    expect(button.y + button.height).toBeLessThanOrEqual(row.y + row.height + 1);
-  } else {
-    expect(button.x).toBeGreaterThan(language.x + language.width);
-    expect(Math.abs(button.y + button.height - language.y - language.height)).toBeLessThan(1);
-  }
+  expect(button.y + button.height).toBeLessThan(size.y);
   await restore.click();
   await expect(page.locator("#chat-font-size")).toHaveValue("14");
   await expect(page.locator("#code-font-size")).toHaveValue("14");

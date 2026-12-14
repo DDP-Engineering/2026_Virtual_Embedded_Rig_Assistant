@@ -46,6 +46,7 @@ import {
   type PermissionMode,
   partsSearchDefaults,
   type QuestionReply,
+  resolveNextSteps,
   type SessionEvent,
   type SessionSummary,
   sessionSubscriptionSchema,
@@ -425,6 +426,11 @@ export class SessionsHost {
           get mode() {
             return self.config?.agent.permission_mode ?? "ask";
           },
+          suggestNextSteps: () =>
+            resolveNextSteps(
+              options.settings.get().settings.suggestNextSteps,
+              (self.config ?? snapshot.config).chat.suggest_next_steps,
+            ),
           gateway: diagnostics ? diagnostics.gateway(owner, options.gateway().api) : options.gateway().api,
           ...(options.modelCalibrations ? { modelCalibrations: options.modelCalibrations } : {}),
           ...(options.web ? { web: options.web } : {}),

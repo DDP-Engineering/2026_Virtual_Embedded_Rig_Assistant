@@ -3,6 +3,7 @@ import { documentSearchMetadataSchema } from "./documents.js";
 import { downloadApprovalSchema, validDownloadApproval } from "./downloads.js";
 import { providerRetryAfterSchema } from "./errors.js";
 import { type SessionEvent, usageEventSchema } from "./events.js";
+import { nextStepsSchema } from "./next-steps.js";
 import {
   equalPlanTarget,
   planCommentViewSchema,
@@ -29,6 +30,7 @@ const assistant = z.strictObject({
   streaming: z.boolean(),
   replyToMessageIds: z.array(z.string()).optional(),
   citations: z.array(z.strictObject({ ref: z.string(), valid: z.boolean() })),
+  nextSteps: nextStepsSchema.optional(),
 });
 const tool = z.strictObject({
   kind: z.literal("tool"),
@@ -56,6 +58,7 @@ export const sessionStateSchema = z.strictObject({
   status: sessionStatusSchema,
   modelRef: z.string().nullable(),
   reasoning: reasoningOptionSchema.nullable().optional(),
+  suggestNextSteps: z.literal(true).optional(),
   /** Session-scope Advanced values; validated when resolved (REQ-DATA-33a90ef2). */
   advanced: z.record(z.string(), z.union([z.number(), z.boolean()])).optional(),
   mode: permissionModeSchema,
@@ -506,6 +509,7 @@ function reduce(d: Draft, event: SessionEvent): void {
         streaming: false,
         replyToMessageIds: previous?.kind === "assistant" ? previous.replyToMessageIds : replyOwners(d),
         citations: event.citations,
+        ...(event.nextSteps?.length && { nextSteps: event.nextSteps }),
       };
       if (index < 0) d.push(done);
       else d.list("items")[index] = done;

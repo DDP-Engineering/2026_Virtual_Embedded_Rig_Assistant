@@ -12,6 +12,7 @@ import {
   maskQuestionRequest,
   modelReferenceSchema,
   type ProgramApproval,
+  projectNextSteps,
   projectPlan,
   type SessionState,
   type SessionSummary,
@@ -85,6 +86,7 @@ function sanitizeItem(
       ...item,
       text: scrub(item.text),
       citations: item.citations.map((c) => ({ ...c, ref: scrub(c.ref) })),
+      ...(item.nextSteps && { nextSteps: projectNextSteps(item.nextSteps, scrub) }),
     };
   if (item.kind === "tool") {
     const tool = { ...item, name: scrub(item.name), args: scrubExtra(item.args, scrub) };
@@ -175,7 +177,7 @@ export function sanitizeEvent(
     const { disabled: disabledSkills, ...skillExtensions } = skills;
     const { disabled: disabledTools, ...toolExtensions } = tools;
     const { enabled: enabledPlugins, ...pluginExtensions } = plugins;
-    const { detail, ...chatExtensions } = chat;
+    const { detail, suggest_next_steps, ...chatExtensions } = chat;
     const { right_panel_tabs, git_status, file_open_mode, ...interfaceExtensions } = panelInterface;
     const { permission_mode, model, allowed_commands, question_timeout_minutes, ...agentExtensions } = agent;
     const scrubbedModel = model === null ? null : scrub(model);
@@ -200,7 +202,11 @@ export function sanitizeEvent(
       skills: { ...(extra(skillExtensions) as object), disabled: disabledSkills.map(scrub) },
       tools: { ...(extra(toolExtensions) as object), disabled: disabledTools.map(scrub) },
       plugins: { ...(extra(pluginExtensions) as object), enabled: enabledPlugins.map(scrub) },
-      chat: { ...(extra(chatExtensions) as object), detail },
+      chat: {
+        ...(extra(chatExtensions) as object),
+        detail,
+        ...(suggest_next_steps === undefined ? {} : { suggest_next_steps }),
+      },
       interface: {
         ...(extra(interfaceExtensions) as object),
         right_panel_tabs,
@@ -250,12 +256,14 @@ export function sanitizeEvent(
     if (event.type === "tool.started") Reflect.set(result, "args", extra(event.args));
     if ((event.type === "approval.requested" || event.type === "tool.done") && event.program)
       Reflect.set(result, "program", scrubProgram(event.program, scrub));
-    if (event.type === "message.done")
+    if (event.type === "message.done") {
       Reflect.set(
         result,
         "citations",
         event.citations.map((c) => ({ ...c, ref: scrub(c.ref) })),
       );
+      if (event.nextSteps) Reflect.set(result, "nextSteps", projectNextSteps(event.nextSteps, scrub));
+    }
     if (event.type === "todo.updated") Reflect.set(result, "items", projectPlan(event.items, scrub));
     return { ...envelope, event: mapPlanFeedbackEventContent(result, scrub) };
   }

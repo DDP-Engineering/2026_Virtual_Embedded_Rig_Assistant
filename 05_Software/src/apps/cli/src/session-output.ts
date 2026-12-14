@@ -1,4 +1,9 @@
-import { mapPlanFeedbackEventContent, modelReferenceSchema, type SessionEvent } from "@vera/shared";
+import {
+  mapPlanFeedbackEventContent,
+  modelReferenceSchema,
+  projectNextSteps,
+  type SessionEvent,
+} from "@vera/shared";
 
 /** Session content follows agent policy; diagnostics always use the protected scrubber. */
 export function sessionOutput(
@@ -33,12 +38,14 @@ export function sessionOutput(
     );
   }
   if (event.type === "tool.started") Reflect.set(result, "args", extra(event.args));
-  if (event.type === "message.done")
+  if (event.type === "message.done") {
     Reflect.set(
       result,
       "citations",
       event.citations.map((c) => ({ ...c, ref: content(c.ref) })),
     );
+    if (event.nextSteps) Reflect.set(result, "nextSteps", projectNextSteps(event.nextSteps, content));
+  }
   if (event.type === "context.compacted") {
     Reflect.set(
       result,

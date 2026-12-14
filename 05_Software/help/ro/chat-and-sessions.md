@@ -44,6 +44,12 @@ Pentru ca agentul să examineze o imagine din workbench, indică-i calea relativ
 
 Agentul poate redeschide o imagine trimisă din caseta de mesaj a acestei sesiuni folosind calea salvată. Poate examina până la opt imagini într-un pas și păstrează în turul curent ultimele opt imagini obținute cu instrumentul.
 
+## Pași următori sugerați
+
+Activează **Sugerează pași următori** în **Setări > Aspect și limbă**. Un workbench poate prelua setarea globală sau o poate suprascrie în **Editează workbench-ul > Agent și chat**. Setarea este dezactivată implicit și se preia la crearea sesiunii.
+
+Într-o sesiune cu setarea activă, un răspuns încheiat poate oferi până la trei sugestii, de exemplu un test pe care agentul l-ar putea rula în continuare. Prima sugestie din ultimul răspuns apare în cursiv în câmpul de mesaj gol. Apasă tasta sau indicatorul **Tab** din câmp pentru a o insera. Apasă pe o sugestie de sub un răspuns pentru a o insera la cursor. Poți edita ciorna înainte de trimitere. Sugestiile salvate rămân disponibile când redeschizi sesiunea.
+
 ## Dictează un mesaj
 
 Alege un model din [Setări > Dictare](settings.md). În modul cu apăsare continuă, ține apăsat butonul microfonului sau comanda configurată. Cu butonul focalizat, ține apăsată tasta Spațiu sau Enter. Eliberează pentru transcriere. În modul pornire/oprire, apasă o dată pentru înregistrare și din nou pentru transcriere. Escape sau Anulează dictarea renunță la înregistrare ori transcriere și lasă agentul să continue. Dacă părăsești chatul sau fereastra pierde focalizarea, dictarea se anulează.

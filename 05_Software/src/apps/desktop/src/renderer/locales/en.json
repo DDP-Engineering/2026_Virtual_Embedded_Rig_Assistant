@@ -282,6 +282,9 @@
     "codesysCredentials": "CODESYS device users"
   },
   "appearance": {
+    "interfaceGroup": "Interface",
+    "chatGroup": "Tabs and chat",
+    "textGroup": "Text size",
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",
@@ -472,6 +475,16 @@
     "failureNoDetail": "The model provider returned an error without details. Retry the turn.",
     "timeout": "The model did not respond within {{seconds}} s.",
     "discoveryTimeout": "Model discovery did not finish within {{seconds}} s."
+  },
+  "nextSteps": {
+    "preference": "Suggest next steps",
+    "suggestions": "Suggested next steps",
+    "acceptWithTab": "Suggested next step: {{suggestion}}. Press Tab to insert it.",
+    "insertSuggestion": "Insert suggestion",
+    "tabKey": "Tab",
+    "inherit": "Use app setting",
+    "on": "On",
+    "off": "Off"
   },
   "chatDetail": {
     "label": "Detail level",

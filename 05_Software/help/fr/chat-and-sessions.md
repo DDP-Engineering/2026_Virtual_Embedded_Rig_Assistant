@@ -44,6 +44,12 @@ Indiquez à l’agent le chemin relatif d’une image du banc de travail pour qu
 
 L’agent peut rouvrir une image envoyée dans cette session en utilisant son chemin enregistré. Il peut examiner jusqu’à huit images par étape et conserve pendant le tour les huit dernières images ouvertes par l’outil.
 
+## Prochaines étapes suggérées
+
+Activez **Suggérer les prochaines étapes** dans **Paramètres > Apparence et langue**. Chaque banc peut reprendre le réglage de l’application ou choisir son propre réglage dans **Modifier le banc > Agent et chat**. Le réglage est désactivé par défaut et s’applique à la création de la session.
+
+Dans une session où l’option est active, une réponse terminée peut proposer jusqu’à trois étapes, comme un test que l’agent pourrait lancer ensuite. La première suggestion de la dernière réponse apparaît en italique dans le champ de message vide. Appuyez sur **Tab** dans ce champ ou cliquez sur l’indicateur **Tab** pour l’insérer. Cliquez sur une suggestion sous une réponse pour l’insérer au curseur. Vous pouvez modifier le brouillon avant de l’envoyer. Les suggestions enregistrées restent disponibles à la réouverture de la session.
+
 ## Dicter un message
 
 Sélectionnez un modèle dans [Paramètres > Dictée](settings.md). En mode maintien, maintenez le bouton du microphone ou son raccourci. Lorsque le bouton a le focus, maintenez Espace ou Entrée. Relâchez pour transcrire. En mode démarrage et arrêt, appuyez une fois pour enregistrer et une seconde fois pour transcrire. Échap ou Annuler la dictée abandonne l’enregistrement ou la transcription et laisse l’agent poursuivre son travail. La dictée est annulée si vous quittez le chat ou si la fenêtre perd le focus.

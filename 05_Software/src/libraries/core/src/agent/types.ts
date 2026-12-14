@@ -32,6 +32,7 @@ export interface ToolDef {
 }
 export interface RuntimeInit {
   systemPrompt: string;
+  suggestNextSteps?: boolean;
   model: string;
   tools: ToolDef[];
   /** Begin each live turn with starter tools and offer discovery for the others. */
@@ -77,7 +78,7 @@ export type RuntimeEvent =
     }
   | { type: "message.delta"; messageId: string; text: string }
   | { type: "tool.delta"; messageId: string; index: number; text: string }
-  | { type: "message.done"; messageId: string; text: string; message: AssistantMessage }
+  | { type: "message.done"; messageId: string; text: string; message: AssistantMessage; nextSteps?: string[] }
   | { type: "tool.started"; callId: string; name: string; args: unknown }
   | {
       type: "tool.done";

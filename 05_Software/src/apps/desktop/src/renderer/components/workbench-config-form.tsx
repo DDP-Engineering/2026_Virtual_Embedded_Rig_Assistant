@@ -272,6 +272,21 @@ export function WorkbenchConfigForm({
                   <option value="minimal">{t("chatDetail.minimal")}</option>
                 </select>
               </label>
+              <label>
+                <span>{t("nextSteps.preference")}</span>
+                <select
+                  value={config.chat.suggest_next_steps ?? "inherit"}
+                  onChange={(event) => {
+                    const suggest_next_steps = event.target
+                      .value as WorkbenchConfig["chat"]["suggest_next_steps"];
+                    setConfig((current) => ({ ...current, chat: { ...current.chat, suggest_next_steps } }));
+                  }}
+                >
+                  <option value="inherit">{t("nextSteps.inherit")}</option>
+                  <option value="on">{t("nextSteps.on")}</option>
+                  <option value="off">{t("nextSteps.off")}</option>
+                </select>
+              </label>
               <div className="workbench-question-setting">
                 <label htmlFor={questionToggleId}>{t("question.timeoutEnabled")}</label>
                 <div className="workbench-question-controls">
