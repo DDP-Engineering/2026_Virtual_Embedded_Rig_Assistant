@@ -42,6 +42,14 @@ Dezactivarea mascării nu recuperează conținutul deja salvat ca `[REDACTED]`, 
 
 Schimbă opțiunea **Permite acces complet pentru sarcinile delegate**, apoi selectează **Salvează**. VERA cere confirmarea înainte de a activa accesul complet. Vezi [Permisiuni](permissions.md) pentru modurile de lucru.
 
+### Rulare în fundal
+
+**Menține computerul activ** împiedică suspendarea automată cât timp rulează VERA. Ecranul se poate stinge în continuare. Închiderea capacului laptopului urmează setările de energie ale sistemului de operare.
+
+**Minimizează în zona de notificare la închidere** lasă VERA și sesiunile active să ruleze în fundal când închizi fereastra pe Windows sau Linux. Alege **Deschide VERA** din meniul pictogramei sau lansează din nou VERA pentru a redeschide aceeași fereastră. Alege **Închide VERA** din meniu pentru a ieși complet. Pe Linux, afișarea pictogramei depinde de mediul desktop.
+
+Ambele opțiuni sunt dezactivate implicit și se aplică după **Salvează**.
+
 ## Aspect și limbă
 
 - **Limba interfeței**: **Sistem**, **English**, **Română**, **Deutsch** sau **Français**. **Sistem** folosește limba sistemului de operare atunci când este una dintre aceste patru și engleza în rest. Datele calendaristice și numerele urmează limba interfeței, iar Ajutorul este afișat tot în ea.

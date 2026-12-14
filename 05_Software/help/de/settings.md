@@ -42,6 +42,14 @@ Ausschalten stellt bereits als `[REDACTED]` gespeicherte Inhalte einschließlich
 
 Ändern Sie **Vollzugriff für delegierte Aufgaben erlauben** und klicken Sie auf **Speichern**. VERA bittet vor dem Aktivieren um Bestätigung. Die verfügbaren Modi stehen unter [Berechtigungen](permissions.md).
 
+### Hintergrundbetrieb
+
+**Computer wach halten** verhindert den automatischen Energiesparmodus, solange VERA läuft. Der Bildschirm kann sich weiterhin ausschalten. Beim Schließen eines Laptopdeckels gelten die Energieeinstellungen des Betriebssystems.
+
+**Beim Schließen in den Infobereich minimieren** lässt VERA und laufende Sitzungen im Hintergrund weiterlaufen, wenn du das Fenster unter Windows oder Linux schließt. Wähle **VERA öffnen** im Infobereich oder starte VERA erneut, um dasselbe Fenster zu öffnen. Wähle **VERA beenden**, um die Anwendung zu beenden. Unter Linux hängt die Anzeige des Symbols von der Desktopumgebung ab.
+
+Beide Optionen sind standardmäßig deaktiviert und werden mit **Speichern** wirksam.
+
 ## Darstellung und Sprache
 
 - **Sprache der Oberfläche**: **System**, **English**, **Română**, **Deutsch** oder **Français**. **System** verwendet die Sprache Ihres Betriebssystems, wenn es eine dieser vier ist, sonst Englisch. Datums- und Zahlenformate folgen der Sprache der Oberfläche, und auch die Hilfe wird in dieser Sprache angezeigt.

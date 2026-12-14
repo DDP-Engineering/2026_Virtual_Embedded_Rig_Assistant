@@ -42,6 +42,14 @@ Désactiver le masquage ne restaure pas les contenus déjà enregistrés sous `[
 
 Modifiez **Autoriser l’accès complet pour les tâches déléguées**, puis cliquez sur **Enregistrer**. VERA demande de confirmer l’activation. Consultez [Autorisations](permissions.md) pour les modes disponibles.
 
+### Fonctionnement en arrière-plan
+
+**Garder cet ordinateur actif** empêche la mise en veille automatique tant que VERA tourne. L’écran peut toujours s’éteindre. La fermeture du capot d’un ordinateur portable suit les paramètres d’alimentation du système.
+
+**Réduire dans la zone de notification à la fermeture** laisse VERA et les sessions en cours tourner en arrière-plan quand vous fermez la fenêtre sous Windows ou Linux. Sélectionnez **Ouvrir VERA** dans le menu de l’icône ou lancez de nouveau VERA pour retrouver la même fenêtre. Sélectionnez **Quitter VERA** pour fermer l’application. Sous Linux, l’affichage de l’icône dépend de l’environnement de bureau.
+
+Les deux options sont désactivées par défaut et s’appliquent après avoir sélectionné **Enregistrer**.
+
 ## Apparence et langue
 
 - **Langue de l’interface** : **Système**, **English**, **Română**, **Deutsch** ou **Français**. **Système** utilise la langue de votre système d’exploitation lorsqu’il s’agit de l’une de ces quatre langues, et l’anglais sinon. Les dates et les nombres suivent la langue de l’interface, et l’aide s’affiche aussi dans cette langue.

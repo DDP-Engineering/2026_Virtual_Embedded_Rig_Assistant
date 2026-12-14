@@ -42,6 +42,14 @@ Disabling masking cannot recover content already saved as `[REDACTED]`, includin
 
 Change **Allow Full Access for delegated tasks**, then select **Save**. VERA asks for confirmation before enabling Full Access. See [Permissions](permissions.md) for permission modes.
 
+### Background operation
+
+**Keep this computer awake** prevents the computer from sleeping automatically while VERA is running. The screen can still turn off. Closing a laptop lid follows the operating system’s power settings.
+
+**Minimize to tray on close** keeps VERA and its running sessions in the background when you close the window on Windows or Linux. Use **Open VERA** in the tray menu or launch VERA again to reopen the same window. Use **Quit VERA** in the tray menu to exit completely. On Linux, tray icon visibility depends on the desktop environment.
+
+Both options are off by default and take effect when you select **Save**.
+
 ## Appearance and language
 
 - **Interface language**: **System**, **English**, **Română**, **Deutsch** or **Français**. **System** uses your operating system's language when it is one of these four, and English otherwise. Dates and numbers follow the interface language, and Help is shown in it too.

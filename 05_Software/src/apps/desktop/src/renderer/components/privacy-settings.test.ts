@@ -5,6 +5,7 @@ import { defaultSettings } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { api } from "../api/index.js";
 import i18n from "../i18n.js";
 import { PrivacySettings } from "./privacy-settings.js";
 import { Settings } from "./settings.js";
@@ -23,12 +24,15 @@ HTMLDialogElement.prototype.close = function () {
   this.removeAttribute("open");
 };
 const settings = defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19");
-it("offers the four masking switches and clean top Save/Cancel actions", async () => {
+it("keeps background options in the Data & privacy draft until Save", async () => {
   await i18n.changeLanguage("en");
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   const client = new QueryClient();
+  const info = await api.getAppInfo();
+  const update = vi.fn().mockResolvedValue(true);
+  const user = userEvent.setup();
   try {
     await act(async () =>
       root.render(
@@ -38,10 +42,10 @@ it("offers the four masking switches and clean top Save/Cancel actions", async (
           createElement(Settings, {
             section: "data",
             snapshot: { settings },
-            info: undefined,
+            info: { ...info, platform: "win32" },
             saving: false,
             error: undefined,
-            update: vi.fn(),
+            update,
           }),
         ),
       ),
@@ -49,6 +53,21 @@ it("offers the four masking switches and clean top Save/Cancel actions", async (
     expect(container.querySelectorAll('[data-mask-area] input[role="switch"]')).toHaveLength(4);
     expect(container.querySelector<HTMLButtonElement>("[data-settings-save]")?.disabled).toBe(true);
     expect(container.querySelector("[data-settings-save]")?.classList.contains("primary")).toBe(true);
+    const power = container.querySelector<HTMLInputElement>("#keep-computer-awake")!;
+    const tray = container.querySelector<HTMLInputElement>("#minimize-to-tray-on-close")!;
+    const click = async (control: Element) => act(async () => user.click(control));
+    expect(power.checked).toBe(false);
+    expect(tray.checked).toBe(false);
+    await click(power);
+    await click(tray);
+    expect(update).not.toHaveBeenCalled();
+    await click(container.querySelector("[data-settings-cancel]")!);
+    expect(power.checked).toBe(false);
+    expect(tray.checked).toBe(false);
+    await click(power);
+    await click(tray);
+    await click(container.querySelector("[data-settings-save]")!);
+    expect(update).toHaveBeenCalledExactlyOnceWith({ keepComputerAwake: true, minimizeToTrayOnClose: true });
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -75,6 +94,7 @@ it.each(["en", "ro", "de", "fr"])(
             createElement(PrivacySettings, {
               privacy,
               notifications: settings.notifications,
+              backgroundPreferences: settings,
               saving,
               update,
             }),

@@ -1902,6 +1902,9 @@
     "inputTooLong": "Textul depășește limita de {{limit}} de caractere. Lipește un fragment mai scurt."
   },
   "privacy": {
+    "backgroundGroup": "Rulare în fundal",
+    "keepComputerAwake": "Menține computerul activ",
+    "minimizeToTrayOnClose": "Minimizează în zona de notificare la închidere",
     "maskTitle": "Maschează secretele stocate în",
     "display": "Afișare",
     "runs": "Rulări de programe",

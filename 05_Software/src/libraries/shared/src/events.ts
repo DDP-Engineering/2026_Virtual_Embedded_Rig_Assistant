@@ -95,10 +95,12 @@ const presentationSettings = [
   "keyboardShortcuts",
   "dictation",
   "notifications",
+  "keepComputerAwake",
+  "minimizeToTrayOnClose",
   "recentWorkbenches",
   "sessionOrder",
 ];
-/** The event for saved settings: `masking: false` only when nothing but presentation settings differ. */
+/** The event for saved settings: `masking: false` when every change is independent of masking. */
 export function settingsChangedEvent(previous: Settings | undefined, next: Settings): AppEvent {
   const changed = previous
     ? [...new Set([...Object.keys(previous), ...Object.keys(next)])].filter(

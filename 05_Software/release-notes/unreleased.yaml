@@ -1,6 +1,20 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
+    text:
+      en: "Keep the computer awake while VERA runs. The screen can still turn off."
+      ro: "Menține computerul activ cât timp rulează VERA. Ecranul se poate stinge în continuare."
+      de: "Halte den Computer wach, solange VERA läuft. Der Bildschirm kann sich weiterhin ausschalten."
+      fr: "Gardez l’ordinateur actif tant que VERA tourne. L’écran peut toujours s’éteindre."
+  - category: new
+    topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
+    text:
+      en: "Close the window to keep VERA running in the system tray on Windows and Linux."
+      ro: "Închide fereastra și lasă VERA să ruleze în zona de notificare pe Windows și Linux."
+      de: "VERA läuft unter Windows und Linux nach dem Schließen im Infobereich weiter."
+      fr: "Gardez VERA dans la zone de notification après fermeture sous Windows et Linux."
   - category: improved
     topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
     text:

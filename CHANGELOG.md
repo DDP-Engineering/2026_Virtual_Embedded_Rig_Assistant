@@ -10,6 +10,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Choose separate tabs or a reusable preview when opening files, with a workbench override.
 - Opt in to suggested next steps for new chats, with a workbench override and an inline suggestion you can insert with Tab.
+- Keep the computer awake while VERA is running and allow the display to turn off.
+- Optionally keep VERA running in the system tray when closing its window on Windows or Linux.
 
 ### Changed
 
