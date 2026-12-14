@@ -56,7 +56,7 @@ test("shows the Changes empty state for an empty selected session", async () => 
   const emptySession = await vi.waitFor(() => button("Empty session"));
   await act(async () => emptySession.click());
   await act(async () => container.querySelector<HTMLButtonElement>("[data-toggle=right]")?.click());
-  const changes = await vi.waitFor(() => button("Changes"));
+  const changes = await vi.waitFor(() => button("Changes and artifacts"));
   await act(async () => changes.click());
   await vi.waitFor(() =>
     expect(container.querySelector("#panel-changes")?.textContent).toContain("No changes in this session."),
@@ -84,7 +84,7 @@ test("opening side tabs reuses the chat's session view instead of reading the se
   const subscribe = vi.spyOn(api, "subscribe");
   await act(async () => container.querySelector<HTMLButtonElement>("[data-toggle=right]")?.click());
   // By tab ID: a session title in the sidebar (such as "Plan feedback targets") may contain the tab's name.
-  for (const tab of ["changes", "artifacts", "plan"]) {
+  for (const tab of ["changes", "plan"]) {
     await act(async () => container.querySelector<HTMLButtonElement>(`#tab-${tab}`)?.click());
     await settle();
   }

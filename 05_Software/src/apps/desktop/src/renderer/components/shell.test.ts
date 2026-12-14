@@ -92,8 +92,8 @@ it("filters navigation, falls back in canonical order, and restores focus when a
       );
       expect(document.activeElement?.id).toBe(`tab-${expected}`);
     }
-    await render(["artifacts"], "second");
-    expect(container.querySelector('[data-panel="right"]')?.getAttribute("data-tab")).toBe("artifacts");
+    await render(["changes"], "second");
+    expect(container.querySelector('[data-panel="right"]')?.getAttribute("data-tab")).toBe("changes");
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(1);
     await render(["runs", "docs"]);
     expect(container.querySelector('[data-panel="right"]')?.getAttribute("data-tab")).toBe("docs");
@@ -150,7 +150,7 @@ it("refuses hidden shortcut targets and keeps settings reachable with every tab 
     expect(container.querySelector('[data-panel="right"]')).toBeNull();
     await render(rightPanelTabIds);
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(rightPanelTabIds.length);
-    expect(container.querySelector("#tab-context")?.getAttribute("aria-selected")).toBe("true");
+    expect(container.querySelector("#tab-docs")?.getAttribute("aria-selected")).toBe("true");
   } finally {
     await act(async () => root.unmount());
     container.remove();

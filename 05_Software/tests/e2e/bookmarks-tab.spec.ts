@@ -20,8 +20,7 @@ test("opt-in Bookmarks tab jumps to messages and stays in sync with message butt
   await page.locator('[data-action="new-session"]').click();
   const sessionId = await page.locator('[data-session][aria-current="page"]').getAttribute("data-session");
   await page.locator('[data-toggle="right"]').click();
-  // Off by default: the seven earlier tabs only.
-  await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(7);
+  await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(4);
   await expect(page.locator("#tab-bookmarks")).toHaveCount(0);
 
   const input = page.getByRole("textbox", { name: "Message", exact: true });
@@ -53,7 +52,7 @@ test("opt-in Bookmarks tab jumps to messages and stays in sync with message butt
   await page.locator(`[data-session="${sessionId}"]`).click();
   const ids = await page.locator('.panel-tabs [role="tab"]').evaluateAll((tabs) => tabs.map((tab) => tab.id));
   expect(ids.indexOf("tab-bookmarks")).toBe(ids.indexOf("tab-plan") + 1);
-  // All eight tabs share one row.
+  // The enabled tabs share one row.
   const tops = await page
     .locator('.panel-tabs [role="tab"]')
     .evaluateAll((tabs) => tabs.map((tab) => Math.round(tab.getBoundingClientRect().top)));

@@ -167,7 +167,7 @@ test("approved edit appears live with exact counts and recorded diff surviving n
       id,
     );
     await page.locator('[data-toggle="right"]').click();
-    await page.getByRole("tab", { name: "Changes", exact: true }).click();
+    await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
     const panel = page.locator("#panel-changes");
     await expect(panel).toContainText("No changes in this session.");
     // Close the overlay to send; tab remount must read the latest durable state as well as live events.
@@ -217,7 +217,7 @@ test("approved edit appears live with exact counts and recorded diff surviving n
     await expect(page.locator(`[data-session="${id}"][aria-current="page"]`)).toBeVisible();
     // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await page.locator(`[data-session="${id}"]`).click();
-    await page.getByRole("tab", { name: "Changes", exact: true }).click();
+    await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
     const restored = page.locator("#panel-changes");
     await expect(restored.locator("[data-change]")).toHaveCount(1);
     await expect(restored.locator(".changes-counts")).toHaveText("+1 −1");
@@ -266,7 +266,7 @@ browserTest.describe("browser changes", () => {
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await expect(input).toBeEnabled();
       await page.locator('[data-toggle="right"]').click();
-      await page.getByRole("tab", { name: "Changes", exact: true }).click();
+      await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
       await expect(page.locator("#panel-changes")).toContainText("No changes in this session.");
       for (const text of ["Edit notes", "Edit again"]) {
         await page.locator('[data-toggle="right"]').click();
@@ -295,17 +295,17 @@ browserTest.describe("browser changes", () => {
       expect(attempts).toEqual([]);
       expect(errors).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      // The list scrolls inside the right panel while the central tab owns the patch.
+      // The combined tab scrolls below the toolbar while the central tab owns the patch.
       const layout = await page.evaluate(() => {
         const right = document.querySelector<HTMLElement>(".right-panel");
-        const list = document.querySelector<HTMLElement>(".changes-list");
+        const content = document.querySelector<HTMLElement>("#panel-changes");
         return {
           panelScrolls: !!right && right.scrollHeight > right.clientHeight + 1,
-          listOverflow: list ? getComputedStyle(list).overflowY : "",
+          contentOverflow: content ? getComputedStyle(content).overflowY : "",
         };
       });
       expect(layout.panelScrolls).toBe(false);
-      expect(layout.listOverflow).toBe("auto");
+      expect(layout.contentOverflow).toBe("auto");
       // Counts and time sit on one line.
       const counts = await panel.locator("[data-change] .changes-counts").first().boundingBox();
       const time = await panel.locator("[data-change] time").first().boundingBox();

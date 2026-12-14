@@ -897,11 +897,14 @@ legend {
   flex-direction: column;
   overflow: hidden;
 }
-.right-panel[data-tab="changes"] > #panel-changes,
 .right-panel[data-tab="bookmarks"] > #panel-bookmarks,
 .right-panel[data-tab="terminal"] > #panel-terminal {
   display: flex;
   flex: 1;
+  min-height: 0;
+}
+#panel-changes {
+  overflow: auto;
   min-height: 0;
 }
 .resizer {
@@ -1295,23 +1298,21 @@ legend {
   width: auto;
 }
 .changes-tab {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+  display: grid;
   gap: 0.5rem;
-  min-width: 0;
-  min-height: 0;
+  margin-bottom: 1rem;
+}
+.changes-tab > h2,
+.artifacts-tab > h2 {
+  margin: 0;
+  font-size: 1rem;
 }
 .changes-list {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .changes-tab .pager {
-  flex-shrink: 0;
   margin-top: 0;
 }
 .changes-list button {
@@ -1672,6 +1673,9 @@ legend {
 }
 .document-tab[data-selected="true"] [role="tab"] {
   font-weight: 600;
+}
+.document-tab[data-preview] [role="tab"] {
+  font-style: italic;
 }
 .document-tab-close {
   display: inline-flex;
@@ -2515,6 +2519,20 @@ legend {
 }
 .workbench-editor-content .project-instructions {
   min-height: 18rem;
+}
+.workbench-interface-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.workbench-interface-actions label {
+  display: flex;
+  gap: 0.5rem;
+}
+.workbench-interface-actions select {
+  width: auto;
 }
 /* Tools: two columns on a normal window (three when very wide), one when narrow. */
 .workbench-tools > ul {

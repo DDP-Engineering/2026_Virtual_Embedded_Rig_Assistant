@@ -124,7 +124,7 @@ Marcajele salvate ale mesajelor rămân în exporturile JSON; Markdown indică m
 
 ## Panoul din dreapta
 
-**Arată sau ascunde panoul din dreapta** afișează file pentru sesiunea deschisă: **Instrucțiuni și skill-uri** (instrucțiunile workbench-ului și skill-urile disponibile), **Fișiere**, **Modificări**, **Artefacte** (rezultatele text salvate de agent, cu **Exportă** și **Arată în folder**, urmate de **Fișiere descărcate** ale workbench-ului), **Plan** (lista de sarcini a agentului) și **Rulări** (rulările de programe ale pluginurilor).
+Folosește **Arată sau ascunde panoul din dreapta** pentru a vedea filele sesiunii deschise. **Modificări și artefacte** afișează modificările fișierelor din sesiune și rezultatele text salvate, cu butoanele **Exportă** și **Arată în folder** pentru artefacte. Secțiunea **Fișiere descărcate** a workbench-ului apare sub artefacte. **Plan** afișează lista de sarcini a agentului. Vezi [Filele panoului din dreapta](workbenches.md) pentru selecția implicită și activarea celorlalte file.
 
 Selectează o editare din **Modificări** pentru a-i deschide diferențele într-un tab lângă Chat.
 
@@ -132,6 +132,8 @@ Cere agentului să găsească și să refolosească un artefact text salvat în 
 ce o redeschizi. Pentru a alege un anumit artefact, dă-i referința exactă `artifact:...`.
 
 ## File deschise
+
+În **Setări > Aspect și limbă**, la **Mod de deschidere a filelor**, alege **File separate** sau **Filă de previzualizare**. În **Editează workbench-ul > Interfață**, fiecare workbench poate folosi setarea globală sau poate alege propriul mod. În modul de previzualizare, următorul fișier din **Fișiere** înlocuiește previzualizarea de lângă Chat. Folosește **Deschide în tab separat** din meniul contextual al fișierului sau fixează fila de previzualizare pentru a păstra fișierul deschis. Previzualizarea este disponibilă cât timp rulează VERA. Filele separate și fixate pot fi restaurate după repornire.
 
 Alege **Redeschide ultima filă închisă** lângă Chat pentru a recupera un document sau o comparație din sesiunea curentă. Fă clic dreapta pe o filă și alege **Fixează fila** ca să rămână lângă Chat când închizi mai multe file. Alege **Caută în filele deschise** pentru a filtra după titlu sau cale, apoi selectează rezultatul cu mouse-ul ori cu săgețile și Enter.
 

@@ -127,11 +127,13 @@ Gespeicherte Nachrichtenlesezeichen bleiben im JSON-Export erhalten; Markdown ke
 Bitten Sie den Agenten, ein gespeichertes Textartefakt in derselben Sitzung zu finden und erneut zu
 verwenden. Das geht auch nach dem erneuten Öffnen. Für ein bestimmtes Artefakt geben Sie seine genaue Referenz `artifact:...` an.
 
-**Rechten Bereich ein- oder ausblenden** zeigt Tabs für die geöffnete Sitzung: **Anweisungen und Skills** (Workbench-Anweisungen und verfügbare Skills), **Dateien**, **Änderungen**, **Artefakte** (Textergebnisse, die der Agent gespeichert hat, mit **Exportieren** und **Im Ordner anzeigen**, darunter die **Heruntergeladenen Dateien** des Workbenchs), **Plan** (die Aufgabenliste des Agenten) und **Läufe** (Programmläufe von Plugins).
+Mit **Rechten Bereich ein- oder ausblenden** sehen Sie die Tabs der geöffneten Sitzung. **Änderungen und Artefakte** zeigt Dateiänderungen der Sitzung und gespeicherte Textergebnisse. Für Artefakte stehen **Exportieren** und **Im Ordner anzeigen** zur Verfügung. Darunter finden Sie die **Heruntergeladenen Dateien** der Workbench. **Plan** zeigt die Aufgabenliste des Agenten. Unter [Tabs im rechten Bereich](workbenches.md) finden Sie die Standardauswahl und erfahren, wie Sie weitere Tabs aktivieren.
 
 Wählen Sie unter **Änderungen** eine Bearbeitung, um ihren Diff neben Chat zu öffnen.
 
 ## Offene Tabs
+
+Unter **Einstellungen > Darstellung und Sprache** können Sie für **Tabs öffnen** zwischen **Separate Tabs** und **Vorschau-Tab** wählen. Unter **Workbench bearbeiten > Oberfläche** kann jede Workbench die App-Einstellung übernehmen oder einen eigenen Modus wählen. Im Vorschaumodus ersetzt die nächste Datei aus **Dateien** die Vorschau neben dem Chat. Wählen Sie im Kontextmenü einer Datei **In separatem Tab öffnen** oder heften Sie den Vorschau-Tab an, um die Datei geöffnet zu halten. Die Vorschau bleibt verfügbar, solange VERA läuft. Separate und angeheftete Tabs können nach einem Neustart wiederhergestellt werden.
 
 Mit **Zuletzt geschlossenen Tab wieder öffnen** neben Chat stellst du ein Dokument oder einen Vergleich der aktuellen Sitzung wieder her. Wähle im Kontextmenü **Tab anheften**, um ihn neben Chat zu halten und beim Schließen mehrerer Tabs zu behalten. Wähle **Offene Tabs durchsuchen**, um nach Titel oder Pfad zu filtern. Wähle einen Treffer per Klick oder mit Pfeiltasten und Eingabetaste.
 

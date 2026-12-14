@@ -59,7 +59,8 @@ function ArtifactsView({ workbenchId, sessionId }: { workbenchId: string; sessio
     }
   }
   return (
-    <section className="artifacts-tab" aria-label={t("panel.artifacts")}>
+    <section className="artifacts-tab" aria-labelledby="session-artifacts-heading">
+      <h2 id="session-artifacts-heading">{t("panel.artifacts")}</h2>
       {error !== undefined || list.isError ? (
         <>
           <ErrorMessage error={error ?? list.error} />

@@ -1,6 +1,7 @@
 // REQ-UX-28ad0002
 import {
   type ChangeDetail,
+  type FileOpenMode,
   type GitComparison,
   type GitDiffResponse,
   type GitHistoryResponse,
@@ -54,9 +55,9 @@ export type ViewerTarget =
    */
   | { textPath: string; ignored?: boolean; hex?: true }
   | { sessionId: string; messageId: string; ref: string };
-const ViewerContext = createContext<((target: ViewerTarget, imageFormat?: RasterFormat) => void) | undefined>(
-  undefined,
-);
+const ViewerContext = createContext<
+  ((target: ViewerTarget, imageFormat?: RasterFormat, mode?: FileOpenMode) => void) | undefined
+>(undefined);
 /** Opens a target in its document tab of the chat area (TASK-79f6ffd3). */
 export function useDocumentViewer() {
   return useContext(ViewerContext);
@@ -70,6 +71,7 @@ export interface DocumentTab {
   label: string;
   title: string;
   pinned?: true | undefined;
+  preview?: true | undefined;
   content?: ViewerContent | undefined;
   changeDetail?: ChangeDetail | undefined;
   gitDiff?: GitDiffResponse | undefined;
@@ -313,7 +315,7 @@ export function DocumentViewerProvider({
   const download = t("downloads.title");
   const help = t("help.title");
   const open = useCallback(
-    (target: ViewerTarget, imageFormat?: RasterFormat) => {
+    (target: ViewerTarget, imageFormat?: RasterFormat, mode: FileOpenMode = "separate") => {
       if (retiredGitTarget(target, gitLease)) return;
       if ("sessionChange" in target && target.sessionChange.sessionId !== sessionId) return;
       const key = documentKey(target);
@@ -333,45 +335,22 @@ export function DocumentViewerProvider({
           return { ...set, tabs, active: key };
         }
         const { label, title } = describe(target, download, help);
-        const tabs = known
-          ? set.tabs.map((tab) =>
-              tab.key === key
-                ? {
-                    ...tab,
-                    target,
-                    // A download keeps the file name it learned when it loaded.
-                    label: "downloadId" in target ? tab.label : label,
-                    title: "downloadId" in target ? tab.title : title,
-                    content: undefined,
-                    changeDetail: undefined,
-                    gitDiff: undefined,
-                    gitHistory: undefined,
-                    textBytes: undefined,
-                    largeText: undefined,
-                    hexFile: undefined,
-                    imageFile: undefined,
-                    modeInfo: undefined,
-                    modeChoice,
-                    imageFormat,
-                    rememberMode: "textPath" in target && target.hex === true,
-                    error: undefined,
-                    attempt: ++attempts.current,
-                  }
-                : tab,
-            )
-          : [
-              ...set.tabs,
-              {
-                key,
-                target,
-                label,
-                title,
-                modeChoice,
-                imageFormat,
-                rememberMode: "textPath" in target && target.hex === true,
-                attempt: ++attempts.current,
-              },
-            ];
+        const preview = mode === "preview" && (!known || known.preview);
+        const replace = known ?? (preview ? set.tabs.find((tab) => tab.preview) : undefined);
+        const next: DocumentTab = {
+          key,
+          target,
+          // A download keeps the file name it learned when it loaded.
+          label: known && "downloadId" in target ? known.label : label,
+          title: known && "downloadId" in target ? known.title : title,
+          pinned: known?.pinned,
+          preview: preview || undefined,
+          modeChoice,
+          imageFormat,
+          rememberMode: "textPath" in target && target.hex === true,
+          attempt: ++attempts.current,
+        };
+        const tabs = replace ? set.tabs.map((tab) => (tab === replace ? next : tab)) : [...set.tabs, next];
         return { tabs, active: key, closed: set.closed.filter((tab) => tab.key !== key) };
       });
       if (key !== HELP) reveal?.();
@@ -502,7 +481,10 @@ export function DocumentViewerProvider({
         const tab = set.tabs.find((entry) => entry.key === key);
         if (!tab) return set;
         const tabs = set.tabs.filter((entry) => entry !== tab);
-        return { ...set, tabs: atPinBoundary(tabs, { ...tab, pinned: tab.pinned ? undefined : true }) };
+        return {
+          ...set,
+          tabs: atPinBoundary(tabs, { ...tab, pinned: tab.pinned ? undefined : true, preview: undefined }),
+        };
       }),
     [change],
   );
@@ -608,6 +590,7 @@ export function DocumentViewerProvider({
       const set = latestSets.current.get(owned) ?? EMPTY;
       const persistable = set.tabs.flatMap((tab) => {
         if (
+          tab.preview ||
           "gitDiff" in tab.target ||
           "gitHistory" in tab.target ||
           "sessionChange" in tab.target ||
@@ -643,10 +626,17 @@ export function DocumentViewerProvider({
   }, [flush]);
   // Every change of the shown session's tab set is saved; merely showing a session writes nothing.
   useEffect(() => {
-    if (seen.current.get(scope) === current) return;
-    const first = !seen.current.has(scope);
+    const previous = seen.current.get(scope);
+    if (previous === current) return;
+    const preview = previous?.tabs.find((tab) => tab.preview);
+    if (preview && !current.tabs.some((tab) => tab.key === preview.key)) {
+      const key = `${scope}\n${preview.key}`;
+      openers.current.delete(key);
+      places.current.delete(key);
+      stamps.current.delete(key);
+    }
     seen.current.set(scope, current);
-    if (!first) schedule(scope);
+    if (previous) schedule(scope);
   }, [current, scope, schedule]);
   // A session's stored tabs come back the first time it is shown in a run, without those whose
   // documents are gone; tabs opened meanwhile stay after them.
@@ -719,7 +709,14 @@ export function DocumentViewerProvider({
         const restoredKeys = new Set(restoredTabs.map((tab) => tab.key));
         // Keep an explicit Chat selection, including before the first document has restored.
         const active = map.has(owned) ? live.active : restoredKeys.has(stored.active) ? stored.active : CHAT;
-        const tabs = [...restoredTabs, ...live.tabs];
+        const tabs = [
+          ...restoredTabs,
+          ...live.tabs.map((tab) => {
+            if (!tab.preview) return tab;
+            const saved = kept.find((entry) => documentKey(entry.target) === tab.key);
+            return saved ? { ...tab, preview: undefined, pinned: saved.pinned } : tab;
+          }),
+        ];
         return new Map(map).set(owned, {
           ...live,
           tabs: [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)],

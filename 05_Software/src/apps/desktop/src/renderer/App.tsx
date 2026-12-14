@@ -1,5 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ActivitySessionTarget, SessionSummary, WorkbenchSnapshot } from "@vera/shared";
+import {
+  type ActivitySessionTarget,
+  resolveFileOpenMode,
+  type SessionSummary,
+  type WorkbenchSnapshot,
+} from "@vera/shared";
 import { Activity } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -878,6 +883,10 @@ export function App() {
                         workbenchId={benchId}
                         indexLease={indexLease}
                         gitEnabled={bench.data?.config.interface.git_status ?? false}
+                        fileOpenMode={resolveFileOpenMode(
+                          snapshot.data?.settings.fileOpenMode,
+                          bench.data?.config.interface.file_open_mode,
+                        )}
                         readOnly={readOnly}
                         editExclusions={async () => {
                           if (!activeWorkbench || !(await leaveSettings())) return;
@@ -893,12 +902,10 @@ export function App() {
                   }
                   changes={
                     benchId && activeSession && chatShown ? (
-                      <ChangesTab workbenchId={benchId} sessionId={activeSession} />
-                    ) : undefined
-                  }
-                  artifacts={
-                    benchId && activeSession && chatShown ? (
-                      <ArtifactsTab workbenchId={benchId} sessionId={activeSession} />
+                      <>
+                        <ChangesTab workbenchId={benchId} sessionId={activeSession} />
+                        <ArtifactsTab workbenchId={benchId} sessionId={activeSession} />
+                      </>
                     ) : undefined
                   }
                   plan={

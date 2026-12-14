@@ -53,7 +53,17 @@ Skill-urile workbench-ului și ale utilizatorului oferă **Editează instrucțiu
 
 ## Filele panoului din dreapta
 
-Deschide **Editează workbench-ul > Interfață > Filele panoului din dreapta**. Alege filele vizibile: Instrucțiuni și skill-uri, Fișiere, Modificări, Artefacte, Plan, Marcaje, Rulări și Terminal. Implicit sunt selectate toate, mai puțin **Marcaje**, pe care o activezi tu. **Restabilește valorile implicite** le selectează în ciornă pe toate, mai puțin Marcaje; **Salvează** aplică selecția, iar **Anulează** o abandonează.
+Deschide **Editează workbench-ul > Interfață > Filele panoului din dreapta**. Filele apar în această ordine. Bifa indică filele active într-un workbench nou.
+
+1. **Fișiere** ✓
+2. **Modificări și artefacte** ✓
+3. **Plan** ✓
+4. **Marcaje**
+5. **Rulări**
+6. **Terminal** ✓
+7. **Instrucțiuni și skill-uri**
+
+**Restabilește valorile implicite** reface selecția implicită în ciornă. **Salvează** aplică selecția, iar **Anulează** o abandonează.
 
 La schimbarea workbench-ului, se selectează **Fișiere** dacă fila este vizibilă sau prima filă disponibilă.
 

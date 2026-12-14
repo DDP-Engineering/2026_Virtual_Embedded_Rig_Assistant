@@ -77,17 +77,17 @@ it.each(["en", "ro", "de", "fr"])(
       saved = vi.fn();
     await mount(createElement(WorkbenchEditor, { workbench: wb, saved, close: vi.fn() }));
     await click('[data-project-section="interface"]');
-    // REQ-UX-effec625: Bookmarks is offered after Plan, unchecked by default.
     expect(checked()).toEqual(defaultRightPanelTabs);
     const git = container.querySelector<HTMLInputElement>("[data-git-status-toggle]");
     expect(git?.checked).toBe(false);
     expect(git?.closest("label")?.textContent).toContain(i18n.t("gitStatus.preference"));
     for (const id of rightPanelTabIds) {
       const input = container.querySelector<HTMLInputElement>(`[data-panel-tab-toggle="${id}"]`);
-      expect(input?.closest("label")?.textContent).toContain(i18n.t(`panel.${id}`));
+      const labelKey = id === "changes" ? "panel.changesAndArtifacts" : `panel.${id}`;
+      expect(input?.closest("label")?.textContent).toContain(i18n.t(labelKey));
       await click(`[data-panel-tab-toggle="${id}"]`);
     }
-    expect(checked()).toEqual(["bookmarks"]);
+    expect(checked()).toEqual(["bookmarks", "runs", "context"]);
     expect(updates()).toHaveLength(0);
     await click("[data-restore-panel-tabs]");
     expect(checked()).toEqual(defaultRightPanelTabs);
@@ -101,10 +101,9 @@ it.each(["en", "ro", "de", "fr"])(
     expect(saved.mock.calls[0]?.[0].config.interface.right_panel_tabs).toEqual([
       "docs",
       "changes",
-      "artifacts",
       "plan",
       "bookmarks",
-      "runs",
+      "context",
     ]);
     expect(saved.mock.calls[0]?.[0].config.interface.git_status).toBe(true);
     expect(wb.config.interface.git_status).toBe(false);

@@ -441,7 +441,7 @@ The repository npm configuration keeps CLI stdout as event-only JSONL by suppres
 
 The agent saves UTF8 outputs with `artifact_save` (session class, sequential, no approval), up to 5 MiB under `.vera/artifacts/<session-id>/<name>`. Use portable ASCII names of at most100 characters and `overwrite:true` to replace an existing artifact. Metadata and `artifact.saved` persist with the session; successful `artifact:<name>` refs validate against that session’s current verified file. Read-only workbenches preserve their files.
 
-The Artifacts tab lists names, bytes and times, opens Markdown/plain text, and offers native Reveal and Export. Export uses a save dialog; cancelling writes nothing. Deleting a session removes its artifact folder. See [artifact contracts](../.agentic/knowledge/artifacts.md) for confinement, crash-mismatch handling and tests. `tests/fixtures/llm-scripts/save-artifact.jsonl` runs in desktop test replay or the ordinary headless replay CLI.
+The Artifacts section of Changes and artifacts lists names, bytes and times, opens Markdown/plain text, and offers native Reveal and Export. Export uses a save dialog. Cancelling writes nothing. Deleting a session removes its artifact folder. See [artifact contracts](../.agentic/knowledge/artifacts.md) for confinement, crash-mismatch handling and tests. `tests/fixtures/llm-scripts/save-artifact.jsonl` runs in desktop test replay or the ordinary headless replay CLI.
 
 ### Session Plan
 

@@ -76,7 +76,11 @@ test("Program runs follows live app/workbench masking for actual MQTT-secret out
     await installNetworkGuard(app);
     const page = await app.firstWindow();
     await invoke(page, "app.settings.update", { language: "en" });
-    const bench = await invoke(page, "workbench.create", { folder, name: "Run masking" });
+    const bench = await invoke(page, "workbench.create", {
+      folder,
+      name: "Run masking",
+      config: { interface: { right_panel_tabs: ["runs"] } },
+    });
     const id = bench.config.id;
     const session = await invoke(page, "session.create", {
       workbenchId: id,

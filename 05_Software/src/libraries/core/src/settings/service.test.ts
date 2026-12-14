@@ -357,6 +357,19 @@ it("persists independent interface, conversation and code sizes without changing
   expect(reload.service.get().settings).toEqual(next);
 });
 
+it("persists the app Files preference and rejects workbench-only values", async () => {
+  const h = harness();
+  await h.service.load();
+  await h.service.update({ fileOpenMode: "preview" });
+  const reload = harness(h.files.get("/data/settings.json"));
+  await reload.service.load();
+  expect(reload.service.get().settings.fileOpenMode).toBe("preview");
+  await expect(reload.service.update({ fileOpenMode: "inherit" } as never)).rejects.toMatchObject({
+    code: "INVALID",
+  });
+  expect(reload.service.get().settings.fileOpenMode).toBe("preview");
+});
+
 it("persists shortcut removal/reassignment and defaults reset across real SettingsService loads", async () => {
   const h = harness();
   await h.service.load();

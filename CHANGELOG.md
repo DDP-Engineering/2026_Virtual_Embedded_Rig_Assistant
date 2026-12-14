@@ -6,6 +6,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Choose separate tabs or a reusable preview when opening files, with a workbench override.
+
+### Changed
+
+- Combine Changes and Artifacts and show Files, Changes and artifacts, Plan and Terminal by default.
+- Delete the `interface.right_panel_tabs` entry in `.vera/workbench.yaml` if it contains `artifacts`.
+
 ## [0.12.1] - 2026-12-13
 
 ### Added

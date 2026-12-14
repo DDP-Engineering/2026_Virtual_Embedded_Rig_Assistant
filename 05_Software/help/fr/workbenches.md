@@ -53,7 +53,17 @@ Les compétences du banc et de l’utilisateur proposent **Modifier les instruct
 
 ## Onglets du panneau droit
 
-Ouvrez **Modifier le banc > Interface > Onglets du panneau droit**. Sélectionnez les onglets visibles : Instructions et compétences, Fichiers, Modifications, Artefacts, Plan, Signets, Exécutions et Terminal. Tous sont sélectionnés par défaut sauf **Signets**, que vous activez vous-même. **Rétablir les valeurs par défaut** les sélectionne tous sauf Signets dans le brouillon ; **Enregistrer** applique le choix et **Annuler** l’abandonne.
+Ouvrez **Modifier le banc > Interface > Onglets du panneau droit**. Les onglets s’affichent dans cet ordre. Une coche indique les onglets activés dans un nouveau banc.
+
+1. **Fichiers** ✓
+2. **Modifications et artefacts** ✓
+3. **Plan** ✓
+4. **Signets**
+5. **Exécutions**
+6. **Terminal** ✓
+7. **Instructions et compétences**
+
+**Rétablir les valeurs par défaut** rétablit la sélection initiale dans le brouillon. **Enregistrer** applique le choix et **Annuler** l’abandonne.
 
 Lorsque vous changez de banc, **Fichiers** est sélectionné si l’onglet est visible, ou le premier onglet disponible.
 

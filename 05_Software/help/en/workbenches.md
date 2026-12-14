@@ -53,7 +53,17 @@ Workbench and user skills offer **Edit instructions**. Official and plugin skill
 
 ## Right panel tabs
 
-Open **Edit workbench > Interface > Right panel tabs**. Select which tabs to show: Instructions and skills, Files, Changes, Artifacts, Plan, Bookmarks, Runs and Terminal. All are selected by default except **Bookmarks**, which you turn on yourself. **Restore defaults** selects all tabs except Bookmarks in the draft; **Save** applies it and **Cancel** discards it.
+Open **Edit workbench > Interface > Right panel tabs**. Tabs appear in this order. A check mark shows which tabs are enabled for a new workbench.
+
+1. **Files** ✓
+2. **Changes and artifacts** ✓
+3. **Plan** ✓
+4. **Bookmarks**
+5. **Runs**
+6. **Terminal** ✓
+7. **Instructions and skills**
+
+**Restore defaults** resets the draft to the default selection. **Save** applies it and **Cancel** discards it.
 
 Switching workbenches selects **Files** if it is visible, or the first available tab otherwise.
 

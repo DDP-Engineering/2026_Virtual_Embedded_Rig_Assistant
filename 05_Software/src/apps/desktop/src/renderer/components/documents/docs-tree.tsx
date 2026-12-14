@@ -5,6 +5,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import {
   type DocsTreeEntry,
   type DocumentRecord,
+  type FileOpenMode,
   type GitStatusEntry,
   rasterExtension,
   veraError,
@@ -119,6 +120,7 @@ export function DocsTree({
   describe,
   query,
   expansion,
+  fileOpenMode,
   gitEntries,
   gitLease,
   gitChangesOnly = false,
@@ -130,6 +132,7 @@ export function DocsTree({
   /** The Docs search box's debounced text; empty shows the browsing tree. */
   query: string;
   expansion: TreeExpansion;
+  fileOpenMode: FileOpenMode;
   gitEntries?: GitStatusEntry[] | undefined;
   gitLease?: number | undefined;
   gitChangesOnly?: boolean;
@@ -206,7 +209,7 @@ export function DocsTree({
   };
   walk("", 1);
   const current = rows.some((row) => row.path === active) ? active : rows[0]?.path;
-  const activate = (row: Row) => {
+  const activate = (row: Row, mode = fileOpenMode) => {
     if (row.type === "folder") return toggle(row.path, !row.expanded);
     if (!canActOnDisk(row) || git?.byPath.get(row.path)?.virtual) return;
     const doc = byPath.get(row.path);
@@ -217,6 +220,8 @@ export function DocsTree({
         : row.ignored
           ? { textPath: row.path, ignored: true }
           : { textPath: row.path },
+      undefined,
+      mode,
     );
   };
   const focusRow = (path: string | undefined) => {
@@ -273,9 +278,19 @@ export function DocsTree({
     ...(row.type === "file"
       ? [
           {
+            action: "open-separate",
+            label: t("documents.openInSeparateTab"),
+            run: () => activate(row, "separate"),
+          },
+          {
             action: "open-hex",
             label: t("documents.hexShow"),
-            run: () => open?.({ textPath: row.path, hex: true, ...(row.ignored ? { ignored: true } : {}) }),
+            run: () =>
+              open?.(
+                { textPath: row.path, hex: true, ...(row.ignored ? { ignored: true } : {}) },
+                undefined,
+                fileOpenMode,
+              ),
           },
         ]
       : []),

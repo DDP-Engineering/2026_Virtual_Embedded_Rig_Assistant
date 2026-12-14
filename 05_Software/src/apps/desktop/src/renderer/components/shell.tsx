@@ -55,7 +55,6 @@ export function Shell({
   pluginsSelected,
   context,
   changes,
-  artifacts,
   plan,
   bookmarks,
   docs,
@@ -90,7 +89,6 @@ export function Shell({
   pluginsSelected?: boolean;
   context?: ReactNode;
   changes?: ReactNode;
-  artifacts?: ReactNode;
   plan?: ReactNode;
   bookmarks?: ReactNode;
   docs?: ReactNode;
@@ -104,19 +102,18 @@ export function Shell({
   const tabs = rightPanelTabs(t).filter(
     ({ id }) => visibleTabs.includes(id) || (id === "plan" && plan && showPlanRequest !== undefined),
   );
+  const panelContent = { docs, changes, plan, bookmarks, runs, terminal, context };
   const [selection, setSelection] = useState<{
     workbenchId: string | undefined;
     tab: RightPanelTab | undefined;
   }>({
     workbenchId,
-    tab: workbenchId && visibleTabs.includes("docs") ? "docs" : "context",
+    tab: tabs[0]?.id,
   });
   const tab =
     selection.workbenchId === workbenchId && tabs.some(({ id }) => id === selection.tab)
       ? selection.tab
-      : workbenchId && selection.workbenchId !== workbenchId && visibleTabs.includes("docs")
-        ? "docs"
-        : tabs[0]?.id;
+      : tabs[0]?.id;
   const [blockedRequest, setBlockedRequest] = useState<{
     workbenchId: string | undefined;
     target: "terminal" | "panel" | "docs";
@@ -622,22 +619,7 @@ export function Shell({
                 id={`panel-${id}`}
                 aria-labelledby={`tab-${id}`}
               >
-                {tab === id &&
-                  ((id === "context"
-                    ? context
-                    : id === "docs"
-                      ? docs
-                      : id === "changes"
-                        ? changes
-                        : id === "artifacts"
-                          ? artifacts
-                          : id === "plan"
-                            ? plan
-                            : id === "bookmarks"
-                              ? bookmarks
-                              : id === "runs"
-                                ? runs
-                                : terminal) ?? <p className="muted">{t("panel.placeholder")}</p>)}
+                {tab === id && (panelContent[id] ?? <p className="muted">{t("panel.placeholder")}</p>)}
               </div>
             ))}
           </aside>

@@ -89,27 +89,31 @@ export type ChatDetail = z.infer<typeof chatDetailSchema>;
 const chat = z.looseObject({ detail: chatDetailSchema.default("normal") });
 /** Content tabs in display order; Close is a control, not a configurable tab. */
 export const rightPanelTabIds = [
-  "context",
   "docs",
   "changes",
-  "artifacts",
   "plan",
   "bookmarks",
   "runs",
   "terminal",
+  "context",
 ] as const;
 export type RightPanelTab = (typeof rightPanelTabIds)[number];
-/** Shown for a new workbench and after Restore defaults; Bookmarks is opt-in. */
+/** Shown for a new workbench and after Restore defaults. */
 export const defaultRightPanelTabs: readonly RightPanelTab[] = rightPanelTabIds.filter(
-  (id) => id !== "bookmarks",
+  (id) => id !== "bookmarks" && id !== "runs" && id !== "context",
 );
 const rightPanelTabsSchema = z
   .array(z.enum(rightPanelTabIds))
   .max(rightPanelTabIds.length)
   .refine((tabs) => new Set(tabs).size === tabs.length, "Right panel tabs must be unique.");
+export const fileOpenModeSchema = z.enum(["separate", "preview"]);
+export type FileOpenMode = z.infer<typeof fileOpenModeSchema>;
+export const defaultFileOpenMode: FileOpenMode = "separate";
+const workbenchFileOpenMode = fileOpenModeSchema.or(z.literal("inherit")).optional();
 const workbenchInterface = z.looseObject({
   right_panel_tabs: rightPanelTabsSchema.default([...defaultRightPanelTabs]),
   git_status: z.boolean().default(false),
+  file_open_mode: workbenchFileOpenMode,
 });
 /** Defaults for the agent's search_docs when it passes no k or mode of its own. */
 export const workbenchRetrievalSchema = z.looseObject({
@@ -152,6 +156,13 @@ export const workbenchSchema = z.looseObject({
   advanced: z.record(z.string(), z.unknown()).optional(),
 });
 export type WorkbenchConfig = z.infer<typeof workbenchSchema>;
+/** The workbench's Files preference, or the current app preference when inherited. */
+export function resolveFileOpenMode(
+  app: FileOpenMode | undefined,
+  workbench: WorkbenchConfig["interface"]["file_open_mode"],
+): FileOpenMode {
+  return workbench === undefined || workbench === "inherit" ? (app ?? defaultFileOpenMode) : workbench;
+}
 /** The specified English user-editable starting context. */
 export function workbenchTemplate(name: string): string {
   return `# ${name}\n\n## Device under test\nBoard, MCU, revision, key parts.\n\n## Bench setup\nPower, probes, programmers, interfaces and where they connect.\n\n## Conventions\nHow results, logs and notes are named and where they go.\n\n## Known issues\nLab or hardware quirks the agent should check first.\n`;
@@ -162,7 +173,11 @@ export const workbenchPatchSchema = z.strictObject({
   additional_folders: additionalFoldersSchema.optional(),
   chat: z.strictObject({ detail: chatDetailSchema.optional() }).optional(),
   interface: z
-    .strictObject({ right_panel_tabs: rightPanelTabsSchema.optional(), git_status: z.boolean().optional() })
+    .strictObject({
+      right_panel_tabs: rightPanelTabsSchema.optional(),
+      git_status: z.boolean().optional(),
+      file_open_mode: workbenchFileOpenMode,
+    })
     .optional(),
   embeddings: workbenchEmbeddingsSchema.optional(),
   name: z.string().trim().min(1).max(80).optional(),

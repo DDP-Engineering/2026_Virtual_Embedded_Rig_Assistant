@@ -80,6 +80,8 @@ test("installs a plugin through the review screen, enables it, and stops its bac
     await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator("#workbench-name").fill("Board");
     await page.locator('[data-action="choose-create"]').click();
+    await page.locator('[data-project-section="interface"]').click();
+    await page.locator('[data-panel-tab-toggle="runs"]').check();
     await page.locator('[data-action="create-workbench"]').click();
     const { config } = await invoke<{ config: { id: string } }>(page, "workbench.config.get", {});
 
