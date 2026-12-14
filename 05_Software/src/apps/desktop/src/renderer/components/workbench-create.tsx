@@ -137,6 +137,7 @@ export function WorkbenchCreate({
           interface: {
             right_panel_tabs: config.interface.right_panel_tabs,
             git_status: config.interface.git_status,
+            file_open_mode: config.interface.file_open_mode,
           },
           ...(config.privacy ? { privacy: config.privacy } : {}),
         },

@@ -80,6 +80,8 @@ setInterval(() => console.log('heartbeat ${secret}'), 200);
     await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator("#workbench-name").fill("Command Runs acceptance");
     await page.locator('[data-action="choose-create"]').click();
+    await page.locator('[data-project-section="interface"]').click();
+    await page.locator('[data-panel-tab-toggle="runs"]').check();
     await page.locator('[data-action="create-workbench"]').click();
     const { config } = await invoke(page, "workbench.config.get", {});
     await page.locator('[data-action="new-session"]').click();

@@ -168,8 +168,8 @@ test("artifact appears live, opens/exports, survives restart and deletion remove
     );
     await rig.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 900));
     await page.locator('[data-toggle="right"]').click();
-    await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
-    const panel = page.locator("#panel-artifacts");
+    await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
+    const panel = page.locator("#panel-changes");
     await expect(panel).toContainText("No artifacts in this session.");
     await input.fill("Save summary");
     await input.press("Enter");
@@ -224,7 +224,7 @@ test("artifact appears live, opens/exports, survives restart and deletion remove
     // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await expect(page.locator(`[data-session="${id}"][aria-current="page"]`)).toBeVisible();
     await page.locator(`[data-session="${id}"]`).click();
-    await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
+    await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
     await expect(page.locator(".artifact-viewer h1")).toHaveText("Session summary");
     expect(
       await page.evaluate(
@@ -306,8 +306,8 @@ test.describe("browser artifacts", () => {
         await input.press("Enter");
         await expect(input).toBeEnabled();
         await page.locator('[data-toggle="right"]').click();
-        await page.locator("#tab-artifacts").click();
-        const panel = page.locator("#panel-artifacts");
+        await page.locator("#tab-changes").click();
+        const panel = page.locator("#panel-changes");
         await expect(panel.locator("[data-artifact]")).toHaveCount(1);
         await panel.locator("[data-artifact]").focus();
         await page.keyboard.press("Enter");

@@ -1,4 +1,9 @@
-import { defaultRightPanelTabs, rightPanelTabIds, type WorkbenchConfig } from "@vera/shared";
+import {
+  defaultRightPanelTabs,
+  type FileOpenMode,
+  rightPanelTabIds,
+  type WorkbenchConfig,
+} from "@vera/shared";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { rightPanelTabs } from "./right-panel-tabs.js";
@@ -15,18 +20,35 @@ export function WorkbenchInterface({
   return (
     <fieldset className="workbench-tools">
       <legend>{t("projects.rightPanelTabs")}</legend>
-      <button
-        type="button"
-        data-restore-panel-tabs
-        onClick={() =>
-          setConfig((current) => ({
-            ...current,
-            interface: { ...current.interface, right_panel_tabs: [...defaultRightPanelTabs] },
-          }))
-        }
-      >
-        {t("projects.restorePanelTabs")}
-      </button>
+      <div className="workbench-interface-actions">
+        <label className="language-field">
+          {t("documents.fileOpenMode")}
+          <select
+            data-workbench-file-open-mode
+            value={config.interface.file_open_mode ?? "inherit"}
+            onChange={(event) => {
+              const file_open_mode = event.target.value as FileOpenMode | "inherit";
+              setConfig((current) => ({ ...current, interface: { ...current.interface, file_open_mode } }));
+            }}
+          >
+            <option value="inherit">{t("documents.inheritFileOpenMode")}</option>
+            <option value="separate">{t("documents.separateTab")}</option>
+            <option value="preview">{t("documents.previewTab")}</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          data-restore-panel-tabs
+          onClick={() =>
+            setConfig((current) => ({
+              ...current,
+              interface: { ...current.interface, right_panel_tabs: [...defaultRightPanelTabs] },
+            }))
+          }
+        >
+          {t("projects.restorePanelTabs")}
+        </button>
+      </div>
       {rightPanelTabs(t).map(({ id, label }) => (
         <label key={id} className="workbench-tool-option">
           <input

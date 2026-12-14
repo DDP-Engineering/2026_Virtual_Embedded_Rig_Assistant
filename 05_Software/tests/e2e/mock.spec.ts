@@ -322,6 +322,9 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator("#workbench-name").fill("Browser board");
     await page.locator('[data-action="choose-create"]').click();
+    await page.locator('[data-project-section="interface"]').click();
+    for (const id of ["bookmarks", "runs", "context"])
+      await page.locator(`[data-panel-tab-toggle="${id}"]`).check();
     await page.locator('[data-action="create-workbench"]').click();
     await expect(page.locator('[data-workbench="active"]')).toContainText("Browser board");
     await page.locator('[data-action="new-session"]').click();
@@ -344,7 +347,7 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       const panel = await page.locator('[data-panel="right"]').boundingBox();
       if (!centre || !panel) throw new Error("Missing panel bounds");
       expect(panel.x < centre.x + centre.width).toBe(width < 1280);
-      for (const tab of ["context", "docs", "changes", "artifacts", "plan", "runs"]) {
+      for (const tab of ["docs", "changes", "plan", "bookmarks", "runs", "terminal", "context"]) {
         await page.locator(`#tab-${tab}`).click();
         await expect(page.locator(`#panel-${tab}`)).toBeVisible();
       }

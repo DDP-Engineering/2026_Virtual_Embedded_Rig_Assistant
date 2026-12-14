@@ -1,3 +1,17 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: "Open files in separate tabs or reuse a preview tab. Choose a default for each workbench."
+      ro: "Deschide fișiere în file separate sau într-o previzualizare. Alege modul pentru fiecare workbench."
+      de: "Dateien in separaten Tabs oder einer Vorschau öffnen. Jeder Workbench kann eine Vorgabe haben."
+      fr: "Ouvrez les fichiers séparément ou dans un aperçu. Choisissez le mode par banc."
+  - category: improved
+    topic: { en: Right panel, ro: Panoul din dreapta, de: Rechter Bereich, fr: Panneau droit }
+    text:
+      en: "New workbenches show Files, Changes and artifacts, Plan, and Terminal."
+      ro: "Workbench-urile noi afișează Fișiere, Modificări și artefacte, Plan și Terminal."
+      de: "Neue Workbenches zeigen Dateien, Änderungen und Artefakte, Plan und Terminal."
+      fr: "Les nouveaux bancs affichent Fichiers, Modifications et artefacts, Plan et Terminal."

@@ -11,7 +11,7 @@ import { sessionIdSchema } from "./session.js";
 import { terminalPreferencesSchema } from "./terminal-status.js";
 import { updateChannelSchema, updateModeSchema } from "./updates.js";
 import { webAccessDefaults, webAccessSettingsSchema } from "./web-access.js";
-import { workbenchIdSchema } from "./workbench.js";
+import { fileOpenModeSchema, workbenchIdSchema } from "./workbench.js";
 
 export const commandShellOptionSchema = z.strictObject({
   id: z.enum(["pwsh", "powershell", "cmd", "bash"]),
@@ -142,6 +142,7 @@ const mutable = {
   ]),
   chatFontSize: fontSizeSchema.optional(),
   codeFontSize: fontSizeSchema.optional(),
+  fileOpenMode: fileOpenModeSchema.optional(),
   defaultModel: modelReferenceSchema.nullable(),
   providers: providerSettingsSchema,
   updates: z.strictObject({ mode: updateModeSchema, channel: updateChannelSchema }),
@@ -175,6 +176,7 @@ export const settingsPatchSchema = z.strictObject({
   textScale: mutable.textScale.optional(),
   chatFontSize: mutable.chatFontSize,
   codeFontSize: mutable.codeFontSize,
+  fileOpenMode: mutable.fileOpenMode,
   defaultModel: mutable.defaultModel.optional(),
   recentWorkbenches: mutable.recentWorkbenches.optional(),
   updates: z

@@ -52,6 +52,8 @@ async function setupPluginWorkbench(page: Page, rendererUrl: string) {
   await page.locator('[data-i18n="nav.welcome"]').click();
   await page.locator("#workbench-name").fill("Bench");
   await page.locator('[data-action="choose-create"]').click();
+  await page.locator('[data-project-section="interface"]').click();
+  await page.locator('[data-panel-tab-toggle="runs"]').check();
   await page.locator('[data-action="create-workbench"]').click();
   await page.locator('[data-action="plugins-nav"]').click();
   await expect(page.locator("[data-library-tabs]")).toHaveCount(0);

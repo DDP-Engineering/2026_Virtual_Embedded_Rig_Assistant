@@ -25,7 +25,8 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
   });
   const { rows, pager } = usePaged(list.data ?? []);
   return (
-    <section className="changes-tab" aria-label={t("panel.changes")}>
+    <section className="changes-tab" aria-labelledby="session-changes-heading">
+      <h2 id="session-changes-heading">{t("panel.changes")}</h2>
       {error !== undefined || list.isError ? (
         <>
           <ErrorMessage error={error ?? list.error} />

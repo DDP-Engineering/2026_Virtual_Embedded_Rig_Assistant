@@ -1425,7 +1425,11 @@ test("session list creation, rename, confirmed delete and tool details work by k
   expect(summary.parentElement?.textContent).toContain("Source line");
 }, 15_000);
 test("context-limit retains full history and accepts another instruction; Context and Markdown are safe", async () => {
-  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  const { config } = await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  await api.invoke("workbench.config.update", {
+    workbenchId: config.id,
+    patch: { interface: { right_panel_tabs: [...config.interface.right_panel_tabs, "context"] } },
+  });
   await mount();
   const list = await api.invoke("session.list", {}),
     id = list.find((s) => s.title === "Context limit")?.id as string;

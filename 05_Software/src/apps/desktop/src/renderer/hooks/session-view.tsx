@@ -10,7 +10,7 @@ function unchanged() {}
 
 /**
  * One session view per window (PERF-05): one snapshot, subscription and revision poll for the open
- * session, shared by the chat and the Changes, Artifacts and Plan tabs.
+ * session, shared by the chat, Changes and artifacts, and Plan.
  */
 export function SessionViewProvider({
   id,

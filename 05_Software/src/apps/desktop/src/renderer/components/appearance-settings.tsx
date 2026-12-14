@@ -1,5 +1,11 @@
 // REQ-UX-032aab57 REQ-UX-58a693f3 REQ-UX-4a040003 REQ-UX-4a040004
-import { type Settings, type SettingsPatch, typographyDefaults } from "@vera/shared";
+import {
+  defaultFileOpenMode,
+  type FileOpenMode,
+  type Settings,
+  type SettingsPatch,
+  typographyDefaults,
+} from "@vera/shared";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { setAppearancePreview } from "../hooks/appearance-preview.js";
@@ -24,9 +30,13 @@ export function AppearanceSettings({
     textScale: settings.textScale,
     chatFontSize: settings.chatFontSize ?? typographyDefaults.chatFontSize,
     codeFontSize: settings.codeFontSize ?? typographyDefaults.codeFontSize,
+    fileOpenMode: settings.fileOpenMode ?? defaultFileOpenMode,
   };
   const { draft, edits, dirty, set, reset } = useSettingsDraft(saved, dirtyChanged);
-  useEffect(() => setAppearancePreview(edits), [edits]);
+  useEffect(() => {
+    const { fileOpenMode: _, ...appearanceEdits } = edits;
+    setAppearancePreview(appearanceEdits);
+  }, [edits]);
   useEffect(() => () => setAppearancePreview(undefined), []);
   const sizes = [
     { label: t("appearance.extraSmall"), scale: 0.75, size: 10 },
@@ -93,6 +103,18 @@ export function AppearanceSettings({
             ))}
           </select>
         </div>
+        <label className="language-field">
+          {t("documents.fileOpenMode")}
+          <select
+            id="appearance-file-open-mode"
+            disabled={disabled}
+            value={draft.fileOpenMode}
+            onChange={(event) => set({ fileOpenMode: event.target.value as FileOpenMode })}
+          >
+            <option value="separate">{t("documents.separateTab")}</option>
+            <option value="preview">{t("documents.previewTab")}</option>
+          </select>
+        </label>
         <button
           type="button"
           disabled={disabled}

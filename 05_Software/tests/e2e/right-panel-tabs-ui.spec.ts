@@ -20,17 +20,22 @@ test("workbench tab drafts, saved navigation and all-hidden recovery", { tag: "@
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await editor.locator('[data-project-section="interface"]').click();
   };
-  const ids = () => page.locator('.panel-tabs [role="tab"]').evaluateAll((tabs) => tabs.map((tab) => tab.id));
+  const tabs = page.locator('.panel-tabs [role="tab"]');
+  const ids = () => tabs.evaluateAll((elements) => elements.map((tab) => tab.id));
+  const defaults = ["tab-docs", "tab-changes", "tab-plan", "tab-terminal"];
   await page.keyboard.press("Control+Shift+T");
   await expect(page.locator("#tab-terminal")).toHaveAttribute("aria-selected", "true");
+  expect(await ids()).toEqual(defaults);
+  await expect(page.getByRole("tab", { name: "Changes and artifacts", exact: true })).toBeVisible();
   await edit();
   await editor.getByRole("checkbox", { name: "Terminal", exact: true }).uncheck();
   await expect(page.locator("#tab-terminal")).toBeVisible();
   await editor.locator("[data-project-cancel]").click();
   await edit();
   await expect(editor.getByRole("checkbox", { name: "Terminal", exact: true })).toBeChecked();
-  for (const id of ["context", "changes", "artifacts", "runs", "terminal"])
+  for (const id of ["changes", "terminal"]) {
     await editor.locator(`[data-panel-tab-toggle="${id}"]`).uncheck();
+  }
   await editor.locator("[data-project-save]").click();
   await expect(page.locator('[data-panel="right"]')).toHaveAttribute("data-tab", "docs");
   expect(await ids()).toEqual(["tab-docs", "tab-plan"]);
@@ -46,10 +51,10 @@ test("workbench tab drafts, saved navigation and all-hidden recovery", { tag: "@
   await expect(editor.locator('[data-project-section="interface"]')).toHaveAttribute("aria-current", "page");
   await editor.locator("[data-project-cancel]").click();
   await other.locator(".workbench-group-name").click();
-  await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(7);
+  await expect(tabs).toHaveCount(4);
   await expect(page.locator("#tab-docs")).toHaveAttribute("aria-selected", "true");
   await first.locator(".workbench-group-name").click();
-  await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(2);
+  await expect(tabs).toHaveCount(2);
   await expect(page.locator("#tab-docs")).toHaveAttribute("aria-selected", "true");
   await edit();
   await editor.locator('[data-panel-tab-toggle="docs"]').uncheck();
@@ -68,7 +73,7 @@ test("workbench tab drafts, saved navigation and all-hidden recovery", { tag: "@
   await expect(editor.getByRole("checkbox", { name: "Terminal", exact: true })).not.toBeChecked();
   await editor.locator("[data-restore-panel-tabs]").click();
   await editor.locator("[data-project-save]").click();
-  await expect(page.locator('.panel-tabs [role="tab"]')).toHaveCount(7);
+  await expect.poll(ids).toEqual(defaults);
   await expect(page.locator(".panel-close")).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -74,7 +74,11 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
       async ({ folder, baseUrl }) => {
         const api = (window as unknown as { vera: VeraBridge }).vera;
         await api.invoke("app.settings.update", { language: "en" });
-        const wb = await api.invoke("workbench.create", { folder, name: "Board" });
+        const wb = await api.invoke("workbench.create", {
+          folder,
+          name: "Board",
+          config: { interface: { right_panel_tabs: ["context"] } },
+        });
         await api.invoke("providers.save", {
           provider: "custom",
           config: {

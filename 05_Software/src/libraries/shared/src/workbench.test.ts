@@ -4,18 +4,18 @@ import {
   documentFolderPattern,
   documentPatternFolder,
   mergeWorkbench,
+  resolveFileOpenMode,
   rightPanelTabIds,
   workbenchSchema as schema,
   configWarnings as warnings,
   workbenchPatchSchema,
 } from "./workbench.js";
 
-it("defaults to every content tab, preserves presentation settings and validates tab identities", () => {
+it("defaults to four ordered content tabs and validates each workbench's selection", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
-  // REQ-UX-effec625: Bookmarks is opt-in, after Plan, and not in the default set.
+  expect(defaultRightPanelTabs).toEqual(["docs", "changes", "plan", "terminal"]);
   expect(base.interface.right_panel_tabs).toEqual(defaultRightPanelTabs);
-  expect(defaultRightPanelTabs).not.toContain("bookmarks");
-  expect(rightPanelTabIds.indexOf("bookmarks")).toBe(rightPanelTabIds.indexOf("plan") + 1);
+  expect(rightPanelTabIds).toEqual(["docs", "changes", "plan", "bookmarks", "runs", "terminal", "context"]);
   for (const right_panel_tabs of [[], ["docs"], [...rightPanelTabIds]]) {
     const config = mergeWorkbench(base, workbenchPatchSchema.parse({ interface: { right_panel_tabs } }));
     expect(mergeWorkbench(config, { name: "Other", interface: {} }).interface.right_panel_tabs).toEqual(
@@ -32,6 +32,19 @@ it("defaults to every content tab, preserves presentation settings and validates
   const extended = schema.parse({ ...base, interface: { extra: true } });
   expect(warnings(extended)).toContainEqual({ code: "UNKNOWN_KEY", path: "interface.extra" });
   expect(workbenchPatchSchema.safeParse({ interface: { extra: true } }).success).toBe(false);
+});
+
+it("resolves Files preferences through the live app default and validates workbench overrides", () => {
+  const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
+  expect(resolveFileOpenMode(undefined, base.interface.file_open_mode)).toBe("separate");
+  expect(resolveFileOpenMode("preview", base.interface.file_open_mode)).toBe("preview");
+  const own = mergeWorkbench(base, { interface: { file_open_mode: "separate" } });
+  expect(resolveFileOpenMode("preview", own.interface.file_open_mode)).toBe("separate");
+  const inherited = mergeWorkbench(own, { interface: { file_open_mode: "inherit" } });
+  expect(resolveFileOpenMode("preview", inherited.interface.file_open_mode)).toBe("preview");
+  expect(resolveFileOpenMode("separate", inherited.interface.file_open_mode)).toBe("separate");
+  expect(workbenchPatchSchema.safeParse({ interface: { file_open_mode: "always" } }).success).toBe(false);
+  expect(schema.safeParse({ ...base, interface: { file_open_mode: null } }).success).toBe(false);
 });
 
 // REQ-DATA-7521ac37

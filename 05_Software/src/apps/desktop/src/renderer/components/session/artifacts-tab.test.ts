@@ -82,15 +82,21 @@ function reads(rows: ArtifactContent[]) {
     return original(channel, raw);
   }) as typeof api.invoke);
 }
-it("connects Artifacts to the selected session empty state", async () => {
+it("shows change and artifact empty states for the selected session in one panel", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount(createElement(App));
   await settle();
   await act(async () => button("Empty session").click());
   await act(async () => container.querySelector<HTMLButtonElement>("[data-toggle=right]")?.click());
-  await act(async () => button("Artifacts").click());
+  await act(async () => button("Changes and artifacts").click());
   await settle();
-  expect(container.querySelector("#panel-artifacts")?.textContent).toContain("No artifacts in this session.");
+  const panel = container.querySelector("#panel-changes");
+  expect(Array.from(panel?.querySelectorAll("h2") ?? [], (heading) => heading.textContent)).toEqual([
+    "Changes",
+    "Artifacts",
+  ]);
+  expect(panel?.textContent).toContain("No changes in this session.");
+  expect(panel?.textContent).toContain("No artifacts in this session.");
 });
 function download(sessionId: string): WebDownload {
   const downloadId = "f203834e-881c-40da-940d-432276c10d04";
@@ -175,7 +181,7 @@ it("refreshes live saves/overwrite and isolates late opens after navigation", as
     };
   }) as unknown as typeof api.subscribe);
   const render = await mount(createElement(ArtifactsTab, { workbenchId: "wb", sessionId: a.id }));
-  await settle();
+  await vi.waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("Hello"));
   const updated = { ...artifact(a.id), content: "# Updated" };
   rows[0] = updated;
   await act(async () =>
@@ -186,10 +192,9 @@ it("refreshes live saves/overwrite and isolates late opens after navigation", as
       bytes: 9,
     }),
   );
-  await settle();
-  expect(container.querySelector("h1")?.textContent).toBe("Updated");
+  await vi.waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("Updated"));
   await render(createElement(ArtifactsTab, { workbenchId: "wb", sessionId: b.id }));
-  expect(container.textContent).toContain("No artifacts in this session.");
+  await vi.waitFor(() => expect(container.textContent).toContain("No artifacts in this session."));
   expect(listeners.has(a.id)).toBe(false);
 });
 it("keeps delayed old open and action failures out of the newly selected session", async () => {

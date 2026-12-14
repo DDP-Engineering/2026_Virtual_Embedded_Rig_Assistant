@@ -1,6 +1,6 @@
 // REQ-UX-28ad0003 REQ-UX-2504362b REQ-UX-d455531b REQ-UX-0c1aea14 REQ-UX-597b7c82
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { veraError } from "@vera/shared";
+import { defaultFileOpenMode, type FileOpenMode, veraError } from "@vera/shared";
 import { ListCollapse, ListRestart } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,12 +17,14 @@ export function DocsTab({
   workbenchId,
   indexLease,
   gitEnabled = false,
+  fileOpenMode = defaultFileOpenMode,
   readOnly,
   editExclusions,
 }: {
   workbenchId: string;
   indexLease: number;
   gitEnabled?: boolean;
+  fileOpenMode?: FileOpenMode;
   readOnly: boolean;
   /** Opens Edit workbench > Documents & RAG, from the count guard's "Edit exclusions". */
   editExclusions?: () => void;
@@ -165,6 +167,7 @@ export function DocsTab({
             describe={describe}
             query={search}
             expansion={expansion}
+            fileOpenMode={fileOpenMode}
             gitLease={gitEnabled ? indexLease : undefined}
             gitEntries={gitSnapshot?.state === "ready" ? gitSnapshot.entries : undefined}
             gitChangesOnly={gitSnapshot?.state === "ready" && git.filtered}
@@ -200,7 +203,7 @@ export function DocsTab({
                       <button
                         type="button"
                         aria-label={t("documents.openNamed", { path: hit.displayRef ?? hit.ref })}
-                        onClick={() => open?.({ ref: hit.ref })}
+                        onClick={() => open?.({ ref: hit.ref }, undefined, fileOpenMode)}
                       >
                         {t("documents.open")}
                       </button>

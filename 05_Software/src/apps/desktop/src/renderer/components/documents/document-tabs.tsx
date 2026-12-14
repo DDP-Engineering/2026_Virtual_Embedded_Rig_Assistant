@@ -303,6 +303,7 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
           {entries.map((entry, index) => {
             const document_ = entry.key !== CHAT;
             const pinned = "pinned" in entry && entry.pinned === true;
+            const preview = "preview" in entry && entry.preview === true;
             return (
               // biome-ignore lint/a11y/noStaticElementInteractions: drag and drop only; the keyboard moves tabs with Ctrl+Shift+PageUp/PageDown and the tab menu.
               <div
@@ -310,6 +311,7 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
                 key={entry.key}
                 data-selected={index === selectedIndex || (!document_ && split.visible)}
                 data-pinned={pinned || undefined}
+                data-preview={preview || undefined}
                 data-drop={drop === entry.key || undefined}
                 draggable={document_ || undefined}
                 onDragStart={
@@ -331,7 +333,9 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
                   id={tabId(index)}
                   data-tab-key={entry.key}
                   aria-selected={index === selectedIndex || (!document_ && split.visible)}
-                  aria-description={pinned ? t("documents.pinnedTab") : undefined}
+                  aria-description={
+                    preview ? t("documents.previewTab") : pinned ? t("documents.pinnedTab") : undefined
+                  }
                   aria-controls={panelId(index)}
                   aria-haspopup={document_ ? "menu" : undefined}
                   tabIndex={index === selectedIndex ? 0 : -1}

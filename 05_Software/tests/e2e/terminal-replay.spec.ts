@@ -173,7 +173,6 @@ api.invoke = (channel, input) => channel.startsWith('terminal.')
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="interface"]').click();
     await page.locator('[data-panel-tab-toggle="terminal"]').uncheck();
-    await page.locator('[data-panel-tab-toggle="runs"]').uncheck();
     await page.locator("[data-project-save]").click();
     await expect(page.locator("#tab-terminal")).toHaveCount(0);
     await expect(page.locator("#tab-runs")).toHaveCount(0);

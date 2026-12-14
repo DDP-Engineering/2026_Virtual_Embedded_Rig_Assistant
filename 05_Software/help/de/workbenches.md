@@ -53,7 +53,17 @@ Workbench- und Benutzer-Skills bieten **Anweisungen bearbeiten**. Offizielle und
 
 ## Tabs im rechten Bereich
 
-Öffnen Sie **Workbench bearbeiten > Oberfläche > Tabs im rechten Bereich**. Wählen Sie die sichtbaren Tabs: Anweisungen und Skills, Dateien, Änderungen, Artefakte, Plan, Lesezeichen, Läufe und Terminal. Standardmäßig sind alle außer **Lesezeichen** ausgewählt; diesen Tab schalten Sie selbst ein. **Standard wiederherstellen** wählt im Entwurf alle außer Lesezeichen aus; **Speichern** übernimmt den Entwurf, **Abbrechen** verwirft ihn.
+Öffnen Sie **Workbench bearbeiten > Oberfläche > Tabs im rechten Bereich**. Die Tabs erscheinen in dieser Reihenfolge. Ein Häkchen kennzeichnet Tabs, die in einer neuen Workbench aktiviert sind.
+
+1. **Dateien** ✓
+2. **Änderungen und Artefakte** ✓
+3. **Plan** ✓
+4. **Lesezeichen**
+5. **Läufe**
+6. **Terminal** ✓
+7. **Anweisungen und Skills**
+
+**Standard wiederherstellen** setzt den Entwurf auf die Standardauswahl zurück. **Speichern** übernimmt den Entwurf und **Abbrechen** verwirft ihn.
 
 Beim Wechsel des Workbenchs wird **Dateien** ausgewählt, falls der Tab sichtbar ist, sonst der erste verfügbare Tab.
 

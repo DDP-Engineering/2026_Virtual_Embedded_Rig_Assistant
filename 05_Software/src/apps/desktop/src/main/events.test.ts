@@ -329,7 +329,11 @@ it("scrubs event user text while short secrets preserve protocol fields and disc
       allowed_commands: ["npm test", `npm ${privateKey}`],
     },
     chat: { detail: "minimal", extension: privateKey },
-    interface: { right_panel_tabs: ["context", "terminal"], extension: privateKey },
+    interface: {
+      right_panel_tabs: ["context", "terminal"],
+      file_open_mode: "preview",
+      extension: privateKey,
+    },
     [privateKey]: { detail: privateKey },
   });
   for (const short of [
@@ -346,6 +350,8 @@ it("scrubs event user text while short secrets preserve protocol fields and disc
     "minimal",
     "interface",
     "right_panel_tabs",
+    "file_open_mode",
+    "preview",
     "context",
     "terminal",
   ]) {
@@ -373,6 +379,7 @@ it("scrubs event user text while short secrets preserve protocol fields and disc
     }
     expect(send.mock.calls[1]?.[1].event.config.chat.detail).toBe("minimal");
     expect(send.mock.calls[1]?.[1].event.config.interface.right_panel_tabs).toEqual(["context", "terminal"]);
+    expect(send.mock.calls[1]?.[1].event.config.interface.file_open_mode).toBe("preview");
     expect(send.mock.calls[0]?.[1]).toEqual({ topic: "app", id: "app", event: { type: "settings.changed" } });
   }
 });

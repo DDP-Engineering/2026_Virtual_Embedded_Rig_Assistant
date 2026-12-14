@@ -199,14 +199,14 @@ test("native approved PDF download opens locally, persists offline and rejects f
       await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
     }
     await page.locator('[aria-controls="right-panel"]').click();
-    // Downloads belong to the workbench and are listed in Artifacts, not in Files.
+    // Workbench downloads are listed under Changes and artifacts.
     await page.locator("#tab-docs").click();
     await expect(page.locator("#panel-docs").getByRole("heading", { name: "Downloaded files" })).toHaveCount(
       0,
     );
-    await page.locator("#tab-artifacts").click();
+    await page.locator("#tab-changes").click();
     await expect(
-      page.locator("#panel-artifacts").getByRole("heading", { name: "Downloaded files" }),
+      page.locator("#panel-changes").getByRole("heading", { name: "Downloaded files" }),
     ).toBeVisible();
     const indexed = await page.evaluate(
       async (workbenchId) =>

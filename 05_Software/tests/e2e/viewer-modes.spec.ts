@@ -4,6 +4,7 @@ import { _electron, expect, type Page } from "@playwright/test";
 import type { Channel, Request, Response, VeraBridge } from "@vera/shared";
 import { test } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
+import { saveSettings } from "./settings-navigation.js";
 
 const evidence = resolve("test-outputs/viewer-modes");
 const invoke = <C extends Channel>(page: Page, channel: C, request: Request<C>): Promise<Response<C>> =>
@@ -26,6 +27,99 @@ async function markdownModes(page: Page) {
   await choose(page, "hex");
   await expect(panel(page).locator('[data-hex-byte="0"]')).toBeVisible();
 }
+
+test("Files previews reuse one tab and respect the workbench preference", {
+  tag: "@parallel-browser",
+}, async ({ page, rendererUrl }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${rendererUrl}/?mock=chat`);
+  await page.locator('[data-i18n="nav.settings"]').click();
+  await page.locator('[data-section="appearance"]').click();
+  const global = page.getByRole("combobox", { name: "Tab opening mode", exact: true });
+  await expect(global).toHaveValue("separate");
+  const themeBounds = await page.locator("#appearance-theme").boundingBox();
+  const modeBounds = await global.boundingBox();
+  if (!themeBounds || !modeBounds) throw Error("Missing appearance control bounds");
+  expect(modeBounds.x).toBeGreaterThan(themeBounds.x + themeBounds.width);
+  expect(modeBounds.y + modeBounds.height / 2).toBeCloseTo(themeBounds.y + themeBounds.height / 2, 0);
+  await global.selectOption("preview");
+  await saveSettings(page);
+  await page.locator('[data-action="leave-settings"]').click();
+
+  const overview = page.locator("[data-workbench-entry] .workbench-group-name");
+  await overview.click();
+  const session = page.locator("[data-session]").first();
+  await session.click();
+  const toggle = page.locator('[data-toggle="right"]');
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await page.locator("#tab-docs").click();
+  const files = page.locator("#panel-docs");
+  const docs = files.locator('[data-tree-path="docs"]');
+  if ((await docs.getAttribute("aria-expanded")) === "false") await docs.click();
+  const board = files.locator('[data-tree-path="board.txt"]');
+  const markdown = files.locator('[data-tree-path="docs/a.md"]');
+  const html = files.locator('[data-tree-path="docs/a.html"]');
+  const strip = page.locator("[data-document-tabs]");
+  const tabs = strip.getByRole("tab");
+  const preview = strip.locator("[data-preview]").getByRole("tab");
+
+  await markdown.click();
+  await expect(preview).toHaveText("a.md");
+  await board.focus();
+  await board.press("Enter");
+  await expect(preview).toHaveText("board.txt");
+  await expect(tabs).toHaveText(["Chat", "board.txt"]);
+  await expect(panel(page)).toContainText("Board uses 3.3 V.");
+
+  await board.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open in separate tab", exact: true }).click();
+  await expect(tabs).toHaveText(["Chat", "board.txt"]);
+  await expect(preview).toHaveCount(0);
+  await markdown.click();
+  await preview.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Pin tab", exact: true }).click();
+  await html.click();
+  await expect(preview).toHaveText("a.html");
+  await expect(strip.locator("[data-pinned]").getByRole("tab")).toHaveText("a.md");
+
+  const chooseWorkbenchMode = async (before: string, after: string) => {
+    await overview.click();
+    await page.locator('[data-action="edit-workbench-overview"]').click();
+    await page.locator('[data-project-section="interface"]').click();
+    const option = page.getByRole("combobox", { name: "Tab opening mode", exact: true });
+    await expect(option).toHaveValue(before);
+    const restoreBounds = await page.locator("[data-restore-panel-tabs]").boundingBox();
+    const optionBounds = await option.boundingBox();
+    if (!restoreBounds || !optionBounds) throw Error("Missing workbench control bounds");
+    expect(restoreBounds.x).toBeGreaterThan(optionBounds.x + optionBounds.width);
+    expect(restoreBounds.y + restoreBounds.height / 2).toBeCloseTo(
+      optionBounds.y + optionBounds.height / 2,
+      0,
+    );
+    await option.selectOption(after);
+    await page.locator("[data-project-save]").click();
+    await session.click();
+  };
+  await chooseWorkbenchMode("inherit", "separate");
+  const closeBoard = strip.getByRole("button", { name: "Close board.txt", exact: true });
+  await closeBoard.click();
+  await board.click();
+  await expect(preview).toHaveText("a.html");
+  await expect(tabs).toHaveText(["Chat", "a.md", "a.html", "board.txt"]);
+
+  await chooseWorkbenchMode("separate", "inherit");
+  await closeBoard.click();
+  await board.click();
+  await expect(preview).toHaveText("board.txt");
+  await expect(tabs).toHaveText(["Chat", "a.md", "board.txt"]);
+
+  await page.reload();
+  await overview.click();
+  await session.click();
+  await expect(tabs).toHaveText(["Chat", "a.md"]);
+  await expect(strip.locator("[data-pinned]").getByRole("tab")).toHaveText("a.md");
+});
 
 test("Chat and the chosen tab split, resize and fall back to the same tab strip", {
   tag: "@parallel-browser",

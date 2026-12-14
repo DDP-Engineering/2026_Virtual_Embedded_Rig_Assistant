@@ -124,7 +124,7 @@ Les signets enregistrés restent dans les exports JSON ; Markdown indique les me
 
 ## Le panneau droit
 
-**Afficher/masquer le panneau droit** affiche des onglets pour la session ouverte : **Instructions et compétences** (instructions du banc de travail et compétences disponibles), **Fichiers**, **Modifications**, **Artefacts** (résultats texte enregistrés par l’agent, avec **Exporter** et **Afficher dans le dossier**, suivis des **Fichiers téléchargés** du banc de travail), **Plan** (la liste de tâches de l’agent) et **Exécutions** (exécutions de programmes des plugins).
+Utilisez **Afficher/masquer le panneau droit** pour voir les onglets de la session ouverte. **Modifications et artefacts** présente les changements de fichiers de la session et les résultats texte enregistrés. Pour les artefacts, utilisez **Exporter** ou **Afficher dans le dossier**. Les **Fichiers téléchargés** du banc de travail apparaissent sous les artefacts. **Plan** affiche la liste des tâches de l’agent. Consultez [Onglets du panneau droit](workbenches.md) pour connaître les onglets activés par défaut et savoir comment activer les autres.
 
 Sélectionnez une modification dans **Modifications** pour ouvrir son diff dans un onglet à côté du Chat.
 
@@ -132,6 +132,8 @@ Demandez à l’agent de trouver et de réutiliser un artefact texte enregistré
 même après l’avoir rouverte. Pour choisir un artefact précis, donnez sa référence exacte `artifact:...`.
 
 ## Onglets ouverts
+
+Dans **Paramètres > Apparence et langue**, choisissez **Onglets séparés** ou **Onglet d’aperçu** sous **Ouverture des onglets**. Chaque banc peut utiliser le réglage de l’application ou choisir son mode dans **Modifier le banc > Interface**. En mode aperçu, le prochain fichier ouvert depuis **Fichiers** remplace l’aperçu à côté du Chat. Pour garder un fichier ouvert, choisissez **Ouvrir dans un onglet séparé** dans son menu contextuel ou épinglez l’onglet d’aperçu. L’aperçu reste disponible tant que VERA est ouvert. Les onglets séparés et épinglés peuvent être restaurés au redémarrage.
 
 Choisissez **Rouvrir le dernier onglet fermé** à côté du chat pour retrouver un document ou une comparaison de la session en cours. Faites un clic droit et choisissez **Épingler l’onglet** pour le garder près du chat lors d’une fermeture groupée. Choisissez **Rechercher dans les onglets ouverts** pour filtrer par titre ou chemin, puis sélectionnez un résultat avec la souris ou avec les flèches et Entrée.
 

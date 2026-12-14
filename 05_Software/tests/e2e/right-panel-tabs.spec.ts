@@ -70,6 +70,7 @@ test("right-panel visibility saves per workbench, preserves running terminals an
     await firstGroup().locator(`[data-session="${one.id}"]`).click();
     await page.keyboard.press("Control+Shift+T");
     await expect(page.locator("#tab-terminal")).toHaveAttribute("aria-selected", "true");
+    expect(await visibleIds(page)).toEqual(["tab-docs", "tab-changes", "tab-plan", "tab-terminal"]);
     await expect
       .poll(async () => (await invoke(page, "terminal.list", { workbenchId: first.config.id })).length)
       .toBe(1);
@@ -88,30 +89,27 @@ test("right-panel visibility saves per workbench, preserves running terminals an
     await expect.poll(async () => (await output()).output).toContain("PANEL_TICK");
     await editTabs(page);
     await page.locator('[data-panel-tab-toggle="terminal"]').uncheck();
-    await page.locator('[data-panel-tab-toggle="context"]').uncheck();
-    await page.locator('[data-panel-tab-toggle="runs"]').uncheck();
     // The saved selection, not the settings draft, controls the shell.
     await expect(page.locator("#tab-terminal")).toHaveCount(1);
     await page.locator("[data-project-cancel]").click();
     await expect(page.locator("#tab-terminal")).toHaveCount(1);
     await editTabs(page);
-    for (const id of ["terminal", "context", "runs"])
-      await page.locator(`[data-panel-tab-toggle="${id}"]`).uncheck();
+    await page.locator('[data-panel-tab-toggle="terminal"]').uncheck();
     await page.locator("[data-project-save]").click();
     await expect(page.locator('[data-panel="right"]')).toHaveAttribute("data-tab", "docs");
-    expect(await visibleIds(page)).toEqual(["tab-docs", "tab-changes", "tab-artifacts", "tab-plan"]);
+    expect(await visibleIds(page)).toEqual(["tab-docs", "tab-changes", "tab-plan"]);
     const before = (await output()).output.length;
     await expect.poll(async () => (await output()).output.length).toBeGreaterThan(before);
     expect((await invoke(page, "terminal.list", { workbenchId: first.config.id }))[0]?.running).toBe(true);
     for (const session of [one, two]) {
       await firstGroup().locator(`[data-session="${session.id}"]`).click();
-      expect(await visibleIds(page)).toEqual(["tab-docs", "tab-changes", "tab-artifacts", "tab-plan"]);
+      expect(await visibleIds(page)).toEqual(["tab-docs", "tab-changes", "tab-plan"]);
     }
     await page.keyboard.press("Control+Shift+T");
     await expect(page.locator("#tab-terminal")).toHaveCount(0);
     await page.locator("[data-configure-panel-tabs]").click();
     await expect(page.locator('[data-project-section="interface"]')).toHaveAttribute("aria-current", "page");
-    for (const id of ["docs", "changes", "artifacts", "plan"])
+    for (const id of ["docs", "changes", "plan"])
       await page.locator(`[data-panel-tab-toggle="${id}"]`).uncheck();
     await page.locator("[data-project-save]").click();
     await expect(page.locator('[data-panel="right"]')).toHaveCount(0);
