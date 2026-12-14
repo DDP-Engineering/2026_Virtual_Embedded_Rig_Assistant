@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-DATA-9d9c02ca"
+title = "Keep imported external chats unique per workbench"
+status = "active"
+requirement = "When the user imports the same provider conversation again into a workbench, VERA shall report it as already imported while keeping the original imported session."
+verification = "Import a source identity twice after reopening the workbench, including after archiving the first copy, and verify one persisted session and a duplicate outcome."
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/compaction-durable.test.ts", "05_Software/tests/e2e/import-chats.spec.ts"]
+created = 2026-12-14
+updated = 2026-12-14

@@ -392,6 +392,8 @@ function reduce(d: Draft, event: SessionEvent): void {
       }
       break;
     }
+    case "session.imported":
+      break;
     case "session.interrupted":
       d.list("interrupted").push(event.turnId);
       break;

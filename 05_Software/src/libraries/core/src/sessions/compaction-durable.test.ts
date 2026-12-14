@@ -184,6 +184,33 @@ it("resumes imported plain text under new IDs without replaying or inheriting pr
 });
 
 type Usage = Extract<SessionEvent, { type: "usage.updated" }>;
+
+it("imports an external chat into an empty workbench only once across archive and restart", async () => {
+  const gateway = scriptedGateway(32_768, () => 0);
+  const env = await durableSetup(gateway);
+  env.host.scrub = (text) => text.replaceAll("secret", "***");
+  const key = "a".repeat(64);
+  const messages = [
+    { role: "user", text: "Ask secret" },
+    { role: "assistant", text: "Reply" },
+  ] as const;
+  expect(env.service.importExternalTranscript).toBeTypeOf("function");
+  const imported = env.service.importExternalTranscript(key, "External chat", messages);
+  expect(imported).not.toBeNull();
+  const id = imported?.id ?? "";
+  expect(env.events(id)).toEqual([
+    expect.objectContaining({ type: "session.updated" }),
+    expect.objectContaining({ type: "session.imported", key }),
+    expect.objectContaining({ type: "message.user", text: "Ask ***" }),
+    expect.objectContaining({ type: "message.done", text: "Reply" }),
+  ]);
+  expect(gateway.requests).toHaveLength(0);
+  env.service.setArchived(id, true);
+  await env.restart();
+  expect(env.service.importExternalTranscript(key, "Changed title", messages)).toBeNull();
+  expect(env.service.list()).toEqual([expect.objectContaining({ id, archived: true })]);
+});
+
 const preflight = (events: SessionEvent[]) =>
   events.filter((e): e is Usage => e.type === "usage.updated" && e.contextTokens !== undefined).at(-1);
 

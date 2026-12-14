@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: new
+    topic: { en: Import chats, ro: Importă conversații, de: Chats importieren, fr: Importer des discussions }
+    text:
+      en: "Select local Claude Code and Codex chats and import them into a workbench."
+      ro: "Selectează conversații locale din Claude Code și Codex și importă-le într-un workbench."
+      de: "Wähle lokale Chats aus Claude Code und Codex und importiere sie in eine Workbench."
+      fr: "Importez les discussions locales sélectionnées de Claude Code et Codex dans un banc."
+  - category: new
     topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
     text:
       en: "Keep the computer awake while VERA runs. The screen can still turn off."

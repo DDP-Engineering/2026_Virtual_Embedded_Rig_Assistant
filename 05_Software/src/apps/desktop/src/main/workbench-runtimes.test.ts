@@ -366,8 +366,8 @@ it("announces each lifecycle change and settled release, and keeps subscriptions
 it("retains a terminal workbench without switching the Desktop foreground", async () => {
   const { runtimes } = harness();
   await runtimes.open("A");
-  const first = await runtimes.acquireTerminal("B");
-  const second = await runtimes.acquireTerminal("B");
+  const first = await runtimes.acquire("B");
+  const second = await runtimes.acquire("B");
   expect(first.runtime).toBe(second.runtime);
   expect(runtimes.foreground.workbench.getSnapshot().folder).toBe("A");
   await first.release();

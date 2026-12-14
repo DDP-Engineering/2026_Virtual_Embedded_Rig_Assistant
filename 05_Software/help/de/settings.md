@@ -14,6 +14,14 @@
 | **Über** | Version, Laufzeit, Lizenz und Komponenten von Drittanbietern |
 | **Diktat** | Lokale Whisper-Modelle und gesprochene Sprache |
 
+## Chats importieren
+
+Öffne **Chats importieren**, um lokale Unterhaltungen aus Claude-Code-Projekten und Codex-Sitzungsordnern zu sehen. Für jede Quelle kannst du einen anderen Ordner auswählen. Markiere Unterhaltungen, wähle die Ziel-Workbench und klicke auf **Auswahl importieren**. VERA öffnet die Quelldateien nur zum Lesen.
+
+VERA importiert sichtbare Nachrichten von Nutzer und Assistent in separate Sitzungen. Beim erneuten Import in dieselbe Workbench erscheint die Unterhaltung als bereits importiert. Wenn du in einer importierten Sitzung eine neue Nachricht sendest, kann der sichtbare Verlauf dem gewählten Anbieter als Kontext dienen.
+
+Wähle bei der manuellen Quellenauswahl den Ordner `projects` von Claude Code oder den Profilordner von Codex. VERA liest unkomprimierte JSONL-Transkripte. Bei einem erkannten Rücksprung zu einem früheren Zweig einer Claude-Unterhaltung meldet VERA einen Importfehler.
+
 ## Daten & Datenschutz
 
 ### Benachrichtigungen

@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-SEC-52ab6119"
+title = "Confine local chat import reads"
+status = "active"
+requirement = "When enumerating or reading an external chat, VERA shall open read-only transcript files confined to the discovered source root through main-issued selection handles."
+verification = "Place redirected entries in a source directory and submit an unknown handle; verify no outside content is returned and no source bytes are changed."
+affected_paths = ["05_Software/src/apps/desktop/src/main/chat-import.ts", "05_Software/src/apps/desktop/src/main/chat-import-source.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/chat-import.ts", "05_Software/src/libraries/shared/src/index.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/chat-import.test.ts", "05_Software/tests/e2e/import-chats.spec.ts"]
+created = 2026-12-14
+updated = 2026-12-14

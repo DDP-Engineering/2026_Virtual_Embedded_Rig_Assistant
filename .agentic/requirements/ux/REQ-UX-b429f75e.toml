@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-UX-b429f75e"
+title = "List selectable local chats in Settings"
+status = "active"
+requirement = "When the user opens Import chats in Desktop Settings, VERA shall display a paginated, selectable list of discovered Claude Code and Codex chats and a workbench destination selector."
+verification = "Open the page with both synthetic sources and two workbenches; select a subset and a destination, and verify only that subset can be submitted."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/import-chats.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+linked_tests = ["05_Software/tests/e2e/import-chats.spec.ts"]
+created = 2026-12-14
+updated = 2026-12-14

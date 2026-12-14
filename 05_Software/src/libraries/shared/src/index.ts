@@ -5,6 +5,7 @@ export * from "./artifacts.js";
 export * from "./bounded.js";
 export * from "./browser.js";
 export * from "./changes.js";
+export * from "./chat-import.js";
 export * from "./chatgpt.js";
 export * from "./command-prefix.js";
 export * from "./composer-images.js";

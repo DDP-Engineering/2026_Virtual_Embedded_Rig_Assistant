@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-d574903d"
+title = "Discover local Claude Code and Codex chats"
+status = "active"
+requirement = "When the user opens or refreshes Import chats, VERA shall list supported local Claude Code and Codex conversations found in their configured source directories, including discoverable archived Codex conversations."
+verification = "Supply two isolated source trees and verify their metadata is listed, including an archived Codex chat; omit one root and verify the other remains usable."
+affected_paths = ["05_Software/src/apps/desktop/src/main/chat-import.ts", "05_Software/src/apps/desktop/src/main/chat-import-source.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/chat-import.test.ts", "05_Software/tests/e2e/import-chats.spec.ts"]
+created = 2026-12-14
+updated = 2026-12-14

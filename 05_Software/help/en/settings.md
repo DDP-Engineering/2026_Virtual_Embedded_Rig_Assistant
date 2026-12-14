@@ -13,6 +13,15 @@
 | **Data & privacy** | Secret masking, delegated Full Access and desktop notifications |
 | **About** | Version, runtime, license and third-party components |
 | **Dictation** | Local Whisper models and spoken language |
+| **Import chats** | Local Claude Code and Codex conversations |
+
+## Import chats
+
+Open **Import chats** to list conversations from the local Claude Code projects and Codex session folders. Use **Choose folder** for a different source location. Select the conversations and a destination workbench, then choose **Import selected**. The source files are read-only during discovery and import.
+
+VERA imports visible user and assistant messages as separate sessions. A repeated import into the same workbench reports the conversation as already imported. After you send a new message in an imported session, its visible history can become context for the selected provider.
+
+Select Claude Code’s `projects` folder or the Codex profile folder when choosing a source manually. VERA reads plain JSONL transcripts. A Claude chat with a detected rewind branch is reported as an import failure.
 
 ## Data & privacy
 

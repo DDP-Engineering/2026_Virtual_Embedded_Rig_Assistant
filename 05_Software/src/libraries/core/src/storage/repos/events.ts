@@ -47,6 +47,15 @@ export class EventsRepository {
       .get(sessionId) as { enabled: string | null } | undefined;
     return row?.enabled === "true";
   }
+  /** Checks the durable marker even if the corresponding session is archived. */
+  hasExternalImport(key: string): boolean {
+    return !!this.db
+      .prepare(`SELECT 1 FROM sessions s WHERE EXISTS (
+        SELECT 1 FROM events e WHERE e.session_id=s.id AND e.seq=2 AND e.type='session.imported'
+          AND json_extract(e.payload_json,'$.key')=?
+      ) LIMIT 1`)
+      .get(key);
+  }
   /**
    * The message texts of a session. With `fragment` (printable ASCII), only the rows whose text can
    * contain it without regard to case are read and parsed: a superset the caller checks again.
