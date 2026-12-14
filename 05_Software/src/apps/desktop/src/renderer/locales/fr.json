@@ -1902,6 +1902,9 @@
     "inputTooLong": "La saisie dépasse {{limit}} caractères. Collez un extrait plus court."
   },
   "privacy": {
+    "backgroundGroup": "Fonctionnement en arrière-plan",
+    "keepComputerAwake": "Garder cet ordinateur actif",
+    "minimizeToTrayOnClose": "Réduire dans la zone de notification à la fermeture",
     "maskTitle": "Masquer les secrets enregistrés dans",
     "display": "Affichage",
     "runs": "Exécutions de programmes",

@@ -1,4 +1,9 @@
-import type { AppInfo, SettingsPatch, SettingsSnapshot } from "@vera/shared";
+import {
+  type AppInfo,
+  type SettingsPatch,
+  type SettingsSnapshot,
+  supportsMinimizeToTray,
+} from "@vera/shared";
 import {
   Globe,
   Info,
@@ -103,6 +108,8 @@ export function Settings({
         <PrivacySettings
           privacy={snapshot.settings.privacy}
           notifications={snapshot.settings.notifications}
+          backgroundPreferences={snapshot.settings}
+          traySupported={supportsMinimizeToTray(info?.platform)}
           saving={saving}
           update={update}
           dirtyChanged={dirtyChanged}

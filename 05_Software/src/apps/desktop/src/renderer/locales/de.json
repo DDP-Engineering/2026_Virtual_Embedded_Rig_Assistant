@@ -1902,6 +1902,9 @@
     "inputTooLong": "Die Terminaleingabe überschreitet {{limit}} Zeichen. Füge einen kürzeren Abschnitt ein."
   },
   "privacy": {
+    "backgroundGroup": "Hintergrundbetrieb",
+    "keepComputerAwake": "Computer wach halten",
+    "minimizeToTrayOnClose": "Beim Schließen in den Infobereich minimieren",
     "maskTitle": "Gespeicherte Geheimnisse maskieren in",
     "display": "Anzeige",
     "runs": "Programmläufe",

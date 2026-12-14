@@ -55,6 +55,7 @@ import {
   resolveAdvanced,
   type Settings,
   settingsChangedEvent,
+  supportsMinimizeToTray,
   type TerminalInvitation,
   terminalInvitationSchema,
   veraError,
@@ -91,6 +92,7 @@ import { CatalogChecks } from "./catalog-checks.js";
 import { ChatgptAuth } from "./chatgpt-auth.js";
 import { CredentialFile } from "./credentials.js";
 import { configureDataLocations } from "./data-locations.js";
+import { DesktopTray } from "./desktop-tray.js";
 import { DiagnosticsHub } from "./diagnostics.js";
 import { CaptureJobs } from "./dictation/capture-jobs.js";
 import { DictationModels } from "./dictation/models.js";
@@ -118,6 +120,7 @@ import { GitWatch } from "./git/watch.js";
 import { systemClock } from "./host-ports.js";
 import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
+import { setKeepAwake } from "./keep-awake.js";
 import { createLogger, logFailureDetails } from "./logger.js";
 import { openExternal } from "./open-external.js";
 import {
@@ -410,6 +413,14 @@ const settings = new SettingsService({
   changed: () => {
     // Compared with the settings last announced, so a theme or layout change keeps open documents.
     const next = settings.get().settings;
+    if (!quitting) {
+      setKeepAwake(next.keepComputerAwake === true);
+      if (next.minimizeToTrayOnClose !== true) {
+        if (desktopTray.destroy() && window && !window.isVisible()) revealWindow(window);
+      } else if (announcedSettings?.language !== next.language) {
+        desktopTray.setLanguage(interfaceLanguage());
+      }
+    }
     if ((announcedSettings?.interactiveBrowser === true) !== (next.interactiveBrowser === true))
       browserNoticeSince = performance.now();
     browserAccess.reconcile();
@@ -2276,6 +2287,23 @@ function clearSubscriptions(): void {
   for (const runtime of runtimes.all()) runtime.sessions.clearSubscriptions();
 }
 const windowStateFile = () => join(app.getPath("userData"), "window-state.json");
+function revealWindow(target: BrowserWindow): void {
+  if (target.isMinimized()) target.restore();
+  target.show();
+  target.focus();
+}
+
+const desktopTray = new DesktopTray(
+  () => {
+    if (!quitting && window) revealWindow(window);
+  },
+  () => {
+    // A deferred update may need a response in VERA before the app can quit.
+    if (updates?.hasDownloaded && !updates.shuttingDown && window) revealWindow(window);
+    app.quit();
+  },
+);
+
 async function createWindow(state: WindowState): Promise<void> {
   Menu.setApplicationMenu(null);
   const stateFile = windowStateFile();
@@ -2321,13 +2349,26 @@ async function createWindow(state: WindowState): Promise<void> {
   let closing = false;
   created.on("close", (event) => {
     capture.interrupt();
+    event.preventDefault();
+    if (closing) return;
+    if (
+      !quitting &&
+      !updates?.shuttingDown &&
+      supportsMinimizeToTray(process.platform) &&
+      settings.get().settings.minimizeToTrayOnClose === true
+    ) {
+      try {
+        desktopTray.show(interfaceLanguage());
+        created.hide();
+        return;
+      } catch (error) {
+        logger.log("warn", "tray.create.failed", logFailureDetails(error));
+      }
+    }
     if (updates?.hasDownloaded && !updates.shuttingDown) {
-      event.preventDefault();
       updates.requestQuit();
       return;
     }
-    event.preventDefault();
-    if (closing) return;
     closing = true;
     saveWindowState(stateFile, created.getNormalBounds(), created.isMaximized())
       .catch(() => logger.log("error", "window.state.save.failed"))
@@ -2458,6 +2499,7 @@ if (!firstInstance) {
     if (draining) return;
     draining = true;
     quitting = true;
+    desktopTray.destroy();
     terminalShutdown.abort();
     startup.reject(veraError("DENIED"));
     const captureClosed = capture.close();
@@ -2506,6 +2548,7 @@ if (!firstInstance) {
       if (clean)
         await collectPluginRuntime(plugins).catch(() => logger.log("warn", "plugin.runtime.cleanup.failed"));
       drained = true;
+      setKeepAwake(false);
       try {
         // A failed drain must never start the installer.
         if (clean && updates?.finishShutdown()) return;
@@ -2537,9 +2580,7 @@ if (!firstInstance) {
   async function showDesktop(state: WindowState) {
     if (draining || !wantWindow) return;
     if (window) {
-      if (window.isMinimized()) window.restore();
-      window.show();
-      window.focus();
+      revealWindow(window);
     } else {
       await createWindow(state);
       updates?.start();
@@ -2581,6 +2622,7 @@ if (!firstInstance) {
         ),
       ]);
       announcedSettings = settings.get().settings;
+      if (!quitting) setKeepAwake(announcedSettings.keepComputerAwake === true);
       void dictation.recover().catch(() => logger.log("error", "dictation.recovery.failed"));
       void wiresharkSnapshots.reclaim().catch(() => logger.log("error", "wireshark.recovery.failed"));
       updates = new Updates({

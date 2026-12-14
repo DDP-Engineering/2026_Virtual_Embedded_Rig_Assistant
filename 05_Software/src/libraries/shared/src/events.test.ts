@@ -24,6 +24,12 @@ it("marks a settings change as masking-neutral only when nothing but presentatio
   expect(settingsChangedEvent(current, mergeSettings(current, { theme: "dark", language: "de" }))).toEqual(
     neutral,
   );
+  expect(
+    settingsChangedEvent(
+      current,
+      mergeSettings(current, { keepComputerAwake: true, minimizeToTrayOnClose: true }),
+    ),
+  ).toEqual(neutral);
   expect(appEventSchema.parse(neutral)).toEqual(neutral);
   // Masking, providers and every setting not known to be presentation-only keep the reload.
   const patches: Parameters<typeof mergeSettings>[1][] = [

@@ -144,6 +144,8 @@ const mutable = {
   codeFontSize: fontSizeSchema.optional(),
   fileOpenMode: fileOpenModeSchema.optional(),
   suggestNextSteps: z.boolean().optional(),
+  keepComputerAwake: z.boolean().optional(),
+  minimizeToTrayOnClose: z.boolean().optional(),
   defaultModel: modelReferenceSchema.nullable(),
   providers: providerSettingsSchema,
   updates: z.strictObject({ mode: updateModeSchema, channel: updateChannelSchema }),
@@ -179,6 +181,8 @@ export const settingsPatchSchema = z.strictObject({
   codeFontSize: mutable.codeFontSize,
   fileOpenMode: mutable.fileOpenMode,
   suggestNextSteps: mutable.suggestNextSteps,
+  keepComputerAwake: mutable.keepComputerAwake,
+  minimizeToTrayOnClose: mutable.minimizeToTrayOnClose,
   defaultModel: mutable.defaultModel.optional(),
   recentWorkbenches: mutable.recentWorkbenches.optional(),
   updates: z
@@ -206,6 +210,12 @@ export const settingsServicePatchSchema = settingsPatchSchema.extend({
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 export type SettingsServicePatch = z.infer<typeof settingsServicePatchSchema>;
 export type SettingsSnapshot = z.infer<typeof settingsSnapshotSchema>;
+
+/** Whether the desktop offers to hide its window in the system tray on close. */
+export function supportsMinimizeToTray(platform: string | undefined): boolean {
+  return platform === "win32" || platform === "linux";
+}
+
 /** Patches contain only JSON settings values; undefined has omission semantics. */
 export function mergeSettings(current: Settings, patch: SettingsServicePatch): Settings {
   const clean: SettingsServicePatch = JSON.parse(JSON.stringify(settingsServicePatchSchema.parse(patch)));

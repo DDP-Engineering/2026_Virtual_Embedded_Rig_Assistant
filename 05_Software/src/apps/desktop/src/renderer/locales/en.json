@@ -1902,6 +1902,9 @@
     "inputTooLong": "Terminal input exceeds {{limit}} characters. Paste a smaller block."
   },
   "privacy": {
+    "backgroundGroup": "Background operation",
+    "keepComputerAwake": "Keep this computer awake",
+    "minimizeToTrayOnClose": "Minimize to tray on close",
     "maskTitle": "Mask stored secrets in",
     "display": "Display",
     "runs": "Program runs",
