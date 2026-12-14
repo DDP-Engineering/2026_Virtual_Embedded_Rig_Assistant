@@ -6,10 +6,6 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
-### Fixed
-
-- Update cross-spawn and ws to address security advisories in runtime dependencies.
-
 ## [0.12.1] - 2026-12-13
 
 ### Added
@@ -24,3 +20,4 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - Keep Ctrl+Home at the first message while Desktop loads older messages in a long conversation.
+- Update cross-spawn and ws to address security advisories in runtime dependencies.
