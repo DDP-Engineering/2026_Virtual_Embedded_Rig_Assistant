@@ -46,6 +46,8 @@ both release the grant and window. Chat Stop uses the existing turn abort.
 ## Invariants
 
 - The pinned Chrome for Testing runtime downloads only from `storage.googleapis.com` (browser/release.ts).
+  VERA uses the stable Chromium build listed in that table with `playwright-core`. Playwright's own
+  Chromium download is used for browser tests that drive the mock renderer.
 - The archive comes from the pinned release URL or a picked local copy; both are
   streamed into staging through the same length and SHA-256 check before extraction.
 - The release table pins archive length, SHA-256, the installed file digest, and

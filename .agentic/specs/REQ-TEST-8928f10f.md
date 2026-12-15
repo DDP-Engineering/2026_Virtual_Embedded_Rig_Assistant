@@ -6,8 +6,8 @@ settings. NSIS inventory precedes execution: existing VERA identity triggers
 extraction with actual installer acceptance pending, protecting installed data.
 Windows extraction requires cached pinned builder 7-Zip; Linux formats extract.
 Input artifact SHA is measured before and after. Actual Electron userData realpath,
-packaged release identity, Electron 44.11.4, sandbox and vera://app are observed before app
-mutations on every launch/restart. Portable data remains adjacent.
+packaged release identity, the pinned Electron version, sandbox and vera://app are observed
+before app mutations on every launch/restart. Portable data remains adjacent.
 Observed native ONNX telemetry opt-out is established in the real parent before
 workers start. The session-global spellchecker downloader is disabled synchronously at session
 creation and before asynchronous startup; dictionary initialization has a local

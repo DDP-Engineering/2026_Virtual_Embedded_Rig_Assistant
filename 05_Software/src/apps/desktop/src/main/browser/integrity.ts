@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { BrowserError } from "./failure.js";
 import type { BrowserRelease } from "./release.js";
 
-// Both current platform archives contain fewer than 320 entries and expand to under 460 MB.
+// Bound extraction with room for both supported platform archives.
 export const browserTreeLimits = { bytes: 600 * 1024 ** 2, entries: 1024 };
 
 export function fileMissing(error: unknown): boolean {
