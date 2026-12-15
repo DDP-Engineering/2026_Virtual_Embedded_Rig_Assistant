@@ -40,7 +40,7 @@ Electron and expects oracle FAIL. See [manual procedure](../../05_Software/tests
   for dictation and takes about 30 s per query, renderers can't load ORT) from opening
   the workbench until ONNX Runtime has been seen: indexing embeds with it, while `docs.search` is
   keyword-only. ORT's logging provider must appear and its Microsoft-telemetry provider never (REQ-SEC-b4170ade).
-- Immutable artifact; release identity/Electron 44.11.4/sandbox/vera://app and actual
+- Immutable artifact; release identity, pinned Electron version, sandbox, vera://app and actual
   owned userData asserted before app mutations and every restart.
 - Off updates and copied demo provide real SQLite/local CPU embedding/PDF canvas.
 - Existing Windows install identity is protected before NSIS; extraction fallback

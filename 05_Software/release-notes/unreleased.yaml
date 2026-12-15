@@ -22,3 +22,10 @@ entries:
       ro: Importul grupează sursele locale și afișează mai multe conversații pe ecran.
       de: Der Chatimport gruppiert lokale Quellen und zeigt mehr Unterhaltungen auf einen Blick.
       fr: L’import regroupe les sources locales et affiche plus de conversations à la fois.
+  - category: improved
+    topic: { en: Interactive Browser, ro: Browser interactiv, de: Interaktiver Browser, fr: Navigateur interactif }
+    text:
+      en: The Interactive Browser uses an updated stable Chromium build.
+      ro: Browserul interactiv folosește o versiune stabilă de Chromium mai nouă.
+      de: Der interaktive Browser verwendet eine neuere stabile Chromium-Version.
+      fr: Le navigateur interactif utilise une version stable de Chromium plus récente.

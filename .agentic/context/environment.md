@@ -5,8 +5,10 @@
 [02_Tools/environment/toolchain.json](../../02_Tools/environment/toolchain.json) defines the repository toolchain. [02_Tools/README.md](../../02_Tools/README.md) documents every tool script.
 
 - The machine supplies Python 3.11.4 or newer and Git. Everything else installs inside the repository.
-- Node.js 24.21.0 is pinned by version and SHA-256 and lives in `02_Tools/runtime/` (git-ignored). `05_Software/package.json` requires Node `>=24 <25`.
-- npm dependencies are pinned exactly in `05_Software/package.json` and its lockfile. Among them: Electron 44.11.4, electron-builder 26.17.0, electron-vite 5.0.0, TypeScript 6.0.3, Vitest 5.0.3, Playwright 1.64.0, Biome 2.5.15, esbuild 0.25.12, better-sqlite3 13.0.3 and node-pty 1.1.0. Chat image preparation uses sharp 0.35.5 with the host-native image libraries already staged for the desktop.
+- Node.js 24.24.0 is pinned by version and SHA-256 and lives in `02_Tools/runtime/` (git-ignored). `05_Software/package.json` requires Node `>=24 <25`.
+- npm dependencies are pinned exactly in `05_Software/package.json` and its lockfile. Among them: Electron 44.12.2, electron-builder 26.18.0, electron-vite 5.0.0, TypeScript 6.0.3, Vitest 5.0.3, Playwright 1.66.0, Biome 2.5.15, esbuild 0.25.12, better-sqlite3 13.0.3 and node-pty 1.1.0. Chat image preparation uses sharp 0.35.5 with the host-native image libraries already staged for the desktop.
+- The packaging dependency chain uses a scoped `tar` 8.1.9 override. Electron rebuild uses
+  `node-gyp` 13.2.0, which supports the `tar` 8 extraction API.
 - Managed plugin Python uses the pinned uv 0.13.7 (`05_Software/src/uv/uv-manifest.json`). `npm run prepare:uv` fetches and verifies it.
 - Local embedding assets are pinned in `src/models/<model-id>/model-manifest.json`. `npm run prepare:model` verifies BGE and E5 and fetches missing assets. `-- --offline` verifies the cache without downloading. Both models and their MIT notices ship in every Windows/Linux package. Installed model inference reads each manifest and its assets from the same directory under `resources/models/`. Delivery verification reads archive members with full 7-Zip.
 

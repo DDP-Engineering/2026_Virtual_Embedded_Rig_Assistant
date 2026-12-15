@@ -66,8 +66,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
-    "@electron/asar": "4.3.1",
-    "@playwright/test": "1.64.0",
+    "@electron/asar": "4.3.4",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.3",
     "@types/better-sqlite3": "7.6.13",
     "@types/node": "24.19.2",
@@ -75,8 +75,8 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
     "@vitest/coverage-v8": "5.0.3",
-    "electron": "44.11.4",
-    "electron-builder": "26.17.0",
+    "electron": "44.12.2",
+    "electron-builder": "26.18.0",
     "electron-vite": "5.0.0",
     "esbuild": "0.25.12",
     "pdfkit": "0.20.2",
@@ -84,6 +84,14 @@
     "typescript": "6.0.3",
     "vite": "7.3.8",
     "vitest": "5.0.3"
+  },
+  "overrides": {
+    "@electron/rebuild": {
+      "node-gyp": "13.2.0"
+    },
+    "app-builder-lib": {
+      "tar": "8.1.9"
+    }
   },
   "allowScripts": {
     "node-pty@1.1.0": true,

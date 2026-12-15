@@ -1,5 +1,5 @@
-/** Playwright 1.64.0 browsers.json pairs revision 1248 with Chrome for Testing 156.0.8078.4. */
-const chromiumVersion = "156.0.8078.4";
+/** Playwright 1.66.0 is tested against the Chrome 159 stable channel. */
+const chromiumVersion = "159.0.8154.59";
 const releaseRoot = `https://storage.googleapis.com/chrome-for-testing-public/${chromiumVersion}`;
 
 export interface BrowserRelease {
@@ -12,7 +12,7 @@ export interface BrowserRelease {
   executables: string[];
 }
 
-/** ZIP hashes are for the official immutable Chrome for Testing artifacts selected by the Playwright pin. */
+/** ZIP hashes identify the official Chrome for Testing archives for the pinned stable build. */
 export function browserRelease(platform = process.platform, arch = process.arch): BrowserRelease | undefined {
   if (arch !== "x64") return undefined;
   if (platform === "win32") {
@@ -20,9 +20,9 @@ export function browserRelease(platform = process.platform, arch = process.arch)
       version: chromiumVersion,
       url: `${releaseRoot}/win64/chrome-win64.zip`,
       executable: "chrome-win64/chrome.exe",
-      archiveBytes: 207073013,
-      archiveSha256: "220021ecfdad08c116fc71a153e65e3861ba841c531afc4f7acc7bd5d44b41db",
-      treeSha256: "6af89f3d454a6fd2cc55fd8905ae7688a12716e5d6040319e2e8236f3f02fed0",
+      archiveBytes: 218201634,
+      archiveSha256: "111c3b64dde36b711af2b676d7a36ed224f7de9cce7f59690b272e5809b7716d",
+      treeSha256: "732ea08209f9ef543853f22770d33ee2dee50a3eb545113270c31b8bc2010485",
       executables: [],
     };
   }
@@ -31,9 +31,9 @@ export function browserRelease(platform = process.platform, arch = process.arch)
       version: chromiumVersion,
       url: `${releaseRoot}/linux64/chrome-linux64.zip`,
       executable: "chrome-linux64/chrome",
-      archiveBytes: 200345244,
-      archiveSha256: "43fd31766c7533a02dda2ded5ad50c2f861cd5400be7509c0abad71129f79d79",
-      treeSha256: "3241ad089665022fd5eeb9a5343db88c2c6139f955c4b73b01367348c22edc16",
+      archiveBytes: 208943154,
+      archiveSha256: "90a50ae501264dcba9ebacf3986475a8ca4fc42c455d06e431da85bea4cca423",
+      treeSha256: "0829efee07756f6abf0d9e3bab3eb393b7654ac3ab3fb5f6b61c428e51b83806",
       executables: ["chrome-linux64/chrome", "chrome-linux64/chrome_crashpad_handler"],
     };
   }

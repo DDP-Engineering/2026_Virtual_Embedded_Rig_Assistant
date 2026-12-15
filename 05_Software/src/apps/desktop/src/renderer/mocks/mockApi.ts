@@ -1611,7 +1611,7 @@ What this plugin does.
       }
       case "browser.runtime.install":
       case "browser.runtime.installFile":
-        browserRuntime = { phase: "ready", version: "156.0.8078.4" };
+        browserRuntime = { phase: "ready", version: "159.0.8154.59" };
         value = browserRuntime;
         break;
       case "browser.runtime.cancel":

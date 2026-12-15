@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron, type ElectronApplication, expect, test } from "@playwright/test";
+import { browserRelease } from "../../src/apps/desktop/src/main/browser/release.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
 const electron = resolve(
@@ -61,7 +62,7 @@ test("Install from file starts nothing when the picker closes and refuses a wron
     await page.locator('[data-action="browser-install-file"]').click();
     await expect(runtime).toHaveAttribute("data-browser-runtime", "failed");
     await expect(runtime).toContainText("Browser runtime verification failed");
-    expect(existsSync(join(userData, "browser-runtime", "156.0.8078.4"))).toBe(false);
+    expect(existsSync(join(userData, "browser-runtime", browserRelease()?.version ?? ""))).toBe(false);
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {
     await app?.close();
