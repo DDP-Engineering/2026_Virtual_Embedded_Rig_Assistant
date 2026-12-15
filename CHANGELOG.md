@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Simplify the Bypass confirmation and show technical details on demand.
 - Group sources and compact the conversation list in Import chats.
 
 ## [0.13.0] - 2026-12-14

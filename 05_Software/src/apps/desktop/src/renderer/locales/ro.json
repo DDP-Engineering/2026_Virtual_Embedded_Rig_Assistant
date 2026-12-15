@@ -1130,8 +1130,8 @@
   },
   "bypass": {
     "option": "Bypass — acces complet",
-    "title": "Bypass: acces complet la fișiere",
-    "warning": "Agentul poate citi și modifica fișiere și rula programe în orice folder accesibil contului tău din sistemul de operare, inclusiv în afara workbench-ului, fără să ceară aprobare. Poate deteriora fișiere, proiecte sau dispozitive. Datele aplicației VERA sunt excluse; sunt disponibile doar instrumentele activate și limitele lor se aplică în continuare.",
+    "title": "Modul Bypass",
+    "warning": "Agentul poate citi și scrie fișiere și executa comenzi fără aprobare, oriunde are acces contul tău, inclusiv în afara workbench-ului.",
     "confirm": "Activează Bypass",
     "irreversible": "Aceste reguli ale pluginurilor activate fac modificări permanente sau acționează în afara dispozitivului. În Bypass rulează fără să întrebe:"
   },

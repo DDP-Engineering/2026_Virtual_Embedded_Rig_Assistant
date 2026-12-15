@@ -170,7 +170,8 @@ function BypassWarning({
       </header>
       <p id={description}>{t("bypass.warning")}</p>
       {irreversible.length > 0 && (
-        <section className="bypass-irreversible" data-bypass-irreversible>
+        <details className="bypass-irreversible" data-bypass-irreversible>
+          <summary>{t("plugins.technicalDetails")}</summary>
           <p>{t("bypass.irreversible")}</p>
           <ul>
             {irreversible.map((rule, index) => (
@@ -181,7 +182,7 @@ function BypassWarning({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
       {error !== undefined && <ErrorMessage error={error} />}
       <footer>

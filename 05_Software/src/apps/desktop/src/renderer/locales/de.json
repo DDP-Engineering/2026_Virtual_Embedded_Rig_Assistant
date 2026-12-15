@@ -1130,8 +1130,8 @@
   },
   "bypass": {
     "option": "Bypass — voller Zugriff",
-    "title": "Bypass: voller Dateizugriff",
-    "warning": "Der Agent kann Dateien lesen und ändern sowie Programme in jedem Ordner ausführen, auf den Ihr Betriebssystemkonto zugreifen kann, auch außerhalb des Workbenchs, ohne um Freigabe zu bitten. Dies kann Dateien, Projekte oder Geräte beschädigen. VERA-Anwendungsdaten sind ausgeschlossen; nur aktivierte Werkzeuge sind verfügbar und ihre Grenzen gelten weiterhin.",
+    "title": "Bypass-Modus",
+    "warning": "Der Agent kann ohne Freigabe Dateien lesen und schreiben sowie Befehle ausführen, überall dort, wo Ihr Konto Zugriff hat, auch außerhalb des Workbenchs.",
     "confirm": "Bypass aktivieren",
     "irreversible": "Diese Regeln aktivierter Plugins nehmen dauerhafte Änderungen vor oder wirken außerhalb des Geräts. Im Bypass laufen sie ohne Rückfrage:"
   },
