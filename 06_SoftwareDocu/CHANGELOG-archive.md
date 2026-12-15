@@ -3,6 +3,22 @@
 Releases older than the latest one, moved here by `02_Tools/release/set-version.mjs`, newest first.
 The current changelog is `CHANGELOG.md` in the repository root.
 
+## [0.12.1] - 2026-12-13
+
+### Added
+
+- Keep reviewed evaluator scores by release and compare them with the original and previous measurements.
+- Measure interactive terminal responsiveness, navigation and streaming offline on Windows and Linux.
+
+### Changed
+
+- Load long Desktop conversations faster and keep navigation responsive while older messages appear.
+
+### Fixed
+
+- Keep Ctrl+Home at the first message while Desktop loads older messages in a long conversation.
+- Update cross-spawn and ws to address security advisories in runtime dependencies.
+
 ## [0.12.0] - 2026-12-12
 
 ### Added
