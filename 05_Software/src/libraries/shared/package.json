@@ -1,6 +1,6 @@
 {
   "name": "@vera/shared",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",

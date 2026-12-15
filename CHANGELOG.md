@@ -6,6 +6,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-14
+
 ### Added
 
 - Choose separate tabs or a reusable preview when opening files, with a workbench override.
@@ -19,19 +21,3 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Group appearance preferences into Interface, Tabs and chat, and Text size.
 - Combine Changes and Artifacts and show Files, Changes and artifacts, Plan and Terminal by default.
 - Delete the `interface.right_panel_tabs` entry in `.vera/workbench.yaml` if it contains `artifacts`.
-
-## [0.12.1] - 2026-12-13
-
-### Added
-
-- Keep reviewed evaluator scores by release and compare them with the original and previous measurements.
-- Measure interactive terminal responsiveness, navigation and streaming offline on Windows and Linux.
-
-### Changed
-
-- Load long Desktop conversations faster and keep navigation responsive while older messages appear.
-
-### Fixed
-
-- Keep Ctrl+Home at the first message while Desktop loads older messages in a long conversation.
-- Update cross-spawn and ws to address security advisories in runtime dependencies.

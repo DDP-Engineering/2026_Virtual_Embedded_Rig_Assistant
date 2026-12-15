@@ -1,0 +1,52 @@
+version: 0.13.0
+date: 2026-12-14
+entries:
+  - category: new
+    topic: { en: Import chats, ro: Importă conversații, de: Chats importieren, fr: Importer des discussions }
+    text:
+      en: "Select local Claude Code and Codex chats and import them into a workbench."
+      ro: "Selectează conversații locale din Claude Code și Codex și importă-le într-un workbench."
+      de: "Wähle lokale Chats aus Claude Code und Codex und importiere sie in eine Workbench."
+      fr: "Importez les discussions locales sélectionnées de Claude Code et Codex dans un banc."
+  - category: new
+    topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
+    text:
+      en: "Keep the computer awake while VERA runs. The screen can still turn off."
+      ro: "Menține computerul activ cât timp rulează VERA. Ecranul se poate stinge în continuare."
+      de: "Halte den Computer wach, solange VERA läuft. Der Bildschirm kann sich weiterhin ausschalten."
+      fr: "Gardez l’ordinateur actif tant que VERA tourne. L’écran peut toujours s’éteindre."
+  - category: new
+    topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
+    text:
+      en: "Close the window to keep VERA running in the system tray on Windows and Linux."
+      ro: "Închide fereastra și lasă VERA să ruleze în zona de notificare pe Windows și Linux."
+      de: "VERA läuft unter Windows und Linux nach dem Schließen im Infobereich weiter."
+      fr: "Gardez VERA dans la zone de notification après fermeture sous Windows et Linux."
+  - category: improved
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: "Find language, theme, chat and text size settings in clearly named groups."
+      ro: "Găsești setările pentru limbă, temă, chat și dimensiunea textului în grupuri distincte."
+      de: "Einstellungen für Sprache, Design, Chat und Textgröße sind in Gruppen gegliedert."
+      fr: "Retrouvez la langue, le thème, le chat et la taille du texte dans des groupes distincts."
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: "Enable up to three next steps. Press Tab to insert the suggestion shown in the empty message box."
+      ro: "Activează până la trei sugestii. Apasă Tab pentru a prelua sugestia din câmpul de mesaj gol."
+      de: "Aktiviere bis zu drei Vorschläge. Übernimm den Vorschlag im leeren Nachrichtenfeld mit Tab."
+      fr: "Activez jusqu’à trois suggestions. Appuyez sur Tab pour insérer celle affichée dans le champ vide."
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: "Open files in separate tabs or reuse a preview tab. Choose a default for each workbench."
+      ro: "Deschide fișiere în file separate sau într-o previzualizare. Alege modul pentru fiecare workbench."
+      de: "Dateien in separaten Tabs oder einer Vorschau öffnen. Jeder Workbench kann eine Vorgabe haben."
+      fr: "Ouvrez les fichiers séparément ou dans un aperçu. Choisissez le mode par banc."
+  - category: improved
+    topic: { en: Right panel, ro: Panoul din dreapta, de: Rechter Bereich, fr: Panneau droit }
+    text:
+      en: "New workbenches show Files, Changes and artifacts, Plan, and Terminal."
+      ro: "Workbench-urile noi afișează Fișiere, Modificări și artefacte, Plan și Terminal."
+      de: "Neue Workbenches zeigen Dateien, Änderungen und Artefakte, Plan und Terminal."
+      fr: "Les nouveaux bancs affichent Fichiers, Modifications et artefacts, Plan et Terminal."
