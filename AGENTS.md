@@ -67,6 +67,8 @@ exists in English, Romanian, German and French.
   release procedure: `01_Documentation/Releases.md`. Read only the top of `CHANGELOG.md`.
 - The app version has one source, `05_Software/src/apps/desktop/package.json`; change it only with
   `02_Tools/release/set-version.mjs`. A changed plugin raises the `version` in its `plugin.yaml`.
+- Before running `set-version`, follow the dependency review in `01_Documentation/Releases.md` and
+  report which updates should ship with the release and which should be deferred. Keep the review read-only.
 
 ## Code style and license
 
