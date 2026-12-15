@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Import chats, ro: Importă conversații, de: Chats importieren, fr: Importer des chats }
+    text:
+      en: Import chats groups local sources and shows more conversations at once.
+      ro: Importul grupează sursele locale și afișează mai multe conversații pe ecran.
+      de: Der Chatimport gruppiert lokale Quellen und zeigt mehr Unterhaltungen auf einen Blick.
+      fr: L’import regroupe les sources locales et affiche plus de conversations à la fois.
