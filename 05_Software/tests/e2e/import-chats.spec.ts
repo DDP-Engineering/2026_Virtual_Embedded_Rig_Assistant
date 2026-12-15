@@ -24,6 +24,8 @@ test("lists local chat sources and imports only the selection into another workb
   const user = (text: string) =>
     JSON.stringify({ type: "user", cwd: target, message: { role: "user", content: text } });
   const claudePath = join(project, `${claudeId}.jsonl`);
+  const longTitle =
+    "Unselected fixture chat with a long title about reviewing the project notes and collecting the questions for the next design meeting with the team";
   const original = [
     user("Claude fixture question"),
     JSON.stringify({
@@ -40,7 +42,7 @@ test("lists local chat sources and imports only the selection into another workb
   await Promise.all([
     writeFile(claudePath, original),
     writeFile(join(project, `${brokenId}.jsonl`), `${user("Damaged fixture chat")}\nnot JSON`),
-    writeFile(join(project, `${unselectedId}.jsonl`), user("Unselected fixture chat")),
+    writeFile(join(project, `${unselectedId}.jsonl`), user(longTitle)),
     writeFile(
       join(archive, `rollout-2026-12-01T10-30-10-${codexId}.jsonl`),
       [
@@ -98,6 +100,20 @@ test("lists local chat sources and imports only the selection into another workb
     const importTab = page.getByRole("tab", { name: "Import chats" });
     await expect(importTab).toBeVisible({ timeout: 5_000 });
     await importTab.click();
+    await page.setViewportSize({ width: 900, height: 760 });
+    for (const source of ["Claude Code", "Codex"]) {
+      const card = page.locator(".chat-import-source").filter({ hasText: source });
+      await expect(card).toContainText("Local folder available");
+      await expect(card.getByRole("button", { name: `Choose folder (${source})` })).toBeEnabled();
+    }
+    const longRow = page.getByRole("row").filter({ has: page.getByRole("checkbox", { name: longTitle }) });
+    const title = longRow.locator(".chat-import-title");
+    await expect(title).toHaveAttribute("title", longTitle);
+    await expect
+      .poll(() => title.evaluate((element) => element.scrollHeight > element.clientHeight))
+      .toBe(true);
+    await expect(longRow.getByRole("cell", { name: "target", exact: true })).toBeVisible();
+    await expect(longRow.locator(".chat-import-project")).toHaveAttribute("title", target);
     const workbench = page.getByRole("combobox", { name: "Destination workbench" });
     await expect(workbench.locator("option").filter({ hasText: "Import destination" })).toHaveCount(1);
     const key = await workbench

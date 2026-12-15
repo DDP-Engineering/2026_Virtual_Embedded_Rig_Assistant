@@ -34,6 +34,7 @@ export function ImportChats() {
   const selectedIds = chats.filter(({ id }) => selected.has(id)).map(({ id }) => id);
   const results = new Map(result.map(({ id, status }) => [id, status]));
   const labels = { claude: "Claude Code", codex: "Codex" };
+  const chooseFolder = t("workbench.chooseFolder");
   const language = i18n.resolvedLanguage ?? "en";
   const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
   const { rows, pager } = usePaged(source === "all" ? chats : chats.filter((chat) => chat.source === source));
@@ -82,27 +83,52 @@ export function ImportChats() {
     <section className="surface import-chats" data-settings-section="import-chats">
       <header className="settings-page-header">
         <h2>{t("importChats.title")}</h2>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setSelected(new Set());
-            setResult([]);
-            setFailure(undefined);
-            void catalog.refetch();
-          }}
-        >
-          {t("importChats.refresh")}
-        </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !resolvedDestination || !selectedIds.length}
-          onClick={() => void importSelection()}
-        >
-          {t("importChats.importSelection", { count: selectedIds.length })}
-        </button>
+        <div className="workbench-actions settings-form-actions">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setSelected(new Set());
+              setResult([]);
+              setFailure(undefined);
+              void catalog.refetch();
+            }}
+          >
+            {t("importChats.refresh")}
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || !resolvedDestination || !selectedIds.length}
+            onClick={() => void importSelection()}
+          >
+            {t("importChats.importSelection", { count: selectedIds.length })}
+          </button>
+        </div>
       </header>
+      {catalog.data && (
+        <div className="chat-import-sources">
+          {catalog.data.sources.map(({ source, availability, limited }) => (
+            <div className="chat-import-source" key={source}>
+              <div>
+                <strong>{labels[source]}</strong>
+                {availability === "ready" && !limited && <small>{t("importChats.sourceReady")}</small>}
+                {availability === "missing" && <small>{t("importChats.sourceMissing")}</small>}
+                {availability === "unavailable" && <small>{t("importChats.sourceUnavailable")}</small>}
+                {limited && <small>{t("importChats.sourceLimited")}</small>}
+              </div>
+              <button
+                type="button"
+                aria-label={`${chooseFolder} (${labels[source]})`}
+                disabled={busy}
+                onClick={() => void chooseSource(source)}
+              >
+                {chooseFolder}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="chat-import-controls">
         <label>
           {t("importChats.source")}
@@ -138,19 +164,6 @@ export function ImportChats() {
           </select>
         </label>
       </div>
-      <div className="chat-import-sources">
-        {catalog.data?.sources.map(({ source, availability, limited }) => (
-          <div key={source}>
-            <span>{labels[source]}</span>
-            {availability === "missing" && <span>{t("importChats.sourceMissing")}</span>}
-            {availability === "unavailable" && <span>{t("importChats.sourceUnavailable")}</span>}
-            {limited && <span>{t("importChats.sourceLimited")}</span>}
-            <button type="button" disabled={busy} onClick={() => void chooseSource(source)}>
-              {t("importChats.chooseFolder", { source: labels[source] })}
-            </button>
-          </div>
-        ))}
-      </div>
       {catalog.isFetching && <p role="status">{t("importChats.discovering")}</p>}
       {catalog.error && <ErrorMessage error={catalog.error} />}
       {Boolean(failure) && <ErrorMessage error={failure} />}
@@ -181,12 +194,15 @@ export function ImportChats() {
               {rows.map((chat) => {
                 const status = results.get(chat.id);
                 const checked = selected.has(chat.id);
+                const title = chat.title || t("importChats.untitled");
+                const projectName = chat.project?.split(/[\\/]/u).filter(Boolean).at(-1) || chat.project;
                 return (
-                  <tr key={chat.id}>
+                  <tr key={chat.id} data-selected={checked || undefined}>
                     <td>
                       <label>
                         <input
                           type="checkbox"
+                          aria-label={title}
                           checked={checked}
                           disabled={
                             busy ||
@@ -201,14 +217,24 @@ export function ImportChats() {
                             setSelected(next);
                           }}
                         />
-                        {chat.title || t("importChats.untitled")}
+                        <span className="chat-import-conversation">
+                          <span className="chat-import-title" title={title}>
+                            {title}
+                          </span>
+                          <span className="chat-import-row-meta">
+                            <small>{labels[chat.source]}</small>
+                            {status === "imported" && <small>{t("importChats.imported")}</small>}
+                            {status === "duplicate" && <small>{t("importChats.duplicate")}</small>}
+                            {status === "failed" && <small>{t("importChats.failed")}</small>}
+                          </span>
+                        </span>
                       </label>
-                      <small>{labels[chat.source]}</small>
-                      {status === "imported" && <small>{t("importChats.imported")}</small>}
-                      {status === "duplicate" && <small>{t("importChats.duplicate")}</small>}
-                      {status === "failed" && <small>{t("importChats.failed")}</small>}
                     </td>
-                    <td>{chat.project || "—"}</td>
+                    <td>
+                      <span className="chat-import-project" title={chat.project || undefined}>
+                        {projectName || "—"}
+                      </span>
+                    </td>
                     <td>{date.format(chat.modifiedAt)}</td>
                     <td>{formatBytes(chat.size, language)}</td>
                   </tr>

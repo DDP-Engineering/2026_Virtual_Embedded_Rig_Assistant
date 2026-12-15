@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- Group sources and compact the conversation list in Import chats.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added
