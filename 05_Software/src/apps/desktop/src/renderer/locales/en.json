@@ -1130,8 +1130,8 @@
   },
   "bypass": {
     "option": "Bypass — full access",
-    "title": "Bypass: full file access",
-    "warning": "The agent can read and change files and run programs in any folder your operating system account can access, including outside the workbench, without asking for approval. This can damage files, projects or devices. VERA application data is excluded; only enabled tools are available and their limits still apply.",
+    "title": "Bypass mode",
+    "warning": "The agent can read and write files and run commands without approval wherever your account has access, including outside the workbench.",
     "confirm": "Enable Bypass",
     "irreversible": "These rules of enabled plugins make permanent changes or act outside the device. In Bypass they run without asking:"
   },

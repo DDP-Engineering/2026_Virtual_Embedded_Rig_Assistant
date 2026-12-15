@@ -127,9 +127,12 @@ test("lists irreversible plugin rules in the bypass warning, then runs the comma
   await page.locator(".composer [data-permission-picker]").selectOption("bypass");
   const warning = page.locator(".bypass-warning");
   await expect(warning).toBeVisible();
-  await expect(warning.locator("[data-bypass-irreversible] li")).toHaveText(
-    "esp32-efuse espefuse * burn-key * — Burns a key into eFuse permanently.",
-  );
+  const details = warning.locator("[data-bypass-irreversible]");
+  const rule = details.locator("li");
+  await expect(rule).toBeHidden();
+  await details.locator("summary").click();
+  await expect(rule).toBeVisible();
+  await expect(rule).toHaveText("esp32-efuse espefuse * burn-key * — Burns a key into eFuse permanently.");
   await page.locator('[data-action="confirm-bypass"]').click();
   await expect(warning).toBeHidden();
   await input.fill("burn the key");

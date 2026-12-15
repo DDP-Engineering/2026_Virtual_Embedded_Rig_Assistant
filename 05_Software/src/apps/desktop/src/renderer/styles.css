@@ -3363,6 +3363,9 @@ legend {
   gap: 0.65rem;
   color: var(--destructive);
 }
+.bypass-irreversible summary {
+  cursor: pointer;
+}
 .bypass-warning footer {
   display: flex;
   gap: 0.75rem;

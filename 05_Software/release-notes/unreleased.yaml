@@ -2,6 +2,13 @@ version: Unreleased
 date: null
 entries:
   - category: improved
+    topic: { en: Bypass, ro: Bypass, de: Bypass, fr: Contournement }
+    text:
+      en: The Bypass confirmation is shorter. Technical details can be expanded.
+      ro: Confirmarea pentru Bypass e mai scurtă. Detaliile tehnice se deschid la cerere.
+      de: Die Bestätigung für Bypass ist kürzer. Technische Details lassen sich aufklappen.
+      fr: La confirmation est plus courte. Les détails techniques peuvent être affichés.
+  - category: improved
     topic: { en: Import chats, ro: Importă conversații, de: Chats importieren, fr: Importer des chats }
     text:
       en: Import chats groups local sources and shows more conversations at once.

@@ -1130,8 +1130,8 @@
   },
   "bypass": {
     "option": "Contournement — accès complet",
-    "title": "Contournement : accès complet aux fichiers",
-    "warning": "L’agent peut lire et modifier des fichiers et exécuter des programmes dans tout dossier accessible à votre compte du système, y compris hors du banc de travail, sans demander d’approbation. Cela peut endommager des fichiers, projets ou appareils. Les données de l’application VERA sont exclues ; seuls les outils activés sont disponibles et leurs limites restent applicables.",
+    "title": "Mode Contournement",
+    "warning": "L’agent peut lire et écrire des fichiers et exécuter des commandes sans approbation partout où votre compte a accès, y compris hors du banc de travail.",
     "confirm": "Activer Contournement",
     "irreversible": "Ces règles des plugins activés apportent des modifications définitives ou agissent hors de l’appareil. En mode Contournement, elles s’exécutent sans demander :"
   },
