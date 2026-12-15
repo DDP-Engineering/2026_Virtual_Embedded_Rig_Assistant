@@ -109,6 +109,7 @@ All six requirement IDs map to Decisions and test seams above and to their indiv
 - 2026-12-14 validate: final: python .agentic/aegis.py check --task TASK-0aa8fd99 --strict --run --json exit 0; lint, typecheck, i18n and help checks passed; 0 errors. Advisory registry warnings remain, including uncovered-source on chat-import.test.ts because it is a linked verification file under the source tree. No further source edits followed proof.
 - 2026-12-14 validate: completed; next done
 - 2026-12-14 done: User authorized the local master commit of the validated Import chats candidate.
+- 2026-12-15 done: Milestone verification for 0.13.0, base ff49aded and tested tree ff68a00fcc6fdb6697a0da034f1ced477e11f8c2. Windows and Ubuntu 24.04 WSL2 passed static checks, standard Vitest after scoped Windows retries, all 95 official plugin files, 71 browser and 134 standard Electron cases per platform after focused retries. Each platform passed 6 further Electron cases and 21 opt-in integration and timing cases, including Chromium, offline components and Whisper. Native Ubuntu hardware and desktop acceptance, Windows Wireshark acceptance, and release delivery verification remain open. Local logs are under 05_Software/test-outputs/release-0.13.0.
 
 ## Rulings
 

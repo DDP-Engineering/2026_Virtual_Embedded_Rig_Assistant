@@ -42,6 +42,7 @@ async function plugin(root: string, id: string) {
       id,
       version: "1.0.0",
       name: id,
+      summary: "Measures program discovery time.",
       description: "Timing fixture.",
       ecosystem: "general",
       platforms: ["windows-x64", "linux-x64"],
