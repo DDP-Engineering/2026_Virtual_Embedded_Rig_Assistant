@@ -63,6 +63,10 @@ test("Files previews reuse one tab and respect the workbench preference", {
   const strip = page.locator("[data-document-tabs]");
   const tabs = strip.getByRole("tab");
   const preview = strip.locator("[data-preview]").getByRole("tab");
+  const menu = files.locator("[data-tree-menu]");
+  const openingActions = menu.locator(
+    '[data-menu-action="open"], [data-menu-action="open-preview"], [data-menu-action="open-separate"]',
+  );
 
   await markdown.click();
   await expect(preview).toHaveText("a.md");
@@ -73,7 +77,8 @@ test("Files previews reuse one tab and respect the workbench preference", {
   await expect(panel(page)).toContainText("Board uses 3.3 V.");
 
   await board.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Open in separate tab", exact: true }).click();
+  await expect(openingActions).toHaveText(["Open", "Open in separate tab"]);
+  await menu.getByRole("menuitem", { name: "Open in separate tab", exact: true }).click();
   await expect(tabs).toHaveText(["Chat", "board.txt"]);
   await expect(preview).toHaveCount(0);
   await markdown.click();
@@ -104,13 +109,23 @@ test("Files previews reuse one tab and respect the workbench preference", {
   await chooseWorkbenchMode("inherit", "separate");
   const closeBoard = strip.getByRole("button", { name: "Close board.txt", exact: true });
   await closeBoard.click();
-  await board.click();
+  await board.click({ button: "right" });
+  await expect(openingActions).toHaveText(["Open", "Open as preview"]);
+  await menu.getByRole("menuitem", { name: "Open", exact: true }).click();
   await expect(preview).toHaveText("a.html");
   await expect(tabs).toHaveText(["Chat", "a.md", "a.html", "board.txt"]);
 
+  await closeBoard.click();
+  await board.click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Open as preview", exact: true }).click();
+  await expect(preview).toHaveText("board.txt");
+  await expect(tabs).toHaveText(["Chat", "a.md", "board.txt"]);
+
   await chooseWorkbenchMode("separate", "inherit");
   await closeBoard.click();
-  await board.click();
+  await board.click({ button: "right" });
+  await expect(openingActions).toHaveText(["Open", "Open in separate tab"]);
+  await menu.getByRole("menuitem", { name: "Open", exact: true }).click();
   await expect(preview).toHaveText("board.txt");
   await expect(tabs).toHaveText(["Chat", "a.md", "board.txt"]);
 

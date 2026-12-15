@@ -139,7 +139,7 @@ it. To select a specific artifact, give its exact `artifact:...` reference.
 
 ## Open tabs
 
-In **Settings > Appearance and language**, choose **Tab opening mode** to set **Separate tabs** or **Preview tab**. Each workbench can use the app setting or choose its own mode in **Edit workbench > Interface**. In preview mode, the next file from **Files** replaces the preview beside Chat. Use **Open in separate tab** in a file's context menu or **Pin tab** on the preview to keep the file open. A preview stays available while VERA is running. Separate and pinned tabs can be restored after restart.
+In **Settings > Appearance and language**, choose **Tab opening mode** to set **Separate tabs** or **Preview tab**. Each workbench can use the app setting or choose its own mode in **Edit workbench > Interface**. In **Files**, **Open** follows the workbench's active mode. In a file's context menu, choose **Open as preview** in Separate tabs mode or **Open in separate tab** in Preview tab mode. The next preview replaces the preview beside Chat. Use **Pin tab** on the preview to keep the file open. A preview stays available while VERA is running. Separate and pinned tabs can be restored after restart.
 
 Use **Reopen last closed tab** beside Chat to recover a document or diff from the current session. Right-click a tab and choose **Pin tab** to keep it next to Chat and protect it from bulk closing. Choose **Search open tabs** to match a title or path, then click a result or use the arrow keys and Enter.
 

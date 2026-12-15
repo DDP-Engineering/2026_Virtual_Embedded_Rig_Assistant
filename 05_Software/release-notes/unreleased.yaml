@@ -9,6 +9,13 @@ entries:
       de: Die Bestätigung für Bypass ist kürzer. Technische Details lassen sich aufklappen.
       fr: La confirmation est plus courte. Les détails techniques peuvent être affichés.
   - category: improved
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: The Files menu offers a preview or a separate tab as an alternative to Open.
+      ro: Meniul Fișiere oferă o previzualizare sau un tab separat ca alternativă la Deschide.
+      de: Das Dateimenü bietet als Alternative zu Öffnen eine Vorschau oder einen separaten Tab an.
+      fr: Le menu Fichiers propose un aperçu ou un onglet séparé en plus d’Ouvrir.
+  - category: improved
     topic: { en: Import chats, ro: Importă conversații, de: Chats importieren, fr: Importer des chats }
     text:
       en: Import chats groups local sources and shows more conversations at once.

@@ -269,6 +269,7 @@ export function DocsTree({
     workbenchId,
     menuRow?.type === "file" && canActOnDisk(menuRow) ? menuRow.path : undefined,
   );
+  const alternateOpenMode = fileOpenMode === "preview" ? "separate" : "preview";
   const ordinaryItems = (row: Row): TreeMenuItem[] => [
     {
       action: "open",
@@ -278,9 +279,12 @@ export function DocsTree({
     ...(row.type === "file"
       ? [
           {
-            action: "open-separate",
-            label: t("documents.openInSeparateTab"),
-            run: () => activate(row, "separate"),
+            action: `open-${alternateOpenMode}`,
+            label:
+              alternateOpenMode === "preview"
+                ? t("documents.openAsPreview")
+                : t("documents.openInSeparateTab"),
+            run: () => activate(row, alternateOpenMode),
           },
           {
             action: "open-hex",
