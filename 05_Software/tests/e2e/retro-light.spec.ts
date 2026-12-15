@@ -10,24 +10,16 @@ test("previews and saves both light retro themes via one selector", { tag: "@par
   await page.goto(rendererUrl);
   await page.locator('[data-i18n="nav.settings"]').click();
   await page.locator('[data-section="appearance"]').click();
-  const picker = page.locator("#appearance-theme");
-  const controls = page.locator(
-    'label[for="language"], #language, label[for="appearance-theme"], #appearance-theme',
-  );
-  await expect(controls).toHaveCount(4);
-  const boxes = await controls.evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const { x, y, width, height } = node.getBoundingClientRect();
-      return { x, center: y + height / 2, right: x + width };
-    }),
-  );
-  expect(
-    Math.max(...boxes.map(({ center }) => center)) - Math.min(...boxes.map(({ center }) => center)),
-  ).toBeLessThan(1);
-  for (const [index, box] of boxes.entries()) {
-    const next = boxes[index + 1];
-    if (next) expect(next.x).toBeGreaterThan(box.right);
-  }
+  const preferences = page.getByRole("region", { name: "Interface", exact: true });
+  const language = preferences.getByRole("combobox", { name: "Interface language" });
+  const picker = preferences.getByRole("combobox", { name: "Theme", exact: true });
+  await expect(language).toBeVisible();
+  await expect(picker).toBeVisible();
+  const languageBox = await language.boundingBox();
+  const themeBox = await picker.boundingBox();
+  if (!languageBox || !themeBox) throw Error("Missing interface settings controls");
+  expect(Math.abs(languageBox.y - themeBox.y)).toBeLessThan(1);
+  expect(themeBox.x).toBeGreaterThan(languageBox.x + languageBox.width);
   await expect(picker.locator("option")).toHaveText(
     [
       "Light",

@@ -1693,6 +1693,7 @@ test("Settings selects one page with vertical tabs, including placeholders and k
     "shortcuts",
     "updates",
     "data",
+    "import-chats",
     "advanced",
     "about",
   ]);

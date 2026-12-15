@@ -778,16 +778,27 @@ const chat = (overrides: Partial<Attachments> = {}): Attachments => ({
   ...overrides,
 });
 
-it("offers Open, Attach as context, Open in, Show in Explorer, Copy and Properties in a context menu instead of row buttons", async () => {
+it("offers file actions in a keyboard-accessible context menu instead of row buttons", async () => {
   const invoke = vi.spyOn(api, "invoke");
   await mount(id, chat());
   await click(row("docs"));
   await settle();
   expect(container.querySelector('[role="tree"] button')).toBeNull();
   await contextMenu(row("docs/a.pdf"));
-  expect(menuItems()).toEqual(["open", "open-hex", "attach", "open-in", "reveal", "copy", "properties"]);
+  expect(menuItems()).toEqual([
+    "open",
+    "open-separate",
+    "open-hex",
+    "attach",
+    "open-in",
+    "reveal",
+    "copy",
+    "properties",
+  ]);
   expect(menu()?.getAttribute("aria-label")).toContain("a.pdf");
   expect(document.activeElement).toBe(menuItem("open"));
+  await key(document.activeElement, "ArrowDown");
+  expect(document.activeElement).toBe(menuItem("open-separate"));
   await key(document.activeElement, "ArrowDown");
   expect(document.activeElement).toBe(menuItem("open-hex"));
   await key(document.activeElement, "ArrowDown");
@@ -974,7 +985,7 @@ it("opens Docs tree items in the default app and the detected programs from Open
   await unmount();
   await mount();
   await contextMenu(row("firmware/main.c"));
-  expect(menuItems()).toEqual(["open", "open-hex", "reveal", "copy", "properties"]);
+  expect(menuItems()).toEqual(["open", "open-separate", "open-hex", "reveal", "copy", "properties"]);
 });
 
 it("lists the system's applications for a file on Linux and Other app on Windows, only for files", async () => {
