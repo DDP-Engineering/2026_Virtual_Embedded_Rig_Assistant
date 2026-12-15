@@ -56,6 +56,24 @@ entries:
 
 ## Cutting a release
 
+### Review dependencies
+
+Before running `set-version`, review the versions in the lockfile and the pins for separately
+distributed components. Cover production dependencies, build dependencies that affect delivery, and
+components such as Electron and the Playwright–Chromium pair. Check upstream release notes, security
+advisories (including those affecting transitive dependencies), and support status.
+
+In the release preparation report, propose which updates to include in this release and which to
+defer. For each candidate, give the current and proposed versions, the reason, any compatibility or
+packaging impact, and the checks needed. Prioritize applicable security fixes and components nearing
+end of support. If there are no recommended updates, record that outcome.
+
+Keep the review read-only. Apply and validate any updates chosen for the release in separate work
+before running `set-version`. For changes to components shipped on Windows and Linux, verify the
+affected functionality and packages on both platforms.
+
+### Version, build and publish
+
 From `05_Software`, with a clean working tree:
 
 1. `python ../02_Tools/environment/npmw.py node ../02_Tools/release/set-version.mjs <x.y.z>`. It
