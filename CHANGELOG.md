@@ -9,6 +9,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - Simplify the Bypass confirmation and show technical details on demand.
+- Offer the alternate tab opening mode in the Files context menu.
 - Group sources and compact the conversation list in Import chats.
 
 ## [0.13.0] - 2026-12-14

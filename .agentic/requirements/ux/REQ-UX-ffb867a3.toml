@@ -1,0 +1,38 @@
+schema = 1
+
+id = "REQ-UX-ffb867a3"
+
+title = "Offer the alternate tab opening mode in Files"
+
+status = "active"
+
+requirement = """
+When a user opens the context menu of an openable file in Files, VERA shall offer Open using the
+effective tab opening mode of the workbench and exactly one alternate open action using the other
+mode, labeled Open as preview in Separate tabs mode and Open in separate tab in Preview tab mode.
+"""
+
+verification = "In the browser flow, inherit Preview tab from the app and then override it with Separate tabs. In each mode, check the exact opening actions in the file menu and choose them to observe a separate tab or a reused preview as appropriate. Restore inheritance and check Open uses preview again."
+
+affected_paths = [
+  "05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.tsx",
+  "05_Software/src/apps/desktop/src/renderer/locales/en.json",
+  "05_Software/src/apps/desktop/src/renderer/locales/ro.json",
+  "05_Software/src/apps/desktop/src/renderer/locales/de.json",
+  "05_Software/src/apps/desktop/src/renderer/locales/fr.json",
+]
+
+linked_tests = [
+  "05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.test.ts::offers file actions in a keyboard-accessible context menu instead of row buttons",
+  "05_Software/tests/e2e/viewer-modes.spec.ts::Files previews reuse one tab and respect the workbench preference",
+  "05_Software/tests/e2e/docs-tree.spec.ts",
+]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-15
+updated = 2026-12-15

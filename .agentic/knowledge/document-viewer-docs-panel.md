@@ -82,6 +82,9 @@ a current snapshot and coalesced workbench updates.
   for ignored entries, a read-only workbench or a full chat; see [Chat UI](chat-ui.md)), Open in,
   Show in Explorer, Copy and Properties. Disabled items carry `aria-disabled`,
   stay reachable by the arrow keys and do nothing.
+  For file rows, Open uses the effective tab opening mode. The next item uses the other mode,
+  Open as preview in Separate tabs mode or Open in separate tab in Preview tab mode
+  (REQ-UX-ffb867a3). `App.tsx` resolves the workbench override or inherited app preference.
   It opens at the pointer or below the row, focuses its first item, wraps arrows, runs on
   Enter/Space and closes on Escape/Tab (focus back to the row), outside press, blur, resize or
   scrolling of what holds it. Rows contain no buttons (REQ-UX-541a5bee). Items with `items`
@@ -92,7 +95,7 @@ a current snapshot and coalesced workbench updates.
 - File actions live in one hook, `useFileActions(workbenchId, menuFor)` (documents/file-actions.tsx): Attach as context, Open in (Default app for allowlisted documents outside
   `.vera/` through app.openPath, detected editors, Linux system apps of `menuFor`, the Open with
   dialog), Show in Explorer/Finder/folder, Copy and Properties, with `error`/`notice` for the
-  caller to show. The Files tree row menu prepends Open; the document tab menu appends them to the
+  caller to show. The Files tree row menu prepends its opening actions; the document tab menu appends them to the
   tab actions for workbench file tabs (`file:` keys) that are not artifacts; a managed download's
   tab offers Show in Explorer only (downloads.reveal); an artifact tab none (REQ-UX-f261c988,
   REQ-UX-f5d6e9e4). An ignored file has no Default app item. `useDescribeDocument()` gives the
@@ -155,7 +158,7 @@ a current snapshot and coalesced workbench updates.
 | tree UI, ignored rows, memory, keys | documents/docs-tree.tsx; mockApi docs.tree/find/read | docs-tree.test.ts; documents.spec.ts; docs-tree.spec.ts |
 | index status and exception details | documents/{index-status,workbench-index-details,files-index-controls}; document-index-queries | documents.test.ts; workspace.test.ts; documents.spec.ts |
 | search box, In documents, actions row | documents/docs-tab.tsx (`useTreeExpansion`); styles `.docs-toolbar` | docs-tree.test.ts; documents.test.ts; documents.spec.ts |
-| row context menu / Properties | documents/tree-menu.tsx; tree-properties.tsx; mockApi docs.stat | docs-tree.test.ts; documents.test.ts; docs-tree.spec.ts |
+| row context menu / Properties | documents/docs-tree.tsx; tree-menu.tsx; tree-properties.tsx; mockApi docs.stat | docs-tree.test.ts; documents.test.ts; docs-tree.spec.ts; viewer-modes.spec.ts |
 | Open in / Show in Explorer / Copy | main/openers.ts; index.ts docs.openers/openWith/reveal/copyPath/systemApps/openSystemApp; core locateEntry; file-actions.tsx useFileActions | openers.test.ts; tree.test.ts; documents-ipc.test.ts; docs-tree.test.ts; docs-tree.spec.ts |
 
 ## Key behaviors

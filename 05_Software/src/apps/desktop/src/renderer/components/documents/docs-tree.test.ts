@@ -787,7 +787,7 @@ it("offers file actions in a keyboard-accessible context menu instead of row but
   await contextMenu(row("docs/a.pdf"));
   expect(menuItems()).toEqual([
     "open",
-    "open-separate",
+    "open-preview",
     "open-hex",
     "attach",
     "open-in",
@@ -798,7 +798,7 @@ it("offers file actions in a keyboard-accessible context menu instead of row but
   expect(menu()?.getAttribute("aria-label")).toContain("a.pdf");
   expect(document.activeElement).toBe(menuItem("open"));
   await key(document.activeElement, "ArrowDown");
-  expect(document.activeElement).toBe(menuItem("open-separate"));
+  expect(document.activeElement).toBe(menuItem("open-preview"));
   await key(document.activeElement, "ArrowDown");
   expect(document.activeElement).toBe(menuItem("open-hex"));
   await key(document.activeElement, "ArrowDown");
@@ -985,7 +985,7 @@ it("opens Docs tree items in the default app and the detected programs from Open
   await unmount();
   await mount();
   await contextMenu(row("firmware/main.c"));
-  expect(menuItems()).toEqual(["open", "open-separate", "open-hex", "reveal", "copy", "properties"]);
+  expect(menuItems()).toEqual(["open", "open-preview", "open-hex", "reveal", "copy", "properties"]);
 });
 
 it("lists the system's applications for a file on Linux and Other app on Windows, only for files", async () => {
