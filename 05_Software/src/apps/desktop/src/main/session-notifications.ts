@@ -3,6 +3,7 @@ import type { LiveSessionActivity } from "@vera/core";
 import {
   type ActivitySessionTarget,
   type HelpLanguage,
+  type NotificationSample,
   type Settings,
   sessionIdSchema,
   workbenchIdSchema,
@@ -46,6 +47,7 @@ export class SessionNotifications {
       supported: () => boolean;
       create: (options: NotificationConstructorOptions) => NativeNotice;
       activate: (token: string) => void;
+      playSound: (sound: NotificationSample) => void;
       failed: () => void;
     },
   ) {}
@@ -145,8 +147,18 @@ export class SessionNotifications {
     this.live.add(notice);
     try {
       notice.on("show", () => {
+        if (shown || !this.live.has(notice)) return;
         shown = true;
-        if (resolved) queueMicrotask(dismiss);
+        if (resolved) {
+          queueMicrotask(dismiss);
+          return;
+        }
+        try {
+          const { sound } = this.host.preferences();
+          if (sound && sound !== "off" && target.pending?.() !== false) this.host.playSound(sound);
+        } catch {
+          this.reportFailure();
+        }
       });
       notice.on("failed", () => {
         if (!this.live.has(notice)) return;

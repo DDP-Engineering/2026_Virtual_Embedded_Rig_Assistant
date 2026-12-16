@@ -248,7 +248,12 @@ export async function seedData(data) {
       defaultModel: null,
       providers: { openai: {}, custom: [] },
       updates: { mode: "off", channel: "latest" },
-      notifications: { turnCompletion: "background", approvalRequests: true, questionRequests: true },
+      notifications: {
+        turnCompletion: "background",
+        approvalRequests: true,
+        questionRequests: true,
+        sound: "off",
+      },
       recentWorkbenches: [],
     }),
   );

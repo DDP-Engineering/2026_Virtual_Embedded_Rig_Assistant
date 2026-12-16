@@ -65,6 +65,12 @@ import {
   helpReadRequestSchema,
 } from "./help.js";
 import { miniMaxQuotaSchema } from "./minimax-quota.js";
+import {
+  importedNotificationSoundIdSchema,
+  importedNotificationSoundSchema,
+  notificationSoundImportResultSchema,
+  notificationSoundMaxBytes,
+} from "./notification-sounds.js";
 import { openAiRateLimitsRequestSchema, openAiRateLimitsSchema } from "./openai-rate-limits.js";
 import {
   partsAccessCancelSchema,
@@ -1149,6 +1155,21 @@ export const channels = {
   "dictation.finish": defineChannel("dictation.finish", dictationSubmitSchema, dictationOutcomeSchema),
   "dictation.cancel": defineChannel("dictation.cancel", dictationJobSchema, z.strictObject({})),
   "app.settings.get": defineChannel("app.settings.get", z.strictObject({}), settingsSnapshotSchema),
+  "notificationSounds.list": defineChannel(
+    "notificationSounds.list",
+    z.strictObject({}),
+    z.array(importedNotificationSoundSchema),
+  ),
+  "notificationSounds.import": defineChannel(
+    "notificationSounds.import",
+    z.strictObject({}),
+    notificationSoundImportResultSchema.nullable(),
+  ),
+  "notificationSounds.read": defineChannel(
+    "notificationSounds.read",
+    z.strictObject({ id: importedNotificationSoundIdSchema }),
+    z.strictObject({ wav: z.base64().max(4 * Math.ceil(notificationSoundMaxBytes / 3)) }).nullable(),
+  ),
   "chatImport.list": defineChannel("chatImport.list", z.strictObject({}), chatImportCatalogSchema),
   "chatImport.chooseSource": defineChannel(
     "chatImport.chooseSource",

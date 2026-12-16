@@ -51,6 +51,7 @@ import { useSessionActivity } from "./hooks/use-session-activity.js";
 import { ATTACHMENT_LIMIT, addAttachment } from "./lib/attachments.js";
 import { removeTabs } from "./lib/document-tabs-store.js";
 import { screenHelpPage } from "./lib/help-pages.js";
+import { playNotificationSound } from "./lib/notification-sound.js";
 import { globalShortcutBlocked, ShortcutContext, shortcutCommand } from "./lib/shortcuts.js";
 
 export function App() {
@@ -241,6 +242,7 @@ export function App() {
     () =>
       api.subscribe("app", (event) => {
         if (event.type === "session.notification.clicked") setNotificationToken(event.token);
+        else if (event.type === "session.notification.sound") void playNotificationSound(event.sound);
         else if (event.type !== "provider.test.step" && event.type !== "plugins.provision.progress")
           void client.invalidateQueries({ queryKey: ["workbench.recent"] });
       }),

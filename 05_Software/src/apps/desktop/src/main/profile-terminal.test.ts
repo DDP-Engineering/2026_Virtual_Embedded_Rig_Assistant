@@ -86,7 +86,7 @@ function fixture(folder = "board") {
   const profile = {
     ...defaultSettings(randomUUID()),
     language: "en",
-    notifications: { approvalRequests: true, turnCompletion: "always", questionRequests: true },
+    notifications: { approvalRequests: true, turnCompletion: "always", questionRequests: true, sound: "off" },
     updates: { mode: "notify", channel: "latest" },
     advanced: { privateValue: "protected-value" } as Record<string, unknown>,
     defaultModel: null,

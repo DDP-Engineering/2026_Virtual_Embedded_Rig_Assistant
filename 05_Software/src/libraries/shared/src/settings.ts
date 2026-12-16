@@ -2,6 +2,7 @@ import { z } from "zod";
 import { advancedPatchSchema, mergeAdvanced } from "./advanced-settings.js";
 import { dictationDefaults, dictationPreferencesSchema } from "./dictation.js";
 import { shortcutOverridesSchema } from "./keyboard-shortcuts.js";
+import { bundledNotificationSounds, importedNotificationSoundIdSchema } from "./notification-sounds.js";
 import { partsSearchSettingsSchema } from "./parts-search.js";
 import { catalogChannelSchema, catalogUrlSchema } from "./plugin-catalog.js";
 import { urlParts } from "./plugins.js";
@@ -92,10 +93,17 @@ export const dictationRecordingModeSchema = z.enum(["hold", "toggle"]);
 export type DictationRecordingMode = z.infer<typeof dictationRecordingModeSchema>;
 export const defaultDictationRecordingMode: DictationRecordingMode = "hold";
 
+export const notificationSampleSchema = z.union([
+  z.enum(bundledNotificationSounds),
+  importedNotificationSoundIdSchema,
+]);
+export type NotificationSample = z.infer<typeof notificationSampleSchema>;
+
 const notificationPreferencesSchema = z.strictObject({
   turnCompletion: z.enum(["never", "background", "always"]),
   approvalRequests: z.boolean(),
   questionRequests: z.boolean(),
+  sound: z.union([z.literal("off"), notificationSampleSchema]).optional(),
 });
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 
@@ -256,7 +264,12 @@ export function defaultSettings(installationId: string): Settings {
     defaultModel: null,
     providers: { openai: {}, custom: [] },
     updates: { mode: "notify", channel: "latest" },
-    notifications: { turnCompletion: "background", approvalRequests: true, questionRequests: true },
+    notifications: {
+      turnCompletion: "background",
+      approvalRequests: true,
+      questionRequests: true,
+      sound: "off",
+    },
     recentWorkbenches: [],
   };
 }

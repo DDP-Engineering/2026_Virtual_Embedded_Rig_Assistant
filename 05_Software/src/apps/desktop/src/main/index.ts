@@ -123,6 +123,7 @@ import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
 import { setKeepAwake } from "./keep-awake.js";
 import { createLogger, logFailureDetails } from "./logger.js";
+import { NotificationSounds } from "./notification-sounds.js";
 import { openExternal } from "./open-external.js";
 import {
   copyEntry,
@@ -210,6 +211,7 @@ const dataLocations = configureDataLocations(
   initialTerminal ? "terminal" : "desktop",
 );
 const wiresharkSnapshots = new WiresharkFrameSnapshots(dataLocations.paths.userData);
+const notificationSounds = new NotificationSounds(dataLocations.paths.userData);
 const allowDelegatedFullAccess = () => delegatedFullAccessEnabled(dataLocations.paths.userData);
 // Electron keys the lock on the user data folder, so it follows the data locations. A second instance
 // leaves here, before it opens the first one's stores, key files, workers or native modules.
@@ -834,6 +836,8 @@ const sessionNotifications = new SessionNotifications({
     window.focus();
     emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.clicked", token } });
   },
+  playSound: (sound) =>
+    emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.sound", sound } }),
   failed: () => logger.log("warn", "session.notification.failed"),
 });
 /** Brings forward only the exact workbench and session, including an idle workbench that retired. */
@@ -2174,6 +2178,19 @@ ipcMain.handle(
       "app.settings.get": () => {
         return settings.get();
       },
+      "notificationSounds.list": () => notificationSounds.list(),
+      "notificationSounds.import": async () => {
+        if (!window || window.isDestroyed()) return null;
+        const selection = await dialog.showOpenDialog(window, {
+          defaultPath: app.getPath("downloads"),
+          filters: [{ name: "WAV", extensions: ["wav"] }],
+          properties: ["openFile", "multiSelections"],
+        });
+        return selection.canceled || !selection.filePaths.length
+          ? null
+          : notificationSounds.importFiles(selection.filePaths);
+      },
+      "notificationSounds.read": ({ id }) => notificationSounds.read(id),
       "chatImport.list": () => chatImports.list(),
       "chatImport.chooseSource": async ({ source }) => {
         if (!window || window.isDestroyed()) return null;

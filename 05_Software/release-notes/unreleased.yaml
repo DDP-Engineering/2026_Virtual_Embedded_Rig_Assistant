@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Notifications, ro: Notificări, de: Benachrichtigungen, fr: Notifications }
+    text:
+      en: Choose from 16 classic notification sounds or import local WAV clips into Cinema.
+      ro: Alege dintre 16 sunete clasice sau importă fragmente WAV locale în Cinema.
+      de: Wähle aus 16 klassischen Signalen oder importiere lokale WAV-Dateien in Kino.
+      fr: Choisissez parmi 16 sons classiques ou importez des extraits WAV locaux dans Cinéma.
   - category: improved
     topic: { en: Bypass, ro: Bypass, de: Bypass, fr: Contournement }
     text:

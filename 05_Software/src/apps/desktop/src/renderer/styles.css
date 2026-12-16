@@ -2548,6 +2548,9 @@ legend {
   min-width: 0;
   max-width: 100%;
 }
+[data-settings-section="data"] .notification-sound-controls {
+  gap: 0.5rem;
+}
 :is([data-privacy-controls], .data-settings-group) input[role="switch"] {
   appearance: none;
   flex-shrink: 0;

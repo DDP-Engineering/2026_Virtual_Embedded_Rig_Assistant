@@ -25,6 +25,7 @@ function harness(platform = "linux", portable = false) {
     turnCompletion: "background",
     approvalRequests: true,
     questionRequests: true,
+    sound: "off",
   };
   const window = { visible: true, focused: false, minimized: false };
   const shown = { folder: first.folder, workbenchId: first.config.id, sessionId };
@@ -37,6 +38,7 @@ function harness(platform = "linux", portable = false) {
     return notice;
   });
   const failed = vi.fn();
+  const playSound = vi.fn();
   const notices = new SessionNotifications({
     platform,
     portable,
@@ -48,11 +50,46 @@ function harness(platform = "linux", portable = false) {
     create,
     activate,
     failed,
+    playSound,
   });
   const publish = (event: LiveSessionActivity, workbench = first) =>
     notices.observe(workbench, sessionId, event);
-  return { notices, publish, window, shown, prefs, native, supported, create, activate, failed };
+  return { notices, publish, window, shown, prefs, native, supported, create, activate, failed, playSound };
 }
+
+it("plays the saved sound once for a shown alert when the window is hidden", async () => {
+  const h = harness();
+  const sound = `local:${"f".repeat(64)}`;
+  h.window.visible = false;
+  h.window.focused = true;
+  Object.assign(h.prefs, { sound });
+  h.publish(turn);
+  h.publish(turn);
+  await flush();
+  expect(h.playSound).not.toHaveBeenCalled();
+  h.native[0]?.emit("show");
+  h.native[0]?.emit("show");
+  expect(h.playSound).toHaveBeenCalledExactlyOnceWith(sound);
+
+  Object.assign(h.prefs, { sound: "off" });
+  h.publish({ ...turn, turnId: "off" });
+  await flush();
+  h.native[1]?.emit("show");
+  expect(h.playSound).toHaveBeenCalledOnce();
+
+  Object.assign(h.prefs, { sound: "bell" });
+  h.publish({ ...turn, turnId: "failed" });
+  await flush();
+  h.native[2]?.emit("failed");
+  h.native[2]?.emit("show");
+  expect(h.playSound).toHaveBeenCalledOnce();
+
+  h.prefs.turnCompletion = "never";
+  h.publish({ ...turn, turnId: "suppressed" });
+  await flush();
+  expect(h.native).toHaveLength(3);
+  expect(h.playSound).toHaveBeenCalledOnce();
+});
 
 it("notifies once for a pending plan decision in another visible session and opens Plan", async () => {
   const h = harness();
