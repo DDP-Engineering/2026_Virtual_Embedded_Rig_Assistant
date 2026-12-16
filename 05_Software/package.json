@@ -91,6 +91,17 @@
     },
     "app-builder-lib": {
       "tar": "8.1.9"
+    },
+    "electron-updater": {
+      "semver": "7.8.6"
+    },
+    "global-agent": {
+      "semver": "7.8.6"
+    },
+    "semver@>=6.0.0 <6.3.2": "6.3.2",
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
+    "sharp": {
+      "semver": "7.8.6"
     }
   },
   "allowScripts": {
