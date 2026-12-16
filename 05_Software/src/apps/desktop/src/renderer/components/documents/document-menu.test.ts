@@ -247,7 +247,7 @@ it("offers only Copy for other documents and zooms a PDF from its menu like the 
   await h.key(document.activeElement, "Escape");
   await h.open("pdf");
   const zoom = () => h.view.querySelector<HTMLElement>(".pdf-viewer")?.dataset.zoom;
-  expect(zoom()).toBe("1");
+  await vi.waitFor(() => expect(zoom()).toBe("1"), { timeout: 3000 });
   await h.rightClick(h.panel()?.querySelector(".pdf-scroll") ?? null);
   expect(h.items().map((item) => [item.label, item.shown])).toEqual([
     ["Copy", "Ctrl+C"],
