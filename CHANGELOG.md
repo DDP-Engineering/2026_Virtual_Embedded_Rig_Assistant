@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Offer the portable Windows ZIP when updating a portable copy of VERA.
+
 ## [0.14.0] - 2026-12-16
 
 ### Added

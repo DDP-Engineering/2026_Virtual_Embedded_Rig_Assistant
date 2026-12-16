@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { parse, stringify } from "yaml";
 
 const common = await import(
   /* @vite-ignore */ pathToFileURL(`${process.cwd()}/../02_Tools/delivery/delivery-common.mjs`).href
@@ -229,6 +230,48 @@ files:
   await writeFile(join(folder, "latest.yml"), channel("1.2.0", installer, `${"x".repeat(86)}==`));
   expect(await check(files)).toEqual([`latest.yml: ${installer} SHA-512 differs`]);
   await writeFile(join(folder, "latest.yml"), channel("1.2.0", "../elsewhere.exe"));
-  expect(await check(files)).toEqual(["latest.yml: ../elsewhere.exe is not an installer of this part"]);
+  expect(await check(files)).toEqual([
+    `latest.yml: ${installer} is missing from files`,
+    "latest.yml: ../elsewhere.exe is not an installer of this part",
+  ]);
   expect(await check(["orphan.exe.blockmap"])).toEqual(["orphan.exe.blockmap: belongs to no installer here"]);
+});
+
+test("Windows channels offer both the NSIS installer and the checksummed portable ZIP", async () => {
+  const { addPortableUpdateAsset } = await import(
+    /* @vite-ignore */ pathToFileURL(`${process.cwd()}/../02_Tools/release/package.mjs`).href
+  );
+  const installer = "VERA-1.2.0-win-x64.exe";
+  const zip = "VERA-1.2.0-win-x64.zip";
+  const installerBytes = "installer bytes";
+  const zipBytes = "portable archive bytes";
+  await writeFile(join(folder, installer), installerBytes);
+  await writeFile(join(folder, zip), zipBytes);
+  const sha512 = createHash("sha512").update(installerBytes).digest("base64");
+  const initial = {
+    version: "1.2.0",
+    files: [{ url: installer, sha512, size: installerBytes.length }],
+    path: installer,
+    sha512,
+  };
+  const channels = ["latest.yml", "beta.yml", "alpha.yml"];
+  for (const name of channels) await writeFile(join(folder, name), stringify(initial));
+  const check = () => common.checkUpdateFiles(folder, [installer, zip, ...channels], "1.2.0", "windows-x64");
+  expect(await check()).toEqual(channels.map((name) => `${name}: ${zip} is missing from files`));
+
+  await addPortableUpdateAsset(folder, zip);
+  const portable = {
+    url: zip,
+    sha512: createHash("sha512").update(zipBytes).digest("base64"),
+    size: zipBytes.length,
+  };
+  for (const name of channels) {
+    expect(parse(await readFile(join(folder, name), "utf8"))).toEqual({
+      ...initial,
+      files: [...initial.files, portable],
+    });
+  }
+  expect(await check()).toEqual([]);
+  await writeFile(join(folder, zip), zipBytes.toUpperCase());
+  expect(await check()).toEqual(channels.map((name) => `${name}: ${zip} SHA-512 differs`));
 });

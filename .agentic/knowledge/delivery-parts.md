@@ -59,6 +59,7 @@ npm scripts from `05_Software`:
   files per part, the model members inside each desktop artifact, the channel files, the plugin zips against
   the indexes, every present index signature, the apt repository and the components. It lists present and
   missing parts and exits 1 on a mismatch; it publishes nothing.
+- Each Windows update channel lists both the installer and portable ZIP with matching sizes and SHA-512 hashes.
 - Warnings do not fail `delivery:verify`; they mark the delivery as not ready to release: unsigned Windows
   installers, a catalog without `.sig` files, a Linux part without an apt repository, a desktop part without
   an update feed, parts from different commits, and parts built from a tree with local changes.

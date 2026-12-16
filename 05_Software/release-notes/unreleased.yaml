@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: fixed
+    topic: { en: Updates, ro: Actualizări, de: Aktualisierungen, fr: Mises à jour }
+    text:
+      en: Portable Windows updates link to the portable ZIP.
+      ro: Actualizările pentru VERA portabilă pe Windows oferă arhiva ZIP.
+      de: Updates für die portable Windows-Version verlinken das ZIP-Archiv.
+      fr: Les mises à jour de la version portable pour Windows proposent le ZIP.
