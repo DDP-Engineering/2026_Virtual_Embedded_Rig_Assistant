@@ -128,14 +128,23 @@ it("globs newest first with relative base and caps at500", async () => {
     paths: ["docs/new.md", "docs/old.md"],
     truncated: false,
   });
-  await mkdir(join(root, "many"));
-  for (let i = 0; i < 501; i++) await writeFile(join(root, "many", `${i}.md`), "data");
+  const all = await api.globTool.execute(ctx, { pattern: "**/*" }, signal());
+  expect(all.truncated).toBe(false);
+  expect(JSON.stringify(all)).not.toMatch(/node_modules|\.vera\/|\.git\/|hidden\/|escape\//);
+  await expect(api.globTool.execute(ctx, { pattern: "../**/*" }, signal())).rejects.toThrow();
+
+  const manyDirectory = join(root, "many");
+  await mkdir(manyDirectory);
+  for (let start = 0; start < 501; start += 16) {
+    await Promise.all(
+      Array.from({ length: Math.min(16, 501 - start) }, (_, index) =>
+        writeFile(join(manyDirectory, `${start + index}.md`), "data"),
+      ),
+    );
+  }
   const many = await api.globTool.execute(ctx, { pattern: "many/*.md" }, signal());
   expect(many.paths).toHaveLength(500);
   expect(many.truncated).toBe(true);
-  const all = await api.globTool.execute(ctx, { pattern: "**/*" }, signal());
-  expect(JSON.stringify(all)).not.toMatch(/node_modules|\.vera\/|\.git\/|hidden\/|escape\//);
-  await expect(api.globTool.execute(ctx, { pattern: "../**/*" }, signal())).rejects.toThrow();
 });
 it("leaves runtime, VCS and dependency folders out of a Bypass search unless they are asked for", async () => {
   const ctx = { ...api.createToolContext(root), permissionMode: () => "bypass" as const };
