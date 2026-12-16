@@ -1,38 +1,3 @@
 version: Unreleased
 date: null
-entries:
-  - category: new
-    topic: { en: Notifications, ro: Notificări, de: Benachrichtigungen, fr: Notifications }
-    text:
-      en: Choose from 16 classic notification sounds or import local WAV clips into Cinema.
-      ro: Alege dintre 16 sunete clasice sau importă fragmente WAV locale în Cinema.
-      de: Wähle aus 16 klassischen Signalen oder importiere lokale WAV-Dateien in Kino.
-      fr: Choisissez parmi 16 sons classiques ou importez des extraits WAV locaux dans Cinéma.
-  - category: improved
-    topic: { en: Bypass, ro: Bypass, de: Bypass, fr: Contournement }
-    text:
-      en: The Bypass confirmation is shorter. Technical details can be expanded.
-      ro: Confirmarea pentru Bypass e mai scurtă. Detaliile tehnice se deschid la cerere.
-      de: Die Bestätigung für Bypass ist kürzer. Technische Details lassen sich aufklappen.
-      fr: La confirmation est plus courte. Les détails techniques peuvent être affichés.
-  - category: improved
-    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
-    text:
-      en: The Files menu offers a preview or a separate tab as an alternative to Open.
-      ro: Meniul Fișiere oferă o previzualizare sau un tab separat ca alternativă la Deschide.
-      de: Das Dateimenü bietet als Alternative zu Öffnen eine Vorschau oder einen separaten Tab an.
-      fr: Le menu Fichiers propose un aperçu ou un onglet séparé en plus d’Ouvrir.
-  - category: improved
-    topic: { en: Import chats, ro: Importă conversații, de: Chats importieren, fr: Importer des chats }
-    text:
-      en: Import chats groups local sources and shows more conversations at once.
-      ro: Importul grupează sursele locale și afișează mai multe conversații pe ecran.
-      de: Der Chatimport gruppiert lokale Quellen und zeigt mehr Unterhaltungen auf einen Blick.
-      fr: L’import regroupe les sources locales et affiche plus de conversations à la fois.
-  - category: improved
-    topic: { en: Interactive Browser, ro: Browser interactiv, de: Interaktiver Browser, fr: Navigateur interactif }
-    text:
-      en: The Interactive Browser uses an updated stable Chromium build.
-      ro: Browserul interactiv folosește o versiune stabilă de Chromium mai nouă.
-      de: Der interaktive Browser verwendet eine neuere stabile Chromium-Version.
-      fr: Le navigateur interactif utilise une version stable de Chromium plus récente.
+entries: []

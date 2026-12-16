@@ -3,6 +3,22 @@
 Releases older than the latest one, moved here by `02_Tools/release/set-version.mjs`, newest first.
 The current changelog is `CHANGELOG.md` in the repository root.
 
+## [0.13.0] - 2026-12-14
+
+### Added
+
+- Choose separate tabs or a reusable preview when opening files, with a workbench override.
+- Opt in to suggested next steps for new chats, with a workbench override and an inline suggestion you can insert with Tab.
+- Keep the computer awake while VERA is running and allow the display to turn off.
+- Optionally keep VERA running in the system tray when closing its window on Windows or Linux.
+- Import local Claude Code and Codex chats into a selected workbench from Settings.
+
+### Changed
+
+- Group appearance preferences into Interface, Tabs and chat, and Text size.
+- Combine Changes and Artifacts and show Files, Changes and artifacts, Plan and Terminal by default.
+- Delete the `interface.right_panel_tabs` entry in `.vera/workbench.yaml` if it contains `artifacts`.
+
 ## [0.12.1] - 2026-12-13
 
 ### Added
