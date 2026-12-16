@@ -36,7 +36,7 @@ it.each<[BrowserRuntimeView, string[]]>([
   [{ phase: "missing" }, ["browser.install", "browser.installFile"]],
   [{ phase: "failed", failure: "integrity" }, ["browser.install", "browser.installFile", "browser.remove"]],
   [{ phase: "verifying" }, ["browser.cancelInstall"]],
-  [{ phase: "ready", version: "159.0.8154.59" }, ["browser.remove"]],
+  [{ phase: "ready", version: "159.0.8154.107" }, ["browser.remove"]],
 ])(
   "offers Install from file beside Install only while the runtime is not installed (%o)",
   async (runtime, keys) => {
