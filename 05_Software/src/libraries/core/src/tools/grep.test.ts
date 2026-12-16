@@ -1,16 +1,19 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import * as api from "../index.js";
 import { workerFixture } from "../workers/worker.test-support.js";
 
 let root = "";
 let pool: api.NodeWorkerPool | undefined;
-let bundle: ReturnType<typeof workerFixture> | undefined;
+let bundle: ReturnType<typeof workerFixture>;
+beforeAll(() => {
+  bundle = workerFixture();
+});
+afterAll(() => bundle?.close());
 afterEach(async () => {
   await pool?.dispose();
-  bundle?.close();
   if (root) await rm(root, { recursive: true, force: true });
 });
 it("runs all grep options inside a worker with ignored/binary/oversized skips and line refs", async () => {
@@ -24,7 +27,6 @@ it("runs all grep options inside a worker with ignored/binary/oversized skips an
   await writeFile(join(root, "docs/binary.txt"), Buffer.from([0, ...Buffer.from("hello")]));
   await writeFile(join(root, "docs/big.txt"), "hello".repeat(1048577));
   await writeFile(join(root, ".vera/.veraignore"), "docs/hidden.txt\n");
-  bundle = workerFixture();
   pool = new api.NodeWorkerPool(bundle.url);
   const ctx = api.createToolContext(root, pool);
   const call = (args: unknown) => api.grepTool.execute(ctx, args, new AbortController().signal);
@@ -100,7 +102,6 @@ it("returns up to the session's Grep results and skips files above its Grep file
   await writeFile(join(root, "docs/many.txt"), Array.from({ length: 80 }, () => "needle").join("\n"));
   await writeFile(join(root, "docs/two-mib.txt"), `marker\n${"z".repeat(2 * 1024 * 1024)}`);
   await writeFile(join(root, "docs/half-mib.txt"), `marker\n${"z".repeat(512 * 1024)}`);
-  bundle = workerFixture();
   pool = new api.NodeWorkerPool(bundle.url);
   const limits: Record<string, number> = { grepResults: 50, grepFileMB: 1 };
   const ctx = { ...api.createToolContext(root, pool), advanced: ((key: string) => limits[key]) as never };
@@ -130,7 +131,6 @@ it("limits files and count by matching paths without cutting the totals within a
   await writeFile(join(root, "a.txt"), "needle\n".repeat(20));
   await writeFile(join(root, "b.txt"), "needle\n".repeat(3));
   await writeFile(join(root, "c.txt"), "needle\n");
-  bundle = workerFixture();
   pool = new api.NodeWorkerPool(bundle.url);
   const ctx = api.createToolContext(root, pool);
   const call = (output: string, maxResults: number, path?: string) =>
@@ -155,7 +155,6 @@ it.each(["content", "files", "count"] as const)(
     root = await mkdtemp(join(tmpdir(), "vera-grep-long-match-"));
     await writeFile(join(root, "00-long.txt"), `hit${"x".repeat(20000)}`);
     await writeFile(join(root, "99-short.txt"), "hit");
-    bundle = workerFixture();
     pool = new api.NodeWorkerPool(bundle.url);
     const result = await api.grepTool.execute(
       api.createToolContext(root, pool),
@@ -183,7 +182,6 @@ it.each(["content", "files", "count"] as const)(
     root = await mkdtemp(join(tmpdir(), "vera-grep-long-context-"));
     await writeFile(join(root, "00-long.txt"), `${"x".repeat(3000)}\nhit`);
     await writeFile(join(root, "99-short.txt"), "hit");
-    bundle = workerFixture();
     pool = new api.NodeWorkerPool(bundle.url);
     const result = await api.grepTool.execute(
       api.createToolContext(root, pool),
@@ -209,7 +207,6 @@ it("does not mark an excluded matching line as clipped context", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-excluded-context-"));
   await writeFile(join(root, "00-long.txt"), `hit${"x".repeat(3000)}`);
   await writeFile(join(root, "99-short.txt"), "hit");
-  bundle = workerFixture();
   pool = new api.NodeWorkerPool(bundle.url);
   const result = await api.grepTool.execute(
     api.createToolContext(root, pool),
@@ -224,7 +221,6 @@ it("skips a large binary file from its first bytes and still searches a large te
   // An object file: binary at the start, with the searched text far past the classified sample.
   await writeFile(join(root, "firmware.o"), Buffer.concat([Buffer.alloc(64 * 1024), Buffer.from("\nhit\n")]));
   await writeFile(join(root, "notes.txt"), `${"filler line\n".repeat(4000)}hit\n`);
-  bundle = workerFixture();
   pool = new api.NodeWorkerPool(bundle.url);
   const result = await api.grepTool.execute(
     api.createToolContext(root, pool),
