@@ -111,7 +111,7 @@ update feed. Artifacts are named `VERA-<version>-<os>-<arch>.<ext>`, for example
 | Target | Build |
 |---|---|
 | NSIS (Windows) | per user, one-click, never elevates; uninstall keeps app data |
-| portable ZIP (Windows) | a second builder pass whose `afterPack` writes `vera.portable`; the user unzips and starts `vera.exe` |
+| portable ZIP (Windows) | a second builder pass whose `afterPack` writes `vera.portable`; channel metadata records the ZIP's size and SHA-512 after both Windows artifacts are built |
 | AppImage, deb (Linux) | one pass; deb category Development, maintainer DDP Engineering |
 
 The build fails unless exactly the two artifacts of its platform exist. Payload:

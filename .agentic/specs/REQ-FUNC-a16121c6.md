@@ -12,7 +12,7 @@ REQ-PLAT-f905ba1a and REQ-UX-a809496e.
 | beta | greatest newer beta or stable | stable selected when greater | no downgrade; latest excludes prerelease |
 | consent / automatic | verified download | progress then ready | checksum/publisher failure not ready |
 | restart / next quit | safety gate then persisted shutdown/install | newer installed executable | active turns/approval preserved |
-| portable / deb | announce | notes and confirmed link to the installer / the .deb, deb text names apt upgrade | no download/install |
+| portable / deb | announce | notes and confirmed link to the portable ZIP / the .deb, deb text names apt upgrade | no in-app download/install |
 | settings/events | strict snapshot and localized controls | live banner/release notes | unsafe feed text treated as text |
 
 ## Feed and distribution
@@ -31,9 +31,12 @@ Signed Windows builds retain builder publisherName; digest verification is updat
 Every candidate file requires a canonical SHA512 digest; SHA256-only metadata is refused
 before an offer/download. Managed Linux uses DebUpdater for metadata with artifact actions
 gated off; it can check without APPIMAGE.
-Windows portable uses the same metadata path with artifact actions prohibited.
+Windows channel metadata lists the NSIS installer and portable ZIP, each with its size and SHA512.
+The legacy primary entry still names the installer. Windows portable uses the same metadata path
+with in-app artifact actions prohibited. An offer without a safe ZIP entry has no download link.
 Linux APPIMAGE selects AppImage; other Linux distributions are manager-owned. The offer link is the
-feed file of the running distribution: `.exe` on Windows, `.AppImage` for AppImage, `.deb` for deb.
+feed file of the running distribution: `.exe` for NSIS, `.zip` for Windows portable, `.AppImage` for
+AppImage and `.deb` for deb.
 
 ## IPC/state
 
