@@ -35,7 +35,7 @@ import {
   turnCapacitySchema,
 } from "./session.js";
 import { questionIdSchema, questionOutcomeSchema, questionRequestSchema } from "./session-questions.js";
-import type { Settings } from "./settings.js";
+import { notificationSampleSchema, type Settings } from "./settings.js";
 import { terminalIdSchema } from "./terminals.js";
 import { updateOfferSchema, updateSnapshotSchema } from "./updates.js";
 import {
@@ -80,6 +80,7 @@ export const appEventSchema = z.discriminatedUnion("type", [
   /** A session's turn, approval, title or status, or the set of open workbenches changed: read session.activity. */
   z.strictObject({ type: z.literal("session.activity") }),
   z.strictObject({ type: z.literal("session.notification.clicked"), token: z.uuid() }),
+  z.strictObject({ type: z.literal("session.notification.sound"), sound: notificationSampleSchema }),
   /** A turn was admitted or ended, or the Concurrent turns limit changed (REQ-FUNC-33cd5f9f). */
   z.strictObject({ type: z.literal("session.capacity"), ...turnCapacitySchema.shape }),
   /** A workbench's diagnostic capture started, stopped or expired: read diagnostics.capture.status. */

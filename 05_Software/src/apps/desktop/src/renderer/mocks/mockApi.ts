@@ -2241,6 +2241,13 @@ What this plugin does.
       case "app.settings.get":
         value = { settings };
         break;
+      case "notificationSounds.list":
+        value = [];
+        break;
+      case "notificationSounds.import":
+      case "notificationSounds.read":
+        value = null;
+        break;
       case "chatImport.list":
         value = {
           sources: [

@@ -27,6 +27,7 @@ export * from "./keyboard-shortcuts.js";
 export * from "./lab-resources.js";
 export * from "./minimax-quota.js";
 export * from "./next-steps.js";
+export * from "./notification-sounds.js";
 export * from "./openai-rate-limits.js";
 export * from "./ordering.js";
 export * from "./parts-search.js";

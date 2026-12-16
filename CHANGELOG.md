@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Choose from 16 classic notification sounds or import local WAV clips into Cinema.
+
 ### Changed
 
 - Simplify the Bypass confirmation and show technical details on demand.

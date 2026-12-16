@@ -452,7 +452,12 @@ test("validated settings update survives an application restart", async () => {
     );
     expect(first.settings.schemaVersion).toBe(1);
     expect(first.settings).toMatchObject({
-      notifications: { turnCompletion: "background", approvalRequests: true, questionRequests: true },
+      notifications: {
+        turnCompletion: "background",
+        approvalRequests: true,
+        questionRequests: true,
+        sound: "off",
+      },
     });
     await page.evaluate(() => {
       const probe = { count: 0 };
@@ -476,12 +481,35 @@ test("validated settings update survives an application restart", async () => {
     await page.locator("#notification-turn-completion").selectOption("always");
     await page.locator("#notification-approval-requests").uncheck();
     await page.locator("#notification-question-requests").uncheck();
+    await page.evaluate(() => {
+      const probe = { durations: [] as number[] };
+      (window as unknown as { soundProbe: typeof probe }).soundProbe = probe;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function () {
+        start.call(this);
+        if (this.context.state === "running" && this.buffer) probe.durations.push(this.buffer.duration);
+      };
+    });
+    await page.locator("#notification-sound").selectOption("harp");
+    await page.getByRole("button", { name: "Preview sound" }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { soundProbe: { durations: number[] } }).soundProbe.durations,
+        ),
+      )
+      .toEqual([0.9]);
     await saveSettings(page);
     const saved = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("app.settings.get", {}),
     );
     expect(saved.settings).toMatchObject({
-      notifications: { turnCompletion: "always", approvalRequests: false, questionRequests: false },
+      notifications: {
+        turnCompletion: "always",
+        approvalRequests: false,
+        questionRequests: false,
+        sound: "harp",
+      },
     });
     expect(await outboundAttempts(app)).toEqual([]);
     await app.close();
@@ -499,6 +527,7 @@ test("validated settings update survives an application restart", async () => {
     await expect(restarted.locator("#notification-turn-completion")).toHaveValue("always");
     await expect(restarted.locator("#notification-approval-requests")).not.toBeChecked();
     await expect(restarted.locator("#notification-question-requests")).not.toBeChecked();
+    await expect(restarted.locator("#notification-sound")).toHaveValue("harp");
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {
     await app?.close();

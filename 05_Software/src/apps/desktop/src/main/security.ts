@@ -18,6 +18,7 @@ const mime: Record<string, string> = {
   svg: "image/svg+xml",
   png: "image/png",
   woff2: "font/woff2",
+  wav: "audio/wav",
 };
 
 function contained(root: string, file: string): boolean {

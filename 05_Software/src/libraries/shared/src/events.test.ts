@@ -3,6 +3,23 @@ import { appEventSchema, settingsChangedEvent } from "./events.js";
 import { channels } from "./ipc.js";
 import { defaultSettings, mergeSettings } from "./settings.js";
 
+it("accepts bundled and imported IDs in notification playback events", () => {
+  const type = "session.notification.sound";
+  expect(appEventSchema.parse({ type, sound: "bell" })).toEqual({ type, sound: "bell" });
+  const sound = `local:${"a".repeat(64)}`;
+  expect(appEventSchema.parse({ type, sound })).toEqual({ type, sound });
+  expect(channels["notificationSounds.read"].request.safeParse({ id: sound }).success).toBe(true);
+  expect(channels["notificationSounds.read"].request.safeParse({ id: "local:../bell.wav" }).success).toBe(
+    false,
+  );
+  expect(channels["notificationSounds.import"].request.safeParse({ path: "/tmp/bell.wav" }).success).toBe(
+    false,
+  );
+  expect(appEventSchema.safeParse({ type, sound: "off" }).success).toBe(false);
+  expect(appEventSchema.safeParse({ type, sound: "https://example.com/bell.wav" }).success).toBe(false);
+  expect(appEventSchema.safeParse({ type, sound: "bell", path: "/tmp/bell.wav" }).success).toBe(false);
+});
+
 it("limits the notification activation request and event to an opaque token", () => {
   const token = "1b9dc50c-d87d-484b-88e6-04cb5f7c5a19";
   const type = "session.notification.clicked";

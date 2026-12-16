@@ -17,6 +17,9 @@ const unused = () => {
   throw { code: "NOT_FOUND", messageKey: "errors.NOT_FOUND" };
 };
 const workbenchHandlers = {
+  "notificationSounds.list": unused,
+  "notificationSounds.import": unused,
+  "notificationSounds.read": unused,
   "chatImport.list": unused,
   "chatImport.chooseSource": unused,
   "chatImport.import": unused,

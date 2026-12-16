@@ -1,6 +1,14 @@
-import type { NotificationPreferences } from "@vera/shared";
-import { useId } from "react";
+import {
+  bundledNotificationSounds,
+  type ImportedNotificationSound,
+  importedNotificationSoundIdSchema,
+  type NotificationPreferences,
+  type NotificationSoundImportResult,
+} from "@vera/shared";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { api } from "../api/index.js";
+import { playNotificationSound } from "../lib/notification-sound.js";
 
 export function NotificationControls({
   preferences,
@@ -13,6 +21,75 @@ export function NotificationControls({
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const [sounds, setSounds] = useState<ImportedNotificationSound[] | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<NotificationSoundImportResult | null>(null);
+  const [libraryError, setLibraryError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void api.invoke("notificationSounds.list", {}).then(
+      (list) => {
+        if (active) setSounds(list);
+      },
+      () => {
+        if (active) {
+          setSounds([]);
+          setLibraryError(true);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function importSounds() {
+    setImporting(true);
+    setImportResult(null);
+    setLibraryError(false);
+    try {
+      const result = await api.invoke("notificationSounds.import", {});
+      if (result) {
+        setSounds(result.sounds);
+        setImportResult(result);
+      }
+    } catch {
+      setLibraryError(true);
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  const selectedSound = preferences.sound ?? "off";
+  const unavailable =
+    importedNotificationSoundIdSchema.safeParse(selectedSound).success &&
+    !sounds?.some((sound) => sound.id === selectedSound);
+  const rejectionLabels = {
+    format: t("settings.notificationSoundImportFormat"),
+    duration: t("settings.notificationSoundImportDuration"),
+    unreadable: t("settings.notificationSoundImportUnreadable"),
+  };
+  const rejectedMessages = Array.from(
+    new Set(importResult?.rejected.map(({ name, reason }) => `${name} · ${rejectionLabels[reason]}`)),
+  );
+  const soundLabels: Record<(typeof bundledNotificationSounds)[number], string> = {
+    bell: t("settings.notificationSounds.bell"),
+    chime: t("settings.notificationSounds.chime"),
+    glass: t("settings.notificationSounds.glass"),
+    "wind-chime": t("settings.notificationSounds.wind-chime"),
+    ping: t("settings.notificationSounds.ping"),
+    pulse: t("settings.notificationSounds.pulse"),
+    beep: t("settings.notificationSounds.beep"),
+    blip: t("settings.notificationSounds.blip"),
+    tap: t("settings.notificationSounds.tap"),
+    pop: t("settings.notificationSounds.pop"),
+    "soft-knock": t("settings.notificationSounds.soft-knock"),
+    woodblock: t("settings.notificationSounds.woodblock"),
+    marimba: t("settings.notificationSounds.marimba"),
+    harp: t("settings.notificationSounds.harp"),
+    "two-notes": t("settings.notificationSounds.two-notes"),
+    "soft-chord": t("settings.notificationSounds.soft-chord"),
+  };
   return (
     <section className="data-settings-group" aria-labelledby={titleId}>
       <h3 id={titleId}>{t("settings.notifications")}</h3>
@@ -59,6 +136,72 @@ export function NotificationControls({
           />
         </label>
       </div>
+      <div className="notification-controls notification-sound-controls">
+        <label htmlFor="notification-sound">
+          {t("settings.notificationSound")}
+          <select
+            id="notification-sound"
+            value={selectedSound}
+            disabled={disabled}
+            onChange={(event) =>
+              change({ sound: event.currentTarget.value as NotificationPreferences["sound"] })
+            }
+          >
+            <option value="off">{t("settings.notificationSounds.off")}</option>
+            {unavailable && (
+              <option value={selectedSound}>{t("settings.notificationSoundUnavailable")}</option>
+            )}
+            <optgroup label={t("settings.notificationSoundGroups.classic")}>
+              {bundledNotificationSounds.map((sound) => (
+                <option key={sound} value={sound}>
+                  {soundLabels[sound]}
+                </option>
+              ))}
+            </optgroup>
+            {!!sounds?.length && (
+              <optgroup label={t("settings.notificationSoundGroups.cinema")}>
+                {sounds.map((sound) => (
+                  <option key={sound.id} value={sound.id}>
+                    {sound.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={disabled || unavailable || selectedSound === "off"}
+          onClick={() => {
+            if (selectedSound !== "off") void playNotificationSound(selectedSound);
+          }}
+        >
+          {t("settings.notificationSoundPreview")}
+        </button>
+        <button
+          type="button"
+          disabled={disabled || importing || sounds === null}
+          onClick={() => void importSounds()}
+        >
+          {t("settings.notificationSoundImport")}
+        </button>
+      </div>
+      {libraryError && <p role="alert">{t("settings.notificationSoundLibraryError")}</p>}
+      {importResult && (
+        <div role="status">
+          {t("settings.notificationSoundImportSummary", {
+            imported: importResult.imported,
+            duplicates: importResult.duplicates,
+          })}
+          {!!rejectedMessages.length && (
+            <ul>
+              {rejectedMessages.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -279,7 +279,12 @@ it("mock settings use the same validated shape, immutable id and post-update eve
 it("mock settings keep the sibling notification preference across independent writes", async () => {
   const { api } = createMockApi();
   expect((await api.getSettings()).settings).toMatchObject({
-    notifications: { turnCompletion: "background", approvalRequests: true, questionRequests: true },
+    notifications: {
+      turnCompletion: "background",
+      approvalRequests: true,
+      questionRequests: true,
+      sound: "off",
+    },
   });
   const on = vi.fn();
   const stop = api.subscribe("app", on);
@@ -287,7 +292,12 @@ it("mock settings keep the sibling notification preference across independent wr
   await api.updateSettings({ notifications: { questionRequests: false } });
   await api.updateSettings({ notifications: { turnCompletion: "never" } });
   expect((await api.getSettings()).settings).toMatchObject({
-    notifications: { turnCompletion: "never", approvalRequests: false, questionRequests: false },
+    notifications: {
+      turnCompletion: "never",
+      approvalRequests: false,
+      questionRequests: false,
+      sound: "off",
+    },
   });
   expect(on.mock.calls).toEqual([
     [{ type: "settings.changed", masking: false }],
