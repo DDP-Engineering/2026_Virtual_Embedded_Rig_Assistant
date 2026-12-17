@@ -33,6 +33,15 @@ function harness(stored?: string) {
 }
 
 describe("application settings persistence", () => {
+  it("persists the application memory default across format-1 settings reload", async () => {
+    const h = harness();
+    await h.service.load();
+    await h.service.update({ memoryEnabled: true });
+    const reload = harness(h.files.get("/data/settings.json"));
+    await reload.service.load();
+    expect(reload.service.get().settings).toMatchObject({ schemaVersion: 1, memoryEnabled: true });
+  });
+
   it("round-trips the saved Soft CRT theme through format-1 settings", async () => {
     const h = harness();
     await h.service.load();

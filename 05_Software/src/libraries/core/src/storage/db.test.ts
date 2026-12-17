@@ -116,6 +116,8 @@ it("creates the complete current schema directly, with SQLite pragmas", async ()
       "changes",
       "artifacts",
       "todos",
+      "memory_notes",
+      "memory_notes_fts",
       "documents",
       "chunks",
       "chunks_fts",
@@ -140,6 +142,17 @@ it("creates the complete current schema directly, with SQLite pragmas", async ()
   );
   expect(db.pragma("integrity_check", { simple: true })).toBe("ok");
   expect(db.pragma("foreign_key_check")).toEqual([]);
+});
+it("refuses a format-1 database missing the memory table before writing", async () => {
+  const file = await path();
+  const handle = await opened(file);
+  handle.db.exec(
+    "DROP TRIGGER memory_notes_source_delete; DROP TABLE memory_notes_fts; DROP TABLE memory_notes;",
+  );
+  handle.close();
+  const before = await bytes(file);
+  await expect(openDb(file, options)).rejects.toMatchObject({ code: "INVALID" });
+  expect(await bytes(file)).toEqual(before);
 });
 it("reopens current data and metadata unchanged, including committed WAL rows", async () => {
   const file = await path();

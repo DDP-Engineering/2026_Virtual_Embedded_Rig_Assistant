@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-DATA-20ef3720"
+title = "Validate workbench memory note content and provenance"
+status = "active"
+requirement = "When a new or edited memory note is prepared for storage, VERA shall validate normalized plain text and any supplied provenance against the owning database before writing."
+verification = "Exercise title code points, UTF-8 bytes, tag limits and invalid text, then verify exact source events and rejection of an unknown session or mismatched message and turn."
+affected_paths = ["05_Software/src/libraries/shared/src/memory-notes.ts", "05_Software/src/libraries/core/src/storage/repos/memory-notes.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/storage/repos/memory-notes.test.ts", "05_Software/src/libraries/shared/src/memory-notes.test.ts"]
+priority = "normal"
+created = 2026-12-17
+updated = 2026-12-17

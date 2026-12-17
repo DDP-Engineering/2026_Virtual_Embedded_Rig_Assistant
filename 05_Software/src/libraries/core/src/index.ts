@@ -76,6 +76,7 @@ export * from "./storage/db.js";
 export * from "./storage/repos/artifacts.js";
 export * from "./storage/repos/documents.js";
 export * from "./storage/repos/events.js";
+export * from "./storage/repos/memory-notes.js";
 export * from "./storage/repos/messages.js";
 export * from "./storage/repos/sessions.js";
 export * from "./storage/repos/todos.js";

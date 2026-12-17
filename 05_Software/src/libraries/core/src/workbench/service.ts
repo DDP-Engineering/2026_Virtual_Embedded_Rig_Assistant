@@ -61,6 +61,7 @@ import type { WorkbenchHost } from "../ports.js";
 import { SkillCatalog } from "../skills/catalog.js";
 import { openDb, type WorkbenchDatabase } from "../storage/db.js";
 import { DocumentsRepository } from "../storage/repos/documents.js";
+import { MemoryNotesRepository } from "../storage/repos/memory-notes.js";
 import { browserToolNames } from "../tools/browser.js";
 import { PREVIEW_TIME_LIMIT_MS, previewDocuments, relativeFolder, scanDocuments } from "./documents-scan.js";
 import { acquireGuard } from "./guard.js";
@@ -924,6 +925,25 @@ export class WorkbenchService {
     this.current();
     if (!this.database) throw veraError("NOT_FOUND");
     return this.database.db;
+  }
+  /** Bind memory operations to the currently opened workbench and its storage handle. */
+  memoryNotes(): MemoryNotesRepository {
+    const state = this.current();
+    const db = this.getDatabase();
+    return new MemoryNotesRepository(
+      db,
+      (write) => {
+        const current = this.state;
+        if (
+          current?.config.id !== state.config.id ||
+          current.folder !== state.folder ||
+          this.database?.db !== db
+        )
+          throw veraError("CONFLICT");
+        if (write || !current.readOnly) this.assertSessionWritable();
+      },
+      () => this.host.now(),
+    );
   }
   getSnapshot(): WorkbenchSnapshot {
     return structuredClone(this.current());
