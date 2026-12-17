@@ -12,7 +12,7 @@ const SIZES = advancedSettings.pageSize.options;
  * A list starts at its own `initialSize`, else the resolved Rows per page; a size picked in the list stays.
  * The page falls back into range when the list shrinks (a filter, a removed row).
  */
-export function usePaged<T>(items: readonly T[], initialSize?: (typeof SIZES)[number]) {
+export function usePaged<T>(items: readonly T[] | undefined, initialSize?: (typeof SIZES)[number]) {
   const resolved = useAppAdvanced("pageSize");
   const [picked, setPicked] = useState<number>();
   const pageSize = picked ?? initialSize ?? resolved;
@@ -23,15 +23,17 @@ export function usePaged<T>(items: readonly T[], initialSize?: (typeof SIZES)[nu
     setShownSize(pageSize);
     setPage(1);
   }
-  const pages = Math.max(1, Math.ceil(items.length / pageSize));
+  const count = items?.length ?? 0;
+  const pages = Math.max(1, Math.ceil(count / pageSize));
+  const loaded = items !== undefined;
   useEffect(() => {
-    if (page > pages) setPage(pages);
-  }, [page, pages]);
+    if (loaded && page > pages) setPage(pages);
+  }, [loaded, page, pages]);
   const current = Math.min(page, pages);
   return {
-    rows: items.slice((current - 1) * pageSize, current * pageSize),
+    rows: items?.slice((current - 1) * pageSize, current * pageSize) ?? [],
     pager: {
-      count: items.length,
+      count,
       page: current,
       pageSize,
       setPage,

@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-d2b88914"
+title = "Choose a desktop notification sound"
+status = "active"
+requirement = "In the global Notifications settings, VERA shall offer Off and 23 offline sounds grouped by type in one selector, including seven original Cinema effects."
+verification = "Open the Notifications settings on a fresh profile and inspect the five option groups, 23 sample options including the seven Cinema IDs, and selected Off."
+affected_paths = ["05_Software/src/libraries/shared/src/settings.ts", "05_Software/src/apps/desktop/src/renderer/components/notification-controls.tsx", "05_Software/src/apps/desktop/src/renderer/locales/"]
+linked_tests = ["05_Software/tests/e2e/notification-settings.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

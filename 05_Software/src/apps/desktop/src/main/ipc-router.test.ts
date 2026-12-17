@@ -152,6 +152,7 @@ const workbenchHandlers = {
   "changes.get": unused,
   "app.revealPath": unused,
   "app.openPath": unused,
+  "session.localFile.open": unused,
   "session.approval.decide": unused,
   "session.list": unused,
   "session.sizes": unused,

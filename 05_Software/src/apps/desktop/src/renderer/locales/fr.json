@@ -699,8 +699,11 @@
     "conversation": "Conversation",
     "message": "Message",
     "send": "Envoyer",
+    "nextTurnSettingsWaiting": "Vous pourrez envoyer ce brouillon à la fin du tour en cours.",
     "invalidCitation": "La citation n’a pas pu être vérifiée",
     "fileLinkReveal": "Afficher dans le dossier : {{path}}",
+    "fileLinkBrowser": "Ouvrir dans le navigateur",
+    "fileLinkBrowserNamed": "Ouvrir dans le navigateur : {{path}}",
     "fileLinkFailed": "Impossible d’ouvrir {{path}} : le fichier n’est pas dans ce workbench ou n’existe plus.",
     "fileLinkActions": "Actions pour {{path}}",
     "transcript": "Transcription",
@@ -894,6 +897,8 @@
     "removePrefix": "Supprimer {{prefix}}"
   },
   "changes": {
+    "turn": "Tour {{turn}}",
+    "unassigned": "Non attribuées",
     "empty": "Aucune modification dans cette session.",
     "history": "Historique des modifications",
     "reveal": "Afficher dans le dossier",

@@ -542,11 +542,16 @@ export class SessionsHost {
     }).finally(() => this.finished());
   }
   /** Resolve the session's model on the host queue. Catalog I/O may outlive this queue slot. */
-  async imageCapability(workbenchId: string, sessionId: string, guard?: () => void) {
+  async imageCapability(
+    workbenchId: string,
+    sessionId: string,
+    guard?: () => void,
+    modelRef?: string | null,
+  ) {
     const { completion } = await this.run(
       (service) => {
         if (this.options.workbench.getSnapshot().config.id !== workbenchId) throw veraError("CONFLICT");
-        return { completion: service.imageCapability(sessionId) };
+        return { completion: service.imageCapability(sessionId, modelRef) };
       },
       { purpose: "metadata" },
       guard,

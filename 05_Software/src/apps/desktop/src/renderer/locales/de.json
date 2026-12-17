@@ -699,8 +699,11 @@
     "conversation": "Unterhaltung",
     "message": "Nachricht",
     "send": "Senden",
+    "nextTurnSettingsWaiting": "Du kannst diesen Entwurf senden, sobald der aktuelle Durchlauf abgeschlossen ist.",
     "invalidCitation": "Quellenverweis konnte nicht überprüft werden",
     "fileLinkReveal": "Im Ordner anzeigen: {{path}}",
+    "fileLinkBrowser": "Im Browser öffnen",
+    "fileLinkBrowserNamed": "Im Browser öffnen: {{path}}",
     "fileLinkFailed": "{{path}} konnte nicht geöffnet werden: Die Datei liegt nicht in dieser Workbench oder existiert nicht mehr.",
     "fileLinkActions": "Aktionen für {{path}}",
     "transcript": "Transkript",
@@ -894,6 +897,8 @@
     "removePrefix": "{{prefix}} entfernen"
   },
   "changes": {
+    "turn": "Durchlauf {{turn}}",
+    "unassigned": "Nicht zugeordnet",
     "empty": "Keine Änderungen in dieser Sitzung.",
     "history": "Änderungsverlauf",
     "reveal": "Im Ordner anzeigen",

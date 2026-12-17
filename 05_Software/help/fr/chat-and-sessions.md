@@ -56,6 +56,8 @@ Indiquez à l’agent le chemin relatif d’une image du banc de travail pour qu
 
 L’agent peut rouvrir une image envoyée dans cette session en utilisant son chemin enregistré. Il peut examiner jusqu’à huit images par étape et conserve pendant le tour les huit dernières images ouvertes par l’outil.
 
+Cliquez sur un chemin local ou un lien Markdown vers un fichier dans la discussion. VERA vérifie le banc de travail et ses dossiers supplémentaires autorisés. Placez les chemins contenant des espaces dans du code en ligne. Pour les rapports HTML, **Ouvrir dans le navigateur** affiche le chemin complet et demande confirmation avant l’ouverture dans l’application associée.
+
 ## Prochaines étapes suggérées
 
 Activez **Suggérer les prochaines étapes** dans **Paramètres > Apparence et langue**. Chaque banc peut reprendre le réglage de l’application ou choisir son propre réglage dans **Modifier le banc > Agent et chat**. Le réglage est désactivé par défaut et s’applique à la création de la session.
@@ -71,6 +73,8 @@ Le résultat apparaît à la position initiale du curseur ou après le texte sé
 ## Orienter ou arrêter un tour en cours
 
 Pendant que l’agent travaille, vous pouvez continuer à écrire et envoyer d’autres messages, par exemple « vérifie aussi l’errata ». Ils affichent **En attente d’envoi** jusqu’à ce que l’agent les prenne en compte à son étape suivante. Vous pouvez modifier le brouillon pendant l’envoi d’un message ou l’attente d’une approbation. L’envoi redevient disponible après l’acceptation du message ou la décision. Le brouillon reste dans sa session quand vous changez de vue.
+
+Pendant une réponse, vous pouvez préparer un brouillon avec un autre modèle ou un autre niveau de raisonnement. Envoyez-le à la fin du tour en cours. Avec les mêmes réglages, vous pouvez encore envoyer une instruction au tour actif.
 
 **Arrêter** termine le tour en cours. Échap ouvre **Arrêter le tour en cours ?** et place le focus sur **Arrêter**. Appuyez sur Entrée pour arrêter le tour. Le travail déjà terminé, comme les modifications de fichiers appliquées, est conservé.
 
@@ -112,7 +116,7 @@ Les activités affichent une action courte, le fichier, la page ou la commande c
 
 ## Raisonnement
 
-Pour les modèles qui le prennent en charge, **Niveau de raisonnement** propose **Par défaut** et les niveaux déclarés par le modèle, par exemple **Minimal**, **Faible**, **Moyen**, **Élevé** ou **Maximal**. Avec un niveau plus élevé, le modèle réfléchit plus longtemps avant de répondre. Pour les modèles sans niveaux de raisonnement, la commande est masquée. Vous pouvez la modifier pendant un tour ; le nouveau niveau s’applique à la requête suivante. Le texte du raisonnement lui-même ne s’affiche qu’au niveau **Détaillé**.
+Pour les modèles qui le prennent en charge, **Niveau de raisonnement** propose **Par défaut** et les niveaux déclarés par le modèle, par exemple **Minimal**, **Faible**, **Moyen**, **Élevé** ou **Maximal**. Avec un niveau plus élevé, le modèle réfléchit plus longtemps avant de répondre. Pour les modèles sans niveaux de raisonnement, la commande est masquée. Le nouveau niveau s’applique à l’envoi du prochain tour. Le texte du raisonnement lui-même ne s’affiche qu’au niveau **Détaillé**.
 
 ## Sessions longues et contexte
 
@@ -148,6 +152,8 @@ Sélectionnez une modification dans **Modifications** pour ouvrir son diff dans 
 
 Demandez à l’agent de trouver et de réutiliser un artefact texte enregistré dans la même session,
 même après l’avoir rouverte. Pour choisir un artefact précis, donnez sa référence exacte `artifact:...`.
+
+**Modifications** regroupe les opérations enregistrées par tour lorsque l’appel d’outil peut être relié à un tour enregistré. Les autres figurent sous **Non attribuées**. Chaque opération conserve son patch, même si une opération ultérieure l’annule. Il s’agit d’un historique des opérations, pas d’un diff net ni d’un instantané du tour.
 
 ## Onglets ouverts
 

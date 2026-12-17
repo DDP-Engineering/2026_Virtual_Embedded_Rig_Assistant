@@ -12,6 +12,7 @@ import {
   type SessionEvent,
   type SessionSummary,
   type TurnCapacity,
+  type TurnConfiguration,
   veraError,
 } from "@vera/shared";
 import { isFeedbackChannel, mockPlanFeedback } from "./plan-feedback.js";
@@ -219,6 +220,7 @@ export class MockSessions {
       acknowledged?: true;
       text: string;
       images?: string[];
+      configuration?: TurnConfiguration;
       title: string;
       modelRef: string | null;
       mode: SessionSummary["mode"];
@@ -393,7 +395,8 @@ export class MockSessions {
       return {};
     }
     if (channel === "session.reasoning.get" || channel === "session.reasoning.set") {
-      const modelRef = row.summary.modelRef ?? this.current().model;
+      const draftModel = channel === "session.reasoning.get" ? request.modelRef : undefined;
+      const modelRef = (draftModel === undefined ? row.summary.modelRef : draftModel) ?? this.current().model;
       if (!modelRef) throw veraError("INVALID");
       const options = this.reasoningLevels(modelRef);
       if (channel === "session.reasoning.set") {
@@ -497,7 +500,8 @@ export class MockSessions {
     }
     if (channel === "session.send" && row.active) {
       this.writable();
-      if (row.review || row.stop || row.approval || !row.turnId) throw veraError("BUSY");
+      if (request.configuration || row.review || row.stop || row.approval || !row.turnId)
+        throw veraError("BUSY");
       if (!request.text.trim() && !request.images?.length) throw veraError("INVALID");
       const messageId = `message_${++this.number}`;
       this.emit(id, {
@@ -544,6 +548,20 @@ export class MockSessions {
     }
     if (channel === "session.send") {
       const key = this.key(id);
+      if (request.configuration) {
+        const { modelRef, reasoning } = request.configuration;
+        const model = modelRef ?? this.current().model;
+        const options = model ? this.reasoningLevels(model) : [];
+        if (reasoning != null && !options.includes(reasoning)) throw veraError("INVALID");
+        const saved = foldSessionEvents(row.events).reasoning;
+        row.summary.modelRef = modelRef;
+        this.emit(id, {
+          type: "session.updated",
+          modelRef,
+          reasoning:
+            reasoning === undefined && saved && options.includes(saved) ? saved : (reasoning ?? null),
+        });
+      }
       row.active = true;
       this.turns.changed();
       row.stop = false;

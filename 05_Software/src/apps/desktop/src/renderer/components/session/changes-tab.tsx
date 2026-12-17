@@ -23,7 +23,14 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
     queryFn: () => api.invoke("changes.list", { sessionId }),
     enabled: !!view,
   });
-  const { rows, pager } = usePaged(list.data ?? []);
+  const ordered = (list.data ?? []).slice().sort((a, b) => (b.turnNumber ?? 0) - (a.turnNumber ?? 0));
+  const { rows, pager } = usePaged(ordered);
+  const groups = new Map<number | undefined, typeof rows>();
+  for (const row of rows) {
+    const group = groups.get(row.turnNumber);
+    if (group) group.push(row);
+    else groups.set(row.turnNumber, [row]);
+  }
   return (
     <section className="changes-tab" aria-labelledby="session-changes-heading">
       <h2 id="session-changes-heading">{t("panel.changes")}</h2>
@@ -40,30 +47,42 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
         <p className="muted">{t("changes.empty")}</p>
       ) : (
         <>
-          <ol className="changes-list" aria-label={t("changes.history")}>
-            {rows.map(({ changeId, path, added, removed, createdAt }) => {
-              const target = { sessionChange: { sessionId, changeId, path } };
-              return (
-                <li key={changeId}>
-                  <button
-                    type="button"
-                    data-change={changeId}
-                    aria-pressed={active === documentKey(target)}
-                    onClick={() => open?.(target)}
-                  >
-                    <span>{path}</span>
-                    <span className="changes-meta">
-                      <span className="changes-counts">
-                        <span className="diff-added">+{added}</span>{" "}
-                        <span className="diff-removed">−{removed}</span>
-                      </span>
-                      <time dateTime={createdAt}>{new Date(createdAt).toLocaleString(i18n.language)}</time>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+          <section aria-label={t("changes.history")}>
+            {[...groups].map(([turn, operations]) => (
+              <section
+                key={turn ?? "unassigned"}
+                aria-label={turn === undefined ? t("changes.unassigned") : t("changes.turn", { turn })}
+              >
+                <h3>{turn === undefined ? t("changes.unassigned") : t("changes.turn", { turn })}</h3>
+                <ol className="changes-list">
+                  {operations.map(({ changeId, path, added, removed, createdAt }) => {
+                    const target = { sessionChange: { sessionId, changeId, path } };
+                    return (
+                      <li key={changeId}>
+                        <button
+                          type="button"
+                          data-change={changeId}
+                          aria-pressed={active === documentKey(target)}
+                          onClick={() => open?.(target)}
+                        >
+                          <span>{path}</span>
+                          <span className="changes-meta">
+                            <span className="changes-counts">
+                              <span className="diff-added">+{added}</span>{" "}
+                              <span className="diff-removed">−{removed}</span>
+                            </span>
+                            <time dateTime={createdAt}>
+                              {new Date(createdAt).toLocaleString(i18n.language)}
+                            </time>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            ))}
+          </section>
           <Pager {...pager} />
         </>
       )}

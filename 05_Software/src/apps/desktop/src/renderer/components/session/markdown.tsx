@@ -1,22 +1,16 @@
 // REQ-UX-4bea0002
 
-import {
-  canonicalCitationRef,
-  opensExternally,
-  parseRef,
-  type Reference,
-  referenceLabel,
-} from "@vera/shared";
+import { canonicalCitationRef, parseRef, type Reference, referenceLabel } from "@vera/shared";
 import { CircleQuestionMark, File, Files, Hash, List, Package, TriangleAlert } from "lucide-react";
-import { memo, type ReactNode, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
-import { api } from "../../api/index.js";
 import { CaptureCitation } from "./capture-citation.js";
+import { WorkbenchFileLink } from "./chat-file-link.js";
+import { remarkChatFileLinks } from "./chat-file-links.js";
 import { ExternalSourceLink } from "./external-source-link.js";
-import { FileLinkMenu } from "./file-link-menu.js";
 import { CodeBlock } from "./message-actions.js";
 
 interface Node {
@@ -164,73 +158,6 @@ export function workbenchLinkPath(href: string): string | undefined {
     return undefined;
   return path;
 }
-/**
- * Opens a workbench file a message links to the way the Files tree does: a document in its default application,
- * any other file (a mesh, a CAD model, a source file) shown selected in the system's file manager.
- */
-function WorkbenchFileLink({
-  path,
-  workbenchId,
-  children,
-}: {
-  path: string;
-  /** With the workbench, a right click offers the Files tree's actions on the file. */
-  workbenchId?: string | undefined;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation();
-  const [failed, setFailed] = useState(false);
-  const [menu, setMenu] = useState<{ x: number; y: number }>();
-  const [used, setUsed] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const external = opensExternally(path);
-  const label = failed
-    ? t("chat.fileLinkFailed", { path })
-    : external
-      ? t("documents.openExternalNamed", { path })
-      : t("chat.fileLinkReveal", { path });
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="markdown-link"
-        data-workbench-file={path}
-        data-failed={failed ? "" : undefined}
-        title={label}
-        aria-label={label}
-        aria-haspopup={workbenchId ? "menu" : undefined}
-        onClick={() => {
-          setFailed(false);
-          api.invoke(external ? "app.openPath" : "app.revealPath", { path }).catch(() => setFailed(true));
-        }}
-        onContextMenu={(event) => {
-          if (!workbenchId) return;
-          event.preventDefault();
-          // The context-menu key and Shift+F10 report no pointer: open below the link then.
-          const box = event.currentTarget.getBoundingClientRect();
-          setMenu(
-            event.clientX || event.clientY
-              ? { x: event.clientX, y: event.clientY }
-              : { x: box.left, y: box.bottom },
-          );
-          setUsed(true);
-        }}
-      >
-        {children}
-      </button>
-      {workbenchId && used && (
-        <FileLinkMenu
-          workbenchId={workbenchId}
-          path={path}
-          at={menu}
-          close={() => setMenu(undefined)}
-          restore={() => button.current?.focus()}
-        />
-      )}
-    </>
-  );
-}
 function remarkBlockSource() {
   return (tree: Node, file: { value: unknown }) => {
     const source = String(file.value);
@@ -263,6 +190,7 @@ function remarkBlockSource() {
   };
 }
 const remarkPlugins = [remarkGfm, remarkCitations, remarkBlockSource];
+const chatRemarkPlugins = [...remarkPlugins, remarkChatFileLinks];
 // Each Markdown row creates a processor. Reuse the grammar registry, never the message tree or file.
 let highlight: ReturnType<typeof rehypeHighlight> | undefined;
 const rehypePlugins = [() => (highlight ??= rehypeHighlight())];
@@ -275,7 +203,7 @@ export const Markdown = memo(function Markdown({
   text,
   citations = NO_CITATIONS,
   onCitation,
-  captureSessionId,
+  sessionId,
   captureMessageId,
   link,
   workbenchId,
@@ -289,7 +217,7 @@ export const Markdown = memo(function Markdown({
   streaming?: boolean;
   citations?: { ref: string; valid: boolean }[];
   onCitation?: ((ref: string) => void) | undefined;
-  captureSessionId?: string | undefined;
+  sessionId?: string | undefined;
   captureMessageId?: string | undefined;
   /** An in-app target for a link (help pages); other links stay external-confirmed or inert. */
   link?: ((href: string) => { page: string; open: () => void } | undefined) | undefined;
@@ -297,7 +225,7 @@ export const Markdown = memo(function Markdown({
   const options = useRef({
     citations,
     onCitation,
-    captureSessionId,
+    sessionId,
     captureMessageId,
     link,
     workbenchId,
@@ -307,7 +235,7 @@ export const Markdown = memo(function Markdown({
   options.current = {
     citations,
     onCitation,
-    captureSessionId,
+    sessionId,
     captureMessageId,
     link,
     workbenchId,
@@ -331,7 +259,7 @@ export const Markdown = memo(function Markdown({
               {props.children}
             </button>
           );
-        const file = workbenchLinkPath(href);
+        const file = options.current.sessionId ? undefined : workbenchLinkPath(href);
         return file ? (
           <WorkbenchFileLink path={file} workbenchId={options.current.workbenchId}>
             {props.children}
@@ -341,6 +269,15 @@ export const Markdown = memo(function Markdown({
         );
       },
       ...({
+        "vera-chat-file": (props: { children?: ReactNode; "data-path"?: string }): ReactNode => (
+          <WorkbenchFileLink
+            path={String(props["data-path"] ?? "")}
+            workbenchId={options.current.workbenchId}
+            sessionId={options.current.sessionId}
+          >
+            {props.children}
+          </WorkbenchFileLink>
+        ),
         "vera-citation": (props: Record<string, unknown>): ReactNode => {
           const reference = String(props["data-ref"] ?? "");
           return (
@@ -349,7 +286,7 @@ export const Markdown = memo(function Markdown({
               valid={options.current.citations.some((c) => c.ref === reference && c.valid)}
               unchecked={options.current.streaming}
               onOpen={options.current.onCitation}
-              captureSessionId={options.current.captureSessionId}
+              captureSessionId={options.current.sessionId}
               captureMessageId={options.current.captureMessageId}
             />
           );
@@ -381,7 +318,7 @@ export const Markdown = memo(function Markdown({
   return (
     <div className="markdown">
       <ReactMarkdown
-        remarkPlugins={remarkPlugins}
+        remarkPlugins={sessionId && workbenchId && !streaming ? chatRemarkPlugins : remarkPlugins}
         rehypePlugins={rehypePlugins}
         skipHtml
         components={components}

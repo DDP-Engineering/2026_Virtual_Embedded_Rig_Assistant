@@ -8,6 +8,7 @@ export function useImageModelWarning(
   modelRef: string | null,
   hasImages: boolean,
   catalogVersions: readonly number[],
+  draftModel?: string | null,
 ) {
   const settings = useQuery({
     queryKey: ["app.settings"],
@@ -26,6 +27,7 @@ export function useImageModelWarning(
       workbenchId,
       sessionId,
       modelRef,
+      draftModel,
       workbench.data?.config.agent.model,
       settings.data?.settings.defaultModel,
       settings.dataUpdatedAt,
@@ -35,6 +37,7 @@ export function useImageModelWarning(
       api.invoke("session.image.capability", {
         workbenchId: workbenchId ?? "",
         sessionId: sessionId ?? "",
+        ...(draftModel !== undefined && { modelRef: draftModel }),
       }),
     enabled,
     networkMode: "always",

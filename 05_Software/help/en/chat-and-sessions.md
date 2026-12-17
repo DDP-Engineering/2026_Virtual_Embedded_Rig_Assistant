@@ -56,6 +56,8 @@ Ask the agent to inspect a workbench image by giving its relative path. With an 
 
 The agent can reopen a composer image from this session using its saved path after you send it. It can inspect up to eight images in one step and keeps the eight most recent tool images in the current turn.
 
+Click a local file path or a Markdown file link in Chat to open it. VERA checks the workbench and its approved additional folders. Use inline code for paths with spaces. For HTML reports, **Open in browser** shows the full path and asks you to confirm before opening the file with its desktop association.
+
 ## Suggested next steps
 
 Turn on **Suggest next steps** in **Settings > Appearance and language**. A workbench can inherit the app setting or override it in **Edit workbench > Agent and chat**. The setting is off by default and is recorded when a session is created.
@@ -71,6 +73,8 @@ The result appears at the original caret or after the selected text. If you edit
 ## Steer or stop a running turn
 
 While the agent works, you can keep typing and send more messages, for example "also check the errata". They show **Pending delivery** until the agent takes them in at its next step. You can keep editing the draft while VERA sends a message or waits for your approval. Send becomes available when the request is accepted or the approval is resolved. Drafts stay with their session when you switch views.
+
+During a reply, you can prepare a draft with a different model or reasoning level. Send it after the current turn finishes. With the same settings, you can still send an extra instruction to the active turn.
 
 **Stop** ends the running turn. Escape opens **Stop the running turn?** with **Stop** focused. Press Enter to stop. Work that was already completed, such as applied file changes, stays.
 
@@ -112,7 +116,7 @@ Tool activity uses a short action description, the affected file, page or comman
 
 ## Reasoning
 
-For models that support it, **Reasoning level** offers **Default** and the levels the model declares, for example **Minimal**, **Low**, **Medium**, **High** or **Maximum**. Higher levels think longer before answering. For models without reasoning levels the control is hidden. You can change it during a turn; the new level applies to the next request. The reasoning text itself is shown only at **Verbose**.
+For models that support it, **Reasoning level** offers **Default** and the levels the model declares, for example **Minimal**, **Low**, **Medium**, **High** or **Maximum**. Higher levels think longer before answering. For models without reasoning levels the control is hidden. The new level applies when you send the next turn. The reasoning text itself is shown only at **Verbose**.
 
 ## Long sessions and context
 
@@ -148,6 +152,8 @@ Select an edit in **Changes** to open its recorded diff in a tab beside Chat.
 
 Ask the agent to find and reuse a saved text artifact in the same session, including after you reopen
 it. To select a specific artifact, give its exact `artifact:...` reference.
+
+**Changes** groups recorded edit operations by turn when their tool call can be linked to a saved turn. Other operations appear under **Unassigned**. Each edit keeps its recorded patch, even when a later edit undoes it. This is operation history, not a net diff or a snapshot of the turn.
 
 ## Open tabs
 

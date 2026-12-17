@@ -44,6 +44,52 @@ HTMLDialogElement.prototype.showModal = function () {
 HTMLDialogElement.prototype.close = function () {
   this.removeAttribute("open");
 };
+it("offers scoped local path actions in prose, inline code and Markdown destinations", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const workbenchId = "wb_00000000000000000000000001";
+  const sessionId = "ses_00000000000000000000000002";
+  try {
+    vi.mocked(api.invoke).mockClear();
+    await act(async () =>
+      root.render(
+        createElement(Markdown, {
+          workbenchId,
+          sessionId,
+          text: [
+            "Report: D:\\swap\\Vision-C\\Raport.html.",
+            "Folder: `D:\\swap\\Images and tests\\Quality report.HTM`.",
+            "Also see Raport.html. v1.example remains text.",
+            "[Local](/tmp/work/demo.pdf) [Relative](results/bench.pdf)",
+            "[File URL](file:///D:/swap/Other%20report.html) [Share](file://server/path.html)",
+            "[Device](file:////./pipe/file.html) [Outside](../secret.pdf) [Web](https://example.com/doc)",
+            "```text\nD:\\swap\\Unlinked.html\n```",
+          ].join("\n\n"),
+        }),
+      ),
+    );
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>("[data-workbench-file]")];
+    expect(buttons.map((button) => button.dataset.workbenchFile)).toEqual([
+      "D:/swap/Vision-C/Raport.html",
+      "D:/swap/Images and tests/Quality report.HTM",
+      "Raport.html",
+      "/tmp/work/demo.pdf",
+      "results/bench.pdf",
+      "D:/swap/Other report.html",
+    ]);
+    expect(buttons[0]?.textContent).toContain("Open in browser");
+    expect(container.querySelector("[data-web-source]")).toBeTruthy();
+    expect(api.invoke).not.toHaveBeenCalled();
+    await act(async () => buttons[0]?.click());
+    expect(api.invoke).toHaveBeenCalledExactlyOnceWith("session.localFile.open", {
+      workbenchId,
+      sessionId,
+      path: "D:/swap/Vision-C/Raport.html",
+    });
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 it("opens source URLs on click, shows the dialog only after a failure, and keeps non-web URLs inert", async () => {
   const container = document.createElement("div");
   document.body.append(container);

@@ -71,9 +71,10 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
 - Update preferences accept off/notify/download and latest/beta; notify/latest
   are defaults. [Updates](updates.md) owns their scheduling and artifact behavior.
 - Format-1 `notifications` requires `turnCompletion` (never/background/always),
-  `approvalRequests` and `questionRequests` (booleans). Defaults are background, true and true.
+  `approvalRequests` and `questionRequests` (booleans), and accepts optional `sound` (off or a bundled sound ID).
+  Defaults are background, true, true and off.
   Typed patches merge against the latest saved preferences. Notification-only changes skip masking
-  refresh (REQ-DATA-1ec20f7a, REQ-DATA-d46e6974, REQ-DATA-fadf40d6).
+  refresh (REQ-DATA-1ec20f7a, REQ-DATA-d46e6974, REQ-DATA-fadf40d6, REQ-DATA-f18a482b).
 - Main-owned conditional updates may supply an internal predicate evaluated against the latest
   state inside the serialized queue. ChatGPT default selection and logout use it to retain
   concurrently selected models from another provider; IPC patches cannot supply predicates.

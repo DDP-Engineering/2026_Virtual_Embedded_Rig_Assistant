@@ -699,8 +699,11 @@
     "conversation": "Conversație",
     "message": "Mesaj",
     "send": "Trimite",
+    "nextTurnSettingsWaiting": "Poți trimite acest mesaj după ce se încheie tura curentă.",
     "invalidCitation": "Citarea nu a putut fi verificată",
     "fileLinkReveal": "Arată în folder: {{path}}",
+    "fileLinkBrowser": "Deschide în browser",
+    "fileLinkBrowserNamed": "Deschide în browser: {{path}}",
     "fileLinkFailed": "{{path}} nu a putut fi deschis: nu este în acest workbench sau nu mai există.",
     "fileLinkActions": "Acțiuni pentru {{path}}",
     "transcript": "Transcript",
@@ -894,6 +897,8 @@
     "removePrefix": "Elimină {{prefix}}"
   },
   "changes": {
+    "turn": "Turul {{turn}}",
+    "unassigned": "Neatribuite",
     "empty": "Nu există modificări în această sesiune.",
     "history": "Istoricul modificărilor",
     "reveal": "Arată în folder",

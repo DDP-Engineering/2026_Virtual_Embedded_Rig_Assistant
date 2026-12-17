@@ -10,6 +10,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Review agent memory proposals and manage saved workbench notes in Desktop.
 - Clear all saved memory notes and expire pending proposals in the current workbench.
+
+- Open local file links and HTML reports directly from chat.
 - Open staged and unstaged patches directly and compare committed Git branches offline.
 - Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
 
@@ -19,6 +21,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Align workbench settings across all sections and group the right panel switches in a grid.
 - Recreate older `.vera/vera.db` files for the memory schema. This discards stored chat history and indexes.
 - Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
+- Prepare the next prompt, model and reasoning level while VERA is replying.
+- Group recorded file edits by session turn when their tool call can be linked.
 
 ### Fixed
 

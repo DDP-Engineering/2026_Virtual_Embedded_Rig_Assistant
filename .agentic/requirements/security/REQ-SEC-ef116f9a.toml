@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-SEC-ef116f9a"
+title = "Confine chat file actions to the owning workbench grants"
+status = "active"
+requirement = "When a chat file action is requested, Desktop shall resolve and revalidate the ordinary local file inside the owning workbench or its active additional-folder grants before invoking a permitted desktop file action."
+verification = "Exercise primary and additional files with real PathGuard resolution, then deny outside, protected, ignored, network, linked and revoked targets; an executable is revealed rather than opened."
+affected_paths = ["05_Software/src/apps/desktop/src/main/chat-file-action.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/chat-file-path.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/chat-file-action.test.ts", "05_Software/src/libraries/shared/src/chat-file-path.test.ts", "05_Software/tests/e2e/additional-folders.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

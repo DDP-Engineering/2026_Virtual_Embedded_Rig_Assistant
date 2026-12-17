@@ -89,6 +89,7 @@ import { BrowserHost } from "./browser/host.js";
 import { BrowserAccessPolicy, type BrowserOwner } from "./browser/policy.js";
 import { BrowserRuntime } from "./browser/runtime.js";
 import { CatalogChecks } from "./catalog-checks.js";
+import { chatHtmlConfirmation, openChatFile } from "./chat-file-action.js";
 import { ChatImports, chatImportRoots } from "./chat-import.js";
 import { ChatgptAuth } from "./chatgpt-auth.js";
 import { CredentialFile } from "./credentials.js";
@@ -1814,6 +1815,34 @@ ipcMain.handle(
             (absolute) => shell.openPath(absolute),
           ),
         ),
+      "session.localFile.open": ({ path, workbenchId, sessionId }) => {
+        const route = router.session(sessionId, workbenchId);
+        const target = display.resolve(workbenchId, path);
+        const authorizePath = (value: string) => {
+          if (credentials.containsSecret(value)) throw veraError("DENIED");
+        };
+        authorizePath(target);
+        return openChatFile(target, {
+          scope: () => {
+            const owner = router.verify(route);
+            if (!holdsSession(route.db, sessionId)) throw veraError("CONFLICT");
+            return { root: owner.folder, grants: owner.config.additional_folders };
+          },
+          protectedRoots: [dataLocations.paths.userData, dataLocations.paths.logs],
+          authorizePath,
+          confirm: async (resolved) => {
+            if (!window || window.isDestroyed() || quitting) throw veraError("DENIED");
+            const result = await dialog.showMessageBox(
+              window,
+              chatHtmlConfirmation(interfaceLanguage(), resolved),
+            );
+            if (quitting) throw veraError("DENIED");
+            return result.response === 1;
+          },
+          open: (absolute) => shell.openPath(absolute),
+          reveal: (absolute) => shell.showItemInFolder(absolute),
+        });
+      },
       // Session requests run in the workbench holding the session, or the named one (REQ-FUNC-038c9b9b).
       "session.list": async ({ workbenchId }) => {
         const route = router.workbench(workbenchId);
@@ -2050,24 +2079,31 @@ ipcMain.handle(
           { purpose: "metadata" },
           workbenchId,
         ),
-      "session.image.capability": async ({ workbenchId, sessionId }) => {
+      "session.image.capability": async ({ workbenchId, sessionId, modelRef }) => {
+        if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
         const route = router.session(sessionId, workbenchId);
-        return route.runtime.sessions.imageCapability(workbenchId, sessionId, () => {
-          router.verify(route);
-        });
+        return route.runtime.sessions.imageCapability(
+          workbenchId,
+          sessionId,
+          () => {
+            router.verify(route);
+          },
+          modelRef,
+        );
       },
-      "session.send": ({ sessionId, text, images }) =>
+      "session.send": ({ sessionId, text, images, configuration }) =>
         router.inSession(
           sessionId,
           async (s, owner) => {
             // Image identities resolve only while the session's workbench is shown (Display identities).
-            const sent = images?.length
-              ? await s.sendWithImages(
-                  sessionId,
-                  text,
-                  images.map((path) => display.resolveSessionImagePath(owner.config.id, path)),
-                )
-              : s.send(sessionId, text);
+            const paths = images?.map((path) => display.resolveSessionImagePath(owner.config.id, path));
+            if (configuration && credentials.containsSecret(configuration))
+              throw { code: "INVALID", messageKey: "errors.INVALID" };
+            const sent = configuration
+              ? await s.sendConfigured(sessionId, text, configuration, paths)
+              : paths?.length
+                ? await s.sendWithImages(sessionId, text, paths)
+                : s.send(sessionId, text);
             embeddingWarmup.request(owner.config.id);
             return sent;
           },
@@ -2109,9 +2145,10 @@ ipcMain.handle(
           },
           { purpose: "metadata" },
         ),
-      "session.reasoning.get": ({ sessionId }) =>
+      "session.reasoning.get": ({ sessionId, modelRef }) =>
         router.inSession(sessionId, async (s) => {
-          const value = await s.reasoningOptions(sessionId);
+          if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
+          const value = await s.reasoningOptions(sessionId, modelRef);
           return {
             modelRef: credentials.scrub(value.modelRef),
             options: value.options.map((v) => credentials.scrub(v)),
