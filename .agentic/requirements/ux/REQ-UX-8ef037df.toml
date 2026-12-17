@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-UX-8ef037df"
+title = "Reach local file patches from the right Git review"
+status = "active"
+requirement = "When the user opens local Git review, Desktop shall provide direct access to staged and unstaged file patches separately while retaining the Files tree."
+verification = "Create both states on the same path; open local review and use each direct action to verify its comparison and that the tree remains available."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/git-status.tsx", "05_Software/src/apps/desktop/src/renderer/components/pager.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts", "05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts"]
+created = 2026-12-16
+updated = 2026-12-17

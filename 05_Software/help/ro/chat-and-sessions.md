@@ -1,5 +1,17 @@
 # Chat și sesiuni
 
+## Memoria workbench-ului
+
+În **Setări aplicație → Date și confidențialitate → Memorie**, alegi setarea implicită pentru memoria agentului. Inițial, memoria este dezactivată. În **Editează workbench → Date și confidențialitate → Memorie**, alege **Folosește setarea aplicației**, **Activată** sau **Dezactivată**. Alegerea se aplică agentului din acel workbench. Poți gestiona notele salvate și când memoria agentului este dezactivată.
+
+Când agentul propune o notă, conversația afișează textul exact. Pentru o actualizare, vezi nota curentă alături de propunere. **Salvează nota** confirmă propunerea o singură dată. **Respinge** o închide. Într-o altă conversație din același workbench, îi poți cere agentului să caute note relevante.
+
+În **Note salvate**, poți căuta în titlul, textul și etichetele notelor din workbench-ul curent. Din rezultate poți deschide conversația sursă, edita nota sau șterge nota. Ștergerea conversației sursă păstrează nota. Ștergerea unei note o elimină din rezultatele căutării în memorie. Textul deja înregistrat în conversații urmează regulile obișnuite de păstrare a sesiunilor.
+
+În **Note salvate**, folosește **Șterge toate notele de memorie** pentru a goli memoria acestui workbench. Verifică numărul de note și confirmă ștergerea definitivă. Propunerile de memorie în așteptare din acest workbench expiră.
+
+Schema de memorie din versiunea preliminară necesită o bază de date actuală. Recrearea unui fișier mai vechi `.vera/vera.db` elimină conversațiile, planurile, modificările înregistrate și indexul de documente.
+
 ## Deschide un cadru citat în Wireshark
 
 În răspunsul agentului, alege **Deschide cadrul … în Wireshark**, apoi **Deschide în Wireshark**. Instalează local Wireshark Desktop și TShark. VERA verifică fișierul PCAP sau PCAPNG citat și deschide o copie verificată la numărul cadrului din acel fișier, inclusiv pentru o captură derivată.
@@ -44,6 +56,8 @@ Pentru ca agentul să examineze o imagine din workbench, indică-i calea relativ
 
 Agentul poate redeschide o imagine trimisă din caseta de mesaj a acestei sesiuni folosind calea salvată. Poate examina până la opt imagini într-un pas și păstrează în turul curent ultimele opt imagini obținute cu instrumentul.
 
+Apasă pe o cale locală sau pe un link Markdown către un fișier din chat. VERA verifică workbench-ul și folderele sale suplimentare aprobate. Pentru căile cu spații, folosește formatarea de cod în linie. Pentru rapoarte HTML, **Deschide în browser** îți afișează calea completă și cere confirmarea înainte de a deschide fișierul în aplicația asociată.
+
 ## Pași următori sugerați
 
 Activează **Sugerează pași următori** în **Setări > Aspect și limbă**. Un workbench poate prelua setarea globală sau o poate suprascrie în **Editează workbench-ul > Agent și chat**. Setarea este dezactivată implicit și se preia la crearea sesiunii.
@@ -59,6 +73,8 @@ Rezultatul apare la cursorul inițial sau după textul selectat. Dacă ai editat
 ## Ghidează sau oprește o execuție în curs
 
 Cât timp agentul lucrează, poți continua să scrii și să trimiți mesaje, de exemplu „verifică și errata”. Acestea afișează **În așteptarea livrării** până când agentul le preia la pasul următor. Poți edita ciorna în timp ce VERA trimite un mesaj sau așteaptă aprobarea ta. Poți trimite din nou după acceptarea mesajului sau soluționarea aprobării. Ciorna rămâne în sesiunea ei când schimbi pagina.
+
+În timpul unui răspuns, poți pregăti o ciornă cu alt model sau alt nivel de reasoning. Trimite-o după ce se încheie tura curentă. Cu aceleași setări, poți trimite o instrucțiune suplimentară către tura activă.
 
 **Oprește** încheie execuția curentă. Escape deschide **Oprești execuția curentă?** cu butonul **Oprește** focalizat. Apasă Enter pentru a opri tura. Lucrul deja finalizat, cum ar fi modificările de fișiere aplicate, rămâne.
 
@@ -100,7 +116,7 @@ Activitatea instrumentelor arată pe scurt acțiunea, fișierul, pagina sau coma
 
 ## Raționament
 
-Pentru modelele care îl acceptă, **Nivel de reasoning** oferă **Implicit** și nivelurile declarate de model, de exemplu **Minim**, **Redus**, **Mediu**, **Ridicat** sau **Maxim**. Nivelurile mai ridicate gândesc mai mult înainte de a răspunde. Pentru modelele fără niveluri de raționament, controlul este ascuns. Îl poți schimba în timpul unei execuții; noul nivel se aplică următoarei cereri. Textul raționamentului este afișat doar la **Verbose**.
+Pentru modelele care îl acceptă, **Nivel de reasoning** oferă **Implicit** și nivelurile declarate de model, de exemplu **Minim**, **Redus**, **Mediu**, **Ridicat** sau **Maxim**. Nivelurile mai ridicate gândesc mai mult înainte de a răspunde. Pentru modelele fără niveluri de raționament, controlul este ascuns. Noul nivel se aplică atunci când trimiți următoarea tură. Textul raționamentului este afișat doar la **Verbose**.
 
 ## Sesiuni lungi și context
 
@@ -136,6 +152,8 @@ Selectează o editare din **Modificări** pentru a-i deschide diferențele într
 
 Cere agentului să găsească și să refolosească un artefact text salvat în aceeași sesiune, inclusiv după
 ce o redeschizi. Pentru a alege un anumit artefact, dă-i referința exactă `artifact:...`.
+
+**Modificări** grupează operațiile de editare înregistrate după tur, când apelul de instrument poate fi legat de un tur salvat. Restul apar la **Neatribuite**. Fiecare editare își păstrează patch-ul, chiar dacă o editare ulterioară o anulează. Acesta este un istoric al operațiilor, nu o diferență netă sau un instantaneu al turului.
 
 ## File deschise
 

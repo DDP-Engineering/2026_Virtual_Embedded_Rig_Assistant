@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-9ea1dadf"
+title = "Read a selected committed patch"
+status = "active"
+requirement = "When the user selects a listed file in branch review, VERA shall open its bounded patch and both pinned commit identities in a transient tab beside Chat."
+verification = "Select a special-character file and a path also used as a directory; verify exact patch signs and no descendant hunks."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/apps/desktop/src/main/git/diff.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/document-tabs.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/git-branch-patch-view.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

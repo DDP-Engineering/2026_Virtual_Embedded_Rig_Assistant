@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-c22f5248"
+title = "Distinguish empty branch review"
+status = "active"
+requirement = "When a valid branch review has no branch refs or no selectable workbench file differences, Desktop shall show an empty result, preserving the HEAD label and its OID when committed."
+verification = "Initialize a real empty repository, then detach at a committed tip with no refs; verify the UI renders empty states with no unborn OID and the full detached commit OID. Check identical trees separately."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/libraries/shared/src/git-review.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts", "05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts"]
+created = 2026-12-16
+updated = 2026-12-17

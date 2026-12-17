@@ -46,6 +46,37 @@ CREATE TABLE artifacts(id TEXT PRIMARY KEY, session_id TEXT REFERENCES sessions(
   name TEXT, mime TEXT, bytes INTEGER, sha256 TEXT, description TEXT, created_at TEXT, UNIQUE(session_id, name));
 CREATE TABLE todos(session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
   items_json TEXT NOT NULL, updated_at TEXT);
+CREATE TABLE memory_notes(
+  row_id INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
+  revision INTEGER NOT NULL CHECK(typeof(revision)='integer' AND revision BETWEEN 1 AND 9007199254740991),
+  title TEXT NOT NULL, body TEXT NOT NULL, tags TEXT NOT NULL CHECK(json_valid(tags) AND json_type(tags)='array'),
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, edited_by TEXT NOT NULL CHECK(edited_by IN ('user','agent')),
+  source_session_id TEXT REFERENCES sessions(id), source_turn_id TEXT, source_message_id TEXT,
+  source_unavailable INTEGER NOT NULL DEFAULT 0 CHECK(source_unavailable IN (0,1)),
+  CHECK(source_session_id IS NOT NULL OR (source_turn_id IS NULL AND source_message_id IS NULL)),
+  CHECK(source_session_id IS NULL OR source_unavailable=0)
+);
+CREATE INDEX idx_memory_notes_recent ON memory_notes(updated_at DESC, id);
+CREATE INDEX idx_memory_notes_source ON memory_notes(source_session_id) WHERE source_session_id IS NOT NULL;
+CREATE VIRTUAL TABLE memory_notes_fts USING fts5(title, body, tags, content='memory_notes', content_rowid='row_id',
+  tokenize = "unicode61 remove_diacritics 2 tokenchars '_'");
+CREATE TRIGGER memory_notes_index_insert AFTER INSERT ON memory_notes BEGIN
+  INSERT INTO memory_notes_fts(rowid,title,body,tags) VALUES(new.row_id,new.title,new.body,new.tags);
+END;
+CREATE TRIGGER memory_notes_index_delete AFTER DELETE ON memory_notes BEGIN
+  INSERT INTO memory_notes_fts(memory_notes_fts,rowid,title,body,tags)
+    VALUES('delete',old.row_id,old.title,old.body,old.tags);
+END;
+CREATE TRIGGER memory_notes_index_update AFTER UPDATE OF title,body,tags ON memory_notes BEGIN
+  INSERT INTO memory_notes_fts(memory_notes_fts,rowid,title,body,tags)
+    VALUES('delete',old.row_id,old.title,old.body,old.tags);
+  INSERT INTO memory_notes_fts(rowid,title,body,tags) VALUES(new.row_id,new.title,new.body,new.tags);
+END;
+CREATE TRIGGER memory_notes_source_delete BEFORE DELETE ON sessions BEGIN
+  UPDATE memory_notes SET revision=revision+1,source_session_id=NULL,source_turn_id=NULL,source_message_id=NULL,
+    source_unavailable=1
+    WHERE source_session_id=old.id;
+END;
 CREATE TABLE documents(id INTEGER PRIMARY KEY, path TEXT UNIQUE, kind TEXT, sha256 TEXT, bytes INTEGER,
   mtime TEXT, pages INTEGER, status TEXT, error TEXT, indexed_at TEXT);
 CREATE TABLE chunks(id INTEGER PRIMARY KEY, doc_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,

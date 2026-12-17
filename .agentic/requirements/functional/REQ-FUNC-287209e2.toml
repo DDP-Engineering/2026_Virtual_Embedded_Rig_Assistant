@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-287209e2"
+title = "Bound the duration of notification sounds"
+status = "active"
+requirement = "VERA shall enforce a duration of 0.3 to 5 seconds inclusive for bundled Classic samples and for PCM WAV clips accepted into Cinema."
+verification = "Measure bundled WAV PCM frames and sample rates and check that each sample is distinct and non-silent. Exercise imports at both duration bounds and just outside them."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/public/notification-sounds/", "05_Software/src/libraries/shared/src/notification-sounds.ts", "05_Software/src/apps/desktop/src/main/notification-sounds.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/notification-sound-assets.test.ts", "05_Software/src/apps/desktop/src/main/notification-sounds.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-17

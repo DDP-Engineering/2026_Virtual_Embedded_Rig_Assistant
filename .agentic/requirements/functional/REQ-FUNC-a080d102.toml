@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a080d102"
+
+title = "Reset notes and expire pending proposals together"
+
+status = "active"
+
+requirement = """
+When the user confirms a valid workbench memory reset, VERA shall delete the owning workbench's saved notes from the note store and search index and expire its pending memory proposals in the same transaction, publishing the expiration after commit.
+"""
+
+verification = "Reset a workbench with searchable notes and pending create and update proposals in separate sessions, check empty list and search, expired receipts and rejection of the old approval, then force a receipt write failure and check the notes and pending approvals survive."
+
+affected_paths = ["05_Software/src/libraries/core/src/storage/repos/memory-notes.ts", "05_Software/src/libraries/core/src/sessions/memory.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/main/workbench-memory.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/memory.test.ts", "05_Software/tests/e2e/workbench-memory.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-REL-69266fa3"
+title = "Report limited branch review"
+status = "active"
+requirement = "If a catalogue, file list or selected patch exceeds its review limit, Files shall show a typed truncated result."
+verification = "Exercise an oversized real packed-ref snapshot, the 20,001st raw record, the selectable-row cap and an oversized patch; verify distinct limit outcomes."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/git-branch-patch-view.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

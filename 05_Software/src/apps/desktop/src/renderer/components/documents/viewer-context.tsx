@@ -7,6 +7,8 @@ import {
   type GitHistoryResponse,
   parseRef,
   type RasterFormat,
+  type Request,
+  type Response,
   referenceLabel,
   type ViewerContent,
   veraError,
@@ -20,6 +22,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -28,6 +31,7 @@ import { api } from "../../api/index.js";
 import { readTabs, type StoredTabs, type TabStorageOwner, writeTabs } from "../../lib/document-tabs-store.js";
 import { Markdown } from "../session/markdown.js";
 import { type FileMode, type FileModeInfo, readFileMode, rememberFileMode } from "./file-mode.js";
+import { GitStatusProvider } from "./git-status.js";
 import type { HexFile } from "./hex-source.js";
 import { HexViewer } from "./hex-viewer.js";
 import type { ImageFile } from "./image-source.js";
@@ -43,6 +47,13 @@ const PdfViewer = lazy(() => import("./pdf-viewer.js"));
 export type ViewerTarget =
   | { helpPage: string | undefined }
   | { sessionChange: { sessionId: string; changeId: number; path: string } }
+  | {
+      gitBranchPatch: Omit<Request<"git.branchPatch">, "workbenchId"> & {
+        label: string;
+        comparison?: "commits";
+        fileId?: string;
+      };
+    }
   | { gitHistory: { path: string; indexLease: number } }
   | { gitDiff: { path: string; indexLease: number; comparison: GitComparison } }
   | { runId: string }
@@ -72,10 +83,12 @@ export interface DocumentTab {
   title: string;
   pinned?: true | undefined;
   preview?: true | undefined;
+  refreshing?: true | undefined;
   content?: ViewerContent | undefined;
   changeDetail?: ChangeDetail | undefined;
   gitDiff?: GitDiffResponse | undefined;
   gitHistory?: GitHistoryResponse | undefined;
+  gitBranchPatch?: Response<"git.branchPatch"> | undefined;
   /** Display-masked small-file bytes, transient and invalidated with the content attempt. */
   textBytes?: Uint8Array | undefined;
   largeText?: LargeTextFile | undefined;
@@ -92,6 +105,9 @@ export interface DocumentTab {
 /** The Chat tab's key in a session's tab set. */
 export const CHAT = "chat";
 const HELP = "help";
+function isGitPatch(target: ViewerTarget) {
+  return "gitDiff" in target || "gitBranchPatch" in target;
+}
 type ClosedTab = Pick<
   DocumentTab,
   "key" | "target" | "label" | "title" | "pinned" | "modeChoice" | "imageFormat"
@@ -99,6 +115,10 @@ type ClosedTab = Pick<
 interface TabSet {
   tabs: DocumentTab[];
   active: string;
+  /** Visible commit patches do not replace the ordinary tab selection in storage. */
+  beforeCommitPatch?: string | undefined;
+  /** Closing the first commit patch can show Chat while the saved selection is still being restored. */
+  passiveChatAfterCommitPatch?: true | undefined;
   closed: ClosedTab[];
 }
 const EMPTY: TabSet = { tabs: [], active: CHAT, closed: [] };
@@ -144,15 +164,52 @@ function rememberClosed(history: ClosedTab[], tabs: DocumentTab[]): ClosedTab[] 
 }
 
 function retiredGitTarget(target: ViewerTarget, lease: number | undefined) {
+  if ("gitBranchPatch" in target) return target.gitBranchPatch.indexLease !== lease;
   if ("gitHistory" in target) return target.gitHistory.indexLease !== lease;
   return "gitDiff" in target && target.gitDiff.indexLease !== lease;
+}
+
+function preservesSelection(set: TabSet, key: string) {
+  const target = set.tabs.find((tab) => tab.key === key)?.target;
+  return target && "gitBranchPatch" in target && target.gitBranchPatch.comparison === "commits";
+}
+
+function projectTabs(set: TabSet, place?: (key: string) => DocumentPlace | undefined): StoredTabs {
+  const tabs = set.tabs.flatMap(({ key, preview, target, pinned }) => {
+    if (
+      preview ||
+      "gitDiff" in target ||
+      "gitHistory" in target ||
+      "gitBranchPatch" in target ||
+      "sessionChange" in target ||
+      "helpPage" in target
+    )
+      return [];
+    const position = place?.(key);
+    return [{ key, target, ...(position ? { place: position } : {}), pinned }];
+  });
+  const active = preservesSelection(set, set.active) ? set.beforeCommitPatch : set.active;
+  return {
+    version: 1,
+    active: active !== undefined && tabs.some((tab) => tab.key === active) ? active : CHAT,
+    tabs: tabs.map(({ key: _key, ...tab }) => tab),
+  };
 }
 
 function currentGitTabs(set: TabSet, lease: number | undefined): TabSet {
   const tabs = set.tabs.filter(({ target }) => !retiredGitTarget(target, lease));
   const closed = set.closed.filter(({ target }) => !retiredGitTarget(target, lease));
   if (tabs.length === set.tabs.length && closed.length === set.closed.length) return set;
-  return { tabs, closed, active: tabs.some((tab) => tab.key === set.active) ? set.active : CHAT };
+  const candidate =
+    preservesSelection(set, set.active) && !tabs.some((tab) => tab.key === set.active)
+      ? set.beforeCommitPatch
+      : set.active;
+  return {
+    ...set,
+    tabs,
+    closed,
+    active: tabs.some((tab) => tab.key === candidate) && candidate ? candidate : CHAT,
+  };
 }
 
 const displayName = (path: string) =>
@@ -169,6 +226,8 @@ function filePath(target: ViewerTarget): string | undefined {
 export function documentKey(target: ViewerTarget): string {
   if ("helpPage" in target) return HELP;
   if ("sessionChange" in target) return `session-change:${target.sessionChange.changeId}`;
+  if ("gitBranchPatch" in target)
+    return `git-branch:${target.gitBranchPatch.reviewId}:${target.gitBranchPatch.row}`;
   if ("gitHistory" in target) return `git-history:${target.gitHistory.path}`;
   if ("gitDiff" in target) return `git-diff:${target.gitDiff.comparison}:${target.gitDiff.path}`;
   if ("runId" in target) return `run:${target.runId}`;
@@ -184,6 +243,10 @@ function describe(target: ViewerTarget, download: string, help: string): { label
   if ("sessionChange" in target) {
     const path = displayName(target.sessionChange.path);
     return { label: fileName(path), title: path };
+  }
+  if ("gitBranchPatch" in target) {
+    const title = target.gitBranchPatch.label;
+    return { label: fileName(title), title };
   }
   if ("gitDiff" in target || "gitHistory" in target) {
     const path = displayName("gitDiff" in target ? target.gitDiff.path : target.gitHistory.path);
@@ -216,6 +279,7 @@ interface TabsState {
   /** Moves a document tab before another one, or to the end with `null`. */
   move: (key: string, before: string | null) => void;
   retry: (key: string) => void;
+  refreshGitPatch: (key: string, target?: ViewerTarget, manual?: boolean) => void;
   setMode: (key: string, mode: FileMode) => void;
   /** The place a tab was left at, given back when its document mounts again (REQ-UX-1f53a583). */
   place: (key: string) => DocumentPlace | undefined;
@@ -304,7 +368,18 @@ export function DocumentViewerProvider({
   const change = useCallback(
     (update: (set: TabSet) => TabSet) =>
       setSets((map) => {
-        const next = update(map.get(scope) ?? EMPTY);
+        const set = map.get(scope) ?? EMPTY;
+        let next = update(set);
+        if (preservesSelection(next, next.active)) {
+          next = {
+            ...next,
+            beforeCommitPatch: preservesSelection(set, set.active)
+              ? set.beforeCommitPatch
+              : set === EMPTY || (set.active === CHAT && set.passiveChatAfterCommitPatch)
+                ? undefined
+                : set.active,
+          };
+        }
         return new Map(map).set(
           scope,
           discardHiddenPdfContent(next, scope === activeScope.current ? next.active : undefined),
@@ -318,7 +393,10 @@ export function DocumentViewerProvider({
     (target: ViewerTarget, imageFormat?: RasterFormat, mode: FileOpenMode = "separate") => {
       if (retiredGitTarget(target, gitLease)) return;
       if ("sessionChange" in target && target.sessionChange.sessionId !== sessionId) return;
-      const key = documentKey(target);
+      const targetKey = documentKey(target);
+      const key =
+        latestSets.current.get(scope)?.tabs.find((tab) => documentKey(tab.target) === targetKey)?.key ??
+        targetKey;
       const modeChoice: FileMode | undefined = imageFormat && "path" in target ? "rendered" : undefined;
       // Reopening from inside a document keeps the control that first opened it.
       const active = document.activeElement as HTMLElement | null;
@@ -326,7 +404,7 @@ export function DocumentViewerProvider({
       places.current.delete(`${scope}\n${key}`);
       focusRequest.current = true;
       change((set) => {
-        const known = set.tabs.find((tab) => tab.key === key);
+        const known = set.tabs.find((tab) => documentKey(tab.target) === targetKey);
         if (known && "helpPage" in target) {
           const tabs =
             target.helpPage === undefined
@@ -336,9 +414,13 @@ export function DocumentViewerProvider({
         }
         const { label, title } = describe(target, download, help);
         const preview = mode === "preview" && (!known || known.preview);
-        const replace = known ?? (preview ? set.tabs.find((tab) => tab.preview) : undefined);
+        const replace =
+          known ??
+          (preview
+            ? set.tabs.find((tab) => tab.preview && isGitPatch(tab.target) === isGitPatch(target))
+            : undefined);
         const next: DocumentTab = {
-          key,
+          key: known?.key ?? key,
           target,
           // A download keeps the file name it learned when it loaded.
           label: known && "downloadId" in target ? known.label : label,
@@ -351,7 +433,7 @@ export function DocumentViewerProvider({
           attempt: ++attempts.current,
         };
         const tabs = replace ? set.tabs.map((tab) => (tab === replace ? next : tab)) : [...set.tabs, next];
-        return { tabs, active: key, closed: set.closed.filter((tab) => tab.key !== key) };
+        return { tabs, active: next.key, closed: set.closed.filter((tab) => tab.key !== next.key) };
       });
       if (key !== HELP) reveal?.();
     },
@@ -410,10 +492,40 @@ export function DocumentViewerProvider({
   );
   const select = useCallback(
     (key: string) => {
-      change((set) => ({ ...set, active: key }));
+      change((set) => ({ ...set, active: key, passiveChatAfterCommitPatch: undefined }));
       recheck(key);
     },
     [change, recheck],
+  );
+  const refreshGitPatch = useCallback(
+    (key: string, target?: ViewerTarget, manual = false) => {
+      change((set) => {
+        const tab = set.tabs.find((entry) => entry.key === key);
+        if (
+          set.active !== key ||
+          !tab ||
+          !isGitPatch(tab.target) ||
+          (!tab.preview && !manual) ||
+          (target && !isGitPatch(target))
+        )
+          return set;
+        return {
+          ...set,
+          tabs: set.tabs.map((entry) =>
+            entry === tab
+              ? {
+                  ...tab,
+                  target: target ?? tab.target,
+                  refreshing: true,
+                  error: undefined,
+                  attempt: ++attempts.current,
+                }
+              : entry,
+          ),
+        };
+      });
+    },
+    [change],
   );
   // While a file tab is shown, also beside Chat, it follows the file: the agent or another program
   // may write it at any time.
@@ -433,8 +545,20 @@ export function DocumentViewerProvider({
         if (!tab) return set;
         const tabs = set.tabs.filter((tab) => tab.key !== key);
         // The closed tab's right neighbour takes its place, else the left one, else Chat.
-        const active = set.active === key ? (tabs[index]?.key ?? tabs[index - 1]?.key ?? CHAT) : set.active;
-        return { tabs, active, closed: rememberClosed(set.closed, [tab]) };
+        const closingActiveCommit = set.active === key && preservesSelection(set, key);
+        const active =
+          set.active !== key
+            ? set.active
+            : closingActiveCommit
+              ? (tabs.find(({ key }) => key === set.beforeCommitPatch)?.key ?? CHAT)
+              : (tabs[index]?.key ?? tabs[index - 1]?.key ?? CHAT);
+        const passiveChatAfterCommitPatch =
+          closingActiveCommit && set.beforeCommitPatch === undefined
+            ? true
+            : set.active !== key
+              ? set.passiveChatAfterCommitPatch
+              : undefined;
+        return { tabs, active, closed: rememberClosed(set.closed, [tab]), passiveChatAfterCommitPatch };
       });
     },
     [scope, change],
@@ -453,7 +577,11 @@ export function DocumentViewerProvider({
         const tabs = set.tabs.filter((tab) => !closedKeys.has(tab.key));
         return {
           tabs,
-          active: closedKeys.has(set.active) ? keep : set.active,
+          active: closedKeys.has(set.active)
+            ? preservesSelection(set, set.active) && tabs.some((tab) => tab.key === set.beforeCommitPatch)
+              ? (set.beforeCommitPatch ?? CHAT)
+              : keep
+            : set.active,
           closed: rememberClosed(set.closed, closed),
         };
       });
@@ -515,6 +643,7 @@ export function DocumentViewerProvider({
                 changeDetail: undefined,
                 gitDiff: undefined,
                 gitHistory: undefined,
+                gitBranchPatch: undefined,
                 textBytes: undefined,
                 largeText: undefined,
                 hexFile: undefined,
@@ -560,6 +689,7 @@ export function DocumentViewerProvider({
                       content: undefined,
                       gitDiff: undefined,
                       gitHistory: undefined,
+                      gitBranchPatch: undefined,
                       textBytes: undefined,
                       largeText: undefined,
                       hexFile: undefined,
@@ -588,24 +718,10 @@ export function DocumentViewerProvider({
       const owner = owners.current.get(owned);
       if (!owner) continue;
       const set = latestSets.current.get(owned) ?? EMPTY;
-      const persistable = set.tabs.flatMap((tab) => {
-        if (
-          tab.preview ||
-          "gitDiff" in tab.target ||
-          "gitHistory" in tab.target ||
-          "sessionChange" in tab.target ||
-          "helpPage" in tab.target
-        )
-          return [];
-        const place = places.current.get(`${owned}\n${tab.key}`);
-        return [{ key: tab.key, target: tab.target, ...(place ? { place } : {}), pinned: tab.pinned }];
-      });
-      const record: StoredTabs = {
-        version: 1,
-        active: persistable.some((tab) => tab.key === set.active) ? set.active : CHAT,
-        tabs: persistable.map(({ key: _key, ...tab }) => tab),
-      };
-      writeTabs(localStorage, owner, record);
+      const record = projectTabs(set, (key) => places.current.get(`${owned}\n${key}`));
+      // A restore can schedule the same semantic record; do not rewrite its original bytes.
+      if (JSON.stringify(record) !== JSON.stringify(readTabs(localStorage, owner)))
+        writeTabs(localStorage, owner, record);
     }
     pending.current.clear();
   }, []);
@@ -624,7 +740,7 @@ export function DocumentViewerProvider({
       flush();
     };
   }, [flush]);
-  // Every change of the shown session's tab set is saved; merely showing a session writes nothing.
+  // Only changes to the saved projection schedule a write; patch content and focus are transient.
   useEffect(() => {
     const previous = seen.current.get(scope);
     if (previous === current) return;
@@ -636,7 +752,8 @@ export function DocumentViewerProvider({
       stamps.current.delete(key);
     }
     seen.current.set(scope, current);
-    if (previous) schedule(scope);
+    if (previous && JSON.stringify(projectTabs(previous)) !== JSON.stringify(projectTabs(current)))
+      schedule(scope);
   }, [current, scope, schedule]);
   // A session's stored tabs come back the first time it is shown in a run, without those whose
   // documents are gone; tabs opened meanwhile stay after them.
@@ -707,8 +824,10 @@ export function DocumentViewerProvider({
           attempt: ++attempts.current,
         }));
         const restoredKeys = new Set(restoredTabs.map((tab) => tab.key));
-        // Keep an explicit Chat selection, including before the first document has restored.
-        const active = map.has(owned) ? live.active : restoredKeys.has(stored.active) ? stored.active : CHAT;
+        // Passive Chat after closing an early commit patch is not a user selection.
+        const savedActive = restoredKeys.has(stored.active) ? stored.active : CHAT;
+        const passiveChat = live.active === CHAT && live.passiveChatAfterCommitPatch;
+        const active = map.has(owned) && !passiveChat ? live.active : savedActive;
         const tabs = [
           ...restoredTabs,
           ...live.tabs.map((tab) => {
@@ -721,6 +840,10 @@ export function DocumentViewerProvider({
           ...live,
           tabs: [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)],
           active,
+          beforeCommitPatch: preservesSelection(live, active)
+            ? (live.beforeCommitPatch ?? savedActive)
+            : undefined,
+          passiveChatAfterCommitPatch: undefined,
         });
       });
       restored.current.add(owned);
@@ -733,6 +856,10 @@ export function DocumentViewerProvider({
   }, [scope, sessionId, workbenchId, workbenchFolder, download, help, schedule]);
   // Restored tabs cost nothing until shown. PDFs release their payload when hidden and load on return.
   const loading = useRef(new Set<string>());
+  const runningGitPreviews = useRef(0);
+  const waitingGitPreview = useRef(false);
+  const [previewSlot, wakePreview] = useReducer((generation: number) => generation + 1, 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A freed slot also wakes the latest queued preview.
   useEffect(() => {
     for (const tab of current.tabs) {
       if (tab.key !== current.active || "helpPage" in tab.target) continue;
@@ -740,13 +867,30 @@ export function DocumentViewerProvider({
       if (
         tab.content ||
         tab.changeDetail ||
-        tab.gitDiff ||
+        (tab.gitDiff && !tab.refreshing) ||
         tab.gitHistory ||
+        (tab.gitBranchPatch && !tab.refreshing) ||
         tab.error !== undefined ||
         loading.current.has(request)
       )
         continue;
+      const gitPreview = tab.preview && isGitPatch(tab.target);
+      if (gitPreview && runningGitPreviews.current >= 2) {
+        waitingGitPreview.current = true;
+        continue;
+      }
+      if (gitPreview) runningGitPreviews.current += 1;
       loading.current.add(request);
+      const finish = () => {
+        loading.current.delete(request);
+        if (gitPreview) {
+          runningGitPreviews.current -= 1;
+          if (waitingGitPreview.current) {
+            waitingGitPreview.current = false;
+            wakePreview();
+          }
+        }
+      };
       const { target, key, attempt } = tab;
       const requestId = `display:${attempt}`;
       const settle = (
@@ -756,6 +900,7 @@ export function DocumentViewerProvider({
           | "changeDetail"
           | "gitDiff"
           | "gitHistory"
+          | "gitBranchPatch"
           | "textBytes"
           | "largeText"
           | "hexFile"
@@ -774,6 +919,7 @@ export function DocumentViewerProvider({
           const title =
             result.changeDetail?.path ??
             result.gitHistory?.displayPath ??
+            result.gitBranchPatch?.displayPath ??
             result.gitDiff?.displayPath ??
             (result.content && !("runId" in target)
               ? (result.content.displayPath ?? displayName(result.content.path))
@@ -786,6 +932,7 @@ export function DocumentViewerProvider({
                 ? {
                     ...entry,
                     ...result,
+                    refreshing: undefined,
                     ...(name ? { label: name, title: title ?? name } : {}),
                   }
                 : entry,
@@ -803,6 +950,24 @@ export function DocumentViewerProvider({
           })
           .catch((failure: unknown) => settle({ error: failure ?? veraError("INTERNAL") }))
           .finally(() => loading.current.delete(request));
+        continue;
+      }
+      if ("gitBranchPatch" in target) {
+        const { reviewId, row, indexLease } = target.gitBranchPatch;
+        void api
+          .invoke("git.branchPatch", { workbenchId, indexLease, reviewId, row })
+          .then((result) => {
+            if (
+              result.workbenchId !== workbenchId ||
+              result.indexLease !== indexLease ||
+              result.reviewId !== reviewId ||
+              result.row !== row
+            )
+              throw veraError("CONFLICT");
+            settle({ gitBranchPatch: result });
+          })
+          .catch((failure: unknown) => settle({ error: failure ?? veraError("INTERNAL") }))
+          .finally(finish);
         continue;
       }
       if ("gitHistory" in target) {
@@ -837,7 +1002,7 @@ export function DocumentViewerProvider({
             settle({ gitDiff: result });
           })
           .catch((failure: unknown) => settle({ error: failure ?? veraError("INTERNAL") }))
-          .finally(() => loading.current.delete(request));
+          .finally(finish);
         continue;
       }
       const call =
@@ -937,7 +1102,7 @@ export function DocumentViewerProvider({
         .catch((failure: unknown) => settle({ content: undefined, error: failure ?? veraError("INTERNAL") }))
         .finally(() => loading.current.delete(request));
     }
-  }, [current.tabs, current.active, scope, workbenchId, change, t]);
+  }, [current.tabs, current.active, scope, workbenchId, change, t, previewSlot]);
   useEffect(() => {
     const refresh = (owner?: string) =>
       setSets(
@@ -965,6 +1130,7 @@ export function DocumentViewerProvider({
                           content: undefined,
                           gitDiff: undefined,
                           gitHistory: undefined,
+                          gitBranchPatch: undefined,
                           textBytes: undefined,
                           largeText: undefined,
                           hexFile: undefined,
@@ -1043,6 +1209,7 @@ export function DocumentViewerProvider({
       closeMany,
       move,
       retry,
+      refreshGitPatch,
       setMode,
       place,
       setPlace,
@@ -1060,6 +1227,7 @@ export function DocumentViewerProvider({
       closeMany,
       move,
       retry,
+      refreshGitPatch,
       setMode,
       place,
       setPlace,
@@ -1068,7 +1236,11 @@ export function DocumentViewerProvider({
   );
   return (
     <ViewerContext.Provider value={open}>
-      <TabsContext.Provider value={state}>{children}</TabsContext.Provider>
+      <TabsContext.Provider value={state}>
+        <GitStatusProvider workbenchId={workbenchId} indexLease={gitLease}>
+          {children}
+        </GitStatusProvider>
+      </TabsContext.Provider>
     </ViewerContext.Provider>
   );
 }

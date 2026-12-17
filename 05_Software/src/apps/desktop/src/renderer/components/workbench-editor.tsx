@@ -22,6 +22,7 @@ import { type ConfigSection, WorkbenchConfigForm } from "./workbench-config-form
 export function WorkbenchEditor({
   workbench,
   browsePlugins,
+  openMemorySource,
   close,
   saved,
   dirtyChanged,
@@ -30,6 +31,7 @@ export function WorkbenchEditor({
 }: {
   workbench: WorkbenchSnapshot;
   browsePlugins?: (() => void) | undefined;
+  openMemorySource?: ((id: string) => void) | undefined;
   close: () => void;
   saved: (value: WorkbenchSnapshot) => void;
   /** Reports whether the draft differs from the loaded configuration and instructions. */
@@ -98,6 +100,7 @@ export function WorkbenchEditor({
     return {
       ...rest,
       agent,
+      memory: value.memory ?? "inherit",
       privacy: mask,
       plugins: { ...value.plugins, enabled: [...value.plugins.enabled].sort() },
     };
@@ -175,6 +178,7 @@ export function WorkbenchEditor({
           ? { skills: { disabled: skillActivation.apply(current.config.skills.disabled) } }
           : {}),
         plugins: { enabled: config.plugins.enabled },
+        ...(config.memory !== undefined ? { memory: config.memory } : {}),
         chat: { detail: config.chat.detail, suggest_next_steps: config.chat.suggest_next_steps },
         interface: {
           right_panel_tabs: config.interface.right_panel_tabs,
@@ -259,6 +263,8 @@ export function WorkbenchEditor({
         setInstructions={setInstructions}
         folder={workbench.folder}
         workbenchId={workbench.config.id}
+        indexLease={workbench.indexLease}
+        openMemorySource={openMemorySource}
         addedFolders={addedFolders}
         removedFolders={removedFolders}
         changeFolders={(added, removed) => {

@@ -27,9 +27,9 @@ Select Claude Code’s `projects` folder or the Codex profile folder when choosi
 
 ### Notifications
 
-**Classic** groups familiar sounds such as Bell and Ping. Use **Import sounds** to add one or more local PCM WAV files to **Cinema**. Each clip must last 0.3–5 seconds and be at most 4 MB. VERA copies the clips into this profile when you import them. Select one and save the setting to use it for notifications.
+**Notification sound** is Off by default. **Classic** includes 16 sounds, such as Bell and Ping. Use **Import sounds** to add local PCM WAV clips to **Cinema**. Each clip must last 0.3–5 seconds and be at most 4 MiB. VERA copies the clips into the current profile.
 
-**Notification sound** is Off by default. Choose a bundled sound and use **Preview sound** to hear it before saving. VERA plays the saved sound when it presents a desktop notification, including when its window is in the tray.
+Select a sound from **Classic** or **Cinema** and use **Preview sound** to hear it before saving. VERA plays the saved sound when it presents a desktop notification, including when its window is in the tray.
 
 **Turn completion** offers **Never**, **In background** (the default) and **Always**. VERA is in the background when its window is minimized, hidden or unfocused.
 

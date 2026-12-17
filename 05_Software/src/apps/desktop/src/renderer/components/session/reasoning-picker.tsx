@@ -12,12 +12,18 @@ export function ReasoningPicker({
   sessionId,
   state,
   disabled,
+  draftModel,
+  draftReasoning,
+  stageReasoning,
   catalogVersion,
   noticeHost,
 }: {
   sessionId: string;
   state: Pick<SessionState, "modelRef" | "reasoning">;
   disabled: boolean;
+  draftModel?: string | null | undefined;
+  draftReasoning?: string | null | undefined;
+  stageReasoning?: ((reasoning: string | null) => void) | undefined;
   catalogVersion: number;
   noticeHost: HTMLDivElement | null;
 }) {
@@ -30,13 +36,18 @@ export function ReasoningPicker({
     queryFn: () => api.invoke("workbench.config.get", {}),
   });
   const settings = useQuery({ queryKey: ["app.settings"], queryFn: () => api.getSettings() });
+  const selectedModel = draftModel === undefined ? state.modelRef : draftModel;
   const configured =
-    state.modelRef ?? workbench.data?.config.agent.model ?? settings.data?.settings.defaultModel;
+    selectedModel ?? workbench.data?.config.agent.model ?? settings.data?.settings.defaultModel;
   const key = ["session.reasoning", sessionId, configured, settings.dataUpdatedAt, catalogVersion];
   const metadata = useQuery({
     queryKey: key,
     enabled: !!configured && !saving,
-    queryFn: () => api.invoke("session.reasoning.get", { sessionId }),
+    queryFn: () =>
+      api.invoke("session.reasoning.get", {
+        sessionId,
+        ...(draftModel !== undefined && { modelRef: draftModel }),
+      }),
   });
   const { refetch } = metadata;
   const observed = useRef(state.reasoning);
@@ -61,7 +72,9 @@ export function ReasoningPicker({
   const notice =
     error != null && noticeHost ? createPortal(<ErrorMessage error={error} />, noticeHost) : null;
   const details = metadata.data;
-  if (!details?.options.length) return notice;
+  const unavailableDraft =
+    draftReasoning && !details?.options.includes(draftReasoning) ? draftReasoning : undefined;
+  if (!details || (!details.options.length && !unavailableDraft)) return notice;
   return (
     <>
       <label className="composer-reasoning" title={t("chat.reasoningLevel")}>
@@ -69,10 +82,14 @@ export function ReasoningPicker({
         <span className="sr-only">{t("chat.reasoningLevel")}</span>
         <select
           data-reasoning-picker
-          value={details.selected ?? ""}
+          value={(draftReasoning === undefined ? details.selected : draftReasoning) ?? ""}
           disabled={disabled || saving || metadata.isError}
           onChange={(event) => {
             const reasoning = event.currentTarget.value || null;
+            if (stageReasoning) {
+              stageReasoning(reasoning);
+              return;
+            }
             const modelRef = details.modelRef;
             setSaving(true);
             setFailure(undefined);
@@ -90,6 +107,11 @@ export function ReasoningPicker({
           }}
         >
           <option value="">{t("chat.reasoningDefault")}</option>
+          {unavailableDraft && (
+            <option value={unavailableDraft} disabled>
+              {names[unavailableDraft] ?? unavailableDraft}
+            </option>
+          )}
           {details.options.map((value) => (
             <option key={value} value={value}>
               {names[value] ?? value}

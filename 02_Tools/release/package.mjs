@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { embeddingModelIds } from "../../05_Software/src/libraries/shared/src/embedding-models.ts";
 import { buildCli } from "../build/build-cli.mjs";
+import { sha512File } from "../delivery/delivery-common.mjs";
 import { prepareModel, readBundledModel } from "../environment/prepare-model.mjs";
 import {
   bundledPluginsFolder,
@@ -36,6 +37,21 @@ const require = softwareRequire;
 const cliBundle = "cli";
 export const probeMarkers = ["packaging-probe", "I2C1_CR1", "veraTestDictation", "veraTestBrowser"];
 export const documentWorkerMarkers = ["allowRemoteModels", "document-embedding-worker"];
+
+/** Add the actual ZIP to Windows channel manifests while keeping the installer as the primary file. */
+export async function addPortableUpdateAsset(output, zipName) {
+  const { parse, stringify } = await importSoftware("yaml");
+  const zipPath = join(output, zipName);
+  const entry = { url: zipName, sha512: await sha512File(zipPath), size: (await stat(zipPath)).size };
+  for (const name of (await readdir(output)).filter((file) => /^(latest|beta|alpha)\.yml$/.test(file))) {
+    const channel = join(output, name);
+    const manifest = parse(await readFile(channel, "utf8"));
+    if (!Array.isArray(manifest?.files) || !manifest.files[0]?.url?.endsWith(".exe"))
+      throw new Error(`${name}: Windows update manifest has no primary installer`);
+    manifest.files = [...manifest.files.filter((file) => file.url !== zipName), entry];
+    await writeFile(channel, stringify(manifest));
+  }
+}
 
 export function distributionConfig(platform, testBuild, env) {
   const signed =
@@ -449,6 +465,7 @@ async function packageApp() {
     "../02_Tools/build/build-cli.mjs",
     "../02_Tools/release/package-checks.mjs",
     "../02_Tools/release/embedding-payload.mjs",
+    "../02_Tools/delivery/delivery-common.mjs",
     "../02_Tools/environment/prepare-windows-runtime.mjs",
     "../02_Tools/environment/prepare-uv.mjs",
     "../02_Tools/environment/prepare-plugins.mjs",
@@ -700,18 +717,8 @@ async function packageApp() {
     }
   }
   const artifacts = [];
-  // The feed metadata and blockmaps that the update feed serves next to the installers.
-  const updateFiles = [];
-  for (const file of await readdir(output)) {
-    if (updateFilePattern.test(file)) {
-      const bytes = await readFile(join(output, file));
-      updateFiles.push({
-        path: file,
-        bytes: bytes.length,
-        sha256: createHash("sha256").update(bytes).digest("hex"),
-      });
-      continue;
-    }
+  const outputFiles = await readdir(output);
+  for (const file of outputFiles) {
     if (!/\.(zip|exe|AppImage|deb)$/.test(file)) continue;
     const bytes = await readFile(join(output, file));
     artifacts.push({
@@ -732,6 +739,17 @@ async function packageApp() {
   )
     throw new Error("Expected both current native targets");
   const updateFeed = distribution.publish?.[0]?.url ?? "";
+  if (updateFeed && process.platform === "win32")
+    await addPortableUpdateAsset(output, artifacts.find(({ target }) => target === "zip").path);
+  const updateFiles = [];
+  for (const file of outputFiles.filter((name) => updateFilePattern.test(name))) {
+    const bytes = await readFile(join(output, file));
+    updateFiles.push({
+      path: file,
+      bytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    });
+  }
   if (updateFeed && !updateFiles.some((file) => file.path.endsWith(".yml")))
     throw new Error("Update feed set but electron-builder wrote no channel metadata");
   const sum = (needle) =>

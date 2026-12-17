@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-FUNC-21297f02"
+title = "Search indexed workbench memory by literal keywords"
+status = "active"
+requirement = "When an owned workbench searches memory, VERA shall return a bounded page of case- and diacritic-insensitive literal keyword matches across titles, bodies and tags, prioritizing title matches with stable ordering."
+verification = "Search mixed title, body, and tag fixtures using accents and FTS punctuation, verify stable pages, then update and delete matches and repeat the search."
+affected_paths = ["05_Software/src/libraries/core/src/storage/schema.ts", "05_Software/src/libraries/core/src/storage/repos/memory-notes.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/storage/repos/memory-notes.test.ts"]
+priority = "normal"
+created = 2026-12-17
+updated = 2026-12-17

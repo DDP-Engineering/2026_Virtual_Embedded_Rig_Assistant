@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-d2b88914"
+title = "Choose a desktop notification sound"
+status = "active"
+requirement = "In the global Notifications settings, VERA shall offer Off by default, 16 bundled sounds in Classic, and the active profile's imported PCM WAV clips in Cinema when available."
+verification = "Open Notifications on a fresh profile and verify Off, 16 Classic options and an absent Cinema group, then import a valid local PCM WAV and verify that it appears under Cinema."
+affected_paths = ["05_Software/src/libraries/shared/src/settings.ts", "05_Software/src/libraries/shared/src/notification-sounds.ts", "05_Software/src/apps/desktop/src/main/notification-sounds.ts", "05_Software/src/apps/desktop/src/renderer/components/notification-controls.tsx", "05_Software/src/apps/desktop/src/renderer/locales/"]
+linked_tests = ["05_Software/tests/e2e/notification-settings.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-17

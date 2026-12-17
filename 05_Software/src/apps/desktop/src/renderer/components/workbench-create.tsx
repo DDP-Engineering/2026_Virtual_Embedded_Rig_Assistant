@@ -188,7 +188,7 @@ export function WorkbenchCreate({
           </button>
         </div>
       )}
-      <label htmlFor="workbench-name">
+      <label htmlFor="workbench-name" className="workbench-setting-row">
         {t("workbench.name")}
         <input
           id="workbench-name"

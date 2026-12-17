@@ -100,6 +100,27 @@ it("offers a release link only inside the update folder, not in a sibling with t
   h.updaters.latest.url = "https://updates.test/vera-evil/update.exe";
   expect(await h.backend.check("latest")).toMatchObject({ version: "1.1.0", link: null });
 });
+it("links the portable ZIP on Windows and leaves the installed edition on NSIS", async () => {
+  const zip = "VERA-1.1.0-win-x64.zip";
+  const installer = "VERA-1.1.0-win-x64.exe";
+  const portable = setup("1.1.0", "1.0.0", "portable");
+  const installed = setup("1.1.0", "1.0.0", "installed");
+  portable.updaters.latest.urls = [installer, zip];
+  installed.updaters.latest.urls = [installer, zip];
+
+  expect(await portable.backend.check("latest")).toMatchObject({ link: `https://updates.test/vera/${zip}` });
+  expect(await installed.backend.check("latest")).toMatchObject({
+    link: `https://updates.test/vera/${installer}`,
+  });
+  for (const urls of [
+    [installer],
+    [installer, `https://updates.test/other/${zip}`],
+    [installer, `${installer}?file=${zip}`],
+  ]) {
+    portable.updaters.latest.urls = urls;
+    expect(await portable.backend.check("latest")).toMatchObject({ version: "1.1.0", link: null });
+  }
+});
 it("links the package of the running Linux distribution: the .deb for a deb install, else the AppImage", async () => {
   const urls = ["VERA-1.1.0-linux-x86_64.AppImage", "VERA-1.1.0-linux-amd64.deb"];
   for (const [distribution, file] of [

@@ -27,17 +27,27 @@ through its API. [IPC boundary](ipc-boundary.md) owns shared contracts, dispatch
 
 ## Public interface
 
+- Open in browser on a scoped HTML chat link shows the canonical file in a native confirmation with Cancel as the default. Main resolves the approved path again before handing it to the OS HTML file association.
+
 - Settings > Import chats asynchronously lists plain Claude Code project and Codex session and archive JSONL metadata from local roots. Source selection can open a native folder dialog. The page uses a typed batch import, retains selected rows across pager pages, offers a recent workbench as destination, and shows imported, duplicate and failed outcomes. Codex uses completed display messages and applies rollback markers; a detected Claude rewind branch fails that item. The native `import-chats.spec.ts` verifies the main window stays on its original workbench while a background destination receives the new sessions.
 
 Desktop main requests silent generic localized notifications for eligible ordinary completions, pending
 approvals and pending questions. Dispatch reads saved preferences and the native window state.
+On the first native show callback, an enabled sound ID is sent through the app subscription. The
+renderer plays the bundled or imported WAV locally even when the window is hidden, using the same
+player as the Settings preview (REQ-FUNC-709c34b5). The selector defaults to Off and offers 16 bundled
+Classic samples. Cinema appears when the profile has imported sounds. The native picker accepts
+multiple local PCM WAV files, each 0.3–5 seconds inclusive and at most 4 MiB. Main stores the clips
+in the desktop profile, deduplicates identical files by SHA-256 and reports rejected selections
+(REQ-UX-d2b88914, REQ-FUNC-287209e2).
 Questions notify once per live request while VERA is in the background. Settlement cancels queued
 delivery, invalidates a matching click token and dismisses the native alert when supported. Only an alert click
 restores and focuses the window. Packaged Windows uses the NSIS production or test AppUserModelID and
 an opaque toast launch tag for Electron's current-process click callback. OS delivery and dismissal are
 best effort. Windows portable mode uses in-app Activity, session indicators and request cards. It bypasses the
 Electron presenter and its Start Menu and COM registration (REQ-PLAT-99eec2f1). The Linux desktop needs
-a notification service, which controls sound under Electron's libnotify backend. Approval and question responses stay in the chat. Closing the last window still quits.
+a notification service. Approval and question responses stay in the chat. Closing the last window
+follows the saved tray preference when that capability is available.
 
 The title-bar Activity dialog shows running sessions, pending approvals and questions, and up to 100
 unread successful replies across workbenches. The main process captures completion markers before

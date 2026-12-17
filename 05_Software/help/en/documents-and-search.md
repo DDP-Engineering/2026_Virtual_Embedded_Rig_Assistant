@@ -62,6 +62,10 @@ From a tracked file’s context menu, choose **Git → View file history**. This
 
 These read-only comparisons are available for deleted paths and for renames within the workbench. You’ll see a notice for a conflict, a binary file, a comparison that exceeds the preview limit, or unavailable content. Open untracked files with the usual file viewer.
 
+With Git status enabled, **Changes and artifacts** shows **Unstaged** and **Staged** files even without a chat session. Select a file to preview its diff next to Chat. Right-click the preview tab and choose **Pin tab** to keep it. The list and the visible local preview update as files change. Use **Refresh Git status** for a manual check, especially when automatic watching is limited. The file tree stays in **Files**.
+
+In **Compare…**, use the form in the right panel to compare a local or locally cached remote branch with the current committed HEAD, or select two exact commits from up to 50 recent commits reachable from local HEAD. The results show the comparison type and revision range. Select **Local changes** to return to the staged and unstaged files. Refresh a branch comparison to read the latest tips for the same branch. Commit comparisons stay on the selected revisions. Both comparisons read committed trees within the workbench, without fetching or switching branches.
+
 ## Citations
 
 In an answer, each citation chip names the source and the place: page, page range, slide, heading or line range. Select a chip to open the document at that place. A chip marked **Citation could not be verified** points to something VERA could not confirm, for example a page that does not exist or a file that changed since; treat that statement with care.

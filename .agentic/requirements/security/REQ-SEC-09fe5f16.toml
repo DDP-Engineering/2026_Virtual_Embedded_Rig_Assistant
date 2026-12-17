@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-09fe5f16"
+
+title = "Guard a workbench memory reset with its lease lock and count"
+
+status = "active"
+
+requirement = """
+When a workbench memory reset targets a stale workbench identity or lease, fails the workbench write guard, or carries a note count different from the current count, VERA shall reject the request with its ownership, permission or conflict error before clearing saved notes or expiring proposals.
+"""
+
+verification = "Attempt reset with a stale lease, a read-only workbench and an inaccurate count, inspect the typed errors, and verify saved notes and pending proposals remain available."
+
+affected_paths = ["05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/workbench-memory.ts", "05_Software/src/libraries/core/src/storage/repos/memory-notes.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/storage/repos/memory-notes.test.ts", "05_Software/src/libraries/core/src/sessions/memory.test.ts", "05_Software/tests/e2e/workbench-memory.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

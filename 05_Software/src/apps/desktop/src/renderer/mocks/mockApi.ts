@@ -684,7 +684,11 @@ export function createMockApi(
           value = { name, path, thumbnail };
         }
       } else {
-        const modelRef = session.modelRef ?? snapshot.config.agent.model ?? settings.defaultModel;
+        const draftModel = "modelRef" in args ? args.modelRef : undefined;
+        const modelRef =
+          (draftModel === undefined ? session.modelRef : draftModel) ??
+          snapshot.config.agent.model ??
+          settings.defaultModel;
         if (!modelRef) throw veraError("INVALID");
         const provider = channels["providers.models"].request.shape.id.parse(modelRef.split("/")[0]);
         const list = await invoke("providers.models", { id: provider });
@@ -1479,6 +1483,24 @@ What this plugin does.
         };
         break;
       }
+      case "git.branchTips":
+      case "git.branchChanges":
+      case "git.commitTips":
+      case "git.commitChanges":
+      case "git.branchPatch": {
+        const wb = current().snapshot;
+        if (
+          !("workbenchId" in input.data) ||
+          input.data.workbenchId !== wb.config.id ||
+          !("indexLease" in input.data) ||
+          input.data.indexLease !== wb.indexLease
+        )
+          throw veraError("CONFLICT");
+        if (!wb.config.interface.git_status) throw veraError("DENIED");
+        if (channel !== "git.branchTips" && channel !== "git.commitTips") throw veraError("NOT_FOUND");
+        value = { state: "unavailable" };
+        break;
+      }
       case "git.history":
       case "git.historyEligibility": {
         const request = channels["git.history"].request.parse(input.data);
@@ -1858,6 +1880,20 @@ What this plugin does.
         // Like PathGuard: what VERA ignores never reaches the default application.
         if (!opensExternally(path) || treeIgnored(path) || path.split("/").includes(".."))
           throw veraError("DENIED");
+        value = {};
+        break;
+      }
+      case "session.localFile.open": {
+        const request = channels["session.localFile.open"].request.parse(input.data);
+        const snapshot = current().snapshot;
+        if (snapshot.config.id !== request.workbenchId) throw veraError("CONFLICT");
+        sessions.invoke("session.get", { sessionId: request.sessionId });
+        const path = request.path;
+        if (/^(?:[a-z]:)?\//i.test(path)) {
+          const roots = [snapshot.folder, ...snapshot.config.additional_folders];
+          if (!roots.some((root) => path.startsWith(`${root.replaceAll("\\", "/").replace(/\/$/, "")}/`)))
+            throw veraError("DENIED");
+        } else if (treeIgnored(path)) throw veraError("DENIED");
         value = {};
         break;
       }
@@ -2385,6 +2421,29 @@ What this plugin does.
       case "workbench.config.get":
         value = current().snapshot;
         break;
+      case "workbench.memory.list":
+      case "workbench.memory.get":
+      case "workbench.memory.update":
+      case "workbench.memory.delete":
+      case "workbench.memory.reset":
+      case "workbench.memory.source": {
+        const request = channels["workbench.memory.get"].request
+          .pick({ workbenchId: true, indexLease: true })
+          .strip()
+          .parse(input.data);
+        const { config, indexLease } = current().snapshot;
+        if (request.workbenchId !== config.id || request.indexLease !== indexLease)
+          throw veraError("CONFLICT");
+        if (channel === "workbench.memory.reset") throw veraError("CONFLICT");
+        if (channel !== "workbench.memory.list") throw veraError("NOT_FOUND");
+        value = { items: [], total: 0, totalNotes: 0 };
+        break;
+      }
+      case "session.memory.pending":
+        value = null;
+        break;
+      case "session.memory.decide":
+        throw veraError("CONFLICT");
       case "workbench.config.update": {
         const {
           patch,

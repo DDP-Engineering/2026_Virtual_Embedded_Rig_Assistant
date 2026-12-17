@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-7961af92"
+title = "Offer recent local HEAD commits"
+status = "active"
+requirement = "When Compare commits opens, Desktop shall offer up to 50 recent existing commits reachable from local HEAD in Git history order without crossing the repository's shallow boundary."
+verification = "Create 51 reachable commits and an unrelated branch tip, check ordered catalogue IDs and exclusions, and verify a local parent beyond a real Git shallow boundary is not offered."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/main/git/read.ts", "05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/apps/desktop/src/main/git/repository.ts", "05_Software/src/libraries/shared/src/git-review.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts"]
+created = 2026-12-16
+updated = 2026-12-17

@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-DATA-f18a482b"
+title = "Persist the selected notification sound"
+status = "active"
+requirement = "When the user saves notification settings, VERA shall persist the selected sound as a strict format-1 choice with Off as the default in the absence of a choice and preservation during unrelated settings writes."
+verification = "Read the defaults, accept an omitted choice and reject an unknown stored ID; save a sound, update a sibling, reload, and confirm the selected sound persists."
+affected_paths = ["05_Software/src/libraries/shared/src/settings.ts",".agentic/specs/REQ-DATA-4a030001.md"]
+linked_tests = ["05_Software/src/libraries/shared/src/notification-settings.test.ts","05_Software/src/libraries/core/src/settings/service.test.ts","05_Software/tests/e2e/shell.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

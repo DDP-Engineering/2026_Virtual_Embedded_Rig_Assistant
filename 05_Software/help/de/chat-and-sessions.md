@@ -1,5 +1,17 @@
 # Chat und Sitzungen
 
+## Workbench-Gedächtnis
+
+Unter **App-Einstellungen → Daten & Datenschutz → Gedächtnis** legst du den Standard für das Agentengedächtnis fest. Es ist anfangs ausgeschaltet. Wähle unter **Workbench bearbeiten → Daten & Datenschutz → Gedächtnis** die Option **App-Einstellung verwenden**, **An** oder **Aus**. Die Auswahl gilt für den Agenten dieser Workbench. Du kannst gespeicherte Notizen auch bei ausgeschaltetem Agentengedächtnis verwalten.
+
+Wenn der Agent eine Notiz vorschlägt, zeigt der Chat den genauen Text an. Bei einer Änderung siehst du die aktuelle Notiz neben dem Vorschlag. **Notiz speichern** bestätigt den Vorschlag einmal. **Ablehnen** verwirft ihn. In einem anderen Chat derselben Workbench kannst du den Agenten nach passenden Notizen suchen lassen.
+
+Unter **Gespeicherte Notizen** kannst du Titel, Texte und Schlagwörter der Notizen in dieser Workbench durchsuchen. Aus den Ergebnissen kannst du den Quellchat öffnen sowie Notizen bearbeiten oder löschen. Wird der Quellchat gelöscht, bleibt die Notiz verfügbar. Wird eine Notiz gelöscht, verschwindet sie aus der Gedächtnissuche. Bereits aufgezeichneter Chattext unterliegt den üblichen Regeln zur Aufbewahrung von Sitzungen.
+
+Unter **Gespeicherte Notizen** leerst du das Gedächtnis dieser Workbench mit **Alle Gedächtnisnotizen löschen**. Prüfe die Anzahl der Notizen und bestätige das endgültige Löschen. Ausstehende Gedächtnisvorschläge dieser Workbench verfallen.
+
+Das Gedächtnisschema dieser Vorabversion setzt eine aktuelle Workbench-Datenbank voraus. Beim Neuerstellen einer älteren `.vera/vera.db` gehen ihre Chats, Pläne, aufgezeichneten Änderungen und der Dokumentenindex verloren.
+
 ## Ein zitiertes Paket in Wireshark öffnen
 
 Wählen Sie in der Antwort des Agenten **Paket … in Wireshark öffnen** und dann **In Wireshark öffnen**. Installieren Sie Wireshark Desktop und TShark lokal. VERA prüft die zitierte PCAP- oder PCAPNG-Datei und öffnet eine geprüfte Kopie bei der Paketnummer dieser Datei. Das gilt auch für abgeleitete Mitschnitte.
@@ -44,6 +56,8 @@ Geben Sie dem Agenten den relativen Pfad eines Bildes im Workbench, damit er es 
 
 Der Agent kann ein in dieser Sitzung gesendetes Bild über seinen gespeicherten Pfad erneut öffnen. Pro Schritt kann er bis zu acht Bilder betrachten. Die acht zuletzt mit dem Werkzeug geöffneten Bilder bleiben im aktuellen Durchlauf verfügbar.
 
+Klicke im Chat auf einen lokalen Pfad oder einen Markdown-Dateilink. VERA prüft den Workbench und seine freigegebenen Zusatzordner. Setze Pfade mit Leerzeichen in Inline-Code. Bei HTML-Berichten zeigt **Im Browser öffnen** den vollständigen Pfad an und fragt vor dem Öffnen in der zugeordneten Anwendung nach.
+
 ## Vorgeschlagene nächste Schritte
 
 Aktivieren Sie **Nächste Schritte vorschlagen** unter **Einstellungen > Darstellung und Sprache**. Unter **Workbench bearbeiten > Agent und Chat** kann eine Workbench die App-Einstellung übernehmen oder überschreiben. Die Einstellung ist standardmäßig aus und wird bei der Erstellung der Sitzung festgelegt.
@@ -59,6 +73,8 @@ Der Text erscheint an der ursprünglichen Cursorposition oder nach der Auswahl. 
 ## Einen laufenden Durchlauf steuern oder stoppen
 
 Während der Agent arbeitet, können Sie weiterschreiben und weitere Nachrichten senden, zum Beispiel „prüfe auch die Errata“. Sie zeigen **Zustellung ausstehend**, bis der Agent sie bei seinem nächsten Schritt aufnimmt. Sie können den Entwurf weiter bearbeiten, während VERA eine Nachricht sendet oder auf Ihre Freigabe wartet. Sobald die Nachricht angenommen oder über die Freigabe entschieden wurde, können Sie wieder senden. Der Entwurf bleibt beim Ansichtswechsel in seiner Sitzung.
+
+Während einer Antwort können Sie einen Entwurf mit einem anderen Modell oder einer anderen Reasoning-Stufe vorbereiten. Senden Sie ihn nach Ende des laufenden Durchlaufs. Mit denselben Einstellungen können Sie dem laufenden Durchlauf weiterhin Anweisungen hinzufügen.
 
 **Stoppen** beendet den laufenden Durchlauf. Escape öffnet **Laufenden Durchlauf stoppen?** mit Fokus auf **Stoppen**. Drücken Sie Enter, um den Durchlauf zu stoppen. Bereits abgeschlossene Arbeit, etwa angewendete Dateiänderungen, bleibt erhalten.
 
@@ -100,7 +116,7 @@ Werkzeugaktivitäten zeigen eine kurze Aktionsbeschreibung, die betroffene Datei
 
 ## Reasoning
 
-Bei Modellen, die es unterstützen, bietet **Reasoning-Stufe** die Option **Standard** und die Stufen, die das Modell angibt, zum Beispiel **Minimal**, **Niedrig**, **Mittel**, **Hoch** oder **Maximum**. Auf höheren Stufen denkt das Modell länger nach, bevor es antwortet. Bei Modellen ohne Reasoning-Stufen ist das Steuerelement ausgeblendet. Sie können die Stufe während eines Durchlaufs ändern; die neue Stufe gilt ab der nächsten Anfrage. Der Reasoning-Text selbst wird nur bei **Ausführlich** angezeigt.
+Bei Modellen, die es unterstützen, bietet **Reasoning-Stufe** die Option **Standard** und die Stufen, die das Modell angibt, zum Beispiel **Minimal**, **Niedrig**, **Mittel**, **Hoch** oder **Maximum**. Auf höheren Stufen denkt das Modell länger nach, bevor es antwortet. Bei Modellen ohne Reasoning-Stufen ist das Steuerelement ausgeblendet. Die neue Stufe gilt beim Senden des nächsten Durchlaufs. Der Reasoning-Text selbst wird nur bei **Ausführlich** angezeigt.
 
 ## Lange Sitzungen und Kontext
 
@@ -136,6 +152,8 @@ verwenden. Das geht auch nach dem erneuten Öffnen. Für ein bestimmtes Artefakt
 Mit **Rechten Bereich ein- oder ausblenden** sehen Sie die Tabs der geöffneten Sitzung. **Änderungen und Artefakte** zeigt Dateiänderungen der Sitzung und gespeicherte Textergebnisse. Für Artefakte stehen **Exportieren** und **Im Ordner anzeigen** zur Verfügung. Darunter finden Sie die **Heruntergeladenen Dateien** der Workbench. **Plan** zeigt die Aufgabenliste des Agenten. Unter [Tabs im rechten Bereich](workbenches.md) finden Sie die Standardauswahl und erfahren, wie Sie weitere Tabs aktivieren.
 
 Wählen Sie unter **Änderungen** eine Bearbeitung, um ihren Diff neben Chat zu öffnen.
+
+**Änderungen** gruppiert aufgezeichnete Bearbeitungen nach Durchlauf, wenn der Werkzeugaufruf einem gespeicherten Durchlauf zugeordnet werden kann. Die übrigen erscheinen unter **Nicht zugeordnet**. Jede Bearbeitung behält ihren Patch, auch wenn sie später rückgängig gemacht wird. Dies ist ein Verlauf einzelner Bearbeitungen, kein Nettovergleich und keine Momentaufnahme.
 
 ## Offene Tabs
 

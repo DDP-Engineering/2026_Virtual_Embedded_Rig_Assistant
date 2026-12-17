@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron, expect, type Page } from "@playwright/test";
@@ -26,11 +26,13 @@ test("native additional folder grants persist, authorize Ask operations and revo
   const folder = join(scratch, "bench");
   const secretFolder = "secret-folder-access";
   const sibling = join(scratch, secretFolder);
+  const report = join(sibling, "Vision report #1.html");
   const scripts = join(scratch, "scripts");
   const profile = join(scratch, "profile");
   await Promise.all([folder, sibling, scripts, profile].map((path) => mkdir(path)));
   execFileSync("git", ["init", sibling], { windowsHide: true, stdio: "ignore" });
   await writeFile(join(sibling, "notes.txt"), "SIBLING_READ_OK\n");
+  await writeFile(report, "<h1>Vision report</h1>");
   await writeFile(join(profile, "protected.txt"), "PROTECTED");
   await symlink(profile, join(sibling, "data-alias"), process.platform === "win32" ? "junction" : "dir");
   const command =
@@ -44,7 +46,7 @@ test("native additional folder grants persist, authorize Ask operations and revo
     success: [
       { toolCalls: [{ name: "read", args: { path: join(sibling, "notes.txt") } }] },
       { toolCalls: [{ name: "run_command", args: { command, cwd: sibling } }] },
-      { text: "Finished success" },
+      { text: `Finished success\n\nReport: \`${report}\`` },
     ],
     denied: [
       { toolCalls: [{ name: "read", args: { path: join(scratch, "unlisted.txt") } }] },
@@ -152,6 +154,34 @@ test("native additional folder grants persist, authorize Ask operations and revo
     await expect(card().locator("[data-approval-command]")).toHaveText(command);
     await card().getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page.locator("[data-transcript]")).toContainText("Finished success");
+    await app.evaluate(({ dialog, shell }) => {
+      const observed = { confirmations: [] as string[], opens: [] as string[] };
+      Object.assign(globalThis, { chatFileObserved: observed });
+      dialog.showMessageBox = (async (_owner: unknown, options: { detail?: string }) => {
+        observed.confirmations.push(options.detail ?? "");
+        return { response: observed.confirmations.length === 2 ? 1 : 0, checkboxChecked: false };
+      }) as typeof dialog.showMessageBox;
+      shell.openPath = async (path) => {
+        observed.opens.push(path);
+        return "";
+      };
+    });
+    const observed = () =>
+      app.evaluate(
+        () =>
+          (
+            globalThis as unknown as {
+              chatFileObserved: { confirmations: string[]; opens: string[] };
+            }
+          ).chatFileObserved,
+      );
+    const reportLink = page.locator("[data-workbench-file]").filter({ hasText: "Open in browser" });
+    const reportPath = await realpath(report);
+    await reportLink.click();
+    await expect.poll(observed).toEqual({ confirmations: [reportPath], opens: [] });
+    await expect(reportLink).not.toHaveAttribute("aria-busy", "true");
+    await reportLink.click();
+    await expect.poll(observed).toEqual({ confirmations: [reportPath, reportPath], opens: [reportPath] });
     let snapshot = await invoke(page, "session.get", { sessionId: id });
     let tools = snapshot.snapshot.items.filter((item) => item.kind === "tool");
     expect(tools.slice(-2).map((item) => item.status)).toEqual(["ok", "ok"]);
@@ -188,6 +218,10 @@ test("native additional folder grants persist, authorize Ask operations and revo
     await expect(stat(marker)).rejects.toMatchObject({ code: "ENOENT" });
     snapshot = await invoke(page, "session.get", { sessionId: id });
     expect(snapshot.snapshot.items.filter((item) => item.kind === "tool").at(-1)?.status).toBe("error");
+    await page.locator(`[data-session="${initialId}"]`).click();
+    await reportLink.click();
+    await expect(reportLink).toHaveAttribute("data-failed", "");
+    expect(await observed()).toEqual({ confirmations: [reportPath, reportPath], opens: [reportPath] });
     await general(page);
     await page.locator("[data-add-folder]").click();
     await page.locator("[data-project-save]").click();

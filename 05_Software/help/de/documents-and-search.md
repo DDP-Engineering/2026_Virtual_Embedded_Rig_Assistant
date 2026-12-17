@@ -62,6 +62,10 @@ Wählen Sie im Kontextmenü einer verfolgten Datei **Git → Dateiverlauf anzeig
 
 Die schreibgeschützten Vergleiche sind auch für gelöschte Pfade und Umbenennungen innerhalb der Workbench verfügbar. Ein Hinweis erscheint bei einem Konflikt, einer Binärdatei, einem zu großen Vergleich oder nicht verfügbaren Inhalten. Öffnen Sie nicht verfolgte Dateien in der normalen Dateiansicht.
 
+Bei aktiviertem Git-Status zeigt **Änderungen und Artefakte** vorgemerkte und nicht vorgemerkte Dateien auch ohne Chat-Sitzung. Wähle eine Datei für die Diff-Vorschau neben dem Chat. Über das Kontextmenü kannst du den Vorschau-Tab anheften. Die Liste und die sichtbare lokale Vorschau aktualisieren sich bei Dateiänderungen. Aktualisiere den Git-Status manuell, wenn die automatische Überwachung eingeschränkt ist. Der Dateibaum bleibt unter **Dateien**.
+
+Im Modus **Vergleichen…** vergleichst du im Formular rechts einen lokalen oder lokal gespeicherten Remote-Branch mit dem aktuellen HEAD-Commit, oder wählst zwei aus bis zu 50 kürzlich vom lokalen HEAD erreichbaren Commits. Das Ergebnis zeigt den Vergleichstyp und die gewählten Revisionen. Wähle **Lokale Änderungen**, um zu den vorgemerkten und nicht vorgemerkten Dateien zurückzukehren. Eine Aktualisierung des Branch-Vergleichs liest die aktuellen Spitzen für denselben Branch. Commit-Vergleiche bleiben an die gewählten Revisionen gebunden. Beide Vergleiche lesen die Commit-Bäume der Workbench, ohne Daten abzurufen oder den Branch zu wechseln.
+
 ## Quellenverweise
 
 In einer Antwort nennt jeder Quellen-Chip die Quelle und die Stelle: Seite, Seitenbereich, Folie, Überschrift oder Zeilenbereich. Wählen Sie einen Chip, um das Dokument an dieser Stelle zu öffnen. Ein Chip mit der Markierung **Quellenverweis konnte nicht überprüft werden** verweist auf etwas, das VERA nicht bestätigen konnte, zum Beispiel eine Seite, die es nicht gibt, oder eine Datei, die sich inzwischen geändert hat; behandeln Sie diese Aussage mit Vorsicht.

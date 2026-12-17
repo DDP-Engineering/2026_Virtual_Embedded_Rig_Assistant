@@ -264,14 +264,16 @@ export function WorkbenchDocuments({
         >
           {t("documentsSetup.addFolder")}
         </button>
-        <label className="workbench-tool-option" data-docs-gitignore>
+        <label className="workbench-setting-row" data-docs-gitignore>
+          <span>{t("documentsSetup.gitignore")}</span>
           <input
             type="checkbox"
+            role="switch"
+            aria-checked={gitignore}
             disabled={disabled}
             checked={gitignore}
             onChange={(e) => setDocs({ ...docs, gitignore: e.currentTarget.checked })}
           />
-          <span>{t("documentsSetup.gitignore")}</span>
         </label>
         <LimitField
           field="max-file-mb"

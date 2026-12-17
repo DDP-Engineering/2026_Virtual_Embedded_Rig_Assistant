@@ -1,0 +1,24 @@
+schema = 1
+id = "REQ-UX-f3baa0e6"
+title = "Open a pinned commit patch beside Chat"
+status = "active"
+requirement = "When a commit comparison file is selected, Desktop shall open its patch in a transient central tab that identifies the exact base and target IDs subject to Display masking without changing the saved document-tab record."
+verification = "Inspect the central patch and endpoint roles/IDs, confirm handle-only IPC, and with an owned stored tab record assert byte-identical storage and no writes during patch usage, preserving a pending normal selection when it is flushed."
+affected_paths = [
+  "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx",
+  "05_Software/src/apps/desktop/src/renderer/components/documents/git-branch-patch-view.tsx",
+  "05_Software/src/apps/desktop/src/renderer/locales/en.json",
+  "05_Software/src/apps/desktop/src/renderer/locales/ro.json",
+  "05_Software/src/apps/desktop/src/renderer/locales/de.json",
+  "05_Software/src/apps/desktop/src/renderer/locales/fr.json",
+  "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts",
+  "05_Software/src/libraries/shared/src/git-review.ts",
+  "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx",
+]
+linked_tests = [
+  "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts",
+  "05_Software/src/apps/desktop/src/renderer/components/documents/document-tabs.test.ts",
+  "05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts",
+]
+created = 2026-12-16
+updated = 2026-12-17

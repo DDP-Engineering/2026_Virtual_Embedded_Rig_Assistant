@@ -1,0 +1,8 @@
+schema = 1
+id = "REQ-UX-fb731a9d"
+title = "Review exact memory proposals in the originating chat"
+status = "active"
+requirement = "When an agent in a Desktop chat proposes a memory save, Desktop shall show the exact draft and any prior version, expose Save and Reject, and display the scoped outcome."
+verification = "Replay a proposal from each operation kind, review the content, reject or accept it, and verify that settlement and reload display the corresponding outcome."
+affected_paths = ["05_Software/src/libraries/shared/src/session-state.ts", "05_Software/src/apps/desktop/src/renderer/components/session/memory-proposal-card.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx"]
+linked_tests = ["05_Software/tests/e2e/workbench-memory.spec.ts", "05_Software/src/libraries/shared/src/session-state.test.ts::projects the latest exact memory proposal and its outcome across replay"]

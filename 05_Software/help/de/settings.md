@@ -26,9 +26,9 @@ Wähle bei der manuellen Quellenauswahl den Ordner `projects` von Claude Code od
 
 ### Benachrichtigungen
 
-Unter **Klassische Töne** findest du vertraute Signale wie Glocke und Ping. Über **Töne importieren** kannst du lokale PCM-WAV-Dateien zu **Kino** hinzufügen. Jeder Ausschnitt muss 0,3–5 Sekunden lang und höchstens 4 MB groß sein. VERA kopiert die Dateien beim Import in dieses Profil. Wähle einen Ton und speichere die Einstellung.
+Der **Benachrichtigungston** ist standardmäßig aus. **Klassische Töne** umfasst 16 Signale wie Glocke und Ping. Über **Töne importieren** fügst du lokale PCM-WAV-Ausschnitte zu **Kino** hinzu. Jeder Ausschnitt muss 0,3–5 Sekunden lang und höchstens 4 MiB groß sein. VERA kopiert die Dateien in das aktuelle Profil.
 
-Der **Benachrichtigungston** ist standardmäßig aus. Wähle einen mitgelieferten Ton und verwende **Ton anhören**, um ihn vor dem Speichern zu hören. VERA spielt den gespeicherten Ton bei Desktop-Hinweisen ab, auch wenn das Fenster im Infobereich liegt.
+Wähle einen Ton unter **Klassische Töne** oder **Kino** und verwende **Ton anhören**, um ihn vor dem Speichern zu hören. VERA spielt den gespeicherten Ton bei Desktop-Hinweisen ab, auch wenn das Fenster im Infobereich liegt.
 
 Unter **Abschluss eines Durchlaufs** stehen **Nie**, **Im Hintergrund** (Standard) und **Immer** zur Wahl. VERA ist im Hintergrund, wenn sein Fenster minimiert, ausgeblendet oder nicht fokussiert ist.
 

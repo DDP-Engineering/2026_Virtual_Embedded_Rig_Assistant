@@ -3,6 +3,7 @@ import { documentSearchMetadataSchema } from "./documents.js";
 import { downloadApprovalSchema, validDownloadApproval } from "./downloads.js";
 import { providerRetryAfterSchema } from "./errors.js";
 import { type SessionEvent, usageEventSchema } from "./events.js";
+import { memoryProposalIdSchema, memoryReceiptSchema } from "./memory-tools.js";
 import { nextStepsSchema } from "./next-steps.js";
 import {
   equalPlanTarget,
@@ -110,6 +111,13 @@ export const sessionStateSchema = z.strictObject({
     }),
   ),
   questions: z.array(sessionQuestionSchema),
+  memoryReview: z
+    .strictObject({
+      proposalId: memoryProposalIdSchema,
+      turnId: z.string().min(1),
+      receipt: memoryReceiptSchema.nullable(),
+    })
+    .optional(),
   approvals: z.array(
     z
       .strictObject({
@@ -393,6 +401,13 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "session.imported":
+      break;
+    case "memory.proposed":
+      s.memoryReview = { proposalId: event.proposalId, turnId: event.turnId, receipt: null };
+      break;
+    case "memory.settled":
+      if (s.memoryReview?.proposalId === event.proposalId)
+        s.memoryReview = { ...s.memoryReview, receipt: event.receipt };
       break;
     case "session.interrupted":
       d.list("interrupted").push(event.turnId);
