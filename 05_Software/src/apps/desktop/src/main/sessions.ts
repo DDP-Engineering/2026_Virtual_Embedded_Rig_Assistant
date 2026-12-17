@@ -43,9 +43,11 @@ import {
   type EmbeddingModelId,
   type EventEnvelope,
   type HelpLanguage,
+  type MemoryDecision,
   type PermissionMode,
   partsSearchDefaults,
   type QuestionReply,
+  resolveMemoryEnabled,
   resolveNextSteps,
   type SessionEvent,
   type SessionSummary,
@@ -164,6 +166,7 @@ export class SessionsHost {
       workbench: WorkbenchService;
       terminals?: (workbenchId: string) => TerminalReader;
       settings: SettingsService;
+      canConfirmMemory?: () => boolean;
       allowDelegatedFullAccess?: () => boolean;
       modelCalibrations?: ModelCalibrationStore;
       gateway: () => ProviderGateway;
@@ -385,6 +388,20 @@ export class SessionsHost {
         };
         this.service = new SessionService({
           compactToolOffers: true,
+          memory: {
+            canConfirm: () => options.canConfirmMemory?.() ?? options.target() !== undefined,
+            enabled: () => {
+              assertCurrent();
+              return resolveMemoryEnabled(
+                options.settings.get().settings.memoryEnabled,
+                options.workbench.getSnapshot().config.memory,
+              );
+            },
+            notes: () => {
+              assertCurrent();
+              return options.workbench.memoryNotes();
+            },
+          },
           db,
           root: snapshot.folder,
           ...(options.settled ? { onWorkSettled: options.settled } : {}),
@@ -605,6 +622,19 @@ export class SessionsHost {
     this.assertScope(scope);
     if (this.shutdown || !this.service || this.db !== scope.db) throw veraError("CONFLICT");
     this.service.answerQuestion(sessionId, questionId, reply);
+  }
+  memoryPending(scope: SessionScope, sessionId: string) {
+    this.assertScope(scope);
+    if (this.shutdown || this.db !== scope.db) return null;
+    return this.service?.memoryPending(sessionId) ?? null;
+  }
+  decideMemory(scope: SessionScope, sessionId: string, proposalId: string, decision: MemoryDecision) {
+    this.assertScope(scope);
+    if (this.shutdown || !this.service || this.db !== scope.db) throw veraError("CONFLICT");
+    return this.service.decideMemory(sessionId, proposalId, decision);
+  }
+  reconcileMemory(): void {
+    this.service?.reconcileMemory();
   }
   /** Whether a subscription with this ID is open here. */
   holdsSubscription(subscriptionId: string): boolean {

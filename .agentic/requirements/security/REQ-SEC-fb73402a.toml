@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-SEC-fb73402a"
+
+title = "Bind memory saves to exact explicit confirmation"
+
+status = "active"
+
+requirement = "When an agent proposes a memory note mutation, VERA shall admit the exact draft only by an explicit confirmation bound to its live writable session and note revision."
+
+verification = "Exercise confirmation in Ask and Bypass, disable write authority or stale the note, and verify only eligible approval writes."
+
+affected_paths = ["05_Software/src/libraries/core/src/tools/memory.ts", "05_Software/src/libraries/core/src/sessions/memory.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/memory-tools.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/memory.test.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

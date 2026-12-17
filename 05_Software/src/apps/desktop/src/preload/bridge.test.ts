@@ -301,6 +301,8 @@ it("infers registry types and returns validated metadata", async () => {
     | "session.rename"
     | "session.bookmark"
     | "session.question.answer"
+    | "session.memory.pending"
+    | "session.memory.decide"
     | "session.plan.comment.save"
     | "session.plan.comment.delete"
     | "session.plan.review"

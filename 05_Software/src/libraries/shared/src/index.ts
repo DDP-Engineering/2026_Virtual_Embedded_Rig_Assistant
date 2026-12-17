@@ -27,6 +27,7 @@ export * from "./ipc.js";
 export * from "./keyboard-shortcuts.js";
 export * from "./lab-resources.js";
 export * from "./memory-notes.js";
+export * from "./memory-tools.js";
 export * from "./minimax-quota.js";
 export * from "./next-steps.js";
 export * from "./notification-sounds.js";

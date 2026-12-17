@@ -1,4 +1,4 @@
-import { builtinToolNames, delegatedSessionToolNames } from "@vera/shared";
+import { builtinToolNames, delegatedSessionToolNames, memoryAgentToolNames } from "@vera/shared";
 import { pluginArtifactAccess } from "../artifacts/plugin-access.js";
 import { browserToolNames } from "../tools/browser.js";
 import { commitChange } from "../tools/changes.js";
@@ -18,7 +18,12 @@ export interface PluginToolModule {
   createPartsProvider?(host: PartsProviderHost): PartsProvider;
 }
 
-const reserved = new Set<string>([...builtinToolNames, ...delegatedSessionToolNames, ...browserToolNames]);
+const reserved = new Set<string>([
+  ...builtinToolNames,
+  ...delegatedSessionToolNames,
+  ...browserToolNames,
+  ...memoryAgentToolNames,
+]);
 export interface PluginLifecycle {
   stop(owner: object, sessionId?: string): Promise<void> | undefined;
   forget(owner: object, sessionId: string): void;

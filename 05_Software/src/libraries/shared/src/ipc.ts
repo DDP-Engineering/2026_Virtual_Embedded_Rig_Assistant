@@ -73,6 +73,12 @@ import {
   helpPageSummarySchema,
   helpReadRequestSchema,
 } from "./help.js";
+import {
+  memoryDecisionSchema,
+  memoryProposalIdSchema,
+  memoryProposalSchema,
+  memoryReceiptSchema,
+} from "./memory-tools.js";
 import { miniMaxQuotaSchema } from "./minimax-quota.js";
 import {
   importedNotificationSoundIdSchema,
@@ -974,6 +980,16 @@ export const channels = {
     "session.question.answer",
     z.strictObject({ ...planScope, questionId: questionIdSchema, reply: questionReplySchema }),
     z.strictObject({}),
+  ),
+  "session.memory.pending": defineChannel(
+    "session.memory.pending",
+    z.strictObject(planScope),
+    memoryProposalSchema.nullable(),
+  ),
+  "session.memory.decide": defineChannel(
+    "session.memory.decide",
+    z.strictObject({ ...planScope, proposalId: memoryProposalIdSchema, decision: memoryDecisionSchema }),
+    memoryReceiptSchema,
   ),
   "session.bookmark": defineChannel(
     "session.bookmark",

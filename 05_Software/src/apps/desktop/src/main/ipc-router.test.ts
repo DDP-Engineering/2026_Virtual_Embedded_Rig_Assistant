@@ -170,6 +170,8 @@ const workbenchHandlers = {
   "session.rename": unused,
   "session.bookmark": unused,
   "session.question.answer": unused,
+  "session.memory.pending": unused,
+  "session.memory.decide": unused,
   "session.plan.comment.save": unused,
   "session.plan.comment.delete": unused,
   "session.plan.review": unused,
