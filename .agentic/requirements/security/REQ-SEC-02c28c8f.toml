@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-SEC-02c28c8f"
+title = "Enforce ownership and revision on workbench memory mutations"
+status = "active"
+requirement = "When memory is accessed, VERA shall bind the operation to the captured owning workbench database and deny writes without current ownership or with a stale revision."
+verification = "Switch databases and read through a retired handle, then exercise read-only and lost ownership, concurrent edits, stale deletes and transaction rollback through the memory repository."
+affected_paths = ["05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/libraries/core/src/storage/repos/memory-notes.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/storage/repos/memory-notes.test.ts", "05_Software/src/libraries/core/src/workbench/service.test.ts"]
+priority = "normal"
+created = 2026-12-17
+updated = 2026-12-17

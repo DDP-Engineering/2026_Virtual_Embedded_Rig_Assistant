@@ -32,6 +32,8 @@ sidebar are described in [workbench editor](workbench-editor.md).
 The format 1 YAML schema uses snake_case for VERA-owned keys, including `docs.max_files`,
 `docs.max_file_mb`, `embeddings.chunk_size` and workbench-scoped `advanced` settings.
 The YAML codec preserves unknown extension keys and translates to the runtime types used by the CLI and Desktop.
+The optional top-level `memory` field uses `inherit`, `on` or `off`. The shared resolver uses the
+live app `memoryEnabled` preference for an omitted or inherited choice, with Off as the default.
 
 Settings, credentials, user skills and installed plugins stay in the application's user data folder;
 a workbench keeps only these entries under `<root>/.vera/`:

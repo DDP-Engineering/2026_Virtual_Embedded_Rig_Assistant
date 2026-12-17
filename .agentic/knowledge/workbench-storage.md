@@ -28,6 +28,7 @@ owns folder authority and the writer lock.
 | Transcript | `messages` (verbatim model messages by seq); `events` (persisted session events by seq) |
 | Tools | `tool_calls`; `approvals` (request SHA-256 and JSON, decision, decided_by, consumed_at); `changes` (diff, before/after SHA-256) |
 | Output | `artifacts` (metadata; files in `.vera/artifacts/`); `todos` (the plan, one row per session) |
+| Workbench memory | `memory_notes` (revisioned notes and provenance); `memory_notes_fts` (Unicode full-text search) |
 | Documents | `documents` (path, kind, sha256, bytes, mtime, pages, status, error); `document_extractions` (full extraction JSON) |
 | Index | `chunks` (ordinal, locator_json, text); FTS5 `chunks_fts` (unicode61 words) and `chunks_tri` (trigrams), maintained by triggers; `embeddings` (one 384-float vector and model id per chunk) |
 
@@ -72,6 +73,11 @@ owns folder authority and the writer lock.
   reads the latest turn outcome through sparse event indexes without replaying child transcripts.
 - Document-derived rows cascade with their documents/chunks. Keyword and embedding triggers
   commit with changes. Message/event sequences remain nonnegative safe integers.
+- Memory lives in the same format-1 database. `WorkbenchService.memoryNotes()` captures the current
+  workbench and database and guards each operation. Edits and deletes check the expected revision.
+  Search metadata and excerpts are paged. Get loads a note body on demand. The FTS index updates
+  atomically with note writes. Removing a source session clears its coordinates and marks the source
+  unavailable. A database missing current memory objects follows the existing schema error.
 - Row repositories preserve caller-supplied JSON. Session recovery repairs
   interrupted runtime operations in the current schema; it is independent of
   schema initialization and is not a database migration.
@@ -96,4 +102,5 @@ owns folder authority and the writer lock.
 | Vectors and extraction | storage/schema.ts; repos/documents.ts | embedding-schema.test.ts |
 | Session recovery | sessions/service.ts | storage/session-recovery.test.ts |
 | Row storage and cascades | storage/repos | storage/repositories.test.ts |
+| Workbench memory notes | storage/repos/memory-notes.ts | storage/repos/memory-notes.test.ts; storage/db.test.ts |
 | Ownership and handle lifetime | workbench/service.ts | workbench/service.test.ts |

@@ -13,6 +13,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Recreate older `.vera/vera.db` files for the memory schema. This discards stored chat history and indexes.
 - Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
 
 ### Fixed

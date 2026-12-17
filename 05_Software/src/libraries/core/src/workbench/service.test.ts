@@ -91,6 +91,22 @@ it("compares recent-workbench folders without case on Windows only", async () =>
   expect(folderKey("D:\\Temp\\wb", "win32")).toBe(folderKey("D:\\TEMP\\wb", "win32"));
   expect(folderKey("/home/a/WB", "linux")).not.toBe(folderKey("/home/a/wb", "linux"));
 });
+it("round-trips the workbench memory override and rejects retired repository handles", async () => {
+  const h = await harness();
+  const snapshot = await h.service.create(h.folder, "Bench");
+  expect(snapshot.config.memory).toBeUndefined();
+  await h.service.updateConfig({ memory: "on" }, snapshot.config.id);
+  const notes = h.service.memoryNotes();
+  const note = notes.create({ title: "CAN", body: "Bus rate", tags: [] }, { kind: "user" });
+  await h.service.close();
+  expect(() => notes.get(note.id)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
+  expect((await h.service.open(h.folder)).config.memory).toBe("on");
+  expect(h.service.memoryNotes().get(note.id)).toEqual(note);
+  await h.service.updateConfig({ memory: "inherit" }, snapshot.config.id);
+  await h.service.close();
+  expect((await h.service.open(h.folder)).config.memory).toBe("inherit");
+  await h.service.close();
+});
 it.runIf(process.platform === "win32")(
   "lists a workbench once when its recent entry differs from the opened folder in case",
   async () => {
@@ -1777,8 +1793,14 @@ it("uses the saved workbench limit for pinned read and save warnings", async () 
 it("read-only and lost-ownership deny writes; failed atomic save preserves disk/config; failed switch retains active", async () => {
   const h = await harness();
   const snapshot = await h.service.create(h.folder, "Board");
+  const notes = h.service.memoryNotes();
+  const note = notes.create({ title: "CAN", body: "Bus rate", tags: [] }, { kind: "user" });
   const reader = new WorkbenchService(h.host);
   expect((await reader.open(h.folder)).readOnly).toBe(true);
+  expect(reader.memoryNotes().get(note.id)).toEqual(note);
+  expect(() => reader.memoryNotes().delete(note.id, note.revision)).toThrow(
+    expect.objectContaining({ code: "DENIED" }),
+  );
   await expect(reader.updatePinned("bad")).rejects.toMatchObject({ code: "DENIED" });
   await expect(reader.updateConfig({ name: "bad" })).rejects.toMatchObject({ code: "DENIED" });
   const raw = await readFile(join(h.folder, ".vera/workbench.yaml"), "utf8");
@@ -1795,6 +1817,7 @@ it("read-only and lost-ownership deny writes; failed atomic save preserves disk/
     JSON.stringify({ pid: process.pid, app: "0.0.0", since: "2026-10-11", token: "changed" }),
   );
   await expect(h.service.updatePinned("bad")).rejects.toMatchObject({ code: "DENIED" });
+  expect(() => notes.delete(note.id, note.revision)).toThrow(expect.objectContaining({ code: "DENIED" }));
   await h.service.close();
   await reader.close();
 });
