@@ -8,7 +8,6 @@ import {
   type MemorySearchInput,
   memoryProposalIdSchema,
   memoryReceiptSchema,
-  type SessionEvent,
   veraError,
 } from "@vera/shared";
 import type Database from "better-sqlite3";
@@ -188,6 +187,25 @@ export class MemoryProposals {
     }
   }
 
+  /** Clear notes and expire this workbench's outstanding proposals in the same commit. */
+  reset(notes: MemoryNotesRepository, expectedCount: number): number {
+    const receipt = { status: "expired" } as const;
+    const { deleted, settled } = this.db
+      .transaction(() => {
+        const deleted = notes.reset(expectedCount);
+        const settled = [...this.pending].map(([id, pending]) => ({
+          id,
+          pending,
+          event: this.recordSettlement(id, pending, receipt),
+        }));
+        return { deleted, settled };
+      })
+      .immediate();
+    for (const { pending } of settled) pending.finish(receipt);
+    for (const { id, event } of settled) this.hub.publish(id, event);
+    return deleted;
+  }
+
   /** Resolve the durable receipt for an interrupted tool call without replaying its write. */
   interruptedReceipt(sessionId: string, callId: string): MemoryReceipt | undefined {
     const row = this.db
@@ -234,16 +252,19 @@ export class MemoryProposals {
     const { receipt, event } = this.db.transaction(() => {
       pending.authority.record();
       const receipt = outcome();
-      const event: SessionEvent = {
-        type: "memory.settled",
-        proposalId: pending.proposal.proposalId,
-        receipt,
-      };
-      return { receipt, event: this.hub.record(sessionId, event) };
+      return { receipt, event: this.recordSettlement(sessionId, pending, receipt) };
     })();
     pending.finish(receipt);
     this.hub.publish(sessionId, event);
     return receipt;
+  }
+
+  private recordSettlement(sessionId: string, pending: Pending, receipt: MemoryReceipt) {
+    return this.hub.record(sessionId, {
+      type: "memory.settled",
+      proposalId: pending.proposal.proposalId,
+      receipt,
+    });
   }
 
   private receipt(sessionId: string, proposalId: string): MemoryReceipt | undefined {

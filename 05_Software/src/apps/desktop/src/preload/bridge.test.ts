@@ -357,6 +357,7 @@ it("infers registry types and returns validated metadata", async () => {
     | "workbench.memory.get"
     | "workbench.memory.update"
     | "workbench.memory.delete"
+    | "workbench.memory.reset"
     | "workbench.memory.source"
     | "workbench.storage"
     | "workbench.additionalFolders.list"

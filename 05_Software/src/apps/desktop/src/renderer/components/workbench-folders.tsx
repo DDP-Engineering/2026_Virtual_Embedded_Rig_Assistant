@@ -76,18 +76,24 @@ export function WorkbenchFolders({
     }
   }
   return (
-    <section data-additional-folders aria-label={t("folders.title")}>
-      <h4>{t("folders.title")}</h4>
-      {change && (
-        <button
-          type="button"
-          data-add-folder
-          disabled={disabled || pending || entries.length >= 64}
-          onClick={() => void choose()}
-        >
-          {t("folders.add")}
-        </button>
-      )}
+    <section
+      className={live ? undefined : "workbench-settings-group"}
+      data-additional-folders
+      aria-label={t("folders.title")}
+    >
+      <header className="workbench-group-header">
+        <h4>{t("folders.title")}</h4>
+        {change && (
+          <button
+            type="button"
+            data-add-folder
+            disabled={disabled || pending || entries.length >= 64}
+            onClick={() => void choose()}
+          >
+            {t("folders.add")}
+          </button>
+        )}
+      </header>
       {error !== undefined && <ErrorMessage error={error} />}
       <ul>
         {rows.map(({ id, label }) => (

@@ -42,7 +42,6 @@ export const configSections = [
   "tools",
   "plugins",
   "privacy",
-  "memory",
   "advanced",
 ] as const;
 export type ConfigSection = (typeof configSections)[number];
@@ -113,7 +112,9 @@ export function WorkbenchConfigForm({
   removeCommandPrefix?: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const sectionHeadingId = useId();
   const overlapErrorId = useId();
+  const memoryHeadingId = useId();
   const invalidOverlap = config.embeddings.overlap >= config.embeddings.chunkSize;
   const questionToggleId = useId();
   const questionTimeout = config.agent.question_timeout_minutes;
@@ -136,11 +137,10 @@ export function WorkbenchConfigForm({
     embeddings: t("projects.indexing"),
     plugins: t("projects.plugins"),
     privacy: t("settings.data"),
-    memory: t("memory.title"),
     advanced: t("settings.advanced"),
   };
   const [section, setSection] = useState<ConfigSection>(request?.section ?? "general");
-  const content = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!request) return;
     setSection(request.section);
@@ -164,7 +164,7 @@ export function WorkbenchConfigForm({
     <div className="workbench-editor-layout">
       <nav aria-label={label}>
         {configSections
-          .filter((key) => (key !== "advanced" || advanced) && (key !== "memory" || indexLease !== undefined))
+          .filter((key) => key !== "advanced" || advanced)
           .map((key) => (
             <button
               key={key}
@@ -181,29 +181,17 @@ export function WorkbenchConfigForm({
             </button>
           ))}
       </nav>
-      <div ref={content} className="workbench-editor-content">
+      <section
+        ref={content}
+        className="workbench-editor-content"
+        data-workbench-section={section}
+        aria-labelledby={sectionHeadingId}
+      >
+        <h3 id={sectionHeadingId} className="workbench-settings-heading">
+          {labels[section]}
+        </h3>
         {notices}
         <fieldset disabled={(readOnly && section !== "instructions" && section !== "plugins") || disabled}>
-          {section === "memory" && (
-            <label>
-              {t("memory.agentAccess")}
-              <select
-                value={config.memory ?? "inherit"}
-                onChange={(event) => {
-                  const memory = memoryPreferenceSchema.parse(event.currentTarget.value);
-                  setConfig((current) => ({ ...current, memory }));
-                }}
-              >
-                <option value="inherit">
-                  {resolveMemoryEnabled(appSettings?.memoryEnabled, "inherit")
-                    ? t("memory.inheritOn")
-                    : t("memory.inheritOff")}
-                </option>
-                <option value="on">{t("memory.on")}</option>
-                <option value="off">{t("memory.off")}</option>
-              </select>
-            </label>
-          )}
           {section === "interface" && <WorkbenchInterface config={config} setConfig={setConfig} />}
           {section === "advanced" && advanced && (
             <WorkbenchAdvanced
@@ -225,7 +213,7 @@ export function WorkbenchConfigForm({
             <>
               {general}
               {nameField && (
-                <label>
+                <label className="workbench-setting-row">
                   {t("projects.name")}
                   <input
                     data-project-name
@@ -235,14 +223,19 @@ export function WorkbenchConfigForm({
                   />
                 </label>
               )}
-              <label>
+              {!general && (
+                <div className="workbench-setting-row">
+                  <span>{t("create.folder")}</span>
+                  <span className="path-text">{folder}</span>
+                </div>
+              )}
+              <label className="workbench-setting-row workbench-description">
                 {t("projects.description")}
                 <textarea
                   value={config.description ?? ""}
                   onChange={(e) => setConfig({ ...config, description: e.target.value })}
                 />
               </label>
-              {!general && <p className="path-text">{folder}</p>}
               {workbenchId && changeFolders && (
                 <WorkbenchFolders
                   workbenchId={workbenchId}
@@ -266,93 +259,104 @@ export function WorkbenchConfigForm({
           )}
           {section === "agent" && (
             <div className="workbench-agent-settings">
-              <label htmlFor="project-model">
-                <span>{t("projects.model")}</span>
-                <ModelSelect
-                  id="project-model"
+              <div className="workbench-setting-rows">
+                <label htmlFor="project-model" className="workbench-setting-row">
+                  <span>{t("projects.model")}</span>
+                  <ModelSelect
+                    id="project-model"
+                    disabled={disabled || readOnly}
+                    value={config.agent.model}
+                    change={(model) =>
+                      setConfig((current) => ({ ...current, agent: { ...current.agent, model } }))
+                    }
+                  />
+                </label>
+                <PermissionPicker
+                  mode={config.agent.permission_mode}
                   disabled={disabled || readOnly}
-                  value={config.agent.model}
-                  change={(model) =>
-                    setConfig((current) => ({ ...current, agent: { ...current.agent, model } }))
+                  label={t("projects.permissions")}
+                  change={(permission_mode) =>
+                    setConfig((current) => ({ ...current, agent: { ...current.agent, permission_mode } }))
                   }
                 />
-              </label>
-              <PermissionPicker
-                mode={config.agent.permission_mode}
-                disabled={disabled || readOnly}
-                label={t("projects.permissions")}
-                change={(permission_mode) =>
-                  setConfig((current) => ({ ...current, agent: { ...current.agent, permission_mode } }))
-                }
-              />
-              <label>
-                <span>{t("chatDetail.label")}</span>
-                <select
-                  data-chat-detail
-                  value={config.chat.detail}
-                  onChange={(e) =>
-                    setConfig((current) => ({
-                      ...current,
-                      chat: { ...current.chat, detail: e.target.value as WorkbenchConfig["chat"]["detail"] },
-                    }))
-                  }
-                >
-                  <option value="verbose">{t("chatDetail.verbose")}</option>
-                  <option value="normal">{t("chatDetail.normal")}</option>
-                  <option value="minimal">{t("chatDetail.minimal")}</option>
-                </select>
-              </label>
-              <label>
-                <span>{t("nextSteps.preference")}</span>
-                <select
-                  value={config.chat.suggest_next_steps ?? "inherit"}
-                  onChange={(event) => {
-                    const suggest_next_steps = event.target
-                      .value as WorkbenchConfig["chat"]["suggest_next_steps"];
-                    setConfig((current) => ({ ...current, chat: { ...current.chat, suggest_next_steps } }));
-                  }}
-                >
-                  <option value="inherit">{t("nextSteps.inherit")}</option>
-                  <option value="on">{t("nextSteps.on")}</option>
-                  <option value="off">{t("nextSteps.off")}</option>
-                </select>
-              </label>
-              <div className="workbench-question-setting">
-                <label htmlFor={questionToggleId}>{t("question.timeoutEnabled")}</label>
-                <div className="workbench-question-controls">
-                  <input
-                    id={questionToggleId}
-                    type="checkbox"
-                    checked={questionTimeout != null}
-                    onChange={(event) => {
-                      const question_timeout_minutes = event.currentTarget.checked
-                        ? questionTimeoutLimits.initial
-                        : null;
+              </div>
+              <div className="workbench-setting-rows workbench-settings-group">
+                <label className="workbench-setting-row">
+                  <span>{t("chatDetail.label")}</span>
+                  <select
+                    data-chat-detail
+                    value={config.chat.detail}
+                    onChange={(e) =>
                       setConfig((current) => ({
                         ...current,
-                        agent: { ...current.agent, question_timeout_minutes },
-                      }));
-                    }}
-                  />
-                  <input
-                    aria-label={t("question.timeoutMinutes")}
-                    type="number"
-                    disabled={questionTimeout == null}
-                    min={questionTimeoutLimits.min}
-                    max={questionTimeoutLimits.max}
-                    step={1}
-                    value={
-                      Number.isNaN(questionTimeout) ? "" : (questionTimeout ?? questionTimeoutLimits.initial)
+                        chat: {
+                          ...current.chat,
+                          detail: e.target.value as WorkbenchConfig["chat"]["detail"],
+                        },
+                      }))
                     }
+                  >
+                    <option value="verbose">{t("chatDetail.verbose")}</option>
+                    <option value="normal">{t("chatDetail.normal")}</option>
+                    <option value="minimal">{t("chatDetail.minimal")}</option>
+                  </select>
+                </label>
+                <label className="workbench-setting-row">
+                  <span>{t("nextSteps.preference")}</span>
+                  <select
+                    value={config.chat.suggest_next_steps ?? "inherit"}
                     onChange={(event) => {
-                      const question_timeout_minutes = event.currentTarget.valueAsNumber;
-                      setConfig((current) => ({
-                        ...current,
-                        agent: { ...current.agent, question_timeout_minutes },
-                      }));
+                      const suggest_next_steps = event.target
+                        .value as WorkbenchConfig["chat"]["suggest_next_steps"];
+                      setConfig((current) => ({ ...current, chat: { ...current.chat, suggest_next_steps } }));
                     }}
-                  />
-                  <span aria-hidden="true">{t("question.timeoutUnit")}</span>
+                  >
+                    <option value="inherit">{t("nextSteps.inherit")}</option>
+                    <option value="on">{t("nextSteps.on")}</option>
+                    <option value="off">{t("nextSteps.off")}</option>
+                  </select>
+                </label>
+                <div className="workbench-question-setting workbench-setting-row">
+                  <label htmlFor={questionToggleId}>{t("question.timeoutEnabled")}</label>
+                  <div className="workbench-question-controls">
+                    <input
+                      id={questionToggleId}
+                      type="checkbox"
+                      role="switch"
+                      aria-checked={questionTimeout != null}
+                      checked={questionTimeout != null}
+                      onChange={(event) => {
+                        const question_timeout_minutes = event.currentTarget.checked
+                          ? questionTimeoutLimits.initial
+                          : null;
+                        setConfig((current) => ({
+                          ...current,
+                          agent: { ...current.agent, question_timeout_minutes },
+                        }));
+                      }}
+                    />
+                    <input
+                      aria-label={t("question.timeoutMinutes")}
+                      type="number"
+                      disabled={questionTimeout == null}
+                      min={questionTimeoutLimits.min}
+                      max={questionTimeoutLimits.max}
+                      step={1}
+                      value={
+                        Number.isNaN(questionTimeout)
+                          ? ""
+                          : (questionTimeout ?? questionTimeoutLimits.initial)
+                      }
+                      onChange={(event) => {
+                        const question_timeout_minutes = event.currentTarget.valueAsNumber;
+                        setConfig((current) => ({
+                          ...current,
+                          agent: { ...current.agent, question_timeout_minutes },
+                        }));
+                      }}
+                    />
+                    <span aria-hidden="true">{t("question.timeoutUnit")}</span>
+                  </div>
                 </div>
               </div>
               {workbenchId && removeCommandPrefix && (
@@ -369,7 +373,7 @@ export function WorkbenchConfigForm({
             <>
               {instructionsNotice}
               <label>
-                {t("projects.instructions")} — WORKBENCH.md
+                <code>WORKBENCH.md</code>
                 <textarea
                   ref={instructionsInput}
                   id="pinned-content"
@@ -456,22 +460,6 @@ export function WorkbenchConfigForm({
               <div className="index-card">
                 <h4>{t("retrieval.title")}</h4>
                 <label>
-                  {t("retrieval.results")}
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    data-retrieval-results
-                    value={config.retrieval.results}
-                    onChange={(e) =>
-                      setConfig((current) => ({
-                        ...current,
-                        retrieval: { ...current.retrieval, results: Number(e.target.value) },
-                      }))
-                    }
-                  />
-                </label>
-                <label>
                   {t("retrieval.mode")}
                   <select
                     data-retrieval-mode
@@ -490,6 +478,22 @@ export function WorkbenchConfigForm({
                     <option value="keyword">{t("retrieval.keyword")}</option>
                     <option value="semantic">{t("retrieval.semantic")}</option>
                   </select>
+                </label>
+                <label>
+                  {t("retrieval.results")}
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    data-retrieval-results
+                    value={config.retrieval.results}
+                    onChange={(e) =>
+                      setConfig((current) => ({
+                        ...current,
+                        retrieval: { ...current.retrieval, results: Number(e.target.value) },
+                      }))
+                    }
+                  />
                 </label>
               </div>
             </div>
@@ -517,17 +521,41 @@ export function WorkbenchConfigForm({
             />
           )}
         </fieldset>
-        {section === "memory" && shown && workbenchId && indexLease !== undefined && openMemorySource && (
-          <MemoryNotes
-            key={`${workbenchId}/${indexLease}`}
-            workbenchId={workbenchId}
-            indexLease={indexLease}
-            readOnly={readOnly}
-            openSource={openMemorySource}
-          />
+        {section === "privacy" && indexLease !== undefined && (
+          <section className="workbench-settings-group" aria-labelledby={memoryHeadingId}>
+            <h4 id={memoryHeadingId}>{t("memory.title")}</h4>
+            <label className="workbench-setting-row">
+              {t("memory.agentAccess")}
+              <select
+                disabled={disabled || readOnly}
+                value={config.memory ?? "inherit"}
+                onChange={(event) => {
+                  const memory = memoryPreferenceSchema.parse(event.currentTarget.value);
+                  setConfig((current) => ({ ...current, memory }));
+                }}
+              >
+                <option value="inherit">
+                  {resolveMemoryEnabled(appSettings?.memoryEnabled, "inherit")
+                    ? t("memory.inheritOn")
+                    : t("memory.inheritOff")}
+                </option>
+                <option value="on">{t("memory.on")}</option>
+                <option value="off">{t("memory.off")}</option>
+              </select>
+            </label>
+            {shown && workbenchId && openMemorySource && (
+              <MemoryNotes
+                key={`${workbenchId}/${indexLease}`}
+                workbenchId={workbenchId}
+                indexLease={indexLease}
+                readOnly={readOnly}
+                openSource={openMemorySource}
+              />
+            )}
+          </section>
         )}
         {section === "skills" && skills}
-      </div>
+      </section>
     </div>
   );
 }

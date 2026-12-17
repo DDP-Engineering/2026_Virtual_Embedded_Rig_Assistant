@@ -219,6 +219,7 @@ const workbenchHandlers = {
   "workbench.memory.get": unused,
   "workbench.memory.update": unused,
   "workbench.memory.delete": unused,
+  "workbench.memory.reset": unused,
   "workbench.memory.source": unused,
   "workbench.storage": unused,
   "workbench.commandPrefixes.list": unused,

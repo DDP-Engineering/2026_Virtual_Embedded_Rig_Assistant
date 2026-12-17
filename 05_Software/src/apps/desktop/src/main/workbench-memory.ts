@@ -14,6 +14,7 @@ export function workbenchMemory(
   current: () => WorkbenchService,
   mask: (id: string, text: string) => string,
   containsSecret: (value: unknown) => boolean,
+  reset: (expectedCount: number) => number,
 ) {
   function owner({ workbenchId, indexLease }: Scope) {
     const service = current();
@@ -45,6 +46,7 @@ export function workbenchMemory(
       const { items, total } = query ? repo.search(query, page) : repo.list(page);
       return {
         total,
+        totalNotes: query ? repo.count() : total,
         items: items.map(({ excerpt: _excerpt, ...note }: MemoryNoteMetadata & { excerpt?: string }) => ({
           ...note,
           title: mask(workbenchId, note.title),
@@ -66,6 +68,10 @@ export function workbenchMemory(
     "workbench.memory.delete": (request: Request<"workbench.memory.delete">) => {
       owner(request).memoryNotes().delete(request.noteId, request.revision);
       return {};
+    },
+    "workbench.memory.reset": (request: Request<"workbench.memory.reset">) => {
+      owner(request);
+      return { deleted: reset(request.expectedCount) };
     },
     "workbench.memory.source": (request: Request<"workbench.memory.source">) => {
       const service = owner(request);

@@ -636,6 +636,13 @@ export class SessionsHost {
   reconcileMemory(): void {
     this.service?.reconcileMemory();
   }
+  /** Clear workbench memory without preparing a new session when none is active. */
+  resetMemory(expectedCount: number): number {
+    if (this.shutdown) throw veraError("BUSY");
+    const workbench = this.options.workbench;
+    if (this.service && this.db === workbench.getDatabase()) return this.service.resetMemory(expectedCount);
+    return workbench.memoryNotes().reset(expectedCount);
+  }
   /** Whether a subscription with this ID is open here. */
   holdsSubscription(subscriptionId: string): boolean {
     return this.subscriptions.has(subscriptionId);

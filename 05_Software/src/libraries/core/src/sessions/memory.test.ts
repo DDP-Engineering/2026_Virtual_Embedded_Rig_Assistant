@@ -134,6 +134,56 @@ it("keeps an update's displayed and committed version exact and refuses an inter
   expect(notes.get(saved.id)?.body).toBe(note.body);
 });
 
+it("resets notes and expires both kinds of pending proposal only after the transaction commits", async () => {
+  const { service, notes, db, propose } = await setup();
+  const saved = notes.create(note, { kind: "user" });
+  const creating = service.create();
+  service.send(creating.id, "Propose another note.");
+  await vi.waitFor(() => expect(service.memoryPending(creating.id)).not.toBeNull());
+  await propose({ kind: "update", noteId: saved.id, revision: saved.revision, draft: note });
+  const updating = service.create();
+  service.send(updating.id, "Update the saved note.");
+  await vi.waitFor(() => expect(service.memoryPending(updating.id)).not.toBeNull());
+  const pending = [creating.id, updating.id].map((id) => {
+    const request = service.memoryPending(id);
+    if (!request) throw Error("Missing proposal");
+    return { id, proposalId: request.proposalId };
+  });
+
+  expect(() => service.resetMemory(2)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
+  db.exec(`CREATE TEMP TRIGGER fail_reset_receipt BEFORE INSERT ON events
+    WHEN NEW.type = 'memory.settled' AND NEW.session_id = '${updating.id}'
+    BEGIN SELECT RAISE(ABORT, 'fixture receipt write failed'); END;`);
+  try {
+    expect(() => service.resetMemory(1)).toThrow("fixture receipt write failed");
+  } finally {
+    db.exec("DROP TRIGGER fail_reset_receipt");
+  }
+  expect(notes.get(saved.id)).toEqual(saved);
+  expect(notes.search("CAN").total).toBe(1);
+  for (const { id, proposalId } of pending) {
+    expect(service.memoryPending(id)?.proposalId).toBe(proposalId);
+    expect(
+      db.prepare("SELECT 1 FROM events WHERE session_id=? AND type='memory.settled'").get(id),
+    ).toBeUndefined();
+  }
+
+  expect(service.resetMemory(1)).toBe(1);
+  expect(notes.list().total).toBe(0);
+  expect(notes.search("CAN").total).toBe(0);
+  for (const { id, proposalId } of pending) {
+    expect(service.memoryPending(id)).toBeNull();
+    expect(() => service.decideMemory(id, proposalId, "approve")).toThrow(
+      expect.objectContaining({ code: "CONFLICT" }),
+    );
+    await service.waitIdle(id);
+    const event = db
+      .prepare("SELECT payload_json FROM events WHERE session_id=? AND type='memory.settled'")
+      .get(id);
+    expect(event).toMatchObject({ payload_json: expect.stringContaining('"status":"expired"') });
+  }
+});
+
 it("recovers committed receipts and expires unconfirmed drafts on startup", async () => {
   const { service, notes, db, reopen } = await setup();
   const saved = service.create();

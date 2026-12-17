@@ -60,7 +60,11 @@ function MemoryNotesView({
   const { t } = useTranslation();
   const client = useQueryClient();
   const projection = useId();
-  const searchError = useId();
+  const searchId = useId();
+  const searchError = `${searchId}-error`;
+  const { confirm, confirmation } = useConfirmation();
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<unknown>();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -89,11 +93,37 @@ function MemoryNotesView({
     if (list.data && page > pages) setPage(pages);
   }, [list.data, page, pages]);
 
+  async function resetNotes(expectedCount: number) {
+    setResetError(undefined);
+    const accepted = await confirm({
+      title: t("memory.reset"),
+      message: t("memory.resetWarning", { count: expectedCount }),
+      accept: t("memory.reset"),
+    });
+    if (!accepted) return;
+    setResetting(true);
+    try {
+      await api.invoke("workbench.memory.reset", { workbenchId, indexLease, expectedCount });
+      setSelected(undefined);
+      setText("");
+      setQuery("");
+      setPage(1);
+      search.current?.focus();
+    } catch (error) {
+      setResetError(error);
+    } finally {
+      await client.invalidateQueries({ queryKey: ["memory.list", workbenchId, indexLease] });
+      setResetting(false);
+    }
+  }
+
+  const totalNotes = list.data?.totalNotes ?? 0;
+
   return (
     <section className="memory-notes">
       <h4>{t("memory.notes")}</h4>
       <form
-        className="memory-search"
+        className="memory-search workbench-setting-row"
         onSubmit={(event) => {
           event.preventDefault();
           if (parsed?.success === false) return;
@@ -101,9 +131,10 @@ function MemoryNotesView({
           setPage(1);
         }}
       >
-        <label>
-          {t("memory.search")}
+        <label htmlFor={searchId}>{t("memory.search")}</label>
+        <div className="memory-search-controls">
           <input
+            id={searchId}
             ref={search}
             type="search"
             value={text}
@@ -111,10 +142,10 @@ function MemoryNotesView({
             aria-invalid={parsed?.success === false}
             aria-describedby={parsed?.success === false ? searchError : undefined}
           />
-        </label>
-        <button type="submit" disabled={parsed?.success === false}>
-          {t("memory.find")}
-        </button>
+          <button type="submit" disabled={parsed?.success === false}>
+            {t("memory.find")}
+          </button>
+        </div>
       </form>
       {parsed?.success === false && (
         <p id={searchError} role="status">
@@ -178,6 +209,17 @@ function MemoryNotesView({
           />
         )}
       </div>
+      <footer className="memory-reset">
+        {resetError !== undefined && <ErrorMessage error={resetError} />}
+        <button
+          type="button"
+          disabled={readOnly || resetting || list.isError || totalNotes === 0}
+          onClick={() => void resetNotes(totalNotes)}
+        >
+          {t("memory.reset")}
+        </button>
+      </footer>
+      {confirmation}
     </section>
   );
 }

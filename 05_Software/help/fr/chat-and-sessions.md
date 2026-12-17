@@ -2,11 +2,13 @@
 
 ## Mémoire de l’atelier
 
-Dans **Paramètres de l’application → Mémoire**, choisissez le réglage par défaut de la mémoire de l’agent. Elle est désactivée au départ. Dans **Modifier l’atelier → Mémoire**, choisissez **Utiliser le réglage de l’application**, **Activée** ou **Désactivée**. Ce choix s’applique à l’agent dans cet atelier. Vous pouvez gérer les notes enregistrées même lorsque la mémoire de l’agent est désactivée.
+Dans **Paramètres de l’application → Données et confidentialité → Mémoire**, choisissez le réglage par défaut de la mémoire de l’agent. Elle est désactivée au départ. Dans **Modifier l’atelier → Données et confidentialité → Mémoire**, choisissez **Utiliser le réglage de l’application**, **Activée** ou **Désactivée**. Ce choix s’applique à l’agent dans cet atelier. Vous pouvez gérer les notes enregistrées même lorsque la mémoire de l’agent est désactivée.
 
 Quand l’agent propose une note, la conversation affiche son texte exact. Pour une modification, la note actuelle apparaît à côté du texte proposé. **Enregistrer la note** confirme cette proposition une seule fois. **Rejeter** l’écarte. Dans une autre conversation du même atelier, vous pouvez demander à l’agent de rechercher des notes pertinentes.
 
-Dans **Notes enregistrées**, vous pouvez rechercher, ouvrir la conversation source, modifier ou supprimer une note. La suppression de la conversation source préserve la note. Une note supprimée disparaît des résultats de recherche en mémoire. Le texte déjà enregistré dans les conversations suit les règles habituelles de conservation des sessions.
+Dans **Notes enregistrées**, vous pouvez rechercher dans le titre, le texte et les étiquettes des notes de l’atelier courant. Depuis les résultats, ouvrez la conversation source, modifiez la note ou supprimez-la. La suppression de la conversation source préserve la note. Une note supprimée disparaît des résultats de recherche en mémoire. Le texte déjà enregistré dans les conversations suit les règles habituelles de conservation des sessions.
+
+Dans **Notes enregistrées**, choisissez **Supprimer toutes les notes de mémoire** pour vider la mémoire de cet atelier. Vérifiez le nombre de notes et confirmez la suppression définitive. Les propositions de mémoire en attente dans cet atelier expirent.
 
 Le schéma de mémoire de cette préversion exige une base de données d’atelier à jour. Recréer un ancien fichier `.vera/vera.db` efface les conversations, les plans, les modifications enregistrées et l’index des documents.
 

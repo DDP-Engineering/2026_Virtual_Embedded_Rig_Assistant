@@ -13,6 +13,7 @@ import {
   memoryNoteSourceSchema,
   memoryPageSchema,
   memoryQuerySchema,
+  memoryResetCountSchema,
   veraError,
 } from "@vera/shared";
 import type Database from "better-sqlite3";
@@ -76,15 +77,17 @@ export class MemoryNotesRepository {
   ) {}
 
   list(page: MemoryPage = {}): MemoryNotePage {
-    this.authorize(false);
+    const total = this.count();
     const { offset, limit } = checked(memoryPageSchema, page);
-    const { total } = this.db.prepare("SELECT count(*) AS total FROM memory_notes").get() as {
-      total: number;
-    };
     const rows = this.db
       .prepare(`SELECT ${fields} FROM memory_notes m ORDER BY m.updated_at DESC,m.id LIMIT ? OFFSET ?`)
       .all(limit, offset) as NoteRow[];
     return { items: rows.map(metadata), total };
+  }
+
+  count(): number {
+    this.authorize(false);
+    return this.savedCount();
   }
 
   search(input: string, page: MemoryPage = {}): MemoryNotePage<MemoryNoteMatch> {
@@ -191,6 +194,23 @@ export class MemoryNotesRepository {
         throw veraError("CONFLICT");
       }
     })();
+  }
+
+  /** Delete the confirmed number of notes, including their FTS entries via the delete trigger. */
+  reset(expectedCount: number): number {
+    this.assertWritable();
+    const count = checked(memoryResetCountSchema, expectedCount);
+    return this.db
+      .transaction(() => {
+        if (this.savedCount() !== count) throw veraError("CONFLICT");
+        return this.db.prepare("DELETE FROM memory_notes").run().changes;
+      })
+      .immediate();
+  }
+
+  private savedCount(): number {
+    const row = this.db.prepare("SELECT count(*) AS total FROM memory_notes").get() as { total: number };
+    return row.total;
   }
 
   private assertWritable(): void {

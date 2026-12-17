@@ -18,6 +18,7 @@ export function resolveMemoryEnabled(
 
 export const memoryNoteIdSchema = z.uuid();
 export const memoryNoteRevisionSchema = z.number().int().positive();
+export const memoryResetCountSchema = z.number().int().positive();
 const text = (rawLimit: number, allowLayout = false) =>
   z
     .string()
@@ -74,6 +75,7 @@ const memoryDisplayMetadata = memoryNoteMetadataSchema.extend(memoryDisplayInput
 export const memoryDisplayListSchema = z.strictObject({
   items: z.array(memoryDisplayMetadata).max(100),
   total: z.number().int().nonnegative(),
+  totalNotes: z.number().int().nonnegative(),
 });
 export const memoryDisplayNoteSchema = memoryDisplayMetadata.extend({
   body: memoryDisplayInput.shape.body,
