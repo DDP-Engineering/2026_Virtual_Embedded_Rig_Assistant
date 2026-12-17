@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Review agent memory proposals and manage saved workbench notes in Desktop.
 - Open staged and unstaged patches directly and compare committed Git branches offline.
 - Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
 

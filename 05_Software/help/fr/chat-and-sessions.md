@@ -1,5 +1,15 @@
 # Discussion et sessions
 
+## Mémoire de l’atelier
+
+Dans **Paramètres de l’application → Mémoire**, choisissez le réglage par défaut de la mémoire de l’agent. Elle est désactivée au départ. Dans **Modifier l’atelier → Mémoire**, choisissez **Utiliser le réglage de l’application**, **Activée** ou **Désactivée**. Ce choix s’applique à l’agent dans cet atelier. Vous pouvez gérer les notes enregistrées même lorsque la mémoire de l’agent est désactivée.
+
+Quand l’agent propose une note, la conversation affiche son texte exact. Pour une modification, la note actuelle apparaît à côté du texte proposé. **Enregistrer la note** confirme cette proposition une seule fois. **Rejeter** l’écarte. Dans une autre conversation du même atelier, vous pouvez demander à l’agent de rechercher des notes pertinentes.
+
+Dans **Notes enregistrées**, vous pouvez rechercher, ouvrir la conversation source, modifier ou supprimer une note. La suppression de la conversation source préserve la note. Une note supprimée disparaît des résultats de recherche en mémoire. Le texte déjà enregistré dans les conversations suit les règles habituelles de conservation des sessions.
+
+Le schéma de mémoire de cette préversion exige une base de données d’atelier à jour. Recréer un ancien fichier `.vera/vera.db` efface les conversations, les plans, les modifications enregistrées et l’index des documents.
+
 ## Ouvrir une trame citée dans Wireshark
 
 Dans la réponse de l’agent, sélectionnez **Ouvrir la trame … dans Wireshark**, puis **Ouvrir dans Wireshark**. Installez Wireshark Desktop et TShark localement. VERA vérifie le fichier PCAP ou PCAPNG cité et ouvre une copie vérifiée au numéro de trame propre à ce fichier, y compris pour une capture dérivée.

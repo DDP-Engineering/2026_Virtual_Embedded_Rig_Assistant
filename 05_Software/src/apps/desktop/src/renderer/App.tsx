@@ -1054,6 +1054,7 @@ export function App() {
                       <WorkbenchEditor
                         key={editor.config.id}
                         browsePlugins={browsePlugins}
+                        openMemorySource={(id) => void selectLinkedSession(id)}
                         shown={!settings && !plugins && help === undefined && !newWorkbench}
                         workbench={editor}
                         request={editorRequest}

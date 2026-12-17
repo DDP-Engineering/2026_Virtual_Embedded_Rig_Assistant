@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-155bfb64"
+
+title = "Bind Desktop note operations to the active workbench lease"
+
+status = "active"
+
+requirement = """
+If a Desktop note request names a retired or different workbench lease, the Desktop host shall reject it before any read or mutation.
+"""
+
+verification = "Use typed IPC with the wrong workbench and an old lease, then verify both reads and writes fail and the active note is unchanged."
+
+affected_paths = ["05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/workbench-memory.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/tests/e2e/workbench-memory.spec.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

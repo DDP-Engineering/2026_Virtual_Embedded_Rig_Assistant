@@ -174,6 +174,7 @@ import { loadWindowState, saveWindowState, type WindowState } from "./window-sta
 import { openWiresharkFrame } from "./wireshark.js";
 import { WiresharkFrameSnapshots } from "./wireshark-snapshots.js";
 import { publicWorkbenchFolders } from "./workbench-folders.js";
+import { workbenchMemory } from "./workbench-memory.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 import { createDesktopWorkerPool } from "./worker-pool.js";
 
@@ -2317,6 +2318,11 @@ ipcMain.handle(
         }
         return entries;
       },
+      ...workbenchMemory(
+        workbench,
+        (id, text) => display.scrub(id, text),
+        (value) => credentials.containsSecret(value),
+      ),
       "workbench.config.get": async () =>
         publicWorkbenchFolders(await workbench().getConfig(), (text) => credentials.scrub(text)),
       "workbench.storage": ({ workbenchId }) => workbench().storageSize(workbenchId),

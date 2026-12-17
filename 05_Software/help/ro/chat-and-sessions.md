@@ -1,5 +1,15 @@
 # Chat și sesiuni
 
+## Memoria workbench-ului
+
+În **Setări aplicație → Memorie**, alegi setarea implicită pentru memoria agentului. Inițial, memoria este dezactivată. În **Editează workbench → Memorie**, alege **Folosește setarea aplicației**, **Activată** sau **Dezactivată**. Alegerea se aplică agentului din acel workbench. Poți gestiona notele salvate și când memoria agentului este dezactivată.
+
+Când agentul propune o notă, conversația afișează textul exact. Pentru o actualizare, vezi nota curentă alături de propunere. **Salvează nota** confirmă propunerea o singură dată. **Respinge** o închide. Într-o altă conversație din același workbench, îi poți cere agentului să caute note relevante.
+
+În **Note salvate**, poți căuta, deschide conversația sursă, edita sau șterge o notă. Ștergerea conversației sursă păstrează nota. Ștergerea unei note o elimină din rezultatele căutării în memorie. Textul deja înregistrat în conversații urmează regulile obișnuite de păstrare a sesiunilor.
+
+Schema de memorie din versiunea preliminară necesită o bază de date actuală. Recrearea unui fișier mai vechi `.vera/vera.db` elimină conversațiile, planurile, modificările înregistrate și indexul de documente.
+
 ## Deschide un cadru citat în Wireshark
 
 În răspunsul agentului, alege **Deschide cadrul … în Wireshark**, apoi **Deschide în Wireshark**. Instalează local Wireshark Desktop și TShark. VERA verifică fișierul PCAP sau PCAPNG citat și deschide o copie verificată la numărul cadrului din acel fișier, inclusiv pentru o captură derivată.

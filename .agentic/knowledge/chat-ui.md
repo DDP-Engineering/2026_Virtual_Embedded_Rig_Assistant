@@ -21,6 +21,8 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 
 ## Public interface
 
+- The originating chat uses the latest memory proposal and receipt from the session projection. The card loads its exact pending draft through owned IPC, presents the current and proposed versions for updates, and routes explicit Save and Reject to the active proposal ID.
+
 - The memoized transcript projection shows one notice per affected turn in all chat detail
   modes. It uses saved `search_docs` coverage and actual ranking metadata. Ordinary chat
   and fully covered retrieval remain quiet. Live Files/sidebar progress updates use separate

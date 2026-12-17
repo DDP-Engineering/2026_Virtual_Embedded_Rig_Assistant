@@ -74,6 +74,15 @@ import {
   helpReadRequestSchema,
 } from "./help.js";
 import {
+  memoryDisplayListSchema,
+  memoryDisplayNoteSchema,
+  memoryNoteIdSchema,
+  memoryNoteInputSchema,
+  memoryNoteRevisionSchema,
+  memoryPageSchema,
+  memoryQuerySchema,
+} from "./memory-notes.js";
+import {
   memoryDecisionSchema,
   memoryProposalIdSchema,
   memoryProposalSchema,
@@ -1299,6 +1308,38 @@ export const channels = {
     z.array(recentWorkbenchStateSchema),
   ),
   "workbench.config.get": defineChannel("workbench.config.get", z.strictObject({}), workbenchSnapshotSchema),
+  "workbench.memory.list": defineChannel(
+    "workbench.memory.list",
+    documentIndexScopeSchema.extend({
+      query: memoryQuerySchema.optional(),
+      page: memoryPageSchema.optional(),
+    }),
+    memoryDisplayListSchema,
+  ),
+  "workbench.memory.get": defineChannel(
+    "workbench.memory.get",
+    documentIndexScopeSchema.extend({ noteId: memoryNoteIdSchema }),
+    memoryDisplayNoteSchema,
+  ),
+  "workbench.memory.update": defineChannel(
+    "workbench.memory.update",
+    documentIndexScopeSchema.extend({
+      noteId: memoryNoteIdSchema,
+      revision: memoryNoteRevisionSchema,
+      draft: memoryNoteInputSchema,
+    }),
+    memoryDisplayNoteSchema,
+  ),
+  "workbench.memory.delete": defineChannel(
+    "workbench.memory.delete",
+    documentIndexScopeSchema.extend({ noteId: memoryNoteIdSchema, revision: memoryNoteRevisionSchema }),
+    z.strictObject({}),
+  ),
+  "workbench.memory.source": defineChannel(
+    "workbench.memory.source",
+    documentIndexScopeSchema.extend({ noteId: memoryNoteIdSchema }),
+    z.strictObject({ sessionId: sessionIdSchema }).nullable(),
+  ),
   "workbench.config.update": defineChannel(
     "workbench.config.update",
     z

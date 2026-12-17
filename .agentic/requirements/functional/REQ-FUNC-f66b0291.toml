@@ -1,0 +1,8 @@
+schema = 1
+id = "REQ-FUNC-f66b0291"
+title = "Manage owned workbench memory notes in Desktop"
+status = "active"
+requirement = "When viewing Workbench Memory, Desktop shall page and search saved notes, display the selected note and its available source, and allow explicit revision-checked edits and deletions with conflict recovery."
+verification = "Save a note through an agent proposal, then search, open its detail and source, edit and delete. Verify a stale edit retains its draft and supports reload."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/memory-notes.tsx", "05_Software/src/apps/desktop/src/main/workbench-memory.ts", "05_Software/src/apps/desktop/src/renderer/App.tsx"]
+linked_tests = ["05_Software/tests/e2e/workbench-memory.spec.ts"]

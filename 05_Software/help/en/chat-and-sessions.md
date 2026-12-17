@@ -1,5 +1,15 @@
 # Chat and sessions
 
+## Workbench memory
+
+Use **App settings → Memory** to set the default for agent memory. The initial setting is off. In **Edit workbench → Memory**, choose **Use app setting**, **On** or **Off**. The chosen value controls the agent in that workbench. You can still manage saved notes while agent memory is off.
+
+When the agent proposes a note, the chat shows its exact text. An update shows the current note alongside the proposed text. **Save note** confirms that proposal once. **Reject** dismisses it. In another conversation in the same workbench, you can ask the agent to look up relevant notes.
+
+Use **Saved notes** to search, open the source chat, edit or delete a note. Removing a source chat leaves its note available. Deleting a note removes it from memory search. Text already recorded in conversations follows the usual session retention rules.
+
+The pre-release memory schema requires a current workbench database. Recreating an older `.vera/vera.db` discards its conversations, plans, recorded changes and document index.
+
 ## Open a cited frame in Wireshark
 
 Select **Open frame … in Wireshark** in the agent’s reply, then select **Open in Wireshark**. Install Wireshark Desktop and TShark locally. VERA checks the cited saved PCAP or PCAPNG and opens a verified copy at the packet number in that file, including for a derived capture.

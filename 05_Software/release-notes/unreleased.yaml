@@ -1,6 +1,20 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Confirm agent notes, find them across chats, and manage them in the workbench.
+      ro: Confirmă notele agentului, regăsește-le în conversații și gestionează-le în workbench.
+      de: Bestätige Agentennotizen, finde sie in Chats und verwalte sie in der Workbench.
+      fr: Confirmez les notes de l’agent, retrouvez-les dans les chats et gérez-les dans l’atelier.
+  - category: improved
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Recreating an older workbench database clears conversation history and the document index.
+      ro: Recrearea bazei vechi a workbench-ului șterge istoricul și indexul documentelor.
+      de: Das Neuerstellen einer alten Workbench-Datenbank löscht den Chatverlauf und Dokumentenindex.
+      fr: Recréer une ancienne base d’atelier efface l’historique et l’index des documents.
   - category: improved
     topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
     text:

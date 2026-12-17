@@ -63,3 +63,20 @@ export const memoryPageSchema = z.strictObject({
   limit: z.number().int().min(1).max(100).default(20),
 });
 export type MemoryPage = z.input<typeof memoryPageSchema>;
+
+// Display masking can change the stored text's length.
+const memoryDisplayInput = z.strictObject({
+  title: z.string(),
+  body: z.string(),
+  tags: z.array(z.string()).max(8),
+});
+const memoryDisplayMetadata = memoryNoteMetadataSchema.extend(memoryDisplayInput.omit({ body: true }).shape);
+export const memoryDisplayListSchema = z.strictObject({
+  items: z.array(memoryDisplayMetadata).max(100),
+  total: z.number().int().nonnegative(),
+});
+export const memoryDisplayNoteSchema = memoryDisplayMetadata.extend({
+  body: memoryDisplayInput.shape.body,
+  redacted: z.boolean(),
+});
+export type MemoryDisplayNote = z.infer<typeof memoryDisplayNoteSchema>;

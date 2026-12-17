@@ -19,6 +19,7 @@ import { ErrorMessage } from "../error-message.js";
 import { BrowserControls } from "./browser-controls.js";
 import { Composer, type ComposerState } from "./composer.js";
 import { DelegatedTurnOutcome } from "./delegation-links.js";
+import { MemoryProposalCard } from "./memory-proposal-card.js";
 import { confirmPendingQuestionFocus, pendingQuestionFocus } from "./question-focus.js";
 import { SessionInspector } from "./session-inspector.js";
 import { TRANSCRIPT_FOLLOW, Transcript } from "./transcript.js";
@@ -66,7 +67,7 @@ export function SessionWorkspace({
 }) {
   const { t } = useTranslation();
   const bindings = useContext(ShortcutContext);
-  const { view, error, retry } = useSessionView(id, changed, workbenchId);
+  const { view, error, retry, projection } = useSessionView(id, changed, workbenchId);
   const nextStepInput = useRef<((text: string) => void) | null>(null);
   const insertNextStep = useCallback((step: string) => nextStepInput.current?.(step), []);
   const [failure, setFailure] = useState<unknown>();
@@ -477,6 +478,15 @@ export function SessionWorkspace({
           onNextStep={
             controls && !readOnly && !archived && !activeReview && !actionPending ? insertNextStep : undefined
           }
+        />
+      )}
+      {shown && id && view?.state.memoryReview && (
+        <MemoryProposalCard
+          key={`${workbenchId}/${id}/${view.state.memoryReview.proposalId}/${projection}`}
+          workbenchId={workbenchId}
+          sessionId={id}
+          review={view.state.memoryReview}
+          disabled={readOnly || archived}
         />
       )}
       {failure !== undefined && !turnSlotFree && <ErrorMessage error={failure} />}
