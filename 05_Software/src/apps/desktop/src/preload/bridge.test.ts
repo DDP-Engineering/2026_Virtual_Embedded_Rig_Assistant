@@ -281,6 +281,7 @@ it("infers registry types and returns validated metadata", async () => {
     | "changes.get"
     | "app.revealPath"
     | "app.openPath"
+    | "session.localFile.open"
     | "session.approval.decide"
     | "session.list"
     | "session.sizes"

@@ -476,7 +476,7 @@ test("shows elapsed wait time until the first streamed reply", async () => {
 });
 
 // REQ-UX-8b320385 REQ-UX-3001bd00: authored; execution deferred.
-test("running composer accepts Enter and Send while retaining Stop and locking the model", async () => {
+test("running composer accepts unchanged steering and keeps the model picker editable", async () => {
   const state = emptySessionState();
   state.activeTurnId = "turn";
   state.status = "running";
@@ -496,7 +496,7 @@ test("running composer accepts Enter and Send while retaining Stop and locking t
   // REQ-UX-0165dafe: the one working status of a running turn, under the composer.
   expect(container.querySelectorAll("[data-chat-working]")).toHaveLength(1);
   expect(container.querySelector("[data-chat-working]")?.textContent).toContain("VERA is working");
-  expect(container.querySelector<HTMLSelectElement>('select[aria-label="Model"]')?.disabled).toBe(true);
+  expect(container.querySelector<HTMLSelectElement>('select[aria-label="Model"]')?.disabled).toBe(false);
   expect(button("Stop").disabled).toBe(false);
   await typeText(input, "Steer with Enter");
   await act(async () => key(input, "Enter"));
@@ -572,19 +572,23 @@ test.each([false, true])(
     };
     const editor = () =>
       container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]') as HTMLTextAreaElement;
+    const model = () => container.querySelector<HTMLSelectElement>("[data-model-picker]");
     await choose("Origin");
     await act(async () => user.type(editor(), "First{Enter}"));
     expect(editor().disabled).toBe(false);
+    expect(model()?.disabled).toBe(true);
     expect(document.activeElement).toBe(editor());
     expect(button("Send").disabled).toBe(true);
     await choose("Other");
     await choose("Origin");
     expect(editor().value).toBe("First");
+    expect(model()?.disabled).toBe(true);
     expect(button("Send").disabled).toBe(true);
     if (editDraft) await act(async () => user.type(editor(), " more"));
     await act(async () => finish());
     await settle();
     expect(editor().value).toBe(editDraft ? "First more" : "");
+    expect(model()?.disabled).toBe(false);
   },
 );
 test("renderer reload of a read-only workbench disables session mutations", async () => {
@@ -1913,9 +1917,12 @@ test("workbench session disclosure is a visible icon button with translated stat
 });
 
 test.each([false, true])(
-  "composer shows model-declared reasoning during a turn (read-only=%s)",
+  "composer stages model-declared reasoning during a turn (read-only=%s)",
   async (disabled) => {
-    await api.invoke("workbench.create", { folder: `/mock/reasoning-${disabled}`, name: "Reasoning" });
+    const bench = await api.invoke("workbench.create", {
+      folder: `/mock/reasoning-${disabled}`,
+      name: "Reasoning",
+    });
     const original = api.invoke;
     let selected: string | null = null;
     const invoke: typeof api.invoke = async (channel, request) => {
@@ -1933,17 +1940,20 @@ test.each([false, true])(
       activeTurnId: "turn-live",
       status: "running" as const,
     };
-    await mount(
+    const send = vi.fn(async () => false);
+    const render = (next: typeof state | ReturnType<typeof emptySessionState>) =>
       createElement(Composer, {
         sessionId: "session_reasoning",
-        state,
+        workbenchId: bench.config.id,
+        state: next,
         disabled,
-        send: async () => true,
+        send,
         stop: () => {},
         setModel: async () => {},
         setMode: async () => {},
-      }),
-    );
+      });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await mount(render(state), client);
     const picker = container.querySelector<HTMLSelectElement>("[data-reasoning-picker]");
     expect(picker).toBeTruthy();
     if (!picker) throw Error("Missing reasoning picker");
@@ -1952,11 +1962,35 @@ test.each([false, true])(
     if (disabled) return;
     await act(async () => userEvent.selectOptions(picker, "high"));
     await settle();
-    expect(selected).toBe("high");
-    expect(picker?.value).toBe("high");
-    await act(async () => userEvent.selectOptions(picker, ""));
-    await settle();
     expect(selected).toBeNull();
+    expect(picker?.value).toBe("high");
+    const input = container.querySelector("textarea") as HTMLTextAreaElement;
+    await typeText(input, "Try this with high reasoning");
+    expect(button("Send").disabled).toBe(true);
+    await act(async () => userEvent.selectOptions(picker, ""));
+    expect(selected).toBeNull();
+    expect(button("Send").disabled).toBe(false);
+    await act(async () => userEvent.selectOptions(picker, "high"));
+    await act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          render({ ...state, activeTurnId: null, status: "idle" }),
+        ),
+      ),
+    );
+    await act(async () => button("Send").click());
+    expect(send).toHaveBeenCalledWith("Try this with high reasoning", undefined, {
+      modelRef: "chatgpt/future",
+      reasoning: "high",
+    });
+    expect(input.value).toBe("Try this with high reasoning");
+    expect(picker.value).toBe("high");
+    send.mockResolvedValueOnce(true);
+    await act(async () => button("Send").click());
+    expect(input.value).toBe("");
+    expect(picker.value).toBe("");
   },
 );
 

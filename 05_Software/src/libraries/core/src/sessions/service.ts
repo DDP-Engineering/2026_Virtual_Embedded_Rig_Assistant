@@ -44,6 +44,7 @@ import {
   sessionExportSchema,
   sessionIdSchema,
   sessionSearchQuerySchema,
+  type TurnConfiguration,
   todoItemsSchema,
   usageEventSchema,
   type ViewerContent,
@@ -267,7 +268,7 @@ interface ActiveTurn {
 }
 interface StagedTurn {
   reasoning?: string | null;
-  parentSessionId: string;
+  parentSessionId?: string;
   events: ReturnType<SessionHub["record"]>[];
   discard?: () => void;
 }
@@ -1145,13 +1146,30 @@ export class SessionService {
   /** Read stored patches independently of subsequent file edits. */
   listChanges(id: string): ChangeSummary[] {
     this.row(id);
+    // A recorded edit belongs to its exact tool call, not the turn active when approval or recovery applied it.
     return (
       this.host.db
-        .prepare(
-          "SELECT id,session_id,path,created_at,diff FROM changes WHERE session_id=? AND status='applied' ORDER BY created_at ASC,id ASC",
+        .prepare(`WITH ordered AS (
+          SELECT type, payload_json,
+            SUM(type = 'turn.started') OVER timeline AS turn_number,
+            MAX(CASE WHEN type = 'turn.started' THEN seq ELSE 0 END) OVER timeline AS started,
+            MAX(CASE WHEN type IN ('turn.done','session.interrupted') THEN seq ELSE 0 END) OVER timeline AS ended
+          FROM events WHERE session_id = @sessionId
+            AND type IN ('turn.started','turn.done','session.interrupted','tool.started')
+          WINDOW timeline AS (ORDER BY seq ROWS UNBOUNDED PRECEDING)
+        ), calls AS (
+          SELECT json_extract(payload_json, '$.callId') AS call_id,
+            MAX(CASE WHEN started > ended THEN turn_number END) AS turn_number
+          FROM ordered WHERE type = 'tool.started' GROUP BY call_id HAVING COUNT(*) = 1
         )
-        .all(id) as RecordedChange[]
-    ).map((row) => this.changeSummary(row));
+        SELECT c.id,c.session_id,c.path,c.created_at,c.diff,calls.turn_number FROM changes c
+        LEFT JOIN calls ON calls.call_id = c.tool_call_id
+        WHERE c.session_id = @sessionId AND c.status = 'applied' ORDER BY c.created_at ASC,c.id ASC`)
+        .all({ sessionId: id }) as (RecordedChange & { turn_number: number | null })[]
+    ).map((row) => ({
+      ...this.changeSummary(row),
+      ...(row.turn_number === null ? {} : { turnNumber: row.turn_number }),
+    }));
   }
   getChange(id: number): ChangeDetail {
     if (!changeIdSchema.safeParse(id).success) throw veraError("INVALID");
@@ -1344,14 +1362,15 @@ export class SessionService {
       this.resolveAdvanced(id, "imageFileMB") * 1024 * 1024,
     );
   }
-  async imageCapability(id: string) {
-    const modelRef = this.host.model(this.row(id).model_ref);
+  async imageCapability(id: string, draftModel?: string | null) {
+    const row = this.row(id);
+    const modelRef = this.host.model(draftModel === undefined ? row.model_ref : draftModel);
     await this.host.gateway.prepareModel?.(modelRef);
     return { acceptsImages: acceptsImages(this.host.gateway.capabilities(modelRef)) };
   }
-  async reasoningOptions(id: string) {
+  async reasoningOptions(id: string, draftModel?: string | null) {
     const row = this.row(id);
-    const modelRef = this.host.model(row.model_ref);
+    const modelRef = this.host.model(draftModel === undefined ? row.model_ref : draftModel);
     await this.host.gateway.prepareModel?.(modelRef);
     const options = [...(this.host.gateway.capabilities(modelRef).reasoningOptions ?? [])];
     return { modelRef, options, selected: this.requestReasoning(id, modelRef) ?? null };
@@ -1726,11 +1745,66 @@ export class SessionService {
     this.row(id);
     this.writable();
     if (this.isPlanReviewActive(id) || this.questions.current(id)) throw veraError("BUSY");
+    const { paths, reader } = await this.validateMessageImages(id, images);
+    return this.admitMessage(id, text, paths.length ? paths : undefined, { imageReader: reader });
+  }
+  private async validateMessageImages(id: string, images: string[]) {
     const count = this.resolveAdvanced(id, "imagesPerMessage");
     if (images.length > count) throw { code: "INVALID", messageKey: "chat.imagesLimit", params: { count } };
     const reader = new SessionImages(this.host.root, this.host.managedRoots);
     const paths = await reader.validate(images, this.resolveAdvanced(id, "imageFileMB") * 1024 * 1024);
-    return this.admitMessage(id, text, paths.length ? paths : undefined, { imageReader: reader });
+    return { paths, reader };
+  }
+  /** Admit a fresh turn and its composer choices in one transaction. */
+  async sendConfigured(id: string, text: string, configuration: TurnConfiguration, images?: string[]) {
+    const check = () => {
+      const row = this.idle(id);
+      if (row.archived) throw veraError("DENIED");
+      if (this.closing) throw veraError("BUSY");
+    };
+    check();
+    const model = this.host.model(configuration.modelRef);
+    const attached = images?.length ? await this.validateMessageImages(id, images) : undefined;
+    if (!text.trim() && !attached?.paths.length) throw veraError("INVALID");
+    await this.host.gateway.prepareModel?.(model);
+    const staged: StagedTurn = { events: [] };
+    let result: { turnId: string; messageId: string };
+    try {
+      result = this.host.db.transaction(() => {
+        check();
+        if (this.host.model(configuration.modelRef) !== model) throw veraError("CONFLICT");
+        const options = this.host.gateway.capabilities(model).reasoningOptions ?? [];
+        const saved = this.savedReasoning(id);
+        const reasoning =
+          configuration.reasoning === undefined && saved && options.includes(saved)
+            ? saved
+            : (configuration.reasoning ?? null);
+        if (reasoning !== null && !options.includes(reasoning)) throw veraError("INVALID");
+        staged.reasoning = reasoning;
+        staged.events.push(
+          this.recordUpdate(id, {
+            type: "session.updated",
+            modelRef: configuration.modelRef,
+            reasoning,
+          }),
+        );
+        return this.startTurn(
+          this.row(id),
+          text,
+          !!this.delegations.child(id),
+          staged,
+          attached?.paths.length ? attached.paths : undefined,
+          undefined,
+          attached?.reader,
+        );
+      })();
+    } catch (error) {
+      staged.discard?.();
+      throw error;
+    }
+    this.reasonings.set(id, staged.reasoning ?? null);
+    this.hub.publishBatch(id, staged.events);
+    return result;
   }
   private admitMessage(
     id: string,
@@ -2198,6 +2272,12 @@ export class SessionService {
     // A delegated turn keeps the reasoning saved at admission; an explicit launch value must be supported.
     const savedInitial = staged?.reasoning === undefined && delegated;
     let initialReasoning = savedInitial ? this.savedReasoning(id) : staged?.reasoning;
+    const ordinaryReasoning =
+      !review && !delegated
+        ? staged?.reasoning === undefined
+          ? this.savedReasoning(id)
+          : staged.reasoning
+        : undefined;
     const self = this;
     const runtimeHost: RuntimeHost = {
       log: (message) => this.host.log?.(this.host.scrub?.(message) ?? message),
@@ -2278,10 +2358,14 @@ export class SessionService {
             yield { type: "error", error: veraError("CONTEXT_LIMIT"), aborted: false };
             return;
           }
+          const preferred =
+            ordinaryReasoning !== undefined
+              ? ordinaryReasoning
+              : initialReasoning === undefined
+                ? self.savedReasoning(id)
+                : initialReasoning;
           const reasoning =
-            initialReasoning === undefined
-              ? (self.requestReasoning(id, request.model) ?? null)
-              : initialReasoning;
+            preferred !== null && capabilities.reasoningOptions?.includes(preferred) ? preferred : null;
           initialReasoning = undefined;
           yield* maskModelStream(
             gateway.stream({

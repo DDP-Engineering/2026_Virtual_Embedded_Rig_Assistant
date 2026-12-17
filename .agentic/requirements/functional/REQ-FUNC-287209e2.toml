@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-287209e2"
+title = "Bound the bundled notification sound duration"
+status = "active"
+requirement = "The bundled VERA notification library shall contain a playable sample of 0.3 to 5 seconds inclusive for every selectable sound ID other than Off."
+verification = "Enumerate the selectable IDs and use corresponding PCM frame counts and sample rates to assert distinct, non-silent assets within both bounds."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/public/notification-sounds/","05_Software/src/libraries/shared/src/settings.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/notification-sound-assets.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

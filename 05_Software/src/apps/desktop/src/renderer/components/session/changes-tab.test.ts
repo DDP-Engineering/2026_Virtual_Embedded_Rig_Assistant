@@ -153,6 +153,30 @@ function reads(rows: ChangeDetail[]) {
 const changeRow = (id: number) =>
   container.querySelector<HTMLButtonElement>(`[data-change="${id}"]`) as HTMLButtonElement;
 const openChange = (id: number) => act(async () => changeRow(id).click());
+
+test("lists newest proven turn first, preserves repeated edit patches and leaves unknown edits last", async () => {
+  const s = await session();
+  reads([
+    { ...row(1, s.id, "same.txt"), turnNumber: 1 },
+    row(2, s.id, "same.txt"),
+    { ...row(3, s.id, "same.txt"), turnNumber: 2 },
+    { ...row(4, s.id, "same.txt"), turnNumber: 2 },
+  ]);
+  await mountTab(s.id);
+  await vi.waitFor(() => expect(changeRow(1)).toBeTruthy());
+  expect([...container.querySelectorAll(".changes-tab h3")].map((h) => h.textContent)).toEqual([
+    "Turn 2",
+    "Turn 1",
+    "Unassigned",
+  ]);
+  expect(
+    [...container.querySelectorAll("[data-change]")].map((button) => button.getAttribute("data-change")),
+  ).toEqual(["3", "4", "1", "2"]);
+  await openChange(3);
+  await vi.waitFor(() => expect(container.querySelector(".patch-document")?.textContent).toContain("new3"));
+  await openChange(4);
+  await vi.waitFor(() => expect(container.querySelector(".patch-document")?.textContent).toContain("new4"));
+});
 const centralPatch = () => container.querySelector("[data-session-change-diff] pre")?.textContent;
 test("opens distinct central diffs for multiple edits of one file and reveals the recorded path", async () => {
   const s = await session();

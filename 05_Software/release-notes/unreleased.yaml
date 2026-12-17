@@ -57,6 +57,27 @@ entries:
       ro: Deschide direct patch-urile staged și unstaged și compară offline ramuri Git.
       de: Öffne vorgemerkte und andere Patches direkt und vergleiche Git-Branches offline.
       fr: Ouvrez les patchs indexés ou non et comparez des branches Git hors ligne.
+  - category: improved
+    topic: { en: Changes, ro: Modificări, de: Änderungen, fr: Modifications }
+    text:
+      en: Find recorded file edits grouped by session turn.
+      ro: Găsește editările de fișiere înregistrate, grupate după tur.
+      de: Finde aufgezeichnete Dateibearbeitungen nach Durchlauf gruppiert.
+      fr: Retrouvez les opérations enregistrées sur les fichiers, regroupées par tour.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Prepare the next prompt, model and reasoning level while VERA replies.
+      ro: Pregătește mesajul, modelul și nivelul de raționament următoare în timp ce VERA răspunde.
+      de: Bereite die nächste Nachricht mit Modell und Denkniveau vor, während VERA antwortet.
+      fr: Préparez le prochain message avec son modèle et son niveau de raisonnement.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Open local file links and HTML reports directly from chat.
+      ro: Deschide fișiere locale și rapoarte HTML direct din chat.
+      de: Öffne lokale Dateilinks und HTML-Berichte direkt im Chat.
+      fr: Ouvrez des liens vers des fichiers locaux et des rapports HTML depuis la discussion.
   - category: fixed
     topic: { en: Updates, ro: Actualizări, de: Aktualisierungen, fr: Mises à jour }
     text:

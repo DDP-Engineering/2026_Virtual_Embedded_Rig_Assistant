@@ -5,6 +5,7 @@ import {
   type DictationRecordingMode,
   questionAnswerMax,
   type SessionSummary,
+  type TurnConfiguration,
   veraErrorSchema,
 } from "@vera/shared";
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -226,7 +227,7 @@ export function SessionWorkspace({
   const stopOrigin = useRef<HTMLElement | null>(null);
   const showLatest = () =>
     workspace.current?.querySelector("[data-transcript]")?.dispatchEvent(new Event(TRANSCRIPT_FOLLOW));
-  async function send(text: string, images?: string[]) {
+  async function send(text: string, images?: string[], configuration?: TurnConfiguration) {
     if (
       !id ||
       !view ||
@@ -246,6 +247,7 @@ export function SessionWorkspace({
     try {
       const question = view.state.questions.find((item) => item.outcome === null);
       if (question) {
+        if (configuration) return false;
         const reply = text.trim();
         if (images?.length || reply.length > questionAnswerMax) {
           setFailure({
@@ -264,7 +266,12 @@ export function SessionWorkspace({
         if (generation === scopeGeneration.current) showLatest();
         return true;
       }
-      await api.invoke("session.send", { sessionId: id, text, ...(images?.length && { images }) });
+      await api.invoke("session.send", {
+        sessionId: id,
+        text,
+        ...(images?.length && { images }),
+        ...(configuration && { configuration }),
+      });
       changed();
       if (generation === scopeGeneration.current) showLatest();
       return true;
@@ -506,6 +513,7 @@ export function SessionWorkspace({
           nextStepInput={nextStepInput}
           nextStepOnTab={nextStepOnTab}
           state={controls.state}
+          answeringQuestion={!!view?.state.questions.some((question) => question.outcome === null)}
           waitingForReply={
             view?.state.status === "running" &&
             !view.state.items.findLast(
@@ -522,6 +530,7 @@ export function SessionWorkspace({
           // keys typed meanwhile are kept; only sending waits for the view.
           draftDisabled={activeReview}
           sendDisabled={pending || !view}
+          awaitingSend={sending}
           archived={archived}
           send={send}
           stop={() => void stop()}

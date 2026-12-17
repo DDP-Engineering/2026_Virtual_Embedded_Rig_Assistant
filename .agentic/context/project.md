@@ -42,7 +42,9 @@ Desktop Settings discovers local Claude Code and Codex chats and imports selecte
 ## Supported operation
 
 Desktop notifications surface eligible live ordinary replies, pending approvals and pending questions
-with generic localized copy. Windows portable mode uses in-app Activity without initializing the
+with generic localized copy and an optional bundled sound configured under Data & privacy.
+The grouped offline library includes seven original Cinema effects.
+Windows portable mode uses in-app Activity without initializing the
 Windows presenter. Click activation applies the unsaved-editor guard and opens the verified workbench and
 session. Question settlement invalidates native activation and dismisses the notice where supported.
 Native and in-app focus requires the exact question to remain pending. Title-bar Activity shows running
@@ -138,7 +140,7 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Chat UI | [chat-ui](../knowledge/chat-ui.md) | Sidebar navigation and action menus, transcript, Markdown, tool and citation presentation, user-message navigator, composer, usage, chat detail levels. |
 | Plan | [plan](../knowledge/plan.md) | Task-list bounds, atomic persistence, exact feedback and revision-only reviews in the live Plan tab. |
 | Artifacts | [artifacts](../knowledge/artifacts.md) | Bounded session artifacts, references, list, open, reveal, export. |
-| Changes | [changes](../knowledge/changes.md) | Completed change history, diff presentation, confined reveal. |
+| Changes | [changes](../knowledge/changes.md) | Recorded edits grouped by verified session turn, per-edit patch and confined reveal. |
 | File tools | [file-tools](../knowledge/file-tools.md) | Path confinement, read, list, glob, grep, `decode_register`, `parse_log`, prepared write and edit, fingerprints, line refs, tool registry, worker hosts, `apply_candidate`. |
 | Workbench | [workbench](../knowledge/workbench.md) | Format 1, create, open, close, ownership, recents, Welcome and New Workbench pages, the workbench editor and its sections, additional folders, saved command prefixes. |
 | Files Git status | [Files Git status](../knowledge/files-git-status.md) | Opt-in status and per-file actions in Files; scoped local, branch and commit reviews stay in Changes and artifacts and open only file diffs beside Chat. |
@@ -167,6 +169,12 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Verification fixtures | [demo-onboarding](../knowledge/demo-onboarding.md) | The fictional board corpus under `tests/fixtures`. |
 
 Facts that span components:
+
+- Chat can open scoped local files in the workbench or its approved additional folders.
+  An HTML report uses an explicit confirmation of the canonical destination before desktop handoff.
+
+- Desktop can stage the next prompt, model and reasoning while an ordinary turn is active.
+  Changed settings are admitted with a fresh turn on Send, and unchanged sends can steer the active turn.
 
 - Ordinary desktop sessions can pause on a structured question. The owning workbench’s optional timeout applies a valid recommended choice in main, with an automatic outcome in the chat and export. Pending state replays across renderer reloads, appears in the existing workbench activity menu, and keeps authorization in the separate ApprovalGate.
 

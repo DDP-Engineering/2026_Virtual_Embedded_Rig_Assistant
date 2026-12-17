@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-36efae7a"
+title = "Preview the draft notification sound"
+status = "active"
+requirement = "When the user activates Preview with a sound selected, VERA shall play the draft sample once, with Preview disabled for Off."
+verification = "Choose an unsaved sound, activate Preview and observe local playback without a settings write; select Off and confirm Preview is disabled."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/notification-controls.tsx","05_Software/src/apps/desktop/src/renderer/lib/notification-sound.ts","05_Software/src/apps/desktop/src/main/security.ts"]
+linked_tests = ["05_Software/tests/e2e/notification-settings.spec.ts","05_Software/tests/e2e/shell.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

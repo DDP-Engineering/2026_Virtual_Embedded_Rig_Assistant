@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-f5c9ab05"
+title = "Group unattributed recorded changes"
+status = "active"
+requirement = "If a session change has no proven persisted turn link, Changes shall show its operation in an explicitly unassigned group."
+verification = "Record operations without a provable link beside an attributed operation and verify neither timestamps nor paths cause implicit grouping."
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/changes.ts", "05_Software/src/apps/desktop/src/renderer/components/session/changes-tab.tsx"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/changes.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/changes-tab.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

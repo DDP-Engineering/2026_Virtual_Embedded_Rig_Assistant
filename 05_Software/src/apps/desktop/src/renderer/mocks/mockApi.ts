@@ -684,7 +684,11 @@ export function createMockApi(
           value = { name, path, thumbnail };
         }
       } else {
-        const modelRef = session.modelRef ?? snapshot.config.agent.model ?? settings.defaultModel;
+        const draftModel = "modelRef" in args ? args.modelRef : undefined;
+        const modelRef =
+          (draftModel === undefined ? session.modelRef : draftModel) ??
+          snapshot.config.agent.model ??
+          settings.defaultModel;
         if (!modelRef) throw veraError("INVALID");
         const provider = channels["providers.models"].request.shape.id.parse(modelRef.split("/")[0]);
         const list = await invoke("providers.models", { id: provider });
@@ -1875,6 +1879,20 @@ What this plugin does.
         // Like PathGuard: what VERA ignores never reaches the default application.
         if (!opensExternally(path) || treeIgnored(path) || path.split("/").includes(".."))
           throw veraError("DENIED");
+        value = {};
+        break;
+      }
+      case "session.localFile.open": {
+        const request = channels["session.localFile.open"].request.parse(input.data);
+        const snapshot = current().snapshot;
+        if (snapshot.config.id !== request.workbenchId) throw veraError("CONFLICT");
+        sessions.invoke("session.get", { sessionId: request.sessionId });
+        const path = request.path;
+        if (/^(?:[a-z]:)?\//i.test(path)) {
+          const roots = [snapshot.folder, ...snapshot.config.additional_folders];
+          if (!roots.some((root) => path.startsWith(`${root.replaceAll("\\", "/").replace(/\/$/, "")}/`)))
+            throw veraError("DENIED");
+        } else if (treeIgnored(path)) throw veraError("DENIED");
         value = {};
         break;
       }

@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-5c3a76db"
+title = "Confirm the local HTML browser action"
+status = "active"
+requirement = "When a user activates Open in browser on a scoped HTML or HTM report in Chat, Desktop shall display the resolved destination and hand that file to its desktop association only after confirmation."
+verification = "Verify the canonical destination in the confirmation, cancellation without launch, and a single open upon acceptance; replace the file or revoke its folder before acceptance and assert refusal."
+affected_paths = ["05_Software/src/apps/desktop/src/main/chat-file-action.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/session/chat-file-link.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/chat-file-action.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/markdown.test.ts", "05_Software/tests/e2e/additional-folders.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

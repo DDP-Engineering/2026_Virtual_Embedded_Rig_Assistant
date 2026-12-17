@@ -16,13 +16,22 @@ test("native reasoning persists per session and sends selected or provider-defau
   const folder = join(root, "board");
   await mkdir(folder);
   const payloads: Record<string, unknown>[] = [];
+  let holdReply: Promise<void> | undefined;
+  let releaseReply: (() => void) | undefined;
   const server = createServer(async (request, response) => {
     let body = "";
     for await (const chunk of request) body += chunk;
     payloads.push(JSON.parse(body));
+    const number = payloads.length;
     response.writeHead(200, { "content-type": "text/event-stream" });
+    if (holdReply) {
+      response.write(
+        `data: ${JSON.stringify({ id: `fixture-${number}`, choices: [{ index: 0, delta: { content: "Fixture is streaming. " }, finish_reason: null }] })}\n\n`,
+      );
+      await holdReply;
+    }
     response.write(
-      `data: ${JSON.stringify({ id: `fixture-${payloads.length}`, choices: [{ index: 0, delta: { content: `Fixture reply ${payloads.length}` }, finish_reason: "stop" }] })}\n\n`,
+      `data: ${JSON.stringify({ id: `fixture-${number}`, choices: [{ index: 0, delta: { content: `Fixture reply ${number}` }, finish_reason: "stop" }] })}\n\n`,
     );
     response.end("data: [DONE]\n\n");
   });
@@ -158,6 +167,8 @@ test("native reasoning persists per session and sends selected or provider-defau
     }
     await page.locator('[data-action="new-session"]').click();
     await expect(picker).toHaveValue("");
+    const other = await page.locator('[data-session][aria-current="page"]').getAttribute("data-session");
+    if (!other) throw Error("Missing second session");
     await page.locator(`[data-session="${id}"]`).click();
     await expect(picker).toHaveValue("high");
     await page.locator("[data-model-picker]").selectOption(reference.replace("org/reasoner", "org/plain"));
@@ -170,8 +181,37 @@ test("native reasoning persists per session and sends selected or provider-defau
         id,
       ),
     ).toBeNull();
+    const draft = page.getByRole("textbox", { name: "Message", exact: true });
+    const model = page.locator("[data-model-picker]");
+    const send = page.getByRole("button", { name: "Send", exact: true });
+    holdReply = new Promise((resolve) => {
+      releaseReply = resolve;
+    });
+    await draft.fill("Hold the plain response");
+    await send.click();
+    await expect(page.locator("[data-transcript]")).toContainText("Fixture is streaming");
+    await model.selectOption(reference);
+    await picker.selectOption("high");
+    await draft.fill("Use the next model");
+    await expect(send).toBeDisabled();
+    await page.locator(`[data-session="${other}"]`).click();
+    await page.locator(`[data-session="${id}"]`).click();
+    await expect(draft).toHaveValue("Use the next model");
+    await expect(model).toHaveValue(reference);
+    await expect(picker).toHaveValue("high");
+    await expect(send).toBeDisabled();
+    expect(payloads).toHaveLength(3);
+    expect(payloads[2]?.model).toBe("org/plain");
+    releaseReply?.();
+    holdReply = undefined;
+    await expect(send).toBeEnabled();
+    expect(payloads).toHaveLength(3);
+    await send.click();
+    await expect(page.locator("[data-transcript]")).toContainText("Fixture reply 4");
+    expect(payloads[3]).toMatchObject({ model: "org/reasoner", reasoning_effort: "high" });
     expect(await outboundAttempts(running())).toEqual([]);
   } finally {
+    releaseReply?.();
     if (app) await app.close();
     server.closeAllConnections();
     await new Promise<void>((done) => server.close(() => done()));

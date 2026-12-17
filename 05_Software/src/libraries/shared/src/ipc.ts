@@ -3,6 +3,7 @@ import { advancedSettings } from "./advanced-settings.js";
 import { artifactContentSchema, artifactIdSchema, artifactSummarySchema } from "./artifacts.js";
 import { browserRuntimeViewSchema, browserSessionViewSchema, browserSettingsSchema } from "./browser.js";
 import { changeDetailSchema, changeIdSchema, changeSummarySchema } from "./changes.js";
+import { normalizeChatFilePath } from "./chat-file-path.js";
 import {
   chatImportCatalogSchema,
   chatImportRequestSchema,
@@ -302,6 +303,12 @@ const openedActivitySessionSchema = z.strictObject({
   workbench: workbenchSnapshotSchema,
   sessionId: sessionIdSchema,
 });
+const turnConfigurationSchema = z.strictObject({
+  modelRef: modelReferenceSchema.nullable(),
+  reasoning: reasoningOptionSchema.nullable().optional(),
+});
+export type TurnConfiguration = z.infer<typeof turnConfigurationSchema>;
+
 export const channels = {
   "app.clipboard.write": defineChannel(
     "app.clipboard.write",
@@ -875,6 +882,18 @@ export const channels = {
     z.strictObject({ path: z.string().min(1) }),
     z.strictObject({}),
   ),
+  "session.localFile.open": defineChannel(
+    "session.localFile.open",
+    z.strictObject({
+      workbenchId: workbenchIdSchema,
+      sessionId: sessionIdSchema,
+      path: z
+        .string()
+        .max(1024)
+        .refine((path) => normalizeChatFilePath(path) === path),
+    }),
+    z.strictObject({}),
+  ),
   "session.approval.decide": defineChannel(
     "session.approval.decide",
     z
@@ -1101,7 +1120,11 @@ export const channels = {
   ),
   "session.image.capability": defineChannel(
     "session.image.capability",
-    z.strictObject({ workbenchId: workbenchIdSchema, sessionId: sessionIdSchema }),
+    z.strictObject({
+      workbenchId: workbenchIdSchema,
+      sessionId: sessionIdSchema,
+      modelRef: modelReferenceSchema.nullable().optional(),
+    }),
     z.strictObject({ acceptsImages: z.boolean() }),
   ),
   "session.send": defineChannel(
@@ -1111,6 +1134,7 @@ export const channels = {
         sessionId: sessionIdSchema,
         text: z.string(),
         images: messageImagesSchema.optional(),
+        configuration: turnConfigurationSchema.optional(),
       })
       .refine(({ text, images }) => text.trim().length > 0 || !!images?.length),
     z.strictObject({ turnId: z.string().min(1), messageId: z.string().min(1) }),
@@ -1122,7 +1146,7 @@ export const channels = {
   ),
   "session.reasoning.get": defineChannel(
     "session.reasoning.get",
-    z.strictObject({ sessionId: sessionIdSchema }),
+    z.strictObject({ sessionId: sessionIdSchema, modelRef: modelReferenceSchema.nullable().optional() }),
     z.strictObject({
       modelRef: modelReferenceSchema,
       options: z.array(reasoningOptionSchema).max(16),

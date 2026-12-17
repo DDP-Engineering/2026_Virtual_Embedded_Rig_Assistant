@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-UX-dcc1aab3"
+title = "Prepare the next turn while the assistant responds"
+status = "active"
+requirement = "While an ordinary turn is active, the Desktop composer shall keep the prompt, selected model and compatible reasoning editable as a session-scoped draft for the next turn."
+verification = "Hold a reply open, edit all three fields, switch sessions and return, assert that the draft survives and Send waits until completion for changed choices, then submit it explicitly."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/composer.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/reasoning-picker.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/image-model-warning.ts"]
+linked_tests = ["05_Software/tests/e2e/session-reasoning.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

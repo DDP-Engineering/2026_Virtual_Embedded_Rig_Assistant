@@ -9,22 +9,25 @@ const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
+async function editScenario(root: string, oldString: string, newString: string) {
+  await writeFile(
+    join(root, "scripts/edit.jsonl"),
+    [
+      { match: "edit", toolCalls: [{ name: "read", args: { path: "file.txt" } }] },
+      { toolCalls: [{ name: "edit", args: { path: "file.txt", oldString, newString } }] },
+      { text: "Done" },
+    ]
+      .map((x) => JSON.stringify(x))
+      .join("\n"),
+  );
+}
 async function setup(permissions?: core.PermissionEngine) {
   const root = await mkdtemp(join(tmpdir(), "vera-edit-session-"));
   cleanup.push(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, ".vera"));
   await mkdir(join(root, "scripts"));
   await writeFile(join(root, "file.txt"), "old\n");
-  await writeFile(
-    join(root, "scripts/edit.jsonl"),
-    [
-      { match: "edit", toolCalls: [{ name: "read", args: { path: "file.txt" } }] },
-      { toolCalls: [{ name: "edit", args: { path: "file.txt", oldString: "old", newString: "new" } }] },
-      { text: "Done" },
-    ]
-      .map((x) => JSON.stringify(x))
-      .join("\n"),
-  );
+  await editScenario(root, "old", "new");
   const handle = await core.openDb(join(root, ".vera/vera.db"), { workbenchId: "wb_test", appVersion: "0" });
   cleanup.push(async () => handle.close());
   const gateway = new ReplayGateway({ dir: join(root, "scripts"), now: () => Date.now() });
@@ -81,34 +84,56 @@ it("lists only applied session changes in time/id order with patch-content count
     expect(() => service.getChange(id)).toThrow(expect.objectContaining({ code: "INVALID" }));
 });
 
-it("retains approved edit counts and stored diff after file mutation and service restart", async () => {
-  const { service, host, root } = await setup();
+it("retains two real same-file edits by turn and leaves unmatched edits unassigned after reopening SQLite", async () => {
+  const { service, host, root, handle } = await setup();
   const session = service.create();
-  service.send(session.id, "edit");
-  await expect.poll(() => service.get(session.id).snapshot.approvals.length).toBe(1);
-  const approval = service.get(session.id).snapshot.approvals[0];
-  if (!approval) throw Error("approval missing");
-  service.decideApproval({
-    sessionId: session.id,
-    approvalId: approval.approvalId,
-    requestSha256: approval.requestSha256,
-    decision: "approved",
-  });
-  await service.waitIdle(session.id);
-  expect(typeof service.listChanges).toBe("function");
+  const edit = async (prompt: string) => {
+    const { turnId } = service.send(session.id, prompt, { requireIdle: true });
+    const pending = () =>
+      service.get(session.id).snapshot.approvals.find((approval) => approval.decision === null);
+    await expect.poll(() => pending()?.approvalId).toBeDefined();
+    const approval = pending();
+    if (!approval) throw Error("approval missing");
+    service.decideApproval({
+      sessionId: session.id,
+      approvalId: approval.approvalId,
+      requestSha256: approval.requestSha256,
+      decision: "approved",
+    });
+    await service.waitIdle(session.id);
+    return turnId;
+  };
+  const firstTurn = await edit("edit first");
+  await editScenario(root, "new", "second");
+  expect(await edit("edit second")).not.toBe(firstTurn);
+  const [first, second] = service.listChanges(session.id);
+  if (!first || !second) throw Error("Missing recorded edits");
+  expect([first.turnNumber, second.turnNumber]).toEqual([1, 2]);
+  expect(first.changeId).not.toBe(second.changeId);
+  expect([first.path, second.path]).toEqual(["file.txt", "file.txt"]);
+  handle.db
+    .prepare(
+      "INSERT INTO changes(session_id,tool_call_id,path,diff,status,created_at) VALUES(?,?,?,?,'applied',?)",
+    )
+    .run(session.id, "unmatched-call", "file.txt", "", second.createdAt);
   const rows = service.listChanges(session.id);
-  expect(rows).toHaveLength(1);
-  const id = rows[0]?.changeId ?? 0;
-  const detail = service.getChange(id);
-  expect(detail).toMatchObject({ sessionId: session.id, path: "file.txt", added: 1, removed: 1 });
-  expect(detail.diff).toContain("-old\n+new");
+  expect(rows.map((row) => row.turnNumber)).toEqual([1, 2, undefined]);
+  const details = [service.getChange(first.changeId), service.getChange(second.changeId)];
+  expect(details[0]?.diff).toContain("-old\n+new");
+  expect(details[1]?.diff).toContain("-new\n+second");
   await writeFile(join(root, "file.txt"), "later content\n");
-  expect(service.getChange(id)).toEqual(detail);
   await service.close();
-  expect(() => service.getChange(id)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
-  const reopened = new core.SessionService(host);
+  expect(() => service.getChange(first.changeId)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
+  handle.close();
+  const database = await core.openDb(join(root, ".vera/vera.db"), {
+    workbenchId: "wb_test",
+    appVersion: "0",
+    existingOnly: true,
+  });
+  cleanup.push(async () => database.close());
+  const reopened = new core.SessionService({ ...host, db: database.db });
   cleanup.push(() => reopened.close());
   await reopened.waitReady();
   expect(reopened.listChanges(session.id)).toEqual(rows);
-  expect(reopened.getChange(id)).toEqual(detail);
+  expect([reopened.getChange(first.changeId), reopened.getChange(second.changeId)]).toEqual(details);
 });

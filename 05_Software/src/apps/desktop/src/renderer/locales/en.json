@@ -699,8 +699,11 @@
     "conversation": "Conversation",
     "message": "Message",
     "send": "Send",
+    "nextTurnSettingsWaiting": "You can send this draft when the current turn finishes.",
     "invalidCitation": "Citation could not be verified",
     "fileLinkReveal": "Show in folder: {{path}}",
+    "fileLinkBrowser": "Open in browser",
+    "fileLinkBrowserNamed": "Open in browser: {{path}}",
     "fileLinkFailed": "{{path}} could not be opened: it is not in this workbench or no longer exists.",
     "fileLinkActions": "Actions for {{path}}",
     "transcript": "Transcript",
@@ -894,6 +897,8 @@
     "removePrefix": "Remove {{prefix}}"
   },
   "changes": {
+    "turn": "Turn {{turn}}",
+    "unassigned": "Unassigned",
     "empty": "No changes in this session.",
     "history": "Change history",
     "reveal": "Reveal in folder",
