@@ -109,10 +109,11 @@ export class ElectronUpdateBackend implements UpdateBackend {
             : Array.isArray(info.releaseNotes)
               ? info.releaseNotes.map((v) => `${v.version}\n${v.note ?? ""}`).join("\n\n")
               : "";
-        // The release link names the package of this install: the Windows installer, the deb or the AppImage.
         const extension =
           this.options.platform === "win32"
-            ? ".exe"
+            ? this.options.distribution === "portable"
+              ? ".zip"
+              : ".exe"
             : this.options.distribution === "managed"
               ? ".deb"
               : ".appimage";
@@ -126,7 +127,8 @@ export class ElectronUpdateBackend implements UpdateBackend {
           link.origin === base.origin &&
           !link.username &&
           !link.password &&
-          link.pathname.startsWith(folder)
+          link.pathname.startsWith(folder) &&
+          link.pathname.toLowerCase().endsWith(extension)
             ? link.href
             : null;
         offers.push({

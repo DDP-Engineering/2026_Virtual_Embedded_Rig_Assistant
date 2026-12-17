@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-0fa72521"
+title = "Compare two committed Git tips"
+status = "active"
+requirement = "When the user selects an offered branch, Desktop shall list only workbench-scoped regular-file changes from its pinned commit to pinned committed HEAD, excluding the index and working tree."
+verification = "Compare diverged commits with dirty worktree, outside path, symlink, gitlink and moved ref; verify only admitted paths remain, and reject inconsistent zero mode or OID in raw metadata."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts"]
+created = 2026-12-16
+updated = 2026-12-17

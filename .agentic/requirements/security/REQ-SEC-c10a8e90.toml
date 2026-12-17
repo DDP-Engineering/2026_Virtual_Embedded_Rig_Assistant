@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-SEC-c10a8e90"
+title = "Confine offline Git review"
+status = "active"
+requirement = "While branch review is active, Desktop shall admit only selections issued for the current enabled workbench activation and read their local objects through the isolated Git reader."
+verification = "Reject forged and stale tokens and untrusted Git config execution; overlap two catalogue reads with a deferred patch, verify only the newest catalogue publishes handles, and verify live Display projection."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/repository.ts", "05_Software/src/apps/desktop/src/main/git/read.ts", "05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/libraries/shared/src/git-review.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

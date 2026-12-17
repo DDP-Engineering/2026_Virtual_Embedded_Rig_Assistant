@@ -5,6 +5,7 @@ import {
   type DictationRecordingMode,
   questionAnswerMax,
   type SessionSummary,
+  type TurnConfiguration,
   veraErrorSchema,
 } from "@vera/shared";
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -21,6 +22,7 @@ import { ErrorMessage } from "../error-message.js";
 import { BrowserControls } from "./browser-controls.js";
 import { Composer, type ComposerState } from "./composer.js";
 import { DelegatedTurnOutcome } from "./delegation-links.js";
+import { MemoryProposalCard } from "./memory-proposal-card.js";
 import { confirmPendingQuestionFocus, pendingQuestionFocus } from "./question-focus.js";
 import { SessionInspector } from "./session-inspector.js";
 import { TRANSCRIPT_FOLLOW, Transcript } from "./transcript.js";
@@ -70,7 +72,7 @@ export function SessionWorkspace({
 }) {
   const { t } = useTranslation();
   const bindings = useContext(ShortcutContext);
-  const { view, error, retry } = useSessionView(id, changed, workbenchId);
+  const { view, error, retry, projection } = useSessionView(id, changed, workbenchId);
   const nextStepInput = useRef<((text: string) => void) | null>(null);
   const insertNextStep = useCallback((step: string) => nextStepInput.current?.(step), []);
   const [failure, setFailure] = useState<unknown>();
@@ -239,7 +241,7 @@ export function SessionWorkspace({
   const stopOrigin = useRef<HTMLElement | null>(null);
   const showLatest = () =>
     workspace.current?.querySelector("[data-transcript]")?.dispatchEvent(new Event(TRANSCRIPT_FOLLOW));
-  async function send(text: string, images?: string[]) {
+  async function send(text: string, images?: string[], configuration?: TurnConfiguration) {
     if (
       !id ||
       !view ||
@@ -259,6 +261,7 @@ export function SessionWorkspace({
     try {
       const question = view.state.questions.find((item) => item.outcome === null);
       if (question) {
+        if (configuration) return false;
         const reply = text.trim();
         if (images?.length || reply.length > questionAnswerMax) {
           setFailure({
@@ -277,7 +280,12 @@ export function SessionWorkspace({
         if (generation === scopeGeneration.current) showLatest();
         return true;
       }
-      await api.invoke("session.send", { sessionId: id, text, ...(images?.length && { images }) });
+      await api.invoke("session.send", {
+        sessionId: id,
+        text,
+        ...(images?.length && { images }),
+        ...(configuration && { configuration }),
+      });
       changed();
       if (generation === scopeGeneration.current) showLatest();
       return true;
@@ -501,6 +509,15 @@ export function SessionWorkspace({
           />
         </ErrorBoundary>
       )}
+      {shown && id && view?.state.memoryReview && (
+        <MemoryProposalCard
+          key={`${workbenchId}/${id}/${view.state.memoryReview.proposalId}/${projection}`}
+          workbenchId={workbenchId}
+          sessionId={id}
+          review={view.state.memoryReview}
+          disabled={readOnly || archived}
+        />
+      )}
       {failure !== undefined && !turnSlotFree && <ErrorMessage error={failure} />}
       {turnSlotFree && (
         <p role="status" data-i18n="chat.turnSlotFree">
@@ -518,6 +535,7 @@ export function SessionWorkspace({
           nextStepInput={nextStepInput}
           nextStepOnTab={nextStepOnTab}
           state={controls.state}
+          answeringQuestion={!!view?.state.questions.some((question) => question.outcome === null)}
           waitingForReply={
             view?.state.status === "running" &&
             !view.state.items.findLast(
@@ -536,6 +554,7 @@ export function SessionWorkspace({
           draftDisabled={activeReview}
           controlsDisabled={actionPending}
           sendDisabled={pending || !view}
+          awaitingSend={sending}
           archived={archived}
           send={send}
           stop={() => void stop()}

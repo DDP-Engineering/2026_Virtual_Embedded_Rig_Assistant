@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-SEC-8c40250d"
+title = "Apply Display masking to branch review"
+status = "active"
+requirement = "When returning branch review data, Desktop shall apply the current Display policy to labels and patch text."
+verification = "Put a known secret in a ref, path and patch and verify the renderer receives masked labels and hunks."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/main/display-documents.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts", "05_Software/src/apps/desktop/src/main/display-documents.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

@@ -12,6 +12,7 @@ Concepts:
 - **Skills**: Agent Skills procedures (`SKILL.md`) from the workbench, the user's folder or a plugin.
 - **Plugins**: a manifest declaring external programs with a risk rule per command form, plus skills and help; installed from the signed catalog or from a folder. 62 official plugins ship in `05_Software/plugins/`.
 - **Artifacts**: files the agent produces in a session.
+- **Memory**: workbench-owned notes managed in Desktop. The agent can search notes and propose changes when enabled, and user confirmation binds the exact pending draft. A counted per-workbench reset clears saved notes and expires pending proposals.
 - **Permission mode**: Read-only, Ask (default), Auto-edit or Bypass.
 
 The CLI commands `vera run`, `vera index`, `vera search`, `vera plugin` and `vera catalog` use the same core as the desktop application. The Windows and Linux desktop packages include the CLI. Interactive `chat --workbench <dir>` keeps one session across turns using the Desktop profile, configured providers, credentials and workbench capabilities. The terminal reaches the single profile owner through a private authenticated local stream. A bare interactive terminal opens the current workbench. Terminal commands manage profile providers, switch workbenches, create, resume, rename and archive sessions, select models, reasoning and permissions, edit terminal preferences and Web access with `/settings` and scoped Advanced overrides with `/advanced`, and inspect or change workbench tool, plugin and skill selections. A local configurable status line shows model and usage while composing. F2 opens manual decisions separately from the composer draft. Profile sessions support context inspection, confirmed manual compaction and local JSON or Markdown exports following Desktop masking. The profile terminal shows bundled release highlights and optional update notices. It can scroll restored chat, refresh resources and import reviewed VERA JSON into a fresh session with plain user and assistant text. Explicit standalone providers remain available and `chat` opens the offline preview.
@@ -41,7 +42,9 @@ Desktop Settings discovers local Claude Code and Codex chats and imports selecte
 ## Supported operation
 
 Desktop notifications surface eligible live ordinary replies, pending approvals and pending questions
-with generic localized copy. Windows portable mode uses in-app Activity without initializing the
+with generic localized copy and an optional sound configured under Data & privacy. Classic contains
+16 bundled WAV sounds. Cinema lists local PCM WAV clips imported into the active desktop profile.
+Windows portable mode uses in-app Activity without initializing the
 Windows presenter. Click activation applies the unsaved-editor guard and opens the verified workbench and
 session. Question settlement invalidates native activation and dismisses the notice where supported.
 Native and in-app focus requires the exact question to remain pending. Title-bar Activity shows running
@@ -137,10 +140,10 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Chat UI | [chat-ui](../knowledge/chat-ui.md) | Sidebar navigation and action menus, transcript, Markdown, tool and citation presentation, user-message navigator, composer, usage, chat detail levels. |
 | Plan | [plan](../knowledge/plan.md) | Task-list bounds, atomic persistence, exact feedback and revision-only reviews in the live Plan tab. |
 | Artifacts | [artifacts](../knowledge/artifacts.md) | Bounded session artifacts, references, list, open, reveal, export. |
-| Changes | [changes](../knowledge/changes.md) | Completed change history, diff presentation, confined reveal. |
+| Changes | [changes](../knowledge/changes.md) | Recorded edits grouped by verified session turn, per-edit patch and confined reveal. |
 | File tools | [file-tools](../knowledge/file-tools.md) | Path confinement, read, list, glob, grep, `decode_register`, `parse_log`, prepared write and edit, fingerprints, line refs, tool registry, worker hosts, `apply_candidate`. |
 | Workbench | [workbench](../knowledge/workbench.md) | Format 1, create, open, close, ownership, recents, Welcome and New Workbench pages, the workbench editor and its sections, additional folders, saved command prefixes. |
-| Files Git status | [Files Git status](../knowledge/files-git-status.md) | Opt-in status overlay, scoped refresh, confined local Git reads, staged and unstaged comparisons and per-file HEAD history in central tabs. |
+| Files Git status | [Files Git status](../knowledge/files-git-status.md) | Opt-in status and per-file actions in Files; scoped local, branch and commit reviews stay in Changes and artifacts and open only file diffs beside Chat. |
 | Workbench storage | [workbench-storage](../knowledge/workbench-storage.md) | Per-folder SQLite, current-schema validation, session, message and event rows. |
 | Knowledge ingest | [knowledge-ingest](../knowledge/knowledge-ingest.md) | Background document selection, hashing, limits, status events, reindex. |
 | Indexer process | [indexer-process](../knowledge/indexer-process.md) | The VERA Indexer utility process; main keeps every SQLite write. |
@@ -166,6 +169,12 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Verification fixtures | [demo-onboarding](../knowledge/demo-onboarding.md) | The fictional board corpus under `tests/fixtures`. |
 
 Facts that span components:
+
+- Chat can open scoped local files in the workbench or its approved additional folders.
+  An HTML report uses an explicit confirmation of the canonical destination before desktop handoff.
+
+- Desktop can stage the next prompt, model and reasoning while an ordinary turn is active.
+  Changed settings are admitted with a fresh turn on Send, and unchanged sends can steer the active turn.
 
 - Ordinary desktop sessions can pause on a structured question. The owning workbench’s optional timeout applies a valid recommended choice in main, with an automatic outcome in the chat and export. Pending state replays across renderer reloads, appears in the existing workbench activity menu, and keeps authorization in the separate ApprovalGate.
 

@@ -43,9 +43,11 @@ Theme tokens, text sizes, product-wide UI rules and keyboard conventions are in 
   Files (`docs`), Changes, Artifacts, Plan, Bookmarks, Runs, Terminal. The workbench field
   `interface.right_panel_tabs` (Edit workbench > Interface > Right panel tabs) picks the visible
   tabs; `defaultRightPanelTabs` is every tab except Bookmarks.
-- Instructions and skills, Changes, Artifacts, Plan and Bookmarks have content only with an open
-  chat session; Files, Runs and Terminal with any open workbench. A tab without content shows
-  "Panel content will be available here."
+- Instructions and skills, recorded changes, artifacts, Plan and Bookmarks have session content
+  only with an open chat. Changes and artifacts also shows local Git changes and a separate inline
+  comparison mode when Git status is enabled, even without a session. Files, Runs and Terminal have content
+  with any open workbench.
+  A tab without content shows "Panel content will be available here."
 - Entering a workbench selects Files when enabled, or the first available tab otherwise. It does
   not open a collapsed panel or change the selection when switching sessions in the same workbench.
 - With every tab hidden the panel and its toggle are absent and the main area offers a Right
@@ -116,7 +118,7 @@ Agent and model effective on→off selections open a portaled native disclosure 
 | Change requested | Start with | Focused verification |
 |---|---|---|
 | Routes and settings sections | App.tsx, components/settings.tsx | browser acceptance |
-| Notification preferences | components/notification-controls.tsx inside privacy-settings.tsx, shared settings contract | notification-settings.spec.ts and native settings restart |
+| Notification preferences, WAV import and sound preview | components/notification-controls.tsx inside privacy-settings.tsx, lib/notification-sound.ts, shared settings contract | notification-settings.spec.ts and native settings restart |
 | In-app Activity | components/activity-view.tsx, hooks/use-session-activity.ts, App.tsx | background-sessions.spec.ts and session-question.spec.ts |
 | Panels/geometry | components/shell.tsx, lib/layout.ts | preferences.test.ts and native foundation acceptance |
 | Viewport containment and regional scrolling | styles.css, App.tsx | tests/e2e/session-scroll.spec.ts |

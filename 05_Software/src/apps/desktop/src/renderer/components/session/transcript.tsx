@@ -632,7 +632,7 @@ const MessageRow = memo(function MessageRow({
               {t("chat.pending")}
             </span>
           )}
-          <Markdown text={item.text} />
+          <Markdown text={item.text} sessionId={sessionId} workbenchId={workbenchId} />
           {!!item.images?.length && workbenchId && (
             <TranscriptImages key={workbenchId} workbenchId={workbenchId} paths={item.images} />
           )}
@@ -647,14 +647,14 @@ const MessageRow = memo(function MessageRow({
           {item.streaming ? (
             // Only the growing last block is parsed again per frame; message.done renders it whole.
             streamingBlocks(item.text).map((block, index) => (
-              <Markdown key={String(index)} text={block} assistantActions streaming />
+              <Markdown key={String(index)} text={block} sessionId={sessionId} assistantActions streaming />
             ))
           ) : (
             <Markdown
               text={item.text}
               citations={item.citations}
               onCitation={onCitation}
-              captureSessionId={sessionId}
+              sessionId={sessionId}
               captureMessageId={id}
               workbenchId={workbenchId}
               assistantActions

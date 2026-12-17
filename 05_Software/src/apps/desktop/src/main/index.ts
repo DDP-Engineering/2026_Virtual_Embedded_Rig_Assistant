@@ -90,6 +90,7 @@ import { BrowserHost } from "./browser/host.js";
 import { BrowserAccessPolicy, type BrowserOwner } from "./browser/policy.js";
 import { BrowserRuntime } from "./browser/runtime.js";
 import { CatalogChecks } from "./catalog-checks.js";
+import { chatHtmlConfirmation, openChatFile } from "./chat-file-action.js";
 import { ChatImports, chatImportRoots } from "./chat-import.js";
 import { ChatgptAuth } from "./chatgpt-auth.js";
 import { CredentialFile } from "./credentials.js";
@@ -112,6 +113,7 @@ import {
   sanitizeSessionSummary,
 } from "./events.js";
 import { createFileAccess } from "./file-access.js";
+import { BranchReviewService } from "./git/branch-review-service.js";
 import { GitDiffService } from "./git/diff-service.js";
 import { GitHistoryService } from "./git/history-service.js";
 import { GitReader } from "./git/read.js";
@@ -174,6 +176,7 @@ import { loadWindowState, saveWindowState, type WindowState } from "./window-sta
 import { openWiresharkFrame } from "./wireshark.js";
 import { WiresharkFrameSnapshots } from "./wireshark-snapshots.js";
 import { publicWorkbenchFolders } from "./workbench-folders.js";
+import { workbenchMemory } from "./workbench-memory.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 import { createDesktopWorkerPool } from "./worker-pool.js";
 
@@ -428,6 +431,7 @@ const settings = new SettingsService({
     if ((announcedSettings?.interactiveBrowser === true) !== (next.interactiveBrowser === true))
       browserNoticeSince = performance.now();
     browserAccess.reconcile();
+    for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
     emitAppEvent({ topic: "app", id: "app", event: settingsChangedEvent(announcedSettings, next) });
     announcedSettings = next;
     turnLimit.refresh();
@@ -461,12 +465,18 @@ const workbenchHost: Omit<WorkbenchHost, "changed"> = {
 };
 function workbenchChanged(source: WorkbenchService, event: Parameters<WorkbenchHost["changed"]>[0]): void {
   const type = event.event.type;
+  if (type === "config.changed")
+    runtimes
+      .all()
+      .find((runtime) => runtime.workbench === source)
+      ?.sessions.reconcileMemory();
   if (source === workbench()) {
     if (type === "closed") display.closed(event.id);
     if (type === "config.changed") {
       gitStatus.reconcile();
       gitDiff.reconcile();
       gitHistory.reconcile();
+      branchReview.reconcile();
       browserNoticeSince = performance.now();
       browserAccess.reconcile();
     }
@@ -518,6 +528,15 @@ const gitScope = () => {
     return undefined;
   }
 };
+const branchReview = new BranchReviewService({
+  scope: gitScope,
+  reader: gitReader,
+  label: (id, value) => display.gitReviewLabel(id, value),
+  patch: (id, path, result) => ({
+    ...display.gitDiff(id, path, result),
+    displayPath: display.gitReviewLabel(id, path),
+  }),
+});
 const gitDiff = new GitDiffService({
   scope: gitScope,
   resolve: (id, path) => display.resolve(id, path),
@@ -557,6 +576,8 @@ const gitStatus = new GitStatusService({
       id: update.workbenchId,
       event: { type: "git.status", update },
     }),
+  checked: (owner) =>
+    emitAppEvent({ topic: "workbench", id: owner.workbenchId, event: { type: "git.status.checked", owner } }),
 });
 /** Installed plugins live under userData; enablement is per workbench (workbench.yaml). */
 const plugins = new PluginStore({ root: join(dataLocations.paths.userData, "plugins") });
@@ -929,6 +950,8 @@ const sessionOptions: Omit<
   version: app.getVersion(),
   target: () =>
     window && !window.isDestroyed() ? { webContents: window.webContents, url: rendererUrl } : undefined,
+  canConfirmMemory: () =>
+    !!window && !window.isDestroyed() && !window.webContents.isDestroyed() && !window.webContents.isCrashed(),
   // Instrumented builds may resolve fixture plugins from VERA_TEST_PROGRAMS for e2e; otherwise provisioning does.
   programs: {
     runner: programs,
@@ -978,6 +1001,7 @@ const runtimes = new WorkbenchRuntimes({
     gitStatus.reconcile();
     gitDiff.reconcile();
     gitHistory.reconcile();
+    branchReview.reconcile();
     announceActivity();
   },
 });
@@ -1645,6 +1669,11 @@ ipcMain.handle(
           sep,
         ),
       "git.diff": (request) => gitDiff.request(request),
+      "git.branchTips": (request) => branchReview.tips(request),
+      "git.branchChanges": (request) => branchReview.changes(request),
+      "git.commitTips": (request) => branchReview.commitTips(request),
+      "git.commitChanges": (request) => branchReview.commitChanges(request),
+      "git.branchPatch": (request) => branchReview.patch(request),
       "git.historyEligibility": (request) => gitHistory.eligibility(request),
       "git.history": (request) => gitHistory.history(request),
       "git.status": (request) => {
@@ -1787,6 +1816,34 @@ ipcMain.handle(
             (absolute) => shell.openPath(absolute),
           ),
         ),
+      "session.localFile.open": ({ path, workbenchId, sessionId }) => {
+        const route = router.session(sessionId, workbenchId);
+        const target = display.resolve(workbenchId, path);
+        const authorizePath = (value: string) => {
+          if (credentials.containsSecret(value)) throw veraError("DENIED");
+        };
+        authorizePath(target);
+        return openChatFile(target, {
+          scope: () => {
+            const owner = router.verify(route);
+            if (!holdsSession(route.db, sessionId)) throw veraError("CONFLICT");
+            return { root: owner.folder, grants: owner.config.additional_folders };
+          },
+          protectedRoots: [dataLocations.paths.userData, dataLocations.paths.logs],
+          authorizePath,
+          confirm: async (resolved) => {
+            if (!window || window.isDestroyed() || quitting) throw veraError("DENIED");
+            const result = await dialog.showMessageBox(
+              window,
+              chatHtmlConfirmation(interfaceLanguage(), resolved),
+            );
+            if (quitting) throw veraError("DENIED");
+            return result.response === 1;
+          },
+          open: (absolute) => shell.openPath(absolute),
+          reveal: (absolute) => shell.showItemInFolder(absolute),
+        });
+      },
       // Session requests run in the workbench holding the session, or the named one (REQ-FUNC-038c9b9b).
       "session.list": async ({ workbenchId }) => {
         const route = router.workbench(workbenchId);
@@ -2023,24 +2080,31 @@ ipcMain.handle(
           { purpose: "metadata" },
           workbenchId,
         ),
-      "session.image.capability": async ({ workbenchId, sessionId }) => {
+      "session.image.capability": async ({ workbenchId, sessionId, modelRef }) => {
+        if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
         const route = router.session(sessionId, workbenchId);
-        return route.runtime.sessions.imageCapability(workbenchId, sessionId, () => {
-          router.verify(route);
-        });
+        return route.runtime.sessions.imageCapability(
+          workbenchId,
+          sessionId,
+          () => {
+            router.verify(route);
+          },
+          modelRef,
+        );
       },
-      "session.send": ({ sessionId, text, images }) =>
+      "session.send": ({ sessionId, text, images, configuration }) =>
         router.inSession(
           sessionId,
           async (s, owner) => {
             // Image identities resolve only while the session's workbench is shown (Display identities).
-            const sent = images?.length
-              ? await s.sendWithImages(
-                  sessionId,
-                  text,
-                  images.map((path) => display.resolveSessionImagePath(owner.config.id, path)),
-                )
-              : s.send(sessionId, text);
+            const paths = images?.map((path) => display.resolveSessionImagePath(owner.config.id, path));
+            if (configuration && credentials.containsSecret(configuration))
+              throw { code: "INVALID", messageKey: "errors.INVALID" };
+            const sent = configuration
+              ? await s.sendConfigured(sessionId, text, configuration, paths)
+              : paths?.length
+                ? await s.sendWithImages(sessionId, text, paths)
+                : s.send(sessionId, text);
             embeddingWarmup.request(owner.config.id);
             return sent;
           },
@@ -2057,6 +2121,21 @@ ipcMain.handle(
         route.runtime.sessions.answerQuestion({ workbenchId, db: route.db }, sessionId, questionId, reply);
         return {};
       },
+      "session.memory.pending": ({ sessionId, workbenchId }) => {
+        const route = router.session(sessionId, workbenchId);
+        router.verify(route);
+        return route.runtime.sessions.memoryPending({ workbenchId, db: route.db }, sessionId);
+      },
+      "session.memory.decide": ({ sessionId, workbenchId, proposalId, decision }) => {
+        const route = router.session(sessionId, workbenchId);
+        router.verify(route);
+        return route.runtime.sessions.decideMemory(
+          { workbenchId, db: route.db },
+          sessionId,
+          proposalId,
+          decision,
+        );
+      },
       "session.approval.decide": (request) =>
         router.inSession(
           request.sessionId,
@@ -2067,9 +2146,10 @@ ipcMain.handle(
           },
           { purpose: "metadata" },
         ),
-      "session.reasoning.get": ({ sessionId }) =>
+      "session.reasoning.get": ({ sessionId, modelRef }) =>
         router.inSession(sessionId, async (s) => {
-          const value = await s.reasoningOptions(sessionId);
+          if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
+          const value = await s.reasoningOptions(sessionId, modelRef);
           return {
             modelRef: credentials.scrub(value.modelRef),
             options: value.options.map((v) => credentials.scrub(v)),
@@ -2276,6 +2356,12 @@ ipcMain.handle(
         }
         return entries;
       },
+      ...workbenchMemory(
+        workbench,
+        (id, text) => display.scrub(id, text),
+        (value) => credentials.containsSecret(value),
+        (expectedCount) => sessions().resetMemory(expectedCount),
+      ),
       "workbench.config.get": async () =>
         publicWorkbenchFolders(await workbench().getConfig(), (text) => credentials.scrub(text)),
       "workbench.storage": ({ workbenchId }) => workbench().storageSize(workbenchId),
@@ -2432,17 +2518,21 @@ async function createWindow(state: WindowState): Promise<void> {
   );
   window.webContents.on("render-process-gone", () => {
     shownSession = undefined;
+    for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
     gitStatus.stop();
     gitDiff.stop();
     gitHistory.stop();
+    branchReview.stop();
   });
   window.on("closed", () => {
     gitStatus.stop();
     gitDiff.stop();
     gitHistory.stop();
+    branchReview.stop();
     capture.interrupt();
     clearSubscriptions();
     window = undefined;
+    for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
   });
   window.once("ready-to-show", () => window?.show());
   // electron-vite supplies this only to the development launch.

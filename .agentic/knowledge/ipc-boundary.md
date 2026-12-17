@@ -84,7 +84,8 @@ downloads.list/open are strict workbench-scoped channels; open takes only a UUID
 
 - `wireshark.openFrame` accepts a session ID, completed message ID, opaque capture citation and optional bounded display filter. Main routes through the owning session and checks the active workbench again before launching. The renderer receives `{ filterAdjusted }` or a localized diagnostic.
 
-- session.reasoning.get takes sessionId; session.reasoning.set takes sessionId/modelRef/reasoning (nullable for Default). Both return strict modelRef/options/selected metadata. Main delegates to the owned session, scrubs returned strings, and rejects credential-bearing setters. Preload derives channel authorization from shared contracts; mock metadata/save behavior mirrors current provider profiles and session events.
+- session.reasoning.get takes sessionId and accepts an optional draft model override, as does session.image.capability. session.reasoning.set takes sessionId/modelRef/reasoning (nullable for Default). Reasoning calls return strict modelRef/options/selected metadata. session.send accepts optional model/reasoning configuration for a fresh turn. Main delegates to the owned session, scrubs returned strings, and rejects credential-bearing model/effort inputs. Preload derives channel authorization from shared contracts; mocks mirror provider profiles and session events.
+- session.localFile.open takes the workbench, session and a normalized ordinary local path. Main checks exact ownership, live additional-folder grants, protected paths and known credentials. PathGuard refuses ignored paths and filesystem redirects. HTML requires native confirmation of the canonical target and revalidation before the shell handoff. Other allowlisted documents open through their default application; other file types are revealed.
 
 - session.archive.set requires an exact sessionId and boolean archived, rejects
   extra/missing fields and returns a sanitized SessionSummary. Main delegates to
@@ -141,6 +142,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 
 - Shared defineChannel, channels, Channel, Request, Response, VeraError and VeraBridge.
 - `git.status` and its workbench event carry the Files view ID and active lease. Desktop main owns the typed operations and [Display presentation](files-git-status.md).
+- `git.commitTips` takes the active Files scope; `git.commitChanges` adds two issued UUIDs for the base and target. The shared `git.branchPatch` request uses only the review UUID and row, never caller-provided revisions or paths.
 - providers.list/save/remove/models/test use strict public projections and key-bearing write requests; [Providers](providers.md) owns main-only values, consent, configuration and bounded hints. Main scrubs known-secret error params and event user text before transport.
 - providers.models returns text and image input modalities as part of each model's capabilities. Custom providers.list/save carry the optional imageModels list of enabled IDs per connection. `providers.image.capability` resolves a validated workbench draft model reference (or the application default) and returns its image capability through the main gateway.
 - providers.chatgpt.login/cancel/status/logout use strict metadata and guarded manualCode/promptId requests. app.openExternal requires confirmed:true and HTTP(S); main further confines OAuth to the pinned auth page. [Providers](providers.md) owns secret isolation and lifecycle.
@@ -184,6 +186,9 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   [Application data](app-data.md) owns schema defaults, validation and persistence semantics.
 
 `docs.imageThumbnail` returns a Display-safe label and public path for the current workbench, plus an optional bounded PNG and detected raster format. Main reads confined byte windows at one file revision, caps the source at 20 MiB, and applies the active Display byte policy before decoding. A persisted lexical alias keeps its spelling in the label and uses the normalized workbench path for reading and viewer activation. Desktop snapshots and live events project image paths as workbench-scoped Display identities. A desktop resend resolves those identities back to the underlying paths used by durable rows, exports and provider projections.
+
+- `session.memory.pending` and `session.memory.decide` take workbench and session identity and route to the exact live service without waiting for turn preparation. Pending returns the canonical displayed draft and a masked previous version. Decide matches a single-use proposal UUID, revalidates the draft and revision, and can return an already committed matching receipt. Durable `memory.proposed` and `memory.settled` events carry identity and outcome metadata.
+- `workbench.memory.*` management requests identify the foreground workbench and its index lease. Lists use bounded server-side pages and report the full note count alongside the match count. Detail projects note content under Display masking. Updates and deletes check the note revision. Reset requires the workbench lock and the confirmed count of all notes. Source navigation resolves the current note's session from the same database.
 
 ## Invariants
 

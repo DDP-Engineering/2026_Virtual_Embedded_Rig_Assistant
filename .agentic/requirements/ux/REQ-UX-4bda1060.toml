@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-4bda1060"
+
+title = "Confirm a counted workbench memory reset"
+
+status = "active"
+
+requirement = """
+When a user opens the saved notes manager of a writable workbench with saved notes, Desktop shall offer a reset that requires explicit confirmation showing the total note count and permanent deletion, independently of the agent memory preference and current filter.
+"""
+
+verification = "From an empty and a read-only workbench observe the disabled action; from a writable workbench with a filtered list cancel and confirm the counted dialog, then check respectively that the saved notes remain and that the list is empty."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/memory-notes.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/"]
+
+linked_tests = ["05_Software/tests/e2e/workbench-memory.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

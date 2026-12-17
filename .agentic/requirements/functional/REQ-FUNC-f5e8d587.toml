@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-f5e8d587"
+title = "Report an empty committed tree comparison"
+status = "active"
+requirement = "When admitted commit trees have no scoped file differences, Compare commits shall show an empty comparison rather than an unavailable result."
+verification = "Select the same issued commit for both endpoints and assert an empty comparison with no file rows."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/libraries/shared/src/git-review.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

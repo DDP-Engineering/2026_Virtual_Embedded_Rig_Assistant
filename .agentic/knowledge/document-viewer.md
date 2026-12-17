@@ -77,7 +77,7 @@ progress travels through existing workbench events.
   in that tab only (REQ-REL-6fc27952). `useDocumentTabs()` exposes select/close/retry, the kept
   place (`{page}`, `{line, scroll?}` or `{scroll}`, held in a ref so scrolling never re-renders), the opener
   and a one-shot focus request.
-- Git comparison targets use a distinct key per path and comparison. History uses a separate target keyed by path. They share tab operations and keep Chat mounted. The provider holds results for the enabled workbench activation, verifies workbench, lease, path and applicable comparison, and clears content on Display refresh. A retired activation drops Git tabs, their results and opener references. The provider stores ordinary targets in the existing version-1 record and keeps Git targets transient. PatchDocument presents masked source context and hunks through DiffViewer. GitHistoryView presents inert commit text and localized dates and bounded status notices.
+- Git comparison targets use a distinct key per path and comparison. History uses a separate target keyed by path. They share tab operations and keep Chat mounted. The provider holds results for the enabled workbench activation, verifies workbench, lease, path and applicable comparison, and clears content on Display refresh. A retired activation drops Git tabs, their results and opener references. The provider stores ordinary targets in the existing version-1 record and keeps Git targets transient. Opening, using or retiring a commit review tab does not write that record; a pending normal save while the patch is selected retains the most recent ordinary selection. PatchDocument presents masked source context and hunks through DiffViewer. GitHistoryView presents inert commit text and localized dates and bounded status notices.
 - Recorded session edit tabs open from Changes and use a transient sessionChange target with
   change ID, session ID and path. The provider scopes tabs to workbench and session, checks the
   detail response IDs and shares per-attempt retry. SessionChangeDiff presents the stored patch
@@ -114,6 +114,11 @@ progress travels through existing workbench events.
   state. Reopen selects its newest eligible member and loads it in a new attempt. Display policy changes
   conceal closed labels as well as open labels, and a Git index lease change removes stale targets.
   `TabSearch` matches visible labels and paths in the shown strip and returns focus to the chosen tab.
+  Only workbench Git file patches use central, lease-scoped targets; comparison setup and results stay in
+  the Changes and artifacts panel. Its file rows share one reusable Git preview independent of the Files preview.
+  Pinned tabs keep their patch targets. Visible local patches refresh in place, keeping tab focus and scroll.
+  Two Git preview reads may overlap. The most recent waiting selection starts when a slot is freed, and an
+  earlier answer cannot overwrite a newer tab attempt.
 - Show beside Chat reuses the selected document or Git diff in the right central pane. Chat stays
   mounted and interactive on the left. The 640 px center threshold restores ordinary single-pane tab
   navigation in a compact window. The divider supports pointer and keyboard input and keeps each

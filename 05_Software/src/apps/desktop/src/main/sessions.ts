@@ -44,9 +44,11 @@ import {
   type EmbeddingModelId,
   type EventEnvelope,
   type HelpLanguage,
+  type MemoryDecision,
   type PermissionMode,
   partsSearchDefaults,
   type QuestionReply,
+  resolveMemoryEnabled,
   resolveNextSteps,
   type SessionEvent,
   type SessionSummary,
@@ -168,6 +170,7 @@ export class SessionsHost {
       workbench: WorkbenchService;
       terminals?: (workbenchId: string) => TerminalReader;
       settings: SettingsService;
+      canConfirmMemory?: () => boolean;
       allowDelegatedFullAccess?: () => boolean;
       modelCalibrations?: ModelCalibrationStore;
       gateway: () => ProviderGateway;
@@ -402,6 +405,20 @@ export class SessionsHost {
         };
         this.service = new SessionService({
           compactToolOffers: true,
+          memory: {
+            canConfirm: () => options.canConfirmMemory?.() ?? options.target() !== undefined,
+            enabled: () => {
+              assertCurrent();
+              return resolveMemoryEnabled(
+                options.settings.get().settings.memoryEnabled,
+                options.workbench.getSnapshot().config.memory,
+              );
+            },
+            notes: () => {
+              assertCurrent();
+              return options.workbench.memoryNotes();
+            },
+          },
           db,
           root: snapshot.folder,
           ...(options.settled ? { onWorkSettled: options.settled } : {}),
@@ -542,11 +559,16 @@ export class SessionsHost {
     }).finally(() => this.finished());
   }
   /** Resolve the session's model on the host queue. Catalog I/O may outlive this queue slot. */
-  async imageCapability(workbenchId: string, sessionId: string, guard?: () => void) {
+  async imageCapability(
+    workbenchId: string,
+    sessionId: string,
+    guard?: () => void,
+    modelRef?: string | null,
+  ) {
     const { completion } = await this.run(
       (service) => {
         if (this.options.workbench.getSnapshot().config.id !== workbenchId) throw veraError("CONFLICT");
-        return { completion: service.imageCapability(sessionId) };
+        return { completion: service.imageCapability(sessionId, modelRef) };
       },
       { purpose: "metadata" },
       guard,
@@ -622,6 +644,26 @@ export class SessionsHost {
     this.assertScope(scope);
     if (this.shutdown || !this.service || this.db !== scope.db) throw veraError("CONFLICT");
     this.service.answerQuestion(sessionId, questionId, reply);
+  }
+  memoryPending(scope: SessionScope, sessionId: string) {
+    this.assertScope(scope);
+    if (this.shutdown || this.db !== scope.db) return null;
+    return this.service?.memoryPending(sessionId) ?? null;
+  }
+  decideMemory(scope: SessionScope, sessionId: string, proposalId: string, decision: MemoryDecision) {
+    this.assertScope(scope);
+    if (this.shutdown || !this.service || this.db !== scope.db) throw veraError("CONFLICT");
+    return this.service.decideMemory(sessionId, proposalId, decision);
+  }
+  reconcileMemory(): void {
+    this.service?.reconcileMemory();
+  }
+  /** Clear workbench memory without preparing a new session when none is active. */
+  resetMemory(expectedCount: number): number {
+    if (this.shutdown) throw veraError("BUSY");
+    const workbench = this.options.workbench;
+    if (this.service && this.db === workbench.getDatabase()) return this.service.resetMemory(expectedCount);
+    return workbench.memoryNotes().reset(expectedCount);
   }
   /** Whether a subscription with this ID is open here. */
   holdsSubscription(subscriptionId: string): boolean {

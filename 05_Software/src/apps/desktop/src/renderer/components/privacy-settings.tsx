@@ -1,5 +1,5 @@
 // REQ-UX-032aab57
-import type { Settings, SettingsPatch } from "@vera/shared";
+import { defaultMemoryEnabled, type Settings, type SettingsPatch } from "@vera/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDelegatedAccessDraft } from "./delegated-access-setting.js";
@@ -10,7 +10,7 @@ import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js"
 export function PrivacySettings({
   privacy,
   notifications,
-  backgroundPreferences,
+  appPreferences,
   traySupported = false,
   saving: savingPreferences,
   update,
@@ -18,7 +18,7 @@ export function PrivacySettings({
 }: {
   privacy: Settings["privacy"];
   notifications: Settings["notifications"];
-  backgroundPreferences: Pick<Settings, "keepComputerAwake" | "minimizeToTrayOnClose">;
+  appPreferences: Pick<Settings, "keepComputerAwake" | "minimizeToTrayOnClose" | "memoryEnabled">;
   traySupported?: boolean;
   saving: boolean;
   update: (patch: SettingsPatch) => Promise<boolean>;
@@ -27,25 +27,26 @@ export function PrivacySettings({
   const { t } = useTranslation();
   const masking = useSettingsDraft(appMaskingValues(privacy));
   const alerts = useSettingsDraft(notifications);
-  const background = useSettingsDraft({
-    keepComputerAwake: backgroundPreferences.keepComputerAwake ?? false,
-    minimizeToTrayOnClose: backgroundPreferences.minimizeToTrayOnClose ?? false,
+  const preferences = useSettingsDraft({
+    keepComputerAwake: appPreferences.keepComputerAwake ?? false,
+    minimizeToTrayOnClose: appPreferences.minimizeToTrayOnClose ?? false,
+    memoryEnabled: appPreferences.memoryEnabled ?? defaultMemoryEnabled,
   });
   const delegated = useDelegatedAccessDraft();
   const [savingPolicy, setSavingPolicy] = useState(false);
   const saving = savingPreferences || savingPolicy;
-  const dirty = masking.dirty || alerts.dirty || background.dirty || delegated.dirty;
+  const dirty = masking.dirty || alerts.dirty || preferences.dirty || delegated.dirty;
   useEffect(() => dirtyChanged?.(dirty), [dirty, dirtyChanged]);
   useEffect(() => () => dirtyChanged?.(false), [dirtyChanged]);
   async function save() {
     if (saving || !dirty || !(await delegated.confirm())) return;
     setSavingPolicy(delegated.dirty);
     try {
-      if (masking.dirty || alerts.dirty || background.dirty) {
+      if (masking.dirty || alerts.dirty || preferences.dirty) {
         const saved = await update({
           ...(masking.dirty ? { privacy: { mask: masking.edits } } : {}),
           ...(alerts.dirty ? { notifications: alerts.edits } : {}),
-          ...background.edits,
+          ...preferences.edits,
         });
         if (saved === false) return;
       }
@@ -64,7 +65,7 @@ export function PrivacySettings({
         onCancel={() => {
           masking.reset();
           alerts.reset();
-          background.reset();
+          preferences.reset();
           delegated.reset();
         }}
         onSave={() => void save()}
@@ -77,6 +78,20 @@ export function PrivacySettings({
         }}
       />
       {delegated.field(saving)}
+      <section className="data-settings-group" aria-labelledby="settings-memory-heading">
+        <h3 id="settings-memory-heading">{t("memory.title")}</h3>
+        <label>
+          {t("memory.appDefault")}
+          <input
+            type="checkbox"
+            role="switch"
+            checked={preferences.draft.memoryEnabled}
+            aria-checked={preferences.draft.memoryEnabled}
+            disabled={saving}
+            onChange={(event) => preferences.set({ memoryEnabled: event.currentTarget.checked })}
+          />
+        </label>
+      </section>
       <NotificationControls preferences={alerts.draft} disabled={saving} change={alerts.set} />
       <section className="data-settings-group" aria-labelledby="settings-background-heading">
         <h3 id="settings-background-heading">{t("privacy.backgroundGroup")}</h3>
@@ -87,10 +102,10 @@ export function PrivacySettings({
               id="keep-computer-awake"
               type="checkbox"
               role="switch"
-              checked={background.draft.keepComputerAwake}
-              aria-checked={background.draft.keepComputerAwake}
+              checked={preferences.draft.keepComputerAwake}
+              aria-checked={preferences.draft.keepComputerAwake}
               disabled={saving}
-              onChange={(event) => background.set({ keepComputerAwake: event.currentTarget.checked })}
+              onChange={(event) => preferences.set({ keepComputerAwake: event.currentTarget.checked })}
             />
           </label>
           {traySupported && (
@@ -100,10 +115,10 @@ export function PrivacySettings({
                 id="minimize-to-tray-on-close"
                 type="checkbox"
                 role="switch"
-                checked={background.draft.minimizeToTrayOnClose}
-                aria-checked={background.draft.minimizeToTrayOnClose}
+                checked={preferences.draft.minimizeToTrayOnClose}
+                aria-checked={preferences.draft.minimizeToTrayOnClose}
                 disabled={saving}
-                onChange={(event) => background.set({ minimizeToTrayOnClose: event.currentTarget.checked })}
+                onChange={(event) => preferences.set({ minimizeToTrayOnClose: event.currentTarget.checked })}
               />
             </label>
           )}

@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-709c34b5"
+title = "Play the saved sound for a presented session alert"
+status = "active"
+requirement = "When a native session alert is presented and the saved notification sound is enabled, VERA shall request playback of that sound once, including while its window is hidden."
+verification = "Present a background alert with the window hidden and assert one playback request after show, even for a repeated event; probe Off, a suppressed alert and a failed native presenter."
+affected_paths = ["05_Software/src/apps/desktop/src/main/session-notifications.ts","05_Software/src/apps/desktop/src/main/index.ts","05_Software/src/apps/desktop/src/renderer/App.tsx","05_Software/src/apps/desktop/src/renderer/lib/notification-sound.ts","05_Software/src/libraries/shared/src/events.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/session-notifications.test.ts","05_Software/src/libraries/shared/src/events.test.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

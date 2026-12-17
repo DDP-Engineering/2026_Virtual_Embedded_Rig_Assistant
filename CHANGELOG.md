@@ -13,6 +13,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Keep the right panel and the transcript working when one of them fails to render, and log the error.
 - Say in Files when semantic search is unavailable and how to restore the embedding model.
 - Name the scanned pages of a mostly text PDF when the agent reads them, so their missing text is known.
+- Review agent memory proposals and manage saved workbench notes in Desktop.
+- Clear all saved memory notes and expire pending proposals in the current workbench.
+- Open local file links and HTML reports directly from chat.
+- Open staged and unstaged patches directly and compare committed Git branches offline.
+- Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
 
 ### Changed
 
@@ -27,6 +32,13 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Start an indexing pass at most 10 s after the first change, even while files keep changing.
 - Start faster and do less work per message: lazy Settings, terminal and browser; cached plugins.
 - Read less on repeated actions: dictation, `read_doc`, kit wheels, Runs rows, Git view, searches.
+- Clarify the 16 Classic sounds and local Cinema WAV imports in Settings help.
+- Group app and workbench memory controls under Data & privacy.
+- Align workbench settings across all sections and group the right panel switches in a grid.
+- Recreate older `.vera/vera.db` files for the memory schema. This discards stored chat history and indexes.
+- Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
+- Prepare the next prompt, model and reasoning level while VERA is replying.
+- Group recorded file edits by session turn when their tool call can be linked.
 
 ### Fixed
 
@@ -52,6 +64,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Show the reason for a failed turn and a failed plugin action in the CLI chat.
 - Show sidebar errors above the sessions, and never send the same draft text twice.
 - Say "It was not found" instead of an empty operation name for a moved or deleted item.
+- Offer the portable Windows ZIP when updating a portable copy of VERA.
 
 ## [0.14.0] - 2026-12-16
 

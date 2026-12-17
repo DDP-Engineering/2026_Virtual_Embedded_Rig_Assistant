@@ -1,4 +1,4 @@
-// REQ-UX-c4e574c0 REQ-SEC-0634fcfa REQ-UX-a033771c REQ-SEC-5ac0eca4
+// REQ-UX-a60c458a REQ-UX-c4e574c0 REQ-SEC-0634fcfa REQ-UX-a033771c REQ-SEC-5ac0eca4
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -56,6 +56,7 @@ test("native Git tabs share Chat and document navigation and reject a stale copi
     git("init", "-b", "main");
     git("add", "copy");
     git("commit", "-m", "Copy-only history");
+    git("branch", "before-bench");
     git("add", "bench");
     git("commit", "-m", "Workbench history");
     await writeFile(join(folder, "untracked.txt"), "ordinary file");
@@ -101,6 +102,73 @@ test("native Git tabs share Chat and document navigation and reject a stale copi
       )
       .toBe("indexed");
     await page.reload();
+    const docs = page.locator("#panel-docs");
+    const row = (path: string) => docs.locator(`[data-tree-path="${path}"]`);
+    const center = page.locator("[data-source-current]");
+    const strip = page.locator("[data-document-tabs]");
+    const selected = strip.locator('[role="tab"][aria-selected="true"]');
+    const changes = page.locator("#panel-changes");
+    const toggle = page.locator('[data-toggle="right"]');
+    await toggle.click();
+    await page.locator("#tab-docs").click();
+    await expect(row(name)).toBeVisible();
+    const treeTop = (await row(name).boundingBox())?.y;
+    await page.locator("#tab-changes").click();
+    const options = changes.getByRole("button", { name: "Compare…", exact: true });
+    const local = changes.getByRole("button", { name: "Local changes", exact: true });
+    const staged = changes.locator('[data-git-local="staged"]').getByRole("button", { name, exact: true });
+    const unstaged = changes
+      .locator('[data-git-local="unstaged"]')
+      .getByRole("button", { name, exact: true });
+    await expect(staged).toBeVisible();
+    await expect(unstaged).toBeVisible();
+    await expect(local).toHaveAttribute("aria-pressed", "true");
+    const initialSelection = await selected.allTextContents();
+    await options.click();
+    const chooser = changes.getByRole("form", { name: "Git comparison" });
+    await expect(options).toHaveAttribute("aria-pressed", "true");
+    await expect(staged).toHaveCount(0);
+    const branch = chooser.getByLabel("Base branch", { exact: true });
+    await expect(branch).toBeVisible();
+    await expect(selected).toHaveText(initialSelection);
+    await branch.selectOption({ label: "refs/heads/before-bench" });
+    await chooser.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect(chooser).toHaveCount(0);
+    const comparison = changes.locator("[data-git-comparison]");
+    await expect(comparison.getByRole("heading", { name: "Branch comparison" })).toBeVisible();
+    await expect(comparison).toContainText("before-bench → main");
+    const file = comparison.getByRole("button", { name, exact: true });
+    await expect(file).toBeVisible();
+    await expect(selected).toHaveText(initialSelection);
+    await file.click();
+    await expect(selected).toHaveText(`before-bench → main · ${name}`);
+    await expect(center.locator("pre")).toContainText("+base version");
+    await expect(file).toHaveAttribute("aria-pressed", "true");
+    await comparison.getByRole("button", { name: "Edit comparison" }).click();
+    await chooser.getByLabel("Comparison type").selectOption("commits");
+    await expect(chooser.getByLabel("Base commit", { exact: true })).toBeVisible();
+    await expect(chooser.getByLabel("Target commit", { exact: true })).toBeVisible();
+    await chooser.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(file).toBeVisible();
+    await local.click();
+    await expect(comparison).toHaveCount(0);
+    await expect(strip.getByRole("tab", { name: `before-bench → main · ${name}` })).toHaveCount(0);
+    await staged.click();
+    await expect(selected).toHaveText(`Staged: ${name}`);
+    await expect(center.locator("pre")).toContainText("-base version\n+staged version");
+    await unstaged.click();
+    await expect(center.locator("pre")).toContainText("+working version");
+    await writeFile(changed, "updated working version\n");
+    await expect(center.locator("pre")).toContainText("+updated working version");
+    await expect(unstaged).toHaveAttribute("aria-pressed", "true");
+    await expect(strip.locator('[role="tab"]')).toHaveCount(2);
+    await writeFile(changed, "working version\n");
+    await changes.getByRole("button", { name: "Refresh Git status" }).click();
+    await expect(center.locator("pre")).toContainText("+working version");
+    await expect(page.locator("[data-session]")).toHaveCount(0);
+    await page.locator("#tab-docs").click();
+    expect((await row(name).boundingBox())?.y).toBe(treeTop);
+    await expect(docs.getByRole("button", { name: "Refresh Git status" })).toBeVisible();
     await page.locator('[data-action="new-session"]').click();
     const composer = page.getByRole("textbox", { name: "Message", exact: true });
     await expect(composer).toBeEnabled();
@@ -117,10 +185,6 @@ test("native Git tabs share Chat and document navigation and reject a stale copi
       .poll(async () => (await invoke(page, "session.get", { sessionId })).snapshot.activeTurnId)
       .toBeNull();
 
-    await page.locator('[data-toggle="right"]').click();
-    await page.locator("#tab-docs").click();
-    const docs = page.locator("#panel-docs");
-    const row = (path: string) => docs.locator(`[data-tree-path="${path}"]`);
     const transcript = page.locator("[data-transcript]");
     const draft = "Keep this exact draft\nwith its second line.";
     await composer.fill(draft);
@@ -129,9 +193,6 @@ test("native Git tabs share Chat and document navigation and reject a stale copi
       return node.scrollTop;
     });
     expect(scroll).toBe(172);
-    const center = page.locator("[data-source-current]");
-    const strip = page.locator("[data-document-tabs]");
-    const selected = strip.locator('[role="tab"][aria-selected="true"]');
     const menu = docs.locator("[data-tree-menu]");
     async function openDiff(path: string, comparison: "staged" | "unstaged") {
       await row(path).focus();

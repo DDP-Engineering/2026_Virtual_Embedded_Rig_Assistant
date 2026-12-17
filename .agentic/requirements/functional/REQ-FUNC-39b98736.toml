@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-39b98736"
+title = "Group recorded changes by exact turn"
+status = "active"
+requirement = "When a session change has an exact persisted turn link, Changes shall group the operation patch under that turn without collapsing repeated edits."
+verification = "Apply two approved edits to the same file in separate genuine turns, reopen SQLite, and verify their numeric turn attribution, distinct edit IDs and preserved original patches."
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/changes.ts", "05_Software/src/apps/desktop/src/renderer/components/session/changes-tab.tsx"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/changes.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/changes-tab.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

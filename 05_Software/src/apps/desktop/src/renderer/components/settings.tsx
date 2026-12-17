@@ -83,7 +83,7 @@ export function Settings({
         <PrivacySettings
           privacy={snapshot.settings.privacy}
           notifications={snapshot.settings.notifications}
-          backgroundPreferences={snapshot.settings}
+          appPreferences={snapshot.settings}
           traySupported={supportsMinimizeToTray(info?.platform)}
           saving={saving}
           update={update}

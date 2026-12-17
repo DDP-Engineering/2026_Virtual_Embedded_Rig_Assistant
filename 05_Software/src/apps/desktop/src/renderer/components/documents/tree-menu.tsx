@@ -29,11 +29,13 @@ export function TreeMenu({
   y,
   items,
   close,
+  anchor,
 }: {
   label: string;
   x: number;
   y: number;
   items: readonly TreeMenuItem[];
+  anchor?: HTMLElement;
   /** Closes the menu; with `restore` focus goes back to the row. */
   close: (restore: boolean) => void;
 }) {
@@ -71,7 +73,13 @@ export function TreeMenu({
   }, [open, childCount]);
   useEffect(() => {
     const press = (event: MouseEvent) => {
-      if (!(event.target instanceof Node && menu.current?.contains(event.target))) closing.current(false);
+      if (
+        !(
+          event.target instanceof Node &&
+          (menu.current?.contains(event.target) || anchor?.contains(event.target))
+        )
+      )
+        closing.current(false);
     };
     // Only scrolling that moves the rows under the fixed menu closes it, not a chat streaming elsewhere.
     const scroll = (event: Event) => {
@@ -89,7 +97,7 @@ export function TreeMenu({
       window.removeEventListener("resize", dismiss);
       window.removeEventListener("blur", dismiss);
     };
-  }, []);
+  }, [anchor]);
   const find = (action: string | undefined) =>
     [...items, ...items.flatMap((item) => item.items ?? [])].find((item) => item.action === action);
   // The row gets focus back before the item runs, so a dialog it opens returns focus to the row.

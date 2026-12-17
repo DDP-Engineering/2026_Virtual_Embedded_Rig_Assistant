@@ -18,14 +18,19 @@ session history through the shared API; application/edit approval persistence re
 
 - changes.list({sessionId}) returns applied summaries with changeId,sessionId,path,createdAt,added,removed.
   Order is created_at ascending, then integer id; counts derive from recorded unified patch hunks.
-- changes.get({changeId}) returns the same metadata plus stored diff. Identities are positive safe
-  integers; missing session/applied row returns NOT_FOUND, malformed identity INVALID, closed service CONFLICT.
+  A summary has a one-based `turnNumber` only when the change's exact tool call matches a unique
+  same-session start event inside a persisted turn. This uses the event sequence, not timestamps.
+- changes.get({changeId}) returns the base edit metadata plus the stored diff; turn grouping is list
+  metadata. Identities are positive safe integers; missing session/applied row returns NOT_FOUND,
+  malformed identity INVALID, closed service CONFLICT.
 - Main SessionsHost supplies recovery/readiness and active workbench lifetime for reads/reveal.
 - app.revealPath({path}) returns{} after PathGuard canonical/ignore validation and ordinary existing
   file verification and fresh canonical/ignore revalidation with the same target identity immediately
   before native shell.showItemInFolder. Missing files return NOT_FOUND; escaping,
   ignored and redirected exterior paths return DENIED. Read-only workbenches support these read actions.
 - ChangesTab uses a session snapshot and replay subscription to keep the paged edit list current.
+  It shows the newest attributed turn first and unassigned operations last. Operation order and every
+  recorded patch are preserved within each group; it does not calculate a net diff or turn snapshot.
   Activating a row opens the recorded edit in a tab beside Chat, keyed by change ID in its session.
   Different edits to one path have separate tabs. New events refresh the list without opening a tab
   or replacing the active patch. Rows expose their pressed state when their central tab is active.

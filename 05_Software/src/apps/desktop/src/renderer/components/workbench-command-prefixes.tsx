@@ -41,7 +41,7 @@ export function WorkbenchCommandPrefixes({
   if (!rows.length && error === undefined) return null;
   return (
     <section
-      className="workbench-command-prefixes"
+      className="workbench-command-prefixes workbench-settings-group"
       data-command-prefixes
       aria-label={t("approval.allowedCommands")}
     >

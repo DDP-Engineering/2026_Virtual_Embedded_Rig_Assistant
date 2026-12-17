@@ -9,6 +9,8 @@ export const changeSummarySchema = z.strictObject({
   createdAt: z.iso.datetime(),
   added: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   removed: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  /** One-based ordinal of a proven turn in this session's durable event order. */
+  turnNumber: changeIdSchema.optional(),
 });
 export const changeDetailSchema = changeSummarySchema.extend({ diff: z.string() });
 export type ChangeSummary = z.infer<typeof changeSummarySchema>;

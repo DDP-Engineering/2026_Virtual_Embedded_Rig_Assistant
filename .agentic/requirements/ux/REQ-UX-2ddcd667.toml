@@ -1,0 +1,8 @@
+schema = 1
+id = "REQ-UX-2ddcd667"
+title = "Configure Desktop memory with app and workbench preferences"
+status = "active"
+requirement = "When editing memory preferences, Desktop shall show the saved global default and three workbench choices, identify the effective inherited choice, and apply changes only on Save."
+verification = "In the native Desktop, cancel a changed draft, save each choice, reopen and verify stored and effective values."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/privacy-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-config-form.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-editor.tsx"]
+linked_tests = ["05_Software/tests/e2e/workbench-memory.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts"]

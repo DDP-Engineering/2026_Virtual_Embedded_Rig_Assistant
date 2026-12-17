@@ -7,6 +7,7 @@ import type { LlmEvent } from "../llm/gateway.js";
 import { scrubAssistantMessage } from "../llm/message-scrub.js";
 import { createStreamScrubber } from "../llm/stream-scrub.js";
 import type { ToolDefinition } from "../tools/context.js";
+import { isMemoryTool } from "../tools/memory.js";
 import { capToolResult, programToolNames } from "../tools/registry.js";
 
 /** Project arbitrary tool data while retaining enclosing protocol fields. */
@@ -105,9 +106,21 @@ export function maskMessages(
   scrub: (text: string) => string,
   limit?: number,
   toolMask?: (name: string) => ToolDefinition["mask"],
+  protect?: (text: string) => string,
 ): Message[] {
   return messages.map((message) => {
-    if (message.role === "assistant") return scrubAssistantMessage(message, scrub, message.timestamp);
+    if (message.role === "assistant") {
+      const projection = scrubAssistantMessage(message, scrub, message.timestamp);
+      if (!protect) return projection;
+      return {
+        ...projection,
+        content: projection.content.map((part) =>
+          part.type === "toolCall" && isMemoryTool(part.name)
+            ? { ...part, arguments: maskValue(part.arguments, protect) as typeof part.arguments }
+            : part,
+        ),
+      };
+    }
     if (message.role === "system")
       return {
         ...message,
@@ -151,6 +164,7 @@ export class MaskingContextPolicy extends ContextPolicy {
     private readonly masker: () => (text: string) => string,
     private readonly toolLimit?: () => number,
     private readonly toolMask?: (name: string) => ToolDefinition["mask"],
+    private readonly protect?: (text: string) => string,
   ) {
     super();
   }
@@ -163,7 +177,10 @@ export class MaskingContextPolicy extends ContextPolicy {
   ) {
     const scrub = this.masker();
     return this.policy.prepare(
-      { ...input, messages: maskMessages(input.messages, scrub, this.toolLimit?.(), this.toolMask) },
+      {
+        ...input,
+        messages: maskMessages(input.messages, scrub, this.toolLimit?.(), this.toolMask, this.protect),
+      },
       capabilities,
       reduce,
       scrub,

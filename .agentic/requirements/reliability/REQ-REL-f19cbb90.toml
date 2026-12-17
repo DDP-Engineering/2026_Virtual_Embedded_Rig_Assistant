@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-REL-f19cbb90"
+title = "Report unavailable branch review"
+status = "active"
+requirement = "If committed branch review cannot be read, Files shall show an unavailable result without Git diagnostics."
+verification = "Use a nonempty repository without committed HEAD and an internal diagnostic failure; verify typed unavailable without leaking the diagnostic."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/libraries/shared/src/git-review.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/git-branch-patch-view.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts", "05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

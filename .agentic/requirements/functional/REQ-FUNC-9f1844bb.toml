@@ -1,0 +1,13 @@
+schema = 1
+id = "REQ-FUNC-9f1844bb"
+title = "Admit changed composer settings only with a new turn"
+status = "active"
+requirement = "When Desktop sends a prompt with an explicit next-turn model or reasoning choice, SessionService shall accept it only as a new turn and persist the validated choices together with that turn’s admission."
+verification = "Attempt a changed-config send during streaming and assert BUSY with no steering or configuration mutation; after completion send settings and prompt, then inspect the committed preferences and first provider request; verify admission rejection keeps previous settings."
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/service.test.ts", "05_Software/tests/e2e/session-reasoning.spec.ts"]
+spec = ""
+priority = "normal"
+rationale = ""
+created = 2026-12-16
+updated = 2026-12-16

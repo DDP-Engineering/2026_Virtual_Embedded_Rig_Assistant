@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-REL-7c21b9a3"
+title = "Report unavailable commit reviews"
+status = "active"
+requirement = "When an eligible commit catalogue or comparison cannot be read, Compare commits shall report an unavailable state without exposing diagnostics."
+verification = "Inject a private reader error and confirm catalogue and comparison return only the unavailable state; verify malformed shallow metadata returns unavailable, and corrupt a selected object to confirm it is not shown as an empty diff."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/libraries/shared/src/git-review.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts", "05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

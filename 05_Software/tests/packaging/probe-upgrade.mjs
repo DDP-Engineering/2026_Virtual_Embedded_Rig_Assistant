@@ -4,11 +4,15 @@ import { createHash } from "node:crypto";
 import { chmod, cp, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
 import { prepareBundledUv } from "../../../02_Tools/environment/prepare-uv.mjs";
-import { distributionConfig, stageRuntime } from "../../../02_Tools/release/package.mjs";
+import {
+  addPortableUpdateAsset,
+  distributionConfig,
+  stageRuntime,
+} from "../../../02_Tools/release/package.mjs";
 import { checkStagedPayload } from "../../../02_Tools/release/package-checks.mjs";
 import { startUpdateFeed } from "../../../02_Tools/release/update-feed.mjs";
 
@@ -379,9 +383,9 @@ try {
       for (const name of await readdir(output))
         if (name.endsWith(".blockmap") || name.endsWith(".yml"))
           await cp(join(output, name), join(feedRoot, name));
-      if (process.platform === "win32" && version === oldVersion) {
+      if (process.platform === "win32") {
         // Actual portable package layout, generated independently of the NSIS installation.
-        const zipOutput = join(scratch, "portable");
+        const zipOutput = join(scratch, version === oldVersion ? "portable" : "portable-update");
         await builder.build({
           projectDir: staged.stage,
           publish: "never",
@@ -394,7 +398,12 @@ try {
           },
         });
         const zip = (await readdir(zipOutput)).find((p) => p.endsWith(".zip"));
+        assert(zip, "portable update artifact");
         report.artifacts.push({ version, ...(await artifact(join(zipOutput, zip))), target: "portable-zip" });
+        if (version === newVersion) {
+          await cp(join(zipOutput, zip), join(feedRoot, zip));
+          await addPortableUpdateAsset(feedRoot, zip);
+        }
       }
     }
   } else {
@@ -647,6 +656,11 @@ try {
     const available = await portable.invoke("update.check");
     assert.equal(available.offer.version, newVersion);
     assert.equal(available.phase, "available");
+    const newZip = report.artifacts.find(
+      (item) => item.target === "portable-zip" && item.version === newVersion,
+    );
+    assert(newZip, "new portable package");
+    assert.equal(available.offer.link, new URL(basename(newZip.path), feed.url).href);
     await sleep(500);
     assert(feed.requests.slice(before).every((r) => r.path.endsWith(".yml")));
     let denied = false;
@@ -663,7 +677,8 @@ try {
       };
     });
     await portable.page.locator('[data-i18n="nav.settings"]').click();
-    await portable.page.locator('[data-i18n="updates.openRelease"]').click();
+    await portable.page.locator('[data-section="updates"]').click();
+    await portable.page.locator('#section-updates [data-i18n="updates.openRelease"]').click();
     await portable.page.locator("dialog").waitFor({ state: "visible" });
     assert.deepEqual(await app.evaluate(() => Reflect.get(globalThis, "wp31OpenedReleaseLinks")), []);
     await portable.page.locator('[data-i18n="updates.confirm"]').click();

@@ -1,6 +1,31 @@
 import { describe, expect, it } from "vitest";
 import * as shared from "./index.js";
 
+it("projects the latest exact memory proposal and its outcome across replay", () => {
+  const proposalId = "95153db7-c6e9-46e6-97dc-07ab3757de03";
+  const olderId = "15153db7-c6e9-46e6-97dc-07ab3757de03";
+  const proposed = {
+    type: "memory.proposed",
+    proposalId,
+    turnId: "turn",
+    callId: "call",
+  } as const;
+  const receipt = { status: "rejected" } as const;
+  const pending = shared.applySessionEvent(shared.emptySessionState(), proposed);
+  expect(pending.memoryReview).toEqual({ proposalId, turnId: "turn", receipt: null });
+  expect(shared.applySessionEvent(pending, { type: "memory.settled", proposalId: olderId, receipt })).toEqual(
+    pending,
+  );
+  expect(
+    shared.foldSessionEvents([proposed, { type: "memory.settled", proposalId, receipt }]).memoryReview,
+  ).toEqual({
+    proposalId,
+    turnId: "turn",
+    receipt,
+  });
+  expect(pending.memoryReview?.receipt).toBeNull();
+});
+
 it("projects bookmark membership for known users without mutating prior snapshots", () => {
   const events: shared.SessionEvent[] = [
     { type: "message.bookmarked", messageId: "unknown", bookmarked: true },
@@ -270,6 +295,7 @@ function originalProjection(state: shared.SessionState): shared.SessionState {
     recordedCompactionUsage: _compaction,
     compactionUsageBaseline: _baseline,
     contextPending: _pending,
+    memoryReview: _memoryReview,
     ...original
   } = state;
   return {
@@ -616,6 +642,17 @@ const mixed: shared.SessionEvent[] = [
   { type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false },
   { type: "message.delta", messageId: "m2", text: "unfinalized" },
   {
+    type: "memory.proposed",
+    proposalId: "00000000-0000-4000-8000-000000000001",
+    callId: "memory-call",
+    turnId: "t1",
+  },
+  {
+    type: "memory.settled",
+    proposalId: "00000000-0000-4000-8000-000000000001",
+    receipt: { status: "expired" },
+  },
+  {
     type: "question.requested",
     question: {
       questionId: "q_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
@@ -680,6 +717,8 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
       "tool.input": true,
       "tool.done": true,
       "question.requested": true,
+      "memory.proposed": true,
+      "memory.settled": true,
       "question.settled": true,
       "approval.requested": true,
       "approval.decided": true,

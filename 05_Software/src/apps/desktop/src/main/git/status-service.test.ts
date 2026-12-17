@@ -17,16 +17,18 @@ function fixture() {
   const scope = () => active;
   const read = vi.fn(async (_scope: string, _signal: AbortSignal): ReturnType<typeof readStatus> => absent);
   const publish = vi.fn();
+  const checked = vi.fn();
   const close = vi.fn();
   const watch = vi.fn((_scope: string, _change: () => void, _error: () => void) => ({
     close,
     sync: vi.fn(async () => ({ limited: false, added: false })),
   }));
-  const service = new GitStatusService({ scope, read, publish, watch });
+  const service = new GitStatusService({ scope, read, publish, checked, watch });
   return {
     service,
     read,
     publish,
+    checked,
     watch,
     close,
     swap: () => {
@@ -61,6 +63,27 @@ it("debounces changes, coalesces manual refresh with an active read and suppress
   expect(f.publish).toHaveBeenLastCalledWith(expect.objectContaining({ status: failed.status }));
   f.service.request({ ...first, action: "close" });
   expect(f.close).toHaveBeenCalledTimes(1);
+});
+
+it("signals patch invalidation for a watched edit whose porcelain status did not change", async () => {
+  vi.useFakeTimers();
+  const f = fixture();
+  f.read.mockResolvedValue({
+    status: {
+      state: "ready",
+      branch: { kind: "named", name: "main" },
+      changed: 1,
+      conflicts: 0,
+      entries: [{ path: "test.txt", staged: null, unstaged: "M", conflict: false, virtual: false }],
+    },
+  });
+  f.service.request({ ...first, action: "open" });
+  await vi.advanceTimersByTimeAsync(0);
+  f.watch.mock.calls[0]?.[1]();
+  await vi.advanceTimersByTimeAsync(350);
+  expect(f.publish).toHaveBeenCalledOnce();
+  expect(f.checked).toHaveBeenCalledExactlyOnceWith(first);
+  f.service.stop();
 });
 
 it("reconciles after adding watch coverage before publishing a baseline", async () => {

@@ -745,8 +745,10 @@ export class ReferenceRuntime implements AgentRuntime {
             : untilAbandoned(execution, signal, TOOL_ABORT_GRACE_MS));
           output = typeof result === "string" ? result : result.text;
           if (typeof result !== "string") image = result.image;
-          // A write or program that completed stays applied after a stop: the model must see its result.
-          if (signal.aborted && tool.class !== "write" && tool.class !== "program") throw Error("Aborted.");
+          const committed = typeof result !== "string" && result.committed === true;
+          // A completed mutation stays applied after a stop and must retain its result.
+          if (signal.aborted && !committed && tool.class !== "write" && tool.class !== "program")
+            throw Error("Aborted.");
           if (tool.publish) output = tool.publish(args, output);
           if (typeof result !== "string") result.onPublish?.();
         } catch (error) {

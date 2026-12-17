@@ -1,0 +1,11 @@
+schema = 1
+id = "REQ-DATA-0aa5dea2"
+title = "Persist memory notes in the owning workbench database"
+status = "active"
+requirement = "When a workbench memory note is saved, VERA shall persist it in the current format-1 database and retain it across reopen, clearing its origin when the source session is deleted."
+verification = "Save a note, reopen the same database, delete its source session, and retrieve the surviving note without source coordinates."
+affected_paths = ["05_Software/src/libraries/core/src/storage/schema.ts", "05_Software/src/libraries/core/src/storage/repos/memory-notes.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/storage/repos/memory-notes.test.ts", "05_Software/src/libraries/core/src/storage/db.test.ts"]
+priority = "normal"
+created = 2026-12-17
+updated = 2026-12-17

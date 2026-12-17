@@ -19,6 +19,7 @@ import type { AgentBrowserPort } from "./browser.js";
 import type { ChangeHost, PluginChangeHost, PreparedChange } from "./changes.js";
 import type { DelegatedSessionToolHost } from "./delegated-sessions.js";
 import type { HelpHost } from "./help.js";
+import type { AgentMemory } from "./memory.js";
 import type { TerminalReader } from "./terminal-read.js";
 import type { TodoHost } from "./todo.js";
 
@@ -45,6 +46,7 @@ export interface ToolContext {
   artifactWrite?: PluginArtifactAccess;
   artifacts?: ArtifactHost;
   todos?: TodoHost;
+  memory?: AgentMemory;
   askUser?: AskUser;
   knowledge?: DocumentKnowledge;
   /** Project extracted text for the agent before dividing it into parts. */
@@ -96,7 +98,7 @@ export interface ToolDefinition {
     signal: AbortSignal,
     callId?: string,
     deferPublish?: boolean,
-  ): Promise<Record<string, unknown> & { image?: ImageContent; onPublish?: () => void }>;
+  ): Promise<Record<string, unknown> & { image?: ImageContent; onPublish?: () => void; committed?: true }>;
 }
 export function createToolContext(root: string, workers?: WorkerPool): ToolContext {
   return { root, ...(workers ? { workers } : {}), lastReads: new Map() };

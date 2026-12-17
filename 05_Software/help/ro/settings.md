@@ -26,9 +26,9 @@ La alegerea manuală a sursei, selectează dosarul `projects` pentru Claude Code
 
 ### Notificări
 
-Categoria **Clasice** reunește sunete uzuale precum Clopoțel și Ping. Folosește **Importă sunete** pentru a adăuga în **Cinema** unul sau mai multe fișiere WAV PCM locale. Fiecare fragment trebuie să dureze 0,3–5 secunde și să aibă cel mult 4 MB. VERA le copiază în profilul curent la import. Alege un sunet și salvează setarea pentru a-l folosi la notificări.
+**Sunet notificări** este dezactivat implicit. Categoria **Clasice** include 16 sunete, printre care Clopoțel și Ping. Folosește **Importă sunete** pentru a adăuga în **Cinema** fragmente WAV PCM locale. Fiecare fragment trebuie să dureze 0,3–5 secunde și să aibă cel mult 4 MiB. VERA copiază fragmentele în profilul curent.
 
-**Sunet notificări** este dezactivat implicit. Alege un sunet din bibliotecă și folosește **Redă mostra** pentru a-l asculta înainte de salvare. VERA redă sunetul salvat când afișează o notificare, inclusiv când fereastra sa este în zona de notificare.
+Alege un sunet din **Clasice** sau **Cinema** și folosește **Redă mostra** pentru a-l asculta înainte de salvare. VERA redă sunetul salvat când afișează o notificare pe desktop, inclusiv când fereastra este în zona de notificare.
 
 La **Finalizarea unei ture** poți alege **Niciodată**, **În fundal** (implicit) sau **Întotdeauna**. VERA este în fundal când fereastra este minimizată, ascunsă sau nu este activă.
 

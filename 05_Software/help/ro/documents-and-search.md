@@ -62,6 +62,10 @@ Deschide meniul contextual al fișierului modificat (clic dreapta sau **Shift+F1
 
 Comparațiile sunt doar pentru citire și sunt disponibile pentru căi șterse și redenumiri din workbench. Apare un mesaj când există un conflict, un fișier binar, o comparație prea mare sau conținut indisponibil. Deschide fișierele neurmărite cu vizualizatorul obișnuit.
 
+Când starea Git este activată, **Modificări și artefacte** afișează fișierele pregătite și nepregătite pentru commit, inclusiv fără o sesiune Chat. Alege un fișier pentru a vedea diff-ul lângă Chat. Din meniul contextual al filei de previzualizare poți fixa diff-ul într-o filă. Lista și previzualizarea locală vizibilă se actualizează când se schimbă fișierele. Folosește **Reîmprospătează starea Git** pentru o verificare manuală, în special când monitorizarea automată este limitată. Arborele rămâne în **Fișiere**.
+
+În **Compară…**, folosește formularul din panoul din dreapta pentru a compara o ramură locală sau copia locală a unei ramuri la distanță cu commitul HEAD, ori pentru a alege două commituri dintre cele mai recente 50 accesibile din HEAD local. Rezultatele afișează tipul comparației și reviziile folosite. Selectează **Modificări locale** pentru a reveni la fișierele pregătite și nepregătite. Reîmprospătarea unei comparații între ramuri recitește vârfurile pentru aceeași ramură. Comparațiile între commituri rămân pe reviziile selectate. Ambele comparații citesc versiunile comise din workbench, fără fetch sau schimbarea ramurii.
+
 ## Citări
 
 Într-un răspuns, fiecare etichetă de citare numește sursa și locul: pagina, intervalul de pagini, slide-ul, titlul sau intervalul de linii. Selectează o etichetă pentru a deschide documentul în acel loc. O etichetă marcată **Citarea nu a putut fi verificată** indică ceva ce VERA nu a putut confirma, de exemplu o pagină care nu există sau un fișier care s-a modificat între timp; tratează acea afirmație cu precauție.

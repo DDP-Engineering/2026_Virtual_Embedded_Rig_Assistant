@@ -32,6 +32,8 @@ sidebar are described in [workbench editor](workbench-editor.md).
 The format 1 YAML schema uses snake_case for VERA-owned keys, including `docs.max_files`,
 `docs.max_file_mb`, `embeddings.chunk_size` and workbench-scoped `advanced` settings.
 The YAML codec preserves unknown extension keys and translates to the runtime types used by the CLI and Desktop.
+The optional top-level `memory` field uses `inherit`, `on` or `off`. The shared resolver uses the
+live app `memoryEnabled` preference for an omitted or inherited choice, with Off as the default.
 
 Settings, credentials, user skills and installed plugins stay in the application's user data folder;
 a workbench keeps only these entries under `<root>/.vera/`:
@@ -61,6 +63,8 @@ and `agent.model` (`null` or `"<providerId>/<modelId>"`); optional `interactive_
 after trimming) are required; every block has its schema default.
 
 ## Public interface
+
+- Edit workbench → Data & privacy → Memory inherits the saved Memory default from App settings → Data & privacy. Its note manager pages and searches the current lease independently of agent enablement. Note updates and deletes carry the rendered revision, and the write permission follows the workbench lock. The reset action is available when the writable workbench has saved notes, confirms the full unfiltered count and immediately clears the saved notes and pending proposals.
 
 - A terminal workbench settings edit can supply a precondition to `updateConfig`. It checks the current on-disk configuration inside the serialized write, before merging the patch. A rejected precondition leaves that configuration untouched.
 

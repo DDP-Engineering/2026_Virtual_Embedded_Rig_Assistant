@@ -20,6 +20,7 @@ import { grepTool } from "./grep.js";
 import { helpTool } from "./help.js";
 import { listTool } from "./list.js";
 import { loadSkillTool } from "./load-skill.js";
+import { memorySaveTool } from "./memory.js";
 import { parseLogTool } from "./parse-log.js";
 import { readTool } from "./read.js";
 import { capToolResult } from "./result-bounds.js";
@@ -120,6 +121,7 @@ export interface ToolOutcome {
   text: string;
   image?: ImageContent;
   onPublish?: () => void;
+  committed?: true;
   truncated: boolean;
   isError: boolean;
 }
@@ -199,6 +201,8 @@ export class ToolRegistry {
   ): Promise<ToolOutcome> {
     let result: Awaited<ReturnType<ToolDefinition["execute"]>>;
     let isError = false;
+    let memorySave = false;
+    let committed: true | undefined;
     let effectiveSignal = signal;
     try {
       signal.throwIfAborted();
@@ -225,8 +229,10 @@ export class ToolRegistry {
       }
       // The clarification wait belongs to the turn even if its filesystem permissions change.
       effectiveSignal = tool === askUserTool ? signal : toolSignal(ctx, signal);
+      memorySave = tool === memorySaveTool;
       result = await tool.execute(ctx, parsed.data, effectiveSignal, callId, true);
-      effectiveSignal.throwIfAborted();
+      if (memorySave && result.committed === true) committed = true;
+      if (!committed) effectiveSignal.throwIfAborted();
     } catch (error) {
       isError = true;
       result = {
@@ -240,9 +246,15 @@ export class ToolRegistry {
     }
     try {
       const { image, onPublish, ...data } = result;
+      if (memorySave) delete data.committed;
       const capped = this.capResult(ctx, name, data);
       const failed = isError || data.isError === true || JSON.parse(capped.text).isError === true;
-      const outcome = { ...capped, isError: failed, ...(!failed && image && { image }) };
+      const outcome = {
+        ...capped,
+        isError: failed,
+        ...(!failed && image && { image }),
+        ...(!failed && committed && { committed }),
+      };
       if (!failed && onPublish) {
         const publish = () => {
           effectiveSignal.throwIfAborted();
@@ -286,8 +298,15 @@ export class ToolRegistry {
       execute: async (args, signal, callId) => {
         const outcome = await this.execute(ctx, tool.name, args, signal, blocked, callId, true);
         if (outcome.isError) throw Error(outcome.text);
-        const { text, image, onPublish } = outcome;
-        return image || onPublish ? { text, ...(image && { image }), ...(onPublish && { onPublish }) } : text;
+        const { text, image, onPublish, committed } = outcome;
+        return image || onPublish || committed
+          ? {
+              text,
+              ...(image && { image }),
+              ...(onPublish && { onPublish }),
+              ...(committed && { committed }),
+            }
+          : text;
       },
     }));
   }

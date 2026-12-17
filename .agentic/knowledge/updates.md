@@ -32,8 +32,9 @@ the Linux part also carries a signed flat apt repository (`apt-repository.mjs`),
 the apt source `deb [signed-by=...] <feed> /` of deb installs.
 
 The feed is an electron-updater generic folder: `latest.yml`, `beta.yml`, `latest-linux.yml`, `beta-linux.yml`,
-the installers and their `.blockmap` files (`updateFilePattern`). `latest-linux.yml` lists the AppImage and the
-deb. electron-builder also writes `alpha*.yml`, which VERA never reads. GitHub serves `releases/latest/download/`
+the installers and their `.blockmap` files (`updateFilePattern`). Windows channel files list the NSIS installer
+first and the portable ZIP alongside it. `latest-linux.yml` lists the AppImage and the deb.
+electron-builder also writes `alpha*.yml`, which VERA never reads. GitHub serves `releases/latest/download/`
 from the newest published release not marked pre-release, so a version with a pre-release part
 (`1.3.0-beta.1`), published as a GitHub pre-release, reaches no installed build through the release feed.
 A build without a feed schedules no check, and Check now reports "This build has no update feed configured."
@@ -41,7 +42,7 @@ A build without a feed schedules no check, and Check now reports "This build has
 | Distribution | Behaviour |
 |---|---|
 | installed (NSIS, AppImage) | check, download (on click in Notify, at once in Download automatically), install |
-| portable (Windows ZIP) | check only; "Open download link" opens the feed's `.exe` after confirmation |
+| portable (Windows ZIP) | check only; "Open download link" opens the feed's `.zip` after confirmation |
 | managed (deb, or Linux not started as an AppImage) | check only; the confirmed link is the feed's `.deb` |
 
 Installation of a downloaded update starts on Restart to update or when the main window closes or the app
@@ -66,8 +67,9 @@ hand upgrades in place and keeps app data; an older installer rolls back the sam
   requires nonempty publisher configuration before download. Candidate metadata requires
   canonical SHA512; SHA256-only feeds are refused.
 - Portable/managed reject download/install and open only a confirmed feed-derived link of the current offer:
-  the `.exe` for portable, the `.deb` for managed Linux (DebUpdater metadata without APPIMAGE), whose text
-  names apt upgrade from the VERA repository and installing the downloaded .deb.
+  the `.zip` for portable, the `.deb` for managed Linux (DebUpdater metadata without APPIMAGE), whose text
+  names apt upgrade from the VERA repository and installing the downloaded .deb. A missing or untrusted ZIP
+  entry leaves the version notice with no download link.
 - The apt repository is complete, signed by the key `delivery.json` records as `aptKey`, and lists exactly the
   part's deb by name, size and SHA-256; `delivery:verify` checks it with gpgv and warns when a Linux part has none.
 - Downloaded metadata/backend stay pinned. Deferred requests keep windows and turns alive.
@@ -110,7 +112,7 @@ Paths relative to05_Software:
   feed, deb apt repository and publishing.
 - tests/packaging/probe-upgrade.mjs — actual artifact updater probe: a managed (deb) build gets metadata only,
   SHA-512 is required and a corrupt hash is refused, install waits for a pending approval and then
-  really installs, and a portable build gets a release link. It does not check data migration;
+  really installs, and a portable build gets the ZIP link after confirmation. It does not check data migration;
   it does not check upgrade data safety.
 - shared updates.test.ts, main updates/update-backend.test.ts, core approvals.test.ts,
   renderer updates.test.ts, tests/packaging/updates.test.ts and tests/e2e/updates.spec.ts — proof seams.

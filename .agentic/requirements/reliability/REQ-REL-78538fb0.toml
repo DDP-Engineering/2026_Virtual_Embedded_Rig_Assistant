@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-REL-78538fb0"
+
+title = "Keep Git previews responsive and ignore superseded reads"
+
+status = "active"
+
+requirement = "When a Git file or comparison is selected in Changes and artifacts, Desktop shall load its results in the background without blocking Chat or navigation and apply only the current preview request."
+
+verification = "Hold an earlier patch request open, select a second file and use another control, then resolve the earlier request last and check that the latest selected patch remains visible. Pin a patch and verify the next preview leaves it intact."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts", "05_Software/tests/e2e/git-diff-tabs.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

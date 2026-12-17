@@ -1438,7 +1438,7 @@ it("persists supported reasoning independently per session and validates model/o
   expect((await reopened.setReasoning(first.id, null, "replay/read-then-answer")).selected).toBeNull();
 });
 
-it("snapshots reasoning per subsequent model request, preserving the in-flight request", async () => {
+it("keeps reasoning for the whole ordinary turn and applies changes on the next turn", async () => {
   const { service, gateway } = await setup();
   const capabilities = gateway.capabilities.bind(gateway);
   gateway.capabilities = (model, output) => ({
@@ -1474,7 +1474,54 @@ it("snapshots reasoning per subsequent model request, preserving the in-flight r
   }
   expect(await service.waitIdle(row.id)).toEqual({ stopReason: "end" });
   expect(seen.length).toBeGreaterThan(1);
-  expect(seen.slice(1).every((request) => request.reasoning === "high")).toBe(true);
+  expect(seen.every((request) => request.reasoning === "low")).toBe(true);
+  const firstTurnRequests = seen.length;
+  service.send(row.id, "Read the board again");
+  await service.waitIdle(row.id);
+  expect(seen[firstTurnRequests]?.reasoning).toBe("high");
+});
+
+it("admits model and reasoning with a configured new turn, never with steering", async () => {
+  const admission = new core.TurnLimit({ limit: () => 1 });
+  const { service, gateway, host } = await setup({ admission });
+  host.model = (reference) => reference ?? "replay/read-then-answer";
+  const capabilities = gateway.capabilities.bind(gateway);
+  gateway.capabilities = (model, output) => ({
+    ...capabilities(model, output),
+    reasoningOptions: ["low", "high"],
+  });
+  const stream = vi.spyOn(gateway, "stream");
+  const row = service.create();
+  const configuration = { modelRef: "replay/ui-slow", reasoning: "high" };
+  const first = service.send(row.id, "Read the board");
+  await expect(service.sendConfigured(row.id, "Use a different model", configuration)).rejects.toMatchObject({
+    code: "BUSY",
+  });
+  expect(service.send(row.id, "Check the revision").turnId).toBe(first.turnId);
+  await service.waitIdle(row.id);
+  const before = service.get(row.id);
+  await expect(
+    service.sendConfigured(row.id, "Invalid choice", { ...configuration, reasoning: "max" }),
+  ).rejects.toMatchObject({ code: "INVALID" });
+  expect(service.get(row.id)).toEqual(before);
+  const slot = admission.acquire();
+  try {
+    await expect(service.sendConfigured(row.id, "Slow answer", configuration)).rejects.toMatchObject({
+      code: "TURN_LIMIT",
+    });
+    expect(service.get(row.id)).toEqual(before);
+  } finally {
+    slot?.release();
+  }
+  const second = await service.sendConfigured(row.id, "Slow answer", configuration);
+  expect(second.turnId).not.toBe(first.turnId);
+  expect(service.get(row.id).snapshot).toMatchObject(configuration);
+  await service.waitIdle(row.id);
+  expect(
+    stream.mock.calls.some(
+      ([request]) => request.model === configuration.modelRef && request.reasoning === "high",
+    ),
+  ).toBe(true);
 });
 
 it("retains compatible reasoning and resets incompatible model changes to Default", async () => {

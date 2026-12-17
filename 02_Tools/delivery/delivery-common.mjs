@@ -126,6 +126,12 @@ export async function checkUpdateFiles(folder, files, desktopVersion, platform, 
       problems.push(`${name}: version ${info?.version}, expected ${desktopVersion}`);
     const entries = Array.isArray(info?.files) ? info.files : [];
     if (!entries.length) problems.push(`${name}: lists no files`);
+    if (platform === "windows-x64") {
+      for (const asset of files.filter((file) => /\.(exe|zip)$/.test(file))) {
+        if (!entries.some((entry) => entry?.url === asset))
+          problems.push(`${name}: ${asset} is missing from files`);
+      }
+    }
     for (const entry of entries) {
       const url = String(entry?.url ?? "");
       if (!present.has(url) || isUpdateFile(url))

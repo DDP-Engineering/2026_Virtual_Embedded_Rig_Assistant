@@ -1,7 +1,16 @@
 import type { GitStatusEntry, GitStatusOwner, GitStatusUpdate } from "@vera/shared";
 import type { TFunction } from "i18next";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useReducer, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 
@@ -19,7 +28,9 @@ interface GitConnection {
   owner: GitStatusOwner;
   update: GitStatusUpdate | undefined;
   busy: boolean;
-  /** The mounted hook to re-render; none while the Files tab is hidden. */
+  /** Counts ready statuses and checks, so a local review knows when to read its changes again. */
+  revision: number;
+  /** The mounted hook to re-render; none while no view shows it. */
   listener: (() => void) | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
   refresh: () => void;
@@ -40,6 +51,7 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
     owner,
     update: undefined,
     busy: true,
+    revision: 0,
     listener: undefined,
     timer: undefined,
     refresh: () => {},
@@ -50,6 +62,7 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
     if (closed) return;
     connection.update = value;
     connection.busy = false;
+    if (value.status.state === "ready") connection.revision += 1;
     publish();
   };
   const unavailable = () => accept({ ...owner, status: { state: "failed" }, watchLimited: false });
@@ -61,6 +74,10 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
   };
   const off = api.subscribe("workbench", workbenchId, (event) => {
     if (event.type === "git.status" && sameView(owner, event.update)) accept(event.update);
+    if (event.type === "git.status.checked" && !closed && sameView(owner, event.owner)) {
+      connection.revision += 1;
+      publish();
+    }
     if (event.type === "config.changed" && event.config.interface.git_status) reload();
   });
   const offApp = api.subscribe("app", (event) => {
@@ -84,16 +101,20 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
   return connection;
 }
 
-/** Subscribes while the opted-in Files view is mounted, and for GIT_VIEW_KEEP_MS after it hides. */
-export function useGitStatus(workbenchId: string, indexLease: number, enabled: boolean) {
+/**
+ * "on" shows the view; "idle" (hidden, or another source shows it) leaves a kept view to its timer;
+ * "off" (Git status turned off) closes it now. Leaving "on" keeps the view for GIT_VIEW_KEEP_MS.
+ */
+type SourceState = "on" | "idle" | "off";
+
+function useGitStatusSource(workbenchId: string, indexLease: number, state: SourceState) {
   const [, rendered] = useReducer((count: number) => count + 1, 0);
-  const [filtered, setFiltered] = useState(false);
   const active = useRef<GitConnection>(undefined);
 
   useEffect(() => {
     const reusable = kept && kept.owner.workbenchId === workbenchId && kept.owner.indexLease === indexLease;
-    if (!enabled) {
-      if (reusable) closeKeptGitStatus();
+    if (state !== "on") {
+      if (state === "off" && reusable) closeKeptGitStatus();
       return;
     }
     let connection: GitConnection;
@@ -118,16 +139,77 @@ export function useGitStatus(workbenchId: string, indexLease: number, enabled: b
         connection.close();
       }, GIT_VIEW_KEEP_MS);
     };
-  }, [workbenchId, indexLease, enabled]);
+  }, [workbenchId, indexLease, state]);
 
-  const connection = enabled ? active.current : undefined;
+  // Until the effect runs, a changed workbench or lease must not show the previous view's status.
+  const connection =
+    state === "on" &&
+    active.current?.owner.workbenchId === workbenchId &&
+    active.current.owner.indexLease === indexLease
+      ? active.current
+      : undefined;
   return {
     current: connection?.update,
     busy: connection?.busy ?? false,
-    filtered,
-    setFiltered,
+    revision: connection?.revision ?? 0,
     refresh: () => active.current?.refresh(),
   };
+}
+
+const SharedGitStatus = createContext<{
+  lease: number | undefined;
+  workbenchId: string;
+  git: ReturnType<typeof useGitStatusSource>;
+  /** Shows the view until the returned release; `keep` is false when Git status was turned off. */
+  watch: () => (keep: boolean) => void;
+} | null>(null);
+
+/** Files and the active local review share one status view for the foreground workbench. */
+export function GitStatusProvider({
+  children,
+  workbenchId,
+  indexLease,
+}: {
+  children?: ReactNode;
+  workbenchId: string;
+  indexLease: number | undefined;
+}) {
+  const [consumers, setConsumers] = useState(0);
+  const [turnedOff, setTurnedOff] = useState(false);
+  const watch = useCallback(() => {
+    setTurnedOff(false);
+    setConsumers((count) => count + 1);
+    return (keep: boolean) => {
+      if (!keep) setTurnedOff(true);
+      setConsumers((count) => count - 1);
+    };
+  }, []);
+  const state: SourceState =
+    indexLease === undefined ? "off" : consumers > 0 ? "on" : turnedOff ? "off" : "idle";
+  const git = useGitStatusSource(workbenchId, indexLease ?? 0, state);
+  return (
+    <SharedGitStatus.Provider value={{ lease: indexLease, workbenchId, git, watch }}>
+      {children}
+    </SharedGitStatus.Provider>
+  );
+}
+
+/** Subscribes while an opted-in view is mounted, and for GIT_VIEW_KEEP_MS after it hides. */
+export function useGitStatus(workbenchId: string, indexLease: number, enabled: boolean) {
+  const context = useContext(SharedGitStatus);
+  const shared = context?.lease === indexLease && context.workbenchId === workbenchId ? context : null;
+  const watch = shared?.watch;
+  // Read at release: still true when the view unmounts (keep it), false when Git status was turned off.
+  const stillEnabled = useRef(enabled);
+  stillEnabled.current = enabled;
+  useEffect(() => {
+    if (!enabled || !watch) return;
+    const release = watch();
+    return () => release(stillEnabled.current);
+  }, [enabled, watch]);
+  const standalone = useGitStatusSource(workbenchId, indexLease, shared ? "idle" : enabled ? "on" : "off");
+  const [filtered, setFiltered] = useState(false);
+  return { ...(shared?.git ?? standalone), filtered, setFiltered };
 }
 
 export function GitStatusControls({

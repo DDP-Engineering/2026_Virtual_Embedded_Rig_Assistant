@@ -2,7 +2,7 @@ version: Unreleased
 date: null
 entries:
   - category: new
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
       en: While a reply runs, the chat shows the model's reasoning and the tool call it is writing.
       ro: Cât rulează un răspuns, chatul arată raționamentul modelului și apelul pe care îl scrie.
@@ -11,45 +11,24 @@ entries:
   - category: new
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: Set context and output limits for every ticked model of a preset provider.
-      ro: Setează limitele de context și de ieșire pentru fiecare model bifat al unui furnizor.
-      de: Kontext- und Ausgabelimits lassen sich für jedes gewählte Modell eines Anbieters setzen.
-      fr: Définissez les limites de contexte et de sortie pour chaque modèle coché d’un fournisseur.
+      en: Set limits per ticked model of a provider; LM Studio gets a larger output limit and an optional key.
+      ro: Limite pentru fiecare model bifat; LM Studio are limită de ieșire mai mare și cheie opțională.
+      de: Limits je gewähltem Modell; LM Studio mit höherem Ausgabelimit und optionalem Schlüssel.
+      fr: Limites par modèle coché ; LM Studio obtient une sortie plus grande et une clé facultative.
   - category: new
     topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
     text:
-      en: Files says when semantic search is unavailable and how to restore it.
-      ro: Fișiere arată când căutarea semantică nu e disponibilă și cum se repară.
-      de: Dateien zeigt, wenn die semantische Suche fehlt, und wie man sie wiederherstellt.
-      fr: Fichiers indique quand la recherche sémantique manque et comment la rétablir.
+      en: Files says when semantic search is unavailable; documents stay searchable by keyword meanwhile.
+      ro: Fișiere arată când căutarea semantică lipsește; documentele rămân căutabile după cuvinte cheie.
+      de: Dateien meldet fehlende semantische Suche; Dokumente bleiben per Stichwort durchsuchbar.
+      fr: Fichiers signale l’absence de recherche sémantique ; la recherche par mot-clé reste possible.
   - category: improved
-    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
-      en: LM Studio models get a larger default output limit; their API key is marked optional.
-      ro: Modelele LM Studio au o limită de ieșire mai mare; cheia lor API e marcată opțională.
-      de: LM-Studio-Modelle erhalten ein höheres Ausgabelimit; ihr API-Schlüssel ist optional.
-      fr: Les modèles LM Studio ont une sortie plus grande par défaut ; leur clé API est facultative.
-  - category: improved
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
-    text:
-      en: When the output limit stops replies again, the notice says how to raise it.
-      ro: Când limita de ieșire oprește din nou răspunsul, nota spune cum o măriți.
-      de: Stoppt das Ausgabelimit erneut eine Antwort, sagt der Hinweis, wie man es erhöht.
-      fr: Si la limite de sortie arrête encore une réponse, l’avis explique comment l’augmenter.
-  - category: improved
-    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
-    text:
-      en: Documents stay searchable by keyword when semantic search is unavailable.
-      ro: Documentele rămân căutabile după cuvinte cheie când căutarea semantică lipsește.
-      de: Dokumente bleiben per Stichwort durchsuchbar, wenn die semantische Suche fehlt.
-      fr: Les documents restent consultables par mot-clé sans recherche sémantique.
-  - category: improved
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
-    text:
-      en: Long tool results and command output lose only what does not fit, at whole lines.
-      ro: Rezultatele lungi și ieșirea comenzilor pierd doar ce nu încape, la rânduri întregi.
-      de: Lange Ergebnisse und Befehlsausgaben verlieren nur, was nicht passt, in ganzen Zeilen.
-      fr: Les longs résultats et sorties de commande ne perdent que l’excédent, par lignes entières.
+      en: Long results lose only the excess; a repeated output-limit stop says how to raise the limit.
+      ro: Rezultatele lungi pierd doar surplusul; oprirea repetată la limita de ieșire spune cum o măriți.
+      de: Lange Ergebnisse verlieren nur den Überschuss; ein erneutes Ausgabelimit nennt die Abhilfe.
+      fr: Les longs résultats ne perdent que l’excédent ; un nouvel arrêt indique comment relever la limite.
   - category: improved
     topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
     text:
@@ -57,13 +36,6 @@ entries:
       ro: Prima fereastră lasă chatul vizibil, iar butoanele inactive arată inactive.
       de: Das erste Fenster lässt den Chat sichtbar, und inaktive Schaltflächen wirken inaktiv.
       fr: La première fenêtre laisse le chat visible et les boutons inactifs semblent inactifs.
-  - category: improved
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
-    text:
-      en: You can keep typing while Stop or a model or mode change takes effect.
-      ro: Poți scrie în continuare cât timp Stop sau schimbarea modelului ori a modului se aplică.
-      de: Du kannst weiterschreiben, während Stopp oder ein Modell- oder Moduswechsel wirkt.
-      fr: Vous pouvez continuer à écrire pendant un arrêt ou un changement de modèle ou de mode.
   - category: improved
     topic: { en: Workbench, ro: Workbench, de: Workbench, fr: Banc de travail }
     text:
@@ -79,14 +51,14 @@ entries:
       de: Befehlsausgaben mit Sonderzeichen bleiben unter eingeschränkter PowerShell korrekt.
       fr: Les sorties avec caractères non ASCII restent correctes sous PowerShell restreint.
   - category: fixed
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
       en: Stop ends a turn even when a tool does not respond, and dropped connections are named.
       ro: Stop încheie tura chiar dacă un instrument nu răspunde; conexiunile căzute sunt numite.
       de: Stopp beendet eine Runde auch ohne Antwort des Werkzeugs; Verbindungsabbrüche werden benannt.
       fr: Arrêter termine un tour même si un outil ne répond pas ; les coupures sont signalées.
   - category: fixed
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
       en: The model can use a tool right after finding it, instead of being told it is unknown.
       ro: Modelul poate folosi un instrument imediat după ce l-a găsit, fără eroarea „necunoscut”.
@@ -107,19 +79,12 @@ entries:
       de: Der Git-Status folgt der Zeilenende-Einstellung und meldet zu große Repositorys.
       fr: L’état Git suit le réglage des fins de ligne et signale un dépôt trop volumineux.
   - category: fixed
-    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
-    text:
-      en: Settings changed in the command line and in the app no longer undo each other.
-      ro: Setările schimbate în linia de comandă și în aplicație nu se mai anulează reciproc.
-      de: Einstellungen aus Kommandozeile und App heben sich nicht mehr gegenseitig auf.
-      fr: Les réglages modifiés en ligne de commande et dans l’app ne s’annulent plus.
-  - category: fixed
     topic: { en: Command line, ro: Linie de comandă, de: Kommandozeile, fr: Ligne de commande }
     text:
-      en: The terminal chat says why a turn or plugin action failed and exits cleanly when closed.
-      ro: Chatul din terminal spune de ce a eșuat o tură sau un plugin și se închide curat.
-      de: Der Terminal-Chat nennt den Grund eines Fehlers und beendet sich sauber.
-      fr: Le chat du terminal explique un échec de tour ou de plugin et se ferme proprement.
+      en: The terminal chat names failures, exits cleanly and no longer undoes settings changed in the app.
+      ro: Chatul din terminal numește eșecurile, se închide curat și nu mai anulează setările din aplicație.
+      de: Der Terminal-Chat nennt Fehler, endet sauber und hebt Einstellungen der App nicht mehr auf.
+      fr: Le chat du terminal nomme les échecs, se ferme proprement et n’annule plus les réglages de l’app.
   - category: fixed
     topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
     text:
@@ -141,3 +106,94 @@ entries:
       ro: Importurile, alegerea fișierelor și citirile spun ce a rămas pe dinafară, inclusiv pagini scanate.
       de: Importe, Dateiauswahl und Lesevorgänge nennen Ausgelassenes, auch gescannte PDF-Seiten.
       fr: Imports, choix de fichiers et lectures signalent ce qui manque, y compris les pages scannées.
+  - category: improved
+    topic: { en: Help, ro: Ajutor, de: Hilfe, fr: Aide }
+    text:
+      en: Settings help explains the 16 Classic sounds and local WAV import into Cinema.
+      ro: Ajutorul explică cele 16 sunete clasice și importul local de fișiere WAV în Cinema.
+      de: Die Hilfe erklärt die 16 klassischen Töne und den lokalen WAV-Import für Kino.
+      fr: L’aide décrit les 16 sons classiques et l’importation locale de WAV dans Cinéma.
+  - category: new
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Delete all workbench memory notes and expire pending proposals in one action.
+      ro: Șterge toate notele de memorie din workbench și invalidează propunerile în așteptare.
+      de: Lösche alle Gedächtnisnotizen einer Workbench und verwirf ausstehende Vorschläge.
+      fr: Supprimez les notes de mémoire de l’atelier et annulez les propositions en attente.
+  - category: improved
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Configure app and workbench memory in Data & privacy.
+      ro: Configurează memoria aplicației și a workbench-ului din Date și confidențialitate.
+      de: Stelle das Gedächtnis für die App und die Workbench unter Daten & Datenschutz ein.
+      fr: Réglez la mémoire de l’application et de l’atelier dans Données et confidentialité.
+  - category: improved
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Find workbench settings in consistently aligned sections with a grid for the right panel switches.
+      ro: Setările workbench-ului sunt aliniate, iar comutatoarele panoului lateral sunt grupate într-o grilă.
+      de: Einheitlich ausgerichtete Workbench-Einstellungen mit Raster für die rechte Leiste.
+      fr: Les réglages de l’atelier sont alignés, avec une grille pour les interrupteurs du panneau droit.
+  - category: new
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Confirm agent notes, find them across chats, and manage them in the workbench.
+      ro: Confirmă notele agentului, regăsește-le în conversații și gestionează-le în workbench.
+      de: Bestätige Agentennotizen, finde sie in Chats und verwalte sie in der Workbench.
+      fr: Confirmez les notes de l’agent, retrouvez-les dans les chats et gérez-les dans l’atelier.
+  - category: improved
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Recreating an older workbench database clears conversation history and the document index.
+      ro: Recrearea bazei vechi a workbench-ului șterge istoricul și indexul documentelor.
+      de: Das Neuerstellen einer alten Workbench-Datenbank löscht den Chatverlauf und Dokumentenindex.
+      fr: Recréer une ancienne base d’atelier efface l’historique et l’index des documents.
+  - category: improved
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Switch between live Git changes and inline branch or commit comparisons in the right panel.
+      ro: Comută între modificările Git locale și comparații între ramuri sau commituri în panoul lateral.
+      de: Wechsle rechts zwischen lokalen Git-Änderungen und Branch- oder Commit-Vergleichen.
+      fr: Passez des modifications Git locales aux comparaisons de branches ou commits dans le volet.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Compare two commits from local HEAD history and open patches beside Chat.
+      ro: Compară două commituri din istoricul HEAD local și deschide patch-urile lângă Chat.
+      de: Vergleiche zwei Commits aus dem lokalen HEAD-Verlauf und öffne Patches neben dem Chat.
+      fr: Comparez deux commits de l’historique HEAD local et ouvrez les patchs à côté de la discussion.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Open staged and unstaged patches directly, and compare committed Git branches offline.
+      ro: Deschide direct patch-urile staged și unstaged și compară offline ramuri Git.
+      de: Öffne vorgemerkte und andere Patches direkt und vergleiche Git-Branches offline.
+      fr: Ouvrez les patchs indexés ou non et comparez des branches Git hors ligne.
+  - category: improved
+    topic: { en: Changes, ro: Modificări, de: Änderungen, fr: Modifications }
+    text:
+      en: Find recorded file edits grouped by session turn.
+      ro: Găsește editările de fișiere înregistrate, grupate după tur.
+      de: Finde aufgezeichnete Dateibearbeitungen nach Durchlauf gruppiert.
+      fr: Retrouvez les opérations enregistrées sur les fichiers, regroupées par tour.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Prepare the next prompt, model and reasoning level while VERA replies.
+      ro: Pregătește mesajul, modelul și nivelul de raționament următoare în timp ce VERA răspunde.
+      de: Bereite die nächste Nachricht mit Modell und Denkniveau vor, während VERA antwortet.
+      fr: Préparez le prochain message avec son modèle et son niveau de raisonnement.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Open local file links and HTML reports directly from chat.
+      ro: Deschide fișiere locale și rapoarte HTML direct din chat.
+      de: Öffne lokale Dateilinks und HTML-Berichte direkt im Chat.
+      fr: Ouvrez des liens vers des fichiers locaux et des rapports HTML depuis la discussion.
+  - category: fixed
+    topic: { en: Updates, ro: Actualizări, de: Aktualisierungen, fr: Mises à jour }
+    text:
+      en: Portable Windows updates link to the portable ZIP.
+      ro: Actualizările pentru VERA portabilă pe Windows oferă arhiva ZIP.
+      de: Updates für die portable Windows-Version verlinken das ZIP-Archiv.
+      fr: Les mises à jour de la version portable pour Windows proposent le ZIP.

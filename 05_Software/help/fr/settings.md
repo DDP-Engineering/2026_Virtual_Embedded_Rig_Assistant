@@ -26,9 +26,9 @@ Pour choisir la source manuellement, sélectionnez le dossier `projects` de Clau
 
 ### Notifications
 
-**Classiques** regroupe les sons familiers comme Cloche et Ping. Utilisez **Importer des sons** pour ajouter un ou plusieurs fichiers WAV PCM locaux à **Cinéma**. Chaque extrait doit durer de 0,3 à 5 secondes et peser au plus 4 Mo. VERA copie les fichiers dans ce profil à l’importation. Sélectionnez un son et enregistrez le réglage pour l’utiliser dans les notifications.
+Le **Son de notification** est désactivé par défaut. **Classiques** comprend 16 sons, dont Cloche et Ping. Utilisez **Importer des sons** pour ajouter des extraits WAV PCM locaux à **Cinéma**. Chaque extrait doit durer de 0,3 à 5 secondes et peser au plus 4 Mio. VERA copie les fichiers dans le profil courant.
 
-Le **Son de notification** est désactivé par défaut. Choisissez un son inclus et utilisez **Écouter le son** avant d’enregistrer. VERA joue le son enregistré lors d’une notification de bureau, y compris lorsque la fenêtre est dans la zone de notification.
+Choisissez un son dans **Classiques** ou **Cinéma** et utilisez **Écouter le son** avant d’enregistrer. VERA joue le son enregistré lors d’une notification de bureau, y compris lorsque la fenêtre est dans la zone de notification.
 
 **Fin d’un tour** propose **Jamais**, **En arrière-plan** (par défaut) et **Toujours**. VERA est en arrière-plan lorsque sa fenêtre est réduite, masquée ou inactive.
 

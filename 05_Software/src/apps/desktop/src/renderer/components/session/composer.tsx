@@ -6,6 +6,7 @@ import {
   defaultDictationRecordingMode,
   rasterExtension,
   type SessionState,
+  type TurnConfiguration,
   WORKBENCH_IMAGE_DRAG,
 } from "@vera/shared";
 import { ArrowUp, ImagePlus, Square, X } from "lucide-react";
@@ -18,6 +19,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -40,6 +42,7 @@ import { ReasoningPicker } from "./reasoning-picker.js";
  */
 type Draft = { text: string; revision: number };
 const drafts = new Map<string, Draft>();
+const turnDrafts = new Map<string, TurnConfiguration>();
 const draftUpdates = new EventTarget();
 
 export type ComposerState = Pick<SessionState, "mode" | "modelRef" | "status" | "activeTurnId" | "reasoning">;
@@ -50,6 +53,7 @@ export function Composer({
   draftDisabled = false,
   controlsDisabled = false,
   sendDisabled: sendingLocked = false,
+  awaitingSend = false,
   archived = false,
   send,
   stop,
@@ -59,6 +63,7 @@ export function Composer({
   dictationMode = defaultDictationRecordingMode,
   chatVisible = true,
   waitingForReply = false,
+  answeringQuestion = false,
   sessionId,
   workbenchId,
   nextStepInput,
@@ -68,6 +73,7 @@ export function Composer({
   dictationMode?: DictationRecordingMode | undefined;
   chatVisible?: boolean;
   waitingForReply?: boolean;
+  answeringQuestion?: boolean;
   sessionId?: string;
   workbenchId?: string;
   nextStepInput?: Ref<(text: string) => void>;
@@ -78,14 +84,32 @@ export function Composer({
   /** An action (Stop, a model or mode change) is settling: its controls wait, the draft stays editable. */
   controlsDisabled?: boolean;
   sendDisabled?: boolean;
+  awaitingSend?: boolean;
   archived?: boolean;
-  send: (text: string, images?: string[]) => Promise<boolean>;
+  send: (text: string, images?: string[], configuration?: TurnConfiguration) => Promise<boolean>;
   stop: () => void;
   setModel: (reference: string | null) => Promise<void>;
   setMode: (mode: SessionState["mode"]) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const draftKey = sessionId && workbenchId ? `${workbenchId}/${sessionId}` : undefined;
+  const turnDraft = useSyncExternalStore(
+    useCallback(
+      (notify) => {
+        if (!draftKey) return () => {};
+        draftUpdates.addEventListener(draftKey, notify);
+        return () => draftUpdates.removeEventListener(draftKey, notify);
+      },
+      [draftKey],
+    ),
+    () => (draftKey ? turnDrafts.get(draftKey) : undefined),
+  );
+  const storeTurnDraft = (value?: TurnConfiguration) => {
+    if (!draftKey) return;
+    if (value) turnDrafts.set(draftKey, value);
+    else turnDrafts.delete(draftKey);
+    draftUpdates.dispatchEvent(new Event(draftKey));
+  };
   const draft = useRef((draftKey ? drafts.get(draftKey) : undefined) ?? { text: "", revision: 0 });
   const [text, setText] = useState(draft.current.text);
   const shownKey = useRef(draftKey);
@@ -157,6 +181,17 @@ export function Composer({
     return () => observer?.disconnect();
   }, [text]);
   const running = !!state.activeTurnId;
+  const selectedModel = turnDraft ? turnDraft.modelRef : state.modelRef;
+  const savedReasoning = state.reasoning ?? null;
+  const draftModel = selectedModel !== state.modelRef ? selectedModel : undefined;
+  const configuration =
+    turnDraft &&
+    (draftModel !== undefined ||
+      (turnDraft.reasoning !== undefined && turnDraft.reasoning !== savedReasoning))
+      ? turnDraft
+      : undefined;
+  const waitForIdle = running && !!configuration && !answeringQuestion;
+  const stageSelections = (running && !draftDisabled) || !!turnDraft;
   const submitting = useRef(false);
   const locked = disabled || archived || draftDisabled;
   const suggestion = !locked && !text ? nextStepOnTab : undefined;
@@ -223,9 +258,11 @@ export function Composer({
       subscription.dataUpdatedAt,
       subscriptionModels.dataUpdatedAt,
     ],
+    draftModel,
   );
   const sendDisabled =
     sendingBlocked ||
+    waitForIdle ||
     imageDraft?.pending ||
     imageModelPending ||
     tooManyImages ||
@@ -279,11 +316,16 @@ export function Composer({
     dictation.cancel();
     refocus.current = document.activeElement === input.current;
     const submitted = draft.current;
+    const sentConfiguration = answeringQuestion ? undefined : configuration;
     const sent = [...attached];
     const sentImages = images.map(({ path }) => path);
     try {
       const message = withMentions(submitted.text, sent);
-      if (await (sentImages.length ? send(message, sentImages) : send(message))) {
+      const accepted = sentConfiguration
+        ? await send(message, sentImages.length ? sentImages : undefined, sentConfiguration)
+        : await (sentImages.length ? send(message, sentImages) : send(message));
+      if (accepted) {
+        if (draftKey && sentConfiguration && turnDrafts.get(draftKey) === sentConfiguration) storeTurnDraft();
         // Text typed after the sent text while the send was pending stays; the sent text itself goes.
         // A draft edited elsewhere (not only appended to) is left whole rather than guessed at.
         const unsent = (current: { text: string } | undefined) =>
@@ -496,13 +538,17 @@ export function Composer({
             <select
               aria-label={t("chat.model")}
               data-model-picker
-              disabled={locked || running || controlsDisabled}
-              value={state.modelRef ?? ""}
-              onChange={(e) => void setModel(e.target.value || null)}
+              disabled={locked || awaitingSend || controlsDisabled}
+              value={selectedModel ?? ""}
+              onChange={(e) => {
+                const modelRef = e.target.value || null;
+                if (!stageSelections) void setModel(modelRef);
+                else storeTurnDraft(modelRef === state.modelRef ? undefined : { modelRef });
+              }}
             >
               <option value="">{t("chat.defaultModelShort")}</option>
-              {state.modelRef && !models.some((m) => m.reference === state.modelRef) && (
-                <option value={state.modelRef}>{state.modelRef}</option>
+              {selectedModel && !models.some((m) => m.reference === selectedModel) && (
+                <option value={selectedModel}>{selectedModel}</option>
               )}
               {chatModelGroups(models, connections, t).map(({ id, label, options }) => (
                 <optgroup key={id} label={label}>
@@ -519,7 +565,19 @@ export function Composer({
             <ReasoningPicker
               sessionId={sessionId}
               state={state}
-              disabled={disabled || controlsDisabled}
+              disabled={disabled || archived || awaitingSend || controlsDisabled}
+              draftModel={draftModel}
+              draftReasoning={turnDraft?.reasoning}
+              stageReasoning={
+                stageSelections
+                  ? (reasoning) =>
+                      storeTurnDraft(
+                        draftModel === undefined && reasoning === savedReasoning
+                          ? undefined
+                          : { modelRef: selectedModel, reasoning },
+                      )
+                  : undefined
+              }
               catalogVersion={subscriptionModels.dataUpdatedAt + providers.dataUpdatedAt}
               noticeHost={reasoningNotice}
             />
@@ -582,6 +640,7 @@ export function Composer({
             )}
           </div>
         </div>
+        {waitForIdle && <p role="status">{t("chat.nextTurnSettingsWaiting")}</p>}
       </form>
       {(providers.isError || catalog.isError) && (
         <>

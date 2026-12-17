@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-a5da3f15"
+
+title = "Refresh live Git review without disturbing pinned snapshots"
+
+status = "active"
+
+requirement = "When the Git watcher reports a local change or the user requests Refresh, Desktop shall update the relevant Git list and visible preview while keeping comparisons between exact commits pinned to those revisions."
+
+verification = "Edit a tracked file while its patch is open, including an edit with unchanged Git status, and verify automatic patch update. Refresh a branch comparison after its ref moves and check that the same branch and visible file are reselected; refreshing an exact commit comparison keeps its original revisions."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/status-service.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/libraries/shared/src/git-status.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-status.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/status-service.test.ts", "05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts", "05_Software/src/libraries/shared/src/git-status.test.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts", "05_Software/tests/e2e/git-diff-tabs.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

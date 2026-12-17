@@ -303,7 +303,7 @@ export function sanitizeEvent(
     event.type === "terminal.output.changed"
   )
     return envelope;
-  if (event.type === "git.status") return envelope; // The Files presentation already owns its masked identities.
+  if (event.type === "git.status" || event.type === "git.status.checked") return envelope;
   if (event.type === "index.status")
     return {
       ...envelope,
