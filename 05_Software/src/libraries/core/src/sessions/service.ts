@@ -17,6 +17,7 @@ import {
   foldSessionEvents,
   isLiveSessionEvent,
   type MaskingArea,
+  type MemoryDecision,
   maskQuestionOutcome,
   maskQuestionRequest,
   type PermissionMode,
@@ -97,6 +98,7 @@ import { type ChangeRequest, type PreparedChange, recoverChanges } from "../tool
 import { createToolContext, type ToolContext, type ToolDefinition } from "../tools/context.js";
 import { bindDelegatedSessionHost } from "../tools/delegated-sessions.js";
 import type { HelpHost } from "../tools/help.js";
+import { isMemoryTool, memorySaveTool, memorySearchTool } from "../tools/memory.js";
 import { capToolResult, programToolNames, ToolRegistry } from "../tools/registry.js";
 import type { TerminalReader } from "../tools/terminal-read.js";
 import { todoTool } from "../tools/todo.js";
@@ -139,6 +141,7 @@ import {
   maskToolOutput,
   maskValue,
 } from "./masking.js";
+import { type MemoryAuthority, MemoryProposals, type SessionMemoryHost, searchMemory } from "./memory.js";
 import {
   planReviewInstruction,
   planReviewMessage,
@@ -151,6 +154,8 @@ import { projectMessageImages, SessionImages } from "./session-images.js";
 import { timedGateway } from "./timed-gateway.js";
 
 export interface SessionHost {
+  /** Presence means the host can display and confirm an exact memory draft. */
+  memory?: SessionMemoryHost;
   terminals?: TerminalReader;
   db: Database.Database;
   root: string;
@@ -297,6 +302,7 @@ export class SessionService {
   private readonly delegationShutdown = new AbortController();
   private readonly messages: MessagesRepository;
   private readonly hub: SessionHub;
+  private readonly memoryProposals: MemoryProposals;
   private readonly active = new Map<string, ActiveTurn>();
   private readonly last = new Map<string, { stopReason: StopReason }>();
   private readonly contexts = new Map<string, ToolContext>();
@@ -346,6 +352,7 @@ export class SessionService {
           }
         : undefined,
     );
+    this.memoryProposals = new MemoryProposals(host.db, this.hub);
     this.approvals = new ApprovalGate({
       db: host.db,
       now: () => this.now(),
@@ -1399,7 +1406,75 @@ export class SessionService {
     }
     if (mode === "read-only") this.approvals.abort(id, "mode");
     if (mode === "bypass") this.approvals.approveBypass(id);
+    this.memoryProposals.reconcile(id);
     return this.summary(this.row(id));
+  }
+  memoryPending(id: string) {
+    this.row(id);
+    return this.memoryProposals.current(id);
+  }
+  decideMemory(id: string, proposalId: string, decision: MemoryDecision) {
+    this.row(id);
+    this.memoryProposals.reconcile(id);
+    this.writable();
+    return this.memoryProposals.decide(id, proposalId, decision);
+  }
+  reconcileMemory(): void {
+    this.memoryProposals.reconcile();
+  }
+  private bindMemory(id: string, currentTurn: () => ActiveTurn) {
+    const memory = this.host.memory;
+    if (!memory) return undefined;
+    const read = () => {
+      const row = this.row(id);
+      if (
+        row.archived ||
+        this.deleting.has(id) ||
+        this.closing ||
+        this.active.get(id) !== currentTurn() ||
+        !memory.enabled()
+      )
+        throw veraError("DENIED");
+      if (!this.host.readOnly) this.host.assertWritable?.();
+      return memory.notes();
+    };
+    const record = () => {
+      this.row(id);
+      this.writable();
+    };
+    const write = () => {
+      const notes = read();
+      record();
+      if (this.row(id).permission_mode === "read-only" || memory.canConfirm?.() === false)
+        throw veraError("DENIED");
+      return notes;
+    };
+    const authority: MemoryAuthority = {
+      read,
+      record,
+      write,
+      scrub: (value) => this.host.scrub?.(value) ?? value,
+      display: (value) => this.maskContent("display", value),
+      agent: (value) => this.maskContent("agent", value),
+    };
+    return {
+      available: (writing: boolean) => {
+        try {
+          if (writing) write();
+          else read();
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      search: (input: Parameters<typeof searchMemory>[1]) => searchMemory(authority, input),
+      safeInput: (input: unknown) =>
+        JSON.stringify(maskValue(input, (text) => authority.scrub(text))) === JSON.stringify(input),
+      save: (input: Parameters<MemoryProposals["request"]>[4], callId: string, signal: AbortSignal) => {
+        const { turnId, messageId } = currentTurn();
+        return this.memoryProposals.request(id, turnId, messageId, callId, input, authority, signal);
+      },
+    };
   }
   decideApproval(input: ApprovalDecision): void {
     this.approvals.decide(input);
@@ -1500,7 +1575,13 @@ export class SessionService {
   private sync(id: string, transcript: Message[]): void {
     const stored = this.messages.list(id);
     for (let i = stored.length; i < transcript.length; i++) {
-      const message = maskMessages(transcript.slice(i, i + 1), (text) => this.maskContent("agent", text))[0];
+      const message = maskMessages(
+        transcript.slice(i, i + 1),
+        (text) => this.maskContent("agent", text),
+        undefined,
+        undefined,
+        this.host.scrub,
+      )[0];
       if (!message) continue;
       this.messages.create({
         session_id: id,
@@ -1966,10 +2047,17 @@ export class SessionService {
     }
     if (!review) for (const plugin of this.host.pluginLifecycle ?? []) this.pluginLifecycle.add(plugin);
     const baseRegistry = this.host.registry ?? new ToolRegistry();
+    const memory = !review && !delegated ? this.bindMemory(id, () => turn) : undefined;
+    if (memory) ctx.memory = memory;
+    else delete ctx.memory;
+    const extraTools = [
+      ...(this.host.pluginTools ?? []),
+      ...(memory ? [memorySearchTool, memorySaveTool] : []),
+    ];
     const registry = review
       ? new ToolRegistry([todoTool])
-      : this.host.pluginTools?.length
-        ? new ToolRegistry([...baseRegistry.available(), ...this.host.pluginTools])
+      : extraTools.length
+        ? new ToolRegistry([...baseRegistry.available(), ...extraTools])
         : baseRegistry;
     const toolMasks = new Map(registry.available().map((tool) => [tool.name, tool.mask]));
     const permissions = this.host.permissions;
@@ -1977,6 +2065,7 @@ export class SessionService {
     const programPaths = new Map<string, ProgramApproval>();
     const toolAvailableNow = (tool: ToolDef) =>
       !this.host.disabledTools?.includes(tool.name) &&
+      (!isMemoryTool(tool.name) || memory?.available(tool.name === "memory_save") === true) &&
       ((tool.class !== "write" && tool.name !== "run_command") || mode() !== "read-only") &&
       (!tool.requiresImages || acceptsImages(this.host.gateway.capabilities(model))) &&
       tool.available?.() !== false;
@@ -2088,6 +2177,7 @@ export class SessionService {
       () => this.masker("agent"),
       () => this.resolveAdvanced(id, "toolResultChars"),
       (name) => toolMasks.get(name),
+      this.host.scrub,
     );
     const contextCompactor = this.compactor(id);
     contextCompactor.settings = this.compactionSettings(id);
@@ -2584,7 +2674,7 @@ export class SessionService {
         ),
       };
     } else if (event.type === "tool.started") {
-      publicEvent = { ...event, args: maskValue(event.args, (text) => this.maskContent("agent", text)) };
+      publicEvent = { ...event, args: this.publicToolArgs(event.name, event.args) };
     } else if (event.type === "tool.done") {
       const documentSearch =
         event.ok && event.message?.toolName === "search_docs"
@@ -2645,7 +2735,7 @@ export class SessionService {
             event.callId,
             id,
             event.name,
-            JSON.stringify(maskValue(event.args, (text) => this.maskContent("agent", text))),
+            JSON.stringify(this.publicToolArgs(event.name, event.args)),
             "pending",
             this.now(),
           );
@@ -2702,6 +2792,10 @@ export class SessionService {
         result.push(this.hub.record(id, { type: "session.updated", title: this.row(id).title }));
       return result;
     })();
+  }
+  private publicToolArgs(name: string, args: unknown): unknown {
+    const mask = (text: string) => this.maskContent("agent", text);
+    return maskValue(args, isMemoryTool(name) ? (text) => mask(this.host.scrub?.(text) ?? text) : mask);
   }
   stop(id: string): boolean {
     this.row(id);
@@ -2888,6 +2982,8 @@ export class SessionService {
     for (const row of this.sessions.list()) {
       try {
         this.host.db.transaction(() => {
+          if (row.status === "running" || row.status === "awaiting_approval")
+            this.memoryProposals.expireInterrupted(row.id);
           const undecided = this.host.db
             .prepare("SELECT id FROM approvals WHERE session_id=? AND decision IS NULL")
             .all(row.id) as { id: string }[];
@@ -2928,13 +3024,18 @@ export class SessionService {
                     .prepare("SELECT result_json FROM tool_calls WHERE session_id=? AND id=?")
                     .get(row.id, call.id) as { result_json: string | null } | undefined;
                   let result = saved?.result_json ? publicToolResult(saved.result_json) : undefined;
-                  if (result?.role !== "toolResult")
+                  const receipt =
+                    call.name === "memory_save"
+                      ? this.memoryProposals.interruptedReceipt(row.id, call.id)
+                      : undefined;
+                  if (result?.role !== "toolResult" || receipt?.status === "approved") {
                     result = toolResult(
                       call,
-                      "Interrupted: call outcome unresolved.",
-                      true,
+                      receipt ? JSON.stringify(receipt) : "Interrupted: call outcome unresolved.",
+                      !receipt,
                       this.host.clock.now().getTime(),
                     );
+                  }
                   repaired.push({ raw: JSON.stringify(result), role: "toolResult", created: this.now() });
                   changed = true;
                 }
@@ -2966,15 +3067,21 @@ export class SessionService {
                   outcome: { kind: "cancelled", source: "stopped" },
                 });
             }
-            for (const item of snapshot.items)
-              if (item.kind === "tool" && item.status === "running")
+            for (const item of snapshot.items) {
+              if (item.kind === "tool" && item.status === "running") {
+                const receipt =
+                  item.name === "memory_save"
+                    ? this.memoryProposals.interruptedReceipt(row.id, item.id)
+                    : undefined;
                 this.hub.record(row.id, {
                   type: "tool.done",
                   callId: item.id,
-                  ok: false,
-                  summary: "Interrupted.",
+                  ok: !!receipt && (receipt.status === "approved" || receipt.status === "rejected"),
+                  summary: receipt ? JSON.stringify(receipt) : "Interrupted.",
                   durationMs: 0,
                 });
+              }
+            }
             this.host.db
               .prepare(
                 "UPDATE tool_calls SET status='aborted',result_json=COALESCE(result_json,?),ended_at=? WHERE session_id=? AND status='pending'",

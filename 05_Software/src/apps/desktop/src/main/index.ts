@@ -428,6 +428,7 @@ const settings = new SettingsService({
     if ((announcedSettings?.interactiveBrowser === true) !== (next.interactiveBrowser === true))
       browserNoticeSince = performance.now();
     browserAccess.reconcile();
+    for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
     emitAppEvent({ topic: "app", id: "app", event: settingsChangedEvent(announcedSettings, next) });
     announcedSettings = next;
     turnLimit.refresh();
@@ -468,6 +469,11 @@ const workbenchHost: Omit<WorkbenchHost, "changed"> = {
 };
 function workbenchChanged(source: WorkbenchService, event: Parameters<WorkbenchHost["changed"]>[0]): void {
   const type = event.event.type;
+  if (type === "config.changed")
+    runtimes
+      .all()
+      .find((runtime) => runtime.workbench === source)
+      ?.sessions.reconcileMemory();
   if (source === workbench()) {
     if (type === "closed") display.closed(event.id);
     if (type === "config.changed") {
@@ -947,6 +953,8 @@ const sessionOptions: Omit<
   version: app.getVersion(),
   target: () =>
     window && !window.isDestroyed() ? { webContents: window.webContents, url: rendererUrl } : undefined,
+  canConfirmMemory: () =>
+    !!window && !window.isDestroyed() && !window.webContents.isDestroyed() && !window.webContents.isCrashed(),
   // Instrumented builds may resolve fixture plugins from VERA_TEST_PROGRAMS for e2e; otherwise provisioning does.
   programs: {
     runner: programs,
@@ -2075,6 +2083,21 @@ ipcMain.handle(
         route.runtime.sessions.answerQuestion({ workbenchId, db: route.db }, sessionId, questionId, reply);
         return {};
       },
+      "session.memory.pending": ({ sessionId, workbenchId }) => {
+        const route = router.session(sessionId, workbenchId);
+        router.verify(route);
+        return route.runtime.sessions.memoryPending({ workbenchId, db: route.db }, sessionId);
+      },
+      "session.memory.decide": ({ sessionId, workbenchId, proposalId, decision }) => {
+        const route = router.session(sessionId, workbenchId);
+        router.verify(route);
+        return route.runtime.sessions.decideMemory(
+          { workbenchId, db: route.db },
+          sessionId,
+          proposalId,
+          decision,
+        );
+      },
       "session.approval.decide": (request) =>
         router.inSession(
           request.sessionId,
@@ -2450,6 +2473,7 @@ async function createWindow(state: WindowState): Promise<void> {
   );
   window.webContents.on("render-process-gone", () => {
     shownSession = undefined;
+    for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
     gitStatus.stop();
     gitDiff.stop();
     gitHistory.stop();
@@ -2463,6 +2487,7 @@ async function createWindow(state: WindowState): Promise<void> {
     capture.interrupt();
     clearSubscriptions();
     window = undefined;
+    for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
   });
   window.once("ready-to-show", () => window?.show());
   // electron-vite supplies this only to the development launch.

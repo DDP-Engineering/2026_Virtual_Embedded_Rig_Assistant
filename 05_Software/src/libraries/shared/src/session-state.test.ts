@@ -614,6 +614,17 @@ const mixed: shared.SessionEvent[] = [
   { type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false },
   { type: "message.delta", messageId: "m2", text: "unfinalized" },
   {
+    type: "memory.proposed",
+    proposalId: "00000000-0000-4000-8000-000000000001",
+    callId: "memory-call",
+    turnId: "t1",
+  },
+  {
+    type: "memory.settled",
+    proposalId: "00000000-0000-4000-8000-000000000001",
+    receipt: { status: "expired" },
+  },
+  {
     type: "question.requested",
     question: {
       questionId: "q_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
@@ -677,6 +688,8 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
       "tool.update": true,
       "tool.done": true,
       "question.requested": true,
+      "memory.proposed": true,
+      "memory.settled": true,
       "question.settled": true,
       "approval.requested": true,
       "approval.decided": true,

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-7b3f1049"
+
+title = "Search owned workbench memory with bounded reference results"
+
+status = "active"
+
+requirement = "When memory is enabled in the ordinary session’s owning workbench, VERA shall provide bounded keyword or ID retrieval framed as reference data with current owner and settings checked before publication."
+
+verification = "Use a real session turn to search owned and unrelated IDs and assert the typed outcomes, result counts, and response ceiling."
+
+affected_paths = ["05_Software/src/libraries/core/src/tools/memory.ts", "05_Software/src/libraries/core/src/sessions/memory.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/memory-tools.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/memory.test.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17
