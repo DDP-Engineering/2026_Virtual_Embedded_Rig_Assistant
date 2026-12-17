@@ -88,23 +88,28 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     const edit = async () => {
       await overview();
       await page.locator('[data-action="edit-workbench-overview"]').click();
-      await page.locator('[data-project-section="memory"]').click();
+      await page.locator('[data-project-section="privacy"]').click();
     };
-    const preference = () => page.getByRole("combobox", { name: "Agent memory", exact: true });
+    const preference = () =>
+      page
+        .getByRole("region", { name: "Memory", exact: true })
+        .getByRole("combobox", { name: "Agent memory" });
+    const reset = () => page.getByRole("button", { name: "Delete all memory notes", exact: true });
     const savePreference = async () => {
       await page.locator("[data-project-save]").click();
       await expect(page.locator(".workbench-editor")).toHaveCount(0);
     };
     await edit();
     await expect(preference().locator("option:checked")).toHaveText("Use app setting (Off)");
+    await expect(reset()).toBeDisabled();
     await preference().selectOption("on");
     await page.locator("[data-project-cancel]").click();
     await edit();
     await expect(preference()).toHaveValue("inherit");
     await page.locator("[data-project-cancel]").click();
     await page.locator('[data-i18n="nav.settings"]').click();
-    await page.locator("#settings-tab-memory").click();
-    const global = page.getByRole("checkbox", { name: "Enable agent memory by default" });
+    await page.locator("#settings-tab-data").click();
+    const global = page.getByRole("switch", { name: "Enable agent memory by default" });
     await expect(global).not.toBeChecked();
     await global.check();
     await page.locator("[data-settings-cancel]").click();
@@ -143,7 +148,11 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     await expect
       .poll(async () => (await call(page, "session.get", { sessionId: origin })).snapshot.status)
       .toBe("idle");
-    expect(await call(page, "workbench.memory.list", await scope())).toEqual({ items: [], total: 0 });
+    expect(await call(page, "workbench.memory.list", await scope())).toEqual({
+      items: [],
+      total: 0,
+      totalNotes: 0,
+    });
     await call(page, "session.send", { sessionId: origin, text: "Propose the note again." });
     await expect(proposal().getByText(original)).toBeVisible();
     await proposal().getByRole("button", { name: "Save note" }).click();
@@ -281,6 +290,17 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     await expect(page.getByText("Use a refreshed current setting.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeDisabled();
+    await expect(reset()).toBeDisabled();
+    await expect(
+      call(page, "workbench.memory.reset", { ...reopened, expectedCount: 1 }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    await expect(call(page, "workbench.memory.reset", { ...locked, expectedCount: 1 })).rejects.toMatchObject(
+      {
+        code: "DENIED",
+      },
+    );
     await call(page, "workbench.close", {});
     await release();
     release = undefined;
@@ -295,10 +315,60 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     expect(await call(page, "workbench.memory.list", { ...after, query: "refreshed" })).toEqual({
       items: [],
       total: 0,
+      totalNotes: 0,
     });
     await expect(call(page, "workbench.memory.get", { ...after, noteId: note.id })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
+    await expect(reset()).toBeDisabled();
+    await page.locator("[data-project-cancel]").click();
+    await page.locator(`[data-session="${origin}"]`).click();
+    await call(page, "session.send", { sessionId: origin, text: "Save a note before reset." });
+    await expect(proposal().getByRole("button", { name: "Save note" })).toBeVisible();
+    await proposal().getByRole("button", { name: "Save note" }).click();
+    await expect
+      .poll(async () => (await call(page, "session.get", { sessionId: origin })).snapshot.status)
+      .toBe("idle");
+    await edit();
+    await preference().selectOption("off");
+    await savePreference();
+    await edit();
+    await expect(preference()).toHaveValue("off");
+    await expect(reset()).toBeEnabled();
+    await preference().selectOption("inherit");
+    await savePreference();
+    await page.locator(`[data-session="${origin}"]`).click();
+    await call(page, "session.send", { sessionId: origin, text: "Propose another note before reset." });
+    await expect(proposal().getByRole("button", { name: "Save note" })).toBeVisible();
+    const originScope = { workbenchId: initial.workbenchId, sessionId: origin };
+    const pending = await call(page, "session.memory.pending", originScope);
+    if (!pending) throw Error("Missing reset fixture proposal");
+    await edit();
+    await page.getByRole("searchbox", { name: "Search notes" }).fill("unmatched");
+    await page.locator(".memory-search").getByRole("button", { name: "Search" }).click();
+    await expect(page.getByText("No notes match your search.")).toBeVisible();
+    await reset().click();
+    const confirmation = page.getByRole("dialog", { name: "Delete all memory notes" });
+    await expect(confirmation).toContainText("all saved notes in this workbench (1)");
+    await confirmation.getByRole("button", { name: "Cancel" }).click();
+    expect((await call(page, "workbench.memory.list", after)).totalNotes).toBe(1);
+    expect((await call(page, "session.memory.pending", originScope))?.proposalId).toBe(pending.proposalId);
+    await reset().click();
+    await confirmation.getByRole("button", { name: "Delete all memory notes" }).click();
+    await expect(page.getByText("No saved notes.")).toBeVisible();
+    await expect(reset()).toBeDisabled();
+    await expect(
+      call(page, "session.memory.decide", {
+        ...originScope,
+        proposalId: pending.proposalId,
+        decision: "approve",
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    await page.locator("[data-project-cancel]").click();
+    await page.locator(`[data-session="${origin}"]`).click();
+    await expect(
+      proposal().getByRole("status").filter({ hasText: "This proposal is no longer available." }),
+    ).toBeVisible();
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {
     await app.close().catch(() => undefined);

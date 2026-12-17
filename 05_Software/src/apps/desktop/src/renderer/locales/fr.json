@@ -21,6 +21,8 @@
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer cette note de la mémoire ?",
+    "reset": "Supprimer toutes les notes de mémoire",
+    "resetWarning": "Toutes les notes enregistrées dans cet atelier seront définitivement supprimées ({{count}}). Les propositions de mémoire en attente expireront.",
     "openSource": "Ouvrir la conversation source",
     "sourceUnavailable": "Conversation source indisponible.",
     "redacted": "Le masquage cache une partie de la note. La modification est indisponible.",

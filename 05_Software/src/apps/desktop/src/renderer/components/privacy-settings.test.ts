@@ -24,7 +24,7 @@ HTMLDialogElement.prototype.close = function () {
   this.removeAttribute("open");
 };
 const settings = defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19");
-it("keeps background options in the Data & privacy draft until Save", async () => {
+it("keeps memory and background options in the Data & privacy draft until Save", async () => {
   await i18n.changeLanguage("en");
   const container = document.createElement("div");
   document.body.append(container);
@@ -55,19 +55,30 @@ it("keeps background options in the Data & privacy draft until Save", async () =
     expect(container.querySelector("[data-settings-save]")?.classList.contains("primary")).toBe(true);
     const power = container.querySelector<HTMLInputElement>("#keep-computer-awake")!;
     const tray = container.querySelector<HTMLInputElement>("#minimize-to-tray-on-close")!;
+    const memory = container.querySelector<HTMLInputElement>(
+      'section[aria-labelledby="settings-memory-heading"] input[role="switch"]',
+    )!;
     const click = async (control: Element) => act(async () => user.click(control));
     expect(power.checked).toBe(false);
     expect(tray.checked).toBe(false);
+    expect(memory.checked).toBe(false);
     await click(power);
     await click(tray);
+    await click(memory);
     expect(update).not.toHaveBeenCalled();
     await click(container.querySelector("[data-settings-cancel]")!);
     expect(power.checked).toBe(false);
     expect(tray.checked).toBe(false);
+    expect(memory.checked).toBe(false);
     await click(power);
     await click(tray);
+    await click(memory);
     await click(container.querySelector("[data-settings-save]")!);
-    expect(update).toHaveBeenCalledExactlyOnceWith({ keepComputerAwake: true, minimizeToTrayOnClose: true });
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      keepComputerAwake: true,
+      minimizeToTrayOnClose: true,
+      memoryEnabled: true,
+    });
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -94,7 +105,7 @@ it.each(["en", "ro", "de", "fr"])(
             createElement(PrivacySettings, {
               privacy,
               notifications: settings.notifications,
-              backgroundPreferences: settings,
+              appPreferences: settings,
               saving,
               update,
             }),

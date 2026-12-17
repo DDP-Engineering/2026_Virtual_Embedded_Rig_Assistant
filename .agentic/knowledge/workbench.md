@@ -64,7 +64,7 @@ after trimming) are required; every block has its schema default.
 
 ## Public interface
 
-- The Memory section in Edit workbench uses the saved app default for an inherited choice. Its note manager pages and searches the current lease independently of agent enablement. Note updates and deletes carry the rendered revision, and the write permission follows the workbench lock.
+- Edit workbench → Data & privacy → Memory inherits the saved Memory default from App settings → Data & privacy. Its note manager pages and searches the current lease independently of agent enablement. Note updates and deletes carry the rendered revision, and the write permission follows the workbench lock. The reset action is available when the writable workbench has saved notes, confirms the full unfiltered count and immediately clears the saved notes and pending proposals.
 
 - A terminal workbench settings edit can supply a precondition to `updateConfig`. It checks the current on-disk configuration inside the serialized write, before merging the patch. A rejected precondition leaves that configuration untouched.
 

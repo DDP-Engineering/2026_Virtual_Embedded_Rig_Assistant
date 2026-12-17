@@ -4,6 +4,27 @@ entries:
   - category: new
     topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
     text:
+      en: Delete all workbench memory notes and expire pending proposals in one action.
+      ro: Șterge toate notele de memorie din workbench și invalidează propunerile în așteptare.
+      de: Lösche alle Gedächtnisnotizen einer Workbench und verwirf ausstehende Vorschläge.
+      fr: Supprimez les notes de mémoire de l’atelier et annulez les propositions en attente.
+  - category: improved
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Configure app and workbench memory in Data & privacy.
+      ro: Configurează memoria aplicației și a workbench-ului din Date și confidențialitate.
+      de: Stelle das Gedächtnis für die App und die Workbench unter Daten & Datenschutz ein.
+      fr: Réglez la mémoire de l’application et de l’atelier dans Données et confidentialité.
+  - category: improved
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Find workbench settings in consistently aligned sections with a grid for the right panel switches.
+      ro: Setările workbench-ului sunt aliniate, iar comutatoarele panoului lateral sunt grupate într-o grilă.
+      de: Einheitlich ausgerichtete Workbench-Einstellungen mit Raster für die rechte Leiste.
+      fr: Les réglages de l’atelier sont alignés, avec une grille pour les interrupteurs du panneau droit.
+  - category: new
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
       en: Confirm agent notes, find them across chats, and manage them in the workbench.
       ro: Confirmă notele agentului, regăsește-le în conversații și gestionează-le în workbench.
       de: Bestätige Agentennotizen, finde sie in Chats und verwalte sie in der Workbench.

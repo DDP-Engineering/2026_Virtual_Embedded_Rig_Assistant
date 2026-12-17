@@ -2322,6 +2322,7 @@ ipcMain.handle(
         workbench,
         (id, text) => display.scrub(id, text),
         (value) => credentials.containsSecret(value),
+        (expectedCount) => sessions().resetMemory(expectedCount),
       ),
       "workbench.config.get": async () =>
         publicWorkbenchFolders(await workbench().getConfig(), (text) => credentials.scrub(text)),

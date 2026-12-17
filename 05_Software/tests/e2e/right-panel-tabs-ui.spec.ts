@@ -28,11 +28,11 @@ test("workbench tab drafts, saved navigation and all-hidden recovery", { tag: "@
   expect(await ids()).toEqual(defaults);
   await expect(page.getByRole("tab", { name: "Changes and artifacts", exact: true })).toBeVisible();
   await edit();
-  await editor.getByRole("checkbox", { name: "Terminal", exact: true }).uncheck();
+  await editor.getByRole("switch", { name: "Terminal", exact: true }).uncheck();
   await expect(page.locator("#tab-terminal")).toBeVisible();
   await editor.locator("[data-project-cancel]").click();
   await edit();
-  await expect(editor.getByRole("checkbox", { name: "Terminal", exact: true })).toBeChecked();
+  await expect(editor.getByRole("switch", { name: "Terminal", exact: true })).toBeChecked();
   for (const id of ["changes", "terminal"]) {
     await editor.locator(`[data-panel-tab-toggle="${id}"]`).uncheck();
   }
@@ -66,11 +66,11 @@ test("workbench tab drafts, saved navigation and all-hidden recovery", { tag: "@
   await expect(page.locator('[data-panel="right"]')).toHaveCount(0);
   await page.locator("[data-configure-panel-tabs]").click();
   await editor.locator("[data-restore-panel-tabs]").click();
-  await expect(editor.getByRole("checkbox", { name: "Terminal", exact: true })).toBeChecked();
+  await expect(editor.getByRole("switch", { name: "Terminal", exact: true })).toBeChecked();
   await editor.locator("[data-project-cancel]").click();
   await expect(page.locator('[data-toggle="right"]')).toHaveCount(0);
   await page.locator("[data-configure-panel-tabs]").click();
-  await expect(editor.getByRole("checkbox", { name: "Terminal", exact: true })).not.toBeChecked();
+  await expect(editor.getByRole("switch", { name: "Terminal", exact: true })).not.toBeChecked();
   await editor.locator("[data-restore-panel-tabs]").click();
   await editor.locator("[data-project-save]").click();
   await expect.poll(ids).toEqual(defaults);

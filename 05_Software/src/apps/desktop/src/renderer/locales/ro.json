@@ -21,6 +21,8 @@
     "edit": "Editează",
     "delete": "Șterge",
     "deleteTitle": "Ștergi această notă din memorie?",
+    "reset": "Șterge toate notele de memorie",
+    "resetWarning": "Vei șterge definitiv toate notele salvate în acest workbench ({{count}}). Propunerile de memorie în așteptare vor expira.",
     "openSource": "Deschide conversația sursă",
     "sourceUnavailable": "Conversația sursă nu este disponibilă.",
     "redacted": "Mascarea ascunde o parte din notă. Editarea este indisponibilă.",

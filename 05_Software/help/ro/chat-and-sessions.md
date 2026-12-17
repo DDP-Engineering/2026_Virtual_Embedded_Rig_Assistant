@@ -2,11 +2,13 @@
 
 ## Memoria workbench-ului
 
-În **Setări aplicație → Memorie**, alegi setarea implicită pentru memoria agentului. Inițial, memoria este dezactivată. În **Editează workbench → Memorie**, alege **Folosește setarea aplicației**, **Activată** sau **Dezactivată**. Alegerea se aplică agentului din acel workbench. Poți gestiona notele salvate și când memoria agentului este dezactivată.
+În **Setări aplicație → Date și confidențialitate → Memorie**, alegi setarea implicită pentru memoria agentului. Inițial, memoria este dezactivată. În **Editează workbench → Date și confidențialitate → Memorie**, alege **Folosește setarea aplicației**, **Activată** sau **Dezactivată**. Alegerea se aplică agentului din acel workbench. Poți gestiona notele salvate și când memoria agentului este dezactivată.
 
 Când agentul propune o notă, conversația afișează textul exact. Pentru o actualizare, vezi nota curentă alături de propunere. **Salvează nota** confirmă propunerea o singură dată. **Respinge** o închide. Într-o altă conversație din același workbench, îi poți cere agentului să caute note relevante.
 
-În **Note salvate**, poți căuta, deschide conversația sursă, edita sau șterge o notă. Ștergerea conversației sursă păstrează nota. Ștergerea unei note o elimină din rezultatele căutării în memorie. Textul deja înregistrat în conversații urmează regulile obișnuite de păstrare a sesiunilor.
+În **Note salvate**, poți căuta în titlul, textul și etichetele notelor din workbench-ul curent. Din rezultate poți deschide conversația sursă, edita nota sau șterge nota. Ștergerea conversației sursă păstrează nota. Ștergerea unei note o elimină din rezultatele căutării în memorie. Textul deja înregistrat în conversații urmează regulile obișnuite de păstrare a sesiunilor.
+
+În **Note salvate**, folosește **Șterge toate notele de memorie** pentru a goli memoria acestui workbench. Verifică numărul de note și confirmă ștergerea definitivă. Propunerile de memorie în așteptare din acest workbench expiră.
 
 Schema de memorie din versiunea preliminară necesită o bază de date actuală. Recrearea unui fișier mai vechi `.vera/vera.db` elimină conversațiile, planurile, modificările înregistrate și indexul de documente.
 

@@ -2127,7 +2127,7 @@ test("enables and saves the question timeout from one settings row", async () =>
   await click('[data-action="edit-workbench-overview"]');
   await click('[data-project-section="agent"]');
   const row = container.querySelector(".workbench-question-setting");
-  const toggle = row?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  const toggle = row?.querySelector<HTMLInputElement>('input[role="switch"]');
   const minutes = row?.querySelector<HTMLInputElement>('input[type="number"]');
   expect(toggle?.checked).toBe(false);
   expect(minutes?.disabled).toBe(true);

@@ -21,6 +21,8 @@
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "deleteTitle": "Diese Gedächtnisnotiz löschen?",
+    "reset": "Alle Gedächtnisnotizen löschen",
+    "resetWarning": "Alle gespeicherten Notizen dieser Workbench werden endgültig gelöscht ({{count}}). Ausstehende Gedächtnisvorschläge verfallen.",
     "openSource": "Quellchat öffnen",
     "sourceUnavailable": "Quellchat nicht verfügbar.",
     "redacted": "Die Anzeige blendet Teile der Notiz aus. Bearbeiten ist nicht verfügbar.",

@@ -110,6 +110,24 @@ it("persists exact owned provenance, keeps user edits linked and clears deleted 
   expect(reopened.repo.search("revised").items).toHaveLength(1);
 });
 
+it("guards a counted bulk deletion and leaves other workbenches and source sessions intact", async () => {
+  const { handle, file, repo } = await setup();
+  sourceSession(handle.db);
+  repo.create(draft, user);
+  repo.create({ ...draft, title: "Second note" }, user);
+  const other = await setup();
+  other.repo.create(draft, user);
+  const readOnly = await open(file, true);
+  expect(() => readOnly.repo.reset(2)).toThrow(expect.objectContaining({ code: "DENIED" }));
+  expect(() => repo.reset(1)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
+  expect(repo.search("bench").total).toBe(2);
+  expect(repo.reset(2)).toBe(2);
+  expect(repo.list().total).toBe(0);
+  expect(repo.search("bench").total).toBe(0);
+  expect(other.repo.list().total).toBe(1);
+  expect(handle.db.prepare("SELECT id FROM sessions WHERE id=?").get(sessionId)).toEqual({ id: sessionId });
+});
+
 it("links ordinary initiating prompts and delivered steering to their exact turns", async () => {
   const h = await setup();
   sourceSession(h.handle.db);

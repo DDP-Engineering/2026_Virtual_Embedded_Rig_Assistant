@@ -9,11 +9,14 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Added
 
 - Review agent memory proposals and manage saved workbench notes in Desktop.
+- Clear all saved memory notes and expire pending proposals in the current workbench.
 - Open staged and unstaged patches directly and compare committed Git branches offline.
 - Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
 
 ### Changed
 
+- Group app and workbench memory controls under Data & privacy.
+- Align workbench settings across all sections and group the right panel switches in a grid.
 - Recreate older `.vera/vera.db` files for the memory schema. This discards stored chat history and indexes.
 - Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
 

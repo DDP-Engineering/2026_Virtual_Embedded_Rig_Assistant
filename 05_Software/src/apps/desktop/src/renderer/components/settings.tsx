@@ -5,7 +5,6 @@ import {
   supportsMinimizeToTray,
 } from "@vera/shared";
 import {
-  BookOpen,
   Globe,
   Import,
   Info,
@@ -26,7 +25,6 @@ import { DictationSettings } from "./dictation-settings.js";
 import { ErrorMessage } from "./error-message.js";
 import { ImportChats } from "./import-chats.js";
 import { ShortcutsSettings } from "./keyboard-shortcuts.js";
-import { MemorySettings } from "./memory-settings.js";
 import { PrivacySettings } from "./privacy-settings.js";
 import { Providers } from "./providers.js";
 import { UpdatesPanel } from "./updates.js";
@@ -43,7 +41,6 @@ export function useSettingsSections() {
     { id: "shortcuts", icon: Keyboard, label: t("settings.shortcuts") },
     { id: "updates", icon: RefreshCw, label: t("settings.updates") },
     { id: "data", icon: Shield, label: t("settings.data") },
-    { id: "memory", icon: BookOpen, label: t("memory.title") },
     { id: "import-chats", icon: Import, label: t("importChats.title") },
     { id: "advanced", icon: SlidersHorizontal, label: t("settings.advanced") },
     { id: "about", icon: Info, label: t("settings.about") },
@@ -115,16 +112,8 @@ export function Settings({
         <PrivacySettings
           privacy={snapshot.settings.privacy}
           notifications={snapshot.settings.notifications}
-          backgroundPreferences={snapshot.settings}
+          appPreferences={snapshot.settings}
           traySupported={supportsMinimizeToTray(info?.platform)}
-          saving={saving}
-          update={update}
-          dirtyChanged={dirtyChanged}
-        />
-      )}
-      {section === "memory" && (
-        <MemorySettings
-          enabled={snapshot.settings.memoryEnabled ?? false}
           saving={saving}
           update={update}
           dirtyChanged={dirtyChanged}

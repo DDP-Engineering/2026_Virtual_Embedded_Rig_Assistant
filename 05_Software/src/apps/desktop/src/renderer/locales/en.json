@@ -21,6 +21,8 @@
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete this memory note?",
+    "reset": "Delete all memory notes",
+    "resetWarning": "This permanently deletes all saved notes in this workbench ({{count}}). Pending memory proposals will expire.",
     "openSource": "Open source chat",
     "sourceUnavailable": "Source chat unavailable.",
     "redacted": "Display masking hides part of this note. Editing is unavailable.",

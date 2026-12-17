@@ -76,7 +76,7 @@ owns folder authority and the writer lock.
 - Memory lives in the same format-1 database. `WorkbenchService.memoryNotes()` captures the current
   workbench and database and guards each operation. Edits and deletes check the expected revision.
   Search metadata and excerpts are paged. Get loads a note body on demand. The FTS index updates
-  atomically with note writes. Removing a source session clears its coordinates and marks the source
+  atomically with note writes. A reset verifies the confirmed count inside the write transaction and uses the same FTS delete trigger as individual deletion. Removing a source session clears its coordinates and marks the source
   unavailable. A database missing current memory objects follows the existing schema error.
 - Row repositories preserve caller-supplied JSON. Session recovery repairs
   interrupted runtime operations in the current schema; it is independent of

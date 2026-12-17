@@ -1422,6 +1422,13 @@ export class SessionService {
   reconcileMemory(): void {
     this.memoryProposals.reconcile();
   }
+  /** Reset the saved notes and pending proposals of this session service's workbench. */
+  resetMemory(expectedCount: number): number {
+    this.writable();
+    const memory = this.host.memory;
+    if (!memory) throw veraError("DENIED");
+    return this.memoryProposals.reset(memory.notes(), expectedCount);
+  }
   private bindMemory(id: string, currentTurn: () => ActiveTurn) {
     const memory = this.host.memory;
     if (!memory) return undefined;

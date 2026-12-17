@@ -4,7 +4,7 @@ import {
   rightPanelTabIds,
   type WorkbenchConfig,
 } from "@vera/shared";
-import type { Dispatch, SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { rightPanelTabs } from "./right-panel-tabs.js";
 
@@ -17,11 +17,11 @@ export function WorkbenchInterface({
   setConfig: Dispatch<SetStateAction<WorkbenchConfig>>;
 }) {
   const { t } = useTranslation();
+  const tabsHeading = useId();
   return (
-    <fieldset className="workbench-tools">
-      <legend>{t("projects.rightPanelTabs")}</legend>
-      <div className="workbench-interface-actions">
-        <label className="language-field">
+    <>
+      <div className="workbench-setting-rows">
+        <label className="workbench-setting-row">
           {t("documents.fileOpenMode")}
           <select
             data-workbench-file-open-mode
@@ -36,56 +36,72 @@ export function WorkbenchInterface({
             <option value="preview">{t("documents.previewTab")}</option>
           </select>
         </label>
-        <button
-          type="button"
-          data-restore-panel-tabs
-          onClick={() =>
-            setConfig((current) => ({
-              ...current,
-              interface: { ...current.interface, right_panel_tabs: [...defaultRightPanelTabs] },
-            }))
-          }
-        >
-          {t("projects.restorePanelTabs")}
-        </button>
-      </div>
-      {rightPanelTabs(t).map(({ id, label }) => (
-        <label key={id} className="workbench-tool-option">
+        <label className="workbench-setting-row">
+          {t("gitStatus.preference")}
           <input
             type="checkbox"
-            data-panel-tab-toggle={id}
-            checked={config.interface.right_panel_tabs.includes(id)}
+            role="switch"
+            data-git-status-toggle
+            checked={config.interface.git_status}
+            aria-checked={config.interface.git_status}
             onChange={(event) => {
               const checked = event.target.checked;
               setConfig((current) => ({
                 ...current,
-                interface: {
-                  ...current.interface,
-                  right_panel_tabs: rightPanelTabIds.filter((tab) =>
-                    tab === id ? checked : current.interface.right_panel_tabs.includes(tab),
-                  ),
-                },
+                interface: { ...current.interface, git_status: checked },
               }));
             }}
           />
-          <span>{label}</span>
         </label>
-      ))}
-      <label className="workbench-tool-option">
-        <input
-          type="checkbox"
-          data-git-status-toggle
-          checked={config.interface.git_status}
-          onChange={(event) => {
-            const checked = event.target.checked;
-            setConfig((current) => ({
-              ...current,
-              interface: { ...current.interface, git_status: checked },
-            }));
-          }}
-        />
-        <span>{t("gitStatus.preference")}</span>
-      </label>
-    </fieldset>
+      </div>
+      <section className="workbench-settings-group" aria-labelledby={tabsHeading}>
+        <header className="workbench-group-header">
+          <h4 id={tabsHeading}>{t("projects.rightPanelTabs")}</h4>
+          <button
+            type="button"
+            data-restore-panel-tabs
+            onClick={() =>
+              setConfig((current) => ({
+                ...current,
+                interface: { ...current.interface, right_panel_tabs: [...defaultRightPanelTabs] },
+              }))
+            }
+          >
+            {t("projects.restorePanelTabs")}
+          </button>
+        </header>
+        <ul className="workbench-tab-options">
+          {rightPanelTabs(t).map(({ id, label }) => {
+            const enabled = config.interface.right_panel_tabs.includes(id);
+            return (
+              <li key={id}>
+                <label>
+                  {label}
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    data-panel-tab-toggle={id}
+                    checked={enabled}
+                    aria-checked={enabled}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setConfig((current) => ({
+                        ...current,
+                        interface: {
+                          ...current.interface,
+                          right_panel_tabs: rightPanelTabIds.filter((tab) =>
+                            tab === id ? checked : current.interface.right_panel_tabs.includes(tab),
+                          ),
+                        },
+                      }));
+                    }}
+                  />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </>
   );
 }

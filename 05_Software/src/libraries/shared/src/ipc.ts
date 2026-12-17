@@ -81,6 +81,7 @@ import {
   memoryNoteRevisionSchema,
   memoryPageSchema,
   memoryQuerySchema,
+  memoryResetCountSchema,
 } from "./memory-notes.js";
 import {
   memoryDecisionSchema,
@@ -1334,6 +1335,11 @@ export const channels = {
     "workbench.memory.delete",
     documentIndexScopeSchema.extend({ noteId: memoryNoteIdSchema, revision: memoryNoteRevisionSchema }),
     z.strictObject({}),
+  ),
+  "workbench.memory.reset": defineChannel(
+    "workbench.memory.reset",
+    documentIndexScopeSchema.extend({ expectedCount: memoryResetCountSchema }),
+    z.strictObject({ deleted: memoryResetCountSchema }),
   ),
   "workbench.memory.source": defineChannel(
     "workbench.memory.source",
