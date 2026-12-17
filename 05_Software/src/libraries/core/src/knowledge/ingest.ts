@@ -61,6 +61,11 @@ export interface DocumentResult {
   reason?: DocumentReason;
   chunks?: Chunk[];
   derived?: DocumentDerived;
+  /**
+   * Indexed for keyword search only, for this reason: the local embedding model is unavailable, or
+   * (`failed`) embedding this document failed for another reason.
+   */
+  semantic?: { unavailable: string; failed?: true };
 }
 export type DocumentProcessor = ((input: DocumentInput) => Promise<DocumentResult>) & {
   modelId?(model: EmbeddingModelId): string;
@@ -92,6 +97,31 @@ export interface IngestOptions {
   process?: DocumentProcessor;
   /** The application's Indexing pause in ms, read at each request (REQ-FUNC-2fba7b9c); 1000 when absent. */
   pauseMs?: () => number;
+  /**
+   * Why a document ended "failed · PROCESSING": the row keeps only the code, so the application log
+   * gets the kind, the stage and the error text, with the workbench folder replaced (never the content).
+   */
+  failed?: (detail: {
+    kind: string;
+    stage: "process" | "crash" | "result" | "embedding";
+    error: string;
+  }) => void;
+  /**
+   * The local embedding model is missing or altered, so documents are indexed for keyword search only.
+   * Called once per ingester: an installation problem, not one per document.
+   */
+  semanticUnavailable?: (reason: string) => void;
+}
+
+/** A short, single-line description of a processing failure for the application log. */
+function failureText(error: unknown, root: string): string {
+  const text =
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : typeof error === "object" && error !== null && "code" in error
+        ? `code ${String((error as { code: unknown }).code)}`
+        : String(error);
+  return text.split(root).join("<workbench>").replace(/\s+/g, " ").slice(0, 300);
 }
 /** Literal include prefixes bound recursive monitoring; policy files stay live independently. */
 function watchTargets(root: string, docs: WorkbenchConfig["docs"]): string[] {
@@ -131,9 +161,15 @@ function watchTargets(root: string, docs: WorkbenchConfig["docs"]): string[] {
 const isGitignore = (rel: string) => rel === ".gitignore" || rel.endsWith("/.gitignore");
 /** The coarsest file time step in use (FAT): closer than this, two writes can share one time. */
 const RACY_MS = 2000;
+/** The longest a run of changes defers indexing, or the Indexing pause when that is longer. */
+const MAX_DEFER_MS = 10_000;
 
 /** One serial ingest queue owned by one writable workbench, independent of session writes. */
 export class Ingester {
+  /** Whether the unavailable embedding model was already reported. */
+  private semanticReported = false;
+  /** The last document that reached the embedding model found it unavailable; shown in the index status. */
+  private semanticUnavailable = false;
   private readonly rows: DocumentsRepository;
   private readonly queue = new WriteQueue();
   private readonly publications = new WriteQueue();
@@ -145,6 +181,8 @@ export class Ingester {
   private watcherUpdates: Promise<void> = Promise.resolve();
   private watcherFailed = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** When the first change of the current burst asked for a pass. */
+  private deferredSince: number | undefined;
   private closed = false;
   private active = false;
   private requested = false;
@@ -344,13 +382,21 @@ export class Ingester {
     this.requested = true;
     if (!alreadyRequested) this.status.notify();
     if (this.timer) clearTimeout(this.timer);
-    const pause = this.options.pauseMs?.();
+    const configured = this.options.pauseMs?.();
+    const pause =
+      configured !== undefined && Number.isFinite(configured) && configured >= 0 ? configured : 1000;
+    // Each change restarts the pause, but a file written without a break (a log a program keeps
+    // appending to) must not hold every other change back: a burst waits at most MAX_DEFER_MS.
+    const now = Date.now();
+    this.deferredSince ??= now;
+    const left = this.deferredSince + Math.max(MAX_DEFER_MS, pause) - now;
     this.timer = setTimeout(
       () => {
         this.timer = undefined;
+        this.deferredSince = undefined;
         this.schedule();
       },
-      pause !== undefined && Number.isFinite(pause) && pause >= 0 ? pause : 1000,
+      Math.max(0, Math.min(pause, left)),
     );
   }
   private schedule(): void {
@@ -454,6 +500,7 @@ export class Ingester {
       this.selectedGuard,
       this.stopped,
       this.rebuilding,
+      this.semanticUnavailable,
     );
   }
 
@@ -518,6 +565,7 @@ export class Ingester {
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = undefined;
+      this.deferredSince = undefined;
       this.schedule();
     }
     await this.queue.drain();
@@ -822,7 +870,26 @@ export class Ingester {
           this.request();
           return "pending";
         }
+        if (result.semantic?.failed)
+          this.options.failed?.({ kind, stage: "embedding", error: result.semantic.unavailable });
+        else if (result.semantic && !this.semanticReported) {
+          this.semanticReported = true;
+          this.options.semanticUnavailable?.(result.semantic.unavailable);
+        }
+        // Only a result that reached the model says whether it is there: vectors clear the notice, a
+        // missing model sets it; another embedding failure or a document with nothing to embed leaves it.
+        const unavailable = result.semantic
+          ? !result.semantic.failed || this.semanticUnavailable
+          : result.chunks?.length && result.derived?.vectors
+            ? false
+            : this.semanticUnavailable;
+        if (unavailable !== this.semanticUnavailable) {
+          this.semanticUnavailable = unavailable;
+          this.status.notifySoon();
+        }
         if (retainIndex) {
+          // Its keyword index stays; the vectors are added when the model is available again.
+          if (result.semantic) return "indexed";
           if (
             result.status !== "indexed" ||
             !result.chunks ||
@@ -834,6 +901,8 @@ export class Ingester {
           this.status.published(pending.id, valid.chunks.length > 0);
           return "indexed";
         }
+        if (result.status === "failed")
+          this.options.failed?.({ kind, stage: "result", error: result.reason ?? "PROCESSING" });
         this.publish(
           {
             ...record,
@@ -871,6 +940,11 @@ export class Ingester {
           const count = (this.crashes.get(key) ?? 0) + 1;
           this.crashes.set(key, count);
           if (count >= 2) {
+            this.options.failed?.({
+              kind: record.kind,
+              stage: "crash",
+              error: failureText(error, this.options.root),
+            });
             if (!preserve) this.publish({ ...record, status: "failed", error: "PROCESSING" }, true);
             return "failed";
           }
@@ -879,6 +953,12 @@ export class Ingester {
           this.request();
           return "pending";
         }
+        if (record.sha256)
+          this.options.failed?.({
+            kind: record.kind,
+            stage: "process",
+            error: failureText(error, this.options.root),
+          });
         if (!preserve)
           this.publish({ ...record, status: "failed", error: record.sha256 ? "PROCESSING" : "IO" }, true);
         return "failed";

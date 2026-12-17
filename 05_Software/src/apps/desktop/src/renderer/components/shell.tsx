@@ -28,6 +28,7 @@ import ddpLogoLight from "../assets/ddp-logo-light.png";
 import { defaultLayout, type Layout, readLayout, saveLayout } from "../lib/layout.js";
 import { ShortcutContext, shortcutCommand } from "../lib/shortcuts.js";
 import { useDocumentViewer } from "./documents/viewer-context.js";
+import { ErrorBoundary } from "./error-boundary.js";
 import { rightPanelTabs } from "./right-panel-tabs.js";
 import { TerminalNavigation } from "./terminal-navigation.js";
 
@@ -619,7 +620,12 @@ export function Shell({
                 id={`panel-${id}`}
                 aria-labelledby={`tab-${id}`}
               >
-                {tab === id && (panelContent[id] ?? <p className="muted">{t("panel.placeholder")}</p>)}
+                {tab === id && (
+                  // A failing panel shows its own error; the chat and the other tabs keep working.
+                  <ErrorBoundary panel>
+                    {panelContent[id] ?? <p className="muted">{t("panel.placeholder")}</p>}
+                  </ErrorBoundary>
+                )}
               </div>
             ))}
           </aside>

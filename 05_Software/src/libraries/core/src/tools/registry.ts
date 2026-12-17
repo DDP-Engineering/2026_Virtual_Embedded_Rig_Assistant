@@ -82,6 +82,16 @@ const delegatedTools: ReadonlySet<ToolDefinition> = new Set([
 
 const delegationNames = new Set<string>(delegatedSessionToolNames);
 
+type ArgumentIssues = readonly { path: readonly PropertyKey[]; message: string }[];
+
+/**
+ * Why a tool call's arguments were rejected, naming each field. The runtime used zod's raw JSON dump
+ * for every tool but parse_log and decode_register (E6); a model repairs a call faster from this.
+ */
+function invalidArgumentsText(name: string, issues: ArgumentIssues): string {
+  return `Invalid arguments for ${name}: ${issues.map((issue) => `${issue.path.map(String).join(".") || "arguments"}: ${issue.message}`).join("; ")}`;
+}
+
 function analysisArgumentError(
   name: string,
   issues: readonly { path: readonly PropertyKey[]; message: string }[],
@@ -211,9 +221,7 @@ export class ToolRegistry {
       if (!parsed.success) {
         const text = analysisArgumentError(name, parsed.error.issues);
         if (text) return { text, isError: true, truncated: false };
-        throw Error(
-          `Invalid arguments for ${name}: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "arguments"}: ${issue.message}`).join("; ")}`,
-        );
+        throw Error(invalidArgumentsText(name, parsed.error.issues));
       }
       // The clarification wait belongs to the turn even if its filesystem permissions change.
       effectiveSignal = tool === askUserTool ? signal : toolSignal(ctx, signal);
@@ -261,7 +269,8 @@ export class ToolRegistry {
       description: tool.description,
       params: tool.params,
       ...(tool.repair ? { repair: tool.repair } : {}),
-      invalidArguments: (issues) => analysisArgumentError(tool.name, issues),
+      invalidArguments: (issues) =>
+        analysisArgumentError(tool.name, issues) ?? invalidArgumentsText(tool.name, issues),
       ...(tool.available ? { available: () => tool.available?.(ctx) === true } : {}),
       ...(tool.requiresImages && { requiresImages: true as const }),
       ...(tool.publish

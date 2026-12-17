@@ -29,7 +29,6 @@ async function service(root: string) {
     appVersion: "0.0.0",
     now: () => new Date(),
     pid: process.pid,
-    isProcessAlive: (pid: number) => pid === process.pid,
     token: randomUUID,
     changed: () => {},
   });

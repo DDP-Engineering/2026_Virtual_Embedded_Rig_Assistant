@@ -33,7 +33,6 @@ export const recentWorkbenchSchema = z.strictObject({
   pinned: z.boolean().optional(),
 });
 export const recentWorkbenchStateSchema = recentWorkbenchSchema.extend({ missing: z.boolean() });
-export type RecentWorkbench = z.infer<typeof recentWorkbenchSchema>;
 export type RecentWorkbenchState = z.infer<typeof recentWorkbenchStateSchema>;
 
 /** An http(s) URL without user name or password; credentials never sit in settings.json. */

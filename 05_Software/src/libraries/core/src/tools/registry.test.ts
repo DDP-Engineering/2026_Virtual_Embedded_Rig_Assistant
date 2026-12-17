@@ -158,6 +158,10 @@ it("validates calls, returns actionable errors and preserves the runtime error o
     text: expect.stringMatching(/Choose another file/),
   });
   await expect(broken.bind(ctx)[0]?.execute({}, signal)).rejects.toThrow(/Choose another file/);
+  // E6: the runtime reads this before calling a tool; it named no field for most tools.
+  const read = registry.bind(ctx).find((tool) => tool.name === "read");
+  const issues = read?.params.safeParse({ path: 7 }).error?.issues ?? [];
+  expect(read?.invalidArguments?.(issues)).toMatch(/^Invalid arguments for read: path: /);
 });
 it("caps nested text and arrays to valid JSON within32000 characters with truncation", () => {
   expect(api.capToolResult).toBeTypeOf("function");
@@ -172,6 +176,23 @@ it("caps nested text and arrays to valid JSON within32000 characters with trunca
     expect(result.truncated).toBe(true);
   }
   expect(api.capToolResult({ x: 1 })).toMatchObject({ text: '{"x":1}', truncated: false });
+});
+it("removes only the excess when a result is slightly over the limit", () => {
+  for (const toolName of [undefined, "run_command", "terminal_read"]) {
+    const key = toolName === "run_command" ? "output" : "text";
+    const result = api.capToolResult({ [key]: "x".repeat(33_000) }, [], 32_000, toolName);
+    expect(result.text.length).toBeLessThanOrEqual(32_000);
+    expect(result.text.length).toBeGreaterThan(31_000);
+  }
+  const lines = Array.from({ length: 900 }, (_, i) => `${i + 1}: ${"a".repeat(44)}`).join("\n");
+  const read = JSON.parse(
+    api.capToolResult({ text: lines, totalLines: 900, ref: "notes.txt#L1-L900" }, [], 32_000, "read").text,
+  );
+  expect(read.nextOffset).toBeGreaterThan(600);
+  // Two large fields share the cut instead of one of them being emptied.
+  const shared = JSON.parse(api.capToolResult({ a: "a".repeat(40_000), b: "b".repeat(39_000) }).text);
+  expect(shared.a.length).toBeGreaterThan(8_000);
+  expect(shared.b.length).toBeGreaterThan(8_000);
 });
 it.each(["run_command", "run_program", "program_output", "program_stop"])(
   "preserves the final diagnostic and run metadata when %s output needs shortening",

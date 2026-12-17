@@ -29,7 +29,7 @@ import {
   miniMaxThinking,
   zaiCompletionsCompatibility,
 } from "./curated-adapters.js";
-import { isProviderSizeRefusal, mapProviderError, type ProviderFailure } from "./errors.js";
+import { contextOverflow, isProviderSizeRefusal, mapProviderError, type ProviderFailure } from "./errors.js";
 import { type LlmEvent, type LlmGateway, type LlmRequest, splitModelReference } from "./gateway.js";
 import { scrubAssistantMessage } from "./message-scrub.js";
 import { openCodeCompatibility } from "./opencode.js";
@@ -353,6 +353,7 @@ export function createPiAiGateway(
       profile,
       selected,
       hosted || !!plan || !!(directCatalog && catalogProfile),
+      custom.modelLimits?.find((limit) => limit.id === id),
     );
     const model = customModel(custom, provider, id, profile);
     const modelCompatibility = directCompletionsCompatibility(connection.preset.id, id);
@@ -645,6 +646,8 @@ export function createPiAiGateway(
       let endpoint = "";
       const failure: ProviderFailure = {};
       let redact = host.scrub;
+      // The text the stream scrubbers still hold as a possible secret prefix, masked; set once they exist.
+      let held: () => Generator<LlmEvent> = function* () {};
       try {
         if (request.model.startsWith("chatgpt/")) await chatgptModels(request.signal);
         const prepared = await preparePresetModel(request.model, request.signal);
@@ -744,8 +747,7 @@ export function createPiAiGateway(
               } else {
                 const body = await response.clone().text();
                 failure.requestTooLarge = isProviderSizeRefusal(body);
-                failure.context =
-                  /context[_ -]?(length|window)|maximum context|too many tokens|token limit/i.test(body);
+                failure.context = contextOverflow.test(body);
               }
             }
             return response;
@@ -884,14 +886,28 @@ export function createPiAiGateway(
         ];
         const outputScrub = (text: string) => (request.maskOutput?.() === false ? text : redact(text));
         const textScrubber = createStreamScrubber(secrets, redact, request.maskOutput);
+        const reasoningScrubber = createStreamScrubber(secrets, redact, request.maskOutput);
         let sourceDeltas = 0;
         const toolScrubbers = new Map<number, ReturnType<typeof createStreamScrubber>>();
+        held = function* () {
+          const thought = reasoningScrubber.flush();
+          if (thought) yield { type: "reasoning", delta: thought };
+          const tail = textScrubber.flush();
+          if (tail) yield { type: "text", delta: tail, sourceDeltas };
+          for (const [index, redactor] of toolScrubbers) {
+            const delta = redactor.flush();
+            if (delta) yield { type: "tool", index, delta };
+          }
+        };
         for await (const event of stream) {
           request.onActivity?.();
           if (event.type === "text_delta") {
             if (event.delta) sourceDeltas++;
             const delta = textScrubber.push(event.delta);
             if (delta) yield { type: "text", delta, sourceDeltas };
+          } else if (event.type === "thinking_delta") {
+            const delta = reasoningScrubber.push(event.delta);
+            if (delta) yield { type: "reasoning", delta };
           } else if (event.type === "toolcall_delta") {
             let redactor = toolScrubbers.get(event.contentIndex);
             if (!redactor) {
@@ -901,12 +917,7 @@ export function createPiAiGateway(
             const delta = redactor.push(event.delta);
             if (delta) yield { type: "tool", index: event.contentIndex, delta };
           } else if (event.type === "done" || event.type === "error") {
-            const tail = textScrubber.flush();
-            if (tail) yield { type: "text", delta: tail, sourceDeltas };
-            for (const [index, redactor] of toolScrubbers) {
-              const delta = redactor.flush();
-              if (delta) yield { type: "tool", index, delta };
-            }
+            yield* held();
             // Raw tool calls reach the runtime. A key known only to this request cannot be masked there.
             if (locallyMaskedKey && request.maskOutput?.() !== false) {
               const terminal = event.type === "done" ? event.message : event.error;
@@ -942,6 +953,8 @@ export function createPiAiGateway(
           }
         }
       } catch (error) {
+        // A stream that throws still releases the held tail (masked), or the reply kept for "continue" loses it.
+        yield* held();
         yield {
           type: "error",
           error: mapProviderError(error, redact, endpoint, failure),

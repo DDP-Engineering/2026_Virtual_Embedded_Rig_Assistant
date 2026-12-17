@@ -72,6 +72,8 @@ export class TerminalCommandPrompt {
   input(data: string): void {
     // xterm sends focus reports and display replies through the same stream as keystrokes.
     if (data.startsWith("\x1b[") && /^(?:[IO]|\??\d+(?:;\d+)*[Rcn])$/.test(data.slice(2))) return;
+    // Ctrl+C alone queues no input: a running command stops and the shell's next prompt proves readiness.
+    if (data === "\u0003" && this.state === "running") return;
     if (this.state !== "ready" && this.state !== "editing") {
       this.invalidate();
       return;

@@ -69,6 +69,8 @@ export interface RunRequest {
   display?: boolean;
   /** Kill the process tree after this many milliseconds; no limit when absent. */
   timeoutMs?: number;
+  /** Characters of output kept for the result; the runner's own setting when absent. */
+  tailChars?: number;
   background?: boolean;
   signal?: AbortSignal;
   /**
@@ -101,6 +103,8 @@ export interface RunRequest {
 /** The physical state of a supervised run's resources when it ended. */
 export type PhysicalState = "unchanged" | "confirmed" | "unknown";
 export const RUN_STOP_UNCONFIRMED = "STOP_UNCONFIRMED";
+/** The end record's error of a run refused by a check after its start record was written. */
+export const RUN_NOT_STARTED = "NOT_STARTED";
 const endState = (result: Pick<RunResult, "stopped" | "timedOut">) =>
   result.stopped ? ("stopped" as const) : result.timedOut ? ("timedOut" as const) : ("exited" as const);
 const WINDOWS_EXIT_GRACE_MS = 2500;
@@ -479,6 +483,8 @@ class Run implements ActiveRun {
   /** False once a successful run's log was reduced to one line. */
   private logKept = true;
   private observedStart = false;
+  /** The start record is on disk, so the Runs tab lists this run until an end record replaces it. */
+  private recorded = false;
   private readonly decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
   private readonly tail: TailBuffer;
   private readonly abort = () => this.kill("stopped");
@@ -494,7 +500,9 @@ class Run implements ActiveRun {
     private readonly settings: RunnerSettings,
   ) {
     this.background = request.background === true;
-    this.boundedWindowsStop = settings.host.platform === "win32" && request.command !== undefined;
+    // Every Windows stop has a deadline: a caller (program_stop, Runs, session delete, app exit) stops
+    // waiting with STOP_UNCONFIRMED while the run, and any lease it holds, stays tracked until it exits.
+    this.boundedWindowsStop = settings.host.platform === "win32";
     this.workbench = runner.key(request.workbench);
     this.ports = serialPorts(
       request.programArgs ?? request.args,
@@ -505,7 +513,7 @@ class Run implements ActiveRun {
     this.portKeys = new Set([...this.ports.map(serialPortKey), ...this.probes]);
     this.volumes = volumeNames(request.programArgs ?? request.args, settings.devicePath);
     this.volumeKeys = new Set(this.volumes.map((volume) => volume.key));
-    this.tail = new TailBuffer(settings.tailChars);
+    this.tail = new TailBuffer(request.tailChars ?? settings.tailChars);
     this.done = new Promise((resolve) => {
       this.settle = resolve;
     });
@@ -569,6 +577,7 @@ class Run implements ActiveRun {
       return;
     }
     await this.record();
+    this.recorded = true;
     this.observe("start");
     try {
       await this.request.beforeSpawn?.();
@@ -610,11 +619,25 @@ class Run implements ActiveRun {
     void child.exit.then((exit) => this.finish(exit));
   }
 
-  /** Settles a run that never started because `begin` failed. */
-  abandon(): void {
+  /**
+   * Settles a run that never started because `begin` failed. A run whose start record is already written
+   * (refused by a check before the spawn) gets an end record too, so the Runs tab shows it as not started
+   * instead of "interrupted".
+   */
+  async abandon(): Promise<void> {
     this.request.signal?.removeEventListener("abort", this.abort);
-    void this.file?.close().catch(() => {});
-    this.settle(this.snapshot({ code: null, signal: null }));
+    await this.writing;
+    await this.file?.close().catch(() => {});
+    const result = this.snapshot({
+      code: null,
+      signal: null,
+      ...(this.recorded ? { error: RUN_NOT_STARTED } : {}),
+    });
+    if (this.recorded) {
+      await this.record(result);
+      this.observe("end", result);
+    }
+    this.settle(result);
   }
 
   read(consume = true, maxChars?: number): RunRead {
@@ -642,6 +665,8 @@ class Run implements ActiveRun {
   }
 
   private killing: Promise<unknown> | undefined;
+  /** Windows: the program exited while processes it started still ran (C15). */
+  private orphaned = false;
 
   private kill(reason: "timedOut" | "stopped"): void {
     if (this.exited || (this.reason && !(this.boundedWindowsStop && this.stopUnconfirmed))) return;
@@ -680,7 +705,9 @@ class Run implements ActiveRun {
     }
     if (confirmed && this.exited) return;
     this.stopUnconfirmed = true;
-    this.write("\n[VERA] Could not confirm that the command stopped.\n");
+    this.write(
+      `\n[VERA] Could not confirm that the ${this.request.command === undefined ? "program" : "command"} stopped.\n`,
+    );
     if (this.exited) return;
     const notify = this.notifyStopFailure;
     this.stopOutcome = undefined;
@@ -739,7 +766,10 @@ class Run implements ActiveRun {
         this.physical = (await this.runCleanup()) ? "confirmed" : "unknown";
         this.cleanup = this.physical === "confirmed" ? "separate" : "failed";
       }
-      if (this.physical === "unknown") await held.markUnknown("cleanup-failed").catch(() => {});
+      // Processes the program left running on Windows may still drive the resource.
+      if (this.orphaned && actuates) this.physical = "unknown";
+      if (this.physical === "unknown")
+        await held.markUnknown(this.orphaned ? "descendants-running" : "cleanup-failed").catch(() => {});
       if (this.physical === "confirmed") await held.clear().catch(() => {});
       this.write(`\n[VERA] Physical state: ${this.physical}\n`);
     } finally {
@@ -824,6 +854,8 @@ class Run implements ActiveRun {
     this.append(this.decoders.stdout.end());
     this.append(this.decoders.stderr.end());
     if (exit.error) this.write(`\n[VERA] The program could not start: ${exit.error}\n`);
+    // Only a run holding resources: a command may start a server on purpose, and that keeps running.
+    if (exit.orphaned && this.held) await this.endDescendants();
     await this.supervise();
     await this.writing;
     await this.file?.close().catch(() => {});
@@ -833,6 +865,28 @@ class Run implements ActiveRun {
     this.observe("end", this.result);
     this.runner.release(this.id);
     this.settle(this.result);
+  }
+
+  /**
+   * C15: a run holding resource leases exited but a process it started still held its output, and could keep
+   * driving the resource once the leases are released. Elsewhere than Windows the program
+   * led its own process group, which is stopped before the leases are released. Windows has no group to signal
+   * once the program has gone, so an actuating run's resources become unknown instead.
+   */
+  private async endDescendants(): Promise<void> {
+    const { host, clock, killGraceMs } = this.settings;
+    if (this.pid === undefined) return;
+    if (host.platform !== "win32") {
+      await killProcessTree(host, this.pid, clock, killGraceMs).catch(() => {});
+      this.write(
+        "\n[VERA] The program exited while processes it started were still running; VERA stopped them.\n",
+      );
+      return;
+    }
+    this.orphaned = true;
+    this.write(
+      "\n[VERA] The program exited while processes it started were still running; VERA cannot stop them once the program has ended.\n",
+    );
   }
 
   /** A successful run's log becomes one line when the host keeps no successful output (REQ-DATA-4b201b44). */
@@ -1386,7 +1440,7 @@ export class ProgramRunner {
       this.active.delete(run.id);
       await run.held?.release();
       if (run.control) await leases?.removeControl(run.id);
-      run.abandon();
+      await run.abandon();
       throw error;
     }
     return run;

@@ -13,6 +13,7 @@ import {
   type Logger,
   type PathProvider,
   registerCredentialSecrets,
+  SECRET_MIN_LENGTH,
   scrub,
 } from "@vera/core";
 
@@ -25,8 +26,9 @@ export const nodeClock: Clock = {
 export class ConsoleLogger implements Logger {
   private readonly secrets = new Set<string>();
   constructor(private readonly write: (line: string) => void) {}
+  /** Like the desktop credential store, a value shorter than SECRET_MIN_LENGTH is not masked. */
   registerSecret(secret: string): () => void {
-    if (secret) this.secrets.add(secret);
+    if (secret.length >= SECRET_MIN_LENGTH) this.secrets.add(secret);
     return () => {};
   }
   knownSecrets(): string[] {

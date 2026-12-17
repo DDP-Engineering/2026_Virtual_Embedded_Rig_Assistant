@@ -6,7 +6,7 @@ import {
   type WorkbenchSnapshot,
 } from "@vera/shared";
 import { Activity } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./api/index.js";
 import { ActivityView } from "./components/activity-view.js";
@@ -34,9 +34,8 @@ import { PlanTab } from "./components/session/plan-tab.js";
 import { SessionBookmarksProvider } from "./components/session/session-bookmarks.js";
 import { SessionList } from "./components/session/session-list.js";
 import { SessionWorkspace } from "./components/session/workspace.js";
-import { Settings, useSettingsSections } from "./components/settings.js";
+import { useSettingsSections } from "./components/settings-sections.js";
 import { Shell } from "./components/shell.js";
-import { TerminalTab } from "./components/terminal-tab.js";
 import { UpdateBanner } from "./components/updates.js";
 import { Workbench } from "./components/workbench.js";
 import type { ConfigSection } from "./components/workbench-config-form.js";
@@ -53,6 +52,14 @@ import { removeTabs } from "./lib/document-tabs-store.js";
 import { screenHelpPage } from "./lib/help-pages.js";
 import { playNotificationSound } from "./lib/notification-sound.js";
 import { globalShortcutBlocked, ShortcutContext, shortcutCommand } from "./lib/shortcuts.js";
+
+// Loaded on first open, not at start (D4): Settings and its panels, and the terminal with xterm.
+const Settings = lazy(() =>
+  import("./components/settings.js").then(({ Settings }) => ({ default: Settings })),
+);
+const TerminalTab = lazy(() =>
+  import("./components/terminal-tab.js").then(({ TerminalTab }) => ({ default: TerminalTab })),
+);
 
 export function App() {
   const { t } = useTranslation();
@@ -145,6 +152,7 @@ export function App() {
   // Docs tree entries attached to each session's next message (TASK-2fef1397).
   const [attached, setAttached] = useState<Record<string, readonly string[]>>({});
   const [sessionError, setSessionError] = useState<unknown>();
+  const [sessionErrorAt, setSessionErrorAt] = useState<"list" | "navigation">("navigation");
   const bench = useQuery({
     queryKey: ["workbench.active"],
     queryFn: () => api.invoke("workbench.config.get", {}),
@@ -306,7 +314,8 @@ export function App() {
     setActiveSession(id);
   }, [benchId, sessions.data, sessions.isFetching, activeSession]);
   const operation = useCallback(
-    async (action: () => Promise<void>) => {
+    /** `at` places a failure: a session list action shows it above the rows it acted on. */
+    async (action: () => Promise<void>, at: "list" | "navigation" = "navigation") => {
       if (operationBusy.current) return false;
       operationBusy.current = true;
       setSessionPending(true);
@@ -316,6 +325,7 @@ export function App() {
         changed();
         return true;
       } catch (e) {
+        setSessionErrorAt(at);
         setSessionError(e);
         return false;
       } finally {
@@ -726,10 +736,16 @@ export function App() {
         stopSession={(id) => {
           // Stop leaves the sidebar usable and the shown workbench and session as they are.
           setSessionError(undefined);
-          api.invoke("session.stop", { sessionId: id }).then(() => {
-            changed();
-            void client.invalidateQueries({ queryKey: ["session.activity"] });
-          }, setSessionError);
+          api.invoke("session.stop", { sessionId: id }).then(
+            () => {
+              changed();
+              void client.invalidateQueries({ queryKey: ["session.activity"] });
+            },
+            (e) => {
+              setSessionErrorAt("navigation");
+              setSessionError(e);
+            },
+          );
         }}
         remove={async (folder) => {
           if (folder === activeWorkbench?.folder && !(await leaveEditor())) return;
@@ -753,22 +769,23 @@ export function App() {
             select={select}
             create={create}
             disabled={readOnly || sessionPending}
+            error={sessionErrorAt === "list" ? sessionError : undefined}
             rename={(id, title) =>
               operation(async () => {
                 await api.invoke("session.rename", { sessionId: id, title });
-              })
+              }, "list")
             }
             archive={(id, archived) =>
               operation(async () => {
                 await api.invoke("session.archive.set", { sessionId: id, archived });
-              })
+              }, "list")
             }
             move={(id, offset) =>
               operation(async () => {
                 await api.invoke("session.move", { workbenchId: benchId, sessionId: id, offset });
                 // Refresh before the list is enabled again so focus returns to the moved row.
                 await client.invalidateQueries({ queryKey: ["session.list", benchId] });
-              })
+              }, "list")
             }
             moveDisabled={!snapshot.data}
             remove={(id) =>
@@ -782,7 +799,7 @@ export function App() {
                     localStorage.removeItem(`vera.session.${benchId}`);
                   } catch {}
                 }
-              })
+              }, "list")
             }
           />
         )}
@@ -795,7 +812,10 @@ export function App() {
           </button>
         </>
       )}
-      {sessionError !== undefined && <ErrorMessage error={sessionError} />}
+      {/* A session list action's failure shows above its rows instead (E6). */}
+      {sessionError !== undefined && !(benchId && sessionErrorAt === "list") && (
+        <ErrorMessage error={sessionError} />
+      )}
     </>
   );
   return (
@@ -815,7 +835,9 @@ export function App() {
             <SessionViewProvider
               key={`${bench.data?.folder ?? ""}/${benchId ?? ""}`}
               workbenchId={benchId}
-              id={benchId && chatShown ? activeSession : undefined}
+              // Kept while Settings, Help or Plugins cover the chat, so returning shows it at once
+              // instead of reading and folding the whole session again.
+              id={benchId ? activeSession : undefined}
               changed={changed}
             >
               <SessionBookmarksProvider
@@ -940,7 +962,11 @@ export function App() {
                     ) : undefined
                   }
                   terminal={
-                    benchId && !settings ? <TerminalTab key={benchId} workbenchId={benchId} /> : undefined
+                    benchId && !settings ? (
+                      <Suspense fallback={null}>
+                        <TerminalTab key={benchId} workbenchId={benchId} />
+                      </Suspense>
+                    ) : undefined
                   }
                 >
                   <UpdateBanner
@@ -995,21 +1021,23 @@ export function App() {
                       </>
                     )}
                     {settings && snapshot.data && (
-                      <Settings
-                        section={section}
-                        snapshot={snapshot.data}
-                        info={info.data}
-                        saving={mutation.isPending}
-                        error={settingsSaveSection === section ? mutation.error : undefined}
-                        update={(patch) => {
-                          setSettingsSaveSection(section);
-                          return mutation.mutateAsync(patch).then(
-                            () => true,
-                            () => false,
-                          );
-                        }}
-                        dirtyChanged={setSettingsDirty}
-                      />
+                      <Suspense fallback={<p role="status">{t("home.loading")}</p>}>
+                        <Settings
+                          section={section}
+                          snapshot={snapshot.data}
+                          info={info.data}
+                          saving={mutation.isPending}
+                          error={settingsSaveSection === section ? mutation.error : undefined}
+                          update={(patch) => {
+                            setSettingsSaveSection(section);
+                            return mutation.mutateAsync(patch).then(
+                              () => true,
+                              () => false,
+                            );
+                          }}
+                          dirtyChanged={setSettingsDirty}
+                        />
+                      </Suspense>
                     )}
                     {/* Stays mounted while hidden so an unsaved draft survives navigation. */}
                     <div hidden={settings || plugins || help !== undefined || !newWorkbench}>

@@ -3,7 +3,7 @@ import { env, type PreTrainedModel, pipeline, Tensor } from "@huggingface/transf
 import { type DictationTranscript, dictationLanguageSchema } from "@vera/shared";
 import { z } from "zod";
 import { dictationCatalog } from "./catalog.js";
-import { modelFingerprint, modelHashesMatch } from "./integrity.js";
+import { modelFingerprint } from "./integrity.js";
 import type { LocalDictationModel } from "./models.js";
 
 const languageConfig = z.object({
@@ -44,13 +44,11 @@ export async function transcribeWhisper(
   pcm: Float32Array,
 ): Promise<DictationTranscript> {
   const spec = dictationCatalog.find(({ id }) => id === model.id);
-  const fingerprint = spec && (await modelFingerprint(model.directory, spec));
+  // The main process hashed the files with this fingerprint; unchanged identities mean unchanged files.
   if (
     !spec ||
     basename(model.directory) !== model.id ||
-    !fingerprint ||
-    !(await modelHashesMatch(model.directory, spec)) ||
-    (await modelFingerprint(model.directory, spec)) !== fingerprint
+    (await modelFingerprint(model.directory, spec)) !== model.fingerprint
   ) {
     throw new Error("Dictation model integrity mismatch");
   }

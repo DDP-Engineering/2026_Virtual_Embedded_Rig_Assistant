@@ -21,6 +21,7 @@ export function ProviderModels({
   defaultModel,
   setDefault,
   profiles,
+  editTicked = false,
   editModel,
   change,
   disabled,
@@ -31,7 +32,9 @@ export function ProviderModels({
   defaultModel: string | null;
   setDefault: (model: string | null) => void;
   profiles: readonly ModelProfile[] | undefined;
-  editModel: (model: string) => void;
+  /** Every ticked model has settings (a curated connection's limits), not only saved profiles. */
+  editTicked?: boolean;
+  editModel: (model: string, name: string) => void;
   change: (models: string[]) => void;
   disabled: boolean;
 }) {
@@ -109,14 +112,14 @@ export function ProviderModels({
               disabled={disabled || !current.has(model.id)}
               onChange={() => setDefault(model.reference)}
             />
-            {editable.has(model.id) && (
+            {(editable.has(model.id) || (editTicked && current.has(model.id))) && (
               <button
                 type="button"
                 className="provider-model-edit"
                 disabled={disabled}
                 aria-label={t("providers.modelSettingsNamed", { name: model.name })}
                 title={t("providers.modelSettings")}
-                onClick={() => editModel(model.id)}
+                onClick={() => editModel(model.id, model.name)}
               >
                 <SlidersHorizontal aria-hidden="true" />
               </button>

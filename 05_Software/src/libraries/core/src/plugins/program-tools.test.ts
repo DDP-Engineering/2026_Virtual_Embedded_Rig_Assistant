@@ -731,6 +731,35 @@ describe("prompt entries (REQ-FUNC-fa6222a5)", () => {
       { name: "zed", version: null, plugin: "zeta-tools", description: "zeta-tools tools.", skills: [] },
     ]);
   });
+  it("resolves the programs together and keeps their order", async () => {
+    plugins = [
+      loaded("zeta-tools", { zed: program() }),
+      loaded("echo-tools", { echo: program(), beta: program() }),
+    ];
+    let running = 0;
+    let most = 0;
+    const release: (() => void)[] = [];
+    resolver = {
+      resolve: async (_plugin, name) => {
+        running++;
+        most = Math.max(most, running);
+        // Each one waits until all three have started: a serial loop would never get past the first.
+        await new Promise<void>((resolve) => {
+          release.push(resolve);
+          if (release.length === 3) for (const done of release) done();
+        });
+        running--;
+        return { executable: name };
+      },
+    };
+    const entries = await programPromptEntries(ctx.programs?.host as ProgramHost, []);
+    expect(most).toBe(3);
+    expect(entries.map((entry) => `${entry.plugin}/${entry.name}`)).toEqual([
+      "echo-tools/beta",
+      "echo-tools/echo",
+      "zeta-tools/zed",
+    ]);
+  });
 });
 
 describe("launcher tools (REQ-FUNC-10e10004, REQ-SEC-10e10005)", () => {

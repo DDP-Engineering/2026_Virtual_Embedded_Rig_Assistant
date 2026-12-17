@@ -77,7 +77,6 @@ async function harness() {
     appVersion: "0.0.0",
     now: () => new Date("2026-10-11T00:00:00Z"),
     pid: process.pid,
-    isProcessAlive: (pid: number) => pid === process.pid,
     token: randomUUID,
     changed: (event: unknown) => {
       events.push(event);
@@ -1636,14 +1635,6 @@ it("takes over a crashed child process lock after OS coordination is released", 
   const h = await harness();
   await h.service.create(h.folder, "Board");
   await h.service.close();
-  h.host.isProcessAlive = (pid) => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
   const child = spawn(
     process.execPath,
     [
@@ -1697,7 +1688,7 @@ it("permanent ignores reject casing variants even when negated", async () => {
     await writeFile(join(h.folder, dir, "secret.txt"), "excluded");
   }
   await writeFile(join(h.folder, ".vera/.veraignore"), "!.GIT/\n!NODE_MODULES/\n");
-  expect(await h.service.files("secret")).toEqual([]);
+  expect((await h.service.files("secret")).paths).toEqual([]);
   await h.service.close();
 });
 it("rejects YAML tagged non-JSON extensions without bytes or runtime changes", async () => {
@@ -1812,14 +1803,16 @@ it("completion caps50 relative paths, obeys root ignore negations and permanent 
   await mkdir(outside);
   await writeFile(join(outside, "secret.txt"), "secret");
   await symlink(outside, join(h.folder, "outside-link"), process.platform === "win32" ? "junction" : "dir");
-  expect(await h.service.files("PINOUT")).toEqual(["docs/pinout.csv"]);
-  expect(await h.service.files("hidden")).toEqual([]);
-  expect(await h.service.files("secret")).toEqual([]);
-  expect(await h.service.files(".log")).toEqual(["keep.log"]);
+  expect(await h.service.files("PINOUT")).toEqual({ paths: ["docs/pinout.csv"], truncated: false });
+  expect((await h.service.files("hidden")).paths).toEqual([]);
+  expect((await h.service.files("secret")).paths).toEqual([]);
+  expect((await h.service.files(".log")).paths).toEqual(["keep.log"]);
   for (let n = 0; n < 65; n++)
     await writeFile(join(h.folder, "docs", `f${String(n).padStart(2, "0")}.txt`), "text");
-  const paths = await h.service.files("f");
+  const { paths, truncated } = await h.service.files("f");
   expect(paths).toHaveLength(50);
+  // A11: 65 files match; the result says the 50 shown are not all of them.
+  expect(truncated).toBe(true);
   expect(paths.every((p) => !p.includes("\\") && !p.startsWith("/"))).toBe(true);
   await h.service.close();
 });

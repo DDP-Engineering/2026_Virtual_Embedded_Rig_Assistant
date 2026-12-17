@@ -59,7 +59,6 @@ export const sessionSummarySchema = z.strictObject({
 });
 export type SessionSummary = z.infer<typeof sessionSummarySchema>;
 export type PermissionMode = z.infer<typeof permissionModeSchema>;
-export type SessionStatus = z.infer<typeof sessionStatusSchema>;
 export type TodoItem = z.infer<typeof todoItemSchema>;
 
 /** Diagnostic only. Ordinary usage events and persisted compaction policy keep their own contracts. */

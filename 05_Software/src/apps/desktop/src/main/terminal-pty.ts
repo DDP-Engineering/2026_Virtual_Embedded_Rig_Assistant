@@ -5,9 +5,17 @@ import { systemClock } from "./host-ports.js";
 import { stopTerminalProcesses } from "./terminal-processes.js";
 import type { PtyFactory, UserPty } from "./terminals.js";
 
-/** Native loading stays at the desktop edge; node-pty uses the platform N-API binding. */
+/**
+ * Native loading stays at the desktop edge; node-pty uses the platform N-API binding. It loads with the
+ * first terminal, not at app start (D5): a start without terminals never pays for it, and a binding that
+ * cannot load fails that terminal instead of the whole app.
+ */
 export function createPtyFactory(processHost: ProcessHost, modulePath = "node-pty"): PtyFactory {
-  const native = createRequire(import.meta.url)(modulePath) as typeof NodePty;
+  let loaded: typeof NodePty | undefined;
+  const native = () => {
+    loaded ??= createRequire(import.meta.url)(modulePath) as typeof NodePty;
+    return loaded;
+  };
   const states = new WeakMap<UserPty, { running: boolean; stopped?: Promise<void> }>();
   async function stop(pty: UserPty): Promise<void> {
     const state = states.get(pty);
@@ -28,7 +36,7 @@ export function createPtyFactory(processHost: ProcessHost, modulePath = "node-pt
   }
   return {
     spawn: (executable, args, options) => {
-      const pty = native.spawn(executable, args, {
+      const pty = native().spawn(executable, args, {
         ...options,
         name: "xterm-256color",
         ...(process.platform === "win32" ? { useConptyDll: true } : {}),

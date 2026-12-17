@@ -25,14 +25,12 @@ export const mqttCredentialSaveSchema = z.strictObject({
   password: z.string().min(1).max(1024).refine(noControl, "No control characters."),
   storageConsent: z.boolean().optional(),
 });
-export type MqttCredentialSave = z.infer<typeof mqttCredentialSaveSchema>;
 /** A Wokwi CI token under a reference; it has no username. */
 export const wokwiCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
   token: z.string().min(1).max(1024).refine(noControl, "No control characters."),
   storageConsent: z.boolean().optional(),
 });
-export type WokwiCredentialSave = z.infer<typeof wokwiCredentialSaveSchema>;
 /** A CODESYS runtime device user: the username is required. */
 export const codesysCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
@@ -40,7 +38,6 @@ export const codesysCredentialSaveSchema = z.strictObject({
   password: z.string().min(1).max(1024).refine(noControl, "No control characters."),
   storageConsent: z.boolean().optional(),
 });
-export type CodesysCredentialSave = z.infer<typeof codesysCredentialSaveSchema>;
 export const pluginCredentialSaveResultSchema = z.strictObject({
   status: z.enum(["saved", "consent-required"]),
 });

@@ -233,8 +233,16 @@ test("search results get no move items or shortcut, and row menu triggers take A
   );
   const search = container.querySelector<HTMLButtonElement>(".session-search-toggle") as HTMLButtonElement;
   await act(async () => user.click(search));
+  const searches = vi.spyOn(api, "invoke");
   await act(async () => user.keyboard("Matching"));
+  // 3.4: one search once typing pauses, not one per letter.
+  await vi.waitFor(() =>
+    expect(searches.mock.calls.filter(([name]) => name === "session.search")).toEqual([
+      ["session.search", { query: "Matching", workbenchId: bench.config.id }],
+    ]),
+  );
   await settle();
+  searches.mockRestore();
   expect(container.querySelectorAll("[data-session]")).toHaveLength(2);
   expect(container.querySelector('[data-action^="move-session"]')).toBeNull();
   (container.querySelector(`[data-session="${second.id}"]`) as HTMLButtonElement).focus();
@@ -543,7 +551,7 @@ test("approval waits allow drafting, block sending and delivery removes only the
   expect(container.querySelectorAll('[data-message-kind="user"]')).toHaveLength(1);
   expect(container.textContent).toContain("Use 3.3V");
 });
-test.each([false, true])(
+test.each(["unchanged", "appended", "rewritten"] as const)(
   "typing stays enabled during send and remount preserves only unsent text (%s)",
   async (editDraft) => {
     await api.invoke("workbench.create", { folder: `/mock/send-draft-${editDraft}`, name: "Drafts" });
@@ -581,10 +589,15 @@ test.each([false, true])(
     await choose("Origin");
     expect(editor().value).toBe("First");
     expect(button("Send").disabled).toBe(true);
-    if (editDraft) await act(async () => user.type(editor(), " more"));
+    if (editDraft === "appended") await act(async () => user.type(editor(), " more"));
+    if (editDraft === "rewritten") {
+      await act(async () => user.clear(editor()));
+      await act(async () => user.type(editor(), "Rewritten"));
+    }
     await act(async () => finish());
     await settle();
-    expect(editor().value).toBe(editDraft ? "First more" : "");
+    // The sent "First" is not left behind to be sent twice; a rewritten draft is kept whole.
+    expect(editor().value).toBe({ unchanged: "", appended: "more", rewritten: "Rewritten" }[editDraft]);
   },
 );
 test("renderer reload of a read-only workbench disables session mutations", async () => {
@@ -1328,11 +1341,23 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
   expect(invoke.mock.calls.filter(([name]) => name === "workbench.files")).toEqual([
     ["workbench.files", { query: "WORK" }],
   ]);
+  expect(container.querySelector("[data-path-more]")).toBeNull();
   await act(async () => {
     key(input, "ArrowDown");
     key(input, "Enter");
   });
   expect(input.value).toContain(".vera/WORKBENCH.md");
+  // A11: when more files match than the list shows, a note beside the list says so.
+  const typed = input.value;
+  invoke.mockImplementationOnce(async () => ({ paths: ["docs/pinout.csv"], truncated: true }) as never);
+  await typeText(input, `${typed} @pin`);
+  await vi.waitFor(() =>
+    expect(container.querySelector("[data-path-more]")?.textContent).toBe(
+      "More files match. Type more of the name to narrow the list.",
+    ),
+  );
+  await typeText(input, typed);
+  await vi.waitFor(() => expect(container.querySelector("[data-path-more]")).toBeNull());
   expect(key(input, "Enter", true).defaultPrevented).toBe(false);
   await act(async () => userEvent.setup().keyboard("{Shift>}{Enter}{/Shift}"));
   expect(input.value).toContain("\n");
@@ -1369,6 +1394,67 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
   expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.disabled).toBe(
     false,
   );
+});
+test("transcript search marks rows once typing pauses, and Enter applies what was typed at once", async () => {
+  await api.invoke("workbench.create", { folder: "/mock/transcript-search", name: "Search" });
+  await mount();
+  const user = userEvent.setup();
+  button("New session").click();
+  await settle();
+  const message = container.querySelector<HTMLTextAreaElement>(
+    'textarea[aria-label="Message"]',
+  ) as HTMLTextAreaElement;
+  await act(async () => user.type(message, "Needle note{Enter}"));
+  await vi.waitFor(() =>
+    expect(container.querySelector('[data-message-kind="user"]')?.textContent).toContain("Needle"),
+  );
+  // The mock turn ends before searching, so no turn outlives this test.
+  await vi.waitFor(() => expect(button("Send")).toBeTruthy(), { timeout: 5000 });
+  await settle();
+  const scrolled = vi.fn();
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = scrolled;
+  onTestFinished(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+  await act(async () => user.keyboard("{Control>}f{/Control}"));
+  const box = container.querySelector<HTMLInputElement>(
+    '.transcript-search input[type="search"]',
+  ) as HTMLInputElement;
+  const marked = () => container.querySelectorAll('[data-search-match="true"]').length;
+  await act(async () => user.type(box, "Needle"));
+  // Typed, not yet applied: no row is re-rendered for each key.
+  expect(marked()).toBe(0);
+  await vi.waitFor(() => expect(marked()).toBeGreaterThan(0));
+  await act(async () => user.type(box, " zzz"));
+  await vi.waitFor(() => expect(marked()).toBe(0));
+  await act(async () => user.clear(box));
+  await act(async () => user.type(box, "Needle{Enter}"));
+  // Enter did not wait for the pause: it stepped to a match of "Needle".
+  expect(marked()).toBeGreaterThan(0);
+  expect(scrolled).toHaveBeenCalled();
+});
+test("a failed rename shows its error in the session list, above the rows", async () => {
+  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  const invoke = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation(async (channel, args) => {
+    if (channel === "session.rename") throw { code: "BUSY", messageKey: "errors.BUSY" };
+    return invoke(channel, args);
+  });
+  await mount();
+  const user = userEvent.setup();
+  const row = container.querySelector("[data-session]")?.parentElement as HTMLElement;
+  (row.querySelector("summary") as HTMLElement).focus();
+  await act(async () => user.keyboard("{Enter}"));
+  row.querySelector<HTMLButtonElement>('[aria-label^="Rename"]')?.focus();
+  await act(async () => user.keyboard("{Enter}"));
+  await act(async () => user.keyboard("{Control>}a{/Control}Renamed{Enter}"));
+  await settle();
+  const alert = container.querySelector('.session-list [role="alert"]');
+  expect(alert?.getAttribute("data-i18n")).toBe("errors.BUSY");
+  const first = container.querySelector(".session-list [data-session]") as Node;
+  expect((alert as Node).compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(container.querySelector('.workbench-navigation ~ [role="alert"]')).toBeNull();
 });
 test("session list creation, rename, confirmed delete and tool details work by keyboard alone", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
@@ -2414,6 +2500,40 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("system");
   expect(document.documentElement.dataset.theme).toBe("light");
   expect(container.querySelector("[data-confirmation]")).toBeNull();
+});
+
+test("Stop returns focus to the draft, and a settling action keeps the draft editable", async () => {
+  const state = emptySessionState();
+  state.activeTurnId = "turn";
+  state.status = "running";
+  const stop = vi.fn();
+  const composer = (controlsDisabled: boolean) =>
+    createElement(Composer, {
+      state,
+      disabled: false,
+      controlsDisabled,
+      send: vi.fn(async () => true),
+      stop,
+      setModel: vi.fn(),
+      setMode: vi.fn(),
+    });
+  await mount(composer(false));
+  const textarea = () => container.querySelector<HTMLTextAreaElement>("textarea") as HTMLTextAreaElement;
+  await act(async () => button("Stop").click());
+  expect(stop).toHaveBeenCalledOnce();
+  expect(document.activeElement).toBe(textarea());
+  // While the stop settles, only the action controls wait.
+  await act(async () => root.unmount());
+  container.remove();
+  await mount(composer(true));
+  expect(textarea().disabled).toBe(false);
+  expect(button("Stop").disabled).toBe(true);
+  expect(container.querySelector<HTMLSelectElement>('select[aria-label="Model"]')?.disabled).toBe(true);
+  expect(container.querySelector<HTMLSelectElement>('select[aria-label="Permission mode"]')?.disabled).toBe(
+    true,
+  );
+  await typeText(textarea(), "Typed after Stop");
+  expect(textarea().value).toBe("Typed after Stop");
 });
 
 test("the draft stays editable and keeps what is typed while a model change reloads the session", async () => {

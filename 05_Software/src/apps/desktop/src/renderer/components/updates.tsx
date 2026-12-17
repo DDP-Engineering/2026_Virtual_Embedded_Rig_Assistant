@@ -168,7 +168,6 @@ export function UpdatesPanel({
     NETWORK: t("updates.network"),
     INTEGRITY: t("updates.integrity"),
     UNCONFIGURED: t("updates.unconfigured"),
-    INSTALL: t("updates.installFailed"),
   };
   const busy = action.isPending || snapshot?.phase === "checking" || snapshot?.phase === "downloading";
   // Portable and deb builds get the confirmed download link instead of an in-app download.

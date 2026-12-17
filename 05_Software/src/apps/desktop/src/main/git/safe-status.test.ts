@@ -4,7 +4,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { checkIndexScope } from "./index-scope.js";
 import { GitReader, installedGit } from "./read.js";
+import { GitReadError, type GitRepository } from "./repository.js";
 import { readStatus } from "./status.js";
 import { GitWatch } from "./watch.js";
 
@@ -541,4 +543,50 @@ it("distinguishes no repository, missing Git, unsupported gitfiles and canceled 
   const controller = new AbortController();
   controller.abort();
   await expect(status(root, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+});
+
+it("says when the repository is too large or Git too slow, instead of a generic failure", async () => {
+  const failing = (reason: GitReadError["reason"]) =>
+    readStatus(
+      {
+        status: async () => {
+          throw new GitReadError(reason);
+        },
+      } as unknown as GitReader,
+      root,
+      new AbortController().signal,
+    );
+  expect((await failing("output-limit")).status).toEqual({ state: "too-large" });
+  expect((await failing("timed-out")).status).toEqual({ state: "timed-out" });
+  expect((await failing("failed")).status).toEqual({ state: "failed" });
+  // An index with more entries than VERA reads is the same size limit, not a malformed index.
+  const index = Buffer.from("x ".repeat(100_001));
+  await expect(
+    checkIndexScope({ root } as GitRepository, index, new AbortController().signal),
+  ).rejects.toMatchObject({ reason: "output-limit" });
+});
+
+it("applies the user's inherited core.autocrlf, so checked-out CRLF files are not reported as modified", async () => {
+  git("config", "core.autocrlf", "true");
+  await file("crlf.txt", "first\r\nsecond\r\n");
+  git("add", "crlf.txt");
+  git("commit", "-m", "Fixture");
+  git("config", "--unset", "core.autocrlf");
+  // Forces Git to compare content rather than trust the index's stat data.
+  await file("crlf.txt", "first\r\nsecond\r\n");
+  const global = join(fixture, "global.gitconfig");
+  const ignored = join(fixture, "ignored.gitconfig");
+  await writeFile(global, "[core]\n\tautocrlf = true\n");
+  await writeFile(
+    ignored,
+    "[core]\n\tautocrlf = sometimes\n\tfsmonitor = vera-benign-missing-fixture-program\n[include]\n\tpath = elsewhere\n",
+  );
+  reader = new GitReader(scratch, installedGit, undefined, () => [join(fixture, "missing"), ignored, global]);
+  expect((await status()).status).toMatchObject({ state: "ready", entries: [] });
+  // Without the inherited setting the same file reads as modified.
+  reader = new GitReader(scratch, installedGit, undefined, () => []);
+  expect((await status()).status).toMatchObject({
+    state: "ready",
+    entries: [expect.objectContaining({ path: "crlf.txt", unstaged: "M" })],
+  });
 });

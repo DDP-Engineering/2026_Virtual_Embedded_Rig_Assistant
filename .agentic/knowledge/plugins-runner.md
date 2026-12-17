@@ -76,8 +76,10 @@ before spawning. Ordinary program calls use PathGuard.
   is DENIED. All refusals (DENIED, BUSY) happen before anything is spawned.
 - Timeout, Stop, abort and the lifecycle stops kill the tree: Windows runs a System32 PowerShell helper that
   calls `%SystemRoot%\System32\taskkill.exe /T /F /PID <pid>` and then kills children created during taskkill's
-  enumeration, waiting at most 20 s for confirmation (a built-in command run whose stop is not confirmed within
-  2.5 s more reports `STOP_UNCONFIRMED`, and `stopRun` answers INTERNAL `runs.stopUnconfirmed`); Linux SIGTERM to
+  enumeration, waiting at most 20 s for confirmation (each CIM query is bounded to 5 s; when PowerShell cannot
+  start or hangs, `taskkill /T /F` runs directly for at most 10 s more). Any Windows run, command or plugin
+  program, whose stop is not confirmed within 2.5 s more reports `STOP_UNCONFIRMED` and stays tracked, with its
+  lease, until it exits; `stopRun` answers INTERNAL `runs.stopUnconfirmed`. Linux SIGTERM to
   `-pid`, SIGKILL 3 s later unless the group is gone. `done` settles on the host's exit: both pipes closed, or at most
   2 s (`closeGraceMs`) after the program exited, when a descendant still holds them (pipes destroyed).
   `NodeProcessHost` turns a synchronous spawn throw (EINVAL, NUL argument) into a start error.

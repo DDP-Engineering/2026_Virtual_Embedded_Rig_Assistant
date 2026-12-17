@@ -333,7 +333,6 @@ export const labResourceKindSchema = z.enum([
   "codesys-runtime",
   "camera",
 ]);
-export type LabResourceKind = z.infer<typeof labResourceKindSchema>;
 
 export const labRegistrySchema = z
   .strictObject({

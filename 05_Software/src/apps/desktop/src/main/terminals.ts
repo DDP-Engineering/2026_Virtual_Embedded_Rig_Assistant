@@ -73,6 +73,8 @@ const defaultLimits: TerminalLimits = {
   bufferChars: advancedSettings.terminalBufferK.default * 1024,
   agentChars: advancedSettings.terminalAgentChars.default,
 };
+/** How far past a buffer cut a line break may be for the kept output to start at a whole line. */
+const LINE_ALIGN_CHARS = 4096;
 /** Names the switch as the Terminal tab labels it (terminal.consent in the locales). */
 const NO_SHARED_TERMINAL =
   'No terminal is shared with the agent. The user can open one in the Terminal tab and turn on "Allow agent to read this terminal".';
@@ -254,7 +256,9 @@ export class TerminalService {
           if (entry.output.length > entry.buffer) {
             let cut = entry.output.length - entry.buffer;
             const newline = entry.output.indexOf("\n", cut);
-            if (newline >= 0 && newline + 1 < entry.output.length) {
+            // Start at a whole line only when one starts nearby: after one very long line (a progress
+            // bar, minified JSON) the next line break can be at the end, and moving there drops it all.
+            if (newline >= 0 && newline + 1 < entry.output.length && newline - cut < LINE_ALIGN_CHARS) {
               cut = newline + 1;
               entry.headDecoder = undefined;
             } else {

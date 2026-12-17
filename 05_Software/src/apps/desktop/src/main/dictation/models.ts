@@ -33,6 +33,11 @@ export interface LocalDictationModel {
   directory: string;
   dtype: DictationModelSpec["dtype"];
   language: DictationLanguage;
+  /**
+   * The file identities (device, inode, size, times) the model had when its hashes last matched. The
+   * worker loads it only while they are unchanged, so a press no longer re-reads ~250 MB twice.
+   */
+  fingerprint: string;
 }
 
 type Availability = "missing" | "corrupt" | "installed";
@@ -217,9 +222,13 @@ export class DictationModels {
     return this.run(async () => {
       const { selectedModel, language } = this.settings.get().settings.dictation ?? dictationDefaults;
       const spec = this.catalog.find(({ id }) => id === selectedModel);
-      if (!spec || this.job?.spec.id === spec.id || (await this.availability(spec, true)) !== "installed")
+      // The cached verdict holds only while every file keeps the identity it had when hashed; any write,
+      // replacement or extra file changes the fingerprint and hashes the model again.
+      if (!spec || this.job?.spec.id === spec.id || (await this.availability(spec)) !== "installed")
         return null;
-      return { id: spec.id, directory: this.directory(spec.id), dtype: spec.dtype, language };
+      const fingerprint = this.verified.get(spec.id)?.fingerprint;
+      if (!fingerprint) return null;
+      return { id: spec.id, directory: this.directory(spec.id), dtype: spec.dtype, language, fingerprint };
     });
   }
 

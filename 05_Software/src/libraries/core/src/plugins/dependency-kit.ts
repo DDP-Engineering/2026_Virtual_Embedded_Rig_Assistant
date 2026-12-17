@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, open, readdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isPluginRelativePath, type PluginProgram, pluginHintLink, urlParts } from "@vera/shared";
 import { type CatalogIssue, readCatalogSource } from "./catalog-source.js";
@@ -70,6 +70,32 @@ export function dependencyKitFile(entry: { url: string; sha256: string }): strin
   return `files/${entry.sha256}/${plainName(segments(entry.url).at(-1) ?? "") ?? "download"}`;
 }
 
+/** Wheel hashes by path, kept while the file keeps the identity it had when hashed. */
+const wheelHashes = new Map<string, { identity: string; sha256: string }>();
+const WHEEL_HASHES = 4096;
+
+/** Device, inode, size and both times: any write or replacement changes it (a write always moves ctime). */
+async function fileIdentity(path: string): Promise<string> {
+  const info = await stat(path, { bigint: true });
+  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(":");
+}
+
+/** The SHA-256 of a wheel, read again only when the file is not the one hashed before. */
+async function wheelHash(path: string): Promise<string> {
+  const identity = await fileIdentity(path);
+  const known = wheelHashes.get(path);
+  if (known?.identity === identity) return known.sha256;
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Uint8Array);
+  const sha256 = hash.digest("hex");
+  // A file changed while it was read is not remembered: the next check reads it again.
+  if ((await fileIdentity(path)) === identity) {
+    if (wheelHashes.size >= WHEEL_HASHES) wheelHashes.clear();
+    wheelHashes.set(path, { identity, sha256 });
+  } else wheelHashes.delete(path);
+  return sha256;
+}
+
 /**
  * The path of the first wheel whose bytes differ from the SHA-256 `kit.json` records for it. A kit without a
  * readable `kit.json` or recorded wheels names nothing, and neither does a recorded wheel that is not there: uv
@@ -88,13 +114,13 @@ export async function changedKitWheel(kit: string): Promise<string | undefined> 
     if (typeof entry?.file !== "string" || typeof entry.sha256 !== "string") continue;
     if (!/^wheels\/[^/\\]+$/.test(entry.file)) continue;
     const path = join(kit, ...entry.file.split("/"));
-    const hash = createHash("sha256");
+    let sha256: string;
     try {
-      for await (const chunk of createReadStream(path)) hash.update(chunk as Uint8Array);
+      sha256 = await wheelHash(path);
     } catch {
       continue;
     }
-    if (hash.digest("hex") !== entry.sha256) return path;
+    if (sha256 !== entry.sha256) return path;
   }
   return undefined;
 }

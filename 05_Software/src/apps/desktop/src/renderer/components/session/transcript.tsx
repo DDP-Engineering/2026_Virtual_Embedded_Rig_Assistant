@@ -64,10 +64,12 @@ function whenIdle(callback: () => void): () => void {
   const handle = requestIdleCallback(callback, { timeout: IDLE_TIMEOUT_MS });
   return () => cancelIdleCallback(handle);
 }
+const NO_INPUTS: Record<string, number> = {};
 export function Transcript({
   state,
   reasoning,
   updates,
+  inputs = NO_INPUTS,
   retry,
   continueTurn,
   search,
@@ -83,6 +85,8 @@ export function Transcript({
   state: SessionState;
   reasoning: Record<string, string>;
   updates: Record<string, string>;
+  /** Characters of tool-call arguments each streaming reply has written so far. */
+  inputs?: Record<string, number>;
   retry: (images?: string[]) => void;
   /** Sends a continuation after a turn stopped at its tool-call limit (REQ-UX-a1584354). */
   continueTurn?: (() => void) | undefined;
@@ -198,10 +202,18 @@ export function Transcript({
     node.addEventListener(TRANSCRIPT_FOLLOW, follow);
     return () => node.removeEventListener(TRANSCRIPT_FOLLOW, follow);
   }, []);
+  // Outside the verbose view a reply that is still only reasoning shows that it is working (A10).
+  const lastReasoning = Object.keys(reasoning).at(-1);
+  const thinking =
+    detail !== "verbose" &&
+    Boolean(state.activeTurnId) &&
+    lastReasoning !== undefined &&
+    !Object.keys(inputs).length &&
+    !state.items.some((item) => item.kind === "assistant" && item.id === lastReasoning);
   // Runs only for commits that change the content (live events arrive at most once per frame), not
   // for highlight or search commits, so streaming forces no extra layout.
   useLayoutEffect(() => {
-    void [state, reasoning, updates, detail];
+    void [state, reasoning, updates, inputs, detail];
     const node = scroll.current;
     if (!node) return;
     // Rows prepended above a reader who scrolled up keep their place by Chromium's scroll anchoring.
@@ -222,7 +234,7 @@ export function Transcript({
       node.scrollTop = node.scrollHeight;
     }
     settledMax.current = node.scrollHeight - node.clientHeight;
-  }, [state, reasoning, updates, detail, first]);
+  }, [state, reasoning, updates, inputs, detail, first]);
   useEffect(() => () => clearTimeout(highlightTimer.current), []);
   function mountHistory(pinTop: boolean) {
     toTop.current = pinTop;
@@ -293,6 +305,10 @@ export function Transcript({
     (latestTurn.stopReason === "aborted" || state.interrupted.includes(latestTurn.turnId));
   const turnLimit = !state.activeTurnId && latestTurn?.stopReason === "limit" ? latestTurn.limit : undefined;
   const toolLimit = turnLimit === "toolCalls" || turnLimit === "output";
+  // A second stop in a row at the output limit: Continue alone repeats it, so the notice names the remedy.
+  const previousTurn = state.turns.at(-2);
+  const outputAgain =
+    turnLimit === "output" && previousTurn?.stopReason === "limit" && previousTurn.limit === "output";
   return (
     <>
       {bookmarks.error !== undefined && <ErrorMessage error={bookmarks.error} />}
@@ -473,6 +489,16 @@ export function Transcript({
                     <pre>{text}</pre>
                   </Disclosure>
                 ))}
+            {thinking && (
+              <p className="muted" data-reasoning-status role="status">
+                {t("chat.thinking")}
+              </p>
+            )}
+            {Object.entries(inputs).map(([id, size]) => (
+              <p className="muted" data-tool-input key={`input/${id}`} role="status">
+                {t("chat.writingTool", { size: size.toLocaleString() })}
+              </p>
+            ))}
             {stopped && (
               <p className="muted" data-chat-stopped role="status">
                 {t("chatDetail.stopped")}
@@ -481,7 +507,11 @@ export function Transcript({
             {toolLimit && (
               <div className="turn-limit-notice" data-turn-limit>
                 <p role="status">
-                  {turnLimit === "output" ? t("chatDetail.outputLimit") : t("chatDetail.toolLimit")}
+                  {outputAgain
+                    ? t("chatDetail.outputLimitAgain")
+                    : turnLimit === "output"
+                      ? t("chatDetail.outputLimit")
+                      : t("chatDetail.toolLimit")}
                 </p>
                 {continueTurn && (
                   <button

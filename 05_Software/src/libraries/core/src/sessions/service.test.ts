@@ -706,10 +706,14 @@ it("read-then-answer persists two tool pairs, valid citation and same live/durab
     citations: [{ ref: "board.txt#L1-L2", valid: true }],
   });
   const stored = new core.EventsRepository(handle.db).list(session.id);
-  expect(stored.some((e) => ["message.delta", "reasoning.delta", "tool.update"].includes(e.type ?? ""))).toBe(
-    false,
-  );
+  expect(
+    stored.some((e) =>
+      ["message.delta", "reasoning.delta", "tool.update", "tool.input"].includes(e.type ?? ""),
+    ),
+  ).toBe(false);
   expect(live.some((e) => e.type === "message.delta")).toBe(true);
+  // The arguments the model writes reach subscribers live (A10), never the stored history.
+  expect(live.some((e) => e.type === "tool.input" && e.chars > 0)).toBe(true);
   expect(stored.map((e) => e.seq)).toEqual(stored.map((_e, i) => i + 1));
   expect(live.reduce(applySessionEvent, emptySessionState())).toEqual(service.get(session.id).snapshot);
   expect(
@@ -1103,14 +1107,14 @@ it("titles a session from its first message without cutting a surrogate pair", a
   const s = service.create();
   service.send(s.id, `${"x".repeat(59)}\u{1F600} and more`);
   await service.waitIdle(s.id);
-  expect(service.list()[0]?.title).toBe("x".repeat(59));
+  expect(service.list()[0]?.title).toBe(`${"x".repeat(59)}…`);
 });
 it("masks a secret in the title made from the first message", async () => {
   const { service, handle } = await setup({ scrub: (text) => text.replaceAll("sk-key", "[REDACTED]") });
   const s = service.create();
   service.send(s.id, `Use sk-key ${"x".repeat(80)}`);
   await service.waitIdle(s.id);
-  expect(service.list()[0]?.title).toBe(`Use [REDACTED] ${"x".repeat(45)}`);
+  expect(service.list()[0]?.title).toBe(`Use [REDACTED] ${"x".repeat(44)}…`);
   expect(JSON.stringify(handle.db.prepare("SELECT title FROM sessions").all())).not.toContain("sk-key");
 });
 it("replay precedes reentrant live emission and callbacks cannot mutate persisted state", async () => {
@@ -1173,6 +1177,43 @@ it("recovery closes both active statuses and repairs unanswered calls idempotent
   expect(sessions.map((s) => again.get(s.id))).toEqual(before);
   again.send(sessions[0]!.id, "Read");
   expect(await again.waitIdle(sessions[0]!.id)).toEqual({ stopReason: "end" });
+});
+it("recovery leaves the stored transcript of a settled session unread and the runtime still answers its calls", async () => {
+  const { service, host, handle } = await setup();
+  const settled = service.create();
+  const message: Message = {
+    role: "assistant",
+    api: "replay",
+    provider: "replay",
+    model: "read-then-answer",
+    content: [{ type: "toolCall", id: "unanswered", name: "read", arguments: { path: "board.txt" } }],
+    usage: core.zeroUsage(),
+    stopReason: "toolUse",
+    timestamp: 0,
+  };
+  const messages = new core.MessagesRepository(handle.db);
+  messages.create({
+    session_id: settled.id,
+    seq: 1,
+    role: "assistant",
+    content_json: JSON.stringify(message),
+    created_at: "",
+  });
+  const list = vi.spyOn(core.MessagesRepository.prototype, "list");
+  const recovered = new core.SessionService(host);
+  expect(list).not.toHaveBeenCalledWith(settled.id);
+  list.mockRestore();
+  expect(messages.list(settled.id)).toHaveLength(1);
+  // A pending call row marks the session interrupted, so it is repaired as before.
+  handle.db
+    .prepare(
+      "INSERT INTO tool_calls (id, session_id, name, args_json, status, started_at) VALUES ('unanswered', ?, 'read', '{}', 'pending', '')",
+    )
+    .run(settled.id);
+  new core.SessionService(host);
+  expect(messages.list(settled.id)).toHaveLength(2);
+  recovered.send(settled.id, "Read");
+  expect(await recovered.waitIdle(settled.id)).toEqual({ stopReason: "end" });
 });
 it("recovery keeps the other sessions when one has a damaged message or event row", async () => {
   const { service, host, handle } = await setup();
@@ -1570,4 +1611,28 @@ it("tells the host when a session's activity changes, never for live text", asyn
   expect(counted.length).toBeGreaterThanOrEqual(6);
   expect(seen).toHaveLength(counted.length);
   expect(seen.every((entry) => entry.startsWith("own:"))).toBe(true);
+});
+
+it("stores a reply's message row and its message.done event together or not at all", async () => {
+  const { service, handle } = await setup();
+  const record = core.SessionHub.prototype.record;
+  const spy = vi.spyOn(core.SessionHub.prototype, "record").mockImplementation(function (
+    this: core.SessionHub,
+    ...args: Parameters<typeof record>
+  ) {
+    if (args[1].type === "message.done") throw Error("disk full");
+    return record.apply(this, args);
+  });
+  try {
+    const session = service.create(null, "ask");
+    service.send(session.id, "Read the board");
+    await service.waitIdle(session.id);
+    const roles = new core.MessagesRepository(handle.db)
+      .list(session.id)
+      .map((row) => (JSON.parse(row.content_json) as Message).role);
+    // The failed event rolled back the final reply's row with it.
+    expect(roles.at(-1)).not.toBe("assistant");
+  } finally {
+    spy.mockRestore();
+  }
 });

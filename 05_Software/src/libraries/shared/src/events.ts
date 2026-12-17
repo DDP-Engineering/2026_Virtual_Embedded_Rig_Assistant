@@ -243,6 +243,11 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     truncated: z.strictObject({ args: count }).optional(),
   }),
   z.strictObject({ type: z.literal("tool.update"), callId: z.string(), text: z.string() }),
+  /**
+   * Live: how many characters of the arguments of a reply's tool call at `index` the model has written
+   * since the previous event, before the call runs. A count, not the text: the call shows its arguments.
+   */
+  z.strictObject({ type: z.literal("tool.input"), messageId: z.string(), index: count, chars: count }),
   z.strictObject({
     type: z.literal("tool.done"),
     callId: z.string(),
@@ -329,7 +334,12 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
 ]);
 export type SessionEvent = z.infer<typeof sessionEventSchema>;
 export function isLiveSessionEvent(event: SessionEvent): boolean {
-  return event.type === "message.delta" || event.type === "reasoning.delta" || event.type === "tool.update";
+  return (
+    event.type === "message.delta" ||
+    event.type === "reasoning.delta" ||
+    event.type === "tool.update" ||
+    event.type === "tool.input"
+  );
 }
 export const eventEnvelopeSchema = z.discriminatedUnion("topic", [
   z.strictObject({

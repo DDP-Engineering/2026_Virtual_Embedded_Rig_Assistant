@@ -44,7 +44,6 @@ it("prepares review through real current configuration without warning-driven di
     appVersion: "0",
     now: () => new Date(123),
     pid: process.pid,
-    isProcessAlive: (pid: number) => pid === process.pid,
     token: randomUUID,
     changed: () => {},
   });

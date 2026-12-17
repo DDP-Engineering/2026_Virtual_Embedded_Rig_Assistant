@@ -207,6 +207,20 @@ it("keeps only the tail of live reasoning and tool output, and all of the messag
   expect(latest.view?.updates.download).toHaveLength(500_000);
   expect(latest.view?.state.items.at(-1)).toMatchObject({ text: long });
 });
+it("counts the tool-call arguments a streaming reply writes and drops them when it is done", async () => {
+  await mount();
+  await act(async () => {
+    on({ type: "tool.input", messageId: "answer", index: 0, chars: 8 });
+    on({ type: "tool.input", messageId: "answer", index: 1, chars: 2 });
+  });
+  await act(async () => vi.advanceTimersByTimeAsync(20));
+  expect(latest.view?.inputs).toEqual({ answer: 10 });
+  await act(async () => on({ type: "message.done", messageId: "answer", text: "", citations: [] }));
+  expect(latest.view?.inputs).toEqual({});
+  await act(async () => on({ type: "tool.input", messageId: "next", index: 0, chars: 1 }));
+  await act(async () => on({ type: "turn.done", turnId: "turn", stopReason: "aborted" }));
+  expect(latest.view?.inputs).toEqual({});
+});
 it("checks again after a reconcile call that never settles", async () => {
   await mount();
   events.push({ type: "turn.done", turnId: "turn", stopReason: "end" });

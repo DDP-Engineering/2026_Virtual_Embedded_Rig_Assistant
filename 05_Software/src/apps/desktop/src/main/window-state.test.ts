@@ -52,15 +52,18 @@ describe("window geometry storage", () => {
     const path = await file();
     await writeFile(path, contents);
     expect(await state.loadWindowState(path, displays)).toEqual({
-      bounds: { width: 1200, height: 800 },
+      bounds: { width: 1280, height: 800 },
     });
   });
 
   it("uses defaults for missing state", async () => {
     expect((await state.loadWindowState(await file(), displays)).bounds).toEqual({
-      width: 1200,
+      width: 1280,
       height: 800,
     });
+    // A screen narrower than the panel breakpoint gets its full width, never less than the minimum.
+    const narrow = [{ x: 0, y: 0, width: 1152, height: 720 }];
+    expect((await state.loadWindowState(await file(), narrow)).bounds).toEqual({ width: 1152, height: 720 });
   });
 
   it("accepts bounds on a monitor left of the primary display", async () => {

@@ -291,6 +291,32 @@ function activityChanged(event: SessionEvent): boolean {
       return false;
   }
 }
+
+/** The runtime events whose processing reads the transcript (`process`, `recordRuntimeEvent`). */
+function readsTranscript(event: RuntimeEvent): boolean {
+  return (
+    event.type === "message.user" ||
+    event.type === "message.delivered" ||
+    event.type === "message.done" ||
+    event.type === "tool.done" ||
+    event.type === "turn.done"
+  );
+}
+
+const TITLE_CHARS = 60;
+/**
+ * The first message as a title of at most 60 characters. A longer one ends at a word with "…", so a
+ * title never ends in a cut word ("…in the logs fol"); a word longer than a third of the title is cut.
+ */
+export function sessionTitle(text: string): string {
+  if (text.length <= TITLE_CHARS) return text;
+  const room = text.slice(0, TITLE_CHARS - 1);
+  const space = room.lastIndexOf(" ");
+  const kept = space >= (TITLE_CHARS * 2) / 3 ? room.slice(0, space) : room;
+  // Never half of a surrogate pair at the end.
+  return `${kept.replace(/[\uD800-\uDBFF]$/, "").trimEnd()}…`;
+}
+
 export class SessionService {
   private readonly sessions: SessionsRepository;
   private readonly delegations: DelegationsRepository;
@@ -2107,7 +2133,7 @@ export class SessionService {
       steering: () =>
         review
           ? []
-          : this.hub.get(id).snapshot.items.flatMap((item) =>
+          : this.hub.peek(id).items.flatMap((item) =>
               item.kind === "user" && item.pending
                 ? [
                     {
@@ -2398,10 +2424,9 @@ export class SessionService {
         }
         return;
       }
-      // A streamed delta persists nothing: copying the whole transcript for each one made long
-      // sessions slower with every token.
-      const transcript =
-        event.type === "message.delta" || event.type === "tool.delta" ? [] : runtime.messages();
+      // Copying the whole transcript for every event made long sessions slower with every step; the
+      // copy is taken now, though, because the runtime keeps changing it while processing waits.
+      const transcript = readsTranscript(event) ? runtime.messages() : [];
       const program = event.type === "tool.done" ? programPaths.get(event.callId) : undefined;
       if (event.type === "tool.done") programPaths.delete(event.callId);
       const captureContext =
@@ -2532,12 +2557,18 @@ export class SessionService {
     captureContext?: CaptureNavigationContext,
   ): Promise<void> {
     this.writable();
-    if (
-      event.type === "tool.delta" ||
-      event.type === "approval.requested" ||
-      event.type === "approval.decided"
-    )
+    if (event.type === "approval.requested" || event.type === "approval.decided") return;
+    // Live previews: the arguments the model is writing, and its reasoning. Never stored.
+    if (event.type === "tool.delta" || event.type === "reasoning.delta") {
+      if (!turn.failed)
+        this.hub.emit(
+          id,
+          event.type === "tool.delta"
+            ? { type: "tool.input", messageId: event.messageId, index: event.index, chars: event.text.length }
+            : event,
+        );
       return;
+    }
     if (turn.failed && event.type !== "turn.done") return;
     if (turn.failed && event.type === "turn.done") {
       event = { ...event, stopReason: "error" };
@@ -2563,25 +2594,33 @@ export class SessionService {
     }
     let publicEvent: SessionEvent;
     if (event.type === "message.done") {
-      this.host.db.transaction(() => this.sync(id, transcript))();
       const verified: DocumentCitationCache = new Map();
       const text = repairIssuedHeadingCitations(event.text, transcript, (marker) =>
         this.maskContent("agent", marker),
       );
       const nextSteps = event.nextSteps && projectNextSteps(event.nextSteps, this.masker("agent"));
-      publicEvent = {
-        type: "message.done",
-        messageId: event.messageId,
-        text,
-        ...(nextSteps?.length && { nextSteps }),
-        citations: await validateCitations(
+      let citations: Awaited<ReturnType<typeof validateCitations>>;
+      try {
+        citations = await validateCitations(
           this.host.root,
           text,
           transcript,
           (name) => this.artifacts.exists(id, name),
           (ref) => this.knowledge.validDocumentRef(ref, verified),
           (callId) => this.networkCaptureContext(id, callId),
-        ),
+        );
+      } catch (error) {
+        // The reply still belongs to the stored history when its citations cannot be checked.
+        this.host.db.transaction(() => this.sync(id, transcript))();
+        throw error;
+      }
+      // The reply's message row is stored with its event (recordRuntimeEvent), in one transaction.
+      publicEvent = {
+        type: "message.done",
+        messageId: event.messageId,
+        text,
+        ...(nextSteps?.length && { nextSteps }),
+        citations,
       };
     } else if (event.type === "tool.started") {
       publicEvent = { ...event, args: maskValue(event.args, (text) => this.maskContent("agent", text)) };
@@ -2624,15 +2663,13 @@ export class SessionService {
     captureContext?: CaptureNavigationContext,
   ) {
     return this.host.db.transaction(() => {
-      if (event.type === "message.delivered") this.sync(id, transcript);
+      if (event.type === "message.delivered" || event.type === "message.done") this.sync(id, transcript);
       if (event.type === "message.user") {
         this.sync(id, transcript);
         if (!this.row(id).title) {
           // Masked before the cut, so a secret pasted into the chat never reaches the title, not even
-          // in part. The cut must not leave half of a surrogate pair at the end.
-          const title = this.maskContent("agent", event.text)
-            .slice(0, 60)
-            .replace(/[\uD800-\uDBFF]$/, "");
+          // in part.
+          const title = sessionTitle(this.maskContent("agent", event.text));
           this.host.db.prepare("UPDATE sessions SET title=? WHERE id=?").run(title, id);
         }
       }
@@ -2813,7 +2850,7 @@ export class SessionService {
     };
     let processing = Promise.resolve();
     const off = runtime.onEvent((event) => {
-      const transcript = runtime.messages();
+      const transcript = readsTranscript(event) ? runtime.messages() : [];
       processing = processing
         .then(() => this.process(id, event, transcript, standIn))
         .catch((error) =>
@@ -2885,7 +2922,18 @@ export class SessionService {
     this.reasonings.clear();
   }
   private recover(): void {
+    // One pass over tool_calls, which has no session index.
+    const pending = new Set(
+      this.host.db
+        .prepare("SELECT DISTINCT session_id FROM tool_calls WHERE status='pending'")
+        .pluck()
+        .all() as string[],
+    );
     for (const row of this.sessions.list()) {
+      // A turn that ended (Stop and limits included) answered its calls, and the runtime repairs any
+      // unanswered call in memory when it loads a transcript. Only an interrupted session needs its
+      // stored transcript read and repaired here, so opening a workbench does not parse every message.
+      const settled = row.status === "idle" && !pending.has(row.id);
       try {
         this.host.db.transaction(() => {
           const undecided = this.host.db
@@ -2904,7 +2952,7 @@ export class SessionService {
               by: "mode",
             });
           }
-          const rows = this.messages.list(row.id);
+          const rows = settled ? [] : this.messages.list(row.id);
           const repaired: { raw: string; role: string; created: string | null }[] = [];
           let changed = false;
           try {

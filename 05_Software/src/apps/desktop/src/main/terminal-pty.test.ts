@@ -15,9 +15,25 @@ const native = vi.hoisted(() => {
   };
   return { pty, finish: () => exit(), spawn: vi.fn(() => pty) };
 });
-vi.mock("node:module", () => ({ createRequire: () => () => native }));
+const load = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("node:module", () => ({
+  createRequire: () => () => {
+    load.calls++;
+    return native;
+  },
+}));
 vi.mock("./terminal-processes.js", () => ({ stopTerminalProcesses: vi.fn(async () => {}) }));
 beforeEach(() => vi.clearAllMocks());
+
+// D5: node-pty loaded when the factory was created, at app start, before any terminal existed.
+it("loads the native binding with the first terminal, once", () => {
+  const before = load.calls;
+  const factory = createPtyFactory({ platform: "linux" } as ProcessHost);
+  expect(load.calls).toBe(before);
+  factory.spawn("bash", [], { cwd: "/bench", env: {}, cols: 80, rows: 24 });
+  factory.spawn("bash", [], { cwd: "/bench", env: {}, cols: 80, rows: 24 });
+  expect(load.calls).toBe(before + 1);
+});
 
 it("retires Linux session cleanup at shell exit so later close cannot signal a reused SID", async () => {
   const factory = createPtyFactory({ platform: "linux" } as ProcessHost);

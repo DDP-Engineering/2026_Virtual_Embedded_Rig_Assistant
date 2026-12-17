@@ -171,9 +171,11 @@ button[aria-selected="true"] {
   border-color: var(--primary);
   font-weight: 600;
 }
+/* Disabled controls are visibly inactive (WCAG exempts them from the contrast minimum). */
 button:disabled,
 select:disabled {
   cursor: default;
+  opacity: 0.5;
 }
 :focus-visible {
   outline: 0.2142857rem solid var(--ring);
@@ -721,6 +723,10 @@ button.markdown-link:hover {
 .path-completions [aria-selected="true"] {
   outline: 0.15rem solid var(--ring);
 }
+.path-completions-more {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+}
 .transcript-search {
   display: flex;
   flex-wrap: wrap;
@@ -788,6 +794,9 @@ button.primary:not(:disabled),
 }
 .render-error {
   padding: 2rem;
+}
+.render-error-panel {
+  padding: 1rem;
 }
 fieldset {
   border: 0;

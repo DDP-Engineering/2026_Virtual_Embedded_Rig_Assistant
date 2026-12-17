@@ -88,6 +88,16 @@ export function providerSlug(text: string): string {
     .replace(/^-|-$/g, "");
 }
 export const providerTokenDefaults = { contextWindow: 32768, maxOutputTokens: 4096 } as const;
+/** Output plus the safety margin leave room for input in the context (the margin of `budget`). */
+export function tokenBudgetFits(limits: { contextWindow: number; maxOutputTokens: number }): boolean {
+  return (
+    limits.contextWindow - limits.maxOutputTokens - Math.max(1024, Math.ceil(limits.contextWindow * 0.05)) > 0
+  );
+}
+export const modelLimitSchema = z
+  .strictObject({ id: curatedModelIdSchema, contextWindow: positive, maxOutputTokens: positive })
+  .refine(tokenBudgetFits, { path: ["maxOutputTokens"] });
+export type ModelLimit = z.infer<typeof modelLimitSchema>;
 /** Exact model IDs of one provider: unique, without whitespace, at most 10000. */
 const modelIdList = z
   .array(z.string().min(1).max(200).regex(/^\S+$/))
@@ -108,6 +118,11 @@ const configFields = {
   imageModels: modelIdList.optional(),
   /** The models this connection offers in VERA's model choices; absent offers its whole catalog. */
   enabledModels: modelIdList.optional(),
+  /**
+   * A curated connection's limits for its other models, set per model in Settings; the main model keeps
+   * the connection's own contextWindow and maxOutputTokens. The model's known limits still cap them.
+   */
+  modelLimits: z.array(modelLimitSchema).max(10000).optional(),
 };
 function budget(value: {
   contextWindow: number;
@@ -117,7 +132,7 @@ function budget(value: {
   model?: string | undefined;
 }): boolean {
   return (
-    value.contextWindow - value.maxOutputTokens - Math.max(1024, Math.ceil(value.contextWindow * 0.05)) > 0 &&
+    tokenBudgetFits(value) &&
     (value.protocol !== "lmstudio" || !!value.models?.some((m) => m.id === value.model)) &&
     (!value.models || new Set(value.models.map((m) => m.id)).size === value.models.length)
   );
@@ -130,10 +145,12 @@ function providerConfig(value: z.output<z.ZodObject<typeof configFields>>): bool
       curatedModelIdSchema.safeParse(value.model).success &&
       !value.protocol &&
       !value.models &&
-      !value.imageModels
+      !value.imageModels &&
+      (!value.modelLimits || new Set(value.modelLimits.map((m) => m.id)).size === value.modelLimits.length)
     );
   }
-  return baseUrl.safeParse(value.baseUrl).success;
+  // Custom and local connections keep per-model limits in their model profiles.
+  return baseUrl.safeParse(value.baseUrl).success && !value.modelLimits;
 }
 const curatedSlug = /^preset-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 export const customConfigSchema = z

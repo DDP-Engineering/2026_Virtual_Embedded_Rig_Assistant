@@ -55,7 +55,9 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "chatActions.shellMismatch": t("chatActions.shellMismatch"),
     "chatActions.shellUnavailable": t("chatActions.shellUnavailable", options),
     "errors.INVALID": t("errors.INVALID", options),
-    "errors.NOT_FOUND": t("errors.NOT_FOUND", options),
+    // Most NOT_FOUND errors (a moved folder, a deleted session) name no operation: "The requested
+    // operation  was not found." would misdescribe them.
+    "errors.NOT_FOUND": options.operation ? t("errors.NOT_FOUND", options) : t("errors.notFound"),
     "errors.CONFLICT": t("errors.CONFLICT", options),
     "errors.BUSY": t("errors.BUSY", options),
     "errors.TURN_LIMIT": t("errors.TURN_LIMIT", { limit: "", ...options }),

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { expect, it } from "vitest";
 import { NodeProcessHost } from "./node-process-host.js";
-import { commandEnvironment, detectCommandShells, resolveCommandShell, shellArguments } from "./shell.js";
+import { commandEnvironment, commandInvocation, detectCommandShells, resolveCommandShell } from "./shell.js";
 
 const host = new NodeProcessHost(spawn);
 const installed = await detectCommandShells(host);
@@ -13,11 +13,13 @@ for (const option of installed) {
       const shell = await resolveCommandShell(host, option.executable);
       const run = async (command: string) => {
         const chunks: Buffer[] = [];
-        const child = host.spawn(shell.executable, shellArguments(shell, command), {
+        const env = commandEnvironment(host.env);
+        const launch = commandInvocation(shell, command, env);
+        const child = host.spawn(launch.executable, launch.args, {
           cwd: process.cwd(),
-          env: commandEnvironment(host.env),
+          env: { ...env, ...launch.env },
           group: false,
-          ...(shell.kind === "cmd" ? { windowsVerbatimArguments: true } : {}),
+          ...(launch.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
           output: (_stream, data) => chunks.push(Buffer.from(data)),
         });
         const deadline = setTimeout(() => {
@@ -29,11 +31,9 @@ for (const option of installed) {
           clearTimeout(deadline);
         }
       };
-      const constrained =
-        shell.kind === "powershell" &&
-        (await run("$ExecutionContext.SessionState.LanguageMode")).text.includes("ConstrainedLanguage");
-      // Cmd built-ins and constrained PowerShell emit the console code page; other adapters emit UTF-8.
-      const marker = shell.kind === "cmd" || constrained ? "quote & command" : "quote & Unicode: café";
+      // Cmd built-ins emit the console code page; the other adapters emit UTF-8, PowerShell also in
+      // Constrained Language Mode.
+      const marker = shell.kind === "cmd" ? "quote & command" : "quote & Unicode: café µF ✓ ș";
       const command =
         shell.kind === "powershell"
           ? `Write-Output '${marker}'`
@@ -51,6 +51,12 @@ for (const option of installed) {
         expect(table.exit.code).toBe(0);
         expect(table.text).toMatch(/PSIsContainer[\s\S]*True/);
         expect((await run("Get-Item -LiteralPath vera-missing-file")).exit.code).toBe(1);
+        // Cmd characters and a command longer than Cmd's 8,191-character line arrive unchanged.
+        const special = `Write-Output "a & b | c ^ %PATH% !x! <y>"; # ${"z".repeat(9000)}`;
+        const literal = await run(special);
+        expect(literal.exit.code).toBe(0);
+        expect(literal.text).toContain("a & b | c ^ %PATH% !x! <y>");
+        expect((await run("Write-Output $env:VERA_COMMAND_SCRIPT")).text.trim()).toBe("");
       }
     },
     20000,

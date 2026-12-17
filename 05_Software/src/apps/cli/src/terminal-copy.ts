@@ -14,9 +14,26 @@ export const previewCopy = {
     waiting: "Waiting for a decision. Press Esc to cancel this turn.",
     cancelled: "Turn cancelled",
     turnFailed: "Turn failed",
+    turnErrors: {
+      "errors.OFFLINE": "Cannot reach the model provider. Retry.",
+      "errors.PROVIDER": "The provider could not complete the request.",
+      "errors.INTERNAL": "An internal application error occurred. Retry.",
+      "errors.CONTEXT_LIMIT": "The context limit was reached.",
+      "provider.auth": "Authentication failed. Check the saved credential in Providers settings.",
+      "provider.timeout": "The model did not respond within {{seconds}} s.",
+      "provider.context":
+        "The provider rejected the context size. Reduce input or check the configured window.",
+      "provider.requestTooLarge":
+        "The provider rejected the request because it was too large. Try less text or fewer, smaller images.",
+      "provider.modelUnavailable":
+        "This session's model or provider is no longer available. Choose another model.",
+      "provider.emptyReply":
+        "The model returned no answer. Retry, or check this model's settings in Providers: a reasoning model may need a larger maximum output.",
+    } as Record<string, string>,
     limit: "Turn limit reached",
     live: "Live chat",
     hostFailed: "Cannot open the workbench chat. Check the workbench and provider options.",
+    hostLost: "The VERA app closed the connection, so the chat ended. Start it again with vera-cli chat.",
     title: "Offline terminal preview",
     intro: "Send any message to play a sample response. You can edit your next draft while it streams.",
     keys: "Enter send  ·  Shift+Enter newline  ·  Esc stop replay  ·  Ctrl+C exit",
@@ -43,9 +60,27 @@ export const previewCopy = {
     waiting: "Se așteaptă o decizie. Apasă Esc pentru a anula tura.",
     cancelled: "Tură anulată",
     turnFailed: "Tura a eșuat",
+    turnErrors: {
+      "errors.OFFLINE": "Furnizorul modelului nu poate fi accesat. Reîncearcă.",
+      "errors.PROVIDER": "Furnizorul nu a putut finaliza cererea.",
+      "errors.INTERNAL": "A apărut o eroare internă a aplicației. Reîncearcă.",
+      "errors.CONTEXT_LIMIT": "Limita contextului a fost atinsă.",
+      "provider.auth": "Autentificare eșuată. Verifică datele salvate în setările furnizorilor.",
+      "provider.timeout": "Modelul nu a răspuns în {{seconds}} s.",
+      "provider.context":
+        "Furnizorul a respins dimensiunea contextului. Redu intrarea sau verifică fereastra configurată.",
+      "provider.requestTooLarge":
+        "Furnizorul a refuzat cererea fiindcă este prea mare. Încearcă mai puțin text sau imagini mai puține și mai mici.",
+      "provider.modelUnavailable":
+        "Modelul sau furnizorul acestei sesiuni nu mai este disponibil. Alege alt model.",
+      "provider.emptyReply":
+        "Modelul nu a dat niciun răspuns. Reîncearcă sau verifică setările modelului în Furnizori: un model care raționează poate avea nevoie de o ieșire maximă mai mare.",
+    } as Record<string, string>,
     limit: "Limita turei a fost atinsă",
     live: "Conversație cu modelul",
     hostFailed: "Conversația nu a putut porni. Verifică workbench-ul și opțiunile furnizorului.",
+    hostLost:
+      "Aplicația VERA a închis conexiunea, iar conversația s-a încheiat. Pornește-o din nou cu vera-cli chat.",
     title: "Prototip de terminal offline",
     intro:
       "Trimite un mesaj pentru un răspuns demonstrativ. Poți scrie următorul mesaj în timp ce apare răspunsul.",
@@ -73,9 +108,28 @@ export const previewCopy = {
     waiting: "Eine Entscheidung steht aus. Esc bricht die Runde ab.",
     cancelled: "Runde abgebrochen",
     turnFailed: "Runde fehlgeschlagen",
+    turnErrors: {
+      "errors.OFFLINE": "Der Modellanbieter ist nicht erreichbar. Erneut versuchen.",
+      "errors.PROVIDER": "Der Anbieter konnte die Anfrage nicht abschließen.",
+      "errors.INTERNAL": "Ein interner Anwendungsfehler ist aufgetreten. Erneut versuchen.",
+      "errors.CONTEXT_LIMIT": "Das Kontextlimit wurde erreicht.",
+      "provider.auth":
+        "Authentifizierung fehlgeschlagen. Gespeicherte Zugangsdaten in den Anbietereinstellungen prüfen.",
+      "provider.timeout": "Das Modell hat nicht innerhalb von {{seconds}} s geantwortet.",
+      "provider.context":
+        "Der Anbieter hat die Kontextgröße abgelehnt. Eingabe reduzieren oder das konfigurierte Fenster prüfen.",
+      "provider.requestTooLarge":
+        "Der Anbieter hat die Anfrage abgelehnt, weil sie zu groß war. Versuchen Sie es mit weniger Text oder weniger und kleineren Bildern.",
+      "provider.modelUnavailable":
+        "Das Modell oder der Anbieter dieser Sitzung ist nicht mehr verfügbar. Wählen Sie ein anderes Modell.",
+      "provider.emptyReply":
+        "Das Modell hat keine Antwort geliefert. Versuchen Sie es erneut oder prüfen Sie die Einstellungen des Modells unter Anbieter: Ein Reasoning-Modell braucht eventuell eine größere maximale Ausgabe.",
+    } as Record<string, string>,
     limit: "Rundenlimit erreicht",
     live: "Chat mit Modell",
     hostFailed: "Chat konnte nicht geöffnet werden. Prüfe Workbench und Anbieteroptionen.",
+    hostLost:
+      "Die VERA-App hat die Verbindung geschlossen, der Chat ist beendet. Starte ihn mit vera-cli chat neu.",
     title: "Offline-Terminalvorschau",
     intro:
       "Sende eine Nachricht für eine Beispielantwort. Während sie erscheint, kannst du die nächste Nachricht schreiben.",
@@ -103,9 +157,28 @@ export const previewCopy = {
     waiting: "En attente d’une décision. Échap annule le tour.",
     cancelled: "Tour annulé",
     turnFailed: "Échec du tour",
+    turnErrors: {
+      "errors.OFFLINE": "Impossible de joindre le fournisseur du modèle. Réessayez.",
+      "errors.PROVIDER": "Le fournisseur n’a pas pu traiter la requête.",
+      "errors.INTERNAL": "Une erreur interne de l’application s’est produite. Réessayez.",
+      "errors.CONTEXT_LIMIT": "La limite de contexte a été atteinte.",
+      "provider.auth":
+        "Échec de l’authentification. Vérifiez l’identifiant enregistré dans les paramètres Fournisseurs.",
+      "provider.timeout": "Le modèle n’a pas répondu dans un délai de {{seconds}} s.",
+      "provider.context":
+        "Le fournisseur a refusé la taille du contexte. Réduisez l’entrée ou vérifiez la fenêtre configurée.",
+      "provider.requestTooLarge":
+        "Le fournisseur a refusé la requête car elle est trop volumineuse. Essayez avec moins de texte ou des images moins nombreuses et plus petites.",
+      "provider.modelUnavailable":
+        "Le modèle ou le fournisseur de cette session n’est plus disponible. Choisissez un autre modèle.",
+      "provider.emptyReply":
+        "Le modèle n’a renvoyé aucune réponse. Réessayez ou vérifiez les réglages du modèle dans Fournisseurs : un modèle de raisonnement peut nécessiter une sortie maximale plus grande.",
+    } as Record<string, string>,
     limit: "Limite du tour atteinte",
     live: "Conversation avec le modèle",
     hostFailed: "Impossible d’ouvrir la conversation. Vérifiez le workbench et le fournisseur.",
+    hostLost:
+      "L’application VERA a fermé la connexion ; la conversation est terminée. Relancez-la avec vera-cli chat.",
     title: "Aperçu du terminal hors ligne",
     intro:
       "Envoyez un message pour lire un exemple de réponse. Vous pouvez rédiger le suivant pendant la lecture.",
@@ -121,3 +194,25 @@ export const previewCopy = {
 } as const;
 
 export type PreviewLanguage = keyof typeof previewCopy;
+
+/** What a session error event or a refused request carries. */
+export interface TurnFailure {
+  code?: unknown;
+  messageKey?: unknown;
+  params?: Record<string, string | number> | undefined;
+}
+
+/** "Turn failed: <reason>" in the chat's language; the error code when no text fits, nothing more when none. */
+export function turnFailureText(language: PreviewLanguage, failure?: TurnFailure): string {
+  const copy = previewCopy[language];
+  const code =
+    typeof failure?.code === "string" && /^[A-Z][A-Z0-9_]{0,39}$/.test(failure.code)
+      ? failure.code
+      : undefined;
+  const key = typeof failure?.messageKey === "string" ? failure.messageKey : undefined;
+  const text = (key && copy.turnErrors[key]) ?? (code && copy.turnErrors[`errors.${code}`]);
+  const reason = text
+    ? text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(failure?.params?.[name] ?? "?"))
+    : code;
+  return reason ? `${copy.turnFailed}: ${reason}` : copy.turnFailed;
+}

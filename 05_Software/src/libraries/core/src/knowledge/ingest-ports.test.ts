@@ -47,6 +47,7 @@ async function harness(processDocument: DocumentProcessor) {
   await settings.load();
   cleanup.push(() => settings.close());
   const events: EventEnvelope[] = [];
+  const logged: { level: string; message: string; data: unknown }[] = [];
   const service = new WorkbenchService(
     {
       files,
@@ -55,15 +56,15 @@ async function harness(processDocument: DocumentProcessor) {
       appVersion: "0.0.0",
       now: () => new Date(),
       token: randomUUID,
-      isProcessAlive: (pid) => pid === process.pid,
       changed: (event) => events.push(event),
+      log: (level, message, data) => logged.push({ level, message, data }),
     },
     processDocument,
   );
   cleanup.push(() => service.close());
   await service.create(folder, "Ports");
   const rows = () => new DocumentsRepository(service.getDatabase());
-  return { folder, service, rows, events };
+  return { folder, service, rows, events, logged };
 }
 const indexed = { status: "indexed" as const, chunks: [] };
 
@@ -365,3 +366,102 @@ it("keeps failed watcher generations blocked even after ready and recovers on Re
   expect(replace).toHaveBeenCalledTimes(2);
   expect(status()).toMatchObject({ state: "ready", searchable: 1 });
 });
+
+it("logs why a document failed processing, without its path or the workbench folder", async () => {
+  await load();
+  let h: Awaited<ReturnType<typeof harness>> | undefined;
+  const process = vi.fn(async (input: { path: string }) => {
+    if (input.path === "docs/broken.md") throw Error(`Parser failed in ${h?.folder}`);
+    return indexed;
+  }) as unknown as DocumentProcessor;
+  h = await harness(process);
+  await writeFile(join(h.folder, "docs/broken.md"), "# Broken");
+  await h.service.reindexDocuments();
+  await vi.waitFor(() => expect(h?.rows().get("docs/broken.md")?.status).toBe("failed"), {
+    timeout: 6000,
+    interval: 100,
+  });
+  expect(h.logged).toContainEqual({
+    level: "warn",
+    message: "docs.index.failed",
+    data: { kind: "markdown", stage: "process", error: "Error: Parser failed in <workbench>" },
+  });
+  expect(JSON.stringify(h.logged)).not.toContain("broken.md");
+}, 15000);
+
+it("keeps documents indexed for keyword search when the embedding model is unavailable and logs it once", async () => {
+  await load();
+  const process = vi.fn(async () => ({
+    ...indexed,
+    semantic: { unavailable: "The local embedding model files are missing." },
+  })) as unknown as DocumentProcessor;
+  const h = await harness(process);
+  await writeFile(join(h.folder, "docs/a.md"), "# A");
+  await writeFile(join(h.folder, "docs/b.md"), "# B");
+  await h.service.reindexDocuments();
+  await vi.waitFor(
+    () => {
+      expect(h.rows().get("docs/a.md")?.status).toBe("indexed");
+      expect(h.rows().get("docs/b.md")?.status).toBe("indexed");
+    },
+    { timeout: 6000, interval: 100 },
+  );
+  expect(h.logged.filter((entry) => entry.message === "docs.embedding.unavailable")).toEqual([
+    {
+      level: "warn",
+      message: "docs.embedding.unavailable",
+      data: { reason: "The local embedding model files are missing." },
+    },
+  ]);
+  expect(h.logged.some((entry) => entry.message === "docs.index.failed")).toBe(false);
+}, 15000);
+
+it("tells the index status while documents are keyword-only, and stops once the model returns vectors", async () => {
+  await load();
+  let model = false;
+  const vector = new Float32Array(384);
+  vector[0] = 1;
+  const process = vi.fn(async () =>
+    model
+      ? {
+          status: "indexed" as const,
+          chunks: [{ text: "# A", locator: { type: "lines" as const, start: 1, end: 1 } }],
+          derived: { modelId: "test", vectors: [vector], extraction: { kind: "text" as const, text: "# A" } },
+        }
+      : { ...indexed, semantic: { unavailable: "The local embedding model files are missing." } },
+  ) as unknown as DocumentProcessor;
+  const h = await harness(process);
+  const { config, indexLease } = h.service.getSnapshot();
+  const ingest = (h.service as unknown as { ingest: Ingester }).ingest;
+  const status = () => h.service.documentIndexStatus(config.id, indexLease);
+  await writeFile(join(h.folder, "docs/a.md"), "# A");
+  await h.service.reindexDocuments();
+  await ingest.waitIdle();
+  expect(status().semanticUnavailable).toBe(true);
+  model = true;
+  await h.service.reindexDocuments();
+  await ingest.waitIdle();
+  expect(status().semanticUnavailable).toBeUndefined();
+}, 15000);
+
+it("keeps a document whose embedding failed for another reason, logs why, and does not blame the model", async () => {
+  await load();
+  const process = vi.fn(async () => ({
+    ...indexed,
+    semantic: { unavailable: "Local embedding failed.", failed: true as const },
+  })) as unknown as DocumentProcessor;
+  const h = await harness(process);
+  const { config, indexLease } = h.service.getSnapshot();
+  const ingest = (h.service as unknown as { ingest: Ingester }).ingest;
+  await writeFile(join(h.folder, "docs/a.md"), "# A");
+  await h.service.reindexDocuments();
+  await ingest.waitIdle();
+  expect(h.rows().get("docs/a.md")?.status).toBe("indexed");
+  expect(h.service.documentIndexStatus(config.id, indexLease).semanticUnavailable).toBeUndefined();
+  expect(h.logged).toContainEqual({
+    level: "warn",
+    message: "docs.index.failed",
+    data: { kind: "markdown", stage: "embedding", error: "Local embedding failed." },
+  });
+  expect(h.logged.some((entry) => entry.message === "docs.embedding.unavailable")).toBe(false);
+}, 15000);

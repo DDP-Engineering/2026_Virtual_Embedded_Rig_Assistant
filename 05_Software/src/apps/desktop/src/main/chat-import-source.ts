@@ -11,6 +11,13 @@ const maxTextBytes = 4 * 1024 * 1024;
 const maxMessages = 20_000;
 const maxEntries = 12_000;
 const maxChats = 500;
+/** A chat past the import limits: a 128 MiB file, 4 MiB of text or 20,000 messages. */
+export class ChatTooLargeError extends Error {
+  constructor() {
+    super("chat exceeds import limits");
+    this.name = "ChatTooLargeError";
+  }
+}
 const uuidPattern = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const claudeName = new RegExp(`^(${uuidPattern})\\.jsonl$`, "i");
 const codexName = new RegExp(`^rollout-.+-(${uuidPattern})(?:_${uuidPattern})?\\.jsonl$`, "i");
@@ -123,7 +130,8 @@ async function* lines(chat: SourceChat, preview: boolean): AsyncGenerator<string
     ) {
       throw new Error("replaced chat");
     }
-    if (!info.size || (!preview && info.size > maxTranscriptBytes)) throw new Error("invalid chat size");
+    if (!info.size) throw new Error("invalid chat size");
+    if (!preview && info.size > maxTranscriptBytes) throw new ChatTooLargeError();
     const stream = handle.createReadStream({
       start: 0,
       end: Math.min(info.size, preview ? previewBytes : info.size) - 1,
@@ -317,7 +325,7 @@ export async function readChat(chat: SourceChat): Promise<Message[]> {
     if (!message) continue;
     if (chat.source === "claude" && message.text) claudeVisible++;
     textBytes += Buffer.byteLength(message.text);
-    if (textBytes > maxTextBytes || ++candidates > maxMessages) throw new Error("chat exceeds import limits");
+    if (textBytes > maxTextBytes || ++candidates > maxMessages) throw new ChatTooLargeError();
     pending.push(message);
   }
   flush();

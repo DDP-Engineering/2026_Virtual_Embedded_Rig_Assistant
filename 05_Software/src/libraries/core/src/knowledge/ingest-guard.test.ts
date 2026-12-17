@@ -67,7 +67,6 @@ async function harness(prepare: (folder: string) => Promise<void>, maxFiles = 10
       appVersion: "0.0.0",
       now: () => new Date(),
       token: randomUUID,
-      isProcessAlive: (pid) => pid === process.pid,
       changed: (event) => {
         events.push(eventEnvelopeSchema.parse(event));
       },

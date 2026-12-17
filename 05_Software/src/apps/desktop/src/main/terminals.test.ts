@@ -395,6 +395,21 @@ describe("user terminal host", () => {
       truncated: true,
     });
   });
+  it("keeps a very long line when the next line break is far past the buffer cut", async () => {
+    const f = fixture();
+    f.limits.bufferChars = 64 * 1024;
+    const a = await f.service.create("bench-a", 80, 24);
+    f.masking(false);
+    const line = "x".repeat(f.limits.bufferChars - 10);
+    f.processes[0]?.print(`${line}\n${"y".repeat(20)}`);
+    expect(f.service.output("bench-a", a.id)).toMatchObject({
+      start: 11,
+      output: `${line.slice(11)}\n${"y".repeat(20)}`,
+    });
+    // A line break close to the cut still starts the kept output at a whole line.
+    f.processes[0]?.print(`${"z".repeat(30)}\n${"w".repeat(f.limits.bufferChars - 40)}`);
+    expect(f.service.output("bench-a", a.id).output).toBe("w".repeat(f.limits.bufferChars - 40));
+  });
   it.each([
     ["private-", "token-123"],
     ["private-\x1b[3", "1mtoken-123\x1b[0m"],

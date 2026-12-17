@@ -4,7 +4,7 @@ import type { DocumentIndexPhase } from "./ingest.js";
 
 export type IndexStatusFields = Pick<
   DocumentIndexStatus,
-  "state" | "progress" | "searchable" | "volume" | "guard"
+  "state" | "progress" | "searchable" | "volume" | "guard" | "semanticUnavailable"
 >;
 
 const UPDATE_INTERVAL_MS = 250;
@@ -34,9 +34,6 @@ export class IndexStatus {
     if (searchable) this.searchableIds?.add(id);
     else this.searchableIds?.delete(id);
   }
-  clearPublished(): void {
-    this.searchableIds?.clear();
-  }
   select(total: number): void {
     this.progress = { total, processed: 0, exceptions: 0 };
   }
@@ -51,6 +48,7 @@ export class IndexStatus {
     guard: IndexStatusFields["guard"],
     stopped: boolean,
     rebuilding: boolean,
+    semanticUnavailable = false,
   ): IndexStatusFields {
     const searchable = this.searchableIds?.size ?? null;
     const measured = phase === "indexing" || phase === "settled" || phase === "settled-with-exceptions";
@@ -60,6 +58,7 @@ export class IndexStatus {
       searchable,
       volume,
       guard,
+      ...(semanticUnavailable && { semanticUnavailable: true as const }),
     };
   }
   notify(): void {

@@ -39,6 +39,15 @@ function resultSuffix(text: string, limit: number, tokens: readonly string[]): s
   return text.slice(cut).replace(/^[\uDC00-\uDFFF]/, "");
 }
 
+/**
+ * The length one shortening round keeps: only the excess (plus room for the truncation marker),
+ * but never less than half, so that several large fields share the cut instead of one losing all.
+ */
+function keptLength(length: number, size: number, excess: number): number {
+  const proportional = Math.floor((length * (size - excess - 64)) / size);
+  return Math.min(length - 1, Math.max(Math.floor(length / 2), proportional));
+}
+
 function jsonExcerpt(content: string, budget: number, tokens: readonly string[], side: "start" | "end") {
   if (content.length <= budget && JSON.stringify(content).length - 2 <= budget) return content;
   let low = 0;
@@ -193,13 +202,14 @@ export function capToolResult(
         break;
       }
       const item = best.owner[best.key];
+      const kept = keptLength((item as string | unknown[]).length, best.size, text.length - limit);
       if (best.owner === result && best.key === tailKey && typeof item === "string") {
-        result[tailKey] = `[truncated]\n${resultSuffix(item, Math.floor(item.length / 2), tokens)}`;
+        result[tailKey] = `[truncated]\n${resultSuffix(item, kept, tokens)}`;
         text = JSON.stringify(result);
         continue;
       }
       if (toolName === "read" && best.owner === result && best.key === "text" && typeof item === "string") {
-        const prefix = resultPrefix(item, Math.floor(item.length / 2), tokens);
+        const prefix = resultPrefix(item, kept, tokens);
         const boundary = item[prefix.length] === "\n" ? prefix.length : prefix.lastIndexOf("\n");
         const page = boundary < 0 ? prefix.replace(/[\uD800-\uDBFF]$/, "") : prefix.slice(0, boundary);
         result.text = page;
@@ -217,8 +227,8 @@ export function capToolResult(
         continue;
       }
       best.owner[best.key] = Array.isArray(item)
-        ? item.slice(0, Math.floor(item.length / 2))
-        : `${resultPrefix(String(item), Math.floor(String(item).length / 2), tokens)}\n[truncated]`;
+        ? item.slice(0, kept)
+        : `${resultPrefix(String(item), kept, tokens)}\n[truncated]`;
       if (typeof result.ref === "string" && typeof result.text === "string") {
         const ref = parseLineRef(result.ref);
         const last = [...result.text.matchAll(/(?:^|\n)(\d+): /g)].at(-1);

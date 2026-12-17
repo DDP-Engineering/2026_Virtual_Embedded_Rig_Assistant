@@ -30,7 +30,7 @@ createPdfExtractor accepts optional Node worker resourceLimits; existing ingest 
 - WorkbenchService.reindexDocuments serializes an owned rebuild or a failed-document retry.
   The docs.reindex IPC accepts an optional failedOnly flag. Retry uses the same ingest queue,
   preserving unchanged successful rows and resetting the retry budget for failed work.
-- Ingester.request coalesces changes with a trailing debounce of `IngestOptions.pauseMs()` (the application Indexing pause, default 1000 ms, read at each request; REQ-FUNC-2fba7b9c); reindex selects
+- Ingester.request coalesces changes with a trailing debounce of `IngestOptions.pauseMs()` (the application Indexing pause, default 1000 ms, read at each request; REQ-FUNC-2fba7b9c), capped so a run of changes that never pauses starts a pass at most 10 s (or the pause, if longer) after its first change; reindex selects
   first and clears only inside reconcile, after the count guard let the selection through, in
   the same queue (a failed or guarded selection leaves the index intact, TASK-f09609fd,
   REQ-FUNC-9a05625c); close stops/aborts/drains before disposal.

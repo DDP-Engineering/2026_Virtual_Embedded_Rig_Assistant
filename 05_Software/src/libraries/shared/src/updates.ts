@@ -16,7 +16,7 @@ export const updateSnapshotSchema = z.strictObject({
   phase: z.enum(["idle", "checking", "current", "available", "downloading", "ready", "deferred", "error"]),
   offer: updateOfferSchema.nullable(),
   progress: z.number().min(0).max(100).nullable(),
-  errorCode: z.enum(["NETWORK", "INTEGRITY", "UNCONFIGURED", "INSTALL"]).nullable(),
+  errorCode: z.enum(["NETWORK", "INTEGRITY", "UNCONFIGURED"]).nullable(),
 });
 export type UpdateMode = z.infer<typeof updateModeSchema>;
 export type UpdateChannel = z.infer<typeof updateChannelSchema>;

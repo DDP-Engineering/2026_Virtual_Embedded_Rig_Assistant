@@ -62,6 +62,8 @@ shadcn/ui set configured in `components.json`).
   `[data-action="create-workbench"]` use `--primary` when enabled; other buttons are neutral.
 - A page that keeps a draft has Cancel and Save (or Create) at the top right (`SettingsPageHeader`);
   both are disabled while saving or while nothing changed, and Save also while the draft is invalid.
+- A disabled `button` or `select` is drawn at half opacity, in every theme, so that a disabled
+  Save or Cancel never looks usable.
 - Tables and long lists use the shared `Pager` (`components/pager.tsx`): rows-per-page 10, 20 or 50
   (application Advanced `pageSize`), hidden for lists of ten rows or fewer. The Plugins list pages
   by 6, 12 or 24 ([plugins UI](plugins-ui.md)).

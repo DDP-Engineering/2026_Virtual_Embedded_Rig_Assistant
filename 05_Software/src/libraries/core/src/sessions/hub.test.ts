@@ -43,6 +43,36 @@ function subscriber(hub: SessionHub, id: string, sinceSeq: number) {
   return received;
 }
 
+it("peeks the folded state, advancing it by new rows only and never caching inside a transaction", async () => {
+  const { id, hub } = await setup();
+  const first = hub.peek(id);
+  expect(first).toEqual(hub.get(id).snapshot);
+  // No new rows: the same state, without folding again.
+  expect(hub.peek(id)).toBe(first);
+  hub.emit(id, { type: "message.queued", messageId: "q", text: "also check the clock", timestamp: 1 });
+  const advanced = hub.peek(id);
+  expect(advanced).not.toBe(first);
+  expect(advanced).toEqual(hub.get(id).snapshot);
+  expect(advanced.items).toContainEqual(expect.objectContaining({ id: "q", pending: true }));
+  // Many rows at once fold again and still match.
+  for (let n = 0; n < 40; n++) hub.emit(id, { type: "session.updated", title: `t${n}` });
+  expect(hub.peek(id)).toEqual(hub.get(id).snapshot);
+  // A row written in a transaction that rolls back never reaches the cache.
+  const db = (hub as unknown as { db: { transaction(fn: () => void): () => void } }).db;
+  const before = hub.peek(id);
+  expect(() =>
+    db.transaction(() => {
+      hub.emit(id, { type: "session.updated", title: "rolled back" });
+      expect(hub.peek(id).title).toBe("rolled back");
+      throw Error("roll back");
+    })(),
+  ).toThrow("roll back");
+  expect(hub.peek(id)).toBe(before);
+  expect(hub.peek(id).title).toBe("t39");
+  hub.clear(id);
+  expect(hub.peek(id)).not.toBe(before);
+});
+
 // REQ-FUNC-cbd535d1
 it("replays stored events once, then the merged live text of each unfinished item of the turn", async () => {
   const { id, hub } = await setup();
@@ -191,4 +221,18 @@ it("delivers live text published while a subscriber joins or replays exactly onc
   expect(subscriber(hub, id, hub.revision(id).seq).map(({ event }) => event)).toEqual([
     { type: "message.delta", messageId: "m1", text: "abc" },
   ]);
+});
+
+it("replays a reply's tool-call arguments in progress per call, and drops them with the reply", async () => {
+  const { id, hub } = await setup();
+  hub.emit(id, { type: "turn.started", turnId: "t" });
+  hub.emit(id, { type: "tool.input", messageId: "m1", index: 0, chars: 8 });
+  hub.emit(id, { type: "tool.input", messageId: "m1", index: 1, chars: 1 });
+  hub.emit(id, { type: "tool.input", messageId: "m1", index: 0, chars: 6 });
+  expect(subscriber(hub, id, 0).filter(({ seq }) => seq === undefined)).toEqual([
+    { seq: undefined, event: { type: "tool.input", messageId: "m1", index: 0, chars: 14 } },
+    { seq: undefined, event: { type: "tool.input", messageId: "m1", index: 1, chars: 1 } },
+  ]);
+  hub.emit(id, { type: "message.done", messageId: "m1", text: "", citations: [] });
+  expect(subscriber(hub, id, 0).filter(({ seq }) => seq === undefined)).toEqual([]);
 });

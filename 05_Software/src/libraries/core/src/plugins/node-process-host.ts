@@ -81,10 +81,15 @@ export class NodeProcessHost implements ProcessHost {
     const exit = new Promise<ProcessExit>((resolve) => {
       let failure: string | undefined;
       let grace: ReturnType<typeof setTimeout> | undefined;
-      const settle = (code: number | null, signal: string | null) => {
+      const settle = (code: number | null, signal: string | null, orphaned = false) => {
         exited = true;
         clearTimeout(grace);
-        resolve({ code, signal, ...(failure === undefined ? {} : { error: failure }) });
+        resolve({
+          code,
+          signal,
+          ...(failure === undefined ? {} : { error: failure }),
+          ...(orphaned ? { orphaned: true as const } : {}),
+        });
       };
       child.once("error", (error) => {
         failure = (error as NodeJS.ErrnoException).code ?? "ERROR";
@@ -96,7 +101,7 @@ export class NodeProcessHost implements ProcessHost {
         grace = setTimeout(() => {
           child.stdout?.destroy();
           child.stderr?.destroy();
-          settle(code, signal);
+          settle(code, signal, true);
         }, this.closeGraceMs);
       });
       child.once("close", settle);

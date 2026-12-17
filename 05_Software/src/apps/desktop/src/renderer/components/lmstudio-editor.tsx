@@ -8,9 +8,18 @@ import { ProviderImageSwitch } from "./provider-image-switch.js";
 
 type Custom = ProviderList["custom"][number];
 type Save = (request: ProviderSave, done: () => void) => Promise<void>;
+/**
+ * Local output costs nothing, and a reasoning model spends part of it before the answer: 4,096 tokens
+ * cut a file write of a few hundred lines. A quarter of the context keeps room for the input.
+ */
+const LOCAL_OUTPUT_TOKENS = 16384;
 function profile(model: DiscoveredModel): ModelProfile {
   const contextWindow = model.loadedContextWindow ?? model.maxContextWindow ?? 32768;
-  return { ...model, contextWindow, maxOutputTokens: Math.min(4096, Math.floor(contextWindow / 4)) };
+  return {
+    ...model,
+    contextWindow,
+    maxOutputTokens: Math.min(LOCAL_OUTPUT_TOKENS, Math.floor(contextWindow / 4)),
+  };
 }
 export function LmStudioEditor({
   initial,
@@ -190,9 +199,10 @@ export function LmStudioEditor({
             />
           </label>
           <label>
-            {t("providers.endpointKey")}
+            {t("providers.endpointKeyOptional")}
             <input
               type="password"
+              aria-describedby={`${prefix}-key-hint`}
               disabled={clearKey}
               autoComplete="off"
               spellCheck={false}
@@ -203,6 +213,10 @@ export function LmStudioEditor({
                 setKey(event.target.value);
               }}
             />
+            {/* Read as the field's description, not as part of its name. */}
+            <span id={`${prefix}-key-hint`} className="muted" aria-hidden="true">
+              {t("providers.lmstudioKeyHint")}
+            </span>
           </label>
         </div>
         {initial?.storage && (

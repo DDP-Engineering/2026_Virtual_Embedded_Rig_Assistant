@@ -30,8 +30,9 @@ export function BrowserControls({
   const query = useQuery({
     queryKey: ["browser.session.get", workbenchId, sessionId],
     queryFn: () => api.invoke("browser.session.get", owner),
-    refetchInterval: 500,
-    refetchIntervalInBackground: true,
+    // Fast only while the browser is open or busy; paused while VERA is hidden or minimized, and
+    // refreshed when the window is focused again.
+    refetchInterval: ({ state: { data } }) => (data?.open || data?.busy ? 500 : 2000),
     gcTime: 0,
     retry: false,
     networkMode: "always",

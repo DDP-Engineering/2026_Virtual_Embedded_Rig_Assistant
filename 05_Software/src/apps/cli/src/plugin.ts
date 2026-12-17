@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { PluginStore, registerPluginRuntime, SettingsService } from "@vera/core";
+import { type PluginProgramStatus, requiredPrograms } from "@vera/shared";
 import type { PluginOptions, ScopedPluginOptions } from "./args.js";
 import { type ConsoleLogger, createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
 import { createCliProvisioner } from "./provisioning.js";
 
 /**
  * `vera plugin install`: installs the plugin into `<data>/plugins`, then its programs, and prints one
- * JSON status per program. Exit 0 when every program is ready, 1 otherwise.
+ * JSON status per program. Exit 0 when every required program is ready, 1 otherwise.
  */
 export async function runPluginInstall(
   options: PluginOptions,
@@ -32,7 +33,7 @@ export async function runPluginInstall(
     provisioner = createCliProvisioner(store, location.paths.userData, () => settings.get().settings.plugins);
     const statuses = await provisioner.install(installed.id, signal);
     for (const status of statuses) process.stdout.write(`${logger.scrub(JSON.stringify(status))}\n`);
-    return statuses.every((status) => status.state === "ready") ? 0 : 1;
+    return pluginProgramsReady(statuses) ? 0 : 1;
   } finally {
     try {
       await provisioner?.drain();
@@ -45,6 +46,14 @@ export async function runPluginInstall(
       }
     }
   }
+}
+
+/**
+ * Every program the plugin needs is ready. An optional program that is not installed does not count, as on the
+ * desktop (requiredPrograms); it made the command exit 1 (E6).
+ */
+export function pluginProgramsReady(statuses: readonly PluginProgramStatus[]): boolean {
+  return requiredPrograms(statuses).every((status) => status.state === "ready");
 }
 
 /** User commands: portable source discovery/review and explicit hash acceptance; never auto provision. */
@@ -75,7 +84,7 @@ export async function runScopedPlugin(
         host = createCliProvisioner(store, location.paths.userData, () => settings.get().settings.plugins);
         const statuses = await host.install(options.id ?? "", signal);
         process.stdout.write(`${logger.scrub(JSON.stringify(statuses))}\n`);
-        return statuses.every((status) => status.state === "ready") ? 0 : 1;
+        return pluginProgramsReady(statuses) ? 0 : 1;
       } finally {
         await host?.drain();
         await settings.close();

@@ -209,7 +209,8 @@ export function WorkbenchCreate({
   return (
     <section className="surface workbench-create" data-workbench-create>
       <header>
-        <h3>{name.trim() || t("projects.new")}</h3>
+        {/* The page title already says "New workbench": this heading names the draft only once it has a name. */}
+        {name.trim() && <h3>{name.trim()}</h3>}
         <div className="workbench-actions">
           <button
             type="button"

@@ -27,7 +27,9 @@ export const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastInd
 /** Ordinary outer index paths must never drive Git into a newly embedded repository. */
 export async function checkIndexScope(repo: GitRepository, output: Buffer, signal: AbortSignal) {
   const records = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(output).split("\0");
-  if (records.pop() !== "" || records.length > 100_000) throw new GitReadError("failed");
+  if (records.pop() !== "") throw new GitReadError("failed");
+  // More tracked files than VERA reads is a size limit, reported as such, not a broken repository.
+  if (records.length > 100_000) throw new GitReadError("output-limit");
   const tracked = new Set<string>();
   const gitlinks = new Set<string>();
   const unmerged = new Set<string>();

@@ -27,6 +27,7 @@ import {
   Provisioner,
   type ProvisionerStore,
   pluginPlatform,
+  processStartTime,
   queuePluginRuntimeCleanup,
   ResourceLeases,
   readEmbeddingModel,
@@ -456,14 +457,7 @@ const workbenchHost: Omit<WorkbenchHost, "changed"> = {
   appVersion: app.getVersion(),
   now: () => systemClock.now(),
   token: randomUUID,
-  isProcessAlive: (pid) => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (error) {
-      return !(typeof error === "object" && error !== null && "code" in error && error.code === "ESRCH");
-    }
-  },
+  log: (level, message, data) => logger.log(level, message, data),
 };
 function workbenchChanged(source: WorkbenchService, event: Parameters<WorkbenchHost["changed"]>[0]): void {
   const type = event.event.type;
@@ -652,6 +646,7 @@ const programs = new ProgramRunner({
       uid: process.getuid?.(),
     }),
     app: "desktop",
+    processStarted: (pid) => processStartTime(processHost, pid),
   }),
   // The application's run limits, read at each start, hold and prune (REQ-FUNC-dd50ebed).
   limits: () => ({
@@ -1556,7 +1551,8 @@ ipcMain.handle(
         };
       },
       "runs.list": ({ workbenchId }) => runPresentation.list(workbenchId),
-      "runs.log": ({ workbenchId, id, full }) => runPresentation.log(workbenchId, id, full),
+      "runs.log": ({ workbenchId, id, full, preview }) =>
+        runPresentation.log(workbenchId, id, full ? "full" : preview ? "preview" : undefined),
       "runs.stop": async ({ workbenchId, id }) => {
         await programs.stopRun(openWorkbenchFolder(workbenchId), id);
         return {};
@@ -1778,6 +1774,11 @@ ipcMain.handle(
             (absolute) => shell.showItemInFolder(absolute),
           ),
         ),
+      // Projected like any other failure, so a stack, URL or credential never reaches the log.
+      "app.renderError": ({ name, message, components, panel }) => {
+        logger.log("error", "renderer.error", { ...logFailureDetails({ name, message }), components, panel });
+        return {};
+      },
       "app.openPath": ({ path }) =>
         sessions().run(() =>
           openPath(
@@ -2592,7 +2593,7 @@ if (!firstInstance) {
         ["log", () => logger.flush()],
       ],
       // Logged before the log step flushes; the will-quit flush below covers a failed log step.
-      (step) => logger.log("error", "app.shutdown.step.failed", { step }),
+      (step, reason) => logger.log("error", "app.shutdown.step.failed", { step, reason }),
     ).then(async (clean) => {
       if (clean)
         await collectPluginRuntime(plugins).catch(() => logger.log("warn", "plugin.runtime.cleanup.failed"));

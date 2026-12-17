@@ -12,7 +12,7 @@ import { strToU8, zipSync } from "fflate";
 import { afterEach, expect, it } from "vitest";
 import { openDb } from "../storage/db.js";
 import { DocumentsRepository } from "../storage/repos/documents.js";
-import type { EmbeddingPort } from "./embedding.js";
+import { type EmbeddingPort, embeddingModelUnavailableCode } from "./embedding.js";
 import { type DocumentInput, Ingester } from "./ingest.js";
 import { sourceLimit } from "./kinds.js";
 import { createDocumentProcessor, verifyDocumentSource } from "./processor.js";
@@ -637,3 +637,47 @@ it("accepts a source up to the largest allowed size and refuses a larger one", a
     /exceeds budget/,
   );
 }, 30000);
+it("keeps the keyword index on any embedding failure, marks the ones that are not a missing model, and stops on cancel", async () => {
+  const root = await fixtureRoot(),
+    doc = await input(root, "docs/manual.pdf", "opaque fixture");
+  const pdf = async () => ({ kind: "pdf" as const, pages: ["Page one describes the I2C register."] });
+  const port = (error: Error): EmbeddingPort => ({
+    modelId: "test",
+    embed: async () => {
+      throw error;
+    },
+    rank: async () => [],
+    release: async () => {},
+  });
+  const missing = Object.assign(Error("The local embedding model files are missing."), {
+    code: embeddingModelUnavailableCode,
+  });
+  const result = await createDocumentProcessor(pdf, port(missing))(doc);
+  expect(result).toMatchObject({
+    status: "indexed",
+    semantic: { unavailable: "The local embedding model files are missing." },
+  });
+  expect(result.chunks?.length).toBeGreaterThan(0);
+  expect(result.derived?.vectors).toBeUndefined();
+  expect(result.semantic?.failed).toBeUndefined();
+  // Any other failure only costs the vectors: the keyword chunks stay, marked as not a missing model.
+  const crashed = await createDocumentProcessor(pdf, port(Error("worker crashed")))(doc);
+  expect(crashed).toMatchObject({
+    status: "indexed",
+    semantic: { unavailable: "worker crashed", failed: true },
+  });
+  expect(crashed.chunks?.length).toBeGreaterThan(0);
+  expect(crashed.derived?.vectors).toBeUndefined();
+  // A cancelled pass is not a failure to keep.
+  const controller = new AbortController();
+  const cancelling: EmbeddingPort = {
+    ...port(Error("unused")),
+    embed: async () => {
+      controller.abort();
+      throw Object.assign(Error("aborted"), { name: "AbortError" });
+    },
+  };
+  await expect(
+    createDocumentProcessor(pdf, cancelling)({ ...doc, signal: controller.signal }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+});

@@ -13,10 +13,10 @@ import {
   SessionService,
   ToolRegistry,
 } from "../index.js";
-import type { LlmRequest } from "../llm/gateway.js";
+import type { LlmEvent, LlmRequest } from "../llm/gateway.js";
 import { ReplayGateway } from "../llm/replay.js";
 import { readTool } from "../tools/read.js";
-import { MaskingContextPolicy, maskToolOutput } from "./masking.js";
+import { MaskingContextPolicy, maskModelStream, maskToolOutput } from "./masking.js";
 
 const secret = "fixture-mqtt-private-password-283";
 it("keeps masked document search within the live result limit", () => {
@@ -411,4 +411,49 @@ it("reads the agent masking choice for a turn independently of the retained tool
   for (let i = 0; i < 4; i++) await turn();
   expect(await turn()).toBe(short);
   expect(JSON.stringify(f.requests.at(-1)?.messages)).not.toContain(secret);
+});
+
+it("masks the model's reasoning as it streams and keeps it apart from the reply text", async () => {
+  async function* source(): AsyncIterable<LlmEvent> {
+    yield { type: "reasoning", delta: "The key is sk-sec" };
+    yield { type: "reasoning", delta: "ret-1234 so" };
+    yield { type: "text", delta: "Done." };
+    yield {
+      type: "error",
+      error: { code: "PROVIDER", messageKey: "errors.PROVIDER" },
+      aborted: true,
+    };
+  }
+  const events: LlmEvent[] = [];
+  for await (const event of maskModelStream(
+    source(),
+    () => true,
+    () => ["sk-secret-1234"],
+    (text) => text.replaceAll("sk-secret-1234", "[secret]"),
+  ))
+    events.push(event);
+  const reasoning = events.flatMap((event) => (event.type === "reasoning" ? [event.delta] : [])).join("");
+  const text = events.flatMap((event) => (event.type === "text" ? [event.delta] : [])).join("");
+  expect(reasoning).toBe("The key is [secret] so");
+  expect(text).toBe("Done.");
+  expect(events.at(-1)?.type).toBe("error");
+});
+
+// C17: the scrubber holds a possible secret prefix; a source that throws used to lose it.
+it("releases the text held as a possible secret prefix when the source throws", async () => {
+  async function* source(): AsyncIterable<LlmEvent> {
+    yield { type: "text", delta: "Use sk-se" };
+    throw new Error("connection reset");
+  }
+  const events: LlmEvent[] = [];
+  for await (const event of maskModelStream(
+    source(),
+    () => true,
+    () => ["sk-secret-1234"],
+    (text) => text.replaceAll("sk-secret-1234", "[secret]"),
+  ))
+    events.push(event);
+  const text = events.flatMap((event) => (event.type === "text" ? [event.delta] : [])).join("");
+  expect(text).toBe("Use sk-se");
+  expect(events.at(-1)?.type).toBe("error");
 });

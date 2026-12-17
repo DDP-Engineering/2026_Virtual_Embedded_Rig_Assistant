@@ -11,19 +11,33 @@ export class ArchiveError extends Error {
   override name = "ArchiveError";
 }
 
+/** A zip entry path that could leave its extraction folder: absolute, a drive, an empty, `.` or `..` part. */
+function escapes(path: string): boolean {
+  return (
+    !path ||
+    path.startsWith("/") ||
+    /^[a-z]:/i.test(path) ||
+    /\p{Cc}/u.test(path) ||
+    path.split("/").some((part) => part === "" || part === "." || part === "..")
+  );
+}
+
 /** A guard against archive bombs only: far above any real dependency archive (a download ends at 2 GiB). */
 const ZIP_LIMITS = { bytes: 16 * 1024 ** 3, entries: 1_000_000 };
 
 /**
  * Extracts a zip into an empty folder, entry by entry as the file streams in (stored and deflate).
- * Every entry name must be a plugin-relative path after `\` becomes `/`; entries are written as plain
- * files and folders, so a zip never creates a link. An archive over `limits` is an ArchiveError.
+ * No entry may leave the folder (after `\` becomes `/`); entries are written as plain files and folders,
+ * so a zip never creates a link. On Windows every name must also be one Windows can hold (no device name
+ * such as AUX or NUL, no trailing dot): a vendor's `src/aux.c` is refused there with that reason and
+ * extracts elsewhere (C14). An archive over `limits` is an ArchiveError.
  */
 export async function extractZip(
   file: string,
   target: string,
   signal?: AbortSignal,
   limits = ZIP_LIMITS,
+  windows = process.platform === "win32",
 ): Promise<void> {
   const unzip = new Unzip();
   unzip.register(UnzipInflate);
@@ -46,8 +60,16 @@ export async function extractZip(
     const name = entry.name.replaceAll("\\", "/");
     const folder = name.endsWith("/");
     const path = folder ? name.slice(0, -1) : name;
-    if (!isPluginRelativePath(path)) {
+    if (escapes(path)) {
       fail(new ArchiveError(`The zip entry ${JSON.stringify(entry.name)} leaves its folder.`));
+      return;
+    }
+    if (windows && !isPluginRelativePath(path)) {
+      fail(
+        new ArchiveError(
+          `The zip entry ${JSON.stringify(entry.name)} has a name Windows cannot hold (a device name such as AUX, CON or NUL, a trailing dot or space, or a reserved character).`,
+        ),
+      );
       return;
     }
     if (++entries > limits.entries) {

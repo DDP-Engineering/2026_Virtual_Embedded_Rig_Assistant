@@ -8,7 +8,12 @@ import { build } from "esbuild";
 import { expect, it } from "vitest";
 import { DocumentsRepository } from "../storage/repos/documents.js";
 import { schemaSql } from "../storage/schema.js";
-import { disableOnnxRuntimeTelemetry, EmbeddingHost, embeddingModelManifestPath } from "./embedding.js";
+import {
+  disableOnnxRuntimeTelemetry,
+  EmbeddingHost,
+  embeddingModelManifestPath,
+  embeddingModelUnavailableCode,
+} from "./embedding.js";
 import { DocumentKnowledge } from "./search.js";
 
 const software = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -383,3 +388,51 @@ export async function pipeline() {
     await rm(temporary, { recursive: true, force: true });
   }
 });
+
+it("reports missing or altered model files as an unavailable model, with the reason, not a generic failure", async () => {
+  const temporary = await mkdtemp(join(tmpdir(), "vera-embedding-missing-"));
+  const entry = join(temporary, "worker.mjs");
+  const models = join(temporary, "models");
+  await mkdir(models);
+  const host = new EmbeddingHost(pathToFileURL(entry), models, manifest);
+  try {
+    await symlink(
+      join(software, "node_modules"),
+      join(temporary, "node_modules"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    await build({
+      entryPoints: [join(software, "src/libraries/core/src/knowledge/embedding-worker.ts")],
+      outfile: entry,
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      packages: "external",
+      target: "node24",
+    });
+    const signal = new AbortController().signal;
+    // The real worker against an empty model folder: the first manifest file is missing.
+    await expect(host.embed(temporary, ["text"], signal)).rejects.toMatchObject({
+      code: embeddingModelUnavailableCode,
+      message: expect.stringContaining("missing"),
+    });
+    await host.dispose();
+    await writeFile(
+      entry,
+      `import {parentPort} from 'node:worker_threads';
+      parentPort.on('message', () => parentPort.postMessage({ok:false, reason:'model-integrity'}));`,
+    );
+    const altered = new EmbeddingHost(pathToFileURL(entry), models, manifest);
+    try {
+      await expect(altered.embed(temporary, ["text"], signal)).rejects.toMatchObject({
+        code: embeddingModelUnavailableCode,
+        message: expect.stringContaining("do not match"),
+      });
+    } finally {
+      await altered.dispose();
+    }
+  } finally {
+    await host.dispose();
+    await rm(temporary, { recursive: true, force: true });
+  }
+}, 30000);

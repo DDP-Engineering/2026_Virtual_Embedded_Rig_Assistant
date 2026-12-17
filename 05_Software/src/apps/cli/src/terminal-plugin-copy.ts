@@ -32,6 +32,23 @@ export const pluginSetupCopy = {
     unavailable: "Unavailable",
     optional: "Optional",
     supplier: "Supplier",
+    failed: "The plugin action could not be completed.",
+    errors: {
+      "plugins.catalogError.sha256":
+        "The downloaded plugin does not match the size and SHA-256 the catalog lists. Nothing was installed.",
+      "plugins.catalogError.mismatch":
+        "The downloaded plugin is not the plugin or version the catalog lists. Nothing was installed.",
+      "plugins.catalogError.downgrade":
+        "The catalog offers an older version than the installed one; the installed version stays.",
+      "plugins.catalogError.download":
+        "The plugin could not be downloaded. Check the connection and try again.",
+      "plugins.installCancelled": "Dependency installation was cancelled.",
+      INVALID: "The path or package is not valid.",
+      NOT_FOUND: "The plugin or path was not found.",
+      OFFLINE: "The plugin catalog cannot be reached. Check the connection and try again.",
+      DENIED: "This plugin action is not allowed.",
+      BUSY: "Another plugin action is running. Try again when it ends.",
+    } as Record<string, string>,
   },
   ro: {
     install: "Instalează",
@@ -66,6 +83,23 @@ export const pluginSetupCopy = {
     unavailable: "Indisponibil",
     optional: "Opțional",
     supplier: "Furnizor",
+    failed: "Acțiunea pentru plugin nu a putut fi finalizată.",
+    errors: {
+      "plugins.catalogError.sha256":
+        "Pluginul descărcat nu corespunde dimensiunii și SHA-256 din catalog. Nu s-a instalat nimic.",
+      "plugins.catalogError.mismatch":
+        "Pluginul descărcat nu este pluginul sau versiunea din catalog. Nu s-a instalat nimic.",
+      "plugins.catalogError.downgrade":
+        "Catalogul oferă o versiune mai veche decât cea instalată; versiunea instalată rămâne.",
+      "plugins.catalogError.download":
+        "Pluginul nu a putut fi descărcat. Verifică conexiunea și încearcă din nou.",
+      "plugins.installCancelled": "Instalarea dependențelor a fost anulată.",
+      INVALID: "Calea sau pachetul nu este valid.",
+      NOT_FOUND: "Pluginul sau calea nu a fost găsită.",
+      OFFLINE: "Catalogul de pluginuri nu poate fi accesat. Verifică conexiunea și încearcă din nou.",
+      DENIED: "Această acțiune pentru plugin nu este permisă.",
+      BUSY: "Rulează altă acțiune pentru pluginuri. Încearcă din nou după ce se termină.",
+    } as Record<string, string>,
   },
   de: {
     install: "Installieren",
@@ -100,6 +134,24 @@ export const pluginSetupCopy = {
     unavailable: "Nicht verfügbar",
     optional: "Optional",
     supplier: "Anbieter",
+    failed: "Die Plugin-Aktion konnte nicht abgeschlossen werden.",
+    errors: {
+      "plugins.catalogError.sha256":
+        "Das heruntergeladene Plugin entspricht nicht der Größe und dem SHA-256 aus dem Katalog. Es wurde nichts installiert.",
+      "plugins.catalogError.mismatch":
+        "Das heruntergeladene Plugin ist nicht das Plugin oder die Version aus dem Katalog. Es wurde nichts installiert.",
+      "plugins.catalogError.downgrade":
+        "Der Katalog bietet eine ältere Version als die installierte an; die installierte Version bleibt.",
+      "plugins.catalogError.download":
+        "Das Plugin konnte nicht heruntergeladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      "plugins.installCancelled": "Die Installation der Abhängigkeiten wurde abgebrochen.",
+      INVALID: "Der Pfad oder das Paket ist ungültig.",
+      NOT_FOUND: "Das Plugin oder der Pfad wurde nicht gefunden.",
+      OFFLINE:
+        "Der Plugin-Katalog ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      DENIED: "Diese Plugin-Aktion ist nicht erlaubt.",
+      BUSY: "Eine andere Plugin-Aktion läuft. Versuchen Sie es nach deren Ende erneut.",
+    } as Record<string, string>,
   },
   fr: {
     install: "Installer",
@@ -134,5 +186,32 @@ export const pluginSetupCopy = {
     unavailable: "Indisponible",
     optional: "Facultatif",
     supplier: "Fournisseur",
+    failed: "L’action sur le plugin n’a pas pu être terminée.",
+    errors: {
+      "plugins.catalogError.sha256":
+        "Le plugin téléchargé ne correspond pas à la taille et au SHA-256 indiqués par le catalogue. Rien n’a été installé.",
+      "plugins.catalogError.mismatch":
+        "Le plugin téléchargé n’est pas le plugin ou la version indiqués par le catalogue. Rien n’a été installé.",
+      "plugins.catalogError.downgrade":
+        "Le catalogue propose une version plus ancienne que celle installée ; la version installée est conservée.",
+      "plugins.catalogError.download":
+        "Le plugin n’a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
+      "plugins.installCancelled": "L’installation des dépendances a été annulée.",
+      INVALID: "Le chemin ou le paquet n’est pas valide.",
+      NOT_FOUND: "Le plugin ou le chemin est introuvable.",
+      OFFLINE: "Le catalogue de plugins est injoignable. Vérifiez la connexion et réessayez.",
+      DENIED: "Cette action sur le plugin n’est pas autorisée.",
+      BUSY: "Une autre action sur les plugins est en cours. Réessayez quand elle sera terminée.",
+    } as Record<string, string>,
   },
 };
+
+/** The reason a plugin action failed: its message key first, then its code; CONFLICT means the package changed. */
+export function pluginFailureText(copy: (typeof pluginSetupCopy)["en"], error: unknown): string {
+  const failure =
+    error && typeof error === "object" ? (error as { code?: unknown; messageKey?: unknown }) : {};
+  const key = typeof failure.messageKey === "string" ? copy.errors[failure.messageKey] : undefined;
+  if (key) return key;
+  if (failure.code === "CONFLICT") return copy.changed;
+  return (typeof failure.code === "string" && copy.errors[failure.code]) || copy.failed;
+}

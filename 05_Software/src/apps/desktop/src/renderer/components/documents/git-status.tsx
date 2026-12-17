@@ -1,71 +1,132 @@
 import type { GitStatusEntry, GitStatusOwner, GitStatusUpdate } from "@vera/shared";
 import type { TFunction } from "i18next";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 
 const sameView = (one: GitStatusOwner, two: GitStatusOwner) =>
   one.indexLease === two.indexLease && one.workbenchId === two.workbenchId && one.viewId === two.viewId;
 
-/** Subscribes only while the opted-in Files view is mounted. */
+/**
+ * How long a Git view outlives a hidden Files tab. Opening a view scans the repository and installs a
+ * recursive watch, so switching to another panel tab and back within this time reuses the open view
+ * (its watch kept it current) instead of reading everything again.
+ */
+export const GIT_VIEW_KEEP_MS = 60_000;
+
+interface GitConnection {
+  owner: GitStatusOwner;
+  update: GitStatusUpdate | undefined;
+  busy: boolean;
+  /** The mounted hook to re-render; none while the Files tab is hidden. */
+  listener: (() => void) | undefined;
+  timer: ReturnType<typeof setTimeout> | undefined;
+  refresh: () => void;
+  close: () => void;
+}
+let kept: GitConnection | undefined;
+
+/** Closes the Git view kept for a hidden Files tab now (a workbench change, a test). */
+export function closeKeptGitStatus(): void {
+  kept?.close();
+  kept = undefined;
+}
+
+function connectGitStatus(workbenchId: string, indexLease: number): GitConnection {
+  const owner = { workbenchId, indexLease, viewId: crypto.randomUUID() };
+  let closed = false;
+  const connection: GitConnection = {
+    owner,
+    update: undefined,
+    busy: true,
+    listener: undefined,
+    timer: undefined,
+    refresh: () => {},
+    close: () => {},
+  };
+  const publish = () => connection.listener?.();
+  const accept = (value: GitStatusUpdate) => {
+    if (closed) return;
+    connection.update = value;
+    connection.busy = false;
+    publish();
+  };
+  const unavailable = () => accept({ ...owner, status: { state: "failed" }, watchLimited: false });
+  const reload = () => {
+    connection.update = undefined;
+    connection.busy = true;
+    publish();
+    void api.invoke("git.status", { ...owner, action: "refresh" }).catch(unavailable);
+  };
+  const off = api.subscribe("workbench", workbenchId, (event) => {
+    if (event.type === "git.status" && sameView(owner, event.update)) accept(event.update);
+    if (event.type === "config.changed" && event.config.interface.git_status) reload();
+  });
+  const offApp = api.subscribe("app", (event) => {
+    if (event.type !== "settings.changed" || event.masking === false) return;
+    reload();
+  });
+  void api.invoke("git.status", { ...owner, action: "open" }).catch(unavailable);
+  connection.refresh = () => {
+    connection.busy = true;
+    publish();
+    void api.invoke("git.status", { ...owner, action: "refresh" }).catch(unavailable);
+  };
+  connection.close = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(connection.timer);
+    off();
+    offApp();
+    void api.invoke("git.status", { ...owner, action: "close" }).catch(() => {});
+  };
+  return connection;
+}
+
+/** Subscribes while the opted-in Files view is mounted, and for GIT_VIEW_KEEP_MS after it hides. */
 export function useGitStatus(workbenchId: string, indexLease: number, enabled: boolean) {
-  const [update, setUpdate] = useState<GitStatusUpdate>();
-  const [busy, setBusy] = useState(false);
+  const [, rendered] = useReducer((count: number) => count + 1, 0);
   const [filtered, setFiltered] = useState(false);
-  const active = useRef<GitStatusOwner>(undefined);
+  const active = useRef<GitConnection>(undefined);
 
   useEffect(() => {
-    if (!enabled) return;
-    const owner = { workbenchId, indexLease, viewId: crypto.randomUUID() };
-    active.current = owner;
-    setBusy(true);
-    const accept = (value: GitStatusUpdate) => {
-      if (active.current !== owner) return;
-      setUpdate(value);
-      setBusy(false);
-    };
-    const unavailable = () => accept({ ...owner, status: { state: "failed" }, watchLimited: false });
-    const off = api.subscribe("workbench", workbenchId, (event) => {
-      if (event.type === "git.status" && sameView(owner, event.update)) accept(event.update);
-      if (event.type === "config.changed" && event.config.interface.git_status) {
-        setUpdate(undefined);
-        setBusy(true);
-        void api.invoke("git.status", { ...owner, action: "refresh" }).catch(unavailable);
-      }
-    });
-    const offApp = api.subscribe("app", (event) => {
-      if (event.type !== "settings.changed" || event.masking === false) return;
-      setUpdate(undefined);
-      setBusy(true);
-      void api.invoke("git.status", { ...owner, action: "refresh" }).catch(unavailable);
-    });
-    void api.invoke("git.status", { ...owner, action: "open" }).catch(unavailable);
+    const reusable = kept && kept.owner.workbenchId === workbenchId && kept.owner.indexLease === indexLease;
+    if (!enabled) {
+      if (reusable) closeKeptGitStatus();
+      return;
+    }
+    let connection: GitConnection;
+    if (reusable && kept) {
+      connection = kept;
+      clearTimeout(connection.timer);
+      connection.timer = undefined;
+    } else {
+      // The main process keeps one view: another workbench's kept view goes first.
+      closeKeptGitStatus();
+      connection = connectGitStatus(workbenchId, indexLease);
+      kept = connection;
+    }
+    active.current = connection;
+    connection.listener = rendered;
+    rendered();
     return () => {
       active.current = undefined;
-      off();
-      offApp();
-      void api.invoke("git.status", { ...owner, action: "close" }).catch(() => {});
+      connection.listener = undefined;
+      connection.timer = setTimeout(() => {
+        if (kept === connection) kept = undefined;
+        connection.close();
+      }, GIT_VIEW_KEEP_MS);
     };
   }, [workbenchId, indexLease, enabled]);
 
-  const current =
-    enabled && update && active.current && sameView(update, active.current) ? update : undefined;
+  const connection = enabled ? active.current : undefined;
   return {
-    current,
-    busy,
+    current: connection?.update,
+    busy: connection?.busy ?? false,
     filtered,
     setFiltered,
-    refresh: () => {
-      const owner = active.current;
-      if (!owner) return;
-      setBusy(true);
-      void api.invoke("git.status", { ...owner, action: "refresh" }).catch(() => {
-        if (active.current !== owner) return;
-        setUpdate({ ...owner, status: { state: "failed" }, watchLimited: false });
-        setBusy(false);
-      });
-    },
+    refresh: () => active.current?.refresh(),
   };
 }
 
@@ -82,6 +143,8 @@ export function GitStatusControls({
     "no-repository": t("gitStatus.availability.no-repository"),
     "missing-git": t("gitStatus.availability.missing-git"),
     unsupported: t("gitStatus.availability.unsupported"),
+    "too-large": t("gitStatus.availability.too-large"),
+    "timed-out": t("gitStatus.availability.timed-out"),
     failed: t("gitStatus.availability.failed"),
     loading: t("gitStatus.availability.loading"),
   };

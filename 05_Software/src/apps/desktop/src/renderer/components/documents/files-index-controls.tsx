@@ -82,6 +82,11 @@ export function FilesIndexControls({
           editExclusions={editExclusions}
         />
       )}
+      {status?.semanticUnavailable && (
+        <p className="muted" role="note" data-semantic-unavailable>
+          {t("documents.semanticUnavailable")}
+        </p>
+      )}
       {status?.state === "stopped" && (
         <div className="indexer-stopped" data-indexer-stopped>
           <p>{t("documents.indexerStopped")}</p>

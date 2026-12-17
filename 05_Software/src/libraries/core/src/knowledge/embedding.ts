@@ -98,6 +98,31 @@ export function disableOnnxRuntimeTelemetry(
 }
 export const embeddingDeadlineCode = "EMBEDDING_DEADLINE";
 const embeddingDeadline = (message: string) => Object.assign(Error(message), { code: embeddingDeadlineCode });
+/**
+ * The local model's files are missing or do not match their manifest: an installation problem, not a
+ * problem of the text being embedded. The code survives the indexer process boundary.
+ */
+export const embeddingModelUnavailableCode = "EMBEDDING_MODEL_UNAVAILABLE";
+export function embeddingModelUnavailable(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === embeddingModelUnavailableCode;
+}
+/** The error for a worker's failure reason; the worker sends a reason, never a path or text. */
+function workerFailure(reason: unknown): Error {
+  if (reason === "model-missing")
+    return Object.assign(
+      Error(
+        "The local embedding model files are missing. Reinstall VERA; in a development checkout run npm run prepare:model.",
+      ),
+      { code: embeddingModelUnavailableCode },
+    );
+  if (reason === "model-integrity")
+    return Object.assign(
+      Error("The local embedding model files do not match their manifest. Reinstall VERA."),
+      { code: embeddingModelUnavailableCode },
+    );
+  if (reason === "token-budget") return Error("Local embedding input exceeds the model's token budget.");
+  return Error("Local embedding failed. Check model assets and input token budget.");
+}
 
 /** Host-selected local resources; serial worker per model with a workbench-scoped cache, including queue deadlines. */
 export class EmbeddingHost implements EmbeddingPort {
@@ -209,10 +234,8 @@ export class EmbeddingHost implements EmbeddingPort {
           }
         };
         const abort = () => finish(undefined, Error("Embedding aborted."));
-        const message = (value: { ok?: boolean; result?: unknown }) =>
-          value?.ok
-            ? finish(value.result)
-            : finish(undefined, Error("Local embedding failed. Check model assets and input token budget."));
+        const message = (value: { ok?: boolean; result?: unknown; reason?: unknown }) =>
+          value?.ok ? finish(value.result) : finish(undefined, workerFailure(value?.reason));
         const crash = () => finish(undefined, Error("Embedding worker failed. Retry."));
         const exited = () => finish(undefined, Error("Embedding worker exited. Retry."));
         const timer = setTimeout(

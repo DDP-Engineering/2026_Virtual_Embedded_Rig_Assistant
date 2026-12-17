@@ -408,6 +408,27 @@ it("merges keyed deltas at 50ms with first-key order and isolates streams", () =
   queue.dispose();
   expect(vi.getTimerCount()).toBe(0);
 });
+it("keeps delivering a timed batch when one delta cannot be emitted, and reports it", () => {
+  vi.useFakeTimers();
+  const output: string[] = [];
+  const failed = vi.fn();
+  const queue = createDeltaCoalescer<{ id: string; value: string }>({
+    key: (value) => value.id,
+    merge: (_previous, next) => next,
+    emit: (value) => {
+      if (value.id === "bad") throw Error("invalid envelope");
+      output.push(value.value);
+    },
+    failed,
+  });
+  queue.push({ id: "bad", value: "x" });
+  queue.push({ id: "good", value: "kept" });
+  // Before the guard the throw escaped the timer as an uncaught exception and dropped "kept".
+  expect(() => vi.advanceTimersByTime(50)).not.toThrow();
+  expect(output).toEqual(["kept"]);
+  expect(failed).toHaveBeenCalledWith(expect.objectContaining({ message: "invalid envelope" }));
+  queue.dispose();
+});
 it("retains latest tool update, flushes before terminal and cancels on dispose", () => {
   vi.useFakeTimers();
   const output: string[] = [];

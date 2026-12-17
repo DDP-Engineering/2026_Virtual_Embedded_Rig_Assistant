@@ -124,6 +124,7 @@ function useLabels() {
     notFound: t("plugins.problem.notFound"),
     install: t("plugins.problem.install"),
     download: t("plugins.problem.download"),
+    server: t("plugins.problem.server"),
     sha256: t("plugins.problem.sha256"),
     archive: t("plugins.problem.archive"),
     platform: t("plugins.problem.platform"),

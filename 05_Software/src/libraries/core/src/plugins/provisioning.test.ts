@@ -1192,6 +1192,25 @@ it("reports a damaged single-file download on check and re-install replaces only
   expect((await s.provisioner.resolve(await s.store.load("tools"), "tool"))?.executable).toBe(file);
 });
 
+it("repairs on Install a kept download folder whose program was deleted", async () => {
+  const zip = zipSync({ "bin/tool": strToU8("x"), "share/readme": strToU8("r") });
+  const url = "https://h.test/tool.zip";
+  const s = await setup({ programs: { tool: download(url, zip, { path: "bin/tool" }) } });
+  s.served.set(url, () => new Response(zip));
+  s.host.handle = (process) => {
+    process.print("tool 1.0\n");
+    process.finish(ok);
+  };
+  expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready" });
+  const downloads = join(s.root, "plugins", "runtime", "downloads");
+  await rm(join(downloads, sha(zip), "bin", "tool"));
+  // Install, not only Reinstall, replaces the broken folder.
+  expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready", version: "1.0" });
+  expect(await readFile(join(downloads, sha(zip), "bin", "tool"), "utf8")).toBe("x");
+  expect(s.fetches).toEqual([url, url]);
+  expect(await readdir(join(downloads, ".staging"))).toEqual([]);
+});
+
 // REQ-FUNC-751e430e
 it("re-installs programs that share one pinned archive with a single download", async () => {
   const zip = zipSync({ "bin/a": strToU8("a"), "bin/b": strToU8("b") });
@@ -1273,8 +1292,9 @@ it("reports failed transfers and archives without the declared path", async () =
   s.served.set("https://h.test/d.zip", () => new Response(zip));
   const statuses = await s.provisioner.install("tools");
   expect(statuses.map((status) => [status.name, status.state, status.problem])).toEqual([
+    // No answer is a connection problem; an answer without the file (b is a 404) is the server's.
     ["a", "missing", "download"],
-    ["b", "missing", "download"],
+    ["b", "missing", "server"],
     ["c", "missing", "download"],
     ["d", "missing", "archive"],
   ]);
@@ -1747,7 +1767,12 @@ it("ends a stalled download at the install deadline and keeps nothing", async ()
   await mkdir(join(staging, "other-process"));
   const inAnHour = new Date(Date.now() + 3_600_000);
   await utimes(join(staging, "other-process"), inAnHour, inAnHour);
-  expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "missing", problem: "download" });
+  // The deadline, not the connection, is named.
+  expect((await s.provisioner.install("tools"))[0]).toMatchObject({
+    state: "missing",
+    problem: "download",
+    detail: "The installation did not finish within 1 second.",
+  });
   expect((await readdir(staging)).sort()).toEqual(["other-process", freshPartial]);
 });
 

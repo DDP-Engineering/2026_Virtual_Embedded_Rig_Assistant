@@ -8,6 +8,7 @@ import {
   veraErrorSchema,
 } from "@vera/shared";
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { useSessionView } from "../../hooks/session-view.js";
@@ -15,6 +16,7 @@ import { useTurnCapacity } from "../../hooks/use-turn-capacity.js";
 import { globalShortcutBlocked, ShortcutContext, shortcutCommand } from "../../lib/shortcuts.js";
 import { useChatVisible } from "../documents/document-split.js";
 import { CHAT, useDocumentTabs } from "../documents/viewer-context.js";
+import { ErrorBoundary } from "../error-boundary.js";
 import { ErrorMessage } from "../error-message.js";
 import { BrowserControls } from "./browser-controls.js";
 import { Composer, type ComposerState } from "./composer.js";
@@ -26,6 +28,8 @@ import { searchMatch } from "./transcript-projection.js";
 import { ContextIndicator } from "./usage-meter.js";
 
 const pendingSends = new Set<string>();
+/** A transcript search mounts and marks every row, so it follows the typing once it pauses (3.4). */
+const SEARCH_DELAY_MS = 250;
 const sendUpdates = new EventTarget();
 
 export function SessionWorkspace({
@@ -105,6 +109,16 @@ export function SessionWorkspace({
     };
   }, [id, workbenchId]);
   const [search, setSearch] = useState("");
+  /** The query the transcript shows; the box stays responsive while a long transcript re-renders. */
+  const [appliedSearch, setAppliedSearch] = useState("");
+  useEffect(() => {
+    if (!search) {
+      setAppliedSearch("");
+      return;
+    }
+    const timer = window.setTimeout(() => setAppliedSearch(search), SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   /** The match Enter last scrolled to; -1 before the first step of a query. */
   const searchStep = useRef(-1);
   const [searching, setSearching] = useState(false);
@@ -428,6 +442,8 @@ export function SessionWorkspace({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
+                  // Enter before the pause ends still steps through the matches of what was typed.
+                  if (appliedSearch !== search) flushSync(() => setAppliedSearch(search));
                   const matches = workspace.current?.querySelectorAll<HTMLElement>(
                     '[data-search-match="true"]',
                   );
@@ -447,10 +463,10 @@ export function SessionWorkspace({
             />
           </label>
           <p id="transcript-search-status" role="status">
-            {search
+            {appliedSearch
               ? t("chat.searchMatches", {
                   count:
-                    view?.state.items.filter((item) => searchMatch(item, search.toLocaleLowerCase()))
+                    view?.state.items.filter((item) => searchMatch(item, appliedSearch.toLocaleLowerCase()))
                       .length ?? 0,
                 })
               : t("chat.searchHint")}
@@ -461,23 +477,29 @@ export function SessionWorkspace({
         </div>
       )}
       {view && (
-        <Transcript
-          workbenchId={workbenchId}
-          detail={detail}
-          state={view.state}
-          revealQuestionId={revealQuestionId}
-          reasoning={view.reasoning}
-          updates={view.updates}
-          retry={(images) => void retryRequest(images)}
-          continueTurn={() => void send(t("chatDetail.continueMessage"))}
-          search={search}
-          sessionId={id}
-          disabled={readOnly || archived}
-          nextStepPreviewMessage={nextStepOnTab ? latestReply?.id : undefined}
-          onNextStep={
-            controls && !readOnly && !archived && !activeReview && !actionPending ? insertNextStep : undefined
-          }
-        />
+        // A transcript that fails to render leaves the composer usable.
+        <ErrorBoundary panel>
+          <Transcript
+            workbenchId={workbenchId}
+            detail={detail}
+            state={view.state}
+            revealQuestionId={revealQuestionId}
+            reasoning={view.reasoning}
+            updates={view.updates}
+            inputs={view.inputs}
+            retry={(images) => void retryRequest(images)}
+            continueTurn={() => void send(t("chatDetail.continueMessage"))}
+            search={appliedSearch}
+            sessionId={id}
+            disabled={readOnly || archived}
+            nextStepPreviewMessage={nextStepOnTab ? latestReply?.id : undefined}
+            onNextStep={
+              controls && !readOnly && !archived && !activeReview && !actionPending
+                ? insertNextStep
+                : undefined
+            }
+          />
+        </ErrorBoundary>
       )}
       {failure !== undefined && !turnSlotFree && <ErrorMessage error={failure} />}
       {turnSlotFree && (
@@ -507,10 +529,12 @@ export function SessionWorkspace({
           inspectorControls={
             view ? <ContextIndicator state={view.state} open={() => setInspector(true)} /> : undefined
           }
-          disabled={readOnly || actionPending}
-          // While the view reloads (a model change, a privacy refresh) the draft stays editable, so
-          // keys typed meanwhile are kept; only sending waits for the view.
+          disabled={readOnly}
+          // While the view reloads (a model change, a privacy refresh) or an action settles (Stop, a
+          // model or mode change), the draft stays editable, so keys typed meanwhile are kept; only
+          // sending and the action's own controls wait.
           draftDisabled={activeReview}
+          controlsDisabled={actionPending}
           sendDisabled={pending || !view}
           archived={archived}
           send={send}

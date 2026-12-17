@@ -11,7 +11,8 @@ export type DiagnosticEvent = Omit<DiagnosticEntry, "t" | "seq" | "scope" | "dat
 
 const RUN_LOG = /\.vera\/runs\/([0-9A-HJKMNP-TV-Z]{26})\.log/;
 const OMITTED = /\[(\d+) characters omitted here; the log has all of them\]/;
-const RESULT_LIMIT = "[truncated: tool result limit]";
+/** The runtime's last cut: a marker between the kept start and end, or at the end in older results. */
+const RESULT_LIMIT = /\n\[truncated: tool result limit(?:; \d+ characters omitted here\]\n|\]$)/;
 
 /**
  * What a tool result told the model, measured on the text the model received: its length, the cuts in it,
@@ -19,7 +20,7 @@ const RESULT_LIMIT = "[truncated: tool result limit]";
  */
 export function modelView(summary: string): Record<string, Scalar | undefined> & { runId?: string } {
   const view: Record<string, Scalar | undefined> & { runId?: string } = { modelChars: summary.length };
-  if (summary.endsWith(RESULT_LIMIT)) view.modelResultLimitCut = true;
+  if (RESULT_LIMIT.test(summary)) view.modelResultLimitCut = true;
   const omitted = OMITTED.exec(summary);
   if (omitted) view.modelOutputOmittedChars = Number(omitted[1]);
   let parsed: unknown;

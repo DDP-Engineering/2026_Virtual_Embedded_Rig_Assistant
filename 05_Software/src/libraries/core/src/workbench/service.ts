@@ -464,6 +464,8 @@ export class WorkbenchService {
         this.emit(state.config.id, { type: "index.status", status });
       },
       ...(this.processDocument ? { process: this.processDocument } : {}),
+      failed: (detail) => this.host.log?.("warn", "docs.index.failed", detail),
+      semanticUnavailable: (reason) => this.host.log?.("warn", "docs.embedding.unavailable", { reason }),
       pauseMs: () =>
         resolveAdvanced("indexingPause", { app: this.host.settings.get().settings.advanced }).value,
     });
@@ -1217,7 +1219,11 @@ export class WorkbenchService {
       );
     });
   }
-  files(query: string): Promise<string[]> {
+  /**
+   * Workbench files whose path contains `query`, for the composer's @ completion: at most 50, and
+   * `truncated` when the limit or the walk bound left matches out (A11).
+   */
+  files(query: string): Promise<{ paths: string[]; truncated: boolean }> {
     return this.run(async () => {
       if (typeof query !== "string") throw veraError("INVALID");
       const folder = this.current().folder;
@@ -1229,13 +1235,17 @@ export class WorkbenchService {
       const paths: string[] = [];
       const needle = query.toLowerCase();
       let visited = 0;
+      let truncated = false;
       async function walk(relative: string): Promise<void> {
         if (!(await ordinary(join(folder, relative), true))) return;
         const entries = await readdir(join(folder, relative), { withFileTypes: true });
         entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
         for (const entry of entries) {
           // The Docs tree's bound: a query with few matches must not walk a huge folder to its end.
-          if (paths.length >= 50 || ++visited > FIND_WALK_LIMIT) return;
+          if (paths.length >= 50 || ++visited > FIND_WALK_LIMIT) {
+            truncated = true;
+            return;
+          }
           const name = relative ? `${relative}/${entry.name}` : entry.name;
           if (entry.isSymbolicLink() || ignored(entry.isDirectory() ? `${name}/` : name)) continue;
           if (entry.isDirectory()) await walk(name);
@@ -1243,7 +1253,7 @@ export class WorkbenchService {
         }
       }
       await walk("");
-      return paths;
+      return { paths, truncated };
     });
   }
   updatePinned(content: string, expectedId?: string): Promise<{ content: string; oversized: boolean }> {

@@ -75,6 +75,32 @@ describe("application settings persistence", () => {
     }
   });
 
+  it("applies a save to the settings another process saved meanwhile instead of undoing them", async () => {
+    const desktop = harness();
+    await desktop.service.load();
+    // The CLI shares the same file and saves its own change after the desktop loaded.
+    const cli = new SettingsService({
+      files: desktop.fileAccess,
+      paths: { userData: "/data", settings: "/data/settings.json", logs: "/data/logs" },
+      uuid: randomUUID,
+      changed: () => {},
+    });
+    await cli.load();
+    await cli.update({ theme: "soft-crt" });
+    await desktop.service.update({ notifications: { sound: "harp" } });
+    const saved = JSON.parse(desktop.files.get("/data/settings.json") ?? "{}");
+    expect(saved).toMatchObject({ theme: "soft-crt", notifications: { sound: "harp" } });
+    expect(desktop.service.get().settings.theme).toBe("soft-crt");
+    expect(desktop.changed).toHaveBeenCalledTimes(1);
+    // A file another process left invalid is not adopted: the save keeps the settings in memory.
+    desktop.files.set("/data/settings.json", "{broken");
+    await desktop.service.update({ theme: "dark" });
+    expect(JSON.parse(desktop.files.get("/data/settings.json") ?? "{}")).toMatchObject({
+      theme: "dark",
+      notifications: { sound: "harp" },
+    });
+  });
+
   it("persists independent notification patches against the latest settings across reload", async () => {
     const h = harness();
     await h.service.load();

@@ -49,6 +49,8 @@ export interface LlmRequest {
 export type LlmEvent =
   | { type: "text"; delta: string; sourceDeltas?: number }
   | { type: "tool"; index: number; delta: string }
+  /** The model's visible reasoning, for display only; it never joins the reply text. */
+  | { type: "reasoning"; delta: string }
   | { type: "done"; message: AssistantMessage }
   | { type: "error"; error: VeraError; aborted: boolean; partial?: AssistantMessage };
 export interface LlmGateway {

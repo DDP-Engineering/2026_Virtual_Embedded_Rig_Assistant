@@ -103,12 +103,14 @@ function RunRow({
     const timer = setInterval(() => setNow(Date.now()), REFRESH_MS);
     return () => clearInterval(timer);
   }, [run.state]);
+  // A row shows a short tail: it reads only that much, and a finished run's log is read once, not on each focus.
+  const running = run.state === "running";
   const log = useQuery({
-    queryKey: ["run-log", workbenchId, run.id, run.state],
-    queryFn: () => api.invoke("runs.log", { workbenchId, id: run.id }),
+    queryKey: ["run-log", workbenchId, run.id, run.state, "preview"],
+    queryFn: () => api.invoke("runs.log", { workbenchId, id: run.id, preview: true }),
     enabled: !!run.command,
-    staleTime: 0,
-    refetchInterval: run.state === "running" ? REFRESH_MS : false,
+    staleTime: running ? 0 : Number.POSITIVE_INFINITY,
+    refetchInterval: running ? REFRESH_MS : false,
   });
   const output = useRef<HTMLPreElement>(null);
   const text = log.data?.text.slice(-12000);
@@ -185,7 +187,11 @@ function RunRow({
       </div>
       {run.error && (
         <p className="run-error">
-          {run.error === "STOP_UNCONFIRMED" ? t("runs.stopUnconfirmed") : run.error}
+          {run.error === "STOP_UNCONFIRMED"
+            ? t("runs.stopUnconfirmed")
+            : run.error === "NOT_STARTED"
+              ? t("runs.notStarted")
+              : run.error}
         </p>
       )}
       {run.command && log.isError && <ErrorMessage error={log.error} />}

@@ -200,7 +200,13 @@ export async function readStatus(reader: GitReader, scope: string, signal: Abort
     signal.throwIfAborted();
     return {
       status: {
-        state: error instanceof GitReadError && error.reason !== "output-limit" ? error.reason : "failed",
+        // A size or time limit says so, so a large repository is not mistaken for a broken Git.
+        state:
+          error instanceof GitReadError
+            ? error.reason === "output-limit"
+              ? "too-large"
+              : error.reason
+            : "failed",
       },
       ...(repository ? { repository } : {}),
     };

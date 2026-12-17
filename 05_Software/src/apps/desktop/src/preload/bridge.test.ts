@@ -276,6 +276,7 @@ it("infers registry types and returns validated metadata", async () => {
     | "changes.get"
     | "app.revealPath"
     | "app.openPath"
+    | "app.renderError"
     | "session.approval.decide"
     | "session.list"
     | "session.sizes"
@@ -471,8 +472,9 @@ it("workbench subscriptions filter id/schema and validate config/pinned/completi
   expect(listeners.size).toBe(0);
   transport.invoke.mockResolvedValueOnce({ ok: true, value: { folder: "/bench" } } as never);
   expect(await bridge.invoke("app.chooseFolder", {})).toEqual({ folder: "/bench" });
-  transport.invoke.mockResolvedValueOnce({ ok: true, value: ["docs/pinout.csv"] } as never);
-  expect(await bridge.invoke("workbench.files", { query: "pin" })).toEqual(["docs/pinout.csv"]);
+  const found = { paths: ["docs/pinout.csv"], truncated: false };
+  transport.invoke.mockResolvedValueOnce({ ok: true, value: found } as never);
+  expect(await bridge.invoke("workbench.files", { query: "pin" })).toEqual(found);
   await expect(
     bridge.invoke("workbench.config.update", { patch: { id: "bad" } } as never),
   ).rejects.toMatchObject({ code: "INVALID" });

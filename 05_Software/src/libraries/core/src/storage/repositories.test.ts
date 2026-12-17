@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeAll, expect, it } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 let openDb: typeof import("./db.js").openDb;
 let SessionsRepository: typeof import("./repos/sessions.js").SessionsRepository;
@@ -115,6 +115,25 @@ it("event CRUD isolates sessions and replays ascending seq after cursor", async 
   expect(() => events.create({ ...row, seq: 9, session_id: "absent" })).toThrow();
   expect(events.delete("ses_a", 8)).toBe(true);
   expect(events.delete("ses_a", 8)).toBe(false);
+});
+it("returns the stored message and event rows without reading them back, compiling each insert once", async () => {
+  const { h, sessions } = await setup();
+  sessions.create(session("ses_a"));
+  const prepare = vi.spyOn(h.db, "prepare");
+  const event = { session_id: "ses_a", seq: 1, type: null, payload_json: "{}", created_at: null };
+  const message = { session_id: "ses_a", seq: 1, role: null, content_json: "{}", created_at: null };
+  // Repositories are created per use; the statement belongs to the connection.
+  for (const seq of [1, 2, 3]) {
+    expect(new EventsRepository(h.db).create({ ...event, seq })).toEqual({ ...event, seq });
+    expect(new MessagesRepository(h.db).create({ ...message, seq })).toEqual({ ...message, seq });
+  }
+  expect(prepare.mock.calls.map(([sql]: [string]) => sql.split("(")[0])).toEqual([
+    "INSERT INTO events",
+    "INSERT INTO messages",
+  ]);
+  prepare.mockRestore();
+  expect(new EventsRepository(h.db).get("ses_a", 3)).toEqual({ ...event, seq: 3 });
+  expect(new MessagesRepository(h.db).get("ses_a", 3)).toEqual({ ...message, seq: 3 });
 });
 it("message and event JSON rows survive close and reopen in sequence order", async () => {
   const { h, file, sessions, messages, events } = await setup();

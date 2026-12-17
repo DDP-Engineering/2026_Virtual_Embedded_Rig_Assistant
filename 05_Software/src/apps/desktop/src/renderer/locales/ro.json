@@ -84,6 +84,8 @@
       "no-repository": "Nu există un depozit Git pentru acest dosar.",
       "missing-git": "Git 2.40 sau o versiune ulterioară nu a fost găsit.",
       "unsupported": "Acest depozit Git nu este acceptat.",
+      "too-large": "Acest depozit este prea mare pentru afișarea stării Git.",
+      "timed-out": "Git a avut nevoie de prea mult timp pentru a citi starea. Reîmprospătați pentru a încerca din nou.",
       "failed": "Starea Git nu a putut fi citită."
     }
   },
@@ -150,6 +152,7 @@
     "IMAGE_TOO_LARGE": "O imagine poate avea cel mult {{maxMB}} MiB.",
     "INVALID": "Cererea nu este validă.",
     "NOT_FOUND": "Operația solicitată {{operation}} nu a fost găsită.",
+    "notFound": "Nu a fost găsit. Poate a fost mutat, redenumit sau șters.",
     "CONFLICT": "Operația intră în conflict cu starea curentă.",
     "BUSY": "Aplicația este ocupată.",
     "TURN_LIMIT": "Limita de ture simultane ({{limit}}) a fost atinsă. Mesajul nu a fost trimis și rămâne în caseta de mesaj. Așteaptă să se termine o tură sau oprește una din bara laterală.",
@@ -164,7 +167,9 @@
   },
   "renderError": {
     "message": "VERA nu a putut afișa această fereastră.",
-    "reload": "Reîncarcă"
+    "reload": "Reîncarcă",
+    "panel": "VERA nu a putut afișa această parte a ferestrei.",
+    "retry": "Încearcă din nou"
   },
   "nav": {
     "settings": "Setări",
@@ -337,7 +342,8 @@
     "untitled": "Conversație fără titlu",
     "imported": "Importată",
     "duplicate": "Deja importată",
-    "failed": "Import eșuat"
+    "failed": "Import eșuat",
+    "tooLarge": "Prea mare pentru import: cel mult 4 MiB de text și 20.000 de mesaje"
   },
   "appearance": {
     "interfaceGroup": "Interfață",
@@ -455,10 +461,13 @@
     "acceptsImages": "Acceptă imagini",
     "contextWindow": "Fereastră de context (tokenuri)",
     "maxOutput": "Ieșire maximă (tokenuri)",
+    "modelOutputMaximum": "Ieșirea maximă a modelului, {{count}} de tokenuri, se aplică în continuare.",
     "invalidBaseUrl": "Introdu un URL de bază HTTP sau HTTPS valid, care se termină în /v1.",
     "invalidOutputBudget": "Ieșirea maximă trebuie să lase loc pentru intrare și rezerva de context a modelului.",
     "responseTimeout": "Timp de așteptare a răspunsului (s)",
     "endpointKey": "Cheia API a endpoint-ului",
+    "endpointKeyOptional": "Cheia API a endpoint-ului (opțională)",
+    "lmstudioKeyHint": "Necesară doar când LM Studio cere autentificare pentru serverul său.",
     "optionalKey": "Opțional. Lasă gol pentru a păstra cheia salvată; o cheie nouă o înlocuiește.",
     "clearKey": "Elimină cheia salvată",
     "notConfigured": "Nicio cheie configurată",
@@ -551,6 +560,7 @@
     "minimal": "Minimal",
     "stopped": "Execuție oprită sau întreruptă.",
     "outputLimit": "Modelul a atins limita de ieșire. Continuă pentru a termina răspunsul.",
+    "outputLimitAgain": "Modelul a atins din nou limita de ieșire. Măriți Ieșire maximă în setările modelului, la Furnizori, sau cereți răspunsul în părți mai mici; Continuă încearcă încă o dată.",
     "toolLimit": "Tura a atins limita de apeluri de instrumente. Continuă ca VERA să reia de unde s-a oprit.",
     "continue": "Continuă",
     "continueMessage": "Continuă de unde ai rămas.",
@@ -644,6 +654,8 @@
     "pending": "În așteptarea livrării",
     "you": "Tu",
     "streaming": "Se transmite…",
+    "thinking": "Modelul raționează…",
+    "writingTool": "Se scrie un apel de instrument… {{size}} caractere",
     "toolOk": "Finalizat",
     "arguments": "Argumente",
     "preview": "Previzualizare",
@@ -660,6 +672,7 @@
     "skills": "Skill-uri disponibile",
     "noSkills": "Nu există încă skill-uri disponibile.",
     "paths": "Căi din workbench",
+    "morePaths": "Mai sunt fișiere care se potrivesc. Scrie mai mult din nume ca să restrângi lista.",
     "model": "Model",
     "stop": "Oprește",
     "awaitingApproval": "VERA așteaptă decizia ta la aprobarea de mai sus.",
@@ -944,6 +957,7 @@
     "turnSearchUnavailable": "Căutarea nu a fost disponibilă în timpul actualizării indexului. Poți deschide un fișier cunoscut.",
     "turnSearchNotReady": "Căutarea nu a fost disponibilă deoarece încă nu existau fragmente publicate în index.",
     "indexerStopped": "Indexarea s-a oprit: procesul de indexare a eșuat de mai multe ori la rând. Documentele rămân căutabile așa cum au fost indexate ultima dată.",
+    "semanticUnavailable": "Căutarea găsește documentele doar după cuvinte cheie: modelul local de embeddings lipsește sau este deteriorat. Reinstalați VERA; într-o copie de dezvoltare rulați npm run prepare:model.",
     "indexerRestart": "Repornește indexarea",
     "guard": "Indexarea nu a pornit: sunt selectate {{files}} documente, peste limita de {{limit}}.",
     "guardFolders": "Folderele cu cele mai multe documente",
@@ -1122,7 +1136,6 @@
     "network": "Sursa de actualizări nu a putut fi accesată. Verifică din nou pentru a reîncerca.",
     "integrity": "Verificarea integrității actualizării a eșuat. Verifică din nou pentru a reîncerca.",
     "unconfigured": "Această versiune nu are o sursă de actualizări configurată.",
-    "installFailed": "Actualizarea nu a putut fi instalată.",
     "portable": "Versiunile portabile doar anunță actualizările. Descarcă noua versiune în browser și înlocuiește folderul aplicației.",
     "managed": "Pachetul deb se actualizează cu apt. Dacă ai adăugat depozitul VERA, rulează sudo apt update && sudo apt upgrade. Altfel deschide linkul de descărcare și instalează fișierul .deb descărcat cu managerul de pachete.",
     "notes": "Note de versiune",
@@ -1532,7 +1545,7 @@
   },
   "create": {
     "folder": "Folder",
-    "noFolder": "Niciun folder selectat",
+    "noFolder": "Niciun folder selectat. Alege unul ca să poți configura celelalte secțiuni.",
     "existing": "Acest folder este deja un workbench.",
     "openExisting": "Deschide acest workbench",
     "instructionsKept": "Acest folder are deja .vera/WORKBENCH.md. Crearea workbench-ului îl păstrează neschimbat; îl poți edita apoi din editorul de workbench.",
@@ -1641,6 +1654,7 @@
       "notFound": "Nu a fost găsit pe acest computer.",
       "install": "Instalarea a eșuat.",
       "download": "Descărcarea a eșuat. Verifică conexiunea (offline?) și încearcă din nou.",
+      "server": "Serverul de descărcare nu a oferit fișierul; linkul de descărcare al pluginului poate fi învechit. Căutați o versiune mai nouă a pluginului.",
       "sha256": "Fișierul nu corespunde SHA-256 fixat. Reinstalarea îl descarcă din nou.",
       "archive": "Arhiva nu a putut fi extrasă.",
       "platform": "Nu este disponibil pentru acest sistem.",
@@ -1902,6 +1916,7 @@
     "openLog": "Deschide jurnalul",
     "stop": "Oprește",
     "stopUnconfirmed": "VERA nu a putut confirma oprirea comenzii.",
+    "notStarted": "Nu a pornit: o verificare dinaintea pornirii a eșuat. Jurnalul spune care.",
     "logTitle": "Jurnalul rulării",
     "truncated": "Se afișează ultimul 1 MiB din jurnal.",
     "tailOnly": "Ieșirea anterioară nu este afișată.",

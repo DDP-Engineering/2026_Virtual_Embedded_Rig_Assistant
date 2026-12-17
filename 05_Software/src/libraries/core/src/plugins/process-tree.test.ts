@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import type { ProcessHost, ProcessSpawnOptions } from "../ports.js";
 import { NodeProcessHost } from "./node-process-host.js";
-import { killProcessTree } from "./process-tree.js";
+import { killProcessTree, processStartTime } from "./process-tree.js";
 
 function fakeHost(platform: string, env: Record<string, string> = {}) {
   const spawns: { executable: string; args: readonly string[]; options: ProcessSpawnOptions }[] = [];
@@ -91,10 +91,17 @@ describe("killProcessTree", () => {
     30000,
   );
 
-  it("stops waiting for a Windows tree termination that hangs", async () => {
-    const { host } = fakeHost("win32");
+  it("stops waiting for a Windows tree termination that hangs, then runs taskkill directly", async () => {
+    const { host } = fakeHost("win32", { SystemRoot: "D:\\Win" });
     const terminate = vi.fn();
-    host.spawn = () => ({ pid: 99, exit: new Promise(() => {}), terminate });
+    const spawned: string[] = [];
+    let taskkillCode = 0;
+    host.spawn = (executable, args) => {
+      spawned.push(executable);
+      if (executable.endsWith("powershell.exe")) return { pid: 99, exit: new Promise(() => {}), terminate };
+      expect(args).toEqual(["/T", "/F", "/PID", "4242"]);
+      return { pid: 100, exit: Promise.resolve({ code: taskkillCode, signal: null }) };
+    };
     vi.useFakeTimers();
     try {
       let settled = false;
@@ -105,11 +112,40 @@ describe("killProcessTree", () => {
       await vi.advanceTimersByTimeAsync(19_999);
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
-      expect(await killing).toBe(false);
+      expect(await killing).toBe(true);
       expect(terminate).toHaveBeenCalledTimes(1);
+      expect(spawned).toEqual([
+        "D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "D:\\Win\\System32\\taskkill.exe",
+      ]);
+      // A taskkill that fails leaves the stop unconfirmed.
+      taskkillCode = 128;
+      const failing = killProcessTree(host, 4242, manualClock());
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await failing).toBe(false);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("runs taskkill directly when PowerShell cannot start", async () => {
+    const { host } = fakeHost("win32", { SystemRoot: "D:\\Win" });
+    const spawned: string[] = [];
+    host.spawn = (executable) => {
+      spawned.push(executable);
+      return executable.endsWith("powershell.exe")
+        ? { pid: undefined, exit: Promise.resolve({ code: null, signal: null, error: "EACCES" }) }
+        : { pid: 100, exit: Promise.resolve({ code: 0, signal: null }) };
+    };
+    expect(await killProcessTree(host, 4242, manualClock())).toBe(true);
+    expect(spawned.at(-1)).toBe("D:\\Win\\System32\\taskkill.exe");
+  });
+
+  it("bounds every CIM query in the Windows helper", () => {
+    const { host, spawns } = fakeHost("win32");
+    void killProcessTree(host, 4242, manualClock());
+    const script = Buffer.from(spawns[0]?.args[3] ?? "", "base64").toString("utf16le");
+    expect(script.match(/Get-CimInstance Win32_Process(?! -OperationTimeoutSec 5)/g)).toBeNull();
   });
 
   it("sends SIGTERM to the Linux process group, then SIGKILL after the 3 s grace", async () => {
@@ -138,5 +174,30 @@ describe("killProcessTree", () => {
     await killProcessTree(host, 7, clock);
     expect(signals).toEqual([[-7, "SIGTERM"]]);
     expect(clock.waits).toEqual([]);
+  });
+});
+
+// C15: a lease compares its holder's start with the start of the process now using that id.
+describe("processStartTime", () => {
+  it("dates this process from the system's own process list", { timeout: 15_000 }, async () => {
+    const host = new NodeProcessHost(spawn as never);
+    const started = await processStartTime(host, process.pid);
+    expect(started).toBeDefined();
+    expect(Math.abs((started ?? 0) - (Date.now() - process.uptime() * 1000))).toBeLessThan(10_000);
+  });
+
+  it("answers undefined when the system cannot date the process", async () => {
+    const failing = (code: number, out: string) => {
+      const { host } = fakeHost("linux");
+      host.spawn = (_executable, _args, options) => {
+        options.output("stdout", new TextEncoder().encode(out));
+        return { pid: 5, exit: Promise.resolve({ code, signal: null }) };
+      };
+      return host;
+    };
+    expect(await processStartTime(failing(1, ""), 4242)).toBeUndefined();
+    expect(await processStartTime(failing(0, "not a number"), 4242)).toBeUndefined();
+    expect(await processStartTime(failing(0, " 30\n"), 4242, () => 100_000)).toBe(70_000);
+    expect(await processStartTime(failing(0, "1"), 0)).toBeUndefined();
   });
 });

@@ -180,13 +180,28 @@ export async function* maskModelStream(
   scrub: (text: string) => string,
 ): AsyncIterable<LlmEvent> {
   const text = createStreamScrubber(secrets, scrub, enabled);
+  const reasoning = createStreamScrubber(secrets, scrub, enabled);
   const tools = new Map<number, ReturnType<typeof createStreamScrubber>>();
   const output = (value: string) => (enabled() ? scrub(value) : value);
+  // The text the scrubbers hold as a possible secret prefix, masked: released before every end of the stream.
+  function* held(): Generator<LlmEvent> {
+    const thought = reasoning.flush();
+    if (thought) yield { type: "reasoning", delta: thought };
+    const delta = text.flush();
+    if (delta) yield { type: "text", delta };
+    for (const [index, tool] of tools) {
+      const delta = tool.flush();
+      if (delta) yield { type: "tool", index, delta };
+    }
+  }
   try {
     for await (const event of source) {
       if (event.type === "text") {
         const delta = text.push(event.delta);
         if (delta) yield { ...event, delta };
+      } else if (event.type === "reasoning") {
+        const delta = reasoning.push(event.delta);
+        if (delta) yield { type: "reasoning", delta };
       } else if (event.type === "tool") {
         let tool = tools.get(event.index);
         if (!tool) {
@@ -196,12 +211,7 @@ export async function* maskModelStream(
         const delta = tool.push(event.delta);
         if (delta) yield { ...event, delta };
       } else {
-        const delta = text.flush();
-        if (delta) yield { type: "text", delta };
-        for (const [index, tool] of tools) {
-          const delta = tool.flush();
-          if (delta) yield { type: "tool", index, delta };
-        }
+        yield* held();
         if (event.type === "done")
           yield {
             ...event,
@@ -225,6 +235,8 @@ export async function* maskModelStream(
       }
     }
   } catch (error) {
+    // A source that throws still releases the held tail, or the reply kept for "continue" loses it (C17).
+    yield* held();
     yield { type: "error", error: mapProviderError(error, scrub, ""), aborted: false };
   }
 }

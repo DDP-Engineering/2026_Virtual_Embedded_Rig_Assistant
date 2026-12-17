@@ -78,6 +78,7 @@ export type RuntimeEvent =
     }
   | { type: "message.delta"; messageId: string; text: string }
   | { type: "tool.delta"; messageId: string; index: number; text: string }
+  | { type: "reasoning.delta"; messageId: string; text: string }
   | { type: "message.done"; messageId: string; text: string; message: AssistantMessage; nextSteps?: string[] }
   | { type: "tool.started"; callId: string; name: string; args: unknown }
   | {

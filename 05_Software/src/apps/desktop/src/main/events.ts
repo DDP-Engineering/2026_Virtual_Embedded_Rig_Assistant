@@ -371,11 +371,16 @@ export function createEventEmitter(
   };
 }
 
-/** Call flush before emitting a terminal event; dispose cancels undelivered deltas. */
+/**
+ * Call flush before emitting a terminal event; dispose cancels undelivered deltas. A delta that cannot
+ * be delivered (validation or a closing window) is reported to `failed` and never stops the others,
+ * nor escapes the timer as an uncaught exception.
+ */
 export function createDeltaCoalescer<T>(options: {
   key: (value: T) => string;
   merge: (previous: T, next: T) => T;
   emit: (value: T) => void;
+  failed?: (error: unknown) => void;
 }) {
   const pending = new Map<string, T>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -385,7 +390,12 @@ export function createDeltaCoalescer<T>(options: {
     timer = undefined;
     const batch = [...pending.values()];
     pending.clear();
-    for (const value of batch) options.emit(value);
+    for (const value of batch)
+      try {
+        options.emit(value);
+      } catch (error) {
+        options.failed?.(error);
+      }
   }
   return {
     push(value: T) {

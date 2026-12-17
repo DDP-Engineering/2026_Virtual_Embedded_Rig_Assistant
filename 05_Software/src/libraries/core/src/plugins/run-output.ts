@@ -90,7 +90,7 @@ export class TailBuffer {
       if (room <= 0) break;
       size += room;
     }
-    const end = this.suffix(size);
+    const end = this.lineSuffix(size);
     const omitted = this.count - start.length - end.length;
     return `${start}${separator}${note(omitted)}${end}`;
   }
@@ -112,6 +112,17 @@ export class TailBuffer {
         this.readThrough = Math.max(this.readThrough, through);
       },
     };
+  }
+
+  /**
+   * The end, starting at a whole line: a line shown without its start reads as different output
+   * ("2265 : …" for "row 2265 : …"). A window inside one long line keeps its end instead.
+   */
+  private lineSuffix(length: number): string {
+    const tail = this.suffix(length);
+    if (this.buffer[this.buffer.length - tail.length - 1] === "\n") return tail;
+    const newline = tail.indexOf("\n");
+    return newline >= 0 && newline < Math.min(2000, tail.length / 4) ? tail.slice(newline + 1) : tail;
   }
 
   private suffix(length: number): string {

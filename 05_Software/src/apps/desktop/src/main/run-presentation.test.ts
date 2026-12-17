@@ -83,8 +83,8 @@ it("projects args, command/canonical cwd, error, tail/full logs and statuses usi
     expect(list.runs[0]?.args).toEqual([expected]);
     expect(list.runs[0]?.command).toEqual({ text: `echo ${expected}`, cwd: `/owned/${expected}` });
     expect(list.runs[0]?.error).toBe(`failed ${expected}`);
-    for (const full of [false, true])
-      expect(channels["runs.log"].response.parse(await f.presentation.log(id, run.id, full)).text).toBe(
+    for (const size of [undefined, "full", "preview"] as const)
+      expect(channels["runs.log"].response.parse(await f.presentation.log(id, run.id, size)).text).toBe(
         expected,
       );
     expect((await f.presentation.statuses(async () => statuses, id))[0]?.detail).toBe(expected);

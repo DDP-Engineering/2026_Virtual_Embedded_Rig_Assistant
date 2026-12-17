@@ -139,22 +139,27 @@ export function resolveCuratedConnection(
   return { preset, binding, slot: `preset:${config.slug}:${scope}` };
 }
 
-/** Merge verified limits and the saved draft; other profiles use independent defaults. */
+/**
+ * Merge verified limits and the saved draft. Other models use the limits the user saved for them in
+ * Settings (`modelLimits`), capped by the model's own output limit, and independent defaults otherwise.
+ */
 export function curatedTokenLimits(
   configured: { contextWindow: number; maxOutputTokens: number },
   profile: CuratedModel | undefined,
   selected: boolean,
   live = false,
+  saved?: { contextWindow: number; maxOutputTokens: number },
 ) {
-  const fallback = selected ? configured : providerTokenDefaults;
+  const fallback = selected ? configured : (saved ?? providerTokenDefaults);
   const contextWindow = profile?.contextWindow ?? fallback.contextWindow;
   const profileOutput =
     profile?.outputBudget === undefined
       ? profile?.maxOutputTokens
       : Math.min(profile.outputBudget, profile.maxOutputTokens ?? Infinity);
-  const requestedOutput = live
-    ? Math.min(fallback.maxOutputTokens, profileOutput ?? Infinity)
-    : (profileOutput ?? fallback.maxOutputTokens);
+  const requestedOutput =
+    live || (!selected && saved)
+      ? Math.min(fallback.maxOutputTokens, profileOutput ?? Infinity)
+      : (profileOutput ?? fallback.maxOutputTokens);
   const ceiling = contextWindow - Math.max(1024, Math.ceil(contextWindow * 0.05)) - 1;
   const maxOutputTokens = selected && !live ? requestedOutput : Math.min(requestedOutput, ceiling);
   if (

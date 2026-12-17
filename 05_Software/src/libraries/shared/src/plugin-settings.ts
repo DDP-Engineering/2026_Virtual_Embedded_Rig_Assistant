@@ -80,7 +80,6 @@ export const pluginConfigurationSchema = z.strictObject({
     )
     .max(128),
 });
-export type PluginConfiguration = z.infer<typeof pluginConfigurationSchema>;
 
 /**
  * The parameters that mark a plugin Needs configuration (REQ-UX-05e0ed17): a missing secret, a missing workbench file

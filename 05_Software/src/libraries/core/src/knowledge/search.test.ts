@@ -657,6 +657,52 @@ it("pins one-based fusion ties/dedup, modes, pre-top50 glob filtering and bounde
     await h.close();
   }
 });
+it("hashes a document source once while its file is untouched and again after any write", async () => {
+  const h = await harness();
+  try {
+    // Pages with enough text to be indexed, not sent to OCR.
+    await h.add("docs/a.pdf", "fixture PDF source", [
+      `First ${"a".repeat(2000)}`,
+      `Second ${"b".repeat(2000)}`,
+    ]);
+    const reads = vi.mocked(verifyDocumentSource);
+    reads.mockClear();
+    for (const page of [1, 2, 1])
+      expect(await h.knowledge.read({ path: "docs/a.pdf", page }, h.signal)).toMatchObject({
+        ref: `docs/a.pdf#p=${page}`,
+      });
+    expect(reads).toHaveBeenCalledTimes(1);
+    // Same size and modification time: only the change time tells the write apart.
+    const path = join(h.root, "docs/a.pdf");
+    const before = await stat(path);
+    await writeFile(path, "fixture PDF sourcf");
+    await utimes(path, before.atime, before.mtime);
+    await expect(h.knowledge.read({ path: "docs/a.pdf", page: 1 }, h.signal)).rejects.toThrow(/changed/);
+    expect(reads).toHaveBeenCalledTimes(2);
+  } finally {
+    await h.close();
+  }
+});
+it("names the scanned pages of a mostly text PDF in the pages it returns", async () => {
+  const h = await harness();
+  try {
+    // Two text pages carry the average over the OCR threshold, so the document is indexed whole.
+    await h.add("docs/mixed.pdf", "fixture PDF source", [
+      `First ${"a".repeat(400)}`,
+      " 2 ",
+      `Third ${"c".repeat(400)}`,
+      "",
+    ]);
+    const range = await h.knowledge.read({ path: "docs/mixed.pdf", page: 1, pageEnd: 4 }, h.signal);
+    expect(range).toMatchObject({ pagesWithoutText: [2, 4], ref: "docs/mixed.pdf#p=1-4" });
+    expect((range as { pagesWithoutTextNote?: string }).pagesWithoutTextNote).toMatch(/scanned.*OCR/);
+    const text = await h.knowledge.read({ path: "docs/mixed.pdf", page: 3 }, h.signal);
+    expect(text).not.toHaveProperty("pagesWithoutText");
+    expect(text).not.toHaveProperty("pagesWithoutTextNote");
+  } finally {
+    await h.close();
+  }
+});
 it("returns full extraction with exact reduced refs; rejects mixed/out-of-range/stale/ignored/oversized reads", async () => {
   const h = await harness();
   try {

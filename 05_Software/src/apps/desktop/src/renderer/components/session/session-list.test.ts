@@ -55,6 +55,7 @@ async function render(
     move?: (id: string, offset: -1 | 1) => Promise<boolean>;
     select?: (id: string) => void;
     openLinked?: (id: string) => void;
+    error?: unknown;
   } = {},
 ) {
   await act(async () => i18n.changeLanguage("en"));
@@ -81,6 +82,7 @@ async function render(
           archive: async () => true,
           move: props.move ?? (async () => true),
           disabled: false,
+          error: props.error,
         }),
       ),
     ),
@@ -88,6 +90,19 @@ async function render(
   return container as HTMLDivElement;
 }
 const row = (view: HTMLElement, n: number) => view.querySelector<HTMLElement>(`[data-session="${id(n)}"]`);
+
+it("shows a failed session operation above the rows, not past a long list", async () => {
+  const sessions = Array.from({ length: 30 }, (_, index) => session(index + 1));
+  const view = await render(sessions, { error: { code: "BUSY", messageKey: "errors.BUSY" } });
+  const alert = view.querySelector('.session-list [role="alert"]');
+  const first = view.querySelector("[data-session]");
+  expect(alert).not.toBeNull();
+  expect(first).not.toBeNull();
+  // DOCUMENT_POSITION_FOLLOWING: the first row comes after the alert.
+  expect(
+    (alert as Node).compareDocumentPosition(first as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
 const group = (view: HTMLElement, n: number) =>
   view.querySelector<HTMLElement>(`[data-session-children="${id(n)}"]`);
 const toggle = (view: HTMLElement, n: number) =>

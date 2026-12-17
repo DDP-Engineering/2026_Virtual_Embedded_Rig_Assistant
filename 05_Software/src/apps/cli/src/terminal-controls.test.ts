@@ -463,6 +463,28 @@ it("reviews plugin programs and the destination, cancelling or committing only o
   expect(control).toHaveBeenLastCalledWith({ op: "pluginSetup", request: { action: "apply", token } });
   expect(session.send).not.toHaveBeenCalled();
 });
+it("says why a plugin action failed instead of a generic terminal failure", async () => {
+  const { session } = fixture();
+  const control = vi.fn<(call: TerminalCall) => Promise<unknown>>();
+  session.control = control;
+  for (const [error, text] of [
+    [
+      { code: "CONFLICT", messageKey: "plugins.catalogError.downgrade" },
+      "older version than the installed one",
+    ],
+    [{ code: "OFFLINE", messageKey: "plugins.catalogError.download" }, "could not be downloaded"],
+    [{ code: "OFFLINE" }, "catalog cannot be reached"],
+    [{ code: "NOT_FOUND" }, "plugin or path was not found"],
+    [{ code: "CONFLICT" }, "Package changed. Review it again."],
+    [{ code: "INTERNAL" }, "The plugin action could not be completed."],
+  ] as const) {
+    control.mockRejectedValueOnce(error);
+    const panel = await terminalControl("/plugins install /tmp/new meter", session, model, copy);
+    if (typeof panel === "string" || !("input" in panel)) throw Error("missing plugin panel");
+    await vi.waitFor(() => expect(panel.render(160)).toContain(text));
+    expect(panel.render(160)).not.toContain("terminal preview");
+  }
+});
 it("keeps plugin credentials out of the conversation and configuration display", async () => {
   const { session } = fixture();
   const control = vi.fn(async (call: TerminalCall) => {

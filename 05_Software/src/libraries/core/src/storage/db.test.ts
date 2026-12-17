@@ -185,6 +185,26 @@ it.each(["TABLE document_extractions", "INDEX idx_chunks_doc", "TRIGGER chunks_k
     expect(await bytes(file)).toEqual(before);
   },
 );
+// C5: three indexes repeated their table's primary key, so every insert wrote each key twice.
+it("creates no index that repeats a primary key, and opens a database that still has them", async () => {
+  const file = await path();
+  const h = await opened(file);
+  const names = h.db.prepare("SELECT name FROM sqlite_master WHERE type='index'").pluck().all();
+  expect(names).not.toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/^idx_(messages_session_seq|events_session_seq|todos_session)$/),
+    ]),
+  );
+  expect(
+    h.db.prepare("EXPLAIN QUERY PLAN SELECT * FROM events WHERE session_id=? ORDER BY seq").all("s"),
+  ).toEqual([expect.objectContaining({ detail: expect.stringContaining("sqlite_autoindex_events") })]);
+  // A database created before the change keeps the old indexes and still opens.
+  h.db.exec(
+    "CREATE INDEX idx_messages_session_seq ON messages(session_id, seq); CREATE INDEX idx_todos_session ON todos(session_id)",
+  );
+  h.close();
+  (await opened(file)).close();
+});
 it("read-only snapshots see WAL data and never modify source or permit writes", async () => {
   const file = await path();
   const h = await opened(file);

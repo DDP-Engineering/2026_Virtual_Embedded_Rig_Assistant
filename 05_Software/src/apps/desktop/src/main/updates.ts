@@ -101,6 +101,8 @@ export class Updates {
     if (!enabled()) return null;
     if (!this.preference && this.state.phase === "idle") {
       this.checking = this.lookup(false);
+      // A lookup refused before it reaches "checking" (BUSY, DENIED) is awaited by nobody below.
+      this.checking.catch(() => {});
     }
     if (this.state.phase === "checking") await this.checking;
     return enabled() ? (this.state.offer?.version ?? null) : null;

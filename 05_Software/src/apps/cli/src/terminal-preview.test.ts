@@ -248,6 +248,57 @@ it("continues the same live conversation after cancelling a decision and preserv
   }
 });
 
+it("says why a live turn failed, in the chat's language, and forgets it on the next turn", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  let notify: (event: SessionEvent) => void = () => {};
+  let finish: (value: { stopReason: "error" | "end" }) => void = () => {};
+  const session: CliSession = {
+    id: "ses_failing",
+    model: "replay/script",
+    subscribe(listener) {
+      notify = (event) => listener(undefined, event);
+      return () => {};
+    },
+    send: vi.fn(),
+    waitIdle: vi.fn(
+      () =>
+        new Promise<{ stopReason: "error" | "end" }>((done) => {
+          finish = done;
+        }),
+    ),
+    stop: vi.fn(),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+  };
+  const closed = runPreview("ro", controller.signal, ui.terminal, session);
+  try {
+    await vi.waitFor(() => expect(ui.output()).toContain(session.id));
+    ui.type("A");
+    ui.type("\r");
+    notify({ type: "turn.started", turnId: "turn1" } as SessionEvent);
+    notify({
+      type: "error",
+      code: "PROVIDER",
+      messageKey: "provider.timeout",
+      params: { seconds: 90 },
+      retryable: true,
+    });
+    finish({ stopReason: "error" });
+    await vi.waitFor(() => expect(ui.output()).toContain("Tura a eșuat: Modelul nu a răspuns în 90 s."));
+    // The next turn starts without the old reason; an unknown key falls back to the code.
+    ui.type("B");
+    ui.type("\r");
+    notify({ type: "turn.started", turnId: "turn2" } as SessionEvent);
+    notify({ type: "error", code: "BUSY", messageKey: "something.else", retryable: false });
+    finish({ stopReason: "error" });
+    await vi.waitFor(() => expect(ui.output()).toContain("Tura a eșuat: BUSY"));
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
 it("keeps local model selection out of the model conversation", async () => {
   const ui = fixture();
   const controller = new AbortController();

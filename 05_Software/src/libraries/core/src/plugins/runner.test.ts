@@ -8,6 +8,7 @@ import {
   type ProgramRunnerOptions,
   programEnvironment,
   RUN_LOG_NOT_KEPT,
+  RUN_NOT_STARTED,
   type RunRequest,
 } from "./runner.js";
 
@@ -280,52 +281,54 @@ describe("process tree", () => {
     expect(await stopping).toMatchObject({ stopped: true });
   });
 
-  it.each(["stop", "timeout"] as const)(
-    "bounds Windows command %s and keeps a live run retryable",
-    async (operation) => {
-      host = new FakeHost("win32", { SystemRoot: "C:\\Windows" });
-      const spawn = host.spawn.bind(host);
-      let fail = true;
-      host.spawn = (executable, args, options) => {
-        if (!fail || !args.includes("-EncodedCommand")) return spawn(executable, args, options);
-        const helper = new FakeProcess(999, executable, args, options);
-        // A failed helper and a helper that returns success without a child exit both have a deadline.
-        helper.finish({ code: operation === "stop" ? 1 : 0, signal: null });
-        return helper;
-      };
-      runner = make({ host, clock: { sleep: async () => {} } });
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      try {
-        const run = await runner.start(
-          request({
-            command: "fixture",
-            ...(operation === "timeout" ? { timeoutMs: 100 } : { background: true }),
-          }),
-        );
-        const waiting = operation === "timeout" ? run.waitForResult() : runner.stopRun(root, run.id);
-        const checked =
-          operation === "timeout"
-            ? expect(waiting).resolves.toMatchObject({
-                error: "STOP_UNCONFIRMED",
-                timedOut: true,
-                stopped: false,
-                exitCode: null,
-              })
-            : expect(waiting).rejects.toMatchObject({ messageKey: "runs.stopUnconfirmed" });
-        await vi.advanceTimersByTimeAsync(operation === "timeout" ? 2600 : 2500);
-        await checked;
-        expect(run.read()).toMatchObject({ running: true, error: "STOP_UNCONFIRMED" });
-        expect(await runner.list(root)).toMatchObject([{ state: "running" }]);
-        fail = false;
-        await runner.stopRun(root, run.id);
-        expect(await run.done).not.toHaveProperty("error");
-        expect(runner.get(run.id)).toBeUndefined();
-      } finally {
-        fail = false;
-        vi.useRealTimers();
-      }
-    },
-  );
+  it.each([
+    ["stop", "fixture"],
+    ["timeout", "fixture"],
+    ["stop", undefined],
+  ] as const)("bounds Windows %s (command %j) and keeps a live run retryable", async (operation, command) => {
+    host = new FakeHost("win32", { SystemRoot: "C:\\Windows" });
+    const spawn = host.spawn.bind(host);
+    let fail = true;
+    host.spawn = (executable, args, options) => {
+      if (!fail || !args.includes("-EncodedCommand")) return spawn(executable, args, options);
+      const helper = new FakeProcess(999, executable, args, options);
+      // A failed helper and a helper that returns success without a child exit both have a deadline.
+      helper.finish({ code: operation === "stop" ? 1 : 0, signal: null });
+      return helper;
+    };
+    runner = make({ host, clock: { sleep: async () => {} } });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const run = await runner.start(
+        // A plugin program run (no command) has the same deadline as a built-in command.
+        request({
+          ...(command && { command }),
+          ...(operation === "timeout" ? { timeoutMs: 100 } : { background: true }),
+        }),
+      );
+      const waiting = operation === "timeout" ? run.waitForResult() : runner.stopRun(root, run.id);
+      const checked =
+        operation === "timeout"
+          ? expect(waiting).resolves.toMatchObject({
+              error: "STOP_UNCONFIRMED",
+              timedOut: true,
+              stopped: false,
+              exitCode: null,
+            })
+          : expect(waiting).rejects.toMatchObject({ messageKey: "runs.stopUnconfirmed" });
+      await vi.advanceTimersByTimeAsync(operation === "timeout" ? 2600 : 2500);
+      await checked;
+      expect(run.read()).toMatchObject({ running: true, error: "STOP_UNCONFIRMED" });
+      expect(await runner.list(root)).toMatchObject([{ state: "running" }]);
+      fail = false;
+      await runner.stopRun(root, run.id);
+      expect(await run.done).not.toHaveProperty("error");
+      expect(runner.get(run.id)).toBeUndefined();
+    } finally {
+      fail = false;
+      vi.useRealTimers();
+    }
+  });
 
   it("uses taskkill on Windows", async () => {
     host = new FakeHost("win32", { SystemRoot: "C:\\Windows" });
@@ -602,6 +605,22 @@ describe("beforeSpawn (REQ-SEC-370f2d9b)", () => {
     expect(host.programs).toHaveLength(1);
     host.programs[0]?.finish({ code: 0, signal: null });
     expect((await run.done).exitCode).toBe(0);
+  });
+
+  // C16: a refused run already had a start record; without an end record the Runs tab showed it as interrupted.
+  it("records a run refused before its spawn as not started, not interrupted", async () => {
+    await expect(
+      runner.start(
+        request({
+          beforeSpawn: async () => {
+            throw { code: "CONFLICT", messageKey: "errors.CONFLICT" };
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    const [listed] = await runner.list(root);
+    expect(listed).toMatchObject({ state: "exited", exitCode: null, error: RUN_NOT_STARTED });
+    expect((await runner.log(root, listed?.id ?? "")).text).toContain("did not start");
   });
 });
 

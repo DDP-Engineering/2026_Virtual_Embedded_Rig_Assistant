@@ -104,6 +104,28 @@ it("checks workbench files: missing, broken JSON, an invalid registry, a valid o
   });
 });
 
+// A11: the 64-match cap applied to every segment, so a match in folder 65 read "missing", and more than
+// 64 matches read "present" with no word that the rest went unchecked.
+it("searches past 64 folders and says when only the first 64 matches were checked", async () => {
+  const one = { project: settings.project } as PluginParameters;
+  for (let i = 0; i < 70; i++) await mkdir(join(root, `f${String(i).padStart(2, "0")}`));
+  await writeFile(join(root, "f69", "vera-pi.json"), "{}");
+  expect((await settingStates(one, { workbench: root, secrets: secrets({}) }))[0]).toEqual({
+    name: "project",
+    kind: "workbench-file",
+    state: "present",
+    paths: ["f69/vera-pi.json"],
+  });
+  for (let i = 0; i < 69; i++)
+    await writeFile(join(root, `f${String(i).padStart(2, "0")}`, "vera-pi.json"), "{}");
+  const [many] = await settingStates(one, { workbench: root, secrets: secrets({}) });
+  expect(many).toMatchObject({
+    state: "present",
+    problem: "More than 64 files match */vera-pi.json; only the first 64 were checked.",
+  });
+  expect(many?.paths).toHaveLength(64);
+});
+
 it("reports a folder in place of a file and a file the workbench ignores as invalid", async () => {
   await mkdir(join(root, "lab", "resources.json"), { recursive: true });
   const [, folder] = await settingStates(settings, { workbench: root, secrets: secrets({}) });

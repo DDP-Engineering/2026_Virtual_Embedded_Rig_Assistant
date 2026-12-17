@@ -14,7 +14,10 @@ import {
 import { createProxyIdentity } from "./proxy-identity.js";
 
 export const browserNetworkLimits = {
+  /** Until the response headers arrive, and then between two parts of the body. */
   requestMs: 15_000,
+  /** The whole response, body included: a slow but steady resource is not cut at `requestMs`. */
+  responseMs: 120_000,
   sockets: 64,
   parallel: 32,
   requests: 2_000,
@@ -24,6 +27,7 @@ export const browserNetworkLimits = {
 
 const {
   requestMs,
+  responseMs,
   sockets: maxSockets,
   parallel,
   requests: maxRequests,
@@ -126,8 +130,16 @@ export async function createBrowserProxy(
     inFlight++;
     const disconnect = new AbortController();
     response.once("close", () => disconnect.abort());
-    const deadline = AbortSignal.timeout(requestMs);
-    const signal = AbortSignal.any([lifetime, disconnect.signal, deadline]);
+    const deadline = AbortSignal.timeout(responseMs);
+    const stalled = new AbortController();
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    // Restarted on each sign of progress, so it bounds silence rather than the transfer time.
+    const progress = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => stalled.abort(), requestMs);
+    };
+    progress();
+    const signal = AbortSignal.any([lifetime, disconnect.signal, deadline, stalled.signal]);
     let upstream: BrowserUpstream | undefined;
     try {
       const address = await resolveBrowserAddress(url, ports.resolve, signal);
@@ -167,6 +179,7 @@ export async function createBrowserProxy(
         authorize(location);
       }
       response.writeHead(upstream.status, output);
+      progress();
       let delivered = 0;
       for await (const chunk of upstream.body) {
         signal.throwIfAborted();
@@ -174,15 +187,20 @@ export async function createBrowserProxy(
           throw new BrowserError("resource-limit");
         delivered += chunk.length;
         bytes += chunk.length;
-        if (!response.write(chunk)) await once(response, "drain", { signal });
+        progress();
+        if (!response.write(chunk)) {
+          await once(response, "drain", { signal });
+          progress();
+        }
       }
       response.end();
     } catch (error) {
       if (response.headersSent || lifetime.aborted || disconnect.signal.aborted) response.destroy();
-      else if (deadline.aborted) reject(504, "operation-timeout");
+      else if (deadline.aborted || stalled.signal.aborted) reject(504, "operation-timeout");
       else if (error instanceof BrowserError) reject(403, error.code);
       else response.writeHead(502).end();
     } finally {
+      clearTimeout(stall);
       upstream?.close();
       inFlight--;
     }
