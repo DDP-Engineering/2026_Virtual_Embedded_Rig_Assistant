@@ -20,6 +20,7 @@ export * from "./events.js";
 export * from "./git-diff.js";
 export * from "./git-history.js";
 export { gitCommitPreviewArguments, gitExecutionArguments } from "./git-options.js";
+export * from "./git-review.js";
 export * from "./git-status.js";
 export * from "./help.js";
 export * from "./ipc.js";

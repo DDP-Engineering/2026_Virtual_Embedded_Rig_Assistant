@@ -24,7 +24,7 @@ type Change = {
   to: string;
 };
 
-function records(output: string[]) {
+function records(output: string[], overflow: "failed" | "output-limit" = "failed") {
   const changes: Change[] = [];
   let i = 0;
   for (; i < output.length && output[i]?.startsWith(":"); ) {
@@ -34,14 +34,23 @@ function records(output: string[]) {
     );
     const from = output[i++];
     const to = match?.[5]?.startsWith("R") ? output[i++] : from;
-    if (!match || !from || !to || !raw || changes.length === 20_000) throw new GitReadError("failed");
+    if (!match || !from || !to || !raw) throw new GitReadError("failed");
+    if (changes.length === 20_000) throw new GitReadError(overflow);
     const [, oldMode = "", newMode = "", oldOid = "", newOid = ""] = match;
     changes.push({ raw, oldMode, newMode, oldOid, newOid, from, to });
   }
   return { changes, next: i };
 }
 
-const isText = (bytes: Buffer) => {
+export function rawDiffRecords(output: Buffer) {
+  const fields = decode(output).split("\0");
+  if (fields.pop() !== "") throw new GitReadError("failed");
+  const { changes, next } = records(fields, "output-limit");
+  if (next !== fields.length) throw new GitReadError("failed");
+  return changes;
+}
+
+export const isText = (bytes: Buffer) => {
   if (bytes.includes(0)) return false;
   try {
     decode(bytes);
@@ -51,7 +60,7 @@ const isText = (bytes: Buffer) => {
   }
 };
 
-function patchResult(
+export function patchResult(
   output: Buffer,
   expected: Change,
   context: Pick<GitDiffResult, "base" | "rename">,

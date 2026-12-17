@@ -1,6 +1,27 @@
 version: Unreleased
 date: null
 entries:
+  - category: improved
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Switch between live Git changes and inline branch or commit comparisons in the right panel.
+      ro: Comută între modificările Git locale și comparații între ramuri sau commituri în panoul lateral.
+      de: Wechsle rechts zwischen lokalen Git-Änderungen und Branch- oder Commit-Vergleichen.
+      fr: Passez des modifications Git locales aux comparaisons de branches ou commits dans le volet.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Compare two commits from local HEAD history and open patches beside Chat.
+      ro: Compară două commituri din istoricul HEAD local și deschide patch-urile lângă Chat.
+      de: Vergleiche zwei Commits aus dem lokalen HEAD-Verlauf und öffne Patches neben dem Chat.
+      fr: Comparez deux commits de l’historique HEAD local et ouvrez les patchs à côté de la discussion.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Open staged and unstaged patches directly, and compare committed Git branches offline.
+      ro: Deschide direct patch-urile staged și unstaged și compară offline ramuri Git.
+      de: Öffne vorgemerkte und andere Patches direkt und vergleiche Git-Branches offline.
+      fr: Ouvrez les patchs indexés ou non et comparez des branches Git hors ligne.
   - category: fixed
     topic: { en: Updates, ro: Actualizări, de: Aktualisierungen, fr: Mises à jour }
     text:

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { BranchReviewService } from "./branch-review-service.js";
 import { GitReader, installedGit } from "./read.js";
 import { containingRepository } from "./repository.js";
 
@@ -50,6 +51,204 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(temporary, { recursive: true, force: true });
 });
+
+it("distinguishes unborn, detached without refs, broken HEAD and an oversized packed catalogue", async () => {
+  const repo = await containingRepository(root, signal());
+  if (!repo) throw Error("Missing fixture repo");
+  const request = { workbenchId: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", indexLease: 1 };
+  const review = new BranchReviewService({
+    scope: () => ({ ...request, folder: repo.scope, enabled: true }),
+    reader,
+    label: (_id, label) => label,
+    patch: (_id, displayPath, result) => ({ displayPath, result }),
+  });
+  expect(await review.tips(request)).toEqual({
+    state: "empty",
+    head: { label: "refs/heads/main", oid: null },
+  });
+  git("commit", "--allow-empty", "-m", "Tip");
+  const tip = git("rev-parse", "HEAD").toString().trim();
+  git("switch", "--detach", tip);
+  git("branch", "-D", "main");
+  expect(await review.tips(request)).toEqual({ state: "empty", head: { label: "HEAD", oid: tip } });
+  git("branch", "other", tip);
+  git("symbolic-ref", "HEAD", "refs/heads/unborn");
+  expect(await review.tips(request)).toEqual({ state: "unavailable" });
+  await file(".git/HEAD", `${tip}\n`);
+  await file(".git/packed-refs", Buffer.alloc(8 * 1024 * 1024 + 1, 32));
+  expect(await review.tips(request)).toEqual({ state: "truncated" });
+  await expect(reader.status(repo, signal())).rejects.toMatchObject({ reason: "unsupported" });
+  expect(await reader.history(repo, "file.txt", signal())).toMatchObject({ state: "unavailable" });
+});
+
+it("compares pinned committed tips with exact scoped file patches and local-only branch discovery", async () => {
+  await file("bench/[review].txt", "base\n");
+  await file("bench/overlap", "removed file\n");
+  await file("sibling", "outside base\n");
+  git("add", ".");
+  git("commit", "-m", "Base");
+  git("switch", "-c", "packed/base");
+  await file("bench/[review].txt", "branch-only\n");
+  git("commit", "-am", "Branch tip");
+  const base = git("rev-parse", "HEAD").toString().trim();
+  git("switch", "main");
+  git("pack-refs", "--all");
+  git("update-ref", "refs/remotes/origin/other", base);
+  git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/other");
+  git("config", "remote.origin.url", "https://example.invalid/never-fetch");
+  git("config", "diff.external", "must-never-run");
+  await file("bench/[review].txt", "committed\n");
+  await rm(join(root, "bench/overlap"));
+  await mkdir(join(root, "bench/overlap"));
+  await file("bench/overlap/child", "descendant content\n");
+  await file("bench/oversized", "line\n".repeat(4100));
+  await file("sibling", "outside head\n");
+  git("add", ".");
+  const blob = git("rev-parse", ":bench/[review].txt").toString().trim();
+  git("update-index", "--add", "--cacheinfo", `120000,${blob},bench/link`);
+  git("update-index", "--add", "--cacheinfo", `160000,${base},bench/submodule`);
+  git("commit", "-m", "Head");
+  await file("bench/[review].txt", "unstaged\n");
+  const index = await readFile(join(root, ".git", "index"));
+  const repo = await containingRepository(join(root, "bench"), signal());
+  if (!repo) throw Error("Missing fixture repo");
+  const catalogue = await reader.branchTips(repo, signal());
+  if (catalogue.head.oid === null) throw Error("Missing committed fixture HEAD");
+  expect(catalogue.head.label).toBe("refs/heads/main");
+  expect(catalogue.branches).toContainEqual({ label: "refs/heads/packed/base", oid: base });
+  expect(catalogue.branches).toContainEqual({ label: "refs/remotes/origin/other", oid: base });
+  expect(catalogue.branches.some((tip) => tip.label.endsWith("/HEAD"))).toBe(false);
+  git("update-ref", "refs/remotes/origin/other", catalogue.head.oid);
+  const changes = await reader.branchChanges(repo, base, catalogue.head.oid, signal());
+  expect(changes.map(({ path }) => path)).toEqual(["[review].txt", "overlap", "overlap/child", "oversized"]);
+  expect(await reader.branchChanges(repo, base, base, signal())).toEqual([]);
+  const change = changes[0];
+  if (!change) throw Error("Missing fixture change");
+  const patch = await reader.branchPatch(repo, base, catalogue.head.oid, change, signal());
+  expect(patch).toMatchObject({ state: "patch", patch: expect.stringContaining("-branch-only\n+committed") });
+  expect(JSON.stringify(patch)).not.toMatch(/outside|unstaged|\[review\]/);
+  const deletion = changes.find(({ path }) => path === "overlap");
+  const oversized = changes.find(({ path }) => path === "oversized");
+  if (!deletion || !oversized) throw Error("Missing fixture changes");
+  const removed = await reader.branchPatch(repo, base, catalogue.head.oid, deletion, signal());
+  expect(removed).toMatchObject({ state: "patch", patch: expect.stringContaining("-removed file") });
+  expect(JSON.stringify(removed)).not.toContain("descendant content");
+  expect(await reader.branchPatch(repo, base, catalogue.head.oid, oversized, signal())).toEqual({
+    state: "too-large",
+    base: "branch",
+  });
+  expect(await readFile(join(root, ".git", "index"))).toEqual(index);
+  git("switch", "--detach", catalogue.head.oid);
+  expect((await reader.branchTips(repo, signal())).head).toEqual({ label: "HEAD", oid: catalogue.head.oid });
+});
+
+it("keeps the shallow HEAD history boundary even when its parent is stored locally", async () => {
+  git("commit", "--allow-empty", "-m", "Older than shallow boundary");
+  const older = git("rev-parse", "HEAD").toString().trim();
+  git("commit", "--allow-empty", "-m", "Shallow boundary");
+  const boundary = git("rev-parse", "HEAD").toString().trim();
+  git("commit", "--allow-empty", "-m", "Tip");
+  const head = git("rev-parse", "HEAD").toString().trim();
+  await file(".git/shallow", `${boundary}\n`);
+  expect(git("cat-file", "-t", older).toString().trim()).toBe("commit");
+  expect(git("rev-list", "HEAD").toString().trim().split(/\r?\n/)).toEqual([head, boundary]);
+  const repo = await containingRepository(root, signal());
+  if (!repo) throw Error("Missing fixture repo");
+  const request = { workbenchId: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", indexLease: 1 };
+  const review = new BranchReviewService({
+    scope: () => ({ ...request, folder: repo.scope, enabled: true }),
+    reader,
+    label: (_id, label) => label,
+    patch: (_id, displayPath, result) => ({ displayPath, result }),
+  });
+  expect(await review.commitTips(request)).toMatchObject({
+    state: "ready",
+    commits: [{ oid: head }, { oid: boundary }],
+  });
+  await file(".git/shallow", "not an object id\n");
+  expect(await review.commitTips(request)).toEqual({ state: "unavailable" });
+});
+
+it("compares two non-HEAD commits from a bounded local catalogue after HEAD moves", async () => {
+  const repo = await containingRepository(join(root, "bench"), signal());
+  if (!repo) throw Error("Missing fixture repo");
+  const request = { workbenchId: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", indexLease: 1 };
+  const review = new BranchReviewService({
+    scope: () => ({ ...request, folder: repo.scope, enabled: true }),
+    reader,
+    label: (_id, label) => label,
+    patch: (_id, displayPath, result) => ({ displayPath, result }),
+  });
+  expect(await review.commitTips(request)).toEqual({ state: "unborn" });
+  const oid = () => git("rev-parse", "HEAD").toString().trim();
+  git("commit", "--allow-empty", "-m", "Oldest");
+  const oldest = oid();
+  await file("bench/board.txt", "base\n");
+  await file("sibling.txt", "outside base\n");
+  git("add", ".");
+  git("commit", "-m", "Base");
+  const base = oid();
+  await file("bench/board.txt", "target\n");
+  await file("sibling.txt", "outside target\n");
+  git("commit", "-am", "Target");
+  const target = oid();
+  await file("bench/board.txt", "at HEAD\n");
+  git("commit", "-am", "Later HEAD");
+  // Fixed identities and tree; extend the chain without touching the index or running hooks.
+  const tree = git("rev-parse", "HEAD^{tree}").toString().trim();
+  let tip = oid();
+  for (let n = 0; n < 47; n++) {
+    tip = git("commit-tree", tree, "-p", tip, "-m", `Later ${n}`).toString().trim();
+  }
+  git("update-ref", "HEAD", tip);
+  git("pack-refs", "--all");
+  const unrelated = git("commit-tree", tree, "-m", "Unrelated").toString().trim();
+  git("branch", "unrelated", unrelated);
+  await file("bench/board.txt", "staged\n");
+  git("add", "bench/board.txt");
+  await file("bench/board.txt", "unstaged\n");
+  const index = await readFile(join(root, ".git", "index"));
+  const catalogue = await review.commitTips(request);
+  if (catalogue.state !== "ready") throw Error("Missing commit catalogue");
+  const order = catalogue.commits.map(({ oid }) => oid);
+  expect(order).toEqual(git("rev-list", "--max-count=50", tip).toString().trim().split(/\r?\n/));
+  expect(order).toHaveLength(50);
+  expect(order).not.toContain(oldest);
+  expect(order).not.toContain(unrelated);
+  const pick = (oid: string) => {
+    const commit = catalogue.commits.find((entry) => entry.oid === oid);
+    if (!commit) throw Error("Missing fixture commit");
+    return commit.commitId;
+  };
+  const selection = { ...request, baseId: pick(base), targetId: pick(target) };
+  git("update-ref", "HEAD", unrelated);
+  expect(await review.commitChanges({ ...selection, targetId: selection.baseId })).toMatchObject({
+    state: "empty",
+    base: { oid: base },
+    head: { oid: base },
+  });
+  const result = await review.commitChanges(selection);
+  if (result.state !== "ready") throw Error("Missing pinned comparison");
+  expect(result.files).toEqual([
+    { row: 0, label: "board.txt", fileId: expect.stringMatching(/^[a-f0-9]{64}$/) },
+  ]);
+  const patch = await review.patch({ ...request, reviewId: result.reviewId, row: 0 });
+  expect(patch).toMatchObject({
+    comparison: "commits",
+    base: { oid: base },
+    head: { oid: target },
+    result: { state: "patch", patch: expect.stringContaining("-base\n+target") },
+  });
+  expect(JSON.stringify(patch)).not.toMatch(/outside|staged|at HEAD/);
+  expect(await readFile(join(root, ".git", "index"))).toEqual(index);
+  expect(await readFile(join(root, "bench/board.txt"), "utf8")).toBe("unstaged\n");
+  expect(oid()).toBe(unrelated);
+  await rm(join(root, ".git", "objects", target.slice(0, 2), target.slice(2)));
+  expect(await review.commitChanges(selection)).toEqual({ state: "unavailable" });
+  expect(await review.patch({ ...request, reviewId: result.reviewId, row: 0 })).toMatchObject({
+    result: { state: "unavailable" },
+  });
+}, 30_000);
 
 it("reads combined comparisons independently, treats pathspec syntax literally, and preserves the index", async () => {
   const name = process.platform === "win32" ? "[mix].txt" : ":(glob)[mix]*.txt";

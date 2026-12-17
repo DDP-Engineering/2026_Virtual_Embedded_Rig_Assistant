@@ -3,6 +3,13 @@ import { spawn } from "node:child_process";
 import { lstat, mkdtemp, realpath, rm } from "node:fs/promises";
 import { delimiter, isAbsolute, join } from "node:path";
 import type { GitComparison, GitDiffResult, GitHistoryEligibility, GitHistoryResult } from "@vera/shared";
+import {
+  type BranchChange,
+  readBranchChanges,
+  readBranchPatch,
+  readBranchTips,
+  readCommitTips,
+} from "./branch-review.js";
 import { readPathDiff } from "./diff.js";
 import { historyEligibility, historyReadFailure, readPathHistory } from "./history.js";
 import { checkIndexScope } from "./index-scope.js";
@@ -230,6 +237,27 @@ export class GitReader {
     }
   }
 
+  branchTips(repo: GitRepository, signal: AbortSignal) {
+    return this.withRepository(repo, signal, readBranchTips, "branches");
+  }
+
+  commitTips(repo: GitRepository, signal: AbortSignal) {
+    return this.withRepository(repo, signal, readCommitTips, "head-history");
+  }
+
+  branchChanges(repo: GitRepository, base: string, head: string, signal: AbortSignal) {
+    return this.withRepository(repo, signal, (run) => readBranchChanges(repo, base, head, run), "commits");
+  }
+
+  branchPatch(repo: GitRepository, base: string, head: string, change: BranchChange, signal: AbortSignal) {
+    return this.withRepository(
+      repo,
+      signal,
+      (run) => readBranchPatch(repo, base, head, change, run),
+      "commits",
+    );
+  }
+
   private async readIndex(
     repo: GitRepository,
     signal: AbortSignal,
@@ -243,27 +271,33 @@ export class GitReader {
   private async withRepository<T>(
     repo: GitRepository,
     signal: AbortSignal,
-    use: (run: GitCommand, head: string) => Promise<T>,
+    use: (run: GitCommand, head: string, looseBranches: boolean) => Promise<T>,
+    mode?: "branches" | "commits" | "head-history",
   ): Promise<T> {
     const parent = await realpath(this.appData);
     if (!localAbsolute(parent) || containsPath(repo.root, parent)) throw new GitReadError("unsupported");
     const scratch = await mkdtemp(join(parent, ".git-read-"));
     try {
       const executable = await this.executable(scratch, repo.root, signal);
-      const { metadata, head } = await prepareRepository(repo, scratch, signal, (config) =>
-        this.run(
-          executable,
-          ["config", "--file", "-", "--no-includes", "--null", "--list"],
-          scratch,
-          signal,
-          128 * 1024,
-          config,
-        ),
+      const { metadata, head, looseBranches } = await prepareRepository(
+        repo,
+        scratch,
+        signal,
+        (config) =>
+          this.run(
+            executable,
+            ["config", "--file", "-", "--no-includes", "--null", "--list"],
+            scratch,
+            signal,
+            128 * 1024,
+            config,
+          ),
+        mode,
       );
       signal.throwIfAborted();
       const args = [
         `--git-dir=${metadata}`,
-        `--work-tree=${repo.root}`,
+        `--work-tree=${mode ? scratch : repo.root}`,
         ...fixedSettings,
         "-c",
         `core.hooksPath=${join(scratch, "disabled-hooks")}`,
@@ -280,7 +314,7 @@ export class GitReader {
           mode === "allow-unborn-head" ? true : undefined,
         );
       };
-      return await use(run, head);
+      return await use(run, head, looseBranches);
     } finally {
       await rm(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     }

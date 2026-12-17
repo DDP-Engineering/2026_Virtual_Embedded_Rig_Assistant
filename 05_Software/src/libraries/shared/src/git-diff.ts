@@ -23,7 +23,7 @@ const patch = z
   );
 
 const context = {
-  base: z.enum(["head", "empty-tree", "index", "unknown"]),
+  base: z.enum(["head", "empty-tree", "index", "unknown", "branch"]),
   rename: z.strictObject({ from: path, to: path }).optional(),
 };
 
@@ -40,6 +40,7 @@ export const gitDiffResponseSchema = gitDiffRequestSchema
   })
   .refine(
     ({ comparison, result }) =>
+      result.base !== "branch" &&
       (comparison === "unstaged") === (result.base === "index") &&
       (result.base !== "unknown" || result.state === "unavailable"),
     { path: ["result", "base"] },

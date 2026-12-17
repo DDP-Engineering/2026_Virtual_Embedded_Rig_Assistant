@@ -35,8 +35,9 @@ export const gitStatusSchema = z.discriminatedUnion("state", [
   z.strictObject({ state: z.enum(["no-repository", "missing-git", "unsupported", "failed"]) }),
 ]);
 export type GitStatus = z.infer<typeof gitStatusSchema>;
-export type GitStatusOwner = Omit<z.infer<typeof gitStatusRequestSchema>, "action">;
-export const gitStatusUpdateSchema = gitStatusRequestSchema.omit({ action: true }).extend({
+export const gitStatusOwnerSchema = gitStatusRequestSchema.omit({ action: true });
+export type GitStatusOwner = z.infer<typeof gitStatusOwnerSchema>;
+export const gitStatusUpdateSchema = gitStatusOwnerSchema.extend({
   status: gitStatusSchema,
   watchLimited: z.boolean(),
 });

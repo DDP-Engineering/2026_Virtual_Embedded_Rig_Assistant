@@ -103,18 +103,24 @@ async function readGitfile(
   };
 }
 
-export async function boundedFile(path: string, limit: number): Promise<Buffer | undefined> {
+export async function boundedFile(
+  path: string,
+  limit: number,
+  oversize: "unsupported" | "output-limit" = "unsupported",
+): Promise<Buffer | undefined> {
   const before = await gitEntry(path);
   if (!before) return undefined;
-  if (!before.isFile() || before.size > limit) throw new GitReadError("unsupported");
+  if (!before.isFile()) throw new GitReadError("unsupported");
+  if (before.size > limit) throw new GitReadError(oversize);
   const handle = await open(
     path,
     constants.O_RDONLY | (windows ? 0 : constants.O_NOFOLLOW | constants.O_NONBLOCK),
   );
   try {
     const stat = await handle.stat();
-    if (!stat.isFile() || stat.ino !== before.ino || stat.dev !== before.dev || stat.size > limit)
+    if (!stat.isFile() || stat.ino !== before.ino || stat.dev !== before.dev)
       throw new GitReadError("unsupported");
+    if (stat.size > limit) throw new GitReadError(oversize);
     const buffer = Buffer.allocUnsafe(stat.size + 1);
     let offset = 0;
     while (offset < buffer.length) {
@@ -192,22 +198,67 @@ function safeConfig(entries: [string, string][], repo: GitRepository): string {
   );
 }
 
+export function safeBranchRef(ref: string): boolean {
+  const parts = ref.split("/");
+  return (
+    /^refs\/(?:heads|remotes)\/./.test(ref) &&
+    ref.length <= 2048 &&
+    parts.length <= 24 &&
+    !ref.includes("..") &&
+    !ref.includes("@{") &&
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: Git ref names cannot contain control bytes.
+    !/[\u0000-\u0020\u007f~^:?*[\\<>|"]/.test(ref) &&
+    !parts.some((part) => !part || part.startsWith(".") || /(?:\.|\.lock)$/i.test(part)) &&
+    (!windows || !parts.some((part) => /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part)))
+  );
+}
+
 function safeHead(bytes: Buffer): { head: string; parts: string[] } {
   const head = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/\r?\n$/, "");
   if (oid.test(head)) return { head, parts: [] };
   const ref = head.startsWith("ref: refs/heads/") ? head.slice(5) : "";
-  const parts = ref.split("/");
-  if (
-    !ref ||
-    parts.length > 24 ||
-    ref.includes("..") ||
-    ref.includes("@{") ||
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: Git ref names cannot contain control bytes.
-    /[\u0000-\u0020\u007f~^:?*[\\<>|"]/.test(ref) ||
-    parts.some((part) => !part || part.startsWith(".") || /(?:\.|\.lock)$/i.test(part))
-  )
-    throw new GitReadError("unsupported");
-  return { head, parts };
+  if (!safeBranchRef(ref)) throw new GitReadError("unsupported");
+  return { head, parts: ref.split("/") };
+}
+
+async function copyBranchRefs(source: string, target: string, head: string, signal: AbortSignal) {
+  let visited = 0;
+  let copied = false;
+  async function visit(ref: string) {
+    const directory = join(source, ref);
+    const entry = await gitEntry(directory);
+    if (!entry) return;
+    if (!entry.isDirectory() || (await realpath(directory)) !== directory)
+      throw new GitReadError("unsupported");
+    for await (const item of await opendir(directory)) {
+      signal.throwIfAborted();
+      if (++visited > 2048) throw new GitReadError("output-limit");
+      const name = `${ref}/${item.name}`;
+      if (!safeBranchRef(name) || `ref: ${name}` === head) continue;
+      if (item.isDirectory()) {
+        await visit(name);
+      } else {
+        const bytes = await boundedFile(join(source, name), 4096);
+        if (!bytes) continue;
+        if ((await realpath(directory)) !== directory) throw new GitReadError("unsupported");
+        const value = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+          .decode(bytes)
+          .replace(/\r?\n$/, "");
+        if (!oid.test(value) && !(value.startsWith("ref: ") && safeBranchRef(value.slice(5))))
+          throw new GitReadError("unsupported");
+        const destination = join(target, name);
+        await mkdir(dirname(destination), { recursive: true });
+        await writeFile(destination, `${value}\n`);
+        copied = true;
+      }
+    }
+  }
+  const refs = join(source, "refs");
+  if (!(await gitEntry(refs))) return false;
+  if ((await realpath(refs)) !== refs) throw new GitReadError("unsupported");
+  await visit("refs/heads");
+  await visit("refs/remotes");
+  return copied;
 }
 
 async function copyHead(source: string, target: string, common = source) {
@@ -265,7 +316,8 @@ export async function prepareRepository(
   scratch: string,
   signal: AbortSignal,
   readConfig: (config: Buffer) => Promise<Buffer>,
-): Promise<{ metadata: string; head: string }> {
+  mode?: "branches" | "commits" | "head-history",
+): Promise<{ metadata: string; head: string; looseBranches: boolean }> {
   const source = repo.metadata;
   const common = repo.common ?? source;
   if ((await realpath(source)) !== source) throw new GitReadError("unsupported");
@@ -302,16 +354,48 @@ export async function prepareRepository(
   await mkdir(target);
   await Promise.all(["objects", "refs", "info"].map((dir) => mkdir(join(target, dir))));
   await writeFile(join(target, "config"), settings);
-  const head = await copyHead(source, target, common);
-  await copyMetadata(join(common, "packed-refs"), join(target, "packed-refs"), 8 * 1024 * 1024);
-  await copyMetadata(join(source, "index"), join(target, "index"), 24 * 1024 * 1024, true);
-  const info = await gitEntry(join(common, "info"));
+  // Snapshot the shallow boundary before HEAD and verify it is still the same after preparation.
+  const shallowPath = join(common, "shallow");
+  if (mode === "head-history" && (await realpath(common)) !== common) throw new GitReadError("unsupported");
+  const shallowBefore = mode === "head-history" ? await gitEntry(shallowPath) : undefined;
+  const shallow = shallowBefore ? await boundedFile(shallowPath, 128 * 1024, "output-limit") : undefined;
+  if (shallowBefore) {
+    if (!shallow) throw new GitReadError("unsupported");
+    const boundaries = shallow
+      .toString("latin1")
+      .replace(/\r?\n$/, "")
+      .split(/\r?\n/);
+    if (boundaries.some((boundary) => boundary.length !== 40 || !oid.test(boundary)))
+      throw new GitReadError("unsupported");
+    await writeFile(join(target, "shallow"), `${boundaries.join("\n")}\n`);
+  }
+  const head = mode === "commits" ? "ref: refs/heads/unused" : await copyHead(source, target, common);
+  if (mode === "commits") await writeFile(join(target, "HEAD"), `${head}\n`);
+  else if (mode === "branches" || mode === "head-history") {
+    const packed = await boundedFile(join(common, "packed-refs"), 8 * 1024 * 1024, "output-limit");
+    if (packed) await writeFile(join(target, "packed-refs"), packed);
+  } else await copyMetadata(join(common, "packed-refs"), join(target, "packed-refs"), 8 * 1024 * 1024);
+  const looseBranches = mode === "branches" && (await copyBranchRefs(common, target, head, signal));
+  if (!mode) await copyMetadata(join(source, "index"), join(target, "index"), 24 * 1024 * 1024, true);
+  const info = mode ? undefined : await gitEntry(join(common, "info"));
   if (info) {
     if (!info.isDirectory()) throw new GitReadError("unsupported");
     for (const name of ["exclude", "attributes"])
       await copyMetadata(join(common, "info", name), join(target, "info", name), 128 * 1024);
   }
   await linkObjects(join(common, "objects"), join(target, "objects"), signal);
+  if (mode === "head-history") {
+    const shallowAfter = await gitEntry(shallowPath);
+    if (
+      (await realpath(common)) !== common ||
+      shallowBefore?.dev !== shallowAfter?.dev ||
+      shallowBefore?.ino !== shallowAfter?.ino ||
+      shallowBefore?.ctimeMs !== shallowAfter?.ctimeMs ||
+      shallowBefore?.mtimeMs !== shallowAfter?.mtimeMs ||
+      shallowBefore?.size !== shallowAfter?.size
+    )
+      throw new GitReadError("unsupported");
+  }
   signal.throwIfAborted();
-  return { metadata: target, head };
+  return { metadata: target, head, looseBranches };
 }

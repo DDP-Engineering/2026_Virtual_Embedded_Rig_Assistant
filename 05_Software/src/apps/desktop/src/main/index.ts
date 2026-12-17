@@ -111,6 +111,7 @@ import {
   sanitizeSessionSummary,
 } from "./events.js";
 import { createFileAccess } from "./file-access.js";
+import { BranchReviewService } from "./git/branch-review-service.js";
 import { GitDiffService } from "./git/diff-service.js";
 import { GitHistoryService } from "./git/history-service.js";
 import { GitReader } from "./git/read.js";
@@ -473,6 +474,7 @@ function workbenchChanged(source: WorkbenchService, event: Parameters<WorkbenchH
       gitStatus.reconcile();
       gitDiff.reconcile();
       gitHistory.reconcile();
+      branchReview.reconcile();
       browserNoticeSince = performance.now();
       browserAccess.reconcile();
     }
@@ -524,6 +526,15 @@ const gitScope = () => {
     return undefined;
   }
 };
+const branchReview = new BranchReviewService({
+  scope: gitScope,
+  reader: gitReader,
+  label: (id, value) => display.gitReviewLabel(id, value),
+  patch: (id, path, result) => ({
+    ...display.gitDiff(id, path, result),
+    displayPath: display.gitReviewLabel(id, path),
+  }),
+});
 const gitDiff = new GitDiffService({
   scope: gitScope,
   resolve: (id, path) => display.resolve(id, path),
@@ -563,6 +574,8 @@ const gitStatus = new GitStatusService({
       id: update.workbenchId,
       event: { type: "git.status", update },
     }),
+  checked: (owner) =>
+    emitAppEvent({ topic: "workbench", id: owner.workbenchId, event: { type: "git.status.checked", owner } }),
 });
 /** Installed plugins live under userData; enablement is per workbench (workbench.yaml). */
 const plugins = new PluginStore({ root: join(dataLocations.paths.userData, "plugins") });
@@ -983,6 +996,7 @@ const runtimes = new WorkbenchRuntimes({
     gitStatus.reconcile();
     gitDiff.reconcile();
     gitHistory.reconcile();
+    branchReview.reconcile();
     announceActivity();
   },
 });
@@ -1649,6 +1663,11 @@ ipcMain.handle(
           sep,
         ),
       "git.diff": (request) => gitDiff.request(request),
+      "git.branchTips": (request) => branchReview.tips(request),
+      "git.branchChanges": (request) => branchReview.changes(request),
+      "git.commitTips": (request) => branchReview.commitTips(request),
+      "git.commitChanges": (request) => branchReview.commitChanges(request),
+      "git.branchPatch": (request) => branchReview.patch(request),
       "git.historyEligibility": (request) => gitHistory.eligibility(request),
       "git.history": (request) => gitHistory.history(request),
       "git.status": (request) => {
@@ -2434,11 +2453,13 @@ async function createWindow(state: WindowState): Promise<void> {
     gitStatus.stop();
     gitDiff.stop();
     gitHistory.stop();
+    branchReview.stop();
   });
   window.on("closed", () => {
     gitStatus.stop();
     gitDiff.stop();
     gitHistory.stop();
+    branchReview.stop();
     capture.interrupt();
     clearSubscriptions();
     window = undefined;

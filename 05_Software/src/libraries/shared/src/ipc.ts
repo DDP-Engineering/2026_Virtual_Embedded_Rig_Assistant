@@ -57,6 +57,15 @@ import {
   gitHistoryRequestSchema,
   gitHistoryResponseSchema,
 } from "./git-history.js";
+import {
+  gitBranchChangesRequestSchema,
+  gitBranchChangesResponseSchema,
+  gitBranchPatchRequestSchema,
+  gitBranchPatchResponseSchema,
+  gitBranchTipsResponseSchema,
+  gitCommitChangesRequestSchema,
+  gitCommitTipsResponseSchema,
+} from "./git-review.js";
 import { gitStatusRequestSchema } from "./git-status.js";
 import {
   helpListRequestSchema,
@@ -703,6 +712,23 @@ export const channels = {
     z.strictObject({}),
   ),
   "git.diff": defineChannel("git.diff", gitDiffRequestSchema, gitDiffResponseSchema),
+  "git.branchTips": defineChannel("git.branchTips", documentIndexScopeSchema, gitBranchTipsResponseSchema),
+  "git.branchChanges": defineChannel(
+    "git.branchChanges",
+    gitBranchChangesRequestSchema,
+    gitBranchChangesResponseSchema,
+  ),
+  "git.commitTips": defineChannel("git.commitTips", documentIndexScopeSchema, gitCommitTipsResponseSchema),
+  "git.commitChanges": defineChannel(
+    "git.commitChanges",
+    gitCommitChangesRequestSchema,
+    gitBranchChangesResponseSchema,
+  ),
+  "git.branchPatch": defineChannel(
+    "git.branchPatch",
+    gitBranchPatchRequestSchema,
+    gitBranchPatchResponseSchema,
+  ),
   "git.historyEligibility": defineChannel(
     "git.historyEligibility",
     gitHistoryRequestSchema,

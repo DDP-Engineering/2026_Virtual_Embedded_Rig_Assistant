@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-REL-9eb5f111"
+title = "Report commit review size limits"
+status = "active"
+requirement = "When a commit review read exceeds a Git output budget, Compare commits shall report truncation instead of offering a partial result."
+verification = "Inject the isolated reader output-limit error for a catalogue and comparison and assert no handles or rows are produced."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/libraries/shared/src/git-review.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

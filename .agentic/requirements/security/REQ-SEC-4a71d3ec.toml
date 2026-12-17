@@ -1,0 +1,14 @@
+schema = 1
+id = "REQ-SEC-4a71d3ec"
+title = "Admit only issued commit review selections"
+status = "active"
+requirement = "When a commit review request arrives, Desktop shall admit only selections issued for the current enabled workbench activation through the isolated Git reader."
+verification = "Reject extra path/rev fields, a forged UUID, a replaced catalogue selection and a retired lease; assert no isolated comparison ran for these requests."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/main/git/read.ts", "05_Software/src/apps/desktop/src/main/git/repository.ts", "05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/libraries/shared/src/git-review.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+linked_tests = [
+  "05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts",
+  "05_Software/src/apps/desktop/src/main/ipc-router.test.ts",
+  "05_Software/src/apps/desktop/src/preload/bridge.test.ts",
+]
+created = 2026-12-16
+updated = 2026-12-16
