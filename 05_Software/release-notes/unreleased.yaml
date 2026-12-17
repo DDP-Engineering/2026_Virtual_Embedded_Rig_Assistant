@@ -1,6 +1,13 @@
 version: Unreleased
 date: null
 entries:
+  - category: improved
+    topic: { en: Help, ro: Ajutor, de: Hilfe, fr: Aide }
+    text:
+      en: Settings help explains the 16 Classic sounds and local WAV import into Cinema.
+      ro: Ajutorul explică cele 16 sunete clasice și importul local de fișiere WAV în Cinema.
+      de: Die Hilfe erklärt die 16 klassischen Töne und den lokalen WAV-Import für Kino.
+      fr: L’aide décrit les 16 sons classiques et l’importation locale de WAV dans Cinéma.
   - category: new
     topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
     text:

@@ -33,10 +33,13 @@ through its API. [IPC boundary](ipc-boundary.md) owns shared contracts, dispatch
 
 Desktop main requests silent generic localized notifications for eligible ordinary completions, pending
 approvals and pending questions. Dispatch reads saved preferences and the native window state.
-On the first native show callback, an enabled sound is sent through the app subscription as a
-bundled sound ID. The renderer plays that WAV locally even when the window is hidden, using the
-same single player as the Settings preview (REQ-FUNC-709c34b5). The library uses 23 PCM samples
-bounded to 0.3–5 seconds inclusive (REQ-FUNC-287209e2), including seven original Cinema cues.
+On the first native show callback, an enabled sound ID is sent through the app subscription. The
+renderer plays the bundled or imported WAV locally even when the window is hidden, using the same
+player as the Settings preview (REQ-FUNC-709c34b5). The selector defaults to Off and offers 16 bundled
+Classic samples. Cinema appears when the profile has imported sounds. The native picker accepts
+multiple local PCM WAV files, each 0.3–5 seconds inclusive and at most 4 MiB. Main stores the clips
+in the desktop profile, deduplicates identical files by SHA-256 and reports rejected selections
+(REQ-UX-d2b88914, REQ-FUNC-287209e2).
 Questions notify once per live request while VERA is in the background. Settlement cancels queued
 delivery, invalidates a matching click token and dismisses the native alert when supported. Only an alert click
 restores and focuses the window. Packaged Windows uses the NSIS production or test AppUserModelID and
