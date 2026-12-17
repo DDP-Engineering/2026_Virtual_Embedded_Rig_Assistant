@@ -414,7 +414,12 @@ it("releases hidden PDF content and reloads the document at its remembered page"
   expect(state?.tabs).toEqual([]);
 });
 
-async function mount(scope = `${id}/session-a`, sessionId?: string) {
+async function mount(
+  scope = `${id}/session-a`,
+  sessionId?: string,
+  gitLease?: number,
+  openTargets = targets,
+) {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   container = document.createElement("div");
   document.body.append(container);
@@ -429,8 +434,8 @@ async function mount(scope = `${id}/session-a`, sessionId?: string) {
           { client },
           createElement(
             DocumentViewerProvider,
-            { workbenchId: id, workbenchFolder, scope: next, sessionId, reveal },
-            createElement(Openers, { targets }),
+            { workbenchId: id, workbenchFolder, scope: next, sessionId, reveal, gitLease },
+            createElement(Openers, { targets: openTargets }),
             createElement(DocumentTabs, {
               chat: createElement("textarea", { "aria-label": "Message", "data-chat": true }),
             }),
@@ -1347,6 +1352,138 @@ it("goes to a line with Ctrl+G and finds text with Ctrl+F in a text tab, Escape 
     restore();
   }
 });
+
+// REQ-UX-f3baa0e6
+it("keeps commit patch usage out of the owned tab record, including a pending normal selection", async () => {
+  const sessionId = "session-commit-storage";
+  const key = tabStorageKey(tabOwner(sessionId));
+  const before = JSON.stringify(
+    {
+      version: 1,
+      active: "file:docs/a.md",
+      tabs: [{ target: { path: "docs/a.md" } }, { target: { path: "board.txt" } }],
+    },
+    null,
+    2,
+  );
+  localStorage.setItem(key, before);
+  const original = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation(async (channel: string, request: unknown) => {
+    if (channel === "git.branchPatch")
+      return {
+        ...(request as object),
+        comparison: "commits",
+        displayPath: "earlier.md",
+        base: { label: "a", oid: "a".repeat(40) },
+        head: { label: "b", oid: "b".repeat(40) },
+        result: { base: "branch", state: "patch", patch: "@@ -1 +1 @@\n-old\n+new" },
+      } as never;
+    return original(channel as never, request as never);
+  });
+  const reviewId = "00000000-0000-4000-8000-000000000001";
+  const target = { indexLease: 1, reviewId, row: 0, label: "earlier.md", comparison: "commits" } as const;
+  const writes = vi.spyOn(Storage.prototype, "setItem");
+  const tabWrites = () => writes.mock.calls.filter(([name]) => name === key);
+  const flush = () => act(async () => window.dispatchEvent(new Event("pagehide")));
+  const patchName = "Git diff: earlier.md";
+  try {
+    const h = await mount(`${id}/${sessionId}`, sessionId, 1, {
+      patch: { gitBranchPatch: target },
+    });
+    await settle();
+    expect(h.selected()).toBe("a.md");
+    await h.open("patch");
+    expect(h.view.querySelector(".patch-document")?.textContent).toContain("Target commit");
+    await flush();
+    expect(tabWrites()).toEqual([]);
+    expect(localStorage.getItem(key)).toBe(before);
+    await act(async () => h.close(patchName)?.click());
+    expect(h.selected()).toBe("a.md");
+    expect(document.activeElement).toBe(h.tab("a.md"));
+    await flush();
+    expect(tabWrites()).toEqual([]);
+    expect(localStorage.getItem(key)).toBe(before);
+    await act(async () => h.tab("board.txt")?.click());
+    expect(h.selected()).toBe("board.txt");
+    expect(tabWrites()).toEqual([]);
+    await h.open("patch");
+    await flush();
+    expect(tabWrites()).toHaveLength(1);
+    expect(stored(key)).toEqual({ ...JSON.parse(before), active: "file:board.txt" });
+    await act(async () => h.close(patchName)?.click());
+    await flush();
+    expect(tabWrites()).toHaveLength(1);
+  } finally {
+    writes.mockRestore();
+    localStorage.removeItem(key);
+  }
+});
+
+// REQ-UX-f3baa0e6
+it.each([false, true])(
+  "preserves saved selection after closing a first commit patch during restore (explicit Chat: %s)",
+  async (explicitChat) => {
+    const sessionId = `session-commit-restore-${explicitChat}`;
+    const key = tabStorageKey(tabOwner(sessionId));
+    const record = { version: 1, active: "file:docs/a.md", tabs: [{ target: { path: "docs/a.md" } }] };
+    const before = JSON.stringify(record, null, 2);
+    localStorage.setItem(key, before);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = api.invoke.bind(api);
+    const invoke = vi.spyOn(api, "invoke").mockImplementation(async (channel: string, request: unknown) => {
+      if (channel === "docs.stat" && (request as { path?: string }).path === "docs/a.md") await gate;
+      if (channel === "git.branchPatch")
+        return {
+          ...(request as object),
+          comparison: "commits",
+          displayPath: "earlier.md",
+          base: { label: "a", oid: "a".repeat(40) },
+          head: { label: "b", oid: "b".repeat(40) },
+          result: { base: "branch", state: "patch", patch: "@@ -1 +1 @@\n-old\n+new" },
+        } as never;
+      return original(channel as never, request as never);
+    });
+    const target = {
+      indexLease: 1,
+      reviewId: "00000000-0000-4000-8000-000000000001",
+      row: 0,
+      label: "earlier.md",
+      comparison: "commits",
+    } as const;
+    const writes = vi.spyOn(Storage.prototype, "setItem");
+    const tabWrites = () => writes.mock.calls.filter(([name]) => name === key);
+    try {
+      const h = await mount(`${id}/${sessionId}`, sessionId, 1, { patch: { gitBranchPatch: target } });
+      expect(invoke).toHaveBeenCalledWith("docs.stat", { workbenchId: id, path: "docs/a.md" });
+      expect(h.tabs()).toEqual(["Chat"]);
+      await h.open("patch");
+      expect(h.view.querySelector(".patch-document")?.textContent).toContain("Target commit");
+      await act(async () => h.close("Git diff: earlier.md")?.click());
+      expect(h.selected()).toBe("Chat");
+      if (explicitChat) await act(async () => h.tab("Chat")?.click());
+      expect(tabWrites()).toEqual([]);
+      await act(async () => release());
+      await settle();
+      expect(h.tabs()).toEqual(["Chat", "a.md"]);
+      expect(h.selected()).toBe(explicitChat ? "Chat" : "a.md");
+      await act(async () => window.dispatchEvent(new Event("pagehide")));
+      if (explicitChat) {
+        expect(tabWrites()).toHaveLength(1);
+        expect(stored(key)).toEqual({ ...record, active: "chat" });
+      } else {
+        expect(tabWrites()).toEqual([]);
+        expect(localStorage.getItem(key)).toBe(before);
+      }
+    } finally {
+      release();
+      writes.mockRestore();
+      localStorage.removeItem(key);
+    }
+  },
+);
 
 // REQ-REL-4622d972
 it("leaves out a selected missing document and unlisted downloads and artifacts, selecting Chat", async () => {

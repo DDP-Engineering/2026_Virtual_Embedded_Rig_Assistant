@@ -1,7 +1,7 @@
 import type { GitStatusEntry, GitStatusOwner, GitStatusUpdate } from "@vera/shared";
 import type { TFunction } from "i18next";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 
@@ -9,10 +9,10 @@ const sameView = (one: GitStatusOwner, two: GitStatusOwner) =>
   one.indexLease === two.indexLease && one.workbenchId === two.workbenchId && one.viewId === two.viewId;
 
 /** Subscribes only while the opted-in Files view is mounted. */
-export function useGitStatus(workbenchId: string, indexLease: number, enabled: boolean) {
+function useGitStatusSource(workbenchId: string, indexLease: number, enabled: boolean) {
   const [update, setUpdate] = useState<GitStatusUpdate>();
   const [busy, setBusy] = useState(false);
-  const [filtered, setFiltered] = useState(false);
+  const [revision, setRevision] = useState(0);
   const active = useRef<GitStatusOwner>(undefined);
 
   useEffect(() => {
@@ -24,10 +24,13 @@ export function useGitStatus(workbenchId: string, indexLease: number, enabled: b
       if (active.current !== owner) return;
       setUpdate(value);
       setBusy(false);
+      if (value.status.state === "ready") setRevision((value) => value + 1);
     };
     const unavailable = () => accept({ ...owner, status: { state: "failed" }, watchLimited: false });
     const off = api.subscribe("workbench", workbenchId, (event) => {
       if (event.type === "git.status" && sameView(owner, event.update)) accept(event.update);
+      if (event.type === "git.status.checked" && active.current === owner && sameView(owner, event.owner))
+        setRevision((value) => value + 1);
       if (event.type === "config.changed" && event.config.interface.git_status) {
         setUpdate(undefined);
         setBusy(true);
@@ -50,12 +53,17 @@ export function useGitStatus(workbenchId: string, indexLease: number, enabled: b
   }, [workbenchId, indexLease, enabled]);
 
   const current =
-    enabled && update && active.current && sameView(update, active.current) ? update : undefined;
+    enabled &&
+    update?.workbenchId === workbenchId &&
+    update.indexLease === indexLease &&
+    active.current &&
+    sameView(update, active.current)
+      ? update
+      : undefined;
   return {
     current,
     busy,
-    filtered,
-    setFiltered,
+    revision,
     refresh: () => {
       const owner = active.current;
       if (!owner) return;
@@ -67,6 +75,46 @@ export function useGitStatus(workbenchId: string, indexLease: number, enabled: b
       });
     },
   };
+}
+
+const SharedGitStatus = createContext<{
+  lease: number | undefined;
+  workbenchId: string;
+  git: ReturnType<typeof useGitStatusSource>;
+  watch: () => () => void;
+} | null>(null);
+
+/** Files and the active local review share one status view for the foreground workbench. */
+export function GitStatusProvider({
+  children,
+  workbenchId,
+  indexLease,
+}: {
+  children?: ReactNode;
+  workbenchId: string;
+  indexLease: number | undefined;
+}) {
+  const [consumers, setConsumers] = useState(0);
+  const watch = useCallback(() => {
+    setConsumers((count) => count + 1);
+    return () => setConsumers((count) => count - 1);
+  }, []);
+  const git = useGitStatusSource(workbenchId, indexLease ?? 0, indexLease !== undefined && consumers > 0);
+  return (
+    <SharedGitStatus.Provider value={{ lease: indexLease, workbenchId, git, watch }}>
+      {children}
+    </SharedGitStatus.Provider>
+  );
+}
+
+export function useGitStatus(workbenchId: string, indexLease: number, enabled: boolean) {
+  const context = useContext(SharedGitStatus);
+  const shared = context?.lease === indexLease && context.workbenchId === workbenchId ? context : null;
+  const watch = shared?.watch;
+  useEffect(() => (enabled ? watch?.() : undefined), [enabled, watch]);
+  const standalone = useGitStatusSource(workbenchId, indexLease, enabled && !shared);
+  const [filtered, setFiltered] = useState(false);
+  return { ...(shared?.git ?? standalone), filtered, setFiltered };
 }
 
 export function GitStatusControls({

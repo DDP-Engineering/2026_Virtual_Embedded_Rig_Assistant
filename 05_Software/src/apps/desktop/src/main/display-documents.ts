@@ -119,6 +119,18 @@ export class DisplayDocuments {
     return { displayPath: label(path), result };
   }
 
+  /** Branch review identities are opaque; only these labels cross the renderer boundary. */
+  gitReviewLabel(id: string, value: string): string {
+    const masked = this.maskingFor(this.current(id).config, "display");
+    const fragments = masked
+      ? this.secrets()
+          .filter((secret) => secret.includes("\n"))
+          .flatMap((secret) => secret.split(/\r?\n/))
+      : [];
+    const label = masked ? scrub(this.redact(value), fragments) : value;
+    return label.length > 8192 ? "[REDACTED]" : label;
+  }
+
   /** Applies the live Display policy before shortening Git commit metadata. */
   gitHistory(
     id: string,

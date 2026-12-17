@@ -2021,6 +2021,101 @@ legend {
   gap: 0.6rem;
   min-width: 0;
 }
+.git-review-panel {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-bottom: 0.6rem;
+}
+.git-review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.git-review-actions h2,
+.git-review-result h3,
+.git-compare-form h3 {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+.git-review-group {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.git-review-group > h3 {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.git-review-files {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.git-review-files button {
+  width: 100%;
+  text-align: start;
+  border-color: transparent;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.git-review-files button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.git-review-modes,
+.git-review-result,
+.git-compare-form footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.git-review-modes button {
+  flex: 1 1 auto;
+}
+.git-review-modes {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.git-review-modes button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  font-weight: 600;
+}
+.git-compare-form {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.git-compare-form p,
+.git-review-range {
+  margin: 0;
+}
+.git-review-range {
+  color: var(--muted-foreground);
+}
+.git-compare-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.git-compare-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.git-review-tips dd {
+  margin-inline-start: 0;
+}
+.git-review-tips {
+  overflow-wrap: anywhere;
+}
 .docs-toolbar {
   display: flex;
   align-items: center;

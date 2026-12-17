@@ -24,4 +24,12 @@ it("admits only owned status actions and workbench-scoped status updates", () =>
   expect(
     eventEnvelopeSchema.safeParse({ topic: "workbench", id: "wb_00000000000000000000000001", event }).success,
   ).toBe(false);
+  const checked = { type: "git.status.checked", owner };
+  expect(
+    eventEnvelopeSchema.safeParse({ topic: "workbench", id: owner.workbenchId, event: checked }).success,
+  ).toBe(true);
+  expect(
+    eventEnvelopeSchema.safeParse({ topic: "workbench", id: "wb_00000000000000000000000001", event: checked })
+      .success,
+  ).toBe(false);
 });

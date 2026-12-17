@@ -62,6 +62,10 @@ Dans le menu contextuel d’un fichier suivi, choisissez **Git → Voir l’hist
 
 Ces comparaisons en lecture seule sont disponibles pour les chemins supprimés et les renommages à l’intérieur du banc de travail. Un message signale un conflit, un fichier binaire, une comparaison trop volumineuse ou un contenu indisponible. Ouvrez les fichiers non suivis dans la visionneuse habituelle.
 
+Lorsque l’état Git est activé, **Modifications et artefacts** affiche les fichiers indexés et non indexés, même sans conversation ouverte. Sélectionnez un fichier pour prévisualiser son diff à côté de la discussion. Le menu contextuel permet d’épingler l’onglet de prévisualisation. La liste et la prévisualisation locale visible se mettent à jour lorsque les fichiers changent. Actualisez l’état Git manuellement lorsque la surveillance automatique est limitée. L’arborescence reste dans **Fichiers**.
+
+Dans **Comparer…**, utilisez le formulaire à droite pour comparer une branche locale ou la copie locale d’une branche distante au commit HEAD, ou choisissez deux commits parmi les 50 derniers accessibles depuis le HEAD local. Le résultat indique le type de comparaison et les révisions choisies. Sélectionnez **Modifications locales** pour retrouver les fichiers indexés et non indexés. Actualiser une comparaison de branches relit les pointes actuelles de la même branche. Une comparaison de commits reste liée aux révisions choisies. Les deux comparaisons lisent les arbres validés du banc de travail, sans récupération distante ni changement de branche.
+
 ## Citations
 
 Dans une réponse, chaque puce de citation indique la source et l’emplacement : page, plage de pages, diapositive, titre ou plage de lignes. Sélectionnez une puce pour ouvrir le document à cet endroit. Une puce marquée **La citation n’a pas pu être vérifiée** désigne un élément que VERA n’a pas pu confirmer, par exemple une page qui n’existe pas ou un fichier modifié depuis ; considérez cette affirmation avec prudence.

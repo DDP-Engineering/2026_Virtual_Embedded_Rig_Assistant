@@ -11,6 +11,7 @@ export function GitDiffView({ response, identity }: { response: GitDiffResponse;
     head: t("gitDiff.head"),
     "empty-tree": t("gitDiff.emptyTree"),
     unknown: t("gitDiff.stagedUnknown"),
+    branch: t("gitReview.compare"),
   }[result.base];
   const notice =
     result.state === "patch"

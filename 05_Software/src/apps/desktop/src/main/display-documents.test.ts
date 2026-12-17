@@ -169,6 +169,26 @@ describe("Display boundary", () => {
     f.choice("off");
     expect(f.display.gitDiff(id, from, { state: "empty", base: "index" }).displayPath).toBe(from);
   });
+  it("masks offline review ref labels and patches using the current Display policy", () => {
+    const f = fixture();
+    const ref = `refs/remotes/origin/${secrets[0]}`;
+    f.app(true);
+    f.register("first-segment\nsecond-segment");
+    expect(f.display.gitReviewLabel(id, ref)).toBe("refs/remotes/origin/[REDACTED]");
+    expect(f.display.gitReviewLabel(id, "docs/second-segment.txt")).toBe("docs/[REDACTED].txt");
+    const patch = {
+      base: "branch",
+      state: "patch",
+      patch: "@@ -1 +1 @@\n-first-segment\n+second-segment",
+    } as const;
+    expect(f.display.gitDiff(id, "board.txt", patch).result).toEqual({
+      ...patch,
+      patch: "@@ -1 +1 @@\n-[REDACTED]\n+[REDACTED]",
+    });
+    f.choice("off");
+    expect(f.display.gitReviewLabel(id, ref)).toBe(ref);
+    expect(f.display.gitDiff(id, "board.txt", patch).result).toEqual(patch);
+  });
   it("projects Git status with the same opaque identities and masked rename labels as Files", async () => {
     const f = fixture();
     f.app(true);

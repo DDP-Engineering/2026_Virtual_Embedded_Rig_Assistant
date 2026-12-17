@@ -1479,6 +1479,24 @@ What this plugin does.
         };
         break;
       }
+      case "git.branchTips":
+      case "git.branchChanges":
+      case "git.commitTips":
+      case "git.commitChanges":
+      case "git.branchPatch": {
+        const wb = current().snapshot;
+        if (
+          !("workbenchId" in input.data) ||
+          input.data.workbenchId !== wb.config.id ||
+          !("indexLease" in input.data) ||
+          input.data.indexLease !== wb.indexLease
+        )
+          throw veraError("CONFLICT");
+        if (!wb.config.interface.git_status) throw veraError("DENIED");
+        if (channel !== "git.branchTips" && channel !== "git.commitTips") throw veraError("NOT_FOUND");
+        value = { state: "unavailable" };
+        break;
+      }
       case "git.history":
       case "git.historyEligibility": {
         const request = channels["git.history"].request.parse(input.data);

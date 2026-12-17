@@ -13,6 +13,7 @@ import { ActivityView } from "./components/activity-view.js";
 import { useConfirmation } from "./components/confirmation-dialog.js";
 import { DocsTab } from "./components/documents/docs-tab.js";
 import { DocumentTabs } from "./components/documents/document-tabs.js";
+import { GitReview } from "./components/documents/git-review.js";
 import { WorkbenchIndexStatus } from "./components/documents/index-status.js";
 import { DocumentViewerProvider } from "./components/documents/viewer-context.js";
 import { ErrorMessage, OPEN_PROVIDERS } from "./components/error-message.js";
@@ -903,10 +904,21 @@ export function App() {
                     ) : undefined
                   }
                   changes={
-                    benchId && activeSession && chatShown ? (
+                    bench.data?.config.interface.git_status || (benchId && activeSession && chatShown) ? (
                       <>
-                        <ChangesTab workbenchId={benchId} sessionId={activeSession} />
-                        <ArtifactsTab workbenchId={benchId} sessionId={activeSession} />
+                        {benchId && bench.data?.config.interface.git_status && indexLease !== undefined && (
+                          <GitReview
+                            key={`${benchId}:${indexLease}`}
+                            workbenchId={benchId}
+                            indexLease={indexLease}
+                          />
+                        )}
+                        {benchId && activeSession && chatShown && (
+                          <>
+                            <ChangesTab workbenchId={benchId} sessionId={activeSession} />
+                            <ArtifactsTab workbenchId={benchId} sessionId={activeSession} />
+                          </>
+                        )}
                       </>
                     ) : undefined
                   }

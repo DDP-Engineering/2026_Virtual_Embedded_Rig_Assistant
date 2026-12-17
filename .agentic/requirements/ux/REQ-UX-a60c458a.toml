@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-a60c458a"
+
+title = "Distinguish local Git changes from inline comparisons"
+
+status = "active"
+
+requirement = "While Changes and artifacts is visible for a Git-enabled workbench, Desktop shall visibly select Local changes by default and show the staged and unstaged lists in that mode, with a separate Compare mode for inline branch or commit selection and labeled results in the right panel independently of a Chat session."
+
+verification = "Open a Git-enabled workbench without a session and check that Local changes is selected and both groups are visible; switch to Compare, check the inline form and labeled result, and switch back to verify that the local list returns and an active unpinned comparison preview closes."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/git-compare-form.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/document-tabs.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/git-review.test.ts", "05_Software/tests/e2e/git-diff-tabs.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-17
+updated = 2026-12-17

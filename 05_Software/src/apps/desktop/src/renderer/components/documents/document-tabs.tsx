@@ -20,6 +20,7 @@ import { ErrorMessage } from "../error-message.js";
 import { HelpView } from "../help.js";
 import { ChatBesideTab, DocumentSplitSeparator, useDocumentSplit } from "./document-split.js";
 import { useDescribeDocument, useFileActions } from "./file-actions.js";
+import { GitBranchPatchView, gitComparisonLabel } from "./git-branch-patch-view.js";
 import { GitDiffView } from "./git-diff-view.js";
 import { GitHistoryView } from "./git-history-view.js";
 import type { ZoomRequest } from "./pdf-viewer.js";
@@ -85,11 +86,10 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
     if (key !== CHAT || !split.visible) select?.(key);
   };
   const closeTab = (key: string) => {
-    const index = keys.indexOf(key);
     const wasActive = key === active;
     flushSync(() => state?.close(key));
     // Closing the selected tab moves focus to the tab that replaced it.
-    if (wasActive) focusTab(Math.min(index, keys.length - 2));
+    if (wasActive) focusKey(keysRef.current.active);
   };
   const pinGroup = (key: string) => {
     const pinned = state?.tabs.find((tab) => tab.key === key)?.pinned;
@@ -187,6 +187,20 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
           label: t("gitHistory.tab", { path: tab.label }),
           title: t("gitHistory.tab", { path: tab.title }),
         };
+      if ("gitBranchPatch" in tab.target) {
+        const patch = tab.gitBranchPatch;
+        const summary =
+          patch &&
+          tab.target.gitBranchPatch.fileId &&
+          gitComparisonLabel(patch, patch.comparison === "commits");
+        const describe = (path: string) =>
+          summary ? t("gitReview.tabComparison", { summary, path }) : t("gitReview.tab", { path });
+        return {
+          ...tab,
+          label: describe(tab.label),
+          title: describe(tab.title),
+        };
+      }
       if (!("gitDiff" in tab.target)) return tab;
       const { comparison } = tab.target.gitDiff;
       const describe = (path: string) =>
@@ -510,7 +524,7 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
       {menu && menuTab && (
         <TreeMenu
           label={t("documents.tabActions", {
-            name: "helpPage" in menuTab.target ? t("help.title") : menuTab.label,
+            name: entries.find(({ key }) => key === menuTab.key)?.label ?? menuTab.label,
           })}
           x={menu.x}
           y={menu.y}
@@ -646,6 +660,7 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
       <section
         ref={node}
         data-source-current
+        aria-busy={tab.refreshing}
         data-session-change-diff={
           "sessionChange" in tab.target ? tab.target.sessionChange.changeId : undefined
         }
@@ -727,6 +742,8 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
           </>
         ) : tab.changeDetail ? (
           <SessionChangeDiff change={tab.changeDetail} identity={tab.key} />
+        ) : tab.gitBranchPatch ? (
+          <GitBranchPatchView response={tab.gitBranchPatch} identity={tab.key} />
         ) : tab.gitHistory ? (
           <GitHistoryView response={tab.gitHistory} />
         ) : tab.gitDiff ? (

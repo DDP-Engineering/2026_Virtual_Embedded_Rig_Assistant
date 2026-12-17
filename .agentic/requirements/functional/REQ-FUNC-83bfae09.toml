@@ -1,0 +1,10 @@
+schema = 1
+id = "REQ-FUNC-83bfae09"
+title = "Compare two selected committed trees"
+status = "active"
+requirement = "When the user compares two offered commits, Files shall list workbench-scoped regular-file differences from the pinned base tree to the pinned target tree without consulting the index or live worktree."
+verification = "Select two commits that precede HEAD in a nested workbench with dirty staged and unstaged bytes and an out-of-scope change, move HEAD, and assert only the selected in-scope diff remains."
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/main/git/read.ts", "05_Software/src/apps/desktop/src/main/git/branch-review.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts"]
+created = 2026-12-16
+updated = 2026-12-16

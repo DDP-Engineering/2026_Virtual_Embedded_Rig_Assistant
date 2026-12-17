@@ -42,6 +42,7 @@ export class GitStatusService {
       read: (folder: string, signal: AbortSignal) => ReturnType<typeof readStatus>;
       project?: (id: string, status: GitStatus) => GitStatus;
       publish: (update: GitStatusUpdate) => void;
+      checked?: (owner: GitStatusOwner) => void;
       watch: (folder: string, changed: () => void, error: () => void) => Watch;
     },
   ) {}
@@ -157,11 +158,14 @@ export class GitStatusService {
       status = { state: "failed" };
     }
     const update = { ...view.owner, status, watchLimited: watchLimited || view.watchFault };
-    // Repeated successful reads during a burst should not redraw Files.
     const fingerprint = JSON.stringify(update);
-    if (fingerprint === view.published) return;
-    view.published = fingerprint;
     try {
+      if (fingerprint === view.published) {
+        // An identical porcelain snapshot can still have different patch bytes.
+        if (status.state === "ready") this.options.checked?.(view.owner);
+        return;
+      }
+      view.published = fingerprint;
       this.options.publish(update);
     } catch {
       // A renderer can disappear between validation and sending its update.

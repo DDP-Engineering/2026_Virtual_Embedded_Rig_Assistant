@@ -6,6 +6,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Open staged and unstaged patches directly and compare committed Git branches offline.
+- Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
+
+### Changed
+
+- Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
+
 ### Fixed
 
 - Offer the portable Windows ZIP when updating a portable copy of VERA.
