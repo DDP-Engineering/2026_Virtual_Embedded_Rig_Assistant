@@ -118,7 +118,7 @@ Agent and model effective on→off selections open a portaled native disclosure 
 | Change requested | Start with | Focused verification |
 |---|---|---|
 | Routes and settings sections | App.tsx, components/settings.tsx | browser acceptance |
-| Notification preferences and sound preview | components/notification-controls.tsx inside privacy-settings.tsx, lib/notification-sound.ts, shared settings contract | notification-settings.spec.ts and native settings restart |
+| Notification preferences, WAV import and sound preview | components/notification-controls.tsx inside privacy-settings.tsx, lib/notification-sound.ts, shared settings contract | notification-settings.spec.ts and native settings restart |
 | In-app Activity | components/activity-view.tsx, hooks/use-session-activity.ts, App.tsx | background-sessions.spec.ts and session-question.spec.ts |
 | Panels/geometry | components/shell.tsx, lib/layout.ts | preferences.test.ts and native foundation acceptance |
 | Viewport containment and regional scrolling | styles.css, App.tsx | tests/e2e/session-scroll.spec.ts |

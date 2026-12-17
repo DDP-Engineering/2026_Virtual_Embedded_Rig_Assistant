@@ -7,7 +7,10 @@ recentWorkbenches {folder,id,name,lastOpened,pinned?} entries kept until explici
 Optional strict privacy.mask holds display/runs/agent/exports booleans; first-run defaults are false/false/true/true. Omitted fields use these defaults through the core live resolver. Area patches merge independently. Workbench overrides use default/on/off. Settings → Data & privacy edits the app choices; Display, Runs, Agent and exports consume the resolved choice.
 Optional strict dictation preferences hold a nullable model id and a supported spoken-language code or `auto`. Dedicated dictation IPC verifies model selection and applies internal partial settings updates. With the preference absent, automatic spoken language and no model selection apply.
 Required strict `notifications` holds `turnCompletion` (`never`, `background`, or `always`), booleans
-`approvalRequests` and `questionRequests`, plus optional `sound` (`off` or a bundled sound ID).
+`approvalRequests` and `questionRequests`, plus optional `sound` (`off`, a bundled Classic ID, or an
+imported `local:` ID followed by the clip’s 64 lowercase hexadecimal SHA-256 digits). The selected
+ID is stored in settings. Imported PCM WAV files are copied into the active profile’s
+`notification-sounds/` directory.
 Defaults are `background`, `true`, `true` and `off`. The general
 settings patch accepts each field independently and merges it with the saved preferences. Changes to these fields alone emit a
 settings change with `masking: false`.

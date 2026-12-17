@@ -42,8 +42,8 @@ Desktop Settings discovers local Claude Code and Codex chats and imports selecte
 ## Supported operation
 
 Desktop notifications surface eligible live ordinary replies, pending approvals and pending questions
-with generic localized copy and an optional bundled sound configured under Data & privacy.
-The grouped offline library includes seven original Cinema effects.
+with generic localized copy and an optional sound configured under Data & privacy. Classic contains
+16 bundled WAV sounds. Cinema lists local PCM WAV clips imported into the active desktop profile.
 Windows portable mode uses in-app Activity without initializing the
 Windows presenter. Click activation applies the unsaved-editor guard and opens the verified workbench and
 session. Question settlement invalidates native activation and dismisses the notice where supported.
