@@ -962,7 +962,7 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
     const reindex = () => container.querySelector<HTMLButtonElement>('[data-action="reindex"]');
     expect(stopped()).toBeNull();
     // A stopped status event shows the message; Reindex waits, since it would empty the index first.
-    const deliver = (state: string, revision: number) =>
+    const deliver = (state: string, revision: number, extra: Record<string, unknown> = {}) =>
       act(async () => {
         for (const on of handlers)
           on({
@@ -976,6 +976,7 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
               progress: null,
               volume: null,
               guard: null,
+              ...extra,
             },
           });
       });
@@ -991,6 +992,15 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
     await settle();
     expect(stopped()).toBeNull();
     expect(reindex()?.disabled).toBe(false);
+    // Keyword-only indexing says why and what to do; the note goes once vectors are back.
+    const semantic = () => container.querySelector("[data-semantic-unavailable]");
+    expect(semantic()).toBeNull();
+    await deliver("ready", 103, { semanticUnavailable: true });
+    await settle();
+    expect(semantic()?.textContent).toContain("npm run prepare:model");
+    await deliver("ready", 104);
+    await settle();
+    expect(semantic()).toBeNull();
     // Documents stay listed meanwhile.
     await expandDocs(container);
     expect(container.querySelectorAll("[data-document]")).toHaveLength(10);

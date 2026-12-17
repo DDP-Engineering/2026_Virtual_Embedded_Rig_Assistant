@@ -84,6 +84,8 @@
       "no-repository": "No containing Git repository.",
       "missing-git": "Git 2.40 or later was not found.",
       "unsupported": "This Git repository is unsupported.",
+      "too-large": "This repository is too large for the Git status view.",
+      "timed-out": "Git took too long to read the status. Refresh to try again.",
       "failed": "Git status could not be read."
     }
   },
@@ -150,6 +152,7 @@
     "IMAGE_TOO_LARGE": "An image can be at most {{maxMB}} MiB.",
     "INVALID": "The request is invalid.",
     "NOT_FOUND": "The requested operation {{operation}} was not found.",
+    "notFound": "It was not found. It may have been moved, renamed or deleted.",
     "CONFLICT": "The operation conflicts with the current state.",
     "BUSY": "The application is busy.",
     "TURN_LIMIT": "The limit of concurrent turns ({{limit}}) is reached. Your message was not sent and stays in the message box. Wait for a running turn to finish, or stop one in the sidebar.",
@@ -164,7 +167,9 @@
   },
   "renderError": {
     "message": "VERA could not display this window.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "panel": "VERA could not display this part of the window.",
+    "retry": "Try again"
   },
   "nav": {
     "settings": "Settings",
@@ -337,7 +342,8 @@
     "untitled": "Untitled conversation",
     "imported": "Imported",
     "duplicate": "Already imported",
-    "failed": "Import failed"
+    "failed": "Import failed",
+    "tooLarge": "Too large to import: at most 4 MiB of text and 20,000 messages"
   },
   "appearance": {
     "interfaceGroup": "Interface",
@@ -455,10 +461,13 @@
     "acceptsImages": "Accepts images",
     "contextWindow": "Context window (tokens)",
     "maxOutput": "Maximum output (tokens)",
+    "modelOutputMaximum": "The model's own maximum output, {{count}} tokens, still applies.",
     "invalidBaseUrl": "Enter a valid HTTP or HTTPS API base URL ending in /v1.",
     "invalidOutputBudget": "Maximum output must leave room for input and the model’s context reserve.",
     "responseTimeout": "Response timeout (s)",
     "endpointKey": "Endpoint API key",
+    "endpointKeyOptional": "Endpoint API key (optional)",
+    "lmstudioKeyHint": "Needed only when LM Studio requires authentication for its server.",
     "optionalKey": "Optional. Leave empty to keep the saved key; a new key replaces it.",
     "clearKey": "Remove the saved key",
     "notConfigured": "No key configured",
@@ -551,6 +560,7 @@
     "minimal": "Minimal",
     "stopped": "Stopped or interrupted turn.",
     "outputLimit": "The model reached its output limit. Continue to finish the answer.",
+    "outputLimitAgain": "The model reached its output limit again. Raise Maximum output in this model's settings under Providers, or ask for the answer in smaller parts; Continue tries once more.",
     "toolLimit": "This turn reached its tool-call limit. Continue to let VERA pick up where it stopped.",
     "continue": "Continue",
     "continueMessage": "Continue where you left off.",
@@ -644,6 +654,8 @@
     "pending": "Pending delivery",
     "you": "You",
     "streaming": "Streaming…",
+    "thinking": "Thinking…",
+    "writingTool": "Writing a tool call… {{size}} characters",
     "toolOk": "Completed",
     "arguments": "Arguments",
     "preview": "Preview",
@@ -660,6 +672,7 @@
     "skills": "Available skills",
     "noSkills": "No skills are available yet.",
     "paths": "Workbench paths",
+    "morePaths": "More files match. Type more of the name to narrow the list.",
     "model": "Model",
     "stop": "Stop",
     "awaitingApproval": "VERA is waiting for your decision on the approval above.",
@@ -944,6 +957,7 @@
     "turnSearchUnavailable": "Document search was unavailable while the index changed. You can still open a known file.",
     "turnSearchNotReady": "Document search was unavailable because no searchable passages had been published.",
     "indexerStopped": "Indexing stopped: the indexer process failed several times in a row. Documents stay searchable as last indexed.",
+    "semanticUnavailable": "Search finds documents by keywords only: the local embedding model is missing or damaged. Reinstall VERA; in a development checkout run npm run prepare:model.",
     "indexerRestart": "Restart indexing",
     "guard": "Indexing did not start: {{files}} documents are selected, more than the limit of {{limit}}.",
     "guardFolders": "Folders with the most documents",
@@ -1122,7 +1136,6 @@
     "network": "The update feed could not be reached. Check again to retry.",
     "integrity": "Update integrity verification failed. Check again to retry.",
     "unconfigured": "This build has no update feed configured.",
-    "installFailed": "The update could not be installed.",
     "portable": "Portable builds announce updates only. Download the new version in your browser and replace the app folder.",
     "managed": "This deb package is updated with apt. If you added the VERA repository, run sudo apt update && sudo apt upgrade. Otherwise open the download link and install the downloaded .deb with your package manager.",
     "notes": "Release notes",
@@ -1532,7 +1545,7 @@
   },
   "create": {
     "folder": "Folder",
-    "noFolder": "No folder selected",
+    "noFolder": "No folder selected. Choose one to set up the other sections.",
     "existing": "This folder is already a workbench.",
     "openExisting": "Open this workbench",
     "instructionsKept": "This folder already has .vera/WORKBENCH.md. Creating the workbench keeps it unchanged; edit it afterwards from the workbench editor.",
@@ -1641,6 +1654,7 @@
       "notFound": "Not found on this computer.",
       "install": "The install failed.",
       "download": "The download failed. Check the connection (offline?) and try again.",
+      "server": "The download server did not provide the file; the plugin's download link may be outdated. Check for a newer version of the plugin.",
       "sha256": "The file does not match its pinned SHA-256. Re-install downloads it again.",
       "archive": "The archive could not be extracted.",
       "platform": "Not available for this system.",
@@ -1902,6 +1916,7 @@
     "openLog": "Open log",
     "stop": "Stop",
     "stopUnconfirmed": "VERA could not confirm that the command stopped.",
+    "notStarted": "Did not start: a check before starting it failed. The log says which.",
     "logTitle": "Run log",
     "truncated": "Showing the last 1 MiB of the log.",
     "tailOnly": "Earlier output is not shown.",

@@ -133,7 +133,7 @@ test("provider categories support concurrent connections, presets and aligned ac
   await preset.selectOption("ollama");
   await dialog.getByLabel("Endpoint API key", { exact: true }).fill("private-draft");
   await preset.selectOption("lmstudio");
-  await expect(dialog.getByLabel("Endpoint API key", { exact: true })).toHaveValue("");
+  await expect(dialog.getByLabel("Endpoint API key (optional)", { exact: true })).toHaveValue("");
   await expect(dialog.getByLabel("Base URL", { exact: true })).toHaveValue("http://localhost:1234");
   await dialog.locator('[data-action="discover-models"]').click();
   await expect(dialog.locator("[data-discovered-model]")).toHaveValue("mock-local");

@@ -32,7 +32,9 @@ export const gitStatusSchema = z.discriminatedUnion("state", [
     conflicts: z.int().nonnegative().max(gitStatusEntryLimit),
     truncated: z.literal(true).optional(),
   }),
-  z.strictObject({ state: z.enum(["no-repository", "missing-git", "unsupported", "failed"]) }),
+  z.strictObject({
+    state: z.enum(["no-repository", "missing-git", "unsupported", "too-large", "timed-out", "failed"]),
+  }),
 ]);
 export type GitStatus = z.infer<typeof gitStatusSchema>;
 export type GitStatusOwner = Omit<z.infer<typeof gitStatusRequestSchema>, "action">;

@@ -583,3 +583,31 @@ it("offers Continue after a turn stopped at its tool-call limit, and only then",
   );
   expect(notice()).toBeNull();
 });
+
+it("names the remedy when the model stops at its output limit twice in a row, and still offers Continue", async () => {
+  const state = fixture();
+  const notice = () => container.querySelector("[data-turn-limit]");
+  const output = (turnId: string) => ({
+    turnId,
+    steps: 1,
+    stopReason: "limit" as const,
+    limit: "output" as const,
+  });
+  state.turns = [output("turn1")];
+  await render(state, "normal", vi.fn(), vi.fn());
+  expect(notice()?.textContent).toContain("Continue to finish the answer.");
+  await render({ ...state, turns: [output("turn1"), output("turn2")] }, "normal", vi.fn(), vi.fn());
+  expect(notice()?.textContent).toContain("Raise Maximum output in this model's settings under Providers");
+  expect(container.querySelector('[data-action="continue-turn"]')).not.toBeNull();
+  // A tool-call stop before it is not the same cause.
+  await render(
+    {
+      ...state,
+      turns: [{ turnId: "turn1", steps: 1, stopReason: "limit", limit: "toolCalls" }, output("turn2")],
+    },
+    "normal",
+    vi.fn(),
+    vi.fn(),
+  );
+  expect(notice()?.textContent).toContain("Continue to finish the answer.");
+});

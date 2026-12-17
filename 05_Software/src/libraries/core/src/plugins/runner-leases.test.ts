@@ -374,6 +374,40 @@ describe("supervised stop and cleanup", () => {
     expect(run.read()).toMatchObject({ running: false, exitCode: 0, physical: "confirmed", cleanup: "none" });
   });
 
+  // C15: a descendant that still held the pipes kept running after the run ended and its leases were released.
+  it("stops the process group a program left running before releasing its leases", async () => {
+    const run = await runner.start(request());
+    await report(program(), "released", "confirmed");
+    program().finish({ code: 0, signal: null, orphaned: true });
+    expect(await run.done).toMatchObject({ exitCode: 0, physical: "confirmed" });
+    expect(host.signals).toContainEqual([-(program().pid as number), "SIGTERM"]);
+    const log = await readFile(join(root, ".vera", "runs", `${run.id}.log`), "utf8");
+    expect(log).toContain("still running; VERA stopped them.");
+  });
+
+  it("leaves a process started by a run without leases running, as a server started on purpose", async () => {
+    const run = await runner.start(request({ lease: undefined, args: ["serve"] }));
+    program().finish({ code: 0, signal: null, orphaned: true });
+    await run.done;
+    expect(host.signals).toEqual([]);
+  });
+
+  it("records unknown on Windows when a program exits with processes it started still running", async () => {
+    const windows = new FakeHost("win32", { SystemRoot: "C:\\Windows" });
+    host = windows;
+    const run = await make().start(request());
+    await report(program(), "released", "confirmed");
+    program().finish({ code: 0, signal: null, orphaned: true });
+    expect(await run.done).toMatchObject({ exitCode: 0, physical: "unknown" });
+    const next = await make().start(request());
+    expect(JSON.parse(program(1).options.env.VERA_RESOURCE_STATE as string)).toEqual({
+      psu: expect.objectContaining({ state: "unknown", runId: run.id, reason: "descendants-running" }),
+    });
+    await report(program(1), "released", "confirmed");
+    program(1).finish({ code: 0, signal: null });
+    await next.done;
+  });
+
   it("cleans up after a crash and records unknown when the cleanup cannot confirm", async () => {
     const run = await runner.start(request());
     program().finish({ code: 3, signal: null });

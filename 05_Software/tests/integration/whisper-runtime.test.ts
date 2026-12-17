@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 import { Worker } from "node:worker_threads";
 import { dictationTranscriptSchema } from "@vera/shared";
 import { describe, expect, it } from "vitest";
+import { dictationCatalog } from "../../src/apps/desktop/src/main/dictation/catalog.js";
+import { modelFingerprint } from "../../src/apps/desktop/src/main/dictation/integrity.js";
 
 const models = process.env.VERA_DICTATION_MODEL_ROOT;
 const build = process.env.VERA_BUILD_ROOT ?? resolve("src/apps/desktop/out");
@@ -32,9 +34,14 @@ describe.skipIf(!models)("built local Whisper worker", () => {
     for (const code of ["en", "ro", "de", "fr"] as const) {
       for (const language of ["auto", code]) {
         it(`${id} recognizes ${code} with ${language}`, { timeout: 45_000 }, async () => {
+          const directory = join(models ?? "", id);
+          const spec = dictationCatalog.find((item) => item.id === id);
+          // The worker loads only the files the main process verified: their identities must match.
+          const fingerprint = spec && (await modelFingerprint(directory, spec));
+          expect(fingerprint).toBeTruthy();
           const worker = new Worker(join(build, "main/whisper-worker.js"), {
             workerData: {
-              model: { id, directory: join(models ?? "", id), dtype: "q8", language },
+              model: { id, directory, dtype: "q8", language, fingerprint },
               pcm: await fixture(code),
             },
           });

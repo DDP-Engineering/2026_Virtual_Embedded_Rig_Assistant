@@ -86,6 +86,16 @@ it("lists a connected provider's models as ticks saved with the page header and 
   expect(dialog?.hasAttribute("open")).toBe(true);
   expect(dialog?.querySelector("[data-provider-preset]")).not.toBeNull();
   expect(dialog?.querySelector('input[type="search"]')).toBeNull();
+  // LM Studio runs without a key unless its server asks for one: the field says so.
+  await act(async () =>
+    user.selectOptions(dialog?.querySelector("[data-provider-preset]") as HTMLSelectElement, "lmstudio"),
+  );
+  const editor = dialog?.querySelector('[data-provider-editor="lmstudio"]');
+  const key = editor?.querySelector<HTMLInputElement>('input[type="password"]');
+  expect(key?.closest("label")?.textContent).toContain("Endpoint API key (optional)");
+  expect(document.getElementById(key?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    "Needed only when LM Studio requires authentication for its server.",
+  );
 });
 
 // REQ-UX-fe31a037

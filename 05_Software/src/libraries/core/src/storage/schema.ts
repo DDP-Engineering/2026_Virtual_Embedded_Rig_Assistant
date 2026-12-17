@@ -10,7 +10,12 @@ export interface StorageOptions {
   readOnly?: boolean;
 }
 
-/** Complete schema for a new workbench database, created in one transaction. */
+/**
+ * Complete schema for a new workbench database, created in one transaction. The primary keys of
+ * messages(session_id, seq), events(session_id, seq) and todos(session_id) are their lookup indexes: no
+ * second index repeats them (C5). A database created earlier keeps those indexes; it is never rewritten,
+ * and an object beyond the required ones does not make it invalid.
+ */
 export const schemaSql = `
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT, updated_at TEXT,
@@ -45,8 +50,6 @@ CREATE TABLE documents(id INTEGER PRIMARY KEY, path TEXT UNIQUE, kind TEXT, sha2
   mtime TEXT, pages INTEGER, status TEXT, error TEXT, indexed_at TEXT);
 CREATE TABLE chunks(id INTEGER PRIMARY KEY, doc_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,
   ordinal INTEGER, locator_json TEXT, text TEXT, chars INTEGER);
-CREATE INDEX idx_messages_session_seq ON messages(session_id, seq);
-CREATE INDEX idx_events_session_seq ON events(session_id, seq);
 CREATE INDEX idx_events_turn_start ON events(session_id, seq) WHERE type='turn.started';
 CREATE INDEX idx_events_turn_outcome ON events(session_id, json_extract(payload_json,'$.turnId'), seq)
   WHERE type IN ('session.interrupted','turn.done');
@@ -56,7 +59,6 @@ CREATE INDEX idx_tool_calls_session ON tool_calls(session_id);
 CREATE INDEX idx_approvals_session ON approvals(session_id);
 CREATE INDEX idx_changes_session ON changes(session_id);
 CREATE INDEX idx_artifacts_session ON artifacts(session_id);
-CREATE INDEX idx_todos_session ON todos(session_id);
 CREATE INDEX idx_chunks_doc ON chunks(doc_id);
 CREATE INDEX idx_documents_status ON documents(status);
 CREATE VIRTUAL TABLE chunks_fts USING fts5(text, content='chunks', content_rowid='id',

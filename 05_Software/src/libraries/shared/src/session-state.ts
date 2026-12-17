@@ -530,7 +530,8 @@ function reduce(d: Draft, event: SessionEvent): void {
       for (let i = 0; i < s.turns.length; i++) if (s.turns[i]?.turnId === turnId) d.at("turns", i).steps++;
       break;
     case "tool.update":
-      break;
+    case "tool.input":
+      break; // live previews have no durable projection
     case "tool.done": {
       const index = d.find(event.callId, "tool");
       if (index < 0) break;

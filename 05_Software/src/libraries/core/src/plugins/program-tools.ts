@@ -100,7 +100,13 @@ export interface ProgramContext {
 }
 
 const MAX_HANDLES = 32;
-const TAIL = 12_000;
+/**
+ * Characters of program and command output the model receives: 3/8 of the tool result size, so 12,000 at
+ * the default and one setting governs both. The rest of the result holds the status and the log path.
+ */
+export function outputChars(ctx: ToolContext): number {
+  return Math.round((toolLimit(ctx, "toolResultChars") * 3) / 8);
+}
 const POLL_MS = 50;
 /**
  * The longest one program_output call waits: ten minutes, the default ceiling of a foreground run. A shorter
@@ -532,6 +538,7 @@ export function startCall(
     ...(current.declared.gui ? { display: true } : {}),
     ...(options.input === undefined ? {} : { input: options.input }),
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+    tailChars: outputChars(ctx),
     background: options.background,
     ...(signal ? { signal } : {}),
     beforeSpawn: async () => {
@@ -735,7 +742,7 @@ export const programOutputTool: ToolDefinition = {
     let waited = 0;
     for (;;) {
       signal.throwIfAborted();
-      const { acknowledge, ...read } = run.read(false, TAIL);
+      const { acknowledge, ...read } = run.read(false, outputChars(ctx));
       if (matches && read.output !== previousOutput) {
         matched = !!read.output && matches(read.output);
         previousOutput = read.output;
@@ -791,25 +798,31 @@ export async function programPromptEntries(
   skills: readonly SkillSummary[],
   signal?: AbortSignal,
 ): Promise<ProgramPromptEntry[]> {
-  const entries: ProgramPromptEntry[] = [];
   const plugins = [...(await host.plugins(signal))].sort((a, b) =>
     a.manifest.id < b.manifest.id ? -1 : a.manifest.id > b.manifest.id ? 1 : 0,
   );
-  for (const plugin of plugins) {
-    const { id, description, programs } = plugin.manifest;
+  const programs = plugins.flatMap((plugin) => {
     const names = skills
-      .filter((skill) => skill.source === "plugin" && skill.plugin === id && skill.enabled && !skill.error)
+      .filter(
+        (skill) =>
+          skill.source === "plugin" && skill.plugin === plugin.manifest.id && skill.enabled && !skill.error,
+      )
       .map((skill) => skill.name);
-    for (const name of Object.keys(programs).sort()) {
+    return Object.keys(plugin.manifest.programs)
+      .sort()
+      .map((name) => ({ plugin, name, names }));
+  });
+  // Resolved together, in the same order: a program whose version must be probed does not hold the
+  // others back, and the process-wide probe limiter still bounds how many probes run at once.
+  return Promise.all(
+    programs.map(async ({ plugin, name, names }): Promise<ProgramPromptEntry> => {
+      const { id, description } = plugin.manifest;
       const resolved = await host.resolver.resolve(plugin, name, signal);
       // An enabled plugin's program that is not installed is named too, so the model says what the user can do
       // instead of guessing that the plugin is off.
-      if (!resolved) {
-        entries.push({ name, version: null, plugin: id, description, skills: names, missing: true });
-        continue;
-      }
+      if (!resolved) return { name, version: null, plugin: id, description, skills: names, missing: true };
       await plugin.verify?.();
-      entries.push({
+      return {
         name,
         version:
           resolved.version ??
@@ -817,8 +830,7 @@ export async function programPromptEntries(
         plugin: id,
         description,
         skills: names,
-      });
-    }
-  }
-  return entries;
+      };
+    }),
+  );
 }

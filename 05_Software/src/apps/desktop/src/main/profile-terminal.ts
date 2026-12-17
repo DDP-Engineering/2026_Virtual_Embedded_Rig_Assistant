@@ -103,6 +103,11 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
               "chatgpt.portBusy",
               "chatgpt.loginFailed",
               "chatgpt.missingModel",
+              "plugins.catalogError.sha256",
+              "plugins.catalogError.mismatch",
+              "plugins.catalogError.downgrade",
+              "plugins.catalogError.download",
+              "plugins.installCancelled",
             ].includes(known.messageKey)
           )
             error.messageKey = known.messageKey;

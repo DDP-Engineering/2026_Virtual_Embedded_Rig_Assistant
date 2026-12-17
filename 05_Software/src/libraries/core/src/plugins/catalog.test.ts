@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CatalogChannel } from "@vera/shared";
+import { type CatalogChannel, veraError } from "@vera/shared";
 import { afterEach, expect, it, vi } from "vitest";
 import { parse, stringify } from "yaml";
 import { PluginCatalog } from "./catalog.js";
@@ -279,6 +279,14 @@ it("installs a reviewed catalog plugin with its tier and the catalog source, onc
   });
   expect(reviewed.review.manifest?.id).toBe("serial-monitor");
   expect(await kept()).toEqual([`${(await sha(state.folder)("serial-monitor")).sha256}.zip`]);
+
+  // A locked install folder keeps the reviewed zip, so Install can be retried without a new review (C14).
+  const locked = vi.spyOn(store, "install").mockRejectedValueOnce(veraError("BUSY"));
+  await expect(catalog.install("serial-monitor", reviewed.review.sha256)).rejects.toMatchObject({
+    code: "BUSY",
+  });
+  expect(await kept()).toHaveLength(1);
+  locked.mockRestore();
 
   const installed = await catalog.install("serial-monitor", reviewed.review.sha256);
   expect(installed).toMatchObject({

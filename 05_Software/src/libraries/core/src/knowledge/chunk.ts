@@ -82,10 +82,13 @@ function split(
   }
   return result;
 }
+/** Fewer characters than this on a PDF page: a scanned image without a text layer, or nearly so. */
+export const SCANNED_PAGE_CHARS = 20;
 export function needsOcr(extraction: Extraction): boolean {
   return (
     extraction.kind === "pdf" &&
-    extraction.pages.reduce((n, page) => n + page.trim().length, 0) / extraction.pages.length < 20
+    extraction.pages.reduce((n, page) => n + page.trim().length, 0) / extraction.pages.length <
+      SCANNED_PAGE_CHARS
   );
 }
 export function chunkDocument(

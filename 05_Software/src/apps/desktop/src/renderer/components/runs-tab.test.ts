@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // REQ-UX-e0e51891 REQ-UX-25921e97 REQ-UX-93fd56dc
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { ProgramRunInfo, RightPanelTab } from "@vera/shared";
 import { act, createElement } from "react";
@@ -124,6 +124,27 @@ it.each(["en", "ro", "de", "fr"])(
     expect($("[data-run]").textContent).toContain(i18n.t("runs.exitCode", { code: 7 }));
   },
 );
+
+it("reads only a short tail for a row, once for a finished run, and the whole log in the dialog", async () => {
+  stub([
+    { ...serve, state: "exited", exitCode: 0, durationMs: 5, command: { text: "make", cwd: "D:/board" } },
+  ]);
+  const reads = () => vi.mocked(api.invoke).mock.calls.filter(([channel]) => channel === "runs.log");
+  await render();
+  await vi.waitFor(() => expect($("[data-run-output]")?.textContent).toBe("boot\n"));
+  expect(reads().map(([, request]) => request)).toEqual([{ workbenchId, id: serve.id, preview: true }]);
+  // Returning to the window does not read a finished run's log again.
+  await act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await act(async () => new Promise((done) => setTimeout(done, 20)));
+  expect(reads()).toHaveLength(1);
+  await click($("[data-action=run-log]"));
+  await vi.waitFor(() => expect(reads()).toHaveLength(2));
+  expect(reads()[1]?.[1]).toEqual({ workbenchId, id: serve.id });
+  focusManager.setFocused(undefined);
+});
 
 it("says when the workbench has no runs", async () => {
   await i18n.changeLanguage("en");

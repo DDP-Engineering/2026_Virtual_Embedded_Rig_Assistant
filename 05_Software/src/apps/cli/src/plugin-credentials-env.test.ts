@@ -20,7 +20,8 @@ it("hands off the MQTT username privately and masks only the password in diagnos
     register,
   );
   expect(refs).toEqual(["mqtt:bench-1", "mqtt:lab"]);
-  expect(logger.knownSecrets().sort()).toEqual([password, "lab-password"]);
+  // C17: "lab-password" is shorter than SECRET_MIN_LENGTH, so, as on the desktop, it is not masked.
+  expect(logger.knownSecrets()).toEqual([password]);
   logger.log("error", `pin ${password}`);
   expect(lines.map((line) => JSON.parse(line))).toEqual([{ level: "error", message: "pin [REDACTED]" }]);
   const port = cliProgramCredentials(store);

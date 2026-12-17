@@ -191,6 +191,8 @@ export function interactiveShellArguments(shell: CommandShell): string[] {
         : ["-i"];
 }
 
+const powershellOptions = ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"];
+
 /** Pass literal shell syntax as one argv item; PowerShell's wrapper preserves native exit status. */
 export function shellArguments(shell: CommandShell, command: string): string[] {
   if (shell.kind === "cmd") {
@@ -201,16 +203,61 @@ export function shellArguments(shell: CommandShell, command: string): string[] {
   if (shell.kind !== "powershell") return [shell.kind === "bash" ? "-lc" : "-c", command];
   const literal = `${command}\n$global:veraOk = $?`.replaceAll("'", "''");
   // Constrained Language Mode (WDAC, AppLocker) refuses the .NET calls. There the command still runs
-  // with its exit status; cmdlet text keeps the console code page, as Cmd output does. The command's
-  // objects are formatted (Out-Default) before the exit: an exit inside the evaluated text would end
-  // the process while a table is still being formatted, and its output would be lost.
+  // with its exit status, and on Windows `commandInvocation` sets the UTF-8 code page before PowerShell
+  // starts. The command's objects are formatted (Out-Default) before the exit: an exit inside the
+  // evaluated text would end the process while a table is still being formatted, and its output would be lost.
   return [
-    "-NoLogo",
-    "-NoProfile",
-    "-NonInteractive",
-    "-Command",
+    ...powershellOptions,
     `$veraCommand = '${literal}'; $global:veraOk = $true; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); . ([scriptblock]::Create($veraCommand)) | Out-Default } else { Invoke-Expression $veraCommand | Out-Default }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
   ];
+}
+
+export interface CommandInvocation {
+  executable: string;
+  args: string[];
+  /** Added to the command's environment. */
+  env: Record<string, string>;
+  windowsVerbatimArguments: boolean;
+}
+
+/** Carries the PowerShell wrapper past Cmd, which would otherwise parse the command's own syntax. */
+const SCRIPT_VARIABLE = "VERA_COMMAND_SCRIPT";
+
+/**
+ * The process that runs a built-in command. On Windows, PowerShell starts under Cmd with the UTF-8
+ * console code page: PowerShell reads the code page once at startup, and Constrained Language Mode
+ * cannot change it afterwards, so cmdlet text such as `Get-Content` would lose every character
+ * outside the OEM code page. The wrapper travels in an environment variable, which keeps the command
+ * free of Cmd quoting and of Cmd's 8,191-character line limit.
+ */
+export function commandInvocation(
+  shell: CommandShell,
+  command: string,
+  environment: Readonly<Record<string, string>>,
+): CommandInvocation {
+  const args = shellArguments(shell, command);
+  const windows = win32.isAbsolute(shell.executable) && /^(?:[a-z]:|\\\\)/i.test(shell.executable);
+  if (shell.kind !== "powershell" || !windows)
+    return { executable: shell.executable, args, env: {}, windowsVerbatimArguments: shell.kind === "cmd" };
+  const variable = (name: string) =>
+    Object.entries(environment).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
+  const comSpec = variable("ComSpec");
+  const cmd =
+    comSpec && win32.isAbsolute(comSpec) && /^cmd\.exe$/i.test(win32.basename(comSpec))
+      ? comSpec
+      : win32.join(variable("SystemRoot") ?? "C:\\Windows", "System32", "cmd.exe");
+  const bootstrap = `$veraScript = $env:${SCRIPT_VARIABLE}; Remove-Item -LiteralPath Env:${SCRIPT_VARIABLE}; Invoke-Expression $veraScript`;
+  return {
+    executable: cmd,
+    args: [
+      "/d",
+      "/s",
+      "/c",
+      `"chcp 65001 >nul & "${shell.executable}" ${powershellOptions.join(" ")} "${bootstrap}""`,
+    ],
+    env: { [SCRIPT_VARIABLE]: args.at(-1) as string },
+    windowsVerbatimArguments: true,
+  };
 }
 
 /** Host-owned shell configuration, read afresh for each command. */

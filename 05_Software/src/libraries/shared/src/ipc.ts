@@ -562,6 +562,8 @@ export const channels = {
       workbenchId: workbenchIdSchema,
       id: programRunIdSchema,
       full: z.literal(true).optional(),
+      /** The short tail a Runs row shows; ignored with `full`. */
+      preview: z.literal(true).optional(),
     }),
     programRunLogSchema,
   ),
@@ -825,6 +827,18 @@ export const channels = {
   "app.revealPath": defineChannel(
     "app.revealPath",
     z.strictObject({ path: z.string().min(1) }),
+    z.strictObject({}),
+  ),
+  // A render failure a boundary caught, for the application log: the error's name and first message
+  // line, and the names of the components it went through (never their source locations).
+  "app.renderError": defineChannel(
+    "app.renderError",
+    z.strictObject({
+      name: z.string().max(80).optional(),
+      message: z.string().max(512),
+      components: z.array(z.string().regex(/^[\w$.]{1,80}$/)).max(20),
+      panel: z.boolean(),
+    }),
     z.strictObject({}),
   ),
   // Opens an allowlisted workbench document with the operating system's default application.
@@ -1303,7 +1317,8 @@ export const channels = {
   "workbench.files": defineChannel(
     "workbench.files",
     z.strictObject({ query: z.string().max(1024) }),
-    z.array(z.string().min(1)).max(50),
+    // truncated: more files match than the 50 listed (or the search stopped early); typing more narrows it.
+    z.strictObject({ paths: z.array(z.string().min(1)).max(50), truncated: z.boolean() }),
   ),
 } as const;
 export type Channel = keyof typeof channels;

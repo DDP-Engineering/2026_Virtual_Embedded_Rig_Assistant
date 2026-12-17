@@ -44,4 +44,3 @@ export const providerDiscoverySchema = z.strictObject({
 export type DiscoveredModel = z.infer<typeof discoveredModelSchema>;
 export type ModelProfile = z.infer<typeof modelProfileSchema>;
 export type ProviderDiscoveryRequest = z.infer<typeof providerDiscoveryRequestSchema>;
-export type ProviderDiscovery = z.infer<typeof providerDiscoverySchema>;

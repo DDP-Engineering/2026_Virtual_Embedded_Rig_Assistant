@@ -97,3 +97,19 @@ it("refuses a tree with a link that resolves outside it and accepts links inside
   await symlink(join(root, "outside"), join(tree, "lib", "escape"), "junction");
   await expect(checkTree(tree)).rejects.toBeInstanceOf(ArchiveError);
 });
+
+it("refuses a vendor entry named like a Windows device on Windows only, saying why", async () => {
+  const root = await temp();
+  const file = await zipFile(root, { "src/aux.c": strToU8("int aux;"), "ok.txt": strToU8("ok") });
+  const windows = join(root, "windows");
+  await mkdir(windows);
+  await expect(extractZip(file, windows, undefined, undefined, true)).rejects.toThrow(
+    /"src\/aux\.c" has a name Windows cannot hold/,
+  );
+  // Writing such a name on a Windows test host could reach the device, so the other platforms run it.
+  if (process.platform === "win32") return;
+  const posix = join(root, "posix");
+  await mkdir(posix);
+  await extractZip(file, posix, undefined, undefined, false);
+  expect(await readFile(join(posix, "src", "aux.c"), "utf8")).toBe("int aux;");
+});

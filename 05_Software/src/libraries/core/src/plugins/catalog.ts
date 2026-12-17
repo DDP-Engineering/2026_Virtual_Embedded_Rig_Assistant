@@ -429,7 +429,9 @@ export class PluginCatalog {
 
   /**
    * Installs the kept zip of a reviewed entry with the integrity hash its review showed, recording the
-   * entry's tier and the zip URL. A missing or changed kept zip is CONFLICT; the zip is removed either way.
+   * entry's tier and the zip URL. A missing or changed kept zip is CONFLICT. The zip is removed after the
+   * install, except when the install folder was busy (locked by a running program or a scanner): then the
+   * reviewed zip stays for the retry instead of forcing a new review and download (C14).
    */
   install(id: string, sha: string): Promise<PluginInstalled> {
     return this.serial(() => this.installKept(id, sha));
@@ -439,6 +441,7 @@ export class PluginCatalog {
     const { entry, origin } = this.entry(snapshot, id);
     await this.refuseDowngrade(entry);
     const zip = this.kept(entry);
+    let keep = false;
     try {
       let bytes: Uint8Array;
       try {
@@ -455,8 +458,11 @@ export class PluginCatalog {
         tier: entry.tier,
         url: packageSource(origin, entry),
       });
+    } catch (error) {
+      keep = (error as { code?: unknown } | null)?.code === "BUSY";
+      throw error;
     } finally {
-      await rm(zip, { force: true });
+      if (!keep) await rm(zip, { force: true });
     }
   }
 }

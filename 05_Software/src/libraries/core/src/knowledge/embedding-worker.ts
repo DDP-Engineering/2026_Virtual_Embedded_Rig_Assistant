@@ -16,11 +16,18 @@ env.allowLocalModels = true;
 env.localModelPath = workerData.models;
 env.useFSCache = false;
 env.useBrowserCache = false;
+/** Why a request failed, without paths or content: the host turns it into the error the user sees. */
+type FailureReason = "model-missing" | "model-integrity" | "token-budget" | "failed";
+const failure = (reason: FailureReason, message: string) => Object.assign(Error(message), { reason });
 const loaded = (async () => {
   for (const file of model.files) {
-    const bytes = await readFile(join(workerData.models, model.modelId, file.path));
+    const bytes = await readFile(join(workerData.models, model.modelId, file.path)).catch((error) => {
+      throw (error as { code?: unknown }).code === "ENOENT"
+        ? failure("model-missing", "Local model file missing.")
+        : error;
+    });
     if (bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256)
-      throw Error("Local model integrity mismatch.");
+      throw failure("model-integrity", "Local model integrity mismatch.");
   }
   return pipeline("feature-extraction", model.modelId, {
     dtype: model.dtype,
@@ -47,7 +54,7 @@ async function encode(texts: string[], query = false) {
       extractor.tokenizer(text, { truncation: false, padding: false }).input_ids.dims.at(-1),
     );
     if (!Number.isSafeInteger(count) || count >= descriptor.maxTokens)
-      throw Error("Full prefixed input exceeds token budget.");
+      throw failure("token-budget", "Full prefixed input exceeds token budget.");
   }
   const vectors: number[][] = [];
   for (let at = 0; at < inputs.length; at += 32) {
@@ -92,8 +99,9 @@ parentPort.on(
         .sort((a, b) => b.score - a.score || a.id - b.id)
         .slice(0, 50);
       parentPort?.postMessage({ ok: true, result });
-    } catch {
-      parentPort?.postMessage({ ok: false });
+    } catch (error) {
+      const reason = (error as { reason?: FailureReason } | null)?.reason ?? "failed";
+      parentPort?.postMessage({ ok: false, reason });
     }
   },
 );

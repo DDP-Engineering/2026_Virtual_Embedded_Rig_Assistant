@@ -33,6 +33,7 @@ export function ImportChats() {
   const chats = catalog.data?.chats ?? [];
   const selectedIds = chats.filter(({ id }) => selected.has(id)).map(({ id }) => id);
   const results = new Map(result.map(({ id, status }) => [id, status]));
+  const tooLarge = new Set(result.filter(({ reason }) => reason === "too-large").map(({ id }) => id));
   const labels = { claude: "Claude Code", codex: "Codex" };
   const chooseFolder = t("workbench.chooseFolder");
   const language = i18n.resolvedLanguage ?? "en";
@@ -225,7 +226,11 @@ export function ImportChats() {
                             <small>{labels[chat.source]}</small>
                             {status === "imported" && <small>{t("importChats.imported")}</small>}
                             {status === "duplicate" && <small>{t("importChats.duplicate")}</small>}
-                            {status === "failed" && <small>{t("importChats.failed")}</small>}
+                            {status === "failed" && (
+                              <small>
+                                {tooLarge.has(chat.id) ? t("importChats.tooLarge") : t("importChats.failed")}
+                              </small>
+                            )}
                           </span>
                         </span>
                       </label>

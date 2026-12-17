@@ -21,7 +21,6 @@ export const CATALOG_LIMITS = {
 } as const;
 /** Catalog plugins are official or community; `local` and `trial` exist only on this machine. */
 export const catalogTierSchema = z.enum(["official", "community"]);
-export type CatalogTier = z.infer<typeof catalogTierSchema>;
 const unique = <T>(items: readonly T[]) => new Set(items).size === items.length;
 const ids = (max: number) => z.array(pluginIdSchema).max(max).refine(unique, "List each plugin once.");
 
@@ -55,7 +54,6 @@ export const catalogDiscoverySchema = z.strictObject({
   addedAt: z.iso.date().optional(),
   updatedAt: z.iso.date().optional(),
 });
-export type CatalogDiscovery = z.infer<typeof catalogDiscoverySchema>;
 
 const groupSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),

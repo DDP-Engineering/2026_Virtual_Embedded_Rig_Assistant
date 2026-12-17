@@ -41,9 +41,20 @@ def packages_stale() -> bool:
     )
 
 
+def missing_node() -> str:
+    """Why the pinned Node.js cannot run: another version in 02_Tools/runtime, or none at all."""
+    others = sorted(p.name for p in tc.RUNTIME.glob("node-v*") if p.is_dir()) if tc.RUNTIME.is_dir() else []
+    if others:
+        return (
+            f"toolchain.json pins Node.js {tc.NODE['version']}, but 02_Tools/runtime holds {', '.join(others)};"
+            " run: python 02_Tools/environment/setup.py"
+        )
+    return "Node.js is not installed in 02_Tools/runtime; run: python 02_Tools/environment/setup.py"
+
+
 def main(argv: list[str]) -> int:
     if not tc.node_exe().exists():
-        print("Node.js is not installed in 02_Tools/runtime; run: python 02_Tools/environment/setup.py", file=sys.stderr)
+        print(missing_node(), file=sys.stderr)
         return 2
     tool, args = (argv[0], argv[1:]) if argv and argv[0] in ("npm", "npx", "node") else ("npm", argv)
     # A stale install fails later with "cannot find module"; say the cause first. An install repairs it itself.

@@ -10,7 +10,7 @@ import {
   type Settings,
   veraError,
 } from "@vera/shared";
-import { discoverChats, readChat, type SourceChat } from "./chat-import-source.js";
+import { ChatTooLargeError, discoverChats, readChat, type SourceChat } from "./chat-import-source.js";
 
 type Destination = Pick<Settings["recentWorkbenches"][number], "id" | "name" | "folder">;
 type WriteChat = (
@@ -96,8 +96,12 @@ export class ChatImports {
           const title = chat.source === "claude" ? chat.title || prompt : prompt;
           const imported = await write(digest(chat.source, chat.externalId), title, messages);
           results.push({ id, status: imported ? "imported" : "duplicate" });
-        } catch {
-          results.push({ id, status: "failed" });
+        } catch (error) {
+          results.push(
+            error instanceof ChatTooLargeError
+              ? { id, status: "failed", reason: "too-large" }
+              : { id, status: "failed" },
+          );
         }
       }
       return results;

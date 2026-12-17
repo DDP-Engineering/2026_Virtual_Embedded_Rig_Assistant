@@ -56,6 +56,8 @@ export interface ProcessExit {
   signal: string | null;
   /** System error code (ENOENT, EACCES, …) when the executable could not start. */
   error?: string;
+  /** The program exited, but a process it started still held its output pipes when the host stopped waiting. */
+  orphaned?: true;
 }
 export interface SpawnedProcess {
   readonly pid: number | undefined;
@@ -119,10 +121,11 @@ export interface WorkbenchHost {
   pid: number;
   appVersion: string;
   now(): Date;
-  isProcessAlive(pid: number): boolean;
   token(): string;
   catalogs?: { skills: readonly string[]; tools: readonly string[] };
   changed(event: Extract<EventEnvelope, { topic: "workbench" }>): void;
+  /** The application log, for failures the workbench state records only as a code. */
+  log?(level: LogLevel, message: string, data?: unknown): void;
 }
 export interface PathProvider {
   readonly userData: string;

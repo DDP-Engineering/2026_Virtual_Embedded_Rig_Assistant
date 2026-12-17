@@ -59,7 +59,6 @@ async function harness() {
     appVersion: "0.0.0",
     now: () => new Date(),
     token: randomUUID,
-    isProcessAlive: (pid: number) => pid === process.pid,
     changed: () => {},
   };
   // B exists before navigation starts, as a workbench the user opens from the recent list.

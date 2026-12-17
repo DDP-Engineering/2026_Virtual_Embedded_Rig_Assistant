@@ -52,6 +52,13 @@ export interface ResourceLeasesOptions {
   pid?: number;
   /** Whether a process still runs; a signal-0 probe by default. */
   alive?: (pid: number) => boolean;
+  /**
+   * When the process with this id started (epoch ms), or undefined when unknown. With it, a live process that
+   * started at another time than the lease's holder is a reused id, and the lease is stale (C15).
+   */
+  processStarted?: (pid: number) => Promise<number | undefined>;
+  /** When this process started (epoch ms); from its uptime by default. */
+  started?: number;
   now?: () => Date;
   /** Seconds since this machine started; the system's count by default. */
   uptime?: () => number;
@@ -68,6 +75,8 @@ interface LeaseFile {
   runId: string;
   actuates: boolean;
   acquiredAt: string;
+  /** When the holder process started; leases written before it existed have none. */
+  startedAt?: string;
 }
 
 /** The per-user lease folder: LOCALAPPDATA on Windows, XDG_RUNTIME_DIR or a private temporary folder on Linux. */
@@ -97,6 +106,8 @@ const stateFileName = (key: string) => leaseFileName(key).replace(/\.lease$/, ".
 const RUN_ID = /^[0-9A-Za-z_-]{1,64}$/;
 /** Slack between the clock and the uptime count when a lease is compared with the machine start. */
 const BOOT_MARGIN_MS = 60_000;
+/** Slack between a holder's recorded start and the system's answer (`ps` counts whole seconds). */
+const PID_REUSE_MARGIN_MS = 10_000;
 
 function processAlive(pid: number): boolean {
   try {
@@ -130,6 +141,7 @@ export class ResourceLeases {
   private readonly now: () => Date;
   private readonly uptime: () => number;
   private readonly platform: NodeJS.Platform;
+  private readonly started: number;
   private ready: Promise<void> | undefined;
 
   constructor(private readonly options: ResourceLeasesOptions) {
@@ -138,6 +150,7 @@ export class ResourceLeases {
     this.now = options.now ?? (() => new Date());
     this.uptime = options.uptime ?? uptime;
     this.platform = options.platform ?? process.platform;
+    this.started = options.started ?? Date.now() - process.uptime() * 1000;
   }
 
   get root(): string {
@@ -241,6 +254,7 @@ export class ResourceLeases {
       runId: owner.runId,
       actuates: claim.actuates,
       acquiredAt: this.now().toISOString(),
+      startedAt: new Date(this.started).toISOString(),
     };
     for (let attempt = 0; attempt < 3; attempt++) {
       // Complete before it is visible: written aside, then published by an exclusive hard link.
@@ -269,7 +283,8 @@ export class ResourceLeases {
       // A lease from before this machine started has no holder left: its PID now names some other process.
       const started = this.now().getTime() - this.uptime() * 1000;
       const beforeStart = Date.parse(String(existing.acquiredAt)) < started - BOOT_MARGIN_MS;
-      if (!beforeStart && this.alive(existing.pid)) throw busy(claim.alias, `process ${existing.pid}`);
+      if (!beforeStart && this.alive(existing.pid) && !(await this.reused(existing)))
+        throw busy(claim.alias, `process ${existing.pid}`);
       // Stale: moved aside atomically, and restored if what moved is no longer the stale lease.
       const tomb = `${path}.${randomUUID()}.stale`;
       try {
@@ -297,6 +312,17 @@ export class ResourceLeases {
       }
     }
     throw busy(claim.alias, "another VERA process");
+  }
+
+  /**
+   * The lease's process id now names a process that started at another time: its holder ended and the id was
+   * reused. Unknown either way (an older lease, no answer) keeps the lease held.
+   */
+  private async reused(lease: LeaseFile): Promise<boolean> {
+    const recorded = lease.startedAt === undefined ? Number.NaN : Date.parse(lease.startedAt);
+    if (!Number.isFinite(recorded) || !this.options.processStarted) return false;
+    const actual = await this.options.processStarted(lease.pid).catch(() => undefined);
+    return actual !== undefined && Math.abs(actual - recorded) > PID_REUSE_MARGIN_MS;
   }
 
   /** Removes a lease only while it is still this run's. */

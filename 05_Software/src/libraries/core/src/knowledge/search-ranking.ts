@@ -6,7 +6,12 @@ import { rebuildingEmbeddings } from "../storage/repos/embedding-rebuild.js";
 import { entryDisappeared } from "../tools/discovery.js";
 import { PathGuard } from "../workbench/path-guard.js";
 import { type Chunk, locatorSchema } from "./chunk.js";
-import { type EmbeddingPort, embeddingDeadlineCode, type VectorRow } from "./embedding.js";
+import {
+  type EmbeddingPort,
+  embeddingDeadlineCode,
+  embeddingModelUnavailableCode,
+  type VectorRow,
+} from "./embedding.js";
 import type { DocumentIndexPhase } from "./ingest.js";
 import { KeywordSearch } from "./keyword.js";
 
@@ -214,7 +219,13 @@ async function semanticRank(
     signal.throwIfAborted();
     // Deadlines cross the desktop indexer boundary as a code; host interruptions carry retry.
     const failure = error as { retry?: unknown; code?: unknown } | null;
-    if (failure?.retry === true || failure?.code === embeddingDeadlineCode) throw new SemanticUnavailable();
+    // A missing or altered model keeps the keyword results, as when no vectors exist.
+    if (
+      failure?.retry === true ||
+      failure?.code === embeddingDeadlineCode ||
+      failure?.code === embeddingModelUnavailableCode
+    )
+      throw new SemanticUnavailable();
     throw error;
   }
 }

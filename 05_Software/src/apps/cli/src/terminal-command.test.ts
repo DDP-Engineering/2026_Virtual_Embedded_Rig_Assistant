@@ -1,5 +1,20 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { withProfileSession } from "./profile-terminal.js";
+import { withSessionHost } from "./session-host.js";
 import { profileLanguage, terminalCommand } from "./terminal-command.js";
+import { runPreview } from "./terminal-preview.js";
+
+vi.mock("./terminal-preview.js", () => ({ runPreview: vi.fn(async () => {}) }));
+vi.mock("./session-host.js", () => ({ withSessionHost: vi.fn() }));
+vi.mock("./profile-terminal.js", () => ({
+  // A connection with --provider is a standalone chat; any other uses the desktop profile.
+  profileOptions: vi.fn((args: string[]) => (args.includes("--provider") ? undefined : { open: {} })),
+  withProfileSession: vi.fn(),
+}));
+vi.mock("./terminal-chatgpt.js", () => ({
+  takeSignInKeys: vi.fn(() => ({ handoff() {}, restore() {} })),
+  readHiddenRedirect: vi.fn(),
+}));
 
 it("prefers an explicit language then the shared profile then the system", async () => {
   const control = vi.fn(async () => [{ key: "language", value: "ro", origin: "profile" }]);
@@ -62,4 +77,87 @@ it("finds the nearest workbench above the terminal directory", async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+/** Runs `body` with an interactive console; `added(signal)` returns the listeners the command registered. */
+async function interactive(
+  body: (added: (signal: NodeJS.Signals) => ((s: NodeJS.Signals) => void)[]) => Promise<void>,
+) {
+  vi.stubEnv("TERM", "xterm");
+  const stdin = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
+  const out = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
+  const before = new Map<NodeJS.Signals, unknown[]>(
+    (["SIGINT", "SIGTERM", "SIGHUP"] as const).map((signal) => [signal, process.listeners(signal)]),
+  );
+  try {
+    Object.defineProperty(process.stdin, "isTTY", { configurable: true, value: true });
+    Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
+    await body(
+      (signal) =>
+        process.listeners(signal).filter((listener) => !before.get(signal)?.includes(listener)) as ((
+          s: NodeJS.Signals,
+        ) => void)[],
+    );
+  } finally {
+    if (stdin) Object.defineProperty(process.stdin, "isTTY", stdin);
+    else Reflect.deleteProperty(process.stdin, "isTTY");
+    if (out) Object.defineProperty(process.stdout, "isTTY", out);
+    else Reflect.deleteProperty(process.stdout, "isTTY");
+  }
+}
+
+it("exits at once on a Ctrl+C during cleanup after the chat screen closed, and removes its handlers", async () => {
+  await interactive(async (added) => {
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    vi.mocked(withSessionHost).mockImplementationOnce(async (_options, _logger, signal, _key, use) => {
+      await use({} as never);
+      expect(signal.aborted).toBe(false);
+      // The screen is closed; programs and leases are being released when the user presses Ctrl+C.
+      for (const listener of added("SIGINT")) listener("SIGINT");
+      expect(exit).toHaveBeenCalledWith(130);
+    });
+    expect(
+      await terminalCommand(["--workbench", "bench", "--provider", "replay", "--script", "script.json"]),
+    ).toBe(0);
+    expect(withSessionHost).toHaveBeenCalledOnce();
+    expect(added("SIGINT")).toEqual([]);
+    expect(added("SIGHUP")).toEqual([]);
+  });
+});
+
+it("starts cleanup when the terminal closes (SIGHUP) or its output breaks, without exiting first", async () => {
+  await interactive(async (added) => {
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    vi.mocked(runPreview).mockImplementationOnce(async (_language, signal) => {
+      for (const listener of added("SIGHUP")) listener("SIGHUP");
+      expect(signal?.aborted).toBe(true);
+      // Closing the console repeats the event; it never cuts the cleanup short.
+      for (const listener of added("SIGHUP")) listener("SIGHUP");
+    });
+    vi.mocked(withSessionHost).mockImplementationOnce(async (_options, _logger, signal, _key, use) => {
+      await use({} as never);
+      expect(signal.aborted).toBe(true);
+    });
+    await terminalCommand(["--workbench", "bench", "--provider", "replay", "--script", "script.json"]);
+    expect(exit).not.toHaveBeenCalled();
+    vi.mocked(withSessionHost).mockImplementationOnce(async (_options, _logger, signal) => {
+      process.stdout.emit("error", Object.assign(Error("write EPIPE"), { code: "EPIPE" }));
+      expect(signal.aborted).toBe(true);
+    });
+    await terminalCommand(["--workbench", "bench", "--provider", "replay", "--script", "script.json"]);
+    expect(process.stdout.listenerCount("error")).toBe(0);
+  });
+});
+
+it("says the desktop app closed the connection and exits 1 when the host goes away", async () => {
+  await interactive(async () => {
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    vi.mocked(withProfileSession).mockRejectedValueOnce(
+      Object.assign(Error("The desktop host closed the connection."), { name: "TerminalHostLost" }),
+    );
+    expect(await terminalCommand(["--workbench", "bench", "--lang", "en"])).toBe(1);
+    expect(stderr).toHaveBeenCalledWith(
+      "VERA: The VERA app closed the connection, so the chat ended. Start it again with vera-cli chat.\n",
+    );
+  });
 });

@@ -10,11 +10,16 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createFileAccess } from "../file-access.js";
 import { systemClock } from "../host-ports.js";
 import { type DictationModelSpec, dictationCatalog } from "./catalog.js";
+import { modelHashesMatch } from "./integrity.js";
 import { DictationModels } from "./models.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs/promises")>();
   return { ...fs, rm: vi.fn(fs.rm), open: vi.fn(fs.open) };
+});
+vi.mock("./integrity.js", async (importOriginal) => {
+  const integrity = await importOriginal<typeof import("./integrity.js")>();
+  return { ...integrity, modelHashesMatch: vi.fn(integrity.modelHashesMatch) };
 });
 
 const payload = "test";
@@ -180,6 +185,7 @@ it("persists only installed selections and spoken languages, resolves offline an
     directory: join(h.root, small),
     dtype: "q8",
     language: "ro",
+    fingerprint: expect.any(String),
   });
   expect(settings.get().settings.language).toBe("system");
   await models.change({ action: "language", language: "auto" });
@@ -190,6 +196,22 @@ it("persists only installed selections and spoken languages, resolves offline an
   const reopened = h.makeSettings();
   await reopened.load();
   expect(reopened.get().settings.dictation).toEqual({ selectedModel: null, language: "auto" });
+});
+
+// 3.4: every press hashed the whole model (up to 249 MB), and the worker hashed it again.
+it("hashes an unchanged model once, not on every dictation, and again after a file changes", async () => {
+  const h = await harness();
+  await h.ready(base);
+  await h.models.change({ action: "select", id: base });
+  const hashes = vi.mocked(modelHashesMatch);
+  hashes.mockClear();
+  const first = await h.models.resolveSelected();
+  expect(await h.models.resolveSelected()).toEqual(first);
+  expect(first?.fingerprint).toBeTruthy();
+  expect(hashes).not.toHaveBeenCalled();
+  await writeFile(join(h.root, base, "config.json"), "oops");
+  expect(await h.models.resolveSelected()).toBeNull();
+  expect(hashes).toHaveBeenCalledTimes(1);
 });
 
 it("withholds a model with modified or extra local files", async () => {

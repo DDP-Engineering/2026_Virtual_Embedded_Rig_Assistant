@@ -170,7 +170,6 @@ export type AdvancedValueOf<K extends AdvancedKey> = (typeof advancedSettings)[K
   ? boolean
   : number;
 export type AdvancedValue = number | boolean;
-export type AdvancedValues = { [K in AdvancedKey]?: AdvancedValueOf<K> };
 /** A stored map as read from a file or event: not yet validated. */
 export type StoredAdvanced = Readonly<Record<string, unknown>> | undefined;
 type Patch = Partial<Record<AdvancedKey, AdvancedValue | null>>;

@@ -82,6 +82,12 @@ const PROBE_TEXT = 64 * 1024;
 const DETAIL = 2000;
 const MATCH_MS = 100;
 const INSTALL_MS = 15 * 60_000;
+/** "15 minutes", "1 minute", "50 seconds": a limit as the user reads it. */
+const duration = (ms: number) => {
+  const [count, unit] =
+    ms >= 60_000 ? [Math.round(ms / 60_000), "minute"] : [Math.max(1, Math.round(ms / 1000)), "second"];
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+};
 const PROBE_MS = 30_000;
 /** Found programs are probed only when their file changed; a hung one must not hold its plugin's status. */
 const FOUND_PROBE_MS = 8_000;
@@ -500,8 +506,10 @@ export class Provisioner implements ProgramResolver {
         try {
           const file = downloadName(entry);
           const folder = join(this.downloads, entry.sha256);
+          // A kept folder whose program was deleted is replaced by the selected archive, not reused (C14).
+          const broken = file ? !(await isFile(join(folder, ...file.split("/")))) : false;
           const failure = file
-            ? await this.download(entry, file, folder, scopedSignal, path, verifyIdentity)
+            ? await this.download(entry, file, folder, scopedSignal, path, verifyIdentity, broken)
             : "archive";
           const current = await this.options.store.load(id);
           if (current.record.sha256 !== packageSha) throw veraError("CONFLICT");
@@ -684,6 +692,9 @@ export class Provisioner implements ProgramResolver {
                 kind,
                 state: "missing",
                 problem: kind === "download" ? "download" : "install",
+                detail: `The installation did not finish within ${duration(
+                  this.options.timeouts?.installMs ?? INSTALL_MS,
+                )}.`,
               };
             }
             if (typeof outcome === "string") {
@@ -1213,16 +1224,30 @@ export class Provisioner implements ProgramResolver {
     if ("download" in install && install.download) {
       const entry = install.download[this.options.platform as PluginPlatform];
       const file = entry && downloadName(entry);
-      if (!entry || !file) return failed("download");
+      // No build for this system is not a network failure: it read "check the connection" (E6).
+      if (!entry) return failed("platform");
+      if (!file) return failed("download");
       const folder = join(this.downloads, entry.sha256);
-      if ((repair && !fetched?.has(folder)) || !(await exists(folder))) {
+      const executable = join(folder, ...file.split("/"));
+      const present = await exists(folder);
+      // A folder whose program was deleted is replaced, as Reinstall would, instead of failing every Install (C14).
+      const broken = present && !fetched?.has(folder) && !(await isFile(executable));
+      if ((repair && !fetched?.has(folder)) || !present || broken) {
         // The dependency kit's file goes through the same verification as a selected dependency archive.
         let fromKit: string | undefined;
         for (const kit of kitFolders(this.options.settings())) {
           const local = join(kit, ...dependencyKitFile(entry).split("/"));
           if (!fromKit && (await exists(local))) fromKit = local;
         }
-        const problem = await this.download(entry, file, folder, signal, fromKit, undefined, repair);
+        const problem = await this.download(
+          entry,
+          file,
+          folder,
+          signal,
+          fromKit,
+          undefined,
+          repair || broken,
+        );
         if (problem)
           return failed(
             problem,
@@ -1232,7 +1257,6 @@ export class Provisioner implements ProgramResolver {
           );
         fetched?.add(folder);
       }
-      const executable = join(folder, ...file.split("/"));
       if (!(await isFile(executable))) return failed("archive");
       return probed({ executable, ...(entry.prefix ? { prefix: entry.prefix } : {}) });
     }

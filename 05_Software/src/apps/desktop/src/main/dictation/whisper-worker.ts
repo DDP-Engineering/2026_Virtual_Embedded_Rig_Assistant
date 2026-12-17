@@ -11,6 +11,7 @@ const request = z.strictObject({
     directory: z.string().min(1),
     dtype: z.literal("q8"),
     language: dictationLanguageSchema,
+    fingerprint: z.string().min(1),
   }),
   pcm: dictationPcmSchema,
 });

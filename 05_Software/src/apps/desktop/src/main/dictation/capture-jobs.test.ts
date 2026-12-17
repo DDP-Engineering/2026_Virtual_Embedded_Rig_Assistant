@@ -18,6 +18,7 @@ const model: LocalDictationModel = {
   id: "whisper-base",
   language: "ro",
   dtype: "q8",
+  fingerprint: "verified",
 };
 const audio = () => new Float32Array(16000).fill(0.1);
 const fixture = () => {

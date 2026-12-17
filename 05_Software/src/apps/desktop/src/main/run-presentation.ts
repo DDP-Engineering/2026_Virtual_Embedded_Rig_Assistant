@@ -4,6 +4,8 @@ import { scrubProgramStatuses } from "./program-statuses.js";
 
 /** A log opened in a tab is read, scrubbed and sent over IPC whole; a longer one shows this tail. */
 const FULL_LOG_BYTES = 8 * 1024 * 1024;
+/** A Runs row shows the last 12,000 characters: at most 4 bytes each in UTF-8. */
+export const PREVIEW_LOG_BYTES = 48 * 1024;
 
 /** Projects raw host run data at publication, using the current owner's live runs policy. */
 export class RunPresentation {
@@ -50,9 +52,13 @@ export class RunPresentation {
     };
   }
 
-  async log(id: string, runId: string, full?: boolean) {
+  async log(id: string, runId: string, size?: "full" | "preview") {
     const owner = this.owner(id);
-    const log = await this.host.runner.log(owner.folder, runId, full ? FULL_LOG_BYTES : undefined);
+    const log = await this.host.runner.log(
+      owner.folder,
+      runId,
+      size === "full" ? FULL_LOG_BYTES : size === "preview" ? PREVIEW_LOG_BYTES : undefined,
+    );
     return { ...log, text: this.projector(owner)(log.text) };
   }
 

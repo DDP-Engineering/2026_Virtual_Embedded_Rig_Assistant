@@ -113,6 +113,35 @@ describe("ResourceLeases", () => {
     await held.release();
   });
 
+  // C15: within one boot a crashed holder's PID can name another process; the lease stayed BUSY until a reboot.
+  it("removes a lease whose PID now names a process that started at another time", async () => {
+    const holderStart = Date.parse("2026-11-13T09:00:00Z");
+    const holder = new ResourceLeases({ root, app: "test", pid: 999, started: holderStart });
+    await holder.acquire([claim()], owner("LOST"));
+    const lease = JSON.parse(await readFile(join(root, leaseFileName("usb:1ab1:0e11:dp8c1")), "utf8"));
+    expect(lease.startedAt).toBe("2026-11-13T09:00:00.000Z");
+    const asking = (started: number | undefined) =>
+      new ResourceLeases({
+        root,
+        app: "test",
+        pid: 101,
+        alive: () => true,
+        processStarted: async () => started,
+      });
+    // The holder itself (start within the margin) and a process the system cannot date keep the lease held.
+    await expect(asking(holderStart + 2_000).acquire([claim()], owner("RUN1"))).rejects.toEqual(
+      busy({ holder: "process 999" }),
+    );
+    await expect(asking(undefined).acquire([claim()], owner("RUN1"))).rejects.toEqual(
+      busy({ holder: "process 999" }),
+    );
+    const held = await asking(holderStart + 3_600_000).acquire([claim()], owner("RUN1"));
+    expect(held.states).toEqual({
+      psu: expect.objectContaining({ state: "unknown", runId: "LOST", reason: "holder-lost" }),
+    });
+    await held.release();
+  });
+
   it("treats an unreadable lease as held and never deletes it", async () => {
     await writeFile(join(root, leaseFileName("usb:1ab1:0e11:dp8c1")), "{not json");
     await expect(leases(101).acquire([claim()], owner("RUN1"))).rejects.toEqual(

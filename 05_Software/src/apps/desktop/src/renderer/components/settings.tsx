@@ -4,18 +4,6 @@ import {
   type SettingsSnapshot,
   supportsMinimizeToTray,
 } from "@vera/shared";
-import {
-  Globe,
-  Import,
-  Info,
-  Keyboard,
-  Mic,
-  Palette,
-  RefreshCw,
-  Server,
-  Shield,
-  SlidersHorizontal,
-} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { About } from "./about.js";
 import { AdvancedSettingsPanel } from "./advanced-settings-panel.js";
@@ -29,23 +17,6 @@ import { PrivacySettings } from "./privacy-settings.js";
 import { Providers } from "./providers.js";
 import { UpdatesPanel } from "./updates.js";
 import { WebAccessPanel } from "./web-access.js";
-
-export function useSettingsSections() {
-  const { t } = useTranslation();
-  return [
-    { id: "providers", icon: Server, label: t("settings.providers") },
-    { id: "web", icon: Globe, label: t("settings.webAccess") },
-    { id: "appearance", icon: Palette, label: t("settings.appearance") },
-    { id: "commands", icon: Server, label: t("settings.commands") },
-    { id: "dictation", icon: Mic, label: t("settings.dictation") },
-    { id: "shortcuts", icon: Keyboard, label: t("settings.shortcuts") },
-    { id: "updates", icon: RefreshCw, label: t("settings.updates") },
-    { id: "data", icon: Shield, label: t("settings.data") },
-    { id: "import-chats", icon: Import, label: t("importChats.title") },
-    { id: "advanced", icon: SlidersHorizontal, label: t("settings.advanced") },
-    { id: "about", icon: Info, label: t("settings.about") },
-  ];
-}
 
 export function Settings({
   section = "appearance",

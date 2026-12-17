@@ -76,14 +76,31 @@ export async function terminalCommand(args: string[], discover = false): Promise
     return 2;
   }
   const controller = new AbortController();
-  const stop = () => controller.abort();
-  process.once("SIGINT", stop);
-  process.once("SIGTERM", stop);
+  let signInKeys: { handoff(): void; restore(): void } | undefined;
+  // Set once the chat screen has closed and only cleanup (programs, leases, the workbench lock) is left.
+  let closing = false;
+  const closed = () => {
+    closing = true;
+    // Sign-in left the console raw, where Ctrl+C is a key nobody reads any more; cleanup needs it as a signal.
+    signInKeys?.restore();
+  };
+  // The first Ctrl+C or SIGTERM stops the chat. Another, or one during cleanup, exits at once, so a hung
+  // cleanup can always be interrupted. A closed terminal (SIGHUP) or a broken output stream starts the
+  // cleanup instead of killing the process before it stops programs and releases leases (C13).
+  const stop = (signal?: NodeJS.Signals) => {
+    if (signal !== "SIGHUP" && (controller.signal.aborted || closing))
+      process.exit(signal === "SIGTERM" ? 143 : 130);
+    controller.abort();
+  };
+  const lost = () => controller.abort();
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  process.on("SIGHUP", stop);
+  process.stdout.on("error", lost);
   const previous = Object.getOwnPropertyDescriptor(process, "stdin");
   let keyboard: ReadStream | undefined;
   let resize: NodeJS.Timeout | undefined;
 
-  let signInKeys: { handoff(): void; restore(): void } | undefined;
   try {
     if (discover) {
       const folder = await workbenchAncestor(process.cwd());
@@ -120,7 +137,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
       }
       if (profile) {
         const { takeSignInKeys, readHiddenRedirect } = await import("./terminal-chatgpt.js");
-        signInKeys = takeSignInKeys(process.stdin, stop);
+        signInKeys = takeSignInKeys(process.stdin, () => stop());
         let announced = false;
         await withProfileSession(
           profile,
@@ -135,7 +152,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
           async (session, signal) => {
             const selected = await profileLanguage(language, index >= 0, session.control?.bind(session));
             signInKeys?.handoff();
-            return runPreview(selected, signal, undefined, session);
+            return runPreview(selected, signal, undefined, session).finally(closed);
           },
         );
         return 0;
@@ -163,7 +180,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
         logger,
         controller.signal,
         key,
-        (session) => runPreview(language, controller.signal, undefined, session),
+        (session) => runPreview(language, controller.signal, undefined, session).finally(closed),
         true,
       );
     } else await runPreview(language, controller.signal);
@@ -171,6 +188,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
   } catch (error) {
     let message: string = connection.length ? copy.hostFailed : copy.failed;
     if (controller.signal.aborted) return 1;
+    if (error instanceof Error && error.name === "TerminalHostLost") message = copy.hostLost;
     const failure =
       error && typeof error === "object" && "messageKey" in error ? error.messageKey : undefined;
     if (failure === "chatgpt.browserFailed") message = copy.browserFailed;
@@ -189,5 +207,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
     }
     process.off("SIGTERM", stop);
     process.off("SIGINT", stop);
+    process.off("SIGHUP", stop);
+    process.stdout.off("error", lost);
   }
 }

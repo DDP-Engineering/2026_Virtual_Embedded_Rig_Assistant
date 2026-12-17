@@ -10,6 +10,8 @@ type View = {
   state: SessionState;
   reasoning: Record<string, string>;
   updates: Record<string, string>;
+  /** Characters of tool-call arguments each streaming reply has written so far (A10). */
+  inputs: Record<string, number>;
 };
 /** Live reasoning and tool output are previews: only this many trailing characters of each are kept. */
 const LIVE_TAIL = 500_000;
@@ -18,7 +20,7 @@ const RECONCILE_TIMEOUT_MS = 30_000;
 const tail = (text: string) => (text.length > LIVE_TAIL ? text.slice(-LIVE_TAIL) : text);
 /** Folds a frame's events in arrival order; reasoning and updates are copied once per batch. */
 function applyBatch(old: View, batch: readonly SessionEvent[]): View {
-  let { state, reasoning, updates } = old;
+  let { state, reasoning, updates, inputs } = old;
   for (const event of batch) {
     state = applySessionEvent(state, event);
     if (event.type === "reasoning.delta") {
@@ -30,9 +32,19 @@ function applyBatch(old: View, batch: readonly SessionEvent[]): View {
     } else if (event.type === "tool.done" && Object.hasOwn(updates, event.callId)) {
       if (updates === old.updates) updates = { ...updates };
       delete updates[event.callId];
-    }
+    } else if (event.type === "tool.input") {
+      if (inputs === old.inputs) inputs = { ...inputs };
+      inputs[event.messageId] = (inputs[event.messageId] ?? 0) + event.chars;
+    } else if (event.type === "message.done" && Object.hasOwn(inputs, event.messageId)) {
+      if (inputs === old.inputs) inputs = { ...inputs };
+      delete inputs[event.messageId];
+    } else if (
+      (event.type === "turn.done" || event.type === "session.interrupted") &&
+      Object.keys(inputs).length
+    )
+      inputs = {};
   }
-  return { ...old, state, reasoning, updates };
+  return { ...old, state, reasoning, updates, inputs };
 }
 
 /**
@@ -118,7 +130,15 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
         drop(); // The snapshot is newer than anything still queued from the previous subscription.
         setError(undefined);
         modelRef = snapshot.modelRef;
-        setView({ id, workbenchId, projection: attempt, state: snapshot, reasoning: {}, updates: {} });
+        setView({
+          id,
+          workbenchId,
+          projection: attempt,
+          state: snapshot,
+          reasoning: {},
+          updates: {},
+          inputs: {},
+        });
         off = api.subscribe("session", id, seq, (event: SessionEvent) => {
           if (cancelled || invalidated || current !== generation) return;
           if (

@@ -48,6 +48,7 @@ export function Composer({
   state,
   disabled,
   draftDisabled = false,
+  controlsDisabled = false,
   sendDisabled: sendingLocked = false,
   archived = false,
   send,
@@ -74,6 +75,8 @@ export function Composer({
   state: ComposerState;
   disabled: boolean;
   draftDisabled?: boolean;
+  /** An action (Stop, a model or mode change) is settling: its controls wait, the draft stays editable. */
+  controlsDisabled?: boolean;
   sendDisabled?: boolean;
   archived?: boolean;
   send: (text: string, images?: string[]) => Promise<boolean>;
@@ -111,6 +114,8 @@ export function Composer({
   }, [draftKey]);
   const [token, setToken] = useState<{ start: number; end: number; query: string }>();
   const [matches, setMatches] = useState<string[]>([]);
+  /** More files match than the list shows (A11): the list says so, typing more narrows it. */
+  const [moreMatches, setMoreMatches] = useState(false);
   const [selected, setSelected] = useState(0);
   const [completionError, setCompletionError] = useState<unknown>();
   const [reasoningNotice, setReasoningNotice] = useState<HTMLDivElement | null>(null);
@@ -228,14 +233,17 @@ export function Composer({
   useEffect(() => {
     let cancelled = false;
     setMatches([]);
+    setMoreMatches(false);
     setCompletionError(undefined);
     setSelected(0);
     if (!token || locked) return;
     const timer = window.setTimeout(() => {
       void api
         .invoke("workbench.files", { query: token.query })
-        .then((paths) => {
-          if (!cancelled) setMatches(paths);
+        .then(({ paths, truncated }) => {
+          if (cancelled) return;
+          setMatches(paths);
+          setMoreMatches(truncated);
         })
         .catch((e) => {
           if (!cancelled) setCompletionError(e);
@@ -276,10 +284,26 @@ export function Composer({
     try {
       const message = withMentions(submitted.text, sent);
       if (await (sentImages.length ? send(message, sentImages) : send(message))) {
-        if (draftKey && drafts.get(draftKey) === submitted) {
-          drafts.delete(draftKey);
-          draftUpdates.dispatchEvent(new Event(draftKey));
-        } else if (!draftKey && draft.current === submitted) updateDraft("");
+        // Text typed after the sent text while the send was pending stays; the sent text itself goes.
+        // A draft edited elsewhere (not only appended to) is left whole rather than guessed at.
+        const unsent = (current: { text: string } | undefined) =>
+          current === submitted
+            ? ""
+            : current?.text.startsWith(submitted.text)
+              ? current.text.slice(submitted.text.length).replace(/^\s+/, "")
+              : undefined;
+        if (draftKey) {
+          const current = drafts.get(draftKey);
+          const rest = unsent(current);
+          if (current && rest !== undefined) {
+            if (rest) drafts.set(draftKey, { text: rest, revision: current.revision + 1 });
+            else drafts.delete(draftKey);
+            draftUpdates.dispatchEvent(new Event(draftKey));
+          }
+        } else {
+          const rest = unsent(draft.current);
+          if (rest !== undefined) updateDraft(rest);
+        }
         if (sessionId && sent.length) attachments?.clear(sessionId, sent);
         if (sessionId && workbenchId && sentImages.length)
           attachments?.clearImages?.(workbenchId, sessionId, sentImages);
@@ -459,6 +483,12 @@ export function Composer({
             ))}
           </div>
         )}
+        {/* Beside the listbox, not in it: arrow keys and Enter move only between the paths. */}
+        {matches.length > 0 && moreMatches && (
+          <p className="muted path-completions-more" data-path-more>
+            {t("chat.morePaths")}
+          </p>
+        )}
         {completionError !== undefined && <ErrorMessage error={completionError} />}
         <div className="composer-controls">
           <label>
@@ -466,7 +496,7 @@ export function Composer({
             <select
               aria-label={t("chat.model")}
               data-model-picker
-              disabled={locked || running}
+              disabled={locked || running || controlsDisabled}
               value={state.modelRef ?? ""}
               onChange={(e) => void setModel(e.target.value || null)}
             >
@@ -489,14 +519,14 @@ export function Composer({
             <ReasoningPicker
               sessionId={sessionId}
               state={state}
-              disabled={disabled}
+              disabled={disabled || controlsDisabled}
               catalogVersion={subscriptionModels.dataUpdatedAt + providers.dataUpdatedAt}
               noticeHost={reasoningNotice}
             />
           )}
           <PermissionPicker
             mode={state.mode}
-            disabled={disabled}
+            disabled={disabled || controlsDisabled}
             change={setMode}
             workbenchId={workbenchId}
           />
@@ -536,7 +566,16 @@ export function Composer({
               <span className="sr-only">{t("chat.send")}</span>
             </button>
             {running && (
-              <button type="button" data-action="stop-session" disabled={disabled} onClick={stop}>
+              <button
+                type="button"
+                data-action="stop-session"
+                disabled={disabled || controlsDisabled}
+                onClick={() => {
+                  stop();
+                  // The button leaves with the turn; what the user types next belongs in the draft.
+                  input.current?.focus();
+                }}
+              >
                 <Square aria-hidden="true" />
                 <span className="sr-only">{t("chat.stop")}</span>
               </button>

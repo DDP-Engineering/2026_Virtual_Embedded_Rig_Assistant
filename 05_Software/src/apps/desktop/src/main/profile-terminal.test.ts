@@ -770,6 +770,11 @@ it("binds setup confirmation to the reviewed local, catalog or workbench package
   const install = vi.fn(async () => ({ id: "meter" }));
   const trustScoped = vi.fn(async () => ({ id: "meter" }));
   const catalogInstall = vi.fn(async () => ({ id: "meter" }));
+  const catalogReview = vi.fn(async () => ({
+    review,
+    source: "https://fixture.invalid/meter.zip",
+    tier: "official",
+  }));
   const scoped = {
     reviewScoped: vi.fn(async () => review),
     trustScoped,
@@ -784,7 +789,7 @@ it("binds setup confirmation to the reviewed local, catalog or workbench package
   Object.assign(host, {
     plugins: { review: vi.fn(async () => review), install, forWorkbench },
     catalog: {
-      review: vi.fn(async () => ({ review, source: "https://fixture.invalid/meter.zip", tier: "official" })),
+      review: catalogReview,
       install: catalogInstall,
     },
     provisionPlugin,
@@ -806,6 +811,18 @@ it("binds setup confirmation to the reviewed local, catalog or workbench package
     await expect(apply(stale.token)).rejects.toMatchObject({ code: "CONFLICT" });
     expect(install).not.toHaveBeenCalled();
     review.sha256 = sha256;
+    // The terminal learns why a catalog action failed; any other message key stays in the app.
+    const catalog = {
+      op: "pluginSetup",
+      request: { action: "review", source: "catalog", target: "meter" },
+    } as const;
+    catalogReview.mockRejectedValueOnce({ code: "CONFLICT", messageKey: "plugins.catalogError.downgrade" });
+    await expect(call(catalog)).rejects.toEqual({
+      code: "CONFLICT",
+      messageKey: "plugins.catalogError.downgrade",
+    });
+    catalogReview.mockRejectedValueOnce({ code: "INVALID", messageKey: "plugins.detail.internal" });
+    await expect(call(catalog)).rejects.toEqual({ code: "INVALID", messageKey: "errors.INVALID" });
     for (const [source, target] of [
       ["local", "/fixture"],
       ["local", "/fixture.zip"],

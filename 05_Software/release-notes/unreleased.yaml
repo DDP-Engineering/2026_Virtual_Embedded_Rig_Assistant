@@ -1,3 +1,143 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: While a reply runs, the chat shows the model's reasoning and the tool call it is writing.
+      ro: Cât rulează un răspuns, chatul arată raționamentul modelului și apelul pe care îl scrie.
+      de: Während einer Antwort zeigt der Chat das Denken des Modells und den Werkzeugaufruf.
+      fr: Pendant une réponse, le chat montre le raisonnement du modèle et l’appel d’outil en cours.
+  - category: new
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: Set context and output limits for every ticked model of a preset provider.
+      ro: Setează limitele de context și de ieșire pentru fiecare model bifat al unui furnizor.
+      de: Kontext- und Ausgabelimits lassen sich für jedes gewählte Modell eines Anbieters setzen.
+      fr: Définissez les limites de contexte et de sortie pour chaque modèle coché d’un fournisseur.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Files says when semantic search is unavailable and how to restore it.
+      ro: Fișiere arată când căutarea semantică nu e disponibilă și cum se repară.
+      de: Dateien zeigt, wenn die semantische Suche fehlt, und wie man sie wiederherstellt.
+      fr: Fichiers indique quand la recherche sémantique manque et comment la rétablir.
+  - category: improved
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: LM Studio models get a larger default output limit; their API key is marked optional.
+      ro: Modelele LM Studio au o limită de ieșire mai mare; cheia lor API e marcată opțională.
+      de: LM-Studio-Modelle erhalten ein höheres Ausgabelimit; ihr API-Schlüssel ist optional.
+      fr: Les modèles LM Studio ont une sortie plus grande par défaut ; leur clé API est facultative.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: When the output limit stops replies again, the notice says how to raise it.
+      ro: Când limita de ieșire oprește din nou răspunsul, nota spune cum o măriți.
+      de: Stoppt das Ausgabelimit erneut eine Antwort, sagt der Hinweis, wie man es erhöht.
+      fr: Si la limite de sortie arrête encore une réponse, l’avis explique comment l’augmenter.
+  - category: improved
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: Documents stay searchable by keyword when semantic search is unavailable.
+      ro: Documentele rămân căutabile după cuvinte cheie când căutarea semantică lipsește.
+      de: Dokumente bleiben per Stichwort durchsuchbar, wenn die semantische Suche fehlt.
+      fr: Les documents restent consultables par mot-clé sans recherche sémantique.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Long tool results and command output lose only what does not fit, at whole lines.
+      ro: Rezultatele lungi și ieșirea comenzilor pierd doar ce nu încape, la rânduri întregi.
+      de: Lange Ergebnisse und Befehlsausgaben verlieren nur, was nicht passt, in ganzen Zeilen.
+      fr: Les longs résultats et sorties de commande ne perdent que l’excédent, par lignes entières.
+  - category: improved
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: The first window leaves the chat visible, and disabled buttons look disabled.
+      ro: Prima fereastră lasă chatul vizibil, iar butoanele inactive arată inactive.
+      de: Das erste Fenster lässt den Chat sichtbar, und inaktive Schaltflächen wirken inaktiv.
+      fr: La première fenêtre laisse le chat visible et les boutons inactifs semblent inactifs.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: You can keep typing while Stop or a model or mode change takes effect.
+      ro: Poți scrie în continuare cât timp Stop sau schimbarea modelului ori a modului se aplică.
+      de: Du kannst weiterschreiben, während Stopp oder ein Modell- oder Moduswechsel wirkt.
+      fr: Vous pouvez continuer à écrire pendant un arrêt ou un changement de modèle ou de mode.
+  - category: improved
+    topic: { en: Workbench, ro: Workbench, de: Workbench, fr: Banc de travail }
+    text:
+      en: VERA starts faster, indexes busy folders sooner and does less work per message.
+      ro: VERA pornește mai repede, indexează mai rapid dosarele active și lucrează mai puțin.
+      de: VERA startet schneller, indiziert aktive Ordner früher und arbeitet pro Nachricht weniger.
+      fr: VERA démarre plus vite, indexe plus tôt les dossiers actifs et travaille moins par message.
+  - category: fixed
+    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
+    text:
+      en: Command output with non-ASCII characters is no longer garbled under restricted PowerShell.
+      ro: Ieșirea comenzilor cu caractere non-ASCII nu mai e alterată în PowerShell restricționat.
+      de: Befehlsausgaben mit Sonderzeichen bleiben unter eingeschränkter PowerShell korrekt.
+      fr: Les sorties avec caractères non ASCII restent correctes sous PowerShell restreint.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: Stop ends a turn even when a tool does not respond, and dropped connections are named.
+      ro: Stop încheie tura chiar dacă un instrument nu răspunde; conexiunile căzute sunt numite.
+      de: Stopp beendet eine Runde auch ohne Antwort des Werkzeugs; Verbindungsabbrüche werden benannt.
+      fr: Arrêter termine un tour même si un outil ne répond pas ; les coupures sont signalées.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Chat }
+    text:
+      en: The model can use a tool right after finding it, instead of being told it is unknown.
+      ro: Modelul poate folosi un instrument imediat după ce l-a găsit, fără eroarea „necunoscut”.
+      de: Das Modell kann ein gefundenes Werkzeug sofort nutzen, statt „unbekannt“ zu hören.
+      fr: Le modèle peut utiliser un outil dès qu’il l’a trouvé, sans erreur « inconnu ».
+  - category: fixed
+    topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
+    text:
+      en: Stopping a program on Windows and quitting VERA can no longer hang.
+      ro: Oprirea unui program pe Windows și închiderea VERA nu se mai pot bloca.
+      de: Das Stoppen eines Programms unter Windows und das Beenden von VERA hängen nicht mehr.
+      fr: Arrêter un programme sous Windows et quitter VERA ne peuvent plus se bloquer.
+  - category: fixed
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Git status follows your line-ending setting and says when a repository is too large.
+      ro: Starea Git respectă setarea de sfârșit de rând și spune când depozitul e prea mare.
+      de: Der Git-Status folgt der Zeilenende-Einstellung und meldet zu große Repositorys.
+      fr: L’état Git suit le réglage des fins de ligne et signale un dépôt trop volumineux.
+  - category: fixed
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Settings changed in the command line and in the app no longer undo each other.
+      ro: Setările schimbate în linia de comandă și în aplicație nu se mai anulează reciproc.
+      de: Einstellungen aus Kommandozeile und App heben sich nicht mehr gegenseitig auf.
+      fr: Les réglages modifiés en ligne de commande et dans l’app ne s’annulent plus.
+  - category: fixed
+    topic: { en: Command line, ro: Linie de comandă, de: Kommandozeile, fr: Ligne de commande }
+    text:
+      en: The terminal chat says why a turn or plugin action failed and exits cleanly when closed.
+      ro: Chatul din terminal spune de ce a eșuat o tură sau un plugin și se închide curat.
+      de: Der Terminal-Chat nennt den Grund eines Fehlers und beendet sich sauber.
+      fr: Le chat du terminal explique un échec de tour ou de plugin et se ferme proprement.
+  - category: fixed
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: Plugin installs repair deleted programs and name outdated links, missing builds and timeouts.
+      ro: Instalarea repară programele șterse și numește linkuri vechi, versiuni lipsă și depășiri.
+      de: Installationen reparieren gelöschte Programme und nennen alte Links, fehlende Builds, Zeitlimits.
+      fr: L’installation répare les programmes supprimés et signale liens périmés, builds absents, délais.
+  - category: fixed
+    topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
+    text:
+      en: Session titles end at a word, sidebar errors show above the list, and drafts are sent once.
+      ro: Titlurile se termină la un cuvânt, erorile apar deasupra listei, iar textul pleacă o dată.
+      de: Titel enden an einem Wort, Fehler stehen über der Liste, Entwürfe gehen nur einmal raus.
+      fr: Les titres finissent sur un mot, les erreurs sont au-dessus de la liste, l’envoi est unique.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: Imports, file picks and reads say what was left out, including scanned PDF pages.
+      ro: Importurile, alegerea fișierelor și citirile spun ce a rămas pe dinafară, inclusiv pagini scanate.
+      de: Importe, Dateiauswahl und Lesevorgänge nennen Ausgelassenes, auch gescannte PDF-Seiten.
+      fr: Imports, choix de fichiers et lectures signalent ce qui manque, y compris les pages scannées.

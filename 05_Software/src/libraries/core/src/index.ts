@@ -43,7 +43,7 @@ export * from "./plugins/launcher.js";
 export * from "./plugins/leases.js";
 export * from "./plugins/node-process-host.js";
 export * from "./plugins/parts-port.js";
-export { killProcessTree } from "./plugins/process-tree.js";
+export { killProcessTree, processStartTime } from "./plugins/process-tree.js";
 export type { PluginProgramHook } from "./plugins/program-extension.js";
 export * from "./plugins/program-request.js";
 export * from "./plugins/program-tools.js";

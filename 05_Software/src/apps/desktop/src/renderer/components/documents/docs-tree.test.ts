@@ -16,6 +16,7 @@ import { DocsTab } from "./docs-tab.js";
 import { folderSummaries } from "./docs-tree.js";
 import { DocumentTabs } from "./document-tabs.js";
 import { GitDiffView } from "./git-diff-view.js";
+import { closeKeptGitStatus, GIT_VIEW_KEEP_MS } from "./git-status.js";
 import { DocumentViewerProvider } from "./viewer-context.js";
 import "../../i18n.js";
 
@@ -78,6 +79,8 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   if (container?.isConnected) await unmount();
+  // A Git view outlives its Files tab for a while; each test starts without one.
+  closeKeptGitStatus();
 });
 const row = (path: string) =>
   container.querySelector<HTMLElement>(`[role="treeitem"][data-tree-path="${path}"]`);
@@ -199,6 +202,37 @@ it("voices comparison and folder counts and gives virtual deletions only Git act
   );
   await click(getByRole(container, "button", { name: "Refresh Git status" }));
   expect(invoke.mock.calls).toContainEqual(["git.status", expect.objectContaining({ action: "refresh" })]);
+});
+
+it("keeps the Git view of a hidden Files tab for a minute, so coming back does not read it again", async () => {
+  const invoke = mockGit(() => ({
+    state: "ready",
+    branch: { kind: "named", name: "main" },
+    changed: 0,
+    conflicts: 0,
+    entries: [],
+  }));
+  const actions = () =>
+    invoke.mock.calls
+      .filter(([channel]) => channel === "git.status")
+      .map(([, request]) => (request as Request<"git.status">).action);
+  await mount(id, undefined, true);
+  expect(actions()).toEqual(["open"]);
+  await unmount();
+  await mount(id, undefined, true);
+  // Shown at once from the kept view: no second open, no close in between.
+  expect(actions()).toEqual(["open"]);
+  expect(container.querySelector(".git-info")?.textContent).toContain("Branch main");
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await unmount();
+    await act(async () => vi.advanceTimersByTime(GIT_VIEW_KEEP_MS - 1));
+    expect(actions()).toEqual(["open"]);
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(actions()).toEqual(["open", "close"]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("checks tracking only for the open menu and reuses an inert central history tab", async () => {

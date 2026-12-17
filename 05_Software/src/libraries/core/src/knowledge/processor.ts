@@ -16,7 +16,7 @@ import { binaryDocumentKinds, isDocumentKindIn } from "@vera/shared";
 import { z } from "zod";
 import { PathGuard } from "../workbench/path-guard.js";
 import { chunkDocument, needsOcr } from "./chunk.js";
-import type { EmbeddingPort } from "./embedding.js";
+import { type EmbeddingPort, embeddingModelUnavailable } from "./embedding.js";
 import {
   type Extraction,
   extractHtml,
@@ -24,7 +24,7 @@ import {
   extractMarkdown,
   extractText,
 } from "./extraction.js";
-import type { DocumentInput, DocumentProcessor } from "./ingest.js";
+import type { DocumentInput, DocumentProcessor, DocumentResult } from "./ingest.js";
 import { sourceLimit } from "./kinds.js";
 import { OfficeLimitError, officeFormat } from "./office-format.js";
 import { decodeDocumentText, isBinaryDocumentText } from "./text-source.js";
@@ -156,6 +156,24 @@ function saveCache(input: DocumentInput, extraction: Extraction) {
     }
   }
 }
+/** The source's stat, refusing a link or a non-file anywhere on its path below the root. */
+async function ordinarySource(root: string, path: string) {
+  const parts = path.split("/");
+  for (let n = 1; n <= parts.length; n++) {
+    const stat = await lstat(join(root, ...parts.slice(0, n)));
+    if (stat.isSymbolicLink() || (n < parts.length ? !stat.isDirectory() : !stat.isFile()))
+      throw Error("Source is redirected.");
+  }
+  return lstat(join(root, ...parts));
+}
+/**
+ * The identity a hash verification depends on: any write or replacement changes the change time,
+ * which user code cannot set back, so an unchanged identity means unchanged verified bytes.
+ */
+export async function documentSourceIdentity(root: string, path: string): Promise<string> {
+  const stat = await ordinarySource(root, path);
+  return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
+}
 /** Verify the whole source, retaining its bytes only for callers that need them. */
 export function verifyDocumentSource(input: DocumentInput): Promise<Uint8Array>;
 export function verifyDocumentSource(input: DocumentInput, mode: "hash-only"): Promise<undefined>;
@@ -166,15 +184,7 @@ export async function verifyDocumentSource(
   allowed(input);
   const guard = await PathGuard.create(input.root);
   const target = await guard.resolve(input.path);
-  const ordinary = async () => {
-    const parts = input.path.split("/");
-    for (let n = 1; n <= parts.length; n++) {
-      const stat = await lstat(join(input.root, ...parts.slice(0, n)));
-      if (stat.isSymbolicLink() || (n < parts.length ? !stat.isDirectory() : !stat.isFile()))
-        throw Error("Source is redirected.");
-    }
-    return lstat(target.absolute);
-  };
+  const ordinary = () => ordinarySource(input.root, input.path);
   const before = await ordinary();
   // Up to the largest allowed size: a document a raised setting selected stays readable (REQ-FUNC-486d6a86).
   if (before.size > sourceLimit(input.kind)) throw Error("Source exceeds budget.");
@@ -262,12 +272,27 @@ export function createDocumentProcessor(
           fitsPassage,
         );
     let vectors: Float32Array[] | undefined;
+    let semantic: DocumentResult["semantic"];
     if (embeddings && chunks.length) {
       vectors = [];
-      for (let start = 0; start < chunks.length; start += EMBED_BATCH) {
-        allowed(input);
-        const batch = chunks.slice(start, start + EMBED_BATCH).map((c) => c.text);
-        vectors.push(...(await embeddings.embed(input.root, batch, input.signal)));
+      try {
+        for (let start = 0; start < chunks.length; start += EMBED_BATCH) {
+          allowed(input);
+          const batch = chunks.slice(start, start + EMBED_BATCH).map((c) => c.text);
+          vectors.push(...(await embeddings.embed(input.root, batch, input.signal)));
+        }
+      } catch (error) {
+        // The document still gets its keyword index whatever the embedding failure, and search falls
+        // back to keyword results for it; the vectors follow on a later pass. A missing or altered model
+        // is an installation problem the user is told about; any other failure (a crashed worker, a
+        // passage over the token budget) only costs this document its vectors.
+        input.signal?.throwIfAborted();
+        if ((error as { name?: unknown } | null)?.name === "AbortError") throw error;
+        vectors = undefined;
+        semantic = {
+          unavailable: error instanceof Error ? error.message : "Embedding failed.",
+          ...(!embeddingModelUnavailable(error) && { failed: true as const }),
+        };
       }
     }
     allowed(input);
@@ -278,6 +303,7 @@ export function createDocumentProcessor(
           ...pages,
           chunks,
           derived: { extraction, ...(vectors && embeddings ? { vectors, modelId: embeddings.modelId } : {}) },
+          ...(semantic && { semantic }),
         };
   };
   async function extract(input: DocumentInput, bytes: Uint8Array): Promise<Extraction | undefined> {

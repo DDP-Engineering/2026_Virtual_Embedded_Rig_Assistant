@@ -37,9 +37,11 @@ function visible(bounds: Bounds, displays: Bounds[]): boolean {
 }
 
 export async function loadWindowState(path: string, displays: Bounds[]): Promise<WindowState> {
+  // The default width keeps the right panel beside the chat: below 1280 px it overlays the centre
+  // (renderer-foundation), covering Send on the first start. A narrower screen gets its full width.
   const defaults: WindowState = {
     bounds: {
-      width: Math.max(1024, Math.min(1200, displays[0]?.width ?? 1200)),
+      width: Math.max(1024, Math.min(1280, displays[0]?.width ?? 1280)),
       height: Math.max(640, Math.min(800, displays[0]?.height ?? 800)),
     },
   };

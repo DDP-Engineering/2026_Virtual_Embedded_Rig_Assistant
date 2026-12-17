@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type BrowserContext, chromium, type LaunchOptions } from "playwright-core";
+import type { BrowserContext, LaunchOptions } from "playwright-core";
 import { BrowserError } from "./failure.js";
 import { checkBrowserProfile, prepareBrowserProfile } from "./restrictions.js";
 
@@ -92,6 +92,9 @@ export async function launchBrowser(
   const cancel = () => void close().catch(() => {});
   try {
     const configuration = await prepareBrowserProfile(profile, proxyServer);
+    signal.throwIfAborted();
+    // playwright-core loads with the first browser, not at app start (D5).
+    const { chromium } = await import("playwright-core");
     signal.throwIfAborted();
     // Playwright uses the local debugging pipe. Only a fresh non-persistent context is exposed.
     profileContext = await chromium.launchPersistentContext(profile, {

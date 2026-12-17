@@ -84,6 +84,44 @@ it("carries host-owned Cmd quoting through the runner without adding model-contr
   await runner.stopRun(root, String(result.handle));
 });
 
+it("starts Windows PowerShell under Cmd with the UTF-8 code page while the approval names PowerShell", async () => {
+  if (!ctx.programs?.host.shell) throw Error("Missing shell host");
+  const powershell = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
+  ctx.programs.host.shell.resolve = async () => ({ executable: powershell, kind: "powershell" });
+  ctx.programs.host.shell.environment = () => ({ ComSpec: "D:\\Win\\System32\\cmd.exe", PATH: "C:\\bin" });
+  const command = `Get-Content -Encoding UTF8 "a & b.txt" | Select-String '%PATH%'`;
+  const call = await prepare({ command, background: true });
+  const result = await call.apply(signal());
+  expect(call.request).toMatchObject({ executable: powershell, args: [command] });
+  const started = host.programs[0];
+  expect(started?.executable).toBe("D:\\Win\\System32\\cmd.exe");
+  expect(started?.options.windowsVerbatimArguments).toBe(true);
+  expect(started?.args.at(-1)).toMatch(/^"chcp 65001 >nul & "C:\\Windows\\.*powershell\.exe" -NoLogo/);
+  // The command itself never reaches Cmd's parser; it travels in the environment.
+  expect(started?.args.join(" ")).not.toContain("a & b.txt");
+  expect(started?.options.env).toMatchObject({ PATH: "C:\\bin" });
+  expect(started?.options.env.VERA_COMMAND_SCRIPT).toContain(command.replaceAll("'", "''"));
+  await runner.stopRun(root, String(result.handle));
+});
+
+it("keeps command output in proportion to the tool result size setting", async () => {
+  const base = ctx;
+  ctx = {
+    ...ctx,
+    advanced: ((key: string) => (key === "toolResultChars" ? 8000 : base.advanced?.(key as never))) as never,
+  };
+  const call = await prepare({ command: "echo long", background: true });
+  const result = await call.apply(signal());
+  host.programs[0]?.print(`${"x".repeat(5000)}\nlast line\n`);
+  const read = (await programOutputTool.execute(ctx, { handle: result.handle }, signal())) as {
+    output: string;
+  };
+  // 3/8 of 8,000: 3,000 characters, ending with the newest output.
+  expect(read.output.length).toBeLessThanOrEqual(3000);
+  expect(read.output).toMatch(/last line\n$/);
+  await runner.stopRun(root, String(result.handle));
+});
+
 it("records explicit command identity and canonical cwd, and shares UI Stop with the agent handle", async () => {
   const command = "echo 'ready'";
   const call = await prepare({ command, cwd: "cwd", background: true });

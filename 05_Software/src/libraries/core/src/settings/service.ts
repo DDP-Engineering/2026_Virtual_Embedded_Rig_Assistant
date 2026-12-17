@@ -52,6 +52,8 @@ export function repairSettings(stored: unknown, defaults: Settings): Settings {
 
 export class SettingsService {
   private state: SettingsSnapshot | undefined;
+  /** The file content `state` was read from or written as; another process's save changes the file. */
+  private stored: string | undefined;
   private loading: Promise<void> | undefined;
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
@@ -78,8 +80,10 @@ export class SettingsService {
     const raw = await this.host.files.read(this.host.paths.settings);
     if (raw === undefined) {
       const defaults = defaultSettings(this.host.uuid());
-      await this.host.files.writeAtomic(this.host.paths.settings, JSON.stringify(defaults, null, 2));
+      const text = JSON.stringify(defaults, null, 2);
+      await this.host.files.writeAtomic(this.host.paths.settings, text);
       this.state = { settings: defaults };
+      this.stored = text;
       return;
     }
     let stored: unknown;
@@ -91,14 +95,38 @@ export class SettingsService {
     const parsed = settingsSchema.safeParse(stored);
     if (parsed.success) {
       this.state = { settings: parsed.data };
+      this.stored = raw;
       return;
     }
     // One stale or mistyped key must not keep the application from starting: the file as found is kept
     // beside the repaired one, which holds every valid stored value and defaults for the rest.
     const repaired = repairSettings(stored, defaultSettings(this.host.uuid()));
+    const text = JSON.stringify(repaired, null, 2);
     await this.host.files.writeAtomic(`${this.host.paths.settings}.damaged`, raw);
-    await this.host.files.writeAtomic(this.host.paths.settings, JSON.stringify(repaired, null, 2));
+    await this.host.files.writeAtomic(this.host.paths.settings, text);
     this.state = { settings: repaired };
+    this.stored = text;
+  }
+
+  /**
+   * Adopts a valid file another VERA process (the CLI beside the desktop) saved since this one last read
+   * or wrote it, so a save applies its patch to the current settings instead of undoing theirs. An
+   * unreadable or invalid file keeps the settings in memory. True when the settings changed.
+   */
+  private async refresh(): Promise<boolean> {
+    const raw = await this.host.files.read(this.host.paths.settings).catch(() => undefined);
+    if (raw === undefined || raw === this.stored) return false;
+    let parsed: ReturnType<typeof settingsSchema.safeParse>;
+    try {
+      parsed = settingsSchema.safeParse(JSON.parse(raw));
+    } catch {
+      return false;
+    }
+    if (!parsed.success) return false;
+    this.stored = raw;
+    if (JSON.stringify(parsed.data) === JSON.stringify(this.state?.settings)) return false;
+    this.state = { settings: parsed.data };
+    return true;
   }
 
   get(): SettingsSnapshot {
@@ -115,19 +143,25 @@ export class SettingsService {
     if (!parsed.success) throw veraError("INVALID");
     return this.enqueue(async () => {
       await this.load();
+      let changed = await this.refresh();
       const current = this.get();
-      if (when && !when(current)) return current;
-      const next = mergeSettings(current.settings, parsed.data);
-      if (JSON.stringify(next) !== JSON.stringify(current.settings)) {
-        await this.host.files.writeAtomic(this.host.paths.settings, JSON.stringify(next, null, 2));
-        this.state = { settings: next };
-        // Observers cannot turn an already committed save into a failed update.
+      if (!when || when(current)) {
+        const next = mergeSettings(current.settings, parsed.data);
+        if (JSON.stringify(next) !== JSON.stringify(current.settings)) {
+          const text = JSON.stringify(next, null, 2);
+          await this.host.files.writeAtomic(this.host.paths.settings, text);
+          this.state = { settings: next };
+          this.stored = text;
+          changed = true;
+        }
+      }
+      // Observers cannot turn an already committed save into a failed update.
+      if (changed)
         try {
           this.host.changed();
         } catch {
           /* delivery is best effort */
         }
-      }
       return this.get();
     });
   }

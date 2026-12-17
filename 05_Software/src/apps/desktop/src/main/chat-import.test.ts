@@ -124,6 +124,36 @@ it("skips redirected directories and reports replaced files or unknown handles w
   });
 });
 
+// A11: a chat past the import limits read only "Import failed"; the result now says why.
+it("says a chat failed because it is past the import limits", async () => {
+  const { root, claude, codex, codexPath } = await fixture();
+  const long = "x".repeat(4 * 1024 * 1024 + 1);
+  await writeFile(
+    codexPath,
+    [
+      { type: "session_meta", payload: { cwd: root } },
+      { type: "event_msg", payload: { type: "user_message", message: "Large question" } },
+      { type: "event_msg", payload: { type: "agent_message", message: long } },
+    ]
+      .map((line) => JSON.stringify(line))
+      .join("\n"),
+  );
+  const write = vi.fn(async () => true);
+  const host = new ChatImports({
+    roots: { claude, codex },
+    recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
+    scrub: (text) => text,
+    withWorkbench: async (_destination, task) => task(write),
+  });
+  const catalog = await host.list();
+  const large = catalog.chats.find(({ source }) => source === "codex")!;
+  const destination = catalog.destinations[0]!.key;
+  expect(await host.import({ destination, ids: [large.id] })).toEqual([
+    { id: large.id, status: "failed", reason: "too-large" },
+  ]);
+  expect(write).not.toHaveBeenCalled();
+});
+
 it("keeps the Codex thread identity and visible completed items after a rollback", async () => {
   const { root, codex } = await fixture();
   const old = (await discoverChats("codex", codex)).chats[0]!;

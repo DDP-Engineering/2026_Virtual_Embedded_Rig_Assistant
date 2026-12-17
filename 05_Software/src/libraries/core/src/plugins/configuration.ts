@@ -12,6 +12,8 @@ import { parseRegistry } from "./resource-registry.js";
 
 /** At most this many workbench files are checked per parameter. */
 const MATCHES_MAX = 64;
+/** At most this many folders are searched per path segment; a cap at 64 here hid later matches (A11). */
+const FOLDERS_MAX = 4096;
 
 export interface SettingPorts {
   /** The open workbench's root; without one, workbench files stay unchecked. */
@@ -51,18 +53,35 @@ async function fileState(
   guard: PathGuard,
   setting: Extract<PluginSetting, { kind: "workbench-file" }>,
 ): Promise<Pick<PluginSettingState, "state" | "paths" | "problem">> {
-  const paths = await expand(root, setting.path.split("/"));
-  if (!paths.length) return { state: "missing" };
+  const { paths, truncated } = await expand(root, setting.path.split("/"));
+  // A search cut short cannot say a file is missing, and a valid result covers only the files checked.
+  if (!paths.length)
+    return truncated
+      ? { state: "unchecked", problem: `${setting.path} matches too many folders to search.` }
+      : { state: "missing" };
   for (const path of paths) {
     const problem = await check(guard, path, setting.format);
     if (problem) return { state: "invalid", paths, problem };
   }
-  return { state: "present", paths };
+  return truncated
+    ? {
+        state: "present",
+        paths,
+        problem: `More than ${MATCHES_MAX} files match ${setting.path}; only the first ${MATCHES_MAX} were checked.`,
+      }
+    : { state: "present", paths };
 }
 
-/** The existing workbench paths a declared path matches; `*` is one name, never a dot folder. */
-async function expand(root: string, segments: readonly string[]): Promise<string[]> {
+/**
+ * The existing workbench paths a declared path matches; `*` is one name, never a dot folder. At most
+ * MATCHES_MAX paths and FOLDERS_MAX folders per segment; `truncated` says a cap left some out.
+ */
+async function expand(
+  root: string,
+  segments: readonly string[],
+): Promise<{ paths: string[]; truncated: boolean }> {
   let found = [""];
+  let truncated = false;
   for (const [index, segment] of segments.entries()) {
     const last = index === segments.length - 1;
     const next: string[] = [];
@@ -83,9 +102,11 @@ async function expand(root: string, segments: readonly string[]): Promise<string
       }
       for (const name of names) next.push(base ? `${base}/${name}` : name);
     }
-    found = next.slice(0, MATCHES_MAX);
+    const max = last ? MATCHES_MAX : FOLDERS_MAX;
+    if (next.length > max) truncated = true;
+    found = next.slice(0, max);
   }
-  return found;
+  return { paths: found, truncated };
 }
 const exists = (path: string) =>
   lstat(path).then(

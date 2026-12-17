@@ -126,6 +126,47 @@ it("forwards a paste intact at the text limit and explains a rejected paste", as
   }
 });
 
+it("clears a polling failure once the terminal answers again, but keeps a failed action's error", async () => {
+  vi.useFakeTimers();
+  const owner = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
+  const row: TerminalSummary = {
+    id: "00000000-0000-4000-8000-000000000001",
+    number: 1,
+    shared: false,
+    shell: "bash",
+    dispatchEligible: false,
+    running: true,
+  };
+  let outputFails = true;
+  vi.mocked(api.invoke).mockImplementation(async (channel) => {
+    if (channel === "terminal.list") return [row] as never;
+    if (channel === "terminal.output") {
+      if (outputFails) throw veraError("OFFLINE");
+      return { ...row, output: "$ ", start: 0, revision: initialRevision } as never;
+    }
+    if (channel === "terminal.consent") throw veraError("DENIED");
+    return {} as never;
+  });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const alert = () => container.querySelector('[role="alert"]')?.getAttribute("data-i18n");
+  try {
+    await act(async () => root.render(createElement(TerminalTab, { workbenchId: owner })));
+    expect(alert()).toBe("errors.OFFLINE");
+    outputFails = false;
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    expect(alert()).toBeUndefined();
+    await act(async () => container.querySelector<HTMLInputElement>(".terminal-consent input")?.click());
+    expect(alert()).toBe("errors.DENIED");
+    await act(async () => vi.advanceTimersByTimeAsync(1500));
+    expect(alert()).toBe("errors.DENIED");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
 it("switches both Silverline palettes on the mounted terminal without losing history", async () => {
   const row: TerminalSummary = {
     id: "00000000-0000-4000-8000-000000000001",

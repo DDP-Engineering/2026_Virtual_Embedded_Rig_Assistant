@@ -255,7 +255,11 @@ export async function withProfileSession<T>(
         }).catch(() => {});
       },
     };
-    return await use(session, live);
+    const result = await use(session, live);
+    // The chat ended because the desktop app went away, not because the user left it.
+    if (disconnected.signal.aborted && !signal.aborted)
+      throw Object.assign(Error("The desktop host closed the connection."), { name: "TerminalHostLost" });
+    return result;
   } finally {
     clearTimeout(timer);
     signing.abort();

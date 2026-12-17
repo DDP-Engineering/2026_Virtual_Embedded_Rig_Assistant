@@ -22,7 +22,6 @@ export const pluginRiskSchema = z.enum(["safe", "device-read", "device-write", "
 export const pluginTierSchema = z.enum(["official", "community", "local", "trial"]);
 export type PluginPlatform = z.infer<typeof pluginPlatformSchema>;
 export type PluginRisk = z.infer<typeof pluginRiskSchema>;
-export type PluginTier = z.infer<typeof pluginTierSchema>;
 
 const semver =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
@@ -630,6 +629,8 @@ export const pluginProgramProblemSchema = z.enum([
   "notFound",
   "install",
   "download",
+  /** The download server answered, but not with the file: the plugin's link may be outdated. */
+  "server",
   "sha256",
   "archive",
   "platform",

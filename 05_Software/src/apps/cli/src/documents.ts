@@ -40,14 +40,6 @@ export async function runDocuments(
         appVersion: cliVersion,
         now: () => nodeClock.now(),
         token: randomUUID,
-        isProcessAlive: (pid) => {
-          try {
-            process.kill(pid, 0);
-            return true;
-          } catch (e) {
-            return (e as NodeJS.ErrnoException).code !== "ESRCH";
-          }
-        },
         changed: () => {},
       },
       documents.processDocument,

@@ -413,6 +413,57 @@ it("computes the program prompt entries once until plugins or plugin skills chan
   }
 });
 
+// D3: loading reads and hashes every enabled plugin; it ran on every send.
+it("loads the enabled plugins once until a plugin, the enabled list or the workbench changes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-host-plugins-"));
+  await mkdir(join(root, ".vera"));
+  const storage = await openDb(join(root, ".vera/vera.db"), { workbenchId: "wb_test", appVersion: "0" });
+  const gateway = { capabilities: () => ({}), stream: async function* () {}, models: async () => ({}) };
+  let config = workbenchSchema.parse({ format: 1, id: "wb_01J00000000000000000000000", name: "Board" });
+  let loads = 0;
+  const host = new SessionsHost({
+    workbench: {
+      getSnapshot: () => ({ folder: root, config, readOnly: false }),
+      getDatabase: () => storage.db,
+      getConfig: async () => ({ config }),
+      getPinned: async () => ({ content: "" }),
+      skillCatalog: () => ({ list: async () => [] }),
+      loadPlugins: async () => {
+        loads++;
+        return [];
+      },
+      getWriteQueue: () => new WriteQueue(),
+      assertSessionWritable: () => {},
+    },
+    settings: { get: () => ({ settings: { webAccess: {} } }) },
+    gateway: () => ({ api: gateway }),
+    clock: { now: () => new Date(), sleep: async () => {} },
+    credentials: { scrub: (s: string) => s },
+    programs: { runner: {}, resolver: { resolve: async () => undefined } },
+  } as never);
+  // The program prompt entries load the plugins too, once per their own key; count only new loads.
+  const send = async () => {
+    const before = loads;
+    await host.run(() => undefined, { purpose: "ordinary" });
+    return loads - before;
+  };
+  try {
+    expect(await send()).toBeGreaterThan(0);
+    expect(await send()).toBe(0);
+    expect(await send()).toBe(0);
+    host.invalidatePrograms();
+    expect(await send()).toBeGreaterThan(0);
+    expect(await send()).toBe(0);
+    config = workbenchSchema.parse({ ...config, plugins: { enabled: ["tools"] } });
+    expect(await send()).toBeGreaterThan(0);
+    expect(await send()).toBe(0);
+  } finally {
+    await host.close();
+    storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 // REQ-FUNC-3f443814
 
 // REQ-FUNC-4fa3e396, REQ-SEC-3cb78ea6

@@ -22,6 +22,7 @@ import {
   PluginStore,
   type ProgramHost,
   ProgramRunner,
+  processStartTime,
   programPromptEntries,
   ResourceLeases,
   registerPluginRuntime,
@@ -233,14 +234,6 @@ export async function withSessionHost<T>(
         appVersion: cliVersion,
         now: () => nodeClock.now(),
         token: randomUUID,
-        isProcessAlive: (pid) => {
-          try {
-            process.kill(pid, 0);
-            return true;
-          } catch (error) {
-            return (error as NodeJS.ErrnoException).code !== "ESRCH";
-          }
-        },
         changed: () => {},
       },
       documents.processDocument,
@@ -256,6 +249,7 @@ export async function withSessionHost<T>(
         uid: process.getuid?.(),
       }),
       app: "cli",
+      processStarted: (pid) => processStartTime(processHost, pid),
     });
     const processHost = createCliProcessHost();
     const app = <K extends AdvancedKey>(key: K) => resolveAdvanced(key, { app: config.advanced }).value;
@@ -299,7 +293,9 @@ export async function withSessionHost<T>(
       tools: pluginTools,
       lifecycle: pluginLifecycle,
       programs: pluginPrograms,
-    } = await loadPluginTools(plugins, moduleTrust);
+    } = await loadPluginTools(plugins, moduleTrust, (error, plugin) =>
+      logger.log("warn", `Plugin ${plugin.manifest.id} tool module: ${String(error)}`),
+    );
     const service = new SessionService({
       compactToolOffers: true,
       pluginTools,

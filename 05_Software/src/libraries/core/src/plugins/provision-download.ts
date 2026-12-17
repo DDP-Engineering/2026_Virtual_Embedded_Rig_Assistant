@@ -15,7 +15,8 @@ export type DependencyFetch = (
 ) => Promise<Response>;
 
 type Entry = { url: string; sha256: string; bytes?: number | undefined };
-type Failure = "download" | "sha256";
+/** `download`: no answer, or the transfer broke off; `server`: the server answered without the file. */
+type Failure = "download" | "server" | "sha256";
 
 /** A partial file may be in use by another VERA process, even if its mtime is old. */
 export async function prunePartialArchive(path: string): Promise<void> {
@@ -227,7 +228,8 @@ export async function fetchDependencyArchive(
     }
     if (response?.status !== 200) {
       await response?.body?.cancel().catch(() => {});
-      return "download";
+      // An answer that is not the file (404, 403, 500…) is not a connection problem.
+      return response ? "server" : "download";
     }
     if (offset) await rm(partial, { force: true });
     return await spool(response, entry, destination, partial, 0, undefined, signal);

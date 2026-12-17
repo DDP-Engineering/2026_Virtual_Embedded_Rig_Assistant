@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import { errors, type Page, type Response } from "playwright-core";
+import type { Page, Response } from "playwright-core";
 import { z } from "zod";
 import { BrowserError } from "./failure.js";
 import { browserNavigationErrorHeader, readableBrowserType } from "./network.js";
@@ -57,7 +57,9 @@ export async function navigatePage(page: Page, url: string, timeout = 0): Promis
     if (page.isClosed()) throw new BrowserError("page-closed");
     if (blocked) throw blocked;
     if (error instanceof BrowserError) throw error;
-    if (error instanceof errors.TimeoutError) throw new BrowserError("operation-timeout");
+    // Playwright's errors.TimeoutError is matched by name: importing its class would load playwright-core
+    // at app start (D5) instead of with the first browser.
+    if (error instanceof Error && error.name === "TimeoutError") throw new BrowserError("operation-timeout");
     if (
       error instanceof Error &&
       /net::ERR_(TUNNEL_CONNECTION_FAILED|BLOCKED_BY_ADMINISTRATOR)/.test(error.message)

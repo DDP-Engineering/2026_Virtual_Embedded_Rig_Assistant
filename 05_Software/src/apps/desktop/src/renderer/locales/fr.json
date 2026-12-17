@@ -84,6 +84,8 @@
       "no-repository": "Aucun dépôt Git ne contient ce dossier.",
       "missing-git": "Git 2.40 ou ultérieur est introuvable.",
       "unsupported": "Ce dépôt Git n’est pas pris en charge.",
+      "too-large": "Ce dépôt est trop volumineux pour l’affichage de l’état Git.",
+      "timed-out": "Git a mis trop de temps à lire l’état. Actualisez pour réessayer.",
       "failed": "Impossible de lire l’état Git."
     }
   },
@@ -150,6 +152,7 @@
     "IMAGE_TOO_LARGE": "Une image peut faire au maximum {{maxMB}} Mio.",
     "INVALID": "La requête n’est pas valide.",
     "NOT_FOUND": "L’opération demandée {{operation}} est introuvable.",
+    "notFound": "Introuvable. L’élément a peut-être été déplacé, renommé ou supprimé.",
     "CONFLICT": "L’opération est en conflit avec l’état actuel.",
     "BUSY": "L’application est occupée.",
     "TURN_LIMIT": "La limite de tours simultanés ({{limit}}) est atteinte. Votre message n’a pas été envoyé et reste dans la zone de saisie. Attendez la fin d’un tour ou arrêtez-en un dans la barre latérale.",
@@ -164,7 +167,9 @@
   },
   "renderError": {
     "message": "VERA n’a pas pu afficher cette fenêtre.",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "panel": "VERA n’a pas pu afficher cette partie de la fenêtre.",
+    "retry": "Réessayer"
   },
   "nav": {
     "settings": "Paramètres",
@@ -337,7 +342,8 @@
     "untitled": "Discussion sans titre",
     "imported": "Importée",
     "duplicate": "Déjà importée",
-    "failed": "Échec de l’importation"
+    "failed": "Échec de l’importation",
+    "tooLarge": "Trop volumineuse pour l’import : au plus 4 Mio de texte et 20 000 messages"
   },
   "appearance": {
     "interfaceGroup": "Interface",
@@ -455,10 +461,13 @@
     "acceptsImages": "Accepte les images",
     "contextWindow": "Fenêtre de contexte (jetons)",
     "maxOutput": "Sortie maximale (jetons)",
+    "modelOutputMaximum": "La sortie maximale propre au modèle, {{count}} jetons, s’applique toujours.",
     "invalidBaseUrl": "Saisissez une URL de base HTTP ou HTTPS valide se terminant par /v1.",
     "invalidOutputBudget": "La sortie maximale doit laisser de la place à l’entrée et à la réserve de contexte du modèle.",
     "responseTimeout": "Délai de réponse (s)",
     "endpointKey": "Clé API du point de terminaison",
+    "endpointKeyOptional": "Clé API du point de terminaison (facultative)",
+    "lmstudioKeyHint": "Nécessaire seulement si LM Studio exige une authentification pour son serveur.",
     "optionalKey": "Facultatif. Laissez vide pour conserver la clé enregistrée ; une nouvelle clé la remplace.",
     "clearKey": "Supprimer la clé enregistrée",
     "notConfigured": "Aucune clé configurée",
@@ -551,6 +560,7 @@
     "minimal": "Minimal",
     "stopped": "Tour arrêté ou interrompu.",
     "outputLimit": "Le modèle a atteint sa limite de sortie. Continuez pour terminer la réponse.",
+    "outputLimitAgain": "Le modèle a de nouveau atteint sa limite de sortie. Augmentez Sortie maximale dans les paramètres du modèle, sous Fournisseurs, ou demandez la réponse en parties plus petites ; Continuer réessaie une fois.",
     "toolLimit": "Ce tour a atteint sa limite d’appels d’outils. Continuez pour que VERA reprenne là où il s’est arrêté.",
     "continue": "Continuer",
     "continueMessage": "Reprends là où tu t’es arrêté.",
@@ -644,6 +654,8 @@
     "pending": "En attente d’envoi",
     "you": "Vous",
     "streaming": "Réception…",
+    "thinking": "Réflexion…",
+    "writingTool": "Écriture d’un appel d’outil… {{size}} caractères",
     "toolOk": "Terminé",
     "arguments": "Arguments",
     "preview": "Aperçu",
@@ -660,6 +672,7 @@
     "skills": "Compétences disponibles",
     "noSkills": "Aucune compétence disponible pour l’instant.",
     "paths": "Chemins du banc de travail",
+    "morePaths": "D’autres fichiers correspondent. Tapez davantage du nom pour affiner la liste.",
     "model": "Modèle",
     "stop": "Arrêter",
     "awaitingApproval": "VERA attend votre décision sur l’approbation ci-dessus.",
@@ -944,6 +957,7 @@
     "turnSearchUnavailable": "La recherche était indisponible pendant la mise à jour de l’index. Vous pouvez toujours ouvrir un fichier connu.",
     "turnSearchNotReady": "La recherche était indisponible, car aucun passage interrogeable n’avait été publié.",
     "indexerStopped": "Indexation arrêtée : le processus d’indexation a échoué plusieurs fois de suite. Les documents restent consultables tels qu’ils ont été indexés en dernier.",
+    "semanticUnavailable": "La recherche ne trouve les documents que par mots-clés : le modèle d’embeddings local est absent ou endommagé. Réinstallez VERA ; dans une copie de développement, exécutez npm run prepare:model.",
     "indexerRestart": "Relancer l’indexation",
     "guard": "L’indexation n’a pas démarré : {{files}} documents sont sélectionnés, au-delà de la limite de {{limit}}.",
     "guardFolders": "Dossiers contenant le plus de documents",
@@ -1122,7 +1136,6 @@
     "network": "Le flux de mises à jour est injoignable. Vérifiez à nouveau pour réessayer.",
     "integrity": "Échec de la vérification d’intégrité de la mise à jour. Vérifiez à nouveau pour réessayer.",
     "unconfigured": "Aucun flux de mises à jour n’est configuré pour cette version.",
-    "installFailed": "La mise à jour n’a pas pu être installée.",
     "portable": "Les versions portables signalent uniquement les mises à jour. Téléchargez la nouvelle version dans votre navigateur et remplacez le dossier de l’application.",
     "managed": "Le paquet deb se met à jour avec apt. Si vous avez ajouté le dépôt VERA, exécutez sudo apt update && sudo apt upgrade. Sinon, ouvrez le lien de téléchargement et installez le fichier .deb téléchargé avec votre gestionnaire de paquets.",
     "notes": "Notes de version",
@@ -1532,7 +1545,7 @@
   },
   "create": {
     "folder": "Dossier",
-    "noFolder": "Aucun dossier sélectionné",
+    "noFolder": "Aucun dossier sélectionné. Choisissez-en un pour configurer les autres sections.",
     "existing": "Ce dossier est déjà un banc de travail.",
     "openExisting": "Ouvrir ce banc de travail",
     "instructionsKept": "Ce dossier contient déjà .vera/WORKBENCH.md. La création du banc de travail le conserve tel quel ; modifiez-le ensuite depuis l’éditeur du banc de travail.",
@@ -1641,6 +1654,7 @@
       "notFound": "Introuvable sur cet ordinateur.",
       "install": "L’installation a échoué.",
       "download": "Le téléchargement a échoué. Vérifiez la connexion (hors ligne ?) et réessayez.",
+      "server": "Le serveur de téléchargement n’a pas fourni le fichier ; le lien de téléchargement du plugin est peut-être obsolète. Recherchez une version plus récente du plugin.",
       "sha256": "Le fichier ne correspond pas à son SHA-256 épinglé. La réinstallation le télécharge à nouveau.",
       "archive": "L’archive n’a pas pu être extraite.",
       "platform": "Non disponible pour ce système.",
@@ -1902,6 +1916,7 @@
     "openLog": "Ouvrir le journal",
     "stop": "Arrêter",
     "stopUnconfirmed": "VERA n’a pas pu confirmer l’arrêt de la commande.",
+    "notStarted": "Non démarré : une vérification avant le démarrage a échoué. Le journal indique laquelle.",
     "logTitle": "Journal d’exécution",
     "truncated": "Seul le dernier 1 MiB du journal est affiché.",
     "tailOnly": "La sortie antérieure n’est pas affichée.",

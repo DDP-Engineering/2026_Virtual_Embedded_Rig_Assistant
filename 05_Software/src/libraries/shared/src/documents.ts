@@ -192,7 +192,6 @@ export const docsByteReadSchema = z
           v.lineEnds.every((end, i) => end <= bytes && end > (v.lineEnds?.[i - 1] ?? 0))))
     );
   });
-export type DocsByteRead = z.infer<typeof docsByteReadSchema>;
 /**
  * One entry of a workbench folder in the Docs tree (TASK-66b7d4aa); `ignored` marks what the
  * agent and the index do not see (TASK-b34f2cc7).
@@ -229,7 +228,6 @@ export const docsSystemAppSchema = z.strictObject({
 export type DocsOpener = z.infer<typeof docsOpenerSchema>;
 /** The desktop indexer process: running, or stopped after repeated crashes (TASK-f09609fd). */
 export const indexerStateSchema = z.enum(["running", "stopped"]);
-export type IndexerState = z.infer<typeof indexerStateSchema>;
 /** Number and source bytes of the documents the last selection admitted (TASK-e5310cdb). */
 export const documentVolumeSchema = z.strictObject({ files: count, bytes: count });
 export type DocumentVolume = z.infer<typeof documentVolumeSchema>;
@@ -275,6 +273,8 @@ export const documentIndexStatusSchema = documentIndexScopeSchema
     searchable: count.nullable(),
     volume: documentVolumeSchema.nullable(),
     guard: documentGuardSchema.nullable(),
+    /** Documents are indexed for keyword search only: the local embedding model is missing or damaged. */
+    semanticUnavailable: z.literal(true).optional(),
   })
   .refine(({ state, progress, guard }) => {
     if (state === "count-guard" && !guard) return false;

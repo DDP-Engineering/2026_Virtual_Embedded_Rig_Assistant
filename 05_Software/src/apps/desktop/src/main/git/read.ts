@@ -6,7 +6,14 @@ import type { GitComparison, GitDiffResult, GitHistoryEligibility, GitHistoryRes
 import { readPathDiff } from "./diff.js";
 import { historyEligibility, historyReadFailure, readPathHistory } from "./history.js";
 import { checkIndexScope } from "./index-scope.js";
-import { containsPath, GitReadError, type GitRepository, prepareRepository } from "./repository.js";
+import {
+  containsPath,
+  GitReadError,
+  type GitRepository,
+  inheritedConfigFiles,
+  inheritedLineEndings,
+  prepareRepository,
+} from "./repository.js";
 
 const windows = process.platform === "win32";
 const nullDevice = windows ? "NUL" : "/dev/null";
@@ -55,12 +62,16 @@ function readProcess(
     let bytes = 0;
     let failed = false;
     let overflow = false;
+    let timedOut = false;
     let warnings = false;
     const stop = () => {
       failed = true;
       child.kill("SIGKILL");
     };
-    const timer = setTimeout(stop, 6_000);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      stop();
+    }, 6_000);
     signal.addEventListener("abort", stop, { once: true });
     child.stdin.on("error", () => {
       failed = true;
@@ -84,6 +95,7 @@ function readProcess(
       signal.removeEventListener("abort", stop);
       if (signal.aborted) reject(signal.reason);
       else if (overflow) reject(new GitReadError("output-limit"));
+      else if (timedOut) reject(new GitReadError("timed-out"));
       else if (failed || warnings || (code !== 0 && !(allowMissingHead && code === 1 && bytes === 0)))
         reject(new GitReadError("failed"));
       else resolve(Buffer.concat(chunks, bytes));
@@ -165,6 +177,8 @@ export class GitReader {
     private readonly appData: string,
     private readonly locate = installedGit,
     private readonly run = readProcess,
+    /** The system and global Git files whose line-ending settings apply (tests pass their own). */
+    private readonly configFiles: (executable: string) => string[] = inheritedConfigFiles,
   ) {}
 
   async status(
@@ -250,7 +264,7 @@ export class GitReader {
     const scratch = await mkdtemp(join(parent, ".git-read-"));
     try {
       const executable = await this.executable(scratch, repo.root, signal);
-      const { metadata, head } = await prepareRepository(repo, scratch, signal, (config) =>
+      const readConfig = (config: Buffer) =>
         this.run(
           executable,
           ["config", "--file", "-", "--no-includes", "--null", "--list"],
@@ -258,7 +272,13 @@ export class GitReader {
           signal,
           128 * 1024,
           config,
-        ),
+        );
+      const { metadata, head } = await prepareRepository(
+        repo,
+        scratch,
+        signal,
+        readConfig,
+        await inheritedLineEndings(this.configFiles(executable), readConfig),
       );
       signal.throwIfAborted();
       const args = [

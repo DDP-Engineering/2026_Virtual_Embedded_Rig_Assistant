@@ -100,7 +100,8 @@ describe("NodeProcessHost", () => {
     const host = new NodeProcessHost(() => child, 20);
     const spawned = host.spawn("/bin/tool", [], options);
     child.emit("exit", 0, null);
-    expect(await spawned.exit).toEqual({ code: 0, signal: null });
+    // C15: the runner learns that a descendant outlived the program.
+    expect(await spawned.exit).toEqual({ code: 0, signal: null, orphaned: true });
     expect(child.stdout.destroyed && child.stderr.destroyed).toBe(true);
   });
 

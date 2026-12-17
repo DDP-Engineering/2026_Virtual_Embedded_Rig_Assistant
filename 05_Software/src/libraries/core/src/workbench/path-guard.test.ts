@@ -163,6 +163,21 @@ it.each(["workbench", "filesystem"] as const)(
   },
 );
 
+// E6: a path pasted with its shell quotes was refused as an invalid name. Windows names cannot hold `"`.
+it.runIf(process.platform === "win32")(
+  "reads a quoted path on Windows as the path inside the quotes",
+  async () => {
+    const g = await guard();
+    expect(await g.resolve('"Docs/Notes.md"')).toMatchObject({ relative: "Docs/Notes.md" });
+    expect(await g.resolve(`"${join(root, "Docs", "Notes.md")}"`)).toMatchObject({
+      relative: "Docs/Notes.md",
+    });
+    // Only the path is unquoted; its checks still apply.
+    await expect(g.resolve('"../escape.txt"')).rejects.toThrow();
+    await expect(g.resolve('"hidden/a.txt"')).rejects.toThrow(/ignored/);
+  },
+);
+
 it("refuses missing application-data descendants through existing parent aliases", async () => {
   await symlink(outside, join(root, "host-alias"), process.platform === "win32" ? "junction" : "dir");
   const g = await api.PathGuard.create(root, root, "filesystem", undefined, [

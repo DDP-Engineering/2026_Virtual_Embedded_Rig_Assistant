@@ -385,6 +385,7 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
       });
       for (const t of s.turns) if (t.turnId === turnId) t.steps++;
       break;
+    case "tool.input":
     case "tool.update":
       break;
     case "tool.done": {
@@ -534,6 +535,7 @@ const mixed: shared.SessionEvent[] = [
   { type: "reasoning.delta", messageId: "m1", text: "thinking" },
   { type: "message.delta", messageId: "m1", text: "Hel" },
   { type: "message.delta", messageId: "m1", text: "lo" },
+  { type: "tool.input", messageId: "m1", index: 0, chars: 12 },
   { type: "message.done", messageId: "m1", text: "Hello", citations: [{ ref: "a#L1-L1", valid: true }] },
   { type: "tool.started", callId: "c1", name: "read", args: { path: "a", lines: [1, 2] } },
   { type: "tool.update", callId: "c1", text: "progress" },
@@ -675,6 +677,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
       "message.done": true,
       "tool.started": true,
       "tool.update": true,
+      "tool.input": true,
       "tool.done": true,
       "question.requested": true,
       "question.settled": true,

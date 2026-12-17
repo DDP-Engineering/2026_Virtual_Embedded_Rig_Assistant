@@ -22,7 +22,7 @@ import { ContextCompactor, type SummarizeHistory } from "./compaction.js";
 import type { UserImageMessage } from "./message-images.js";
 import { nextStepsInstruction, nextStepsStream, readNextSteps } from "./next-steps.js";
 import { toolSpecs } from "./tool.js";
-import { turnToolOffers } from "./tool-offers.js";
+import { discoveryName, eligibleTool, turnToolOffers } from "./tool-offers.js";
 import type {
   AgentRuntime,
   CompactionOutcome,
@@ -130,6 +130,42 @@ function userMessage(message: RuntimeInput): UserImageMessage {
     ...(message.images?.length && { images: [...message.images] }),
     timestamp: message.timestamp,
   };
+}
+
+/** How long a tool that does not change anything may keep running after Stop before the turn ends without it. */
+export const TOOL_ABORT_GRACE_MS = 2000;
+
+/**
+ * Settles with `work`, or rejects `graceMs` after `signal` aborts when `work` ignores it. The abandoned
+ * work keeps running unobserved; its late outcome is discarded.
+ */
+export function untilAbandoned<T>(work: Promise<T>, signal: AbortSignal, graceMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const abandon = () => {
+      timer = setTimeout(() => reject(Error("Aborted.")), graceMs);
+    };
+    if (signal.aborted) abandon();
+    else signal.addEventListener("abort", abandon, { once: true });
+    work.then(resolve, reject).finally(() => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abandon);
+    });
+  });
+}
+
+/**
+ * The last cut of a result no tool shaped (plugin and external tools): its start and its end around a
+ * marker, within `limit` characters, because a build or test log reports its errors and summary last.
+ */
+export function cutMiddle(text: string, limit: number): string {
+  const marker = (omitted: number) =>
+    `\n[truncated: tool result limit; ${omitted} characters omitted here]\n`;
+  // The longest marker this text can need, so the result never exceeds the limit.
+  const room = Math.max(0, limit - marker(text.length).length);
+  const head = text.slice(0, Math.ceil(room / 2)).replace(/[\uD800-\uDBFF]$/, "");
+  const tail = text.slice(text.length - Math.floor(room / 2)).replace(/^[\uDC00-\uDFFF]/, "");
+  return `${head}${marker(text.length - head.length - tail.length)}${tail}`;
 }
 
 export class ReferenceRuntime implements AgentRuntime {
@@ -561,6 +597,8 @@ export class ReferenceRuntime implements AgentRuntime {
             }
           } else if (event.type === "tool")
             this.emit({ type: "tool.delta", messageId, index: event.index, text: event.delta });
+          else if (event.type === "reasoning")
+            this.emit({ type: "reasoning.delta", messageId, text: event.delta });
           else if (event.type === "done") final = event.message;
           else {
             retainPartial(event.partial);
@@ -632,10 +670,13 @@ export class ReferenceRuntime implements AgentRuntime {
         return "limit";
       }
       if (final.stopReason === "length" || final.stopReason === "error" || final.stopReason === "aborted") {
-        for (const call of calls)
-          this.transcript.push(
-            toolResult(call, "Not executed: incomplete model response.", true, this.host.now()),
-          );
+        // A call cut by the output limit says so: told only "incomplete", the model writes the same
+        // oversized call again when the user continues.
+        const reason =
+          final.stopReason === "length"
+            ? `Not executed: your reply reached the output limit of ${view.reservedOutputTokens} tokens before this tool call was complete. Split large content into several smaller calls (for example, write the first part, then append the rest with edit).`
+            : "Not executed: incomplete model response.";
+        for (const call of calls) this.transcript.push(toolResult(call, reason, true, this.host.now()));
         if (final.stopReason === "length") this.outputLimit = true;
         return final.stopReason === "length" ? "limit" : final.stopReason;
       }
@@ -659,7 +700,19 @@ export class ReferenceRuntime implements AgentRuntime {
         let failed = false;
         try {
           const tool = offeredByName.get(call.name);
-          if (!tool) throw Error("Unknown tool");
+          if (!tool)
+            throw Error(
+              // An eligible tool held back by the compact offer is one discovery step away.
+              offeredByName.has(discoveryName) &&
+                init.tools.some(
+                  (entry) =>
+                    entry.name === call.name &&
+                    entry.name !== discoveryName &&
+                    eligibleTool(entry, currentCapabilities),
+                )
+                ? `${call.name} is not offered in this step. Call ${discoveryName}, then call ${call.name} in the next step.`
+                : "Unknown tool",
+            );
           if (!availableForRequest(call.name)) throw Error("Tool is unavailable.");
           if (tool.requiresImages && imagesInStep >= maxImages)
             throw Error(
@@ -684,7 +737,12 @@ export class ReferenceRuntime implements AgentRuntime {
               throw Error(decision === "denied" ? "The user denied this change." : "Aborted.");
           }
           signal.throwIfAborted();
-          const result = await tool.execute(args, signal, call.id);
+          const execution = tool.execute(args, signal, call.id);
+          // A write or program must finish to report what it changed; any other tool that ignores Stop is
+          // left behind after a short grace, so the turn still ends.
+          const result = await (tool.class === "write" || tool.class === "program"
+            ? execution
+            : untilAbandoned(execution, signal, TOOL_ABORT_GRACE_MS));
           output = typeof result === "string" ? result : result.text;
           if (typeof result !== "string") image = result.image;
           // A write or program that completed stays applied after a stop: the model must see its result.
@@ -704,7 +762,7 @@ export class ReferenceRuntime implements AgentRuntime {
             output =
               '{"isError":true,"error":"Document result exceeds the turn output limit. Narrow the request."}';
           } else {
-            output = `${output.slice(0, resultLimit - 40)}\n[truncated: tool result limit]`;
+            output = cutMiddle(output, resultLimit);
           }
         }
         const result = toolResult(call, output, failed, this.host.now());

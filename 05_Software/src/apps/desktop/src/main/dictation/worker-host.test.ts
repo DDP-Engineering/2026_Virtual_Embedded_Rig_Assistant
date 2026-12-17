@@ -25,6 +25,7 @@ const model = {
   directory: "/verified/whisper-base",
   dtype: "q8",
   language: "auto",
+  fingerprint: "verified",
 } as const;
 
 afterEach(() => {

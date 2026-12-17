@@ -7,18 +7,25 @@ export interface MessageRow {
   content_json: string;
   created_at: string | null;
 }
+/** The insert of each connection, compiled once: repositories are created per use. */
+const inserts = new WeakMap<Database.Database, Database.Statement>();
 /** Verbatim message JSON and caller-assigned sequence, without model/runtime coupling. */
 export class MessagesRepository {
   constructor(private readonly db: Database.Database) {}
   create(row: MessageRow): MessageRow {
     if (!Number.isSafeInteger(row.seq) || row.seq < 0)
       throw new RangeError("seq must be a nonnegative safe integer");
-    this.db
-      .prepare(
+    let insert = inserts.get(this.db);
+    if (!insert) {
+      insert = this.db.prepare(
         "INSERT INTO messages(session_id,seq,role,content_json,created_at) VALUES (@session_id,@seq,@role,@content_json,@created_at)",
-      )
-      .run(row);
-    return this.get(row.session_id, row.seq) as MessageRow;
+      );
+      inserts.set(this.db, insert);
+    }
+    insert.run(row);
+    // Every column was given, so the stored row is this one: no read back.
+    const { session_id, seq, role, content_json, created_at } = row;
+    return { session_id, seq, role, content_json, created_at };
   }
   get(sessionId: string, seq: number): MessageRow | undefined {
     return this.db.prepare("SELECT * FROM messages WHERE session_id=? AND seq=?").get(sessionId, seq) as

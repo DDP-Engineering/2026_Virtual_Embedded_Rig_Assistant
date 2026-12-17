@@ -15,12 +15,16 @@ const logger = new ConsoleLogger((line) => {
 if (process.env.OPENAI_API_KEY) logger.registerSecret(process.env.OPENAI_API_KEY);
 const controller = new AbortController();
 // The first signal aborts the run; a second one exits at once, so a hung cleanup can be interrupted.
+// A closed terminal (SIGHUP) or a reader that went away (EPIPE) aborts too, so cleanup still stops
+// programs and releases leases instead of the process dying first (C13).
 const stop = (signal?: NodeJS.Signals) => {
-  if (controller.signal.aborted) process.exit(signal === "SIGTERM" ? 143 : 130);
+  if (signal !== "SIGHUP" && controller.signal.aborted) process.exit(signal === "SIGTERM" ? 143 : 130);
   controller.abort();
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
+process.on("SIGHUP", stop);
+process.stdout.on("error", () => controller.abort());
 try {
   const argv = process.argv.slice(2);
   const loaded = new Map<string, { key?: string; error?: unknown }>();

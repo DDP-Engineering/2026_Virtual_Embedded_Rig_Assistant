@@ -8,6 +8,7 @@ import {
   gitHead,
   type HelpLibrary,
   type LiveSessionActivity,
+  type LoadedPlugin,
   loadPluginTools,
   type ModelCalibrationStore,
   officialCapturePlugin,
@@ -148,6 +149,9 @@ export class SessionsHost {
   /** The prompt entries are reused until this key changes: workbench, generation and plugin skills. */
   private programKey = "";
   private programGeneration = 0;
+  /** The enabled plugins and their tools are reused until this key changes: workbench, enabled list, generation. */
+  private pluginKey = "";
+  private loadedPlugins: LoadedPlugin[] = [];
   /** Whether the open workbench has the official parts-search plugin loaded; refreshed by run(). */
   private partsPlugin = false;
   private wiresharkPackage: string | undefined;
@@ -296,28 +300,41 @@ export class SessionsHost {
           plugins: (signal, program) =>
             this.options.workbench.loadPlugins(snapshot.config.id, signal, program),
         };
-        // Resolving loads and hashes every enabled plugin and may probe programs: reuse the entries
-        // until a plugin changes (invalidatePrograms) or the workbench or its plugin skills do.
-        const loaded =
-          this.programHost || this.options.parts || this.options.toolModuleTrust
-            ? await this.options.workbench.loadPlugins(snapshot.config.id)
-            : [];
-        assertCurrent();
-        this.partsPlugin = loaded.some(officialPartsPlugin);
-        this.wiresharkPackage = loaded.find(officialCapturePlugin)?.record.sha256;
-        this.dumpcapPackage = loaded.find(officialDumpcapPlugin)?.record.sha256;
-        const modules = this.options.toolModuleTrust
-          ? await loadPluginTools(loaded, this.options.toolModuleTrust, (error, plugin) =>
-              this.options.log?.(`Plugin ${plugin.manifest.id} tool module: ${String(error)}`, {
-                workbenchId: snapshot.config.id,
-                folder: snapshot.folder,
-              }),
-            )
-          : { tools: [], lifecycle: [], programs: new Map() };
-        this.pluginTools = modules.tools;
-        this.pluginLifecycle = modules.lifecycle;
-        this.pluginPrograms = modules.programs;
-        assertCurrent();
+        // Loading reads and hashes every enabled plugin, and its tool module again (D3): keep the loaded
+        // plugins and their tools until a plugin changes (invalidatePrograms), the enabled list or the
+        // workbench does. Runs still load and verify their plugin when they start.
+        const pluginKey = JSON.stringify([
+          snapshot.folder,
+          snapshot.config.id,
+          // Read after the configuration refresh above, as loadPlugins reads it.
+          this.options.workbench.getSnapshot().config.plugins?.enabled ?? [],
+          this.programGeneration,
+        ]);
+        if (pluginKey !== this.pluginKey) {
+          const loaded =
+            this.programHost || this.options.parts || this.options.toolModuleTrust
+              ? await this.options.workbench.loadPlugins(snapshot.config.id)
+              : [];
+          assertCurrent();
+          const modules = this.options.toolModuleTrust
+            ? await loadPluginTools(loaded, this.options.toolModuleTrust, (error, plugin) =>
+                this.options.log?.(`Plugin ${plugin.manifest.id} tool module: ${String(error)}`, {
+                  workbenchId: snapshot.config.id,
+                  folder: snapshot.folder,
+                }),
+              )
+            : { tools: [], lifecycle: [], programs: new Map() };
+          assertCurrent();
+          this.loadedPlugins = loaded;
+          this.partsPlugin = loaded.some(officialPartsPlugin);
+          this.wiresharkPackage = loaded.find(officialCapturePlugin)?.record.sha256;
+          this.dumpcapPackage = loaded.find(officialDumpcapPlugin)?.record.sha256;
+          this.pluginTools = modules.tools;
+          this.pluginLifecycle = modules.lifecycle;
+          this.pluginPrograms = modules.programs;
+          this.pluginKey = pluginKey;
+        }
+        const loaded = this.loadedPlugins;
         const key = JSON.stringify([
           snapshot.folder,
           snapshot.config.id,

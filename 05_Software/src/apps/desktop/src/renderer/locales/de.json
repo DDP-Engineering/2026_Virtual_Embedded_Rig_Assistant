@@ -84,6 +84,8 @@
       "no-repository": "Kein übergeordnetes Git-Repository.",
       "missing-git": "Git 2.40 oder neuer wurde nicht gefunden.",
       "unsupported": "Dieses Git-Repository wird nicht unterstützt.",
+      "too-large": "Dieses Repository ist für die Git-Statusanzeige zu groß.",
+      "timed-out": "Git hat zu lange gebraucht, um den Status zu lesen. Aktualisieren Sie, um es erneut zu versuchen.",
       "failed": "Git-Status konnte nicht gelesen werden."
     }
   },
@@ -150,6 +152,7 @@
     "IMAGE_TOO_LARGE": "Ein Bild darf höchstens {{maxMB}} MiB groß sein.",
     "INVALID": "Die Anfrage ist ungültig.",
     "NOT_FOUND": "Der angeforderte Vorgang {{operation}} wurde nicht gefunden.",
+    "notFound": "Nicht gefunden. Es wurde möglicherweise verschoben, umbenannt oder gelöscht.",
     "CONFLICT": "Der Vorgang steht im Konflikt mit dem aktuellen Zustand.",
     "BUSY": "Die Anwendung ist beschäftigt.",
     "TURN_LIMIT": "Das Limit gleichzeitiger Durchläufe ({{limit}}) ist erreicht. Ihre Nachricht wurde nicht gesendet und bleibt im Eingabefeld. Warten Sie, bis ein Durchlauf endet, oder stoppen Sie einen in der Seitenleiste.",
@@ -164,7 +167,9 @@
   },
   "renderError": {
     "message": "VERA konnte dieses Fenster nicht anzeigen.",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "panel": "VERA konnte diesen Teil des Fensters nicht anzeigen.",
+    "retry": "Erneut versuchen"
   },
   "nav": {
     "settings": "Einstellungen",
@@ -337,7 +342,8 @@
     "untitled": "Unterhaltung ohne Titel",
     "imported": "Importiert",
     "duplicate": "Bereits importiert",
-    "failed": "Import fehlgeschlagen"
+    "failed": "Import fehlgeschlagen",
+    "tooLarge": "Zu groß für den Import: höchstens 4 MiB Text und 20.000 Nachrichten"
   },
   "appearance": {
     "interfaceGroup": "Oberfläche",
@@ -455,10 +461,13 @@
     "acceptsImages": "Akzeptiert Bilder",
     "contextWindow": "Kontextfenster (Tokens)",
     "maxOutput": "Maximale Ausgabe (Tokens)",
+    "modelOutputMaximum": "Die eigene maximale Ausgabe des Modells, {{count}} Tokens, gilt weiterhin.",
     "invalidBaseUrl": "Geben Sie eine gültige HTTP- oder HTTPS-Basis-URL ein, die mit /v1 endet.",
     "invalidOutputBudget": "Die maximale Ausgabe muss Platz für die Eingabe und die Kontextreserve des Modells lassen.",
     "responseTimeout": "Antwort-Timeout (s)",
     "endpointKey": "API-Schlüssel des Endpunkts",
+    "endpointKeyOptional": "API-Schlüssel des Endpunkts (optional)",
+    "lmstudioKeyHint": "Nur nötig, wenn LM Studio für seinen Server eine Authentifizierung verlangt.",
     "optionalKey": "Optional. Leer lassen, um den gespeicherten Schlüssel zu behalten; ein neuer Schlüssel ersetzt ihn.",
     "clearKey": "Gespeicherten Schlüssel entfernen",
     "notConfigured": "Kein Schlüssel konfiguriert",
@@ -551,6 +560,7 @@
     "minimal": "Minimal",
     "stopped": "Durchlauf gestoppt oder unterbrochen.",
     "outputLimit": "Das Modell hat sein Ausgabelimit erreicht. Setzen Sie fort, um die Antwort zu vervollständigen.",
+    "outputLimitAgain": "Das Modell hat sein Ausgabelimit erneut erreicht. Erhöhen Sie Maximale Ausgabe in den Modelleinstellungen unter Anbieter oder bitten Sie um die Antwort in kleineren Teilen; Fortsetzen versucht es noch einmal.",
     "toolLimit": "Dieser Durchlauf hat sein Limit für Werkzeugaufrufe erreicht. Mit Fortsetzen macht VERA dort weiter, wo er stehen blieb.",
     "continue": "Fortsetzen",
     "continueMessage": "Mach dort weiter, wo du aufgehört hast.",
@@ -644,6 +654,8 @@
     "pending": "Zustellung ausstehend",
     "you": "Sie",
     "streaming": "Übertragung…",
+    "thinking": "Denkt nach…",
+    "writingTool": "Werkzeugaufruf wird geschrieben… {{size}} Zeichen",
     "toolOk": "Abgeschlossen",
     "arguments": "Argumente",
     "preview": "Vorschau",
@@ -660,6 +672,7 @@
     "skills": "Verfügbare Skills",
     "noSkills": "Noch keine Skills verfügbar.",
     "paths": "Pfade im Workbench",
+    "morePaths": "Weitere Dateien passen. Gib mehr vom Namen ein, um die Liste einzugrenzen.",
     "model": "Modell",
     "stop": "Stoppen",
     "awaitingApproval": "VERA wartet auf Ihre Entscheidung zur Freigabe oben.",
@@ -944,6 +957,7 @@
     "turnSearchUnavailable": "Die Suche war während der Indexänderung nicht verfügbar. Bekannte Dateien lassen sich weiterhin öffnen.",
     "turnSearchNotReady": "Die Suche war nicht verfügbar, da noch keine durchsuchbaren Textstellen im Index standen.",
     "indexerStopped": "Indexierung angehalten: Der Indexierungsprozess ist mehrmals hintereinander fehlgeschlagen. Die Dokumente bleiben im zuletzt indexierten Stand durchsuchbar.",
+    "semanticUnavailable": "Die Suche findet Dokumente nur über Stichwörter: Das lokale Embedding-Modell fehlt oder ist beschädigt. Installieren Sie VERA neu; in einer Entwicklungskopie führen Sie npm run prepare:model aus.",
     "indexerRestart": "Indexierung neu starten",
     "guard": "Indexierung nicht gestartet: {{files}} Dokumente sind ausgewählt, mehr als das Limit von {{limit}}.",
     "guardFolders": "Ordner mit den meisten Dokumenten",
@@ -1122,7 +1136,6 @@
     "network": "Der Update-Feed ist nicht erreichbar. Zum Wiederholen erneut prüfen.",
     "integrity": "Integritätsprüfung fehlgeschlagen. Zum Wiederholen erneut prüfen.",
     "unconfigured": "Für diese Version ist kein Update-Feed konfiguriert.",
-    "installFailed": "Die Aktualisierung konnte nicht installiert werden.",
     "portable": "Portable Versionen melden Aktualisierungen nur. Die neue Version im Browser herunterladen und den App-Ordner ersetzen.",
     "managed": "Das deb-Paket wird mit apt aktualisiert. Wenn das VERA-Repository hinzugefügt ist, sudo apt update && sudo apt upgrade ausführen. Andernfalls den Download-Link öffnen und die heruntergeladene .deb-Datei mit der Paketverwaltung installieren.",
     "notes": "Versionshinweise",
@@ -1532,7 +1545,7 @@
   },
   "create": {
     "folder": "Ordner",
-    "noFolder": "Kein Ordner ausgewählt",
+    "noFolder": "Kein Ordner ausgewählt. Wähle einen, um die anderen Abschnitte einzurichten.",
     "existing": "Dieser Ordner ist bereits ein Workbench.",
     "openExisting": "Diesen Workbench öffnen",
     "instructionsKept": "Dieser Ordner enthält bereits .vera/WORKBENCH.md. Beim Erstellen des Workbenchs bleibt die Datei unverändert; bearbeiten Sie sie anschließend im Workbench-Editor.",
@@ -1641,6 +1654,7 @@
       "notFound": "Auf diesem Computer nicht gefunden.",
       "install": "Die Installation ist fehlgeschlagen.",
       "download": "Der Download ist fehlgeschlagen. Prüfen Sie die Verbindung (offline?) und versuchen Sie es erneut.",
+      "server": "Der Download-Server hat die Datei nicht bereitgestellt; der Download-Link des Plugins ist möglicherweise veraltet. Suchen Sie nach einer neueren Version des Plugins.",
       "sha256": "Die Datei entspricht nicht ihrer festgelegten SHA-256. Neu installieren lädt sie erneut herunter.",
       "archive": "Das Archiv konnte nicht entpackt werden.",
       "platform": "Für dieses System nicht verfügbar.",
@@ -1902,6 +1916,7 @@
     "openLog": "Protokoll öffnen",
     "stop": "Stoppen",
     "stopUnconfirmed": "VERA konnte nicht bestätigen, dass der Befehl beendet wurde.",
+    "notStarted": "Nicht gestartet: Eine Prüfung vor dem Start ist fehlgeschlagen. Das Protokoll nennt sie.",
     "logTitle": "Laufprotokoll",
     "truncated": "Es wird das letzte 1 MiB des Protokolls angezeigt.",
     "tailOnly": "Frühere Ausgaben werden nicht angezeigt.",

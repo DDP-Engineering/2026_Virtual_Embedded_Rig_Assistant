@@ -13,10 +13,11 @@ import { z } from "zod";
 import { DocumentsRepository } from "../storage/repos/documents.js";
 import { validateGlob } from "../tools/discovery.js";
 import { PathGuard } from "../workbench/path-guard.js";
+import { SCANNED_PAGE_CHARS } from "./chunk.js";
 import type { EmbeddingPort } from "./embedding.js";
 import { extractionSchema } from "./extraction.js";
 import type { DocumentIndexPhase } from "./ingest.js";
-import { verifyDocumentSource } from "./processor.js";
+import { documentSourceIdentity, verifyDocumentSource } from "./processor.js";
 import {
   type DocumentSearchResponse,
   type SearchHitValidator,
@@ -117,6 +118,10 @@ type CitationBounds = { pages: number } | { markdown: boolean; slugs: ReadonlySe
 export type DocumentCitationCache = Map<string, Promise<CitationBounds | undefined>>;
 const READ_CHARS = 12000;
 const READ_JSON = 28000;
+/** At most this many pages without text are named in one read. */
+const SCANNED_PAGES_LISTED = 50;
+const SCANNED_PAGES_NOTE =
+  "These pages have no text layer, or almost none: they are probably scanned images. Their content is not in the index or in this text and needs OCR; tell the user if it matters.";
 const fits = (text: string, jsonChars: number) =>
   text.length <= READ_CHARS && JSON.stringify({ text }).length <= jsonChars;
 /** Whether the line starting at `from`, with its newline, fits a part by itself. */
@@ -193,7 +198,14 @@ export function copyableDocumentCitation(ref: string): { citation?: string } {
 }
 
 /** Read-only persisted search and full-extraction reads over one owned workbench connection. */
+/** Verified source identities kept, oldest dropped first. */
+const VERIFIED_KEPT = 64;
+
 export class DocumentKnowledge {
+  /** Document id and hash to the file identity its last full hash matched. */
+  private readonly verified = new Map<string, string>();
+  /** The last extraction read, by document id and hash. */
+  private parsed: { key: string; extraction: z.infer<typeof extractionSchema> } | undefined;
   constructor(
     private readonly root: string,
     private readonly db: Database.Database,
@@ -245,24 +257,40 @@ export class DocumentKnowledge {
       target = await guard.resolve(args.path);
     const doc = new DocumentsRepository(this.db).get(target.relative);
     if (doc?.status !== "indexed" || !doc.sha256 || doc.kind === "other") throw unreadable(doc);
-    const stored = this.db
-      .prepare("SELECT extraction_json FROM document_extractions WHERE doc_id=?")
-      .pluck()
-      .get(doc.id);
-    if (typeof stored !== "string") throw Error("Full extraction unavailable. Reindex documents.");
-    await verifyDocumentSource(
-      {
-        root: this.root,
-        path: target.relative,
-        kind: doc.kind,
-        sha256: doc.sha256,
-        signal,
-        assertWritable: () => {},
-      },
-      "hash-only",
-    );
+    const key = `${doc.id}:${doc.sha256}`;
+    const kept = this.parsed?.key === key ? this.parsed.extraction : undefined;
+    const stored = kept
+      ? undefined
+      : this.db
+          .prepare("SELECT extraction_json FROM document_extractions WHERE doc_id=?")
+          .pluck()
+          .get(doc.id);
+    if (!kept && typeof stored !== "string") throw Error("Full extraction unavailable. Reindex documents.");
+    // A source hashed earlier is hashed again only when its file identity has changed since.
+    const identity = await documentSourceIdentity(this.root, target.relative);
+    if (this.verified.get(key) !== identity) {
+      this.verified.delete(key);
+      await verifyDocumentSource(
+        {
+          root: this.root,
+          path: target.relative,
+          kind: doc.kind,
+          sha256: doc.sha256,
+          signal,
+          assertWritable: () => {},
+        },
+        "hash-only",
+      );
+      if ((await documentSourceIdentity(this.root, target.relative)) === identity) {
+        if (this.verified.size >= VERIFIED_KEPT)
+          this.verified.delete(this.verified.keys().next().value ?? "");
+        this.verified.set(key, identity);
+      }
+    }
     await guard.resolve(args.path);
-    const extraction = extractionSchema.parse(JSON.parse(stored));
+    const extraction = kept ?? extractionSchema.parse(JSON.parse(stored as string));
+    // Kept for the next part: a model reads one document part by part.
+    this.parsed = { key, extraction };
     const pages = args.page !== undefined || args.pageEnd !== undefined;
     const lines = args.lineStart !== undefined || args.lineEnd !== undefined;
     const heading = args.heading !== undefined;
@@ -342,18 +370,37 @@ export class DocumentKnowledge {
         end = args.pageEnd ?? start;
       if (end < start || end > units.length)
         throw Error(`Page or slide range is outside the document, which has ${units.length}.`);
+      // A mostly text PDF is indexed whole, so its scanned pages would be missing without a word: name them.
+      const blank =
+        extraction.kind === "pdf"
+          ? units
+              .slice(start - 1, end)
+              .flatMap((page, index) => (page.trim().length < SCANNED_PAGE_CHARS ? [start + index] : []))
+              .slice(0, SCANNED_PAGES_LISTED)
+          : [];
+      const scanned = (last: number) => {
+        const listed = blank.filter((page) => page <= last);
+        return listed.length ? { pagesWithoutText: listed, pagesWithoutTextNote: SCANNED_PAGES_NOTE } : {};
+      };
       // The total lets the model plan the next range instead of probing for the end.
       const pages = { pages: units.length };
-      const jsonChars = textBudget(`${path}#p=${units.length}-${units.length}`, pages);
+      const budgetRef = `${path}#p=${units.length}-${units.length}`;
+      const jsonChars = textBudget(budgetRef, { ...pages, ...scanned(end) });
       const first = project(units[start - 1] ?? "");
       if (args.part !== undefined || !fits(first, jsonChars)) {
-        // Parts cover the first page of the range only; the ref names that page.
-        const result = inParts(first, extraction.kind === "pdf" ? "page" : "slide", jsonChars);
+        // Parts cover the first page of the range only; the ref names that page. Every part of a page
+        // has the same room, whatever range first asked for it.
+        const result = inParts(
+          first,
+          extraction.kind === "pdf" ? "page" : "slide",
+          textBudget(budgetRef, { ...pages, ...scanned(start) }),
+        );
         return {
           path,
           ...result,
           truncated: result.truncated || end > start,
           ...pages,
+          ...scanned(start),
           ...reference(formatRef({ kind: "page", path, page: start })),
         };
       }
@@ -364,6 +411,7 @@ export class DocumentKnowledge {
         text: result.text,
         truncated: result.truncated,
         ...pages,
+        ...scanned(actualEnd),
         ...reference(
           formatRef(
             actualEnd === start

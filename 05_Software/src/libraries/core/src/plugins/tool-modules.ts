@@ -60,13 +60,31 @@ function validModule(value: unknown, names: readonly string[]): value is PluginT
   );
 }
 
-/** Loads exact authenticated bytes. A file replaced after verification can never become an import. */
+/** The error a plugin's declared tools give when its package cannot be authenticated (C14). */
+export class UntrustedToolModuleError extends Error {
+  constructor(id: string) {
+    super(
+      `The tools of ${id} were not loaded: only a package verified against the official catalog can add tools. Reinstall it from the catalog if it is an official plugin.`,
+    );
+    this.name = "UntrustedToolModuleError";
+  }
+}
+
+/**
+ * Loads exact authenticated bytes. A file replaced after verification can never become an import.
+ * An unauthenticated module is not loaded; `untrusted` hears about it, so it is never dropped silently.
+ */
 export async function loadPluginToolModule(
   plugin: LoadedPlugin,
   trust: ToolModuleTrust,
+  untrusted?: () => void,
 ): Promise<PluginToolModule | undefined> {
   const declaration = plugin.manifest.tools;
-  if (!declaration || !plugin.readToolModule || !(await trustedToolModule(plugin, trust))) return undefined;
+  if (!declaration || !plugin.readToolModule) return undefined;
+  if (!(await trustedToolModule(plugin, trust))) {
+    untrusted?.();
+    return undefined;
+  }
   const bytes = await plugin.readToolModule();
   const url = `data:text/javascript;base64,${Buffer.from(bytes).toString("base64")}`;
   const { default: module } = await import(/* @vite-ignore */ url);
@@ -160,7 +178,9 @@ export async function loadPluginTools(
         const dependency = byId.get(required);
         if (!dependency || (dependency.manifest.tools && !(await load(dependency)))) return undefined;
       }
-      return loadPluginToolModule(plugin, trust);
+      return loadPluginToolModule(plugin, trust, () =>
+        onError?.(new UntrustedToolModuleError(plugin.manifest.id), plugin),
+      );
     })().catch((error: unknown) => {
       onError?.(error, plugin);
       return undefined;

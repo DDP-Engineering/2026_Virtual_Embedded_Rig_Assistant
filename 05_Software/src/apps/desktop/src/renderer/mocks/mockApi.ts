@@ -1592,6 +1592,7 @@ What this plugin does.
         break;
       }
       case "app.openExternal":
+      case "app.renderError":
         value = {};
         break;
       case "browser.settings.get": {
@@ -2512,9 +2513,12 @@ What this plugin does.
       case "workbench.files": {
         current();
         const { query } = channels["workbench.files"].request.parse(input.data);
-        value = [".vera/WORKBENCH.md", "docs/pinout.csv", ".vera/workbench.yaml"].filter((p) =>
-          p.toLowerCase().includes(query.toLowerCase()),
-        );
+        value = {
+          paths: [".vera/WORKBENCH.md", "docs/pinout.csv", ".vera/workbench.yaml"].filter((p) =>
+            p.toLowerCase().includes(query.toLowerCase()),
+          ),
+          truncated: false,
+        };
         break;
       }
     }

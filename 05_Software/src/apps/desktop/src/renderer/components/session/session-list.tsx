@@ -49,6 +49,8 @@ function sessionTree(list: readonly SessionSummary[]): Tree {
   }
   return { roots, children };
 }
+/** How long typing must pause before the sessions are searched. */
+const SEARCH_DELAY_MS = 250;
 const treeKey = (workbenchId: string) => `vera.sessionTree.${workbenchId}`;
 /** Collapsed parents of a workbench; parents start expanded (REQ-UX-f025500b). */
 function readCollapsed(workbenchId: string | undefined): Set<string> {
@@ -78,6 +80,7 @@ export function SessionList({
   move,
   moveDisabled = false,
   disabled,
+  error,
 }: {
   /** Keeps the collapsed parents of this workbench across restarts. */
   workbenchId?: string | undefined;
@@ -95,6 +98,8 @@ export function SessionList({
   /** The order cannot be saved, for example while the user settings are read-only. */
   moveDisabled?: boolean;
   disabled: boolean;
+  /** The last failed session operation (rename, archive, move, delete), shown above the rows. */
+  error?: unknown;
 }) {
   const { t } = useTranslation();
   const searchId = useId();
@@ -102,12 +107,24 @@ export function SessionList({
   const searchInput = useRef<HTMLInputElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const sessionQuery = search.trim();
+  // Searched once typing pauses, not per keystroke: each search scans every session's messages (3.4).
+  const [sessionQuery, setSessionQuery] = useState("");
+  useEffect(() => {
+    const query = search.trim();
+    if (!query) {
+      setSessionQuery("");
+      return;
+    }
+    const timer = window.setTimeout(() => setSessionQuery(query), SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const filtering = searchOpen && !!workbenchId && !!sessionQuery;
   const found = useQuery({
     queryKey: ["session.search", workbenchId, sessionQuery],
     queryFn: () => api.invoke("session.search", { query: sessionQuery, workbenchId }),
     enabled: filtering,
+    // The previous results of this workbench stay while the next search runs, so the list does not flash empty.
+    placeholderData: (previous, query) => (query?.queryKey[1] === workbenchId ? previous : undefined),
   });
   const sessions = filtering ? (found.data ?? []) : allSessions;
   useEffect(() => {
@@ -578,6 +595,12 @@ export function SessionList({
           }}
         />
       )}
+      {/* Above the rows, where the row's action was taken, not past a long list (E6). */}
+      {error !== undefined && <ErrorMessage error={error} />}
+      {exportResult !== undefined && (
+        <p role="status">{exportResult ? t("chat.exported") : t("chat.exportCanceled")}</p>
+      )}
+      {exportError !== undefined && <ErrorMessage error={exportError} />}
       {filtering && found.isPending && <p role="status">{t("home.loading")}</p>}
       {filtering && found.isError && <ErrorMessage error={found.error} />}
       {filtering && found.isSuccess && sessions.length === 0 && <p role="status">{t("chat.noSessions")}</p>}
@@ -596,10 +619,6 @@ export function SessionList({
           <Pager {...archivedPage.pager} />
         </details>
       )}
-      {exportResult !== undefined && (
-        <p role="status">{exportResult ? t("chat.exported") : t("chat.exportCanceled")}</p>
-      )}
-      {exportError !== undefined && <ErrorMessage error={exportError} />}
       {deleting && (
         <dialog
           ref={dialog}

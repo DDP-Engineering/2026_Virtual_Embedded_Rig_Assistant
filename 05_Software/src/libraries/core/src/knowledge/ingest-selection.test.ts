@@ -87,7 +87,6 @@ async function harness(
     appVersion: "0.0.0",
     now: () => new Date(),
     token: randomUUID,
-    isProcessAlive: (pid) => pid === process.pid,
     changed: (event) => {
       events.push(eventEnvelopeSchema.parse(event));
     },

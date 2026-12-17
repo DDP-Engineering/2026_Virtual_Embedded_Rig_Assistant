@@ -64,7 +64,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[]) {
     appVersion: "0.0.0",
     now: () => new Date(),
     token: randomUUID,
-    isProcessAlive: (pid: number) => pid === process.pid,
     changed: () => {},
   };
   let made = 0;

@@ -36,7 +36,6 @@ it("completion stops walking at the entry bound and keeps the matches found so f
     appVersion: "0.0.0",
     now: () => new Date("2026-10-11T00:00:00Z"),
     pid: process.pid,
-    isProcessAlive: (pid: number) => pid === process.pid,
     token: randomUUID,
     changed: () => {},
   });
@@ -46,8 +45,11 @@ it("completion stops walking at the entry bound and keeps the matches found so f
     for (const name of ["a/1.txt", "a/2.txt", "a/3.txt", "a/4.txt", "a/5.txt", "a/6.txt", "z-late.txt"])
       await writeFile(join(folder, name), "data");
     // ".vera" and "a" are the first two entries, so the walk ends inside "a".
-    expect(await service.files("txt")).toEqual(["a/1.txt", "a/2.txt", "a/3.txt", "a/4.txt"]);
-    expect(await service.files("late")).toEqual([]);
+    expect(await service.files("txt")).toEqual({
+      paths: ["a/1.txt", "a/2.txt", "a/3.txt", "a/4.txt"],
+      truncated: true,
+    });
+    expect(await service.files("late")).toEqual({ paths: [], truncated: true });
   } finally {
     await service.close();
   }

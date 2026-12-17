@@ -467,6 +467,18 @@ describe("model gateway", () => {
     expect(calls).toBe(1);
   });
   it.each([
+    "the request exceeds the available context size, try increasing it",
+    "prompt is too long: 210000 tokens > 200000 maximum",
+  ])("recognizes the context overflow wording %j", async (message) => {
+    const { url } = await endpoint((_req, res) => {
+      res.writeHead(400, { "content-type": "application/json" }).end(JSON.stringify({ error: { message } }));
+    });
+    expect((await events(setup(url).gateway)).at(-1)).toMatchObject({
+      type: "error",
+      error: { code: "PROVIDER", messageKey: "provider.context", params: { reason: "context" } },
+    });
+  });
+  it.each([
     [413, { message: "rejected" }],
     [400, { code: "image_too_large", message: "rejected" }],
     [422, { message: "Too many images" }],
@@ -493,6 +505,19 @@ describe("model gateway", () => {
     const gateway = setup(url).gateway;
     expect(() => gateway.capabilities("chatgpt/model")).toThrow();
     expect(() => gateway.capabilities("openai/invented-model")).toThrow();
+  });
+  it("maps a connection that closes during the reply OFFLINE, not as a provider failure", async () => {
+    const { url } = await endpoint((_req, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write(
+        `data: ${JSON.stringify({ id: "cut", choices: [{ index: 0, delta: { content: "Partial" }, finish_reason: null }] })}\n\n`,
+        () => res.socket?.destroy(),
+      );
+    });
+    expect((await events(setup(url).gateway)).at(-1)).toMatchObject({
+      type: "error",
+      error: { code: "OFFLINE", messageKey: "errors.OFFLINE" },
+    });
   });
 });
 
@@ -980,4 +1005,60 @@ it.each([true, false])("streams split model text using live request output maski
     .join("");
   expect(text).toContain(enabled ? "[REDACTED]" : secret);
   expect(JSON.stringify(out.at(-1))).toContain(enabled ? "[REDACTED]" : secret);
+});
+
+it("gives a curated connection's other models the limits saved for them, capped by the model's own", () => {
+  const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
+  const slug = "preset-deadbeef-0000-4000-8000-000000000003";
+  const base = "https://models.example.test/v1";
+  settings.providers.custom = [
+    {
+      slug,
+      name: "Curated",
+      baseUrl: base,
+      preset: { id: "test-limits", binding: "default" },
+      model: "main",
+      contextWindow: 65536,
+      maxOutputTokens: 8192,
+      enabledModels: ["main", "open", "capped", "unset"],
+      modelLimits: [
+        { id: "open", contextWindow: 131072, maxOutputTokens: 32768 },
+        { id: "capped", contextWindow: 131072, maxOutputTokens: 32768 },
+      ],
+    },
+  ];
+  const gateway = createPiAiGateway({
+    settings: () => settings,
+    credentials,
+    scrub: (s) => s,
+    now: () => 0,
+    presets: [
+      {
+        id: "test-limits",
+        label: "Curated",
+        protocol: "openai-completions",
+        authentication: "bearer",
+        bindings: [
+          {
+            id: "default",
+            inference: base,
+            catalog: { kind: "manual" },
+            models: [
+              { id: "main", name: "Main" },
+              { id: "open", name: "Open", contextWindow: 131072 },
+              { id: "capped", name: "Capped", contextWindow: 131072, maxOutputTokens: 16384 },
+              { id: "unset", name: "Unset", contextWindow: 131072 },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const limits = (id: string) => gateway.capabilities(`custom:${slug}/${id}`);
+  expect(limits("main")).toMatchObject({ contextWindow: 65536, maxOutputTokens: 8192 });
+  expect(limits("open")).toMatchObject({ contextWindow: 131072, maxOutputTokens: 32768 });
+  // The model's documented maximum still caps the saved value.
+  expect(limits("capped").maxOutputTokens).toBe(16384);
+  // A model without saved limits keeps the independent default.
+  expect(limits("unset").maxOutputTokens).toBe(4096);
 });

@@ -252,8 +252,16 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     );
     expect(JSON.parse(outcome.text)).toMatchObject({ exists: false });
     expect(outcome.isError).toBe(false);
-    const unsigned = await loadPluginTools(installedModules, { root: store.root });
+    const untrusted: unknown[] = [];
+    const unsigned = await loadPluginTools(installedModules, { root: store.root }, (error) =>
+      untrusted.push(error),
+    );
     expect(unsigned.tools).toEqual([]);
+    // Each plugin whose tools stay off says so instead of disappearing silently.
+    expect(untrusted.length).toBeGreaterThan(0);
+    expect(
+      untrusted.every((error) => error instanceof Error && error.name === "UntrustedToolModuleError"),
+    ).toBe(true);
     await writeFile(join(model.folder, "dist/tools.mjs"), "throw Error('replaced module executed')");
     await expect(store.load("electrical-model")).rejects.toMatchObject({ code: "INVALID" });
     await expect(loadPluginTools([model, network], moduleTrust)).resolves.toMatchObject({ tools: [] });

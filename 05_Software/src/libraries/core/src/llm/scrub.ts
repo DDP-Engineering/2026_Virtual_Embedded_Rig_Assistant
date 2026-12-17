@@ -1,5 +1,12 @@
 import type { Credential } from "../ports.js";
 
+/**
+ * The shortest value registered as a secret. A shorter value is an ordinary word ("ollama", "public",
+ * "lm-studio"), not a generated key: masking it would hide it in every text and refuse every name that
+ * contains it. The desktop credential store and the CLI logger apply the same bound.
+ */
+export const SECRET_MIN_LENGTH = 16;
+
 /** The sorted tokens of a secret set. The stores only add secrets, so a new size means a new secret. */
 const cache = new WeakMap<Set<string>, { size: number; tokens: string[] }>();
 

@@ -18,6 +18,7 @@ import {
   terminalPluginReviewSchema,
 } from "@vera/shared";
 import type { ControlCopy } from "./terminal-control-copy.js";
+import { pluginFailureText } from "./terminal-plugin-copy.js";
 import type { TerminalPanel } from "./terminal-settings.js";
 
 type Call = (request: TerminalCall) => Promise<unknown>;
@@ -85,8 +86,7 @@ export async function openPluginSetup(
       await fn();
     } catch (err) {
       reset("error");
-      message =
-        err && typeof err === "object" && "code" in err && err.code === "CONFLICT" ? c.changed : copy.failed;
+      message = pluginFailureText(c, err);
     } finally {
       working = false;
     }

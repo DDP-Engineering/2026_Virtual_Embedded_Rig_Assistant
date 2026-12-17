@@ -1,10 +1,10 @@
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { advancedSettings } from "@vera/shared";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import { ContextPolicy } from "./context.js";
-import { buildContext, ReferenceRuntime, zeroUsage } from "./runtime.js";
+import { buildContext, cutMiddle, ReferenceRuntime, untilAbandoned, zeroUsage } from "./runtime.js";
 import type { RuntimeEvent, RuntimeHost, RuntimeInit, ToolDef } from "./types.js";
 
 const message = (
@@ -144,9 +144,11 @@ it("offers compact schemas, expands after published discovery and resets on the 
   const discovered = f.events.find(
     (event) => event.type === "tool.done" && event.callId === "discover_tools",
   );
-  expect(discovered).toMatchObject({
-    ok: true,
-    summary: '{"availableTools":["read","search_docs","decode_register"]}',
+  expect(discovered).toMatchObject({ ok: true });
+  if (discovered?.type !== "tool.done") throw Error("Missing discovery result");
+  expect(JSON.parse(discovered.summary)).toEqual({
+    availableTools: ["read", "search_docs", "decode_register"],
+    note: expect.stringContaining("can be called from your next step"),
   });
   expect(f.events).toContainEqual(
     expect.objectContaining({ type: "tool.done", callId: "decode_register", ok: true }),
@@ -236,7 +238,30 @@ it("keeps the offered snapshot and approval gate when discovery expands the turn
   expect(
     f.events.flatMap((event) => (event.type === "tool.done" && !event.ok ? [event.callId] : [])),
   ).toEqual(["hidden", "denied", "revoked"]);
+  // The refused call says how to reach the tool instead of calling it unknown.
+  expect(f.events).toContainEqual(
+    expect.objectContaining({
+      type: "tool.done",
+      callId: "hidden",
+      summary: expect.stringContaining("Call discover_tools, then call run_program in the next step."),
+    }),
+  );
   expect(f.requests[2]?.tools.map((entry) => entry.name)).toEqual(["read", "run_program"]);
+});
+it("calls a disabled tool unknown even when discovery is offered", async () => {
+  const replies = [message([invoke("disabled")], "toolUse"), message([{ type: "text", text: "done" }])];
+  const f = fixture(
+    async function* () {
+      yield { type: "done", message: replies.shift()! };
+    },
+    [tool("read"), tool("decode_register"), tool("disabled", { available: () => false })],
+    {},
+    { compactToolOffers: true },
+  );
+  await f.runtime.send("use it");
+  expect(f.events).toContainEqual(
+    expect.objectContaining({ type: "tool.done", callId: "disabled", ok: false, summary: "Unknown tool" }),
+  );
 });
 it("retains text on stream abort with no executable partial calls and closes once", async () => {
   const f = fixture(async function* () {
@@ -366,6 +391,10 @@ it("never executes truncated model tool arguments", async () => {
   expect((await f.runtime.send("truncated")).stopReason).toBe("limit");
   expect(executions).toBe(0);
   expect(f.runtime.messages().at(-1)).toMatchObject({ role: "toolResult", isError: true });
+  // The model learns that the output limit cut the call, and how to avoid it next time.
+  expect(JSON.stringify(f.runtime.messages().at(-1))).toMatch(
+    /reached the output limit of \d+ tokens[\s\S]*smaller calls/,
+  );
 });
 it("stops a reply cut at the output limit at once, with the output notice", async () => {
   let n = 0;
@@ -601,3 +630,70 @@ it.each(["12", "invalid provider header"])(
     });
   },
 );
+it("keeps the start and the end of an unshaped result over the limit", () => {
+  const text = `BUILD START\n${"x".repeat(50_000)}\nerror: missing symbol\nFAILED`;
+  const cut = cutMiddle(text, 8000);
+  expect(cut.length).toBeLessThanOrEqual(8000);
+  expect(cut.startsWith("BUILD START\n")).toBe(true);
+  expect(cut.endsWith("error: missing symbol\nFAILED")).toBe(true);
+  // The kept characters and the reported omission add up to the whole text.
+  const marker = /\n\[truncated: tool result limit; (\d+) characters omitted here\]\n/.exec(cut);
+  expect(cut.length - (marker?.[0].length ?? 0) + Number(marker?.[1])).toBe(text.length);
+  // Never half of a surrogate pair on either side of the marker.
+  expect(cutMiddle("😀".repeat(10_000), 8001)).not.toMatch(/[\uD800-\uDBFF]\n\[|\]\n[\uDC00-\uDFFF]/);
+});
+
+it("ends the turn after Stop even when a reading tool ignores the abort", async () => {
+  vi.useFakeTimers();
+  try {
+    let replies = 0;
+    const f = fixture(
+      async function* () {
+        replies++;
+        yield { type: "done", message: message([call], "toolUse") };
+      },
+      [
+        {
+          name: "read",
+          class: "read",
+          description: "read",
+          params: z.strictObject({ path: z.string() }),
+          execute: () => new Promise<string>(() => {}),
+        },
+      ],
+    );
+    f.runtime.onEvent((e) => {
+      if (e.type === "tool.started") f.runtime.abort();
+    });
+    const sending = f.runtime.send("start");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await sending).stopReason).toBe("aborted");
+    expect(f.events.find((e) => e.type === "tool.done")).toMatchObject({ ok: false, aborted: true });
+    expect(replies).toBe(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("keeps a tool's own outcome when it settles within the grace after Stop", async () => {
+  vi.useFakeTimers();
+  try {
+    const controller = new AbortController();
+    let finish!: (value: string) => void;
+    const waiting = untilAbandoned(
+      new Promise<string>((resolve) => (finish = resolve)),
+      controller.signal,
+      2000,
+    );
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(1999);
+    finish("done");
+    await expect(waiting).resolves.toBe("done");
+    const ignored = untilAbandoned(new Promise<string>(() => {}), controller.signal, 2000);
+    const rejected = expect(ignored).rejects.toThrow("Aborted.");
+    await vi.advanceTimersByTimeAsync(2000);
+    await rejected;
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -131,7 +131,6 @@ async function harness(
       appVersion: "0.0.0",
       now: () => new Date(),
       token: randomUUID,
-      isProcessAlive: (pid) => pid === process.pid,
       changed: (event) => {
         events.push(eventEnvelopeSchema.parse(event));
       },
@@ -311,6 +310,32 @@ it("waits the application's Indexing pause before it indexes a change", async ()
     await h.service.updateConfig({ name: "Ingest two" });
     expect(pauses().at(-1)).toBe(300);
   } finally {
+    spy.mockRestore();
+  }
+});
+
+it("starts a pass at most 10 s after the first of a run of changes that never pauses", async () => {
+  const h = await harness(async () => ({ status: "indexed" }));
+  const spy = vi.spyOn(globalThis, "setTimeout");
+  const clock = vi.spyOn(Date, "now");
+  const start = Date.now();
+  // The last pause the ingest service asked for (its other timers use other delays).
+  const delays = () => spy.mock.calls.map(([, delay]) => delay).filter((delay) => typeof delay === "number");
+  try {
+    clock.mockReturnValue(start);
+    await h.service.updateConfig({ name: "Burst one" });
+    expect(delays().at(-1)).toBe(1000);
+    // Changes keep coming every 0.9 s: each restarts the pause, until the burst reaches 10 s.
+    clock.mockReturnValue(start + 9_500);
+    await h.service.updateConfig({ name: "Burst two" });
+    // The harness's own first request may have opened the burst a few ms before the clock was set.
+    expect(delays().at(-1)).toBeLessThanOrEqual(500);
+    expect(delays().at(-1)).toBeGreaterThan(400);
+    clock.mockReturnValue(start + 10_400);
+    await h.service.updateConfig({ name: "Burst three" });
+    expect(delays().at(-1)).toBe(0);
+  } finally {
+    clock.mockRestore();
     spy.mockRestore();
   }
 });

@@ -86,6 +86,9 @@ it("measures the cuts in what the model received", () => {
   expect(modelView(`${"x".repeat(10)}\n[truncated: tool result limit]`)).toMatchObject({
     modelResultLimitCut: true,
   });
+  const middle = modelView(`start\n[truncated: tool result limit; 900 characters omitted here]\nend`);
+  expect(middle).toMatchObject({ modelResultLimitCut: true });
+  expect(middle.modelOutputOmittedChars).toBeUndefined();
   expect(
     modelView('{"output":"a\\n[1234 characters omitted here; the log has all of them]\\nb"}'),
   ).toMatchObject({

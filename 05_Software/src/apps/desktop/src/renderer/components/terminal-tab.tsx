@@ -12,6 +12,7 @@ import {
   type Dispatch,
   type RefObject,
   type SetStateAction,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -46,12 +47,17 @@ function TerminalSurface({
   workbenchId,
   terminal,
   failure,
+  transient,
+  recovered,
   freshTerminals,
   closingTerminal,
 }: {
   workbenchId: string;
   terminal: TerminalSummary;
   failure: Dispatch<SetStateAction<unknown>>;
+  /** A failure of polling, input or resize, cleared by `recovered` once the terminal answers again. */
+  transient: (error: unknown) => void;
+  recovered: () => void;
   freshTerminals: Set<string>;
   closingTerminal: RefObject<string | undefined>;
 }) {
@@ -281,14 +287,14 @@ function TerminalSurface({
           if (available()) wake();
         },
         (error) => {
-          if (available()) failure(error);
+          if (available()) transient(error);
         },
       );
     });
     const resized = term.onResize(({ cols, rows }) => {
       if (!available() || cols < 2 || rows < 1 || cols > 500 || rows > 300) return;
       void api.invoke("terminal.resize", { workbenchId, id: terminal.id, cols, rows }).catch((error) => {
-        if (available()) failure(error);
+        if (available()) transient(error);
       });
     });
     const size = () => {
@@ -331,6 +337,7 @@ function TerminalSurface({
           ...(revision && { revision }),
         });
         if (!available()) return;
+        recovered();
         if ("unchanged" in snapshot) {
           term.options.disableStdin = !snapshot.running;
           return;
@@ -357,7 +364,7 @@ function TerminalSurface({
         initial = false;
         term.options.disableStdin = !snapshot.running;
       } catch (error) {
-        if (available()) failure(error);
+        if (available()) transient(error);
       } finally {
         polling = false;
         if (live) schedule(wakePending ?? 250);
@@ -379,7 +386,7 @@ function TerminalSurface({
       term.dispose();
       styles.dispose();
     };
-  }, [workbenchId, terminal.id, failure, freshTerminals, closingTerminal]);
+  }, [workbenchId, terminal.id, failure, transient, recovered, freshTerminals, closingTerminal]);
   return (
     <section
       className="terminal-surface"
@@ -406,6 +413,18 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   const [terminals, setTerminals] = useState<TerminalSummary[]>([]);
   const [active, setActive] = useState(() => target?.id ?? remembered);
   const [error, setError] = useState<unknown>();
+  // A failed poll, input or resize clears itself once the terminal answers again; a failed create,
+  // close or share stays until the next action.
+  const transientError = useRef<unknown>(undefined);
+  const transient = useCallback((failure: unknown) => {
+    transientError.current = failure;
+    setError(failure);
+  }, []);
+  const recovered = useCallback(() => {
+    setError((current: unknown) =>
+      current !== undefined && current === transientError.current ? undefined : current,
+    );
+  }, []);
   const [pending, setPending] = useState(false);
   const revision = useRef(0);
   const freshTerminals = useRef(new Set<string>());
@@ -443,6 +462,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
         }
         if (!live) return;
         if (version === revision.current) {
+          recovered();
           setTerminals(rows);
           setActive((current) =>
             rows.some((row) => row.id === current)
@@ -451,7 +471,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
           );
         }
       } catch (failure) {
-        if (live) setError(failure);
+        if (live) transient(failure);
       }
       if (live)
         timer = setTimeout(() => {
@@ -463,7 +483,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
       live = false;
       clearTimeout(timer);
     };
-  }, [workbenchId]);
+  }, [workbenchId, transient, recovered]);
   async function create() {
     revision.current++;
     setPending(true);
@@ -583,6 +603,8 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
               workbenchId={workbenchId}
               terminal={selected}
               failure={setError}
+              transient={transient}
+              recovered={recovered}
               freshTerminals={freshTerminals.current}
               closingTerminal={closingTerminal}
             />

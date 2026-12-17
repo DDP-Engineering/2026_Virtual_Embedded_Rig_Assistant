@@ -239,11 +239,85 @@ it("cancels the upstream at the request deadline and reports a timeout", async (
   });
   try {
     expect((await read(lease.proxyServer, origin)).status).toBe(504);
-    expect(timeout).toHaveBeenCalledWith(browserNetworkLimits.requestMs);
+    expect(timeout).toHaveBeenCalledWith(browserNetworkLimits.responseMs);
   } finally {
     timeout.mockRestore();
     await lease.close();
   }
+});
+
+describe("body that arrives slowly", () => {
+  const gap = browserNetworkLimits.requestMs - 5_000;
+
+  // Like the real upstream (`http.request` with `signal`), the body fails once the request is aborted.
+  function slowBody(signal: AbortSignal, parts: string[], stallAfter?: number) {
+    const state = { waiting: 0 };
+    const aborted = new Promise<never>((_resolve, reject) =>
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+    );
+    aborted.catch(() => {});
+    const body = (async function* () {
+      for (const [index, part] of parts.entries()) {
+        yield Buffer.from(part);
+        if (index === parts.length - 1) return;
+        state.waiting++;
+        if (index === stallAfter) await aborted;
+        await Promise.race([aborted, new Promise((resolve) => setTimeout(resolve, gap))]);
+      }
+    })();
+    return { state, body };
+  }
+
+  function upstream(f: ReturnType<typeof fixture>, parts: string[], close: () => void, stallAfter?: number) {
+    const state = { waiting: 0 };
+    f.request.mockImplementationOnce(async (_url, _address, _method, _headers, signal) => {
+      const slow = slowBody(signal, parts, stallAfter);
+      Object.defineProperty(state, "waiting", { get: () => slow.state.waiting });
+      return { status: 200, headers: { "content-type": "text/plain" }, body: slow.body, close };
+    });
+    return state;
+  }
+
+  it("keeps a response whose parts keep coming, past the silence limit in total", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const f = fixture();
+    f.enable(true, true);
+    f.access.grant(owner, origin);
+    const lease = await f.access.acquire(owner, lifetime());
+    const state = upstream(f, ["a", "b", "c", "d"], () => {});
+    try {
+      const response = read(lease.proxyServer, `${origin}/slow`);
+      for (let step = 1; step <= 3; step++) {
+        await vi.waitFor(() => expect(state.waiting).toBe(step));
+        await vi.advanceTimersByTimeAsync(gap);
+      }
+      // 3 x 10 s in total: the old whole-request deadline of 15 s cut this response.
+      expect(await response).toEqual({ status: 200, text: "abcd" });
+    } finally {
+      vi.useRealTimers();
+      await lease.close();
+    }
+  });
+
+  it("ends a response whose body goes silent for the limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const f = fixture();
+    f.enable(true, true);
+    f.access.grant(owner, origin);
+    const lease = await f.access.acquire(owner, lifetime());
+    const closed = vi.fn();
+    const state = upstream(f, ["a", "b"], closed, 0);
+    try {
+      const response = read(lease.proxyServer, `${origin}/stalled`);
+      await vi.waitFor(() => expect(state.waiting).toBe(1));
+      await vi.advanceTimersByTimeAsync(browserNetworkLimits.requestMs);
+      await expect(response).rejects.toThrow();
+      expect(closed).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      await lease.close();
+    }
+  });
 });
 
 it("rejects work over the parallel request budget before dialing upstream", async () => {

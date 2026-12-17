@@ -1,5 +1,6 @@
 import {
   networkFailure,
+  networkFailureText,
   providerOffline,
   providerRetryAfterSchema,
   type QwenCloudPlan,
@@ -118,6 +119,13 @@ function qwenCloudError(failure: ProviderFailure): VeraError | undefined {
   if (failure.status === 403) return { ...veraError("PROVIDER"), messageKey: "provider.qwenCloudAuth" };
 }
 
+/**
+ * Provider wordings for a request larger than the model's context, one list for every check.
+ * llama.cpp (LM Studio, Ollama): "exceeds the available context size"; Anthropic: "prompt is too long".
+ */
+export const contextOverflow =
+  /context[_ -]?(length|window)|maximum context|too many tokens|token limit|range of input length|exceeds the available context size|prompt is too long/i;
+
 function scopedProviderError(failure: ProviderFailure): VeraError | undefined {
   const source = failure.scoped;
   if (!source) return;
@@ -142,12 +150,7 @@ function scopedProviderError(failure: ProviderFailure): VeraError | undefined {
     return { ...veraError("PROVIDER"), messageKey: "provider.scopedModelUnavailable" };
   if (failure.status === 401 || failure.status === 403)
     return { ...veraError("PROVIDER"), messageKey: "provider.serviceBindingAuth" };
-  if (
-    /context[_ -]?(length|window)|maximum context|too many tokens|token limit|range of input length/i.test(
-      message,
-    )
-  )
-    return { ...veraError("PROVIDER"), messageKey: "provider.context" };
+  if (contextOverflow.test(message)) return { ...veraError("PROVIDER"), messageKey: "provider.context" };
 }
 
 export function mapProviderError(
@@ -191,10 +194,8 @@ export function mapProviderError(
   if (scopedError) return scopedError;
   const qwenCloud = qwenCloudError(failure);
   if (qwenCloud) return qwenCloud;
-  if (
-    failure.offline ||
-    /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|connection error|network error/i.test(raw)
-  )
+  // A stream error event carries only the library's message, so the text is matched as well as the error.
+  if (failure.offline || networkFailureText(raw) || /connection error/i.test(raw))
     return { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint: scrub(endpoint) } };
   // A network failure wrapped by the model library (an OAuth refresh) names no endpoint of its own.
   if (networkFailure(error))
@@ -208,8 +209,7 @@ export function mapProviderError(
       ? "auth"
       : failure.status === 429
         ? "rate_limit"
-        : failure.context ||
-            /context[_ -]?(length|window)|maximum context|too many tokens|token limit/i.test(raw)
+        : failure.context || contextOverflow.test(raw)
           ? "context"
           : "provider";
   const messageKey =

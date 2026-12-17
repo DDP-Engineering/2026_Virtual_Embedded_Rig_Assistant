@@ -200,8 +200,15 @@ export class PathGuard {
     this.authorize?.();
   }
 
-  async resolve(given: string): Promise<GuardedPath> {
+  async resolve(quoted: string): Promise<GuardedPath> {
     this.authorize?.();
+    // A path copied from a shell often keeps its quotes ("C:\My docs\a.txt"). Windows names cannot
+    // contain `"`, so one surrounding pair is never part of the path there; elsewhere it could be (E6).
+    // Every check below still runs on the unquoted path.
+    const given =
+      process.platform === "win32" && quoted.length > 2 && quoted.startsWith('"') && quoted.endsWith('"')
+        ? quoted.slice(1, -1)
+        : quoted;
     // An absolute path inside the workbench, as compilers print it, is that workbench-relative path.
     const path =
       this.scope !== "filesystem" &&

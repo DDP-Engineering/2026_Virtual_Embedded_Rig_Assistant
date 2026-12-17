@@ -16,6 +16,7 @@ import { CustomEditor, customVersion } from "./custom-provider-editor.js";
 import { ErrorMessage } from "./error-message.js";
 import { LmStudioEditor, LmStudioModelEditor } from "./lmstudio-editor.js";
 import { OpenAIEditor } from "./openai-provider-editor.js";
+import { PresetModelEditor } from "./preset-model-editor.js";
 import { type ProviderId, ProviderModels } from "./provider-models.js";
 import { ProviderPresetSelector } from "./provider-preset-selector.js";
 import { ProviderTest } from "./provider-test.js";
@@ -27,7 +28,8 @@ type Editor =
   | { kind: "new"; preset: string }
   | { kind: "openai" }
   | { kind: "custom"; provider: Custom }
-  | { kind: "model"; provider: Custom; model: ModelProfile };
+  | { kind: "model"; provider: Custom; model: ModelProfile }
+  | { kind: "preset-model"; provider: Custom; modelId: string; name: string };
 
 export function Providers({
   defaultModel = null,
@@ -214,7 +216,11 @@ export function Providers({
     selected && defaultModel?.startsWith(`${selected.id}/`)
       ? defaultModel.slice(selected.id.length + 1)
       : providerEnabled?.[0];
-  const editModel = (id: string) => {
+  const editModel = (id: string, name: string) => {
+    if (connection?.preset) {
+      setEditing({ kind: "preset-model", provider: connection, modelId: id, name });
+      return;
+    }
     const model = connection?.models?.find((item) => item.id === id);
     if (model && connection) setEditing({ kind: "model", model, provider: connection });
   };
@@ -336,6 +342,7 @@ export function Providers({
                   defaultModel={effectiveDefault}
                   setDefault={setDraftDefault}
                   profiles={connection?.protocol === "lmstudio" ? connection.models : undefined}
+                  editTicked={!!connection?.preset}
                   editModel={editModel}
                   disabled={disabled}
                   change={(next) => setTicks((current) => ({ ...current, [selected.id]: next }))}
@@ -350,9 +357,11 @@ export function Providers({
           title={
             editing.kind === "model"
               ? t("providers.modelSettingsNamed", { name: editing.model.name })
-              : editedName
-                ? t("providers.editNamed", { name: editedName })
-                : t("providers.add")
+              : editing.kind === "preset-model"
+                ? t("providers.modelSettingsNamed", { name: editing.name })
+                : editedName
+                  ? t("providers.editNamed", { name: editedName })
+                  : t("providers.add")
           }
           busy={pending}
           close={close}
@@ -371,6 +380,14 @@ export function Providers({
             <LmStudioModelEditor
               provider={editing.provider}
               model={editing.model}
+              disabled={disabled}
+              save={save}
+              close={close}
+            />
+          ) : editing.kind === "preset-model" ? (
+            <PresetModelEditor
+              provider={editing.provider}
+              modelId={editing.modelId}
               disabled={disabled}
               save={save}
               close={close}

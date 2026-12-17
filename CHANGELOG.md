@@ -6,6 +6,53 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Show live model reasoning and the progress of a tool call being written while a reply is still running.
+- Set context and output limits for each ticked model of a curated provider, not only its main model.
+- Keep the right panel and the transcript working when one of them fails to render, and log the error.
+- Say in Files when semantic search is unavailable and how to restore the embedding model.
+- Name the scanned pages of a mostly text PDF when the agent reads them, so their missing text is known.
+
+### Changed
+
+- Raise the default output limit of LM Studio models and mark the LM Studio API key as optional.
+- After two output-limit stops in a row, name Maximum output in the notice; the cut tool call says why.
+- Keep documents searchable by keyword when the embedding model is missing or an embedding fails.
+- Trim long tool results and command output only by the excess, at whole lines, keeping both ends.
+- Size the command output kept for the model from the Tool result size setting.
+- Open the first window wide enough that the right panel no longer covers the chat.
+- Draw disabled buttons and selects dimmed.
+- Keep the message box editable while Stop or a model or mode change settles.
+- Start an indexing pass at most 10 s after the first change, even while files keep changing.
+- Start faster and do less work per message: lazy Settings, terminal and browser; cached plugins.
+- Read less on repeated actions: dictation, `read_doc`, kit wheels, Runs rows, Git view, searches.
+
+### Fixed
+
+- Keep non-ASCII command output intact when PowerShell runs in ConstrainedLanguage mode.
+- Let the model call a tool it found with `discover_tools` instead of reporting it as unknown.
+- Recognise more context-overflow wordings, from llama.cpp and Anthropic among others.
+- End a turn after Stop when a tool ignores it, and store each reply with its event in one transaction.
+- Bound every program stop on Windows and every quit step, so VERA can always quit and start again.
+- Respect the system and global Git line-ending settings, and say when a repository is too large or slow.
+- Stop the CLI and the desktop app from undoing each other's settings changes.
+- Keep terminal prompt tracking after Ctrl+C and clear a terminal error once the terminal works again.
+- End session titles at a word with an ellipsis.
+- Exit the CLI cleanly on a second Ctrl+C, a closed terminal or a broken pipe, and when the app goes away.
+- Repair plugin installs whose program was deleted, keep a reviewed zip on BUSY, and log untrusted modules.
+- Treat a lease of a reused process id as stale, and say when a program's descendants keep running.
+- Show a run refused before it started as not started instead of interrupted.
+- Mask secrets of 16 characters or more in the CLI as on the desktop, and keep a reply's tail on stream errors.
+- Say that the provider cannot be reached when the connection drops during a reply.
+- Bound browser proxy waits by silence instead of the whole body, so large page resources load.
+- Explain why a chat import is refused, and say when the `@` file picker shows only the first matches.
+- Check configuration lists past 64 folders instead of reporting files as missing.
+- Name the reason for plugin download failures: an outdated link, no build for this system, or a timeout.
+- Show the reason for a failed turn and a failed plugin action in the CLI chat.
+- Show sidebar errors above the sessions, and never send the same draft text twice.
+- Say "It was not found" instead of an empty operation name for a moved or deleted item.
+
 ## [0.14.0] - 2026-12-16
 
 ### Added

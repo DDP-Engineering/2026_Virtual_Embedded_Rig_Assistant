@@ -124,6 +124,22 @@ it("keeps the empty prompt eligible when the terminal view gains or loses focus"
   expect(prompt.dispatchEligible).toBe(false);
 });
 
+it("becomes eligible again when Ctrl+C stops a running command and the prompt returns", () => {
+  const prompt = new TerminalCommandPrompt();
+  prompt.output(prompt.marker, vi.fn());
+  prompt.input("ping -t host\r");
+  expect(prompt.dispatchEligible).toBe(false);
+  prompt.input("\u0003");
+  prompt.output(`^C\r\n${prompt.marker}`, vi.fn());
+  expect(prompt.dispatchEligible).toBe(true);
+  // Text typed while the command ran may still be queued, so that stays ineligible.
+  prompt.input("ping -t host\r");
+  prompt.input("typed ahead");
+  prompt.input("\u0003");
+  prompt.output(prompt.marker, vi.fn());
+  expect(prompt.dispatchEligible).toBe(false);
+});
+
 it("keeps multiple pasted submissions ineligible when the first one returns to its prompt", () => {
   const prompt = new TerminalCommandPrompt();
   prompt.output(prompt.marker, vi.fn());

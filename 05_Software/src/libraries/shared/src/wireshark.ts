@@ -378,7 +378,6 @@ export const captureEvidenceSchema = z.strictObject({
   analysis: captureAnalysisSchema,
   coverage: captureCoverageSchema,
 });
-export type CaptureEvidence = z.infer<typeof captureEvidenceSchema>;
 
 export const capturePacketSchema = z.strictObject({
   ref: captureCitationRefSchema.optional(),

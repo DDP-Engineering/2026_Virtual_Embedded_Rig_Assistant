@@ -17,7 +17,7 @@ import { type TerminalStatus, terminalStatusSchema } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
 import { commandCompletion, commandLabel, type TerminalMenu, terminalControl } from "./terminal-controls.js";
-import { type PreviewLanguage, previewCopy } from "./terminal-copy.js";
+import { type PreviewLanguage, previewCopy, type TurnFailure, turnFailureText } from "./terminal-copy.js";
 import { decisionId, decisionText, submitDecision, type TerminalDecision } from "./terminal-decisions.js";
 import { highlights, releases } from "./terminal-experience.js";
 import { TerminalHistory } from "./terminal-history.js";
@@ -223,6 +223,8 @@ export async function runPreview(
   let reply: Text | undefined;
   let messageId: string | undefined;
   let text = "";
+  /** The current turn's last error event, for the status line when it ends. */
+  let failure: TurnFailure | undefined;
   const pending = new Map<string, TerminalDecision>();
   const calls = new Map<string, { name: string; view: Text }>();
   let reviewing: TerminalDecision | undefined;
@@ -432,8 +434,13 @@ export async function runPreview(
         break;
       }
       case "turn.started":
+        failure = undefined;
         working();
         break;
+      case "error":
+        // Kept for the status line when the turn ends: the reason, not just "Turn failed".
+        failure = event;
+        return;
       default:
         return;
     }
@@ -457,12 +464,15 @@ export async function runPreview(
               ? copy.cancelled
               : reason === "limit"
                 ? copy.limit
-                : copy.turnFailed,
+                : displayText(turnFailureText(language, failure)),
         );
       }
-    } catch {
+    } catch (error) {
       endActivity();
-      if (!closed) status.setText(copy.turnFailed);
+      if (!closed)
+        status.setText(
+          displayText(turnFailureText(language, error && typeof error === "object" ? error : undefined)),
+        );
     } finally {
       if (!closed) {
         editor.disableSubmit = false;

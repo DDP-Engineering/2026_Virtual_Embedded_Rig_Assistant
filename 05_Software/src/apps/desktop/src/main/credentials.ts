@@ -7,6 +7,7 @@ import {
   type FileAccess,
   type Logger,
   registerCredentialSecrets,
+  SECRET_MIN_LENGTH,
   scrub,
 } from "@vera/core";
 import { veraError } from "@vera/shared";
@@ -24,11 +25,6 @@ type Entry = { encoding: "safeStorage" | "unprotected"; value: string; weak: boo
  * be read is kept as found, so a keyring that works again at the next start can still read it.
  */
 type Document = { schemaVersion: 1; entries: Record<string, unknown> };
-/**
- * A shorter value is an ordinary word ("ollama", "public", "lm-studio"), not a generated key: masking it
- * would hide it in every text and refuse every name that contains it.
- */
-const SECRET_MIN_LENGTH = 16;
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -66,6 +66,18 @@ describe("TailBuffer", () => {
     short.push("one\ntwo\n");
     expect(short.text()).toBe("one\ntwo\n");
   });
+  it("starts the end of a long output at a whole line", () => {
+    const tail = new TailBuffer(12000);
+    for (let row = 1; row <= 2300; row++)
+      tail.push(`row ${row} : the quick brown fox jumps over the lazy dog\n`);
+    const text = tail.text();
+    expect(text.length).toBeLessThanOrEqual(12000);
+    const note = /\n\[(\d+) characters omitted here; the log has all of them\]\n/.exec(text);
+    const end = text.slice((note?.index ?? 0) + (note?.[0].length ?? 0));
+    expect(end).toMatch(/^row \d+ : the quick/);
+    expect(end.endsWith("row 2300 : the quick brown fox jumps over the lazy dog\n")).toBe(true);
+    expect(Number(note?.[1]) + text.length - (note?.[0].length ?? 0) + 1).toBe(tail.total);
+  });
   it("fills the limit when the omitted count has fewer digits than the total", () => {
     const tail = new TailBuffer(12000);
     tail.push("x".repeat(14000));

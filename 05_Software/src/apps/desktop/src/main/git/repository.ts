@@ -1,10 +1,11 @@
 // REQ-SEC-1b68aa62 REQ-SEC-b24a8722 REQ-FUNC-238c4375
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath, symlink, utimes, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export class GitReadError extends Error {
-  constructor(readonly reason: "missing-git" | "unsupported" | "failed" | "output-limit") {
+  constructor(readonly reason: "missing-git" | "unsupported" | "failed" | "output-limit" | "timed-out") {
     super(reason);
   }
 }
@@ -259,12 +260,67 @@ async function linkObjects(source: string, target: string, signal: AbortSignal) 
   }
 }
 
+const lineEndingValues: Record<string, readonly string[]> = {
+  "core.autocrlf": ["true", "false", "input"],
+  "core.eol": ["lf", "crlf", "native"],
+};
+
+/**
+ * Git's system, XDG and global configuration files, lowest precedence first. Git for Windows keeps its
+ * system file beside the installation (`etc/gitconfig`, older builds under `mingw64`), plus
+ * `%ProgramData%\Git\config`.
+ */
+export function inheritedConfigFiles(
+  executable: string,
+  env: NodeJS.ProcessEnv = process.env,
+  home = homedir(),
+  platform = process.platform,
+): string[] {
+  const files: string[] = [];
+  if (platform === "win32") {
+    if (env.PROGRAMDATA) files.push(join(env.PROGRAMDATA, "Git", "config"));
+    const bin = dirname(executable);
+    const install = /^(cmd|bin)$/i.test(basename(bin)) ? dirname(bin) : bin;
+    const root = /^mingw(32|64)$/i.test(basename(install)) ? dirname(install) : install;
+    files.push(join(root, "etc", "gitconfig"), join(root, "mingw64", "etc", "gitconfig"));
+  } else files.push("/etc/gitconfig");
+  files.push(join(env.XDG_CONFIG_HOME || join(home, ".config"), "git", "config"), join(home, ".gitconfig"));
+  return files;
+}
+
+/**
+ * The line-ending settings (`core.autocrlf`, `core.eol`) of the user's system and global Git
+ * configuration, which the isolated read otherwise ignores: on Windows the installer sets
+ * `core.autocrlf=true` there, and without it checked-out CRLF files read as modified. Nothing else is
+ * taken; an unreadable file or an invalid value is skipped.
+ */
+export async function inheritedLineEndings(
+  files: readonly string[],
+  readConfig: (config: Buffer) => Promise<Buffer>,
+): Promise<[string, string][]> {
+  const entries: [string, string][] = [];
+  for (const file of files) {
+    try {
+      const bytes = await boundedFile(file, 64 * 1024);
+      if (!bytes) continue;
+      for (const [key, raw] of configEntries(await readConfig(bytes))) {
+        const value = raw.toLowerCase();
+        if (lineEndingValues[key]?.includes(value)) entries.push([key, value]);
+      }
+    } catch {
+      // A missing, oversized or unreadable file leaves Git's default.
+    }
+  }
+  return entries;
+}
+
 /** Copy bounded data into an app-owned gitdir and project only execution-free core settings. */
 export async function prepareRepository(
   repo: GitRepository,
   scratch: string,
   signal: AbortSignal,
   readConfig: (config: Buffer) => Promise<Buffer>,
+  inherited: readonly [string, string][] = [],
 ): Promise<{ metadata: string; head: string }> {
   const source = repo.metadata;
   const common = repo.common ?? source;
@@ -281,7 +337,8 @@ export async function prepareRepository(
   if (worktreeFlags.some((flag) => flag !== "true" && flag !== "false"))
     throw new GitReadError("unsupported");
 
-  const entries = sharedEntries.filter(([key]) => key !== worktreeKey);
+  // The repository's own settings come after the inherited ones, so they win, as in Git.
+  const entries = [...inherited, ...sharedEntries.filter(([key]) => key !== worktreeKey)];
   const localConfig = await boundedFile(join(source, "config.worktree"), 64 * 1024);
   if (localConfig) {
     if (worktreeFlags.at(-1) !== "true") throw new GitReadError("unsupported");

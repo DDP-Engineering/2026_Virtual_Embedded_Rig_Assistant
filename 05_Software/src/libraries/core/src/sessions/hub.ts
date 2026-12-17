@@ -1,8 +1,10 @@
 import {
+  applySessionEvent,
   foldSessionEvents,
   isLiveSessionEvent,
   type SessionEvent,
   type SessionItemDetailField,
+  type SessionState,
   sessionEventSchema,
   veraError,
 } from "@vera/shared";
@@ -10,11 +12,19 @@ import type Database from "better-sqlite3";
 import { EventsRepository } from "../storage/repos/events.js";
 
 export type SessionListener = (seq: number | undefined, event: SessionEvent) => void;
-type LiveEvent = Extract<SessionEvent, { type: "message.delta" | "reasoning.delta" | "tool.update" }>;
+type LiveEvent = Extract<
+  SessionEvent,
+  { type: "message.delta" | "reasoning.delta" | "tool.update" | "tool.input" }
+>;
 /** Each item's live text a new subscriber receives keeps at most this many trailing characters. */
 export const LIVE_REPLAY_CHARS = 500_000;
+const PEEK_APPLY_LIMIT = 32;
 const liveKey = (event: LiveEvent) =>
-  event.type === "tool.update" ? `tool.update/${event.callId}` : `${event.type}/${event.messageId}`;
+  event.type === "tool.update"
+    ? `tool.update/${event.callId}`
+    : event.type === "tool.input"
+      ? `tool.input/${event.messageId}/${event.index}`
+      : `${event.type}/${event.messageId}`;
 export class SessionHub {
   private readonly events: EventsRepository;
   private readonly listeners = new Map<string, Set<SessionListener>>();
@@ -22,6 +32,8 @@ export class SessionHub {
   private readonly publishing = new Set<string>();
   /** The live text of each session's current turn, merged per message, reasoning or tool item. */
   private readonly live = new Map<string, Map<string, LiveEvent>>();
+  /** The state `peek` last returned per session and the last row it includes. */
+  private readonly folded = new Map<string, { seq: number; snapshot: SessionState }>();
   constructor(
     private readonly db: Database.Database,
     private readonly now: () => string,
@@ -45,6 +57,27 @@ export class SessionHub {
       snapshot: foldSessionEvents(rows.map((r) => JSON.parse(r.payload_json) as SessionEvent)),
       seq: rows.at(-1)?.seq ?? 0,
     };
+  }
+  /**
+   * The current state for read-only use on a hot path (each model step): kept per session and advanced
+   * by only the rows written since, so a long session is not read and folded again every time. The
+   * result is shared and must not be mutated; `get` returns a private copy. Inside a transaction, whose
+   * rows can still roll back, it neither uses nor keeps the cache.
+   */
+  peek(id: string): SessionState {
+    if (this.db.inTransaction) return this.get(id).snapshot;
+    const cached = this.folded.get(id);
+    const rows = this.events.list(id, cached?.seq ?? -1);
+    if (cached && !rows.length) return cached.snapshot;
+    const events = rows.map((r) => JSON.parse(r.payload_json) as SessionEvent);
+    const next = !cached
+      ? { seq: rows.at(-1)?.seq ?? 0, snapshot: foldSessionEvents(events) }
+      : // Each applied event copies the collections it changes; past a few, one fold is cheaper.
+        rows.length <= PEEK_APPLY_LIMIT
+        ? { seq: rows.at(-1)?.seq ?? cached.seq, snapshot: events.reduce(applySessionEvent, cached.snapshot) }
+        : this.get(id);
+    this.folded.set(id, next);
+    return next.snapshot;
   }
   /**
    * The full text of one item's field from its stored event (PERF-06), read with one query over this
@@ -179,28 +212,44 @@ export class SessionHub {
     if (id) {
       this.listeners.delete(id);
       this.live.delete(id);
+      this.folded.delete(id);
     } else {
       this.listeners.clear();
       this.live.clear();
+      this.folded.clear();
     }
   }
   private keepLive(id: string, event: LiveEvent): void {
     const items = this.live.get(id) ?? new Map<string, LiveEvent>();
     const key = liveKey(event);
-    const text = (items.get(key)?.text ?? "") + event.text;
-    items.set(key, {
-      ...event,
-      text: text.length > LIVE_REPLAY_CHARS ? text.slice(-LIVE_REPLAY_CHARS) : text,
-    });
+    const previous = items.get(key);
+    if (event.type === "tool.input")
+      items.set(key, {
+        ...event,
+        chars: (previous?.type === "tool.input" ? previous.chars : 0) + event.chars,
+      });
+    else {
+      const text = (previous && "text" in previous ? previous.text : "") + event.text;
+      items.set(key, {
+        ...event,
+        text: text.length > LIVE_REPLAY_CHARS ? text.slice(-LIVE_REPLAY_CHARS) : text,
+      });
+    }
     this.live.set(id, items);
   }
-  /** A message's text ends at its message.done, a tool's output at its tool.done, all live text with the turn. */
+  /**
+   * A message's text and its tool calls' arguments end at its message.done, a tool's output at its
+   * tool.done, all live text with the turn.
+   */
   private settleLive(id: string, event: SessionEvent): void {
     const items = this.live.get(id);
     if (!items) return;
     if (event.type === "turn.done" || event.type === "session.interrupted") items.clear();
-    else if (event.type === "message.done") items.delete(`message.delta/${event.messageId}`);
-    else if (event.type === "tool.done") items.delete(`tool.update/${event.callId}`);
+    else if (event.type === "message.done") {
+      items.delete(`message.delta/${event.messageId}`);
+      // The reply's tool calls are complete with it.
+      for (const key of items.keys()) if (key.startsWith(`tool.input/${event.messageId}/`)) items.delete(key);
+    } else if (event.type === "tool.done") items.delete(`tool.update/${event.callId}`);
     if (!items.size) this.live.delete(id);
   }
 }
