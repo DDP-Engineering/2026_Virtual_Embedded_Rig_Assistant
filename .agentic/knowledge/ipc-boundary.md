@@ -187,6 +187,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 `docs.imageThumbnail` returns a Display-safe label and public path for the current workbench, plus an optional bounded PNG and detected raster format. Main reads confined byte windows at one file revision, caps the source at 20 MiB, and applies the active Display byte policy before decoding. A persisted lexical alias keeps its spelling in the label and uses the normalized workbench path for reading and viewer activation. Desktop snapshots and live events project image paths as workbench-scoped Display identities. A desktop resend resolves those identities back to the underlying paths used by durable rows, exports and provider projections.
 
 - `session.memory.pending` and `session.memory.decide` take workbench and session identity and route to the exact live service without waiting for turn preparation. Pending returns the canonical displayed draft and a masked previous version. Decide matches a single-use proposal UUID, revalidates the draft and revision, and can return an already committed matching receipt. Durable `memory.proposed` and `memory.settled` events carry identity and outcome metadata.
+- `workbench.memory.*` management requests identify the foreground workbench and its index lease. Lists use bounded server-side pages, and detail projects note content under Display masking. Updates and deletes check the note revision. Source navigation resolves the current note's session from the same database.
 
 ## Invariants
 

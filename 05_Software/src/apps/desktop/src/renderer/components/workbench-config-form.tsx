@@ -3,7 +3,9 @@ import {
   documentVolumeLimitFor,
   type EmbeddingModelId,
   embeddingModelIds,
+  memoryPreferenceSchema,
   questionTimeoutLimits,
+  resolveMemoryEnabled,
   type WorkbenchConfig,
 } from "@vera/shared";
 import {
@@ -17,6 +19,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useSettingsSnapshot } from "../hooks/use-preferences.js";
+import { MemoryNotes } from "./memory-notes.js";
 import { ModelSelect } from "./model-select.js";
 import { PermissionPicker } from "./permission-picker.js";
 import { WorkbenchAdvanced } from "./workbench-advanced.js";
@@ -39,6 +42,7 @@ export const configSections = [
   "tools",
   "plugins",
   "privacy",
+  "memory",
   "advanced",
 ] as const;
 export type ConfigSection = (typeof configSections)[number];
@@ -63,6 +67,8 @@ export function WorkbenchConfigForm({
   skills,
   browsePlugins,
   workbenchId,
+  indexLease,
+  openMemorySource,
   shown = true,
   general,
   locked = false,
@@ -91,6 +97,8 @@ export function WorkbenchConfigForm({
   skills: ReactNode;
   browsePlugins?: (() => void) | undefined;
   workbenchId?: string | undefined;
+  indexLease?: number | undefined;
+  openMemorySource?: ((id: string) => void) | undefined;
   shown?: boolean;
   /** Fields shown first in General (New workbench: folder and name). */
   general?: ReactNode;
@@ -110,7 +118,8 @@ export function WorkbenchConfigForm({
   const questionToggleId = useId();
   const questionTimeout = config.agent.question_timeout_minutes;
   // The draft's Document volume warning over the application one (REQ-UX-d64e808a).
-  const appAdvanced = useSettingsSnapshot().data?.settings.advanced;
+  const appSettings = useSettingsSnapshot().data?.settings;
+  const appAdvanced = appSettings?.advanced;
   const volumeLimit = documentVolumeLimitFor({ workbench: config.advanced, app: appAdvanced });
   const embeddingModelLabels: Record<EmbeddingModelId, string> = {
     "Xenova/bge-small-en-v1.5": t("projects.embeddingBge"),
@@ -127,6 +136,7 @@ export function WorkbenchConfigForm({
     embeddings: t("projects.indexing"),
     plugins: t("projects.plugins"),
     privacy: t("settings.data"),
+    memory: t("memory.title"),
     advanced: t("settings.advanced"),
   };
   const [section, setSection] = useState<ConfigSection>(request?.section ?? "general");
@@ -154,7 +164,7 @@ export function WorkbenchConfigForm({
     <div className="workbench-editor-layout">
       <nav aria-label={label}>
         {configSections
-          .filter((key) => key !== "advanced" || advanced)
+          .filter((key) => (key !== "advanced" || advanced) && (key !== "memory" || indexLease !== undefined))
           .map((key) => (
             <button
               key={key}
@@ -174,6 +184,26 @@ export function WorkbenchConfigForm({
       <div ref={content} className="workbench-editor-content">
         {notices}
         <fieldset disabled={(readOnly && section !== "instructions" && section !== "plugins") || disabled}>
+          {section === "memory" && (
+            <label>
+              {t("memory.agentAccess")}
+              <select
+                value={config.memory ?? "inherit"}
+                onChange={(event) => {
+                  const memory = memoryPreferenceSchema.parse(event.currentTarget.value);
+                  setConfig((current) => ({ ...current, memory }));
+                }}
+              >
+                <option value="inherit">
+                  {resolveMemoryEnabled(appSettings?.memoryEnabled, "inherit")
+                    ? t("memory.inheritOn")
+                    : t("memory.inheritOff")}
+                </option>
+                <option value="on">{t("memory.on")}</option>
+                <option value="off">{t("memory.off")}</option>
+              </select>
+            </label>
+          )}
           {section === "interface" && <WorkbenchInterface config={config} setConfig={setConfig} />}
           {section === "advanced" && advanced && (
             <WorkbenchAdvanced
@@ -487,6 +517,15 @@ export function WorkbenchConfigForm({
             />
           )}
         </fieldset>
+        {section === "memory" && shown && workbenchId && indexLease !== undefined && openMemorySource && (
+          <MemoryNotes
+            key={`${workbenchId}/${indexLease}`}
+            workbenchId={workbenchId}
+            indexLease={indexLease}
+            readOnly={readOnly}
+            openSource={openMemorySource}
+          />
+        )}
         {section === "skills" && skills}
       </div>
     </div>

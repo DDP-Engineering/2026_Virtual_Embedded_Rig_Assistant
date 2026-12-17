@@ -1,5 +1,15 @@
 # Chat und Sitzungen
 
+## Workbench-Gedächtnis
+
+Unter **App-Einstellungen → Gedächtnis** legst du den Standard für das Agentengedächtnis fest. Es ist anfangs ausgeschaltet. Wähle unter **Workbench bearbeiten → Gedächtnis** die Option **App-Einstellung verwenden**, **An** oder **Aus**. Die Auswahl gilt für den Agenten dieser Workbench. Du kannst gespeicherte Notizen auch bei ausgeschaltetem Agentengedächtnis verwalten.
+
+Wenn der Agent eine Notiz vorschlägt, zeigt der Chat den genauen Text an. Bei einer Änderung siehst du die aktuelle Notiz neben dem Vorschlag. **Notiz speichern** bestätigt den Vorschlag einmal. **Ablehnen** verwirft ihn. In einem anderen Chat derselben Workbench kannst du den Agenten nach passenden Notizen suchen lassen.
+
+Unter **Gespeicherte Notizen** kannst du suchen, den Quellchat öffnen sowie Notizen bearbeiten oder löschen. Wird der Quellchat gelöscht, bleibt die Notiz verfügbar. Wird eine Notiz gelöscht, verschwindet sie aus der Gedächtnissuche. Bereits aufgezeichneter Chattext unterliegt den üblichen Regeln zur Aufbewahrung von Sitzungen.
+
+Das Gedächtnisschema dieser Vorabversion setzt eine aktuelle Workbench-Datenbank voraus. Beim Neuerstellen einer älteren `.vera/vera.db` gehen ihre Chats, Pläne, aufgezeichneten Änderungen und der Dokumentenindex verloren.
+
 ## Ein zitiertes Paket in Wireshark öffnen
 
 Wählen Sie in der Antwort des Agenten **Paket … in Wireshark öffnen** und dann **In Wireshark öffnen**. Installieren Sie Wireshark Desktop und TShark lokal. VERA prüft die zitierte PCAP- oder PCAPNG-Datei und öffnet eine geprüfte Kopie bei der Paketnummer dieser Datei. Das gilt auch für abgeleitete Mitschnitte.

@@ -2402,6 +2402,27 @@ What this plugin does.
       case "workbench.config.get":
         value = current().snapshot;
         break;
+      case "workbench.memory.list":
+      case "workbench.memory.get":
+      case "workbench.memory.update":
+      case "workbench.memory.delete":
+      case "workbench.memory.source": {
+        const request = channels["workbench.memory.get"].request
+          .pick({ workbenchId: true, indexLease: true })
+          .strip()
+          .parse(input.data);
+        const { config, indexLease } = current().snapshot;
+        if (request.workbenchId !== config.id || request.indexLease !== indexLease)
+          throw veraError("CONFLICT");
+        if (channel !== "workbench.memory.list") throw veraError("NOT_FOUND");
+        value = { items: [], total: 0 };
+        break;
+      }
+      case "session.memory.pending":
+        value = null;
+        break;
+      case "session.memory.decide":
+        throw veraError("CONFLICT");
       case "workbench.config.update": {
         const {
           patch,

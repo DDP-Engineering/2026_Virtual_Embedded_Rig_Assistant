@@ -1,6 +1,31 @@
 import { describe, expect, it } from "vitest";
 import * as shared from "./index.js";
 
+it("projects the latest exact memory proposal and its outcome across replay", () => {
+  const proposalId = "95153db7-c6e9-46e6-97dc-07ab3757de03";
+  const olderId = "15153db7-c6e9-46e6-97dc-07ab3757de03";
+  const proposed = {
+    type: "memory.proposed",
+    proposalId,
+    turnId: "turn",
+    callId: "call",
+  } as const;
+  const receipt = { status: "rejected" } as const;
+  const pending = shared.applySessionEvent(shared.emptySessionState(), proposed);
+  expect(pending.memoryReview).toEqual({ proposalId, turnId: "turn", receipt: null });
+  expect(shared.applySessionEvent(pending, { type: "memory.settled", proposalId: olderId, receipt })).toEqual(
+    pending,
+  );
+  expect(
+    shared.foldSessionEvents([proposed, { type: "memory.settled", proposalId, receipt }]).memoryReview,
+  ).toEqual({
+    proposalId,
+    turnId: "turn",
+    receipt,
+  });
+  expect(pending.memoryReview?.receipt).toBeNull();
+});
+
 it("projects bookmark membership for known users without mutating prior snapshots", () => {
   const events: shared.SessionEvent[] = [
     { type: "message.bookmarked", messageId: "unknown", bookmarked: true },
@@ -270,6 +295,7 @@ function originalProjection(state: shared.SessionState): shared.SessionState {
     recordedCompactionUsage: _compaction,
     compactionUsageBaseline: _baseline,
     contextPending: _pending,
+    memoryReview: _memoryReview,
     ...original
   } = state;
   return {
