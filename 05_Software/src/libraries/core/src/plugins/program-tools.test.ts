@@ -165,6 +165,32 @@ describe("run_program foreground (REQ-FUNC-bce7d786)", () => {
       exitCode: 3,
     });
   });
+  it("returns an unconfirmed stop without waiting for the process to exit (K5)", async () => {
+    const start = runner.start.bind(runner);
+    vi.spyOn(runner, "start").mockImplementation(async (request) => {
+      const run = await start(request);
+      // What the runner gives on Windows when a timed-out process tree does not die (runner.test.ts).
+      run.waitForResult = async () => ({
+        runId: run.id,
+        exitCode: null,
+        signal: null,
+        error: "STOP_UNCONFIRMED",
+        durationMs: 1,
+        output: "",
+        truncated: false,
+        log: `.vera/runs/${run.id}.log`,
+        timedOut: true,
+        stopped: false,
+      });
+      return run;
+    });
+    const prepared = await prepare({ program: "echo", args: ["version"] });
+    const result = prepared.apply(signal());
+    const process = await spawned(1);
+    // The process has not exited, so run.done is still pending.
+    expect(await result).toMatchObject({ timedOut: true, error: "STOP_UNCONFIRMED", exitCode: null });
+    process.finish({ code: 0, signal: null });
+  });
   it("keeps both ends of a long output within 12 000 characters", async () => {
     const prepared = await prepare({ program: "echo", args: ["version"] });
     const result = prepared.apply(signal());

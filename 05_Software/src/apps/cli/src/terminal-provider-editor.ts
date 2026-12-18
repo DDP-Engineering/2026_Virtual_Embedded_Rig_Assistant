@@ -4,6 +4,7 @@ import {
   curatedProviderPresets,
   type DiscoveredModel,
   type ModelProfile,
+  newConnectionOutputTokens,
   type PresetBinding,
   type ProviderList,
   providerDiscoverySchema,
@@ -32,7 +33,10 @@ function limits(model: DiscoveredModel, previous?: Custom): ModelProfile {
   return {
     ...model,
     contextWindow,
-    maxOutputTokens: Math.min(prior?.maxOutputTokens ?? 4096, Math.floor(contextWindow / 4)),
+    maxOutputTokens: Math.min(
+      prior?.maxOutputTokens ?? newConnectionOutputTokens(contextWindow),
+      Math.floor(contextWindow / 4),
+    ),
     ...(prior?.reasoning && model.reasoningOptions.includes(prior.reasoning)
       ? { reasoning: prior.reasoning }
       : {}),
@@ -59,7 +63,7 @@ export function editProvider(
     preset: PresetBinding | undefined;
   let models: ModelProfile[] | undefined;
   let contextWindow: number = previous?.contextWindow ?? providerTokenDefaults.contextWindow;
-  let maxOutputTokens: number = previous?.maxOutputTokens ?? providerTokenDefaults.maxOutputTokens;
+  let maxOutputTokens: number = previous?.maxOutputTokens ?? newConnectionOutputTokens(contextWindow);
   function review() {
     const config = {
       name,

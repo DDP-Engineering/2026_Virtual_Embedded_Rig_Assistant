@@ -83,6 +83,13 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Show sidebar errors above the sessions, and never send the same draft text twice.
 - Say "It was not found" instead of an empty operation name for a moved or deleted item.
 - Offer the portable Windows ZIP when updating a portable copy of VERA.
+- Say a repository with more than 20,000 Git status records is too large instead of "could not be read".
+- Limit quitting to about a minute and a half when steps hang, and reopen VERA if it was started again while closing.
+- Offer 16,384 output tokens (at most a quarter of the context) for new CLI and custom connections, as for LM Studio.
+- Stop reading every enabled plugin three times on each send, and count session messages without loading them.
+- End a `run_program` turn on Windows when a timed-out program cannot be stopped, as for commands.
+- Start Git reads about 0.3 s faster by reusing the inherited line-ending settings until their file changes.
+- Stop re-indexing every keyword-only document on each file save while the embedding model is missing.
 
 ## [0.14.0] - 2026-12-16
 

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkIndexScope } from "./index-scope.js";
 import { GitReader, installedGit } from "./read.js";
-import { GitReadError, type GitRepository } from "./repository.js";
+import { GitReadError, type GitRepository, inheritedLineEndings } from "./repository.js";
 import { readStatus } from "./status.js";
 import { GitWatch } from "./watch.js";
 
@@ -559,6 +559,20 @@ it("says when the repository is too large or Git too slow, instead of a generic 
   expect((await failing("output-limit")).status).toEqual({ state: "too-large" });
   expect((await failing("timed-out")).status).toEqual({ state: "timed-out" });
   expect((await failing("failed")).status).toEqual({ state: "failed" });
+  // A status with more records than VERA reads is too large, not a failure.
+  const many = await readStatus(
+    {
+      status: async () => ({
+        status: Buffer.from(`${Array.from({ length: 20_001 }, (_, i) => `? f${i}.txt`).join("\0")}\0`),
+        head: "",
+        tracked: new Set<string>(),
+        gitlinks: [],
+      }),
+    } as unknown as GitReader,
+    root,
+    new AbortController().signal,
+  );
+  expect(many.status).toEqual({ state: "too-large" });
   // An index with more entries than VERA reads is the same size limit, not a malformed index.
   const index = Buffer.from("x ".repeat(100_001));
   await expect(
@@ -589,4 +603,23 @@ it("applies the user's inherited core.autocrlf, so checked-out CRLF files are no
     state: "ready",
     entries: [expect.objectContaining({ path: "crlf.txt", unstaged: "M" })],
   });
+});
+
+it("parses an inherited config file once per content and again after it changes (P2)", async () => {
+  const global = join(fixture, "global.gitconfig");
+  await writeFile(global, "[core]\n\tautocrlf = true\n");
+  const parsed = new Map<string, readonly [string, string][]>();
+  let spawns = 0;
+  const readConfig = async (config: Buffer) => {
+    spawns++;
+    const value = config.toString().includes("false") ? "false" : "true";
+    return Buffer.from(`core.autocrlf\n${value}\0`);
+  };
+  expect(await inheritedLineEndings([global], readConfig, parsed)).toEqual([["core.autocrlf", "true"]]);
+  expect(await inheritedLineEndings([global], readConfig, parsed)).toEqual([["core.autocrlf", "true"]]);
+  expect(spawns).toBe(1);
+  // Same size and, on a coarse clock, the same modification time: the content still decides.
+  await writeFile(global, "[core]\n\tautocrlf = false\n");
+  expect(await inheritedLineEndings([global], readConfig, parsed)).toEqual([["core.autocrlf", "false"]]);
+  expect(spawns).toBe(2);
 });

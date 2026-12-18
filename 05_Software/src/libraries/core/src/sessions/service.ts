@@ -1625,8 +1625,7 @@ export class SessionService {
     });
   }
   private sync(id: string, transcript: Message[]): void {
-    const stored = this.messages.list(id);
-    for (let i = stored.length; i < transcript.length; i++) {
+    for (let i = this.messages.count(id); i < transcript.length; i++) {
       const message = maskMessages(
         transcript.slice(i, i + 1),
         (text) => this.maskContent("agent", text),
@@ -1649,7 +1648,7 @@ export class SessionService {
     const assistant = transcript[at];
     if (assistant?.role !== "assistant") return;
     const calls = assistant.content.filter((c): c is ToolCall => c.type === "toolCall");
-    let index = this.messages.list(id).length - at - 1;
+    let index = this.messages.count(id) - at - 1;
     for (; index < calls.length; index++) {
       const call = calls[index];
       if (!call) break;

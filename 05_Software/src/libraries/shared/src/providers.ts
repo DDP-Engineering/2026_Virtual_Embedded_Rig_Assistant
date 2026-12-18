@@ -88,6 +88,14 @@ export function providerSlug(text: string): string {
     .replace(/^-|-$/g, "");
 }
 export const providerTokenDefaults = { contextWindow: 32768, maxOutputTokens: 4096 } as const;
+/**
+ * The output a new self-configured connection offers: 4,096 tokens cut a file write of a few hundred
+ * lines, and a reasoning model spends part of it before the answer. A quarter of the context keeps room
+ * for the input. Saved values and curated model limits stay as they are.
+ */
+export function newConnectionOutputTokens(contextWindow: number): number {
+  return Math.max(1, Math.min(16384, Math.floor(contextWindow / 4)));
+}
 /** Output plus the safety margin leave room for input in the context (the margin of `budget`). */
 export function tokenBudgetFits(limits: { contextWindow: number; maxOutputTokens: number }): boolean {
   return (

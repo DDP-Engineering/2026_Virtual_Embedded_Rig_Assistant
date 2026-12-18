@@ -1,4 +1,5 @@
 // REQ-SEC-1b68aa62 REQ-SEC-b24a8722 REQ-FUNC-238c4375
+import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath, symlink, utimes, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -343,21 +344,31 @@ export function inheritedConfigFiles(
  * The line-ending settings (`core.autocrlf`, `core.eol`) of the user's system and global Git
  * configuration, which the isolated read otherwise ignores: on Windows the installer sets
  * `core.autocrlf=true` there, and without it checked-out CRLF files read as modified. Nothing else is
- * taken; an unreadable file or an invalid value is skipped.
+ * taken; an unreadable file or an invalid value is skipped. `parsed` keeps the settings of each file's
+ * content, so a file read before costs no `git config` process (about 0.1 s each on Windows).
  */
 export async function inheritedLineEndings(
   files: readonly string[],
   readConfig: (config: Buffer) => Promise<Buffer>,
+  parsed: Map<string, readonly [string, string][]> = new Map(),
 ): Promise<[string, string][]> {
   const entries: [string, string][] = [];
   for (const file of files) {
     try {
       const bytes = await boundedFile(file, 64 * 1024);
       if (!bytes) continue;
-      for (const [key, raw] of configEntries(await readConfig(bytes))) {
-        const value = raw.toLowerCase();
-        if (lineEndingValues[key]?.includes(value)) entries.push([key, value]);
+      // Keyed by path and content: an edited file is parsed again, whatever its modification time.
+      const key = `${file}\0${createHash("sha256").update(bytes).digest("hex")}`;
+      let settings = parsed.get(key);
+      if (!settings) {
+        settings = configEntries(await readConfig(bytes)).flatMap(([name, raw]): [string, string][] => {
+          const value = raw.toLowerCase();
+          return lineEndingValues[name]?.includes(value) ? [[name, value]] : [];
+        });
+        if (parsed.size >= 32) parsed.clear();
+        parsed.set(key, settings);
       }
+      entries.push(...settings);
     } catch {
       // A missing, oversized or unreadable file leaves Git's default.
     }

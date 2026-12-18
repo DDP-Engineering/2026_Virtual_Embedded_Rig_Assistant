@@ -74,6 +74,8 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   until? 1..512}` -> `{output, truncated, running, exitCode?, timedOut?, error?, matched?}`; `program_stop {handle}` ->
   `{exitCode, stopped, timedOut, durationMs, output, truncated, log, physical?, cleanup?}`, plus `{error:
   "STOP_UNCONFIRMED", running}` when the stop is not confirmed (the handle is then kept while it runs).
+  A foreground run waits with `waitForResult()`, as `run_command` does: on Windows an unconfirmed stop after a
+  timeout returns `error: "STOP_UNCONFIRMED"` instead of holding the turn until the process exits.
   `ProgramResolver.resolve(plugin, program)` -> `{executable, prefix?, launcher?, env?, version?}` or undefined;
   `unresolvedPrograms`; `ProgramHost {runner, clock, plugins(), resolver, shell?, credentials?}`;
   `ProgramSession` (per-session handles: it keeps at most 32, dropping the oldest finished runs beyond that); `programTimeout`; `programError`; `programPromptEntries(host,

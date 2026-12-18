@@ -2559,6 +2559,8 @@ if (!firstInstance) {
   void startup.promise.catch(() => {});
   let wantWindow = !initialTerminal;
   let draining = false;
+  /** VERA was started again while this instance was closing: open it once this instance has quit. */
+  let relaunchRequested = false;
   function attach(invitation: TerminalInvitation) {
     if (draining) return;
     const link = startup.promise
@@ -2697,6 +2699,9 @@ if (!firstInstance) {
       }
       if (!clean) console.error("VERA shutdown persistence failed");
       updates?.close();
+      // Its invitation was consumed at startup, so a terminal-started instance reopens as the desktop app.
+      if (relaunchRequested)
+        app.relaunch({ args: process.argv.slice(1).filter((arg) => !arg.startsWith("--vera-terminal")) });
       app.quit();
     });
   });
@@ -2731,6 +2736,11 @@ if (!firstInstance) {
     if (data && typeof data === "object" && "veraTerminal" in data) {
       const invitation = terminalInvitationSchema.safeParse(data.veraTerminal);
       if (invitation.success) attach(invitation.data);
+      return;
+    }
+    // The second instance exits at once because this one still holds the lock; start VERA after the drain.
+    if (draining) {
+      relaunchRequested = true;
       return;
     }
     wantWindow = true;

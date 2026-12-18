@@ -35,7 +35,9 @@ function fields(line: string, count: number) {
 
 function parse(output: Buffer, repo: GitRepository, head: string) {
   const records = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(output).split("\0");
-  if (records.pop() !== "" || records.length > 20_000) throw invalid();
+  if (records.pop() !== "") throw invalid();
+  // More records than VERA reads is a size limit ("too large"), not a malformed status.
+  if (records.length > 20_000) throw new GitReadError("output-limit");
   const ignored = new Set<string>();
   const entries = new Map<string, Entry>();
   let truncated = false;

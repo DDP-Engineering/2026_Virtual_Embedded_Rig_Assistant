@@ -184,6 +184,8 @@ export type GitCommand = (
 /** Runs fixed local Git reads against an app-owned Git directory. */
 export class GitReader {
   private verified?: string;
+  /** The line-ending settings of each inherited config file content (P2 of the 2026-12-18 review). */
+  private readonly inheritedSettings = new Map<string, readonly [string, string][]>();
   constructor(
     private readonly appData: string,
     private readonly locate = installedGit,
@@ -311,7 +313,7 @@ export class GitReader {
         scratch,
         signal,
         readConfig,
-        await inheritedLineEndings(this.configFiles(executable), readConfig),
+        await inheritedLineEndings(this.configFiles(executable), readConfig, this.inheritedSettings),
         mode,
       );
       signal.throwIfAborted();

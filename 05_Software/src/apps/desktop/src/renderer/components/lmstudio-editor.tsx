@@ -1,5 +1,5 @@
 import type { DiscoveredModel, ModelProfile, ProviderList, ProviderSave } from "@vera/shared";
-import { modelProfileSchema } from "@vera/shared";
+import { modelProfileSchema, newConnectionOutputTokens } from "@vera/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
@@ -8,17 +8,12 @@ import { ProviderImageSwitch } from "./provider-image-switch.js";
 
 type Custom = ProviderList["custom"][number];
 type Save = (request: ProviderSave, done: () => void) => Promise<void>;
-/**
- * Local output costs nothing, and a reasoning model spends part of it before the answer: 4,096 tokens
- * cut a file write of a few hundred lines. A quarter of the context keeps room for the input.
- */
-const LOCAL_OUTPUT_TOKENS = 16384;
 function profile(model: DiscoveredModel): ModelProfile {
   const contextWindow = model.loadedContextWindow ?? model.maxContextWindow ?? 32768;
   return {
     ...model,
     contextWindow,
-    maxOutputTokens: Math.min(LOCAL_OUTPUT_TOKENS, Math.floor(contextWindow / 4)),
+    maxOutputTokens: newConnectionOutputTokens(contextWindow),
   };
 }
 export function LmStudioEditor({

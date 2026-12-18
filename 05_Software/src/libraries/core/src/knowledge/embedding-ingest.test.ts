@@ -439,3 +439,66 @@ it("keeps extraction and keyword results during a model switch, including a fail
     await rm(root, { recursive: true, force: true });
   }
 }, 15000);
+it("does not embed an unchanged keyword-only document again on every pass, only after the retry time (P3)", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-embedding-retry-")),
+    db = new Database(":memory:");
+  let ingest: Ingester | undefined,
+    calls = 0,
+    time = Date.parse("2026-12-18T10:00:00Z");
+  try {
+    db.pragma("foreign_keys=ON");
+    db.exec(schemaSql);
+    await mkdir(join(root, "docs"));
+    await mkdir(join(root, ".vera"));
+    await writeFile(join(root, "docs/a.txt"), "I2C control register.");
+    // Old enough that the unchanged file takes the fast path, which also asks whether it needs vectors.
+    await utimes(join(root, "docs/a.txt"), new Date(time - 60_000), new Date(time - 60_000));
+    const config = workbenchSchema.parse({
+      format: 1,
+      id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
+      name: "Board",
+      docs: { include: ["docs/**"], exclude: [] },
+    });
+    const missing: EmbeddingPort = {
+      modelId: "test",
+      embed: async () => {
+        calls++;
+        throw Error("The local embedding model files are missing.");
+      },
+      rank: async () => [],
+      release: async () => {},
+    };
+    const process = createDocumentProcessor(async () => {
+      throw Error("unused PDF");
+    }, missing);
+    process.modelId = () => "test";
+    ingest = new Ingester({
+      root,
+      db,
+      config: () => config,
+      assertWritable: () => {},
+      now: () => new Date(time),
+      emit: () => {},
+      process,
+    });
+    await ingest.waitIdle();
+    expect(calls).toBe(1);
+    expect(db.prepare("SELECT status FROM documents").pluck().get()).toBe("indexed");
+    for (let pass = 0; pass < 3; pass++) {
+      time += 60_000;
+      ingest.request();
+      await ingest.waitIdle();
+    }
+    expect(calls).toBe(1);
+    time += 10 * 60_000;
+    ingest.request();
+    await ingest.waitIdle();
+    expect(calls).toBe(2);
+    // Its keyword index stays.
+    expect(db.prepare("SELECT count(*) FROM chunks").pluck().get()).toBeGreaterThan(0);
+  } finally {
+    await ingest?.close();
+    db.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -279,12 +279,9 @@ export class SessionsHost {
       const assertCurrent = () => this.assertScope(scope);
       if (ordinarySessionId && this.db === db && this.service?.isPlanReviewActive(ordinarySessionId))
         throw veraError("BUSY");
-      this.config =
-        purpose === "metadata"
-          ? snapshot.config
-          : purpose === "review"
-            ? await this.options.workbench.readConfig()
-            : (await this.options.workbench.getConfig()).config;
+      // getConfig() would also compute the editor's warnings, which load and hash every enabled plugin twice
+      // (P1 of the 2026-12-18 review); a turn needs only the validated configuration.
+      this.config = purpose === "metadata" ? snapshot.config : await this.options.workbench.readConfig();
       assertCurrent();
       if (purpose !== "metadata") {
         this.pinned = (await this.options.workbench.getPinned()).content;

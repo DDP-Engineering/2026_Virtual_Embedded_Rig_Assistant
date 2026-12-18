@@ -87,6 +87,8 @@ it("message CRUD isolates sessions, preserves JSON bytes, enforces keys and orde
   expect(messages.get("ses_a", 7)).toBeUndefined();
   expect(messages.list("ses_a").map((r) => r.seq)).toEqual([1, 2]);
   expect(messages.list("ses_b")).toHaveLength(1);
+  // The count reads no message body and matches the list per session.
+  expect([messages.count("ses_a"), messages.count("ses_b"), messages.count("ses_none")]).toEqual([2, 1, 0]);
   expect(() => messages.create(row)).toThrow();
   expect(() => messages.create({ ...row, session_id: "absent" })).toThrow();
   expect(messages.delete("ses_a", 1)).toBe(true);

@@ -163,6 +163,13 @@ const isGitignore = (rel: string) => rel === ".gitignore" || rel.endsWith("/.git
 const RACY_MS = 2000;
 /** The longest a run of changes defers indexing, or the Indexing pause when that is longer. */
 const MAX_DEFER_MS = 10_000;
+/**
+ * How long an unchanged document whose embedding failed keeps its keyword-only index before the next try
+ * (P3 of the 2026-12-18 review): without a model every pass re-read, re-chunked and re-embedded them all.
+ */
+const EMBEDDING_RETRY_MS = 10 * 60_000;
+const embeddingFailureKey = (path: string, sha256: string | null, modelId: string) =>
+  JSON.stringify([path, sha256, modelId]);
 
 /** One serial ingest queue owned by one writable workbench, independent of session writes. */
 export class Ingester {
@@ -170,6 +177,8 @@ export class Ingester {
   private semanticReported = false;
   /** The last document that reached the embedding model found it unavailable; shown in the index status. */
   private semanticUnavailable = false;
+  /** When the embedding of a document content failed for a model, by `embeddingFailureKey`. */
+  private readonly embeddingFailures = new Map<string, number>();
   private readonly rows: DocumentsRepository;
   private readonly queue = new WriteQueue();
   private readonly publications = new WriteQueue();
@@ -702,15 +711,14 @@ export class Ingester {
 
   /** Whether the unchanged document lacks vectors for a model the processor can identify. */
   private needsEmbedding(doc: DocumentRecord): boolean {
-    const model = this.options.config().embeddings.model;
-    let modelId: string | undefined;
-    try {
-      modelId = this.options.process?.modelId?.(model);
-    } catch {
-      // Keep the existing index. An explicit rebuild still reports the unavailable model in progress.
-    }
+    const modelId = this.embeddingModelId();
     const db = this.options.db;
     if (!modelId && !rebuildingEmbeddings(db)) return false;
+    // A recent failure for this content and model waits for the retry time; an explicit rebuild does not.
+    const failedAt =
+      modelId && this.embeddingFailures.get(embeddingFailureKey(doc.path, doc.sha256, modelId));
+    if (failedAt && this.options.now().getTime() - failedAt < EMBEDDING_RETRY_MS && !rebuildingEmbeddings(db))
+      return false;
     return (
       db.prepare("SELECT count(*) FROM chunks WHERE doc_id=?").pluck().get(doc.id) !==
       db
@@ -720,6 +728,14 @@ export class Ingester {
         .pluck()
         .get(doc.id, modelId ?? null)
     );
+  }
+  private embeddingModelId(): string | undefined {
+    try {
+      return this.options.process?.modelId?.(this.options.config().embeddings.model);
+    } catch {
+      // Keep the existing index. An explicit rebuild still reports the unavailable model in progress.
+      return undefined;
+    }
   }
   private async ingest(guard: PathGuard, path: string): Promise<DocumentStatus> {
     const old = this.rows.get(path);
@@ -869,6 +885,12 @@ export class Ingester {
         ) {
           this.request();
           return "pending";
+        }
+        const modelId = this.embeddingModelId();
+        if (modelId) {
+          const key = embeddingFailureKey(path, pending.sha256, modelId);
+          if (result.semantic) this.embeddingFailures.set(key, this.options.now().getTime());
+          else this.embeddingFailures.delete(key);
         }
         if (result.semantic?.failed)
           this.options.failed?.({ kind, stage: "embedding", error: result.semantic.unavailable });

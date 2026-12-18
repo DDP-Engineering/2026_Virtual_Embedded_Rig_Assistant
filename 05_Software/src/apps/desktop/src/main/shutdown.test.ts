@@ -61,3 +61,35 @@ it("leaves a hung step behind after its deadline and still runs the persistence 
     vi.useRealTimers();
   }
 });
+
+it("shares one quit budget across the steps and gives each later step only the floor once it is spent", async () => {
+  vi.useFakeTimers();
+  try {
+    const failed: string[] = [];
+    const hung = (name: string) => [name, () => new Promise(() => {})] as const;
+    let settled = false;
+    const draining = drainShutdown(
+      [hung("programs")],
+      [hung("sessions"), hung("workbench"), hung("settings"), hung("log")],
+      (name, reason) => failed.push(`${name}:${reason}`),
+      60_000,
+      { totalMs: 90_000, floorMs: 2_000 },
+    ).then(() => {
+      settled = true;
+    });
+    // 60 s for the concurrent stage, the 30 s left for "sessions", then 2 s for each of the other three.
+    await vi.advanceTimersByTimeAsync(90_000 + 3 * 2_000 - 1);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await draining;
+    expect(failed).toEqual([
+      "programs:timeout",
+      "sessions:timeout",
+      "workbench:timeout",
+      "settings:timeout",
+      "log:timeout",
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

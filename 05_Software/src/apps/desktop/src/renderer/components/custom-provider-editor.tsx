@@ -3,6 +3,7 @@ import {
   type CuratedDiscovery,
   type CuratedProviderPreset,
   customConfigSchema,
+  newConnectionOutputTokens,
   type ProviderList,
   type ProviderSave,
   providerChoices,
@@ -91,7 +92,10 @@ export function CustomEditor({
     String(initial?.contextWindow ?? providerTokenDefaults.contextWindow),
   );
   const [output, setOutput] = useState(
-    String(initial?.maxOutputTokens ?? providerTokenDefaults.maxOutputTokens),
+    String(
+      initial?.maxOutputTokens ??
+        newConnectionOutputTokens(initial?.contextWindow ?? providerTokenDefaults.contextWindow),
+    ),
   );
   const [waitSeconds, setWaitSeconds] = useState(String(initial?.responseTimeoutSeconds ?? 300));
   const [key, setKey] = useState("");

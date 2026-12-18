@@ -32,6 +32,12 @@ export class MessagesRepository {
       | MessageRow
       | undefined;
   }
+  /** The number of stored messages, without reading them: callers that need only the count run per event. */
+  count(sessionId: string): number {
+    return (
+      this.db.prepare("SELECT COUNT(*) AS n FROM messages WHERE session_id=?").get(sessionId) as { n: number }
+    ).n;
+  }
   list(sessionId: string): MessageRow[] {
     return this.db
       .prepare("SELECT * FROM messages WHERE session_id=? ORDER BY seq")

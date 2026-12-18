@@ -518,7 +518,7 @@ export function startCall(
     /** Host-only metadata for a generated HIL helper invocation. */
     env?: Readonly<Record<string, string>> | undefined;
   },
-): Promise<ProgramRun> {
+): Promise<ProgramRun & { waitForResult(): Promise<RunResult> }> {
   const pluginDir = current.plugin.folder;
   const pathGuard = current.pathGuard;
   const revocation =
@@ -678,7 +678,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         requested: args.timeout,
         background,
       });
-      let run: ProgramRun;
+      let run: Awaited<ReturnType<typeof startCall>>;
       try {
         run = await startCall(ctx, programs, current, {
           ...(input === undefined ? {} : { input }),
@@ -697,7 +697,12 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         programs.session.add(run);
         return { handle: run.id, risk: current.prepared.risk, log: `.vera/runs/${run.id}.log` };
       }
-      return foreground(await run.done, current.prepared.risk, { timeoutMs, requested: args.timeout });
+      // As run_command (C6): an unconfirmed Windows stop ends the wait, while the runner keeps tracking the
+      // process and the Runs tab shows it, so a process that will not die cannot hold the turn.
+      return foreground(await run.waitForResult(), current.prepared.risk, {
+        timeoutMs,
+        requested: args.timeout,
+      });
     },
   });
 }

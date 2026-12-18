@@ -34,7 +34,7 @@ it("binds a lightweight first session list to the newly opened workbench program
     workbench: {
       getSnapshot: () => ({ folder: current.folder, config: current.config, readOnly: false }),
       getDatabase: () => current.db,
-      getConfig: async () => ({ config: current.config }),
+      readConfig: async () => current.config,
       getPinned: async () => ({ content: "" }),
       skillCatalog: () => new SkillCatalog({ root: current.folder, disabled: () => [] }),
       getWriteQueue: () => new WriteQueue(),
@@ -101,13 +101,13 @@ it("lists recovered current-workbench sessions without awaiting pending program 
     workbench: {
       getSnapshot: () => ({ folder: root, config, readOnly: false }),
       getDatabase: () => storage.db,
-      getConfig: async () => {
+      readConfig: async () => {
         configCalls++;
         if (hold) {
           entered();
           await held;
         }
-        return { config };
+        return config;
       },
       getPinned: async () => ({ content: "" }),
       skillCatalog: () => new SkillCatalog({ root, disabled: () => [] }),
@@ -300,7 +300,7 @@ it("awaits pending-change recovery before returning a session snapshot from a re
     workbench: {
       getSnapshot: () => ({ folder: root, config, readOnly: false }),
       getDatabase: () => storage.db,
-      getConfig: async () => ({ config }),
+      readConfig: async () => config,
       getPinned: async () => ({ content: "" }),
       skillCatalog: () => new SkillCatalog({ root, disabled: () => [] }),
       getWriteQueue: () => new WriteQueue(),
@@ -371,7 +371,7 @@ it("computes the program prompt entries once until plugins or plugin skills chan
     workbench: {
       getSnapshot: () => ({ folder: root, config, readOnly: false }),
       getDatabase: () => storage.db,
-      getConfig: async () => ({ config }),
+      readConfig: async () => config,
       getPinned: async () => ({ content: "" }),
       skillCatalog: () => ({ list: async () => skills.map((skill) => ({ ...skill })) }),
       loadPlugins: async () => [plugin],
@@ -425,7 +425,7 @@ it("loads the enabled plugins once until a plugin, the enabled list or the workb
     workbench: {
       getSnapshot: () => ({ folder: root, config, readOnly: false }),
       getDatabase: () => storage.db,
-      getConfig: async () => ({ config }),
+      readConfig: async () => config,
       getPinned: async () => ({ content: "" }),
       skillCatalog: () => ({ list: async () => [] }),
       loadPlugins: async () => {
@@ -483,7 +483,7 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
       workbench: {
         getSnapshot: () => ({ folder: root, config, readOnly: false }),
         getDatabase: () => storage.db,
-        getConfig: async () => ({ config }),
+        readConfig: async () => config,
         getPinned: async () => ({ content: "" }),
         skillCatalog: () => ({ list: async () => [] }),
         // loadPlugins returns only the plugins the workbench enables.

@@ -579,3 +579,33 @@ tests. Not run in the app.
 
 Not covered: none was run in the app. K8 does not cover plugin installation output (`provisioning.ts`),
 which has its own buffer. The full suite was not run.
+
+### Sixth batch: P1, P4, B2, B7, B8
+
+| Finding | Change | Checked |
+|---|---|---|
+| P1 | An ordinary send reads the configuration with `readConfig()`, as the review path does; `getConfig()` also computed the editor's warnings, which load and hash every enabled plugin twice. `skills.list()` still loads them once. File: `main/sessions.ts` | `sessions.test.ts`: its workbench doubles now offer only `readConfig`, so a `getConfig` call on a send fails them; plan review tests pass |
+| P4 | `MessagesRepository.count()` runs `COUNT(*)`; `sync` and `syncToolResults` use it instead of loading every message. Files: `core/storage/repos/messages.ts`, `core/sessions/service.ts` | `repositories.test.ts`: count per session and for an unknown one; session service tests pass |
+| B2 | More than 20,000 status records throws `output-limit`, so the Files view says the repository is too large. File: `main/git/status.ts` | `safe-status.test.ts`: a stubbed status of 20,001 records reads `too-large` (it read `failed` before the change) |
+| B7 | All quit steps share a 90 s budget; once it is spent each remaining step still gets 2 s, so writes are attempted. Worst case: about 96 s instead of about 17 min. A start of VERA during the drain is remembered and VERA relaunches after it, without the `--vera-terminal` switch. Files: `main/shutdown.ts`, `main/index.ts` | `shutdown.test.ts`: five hung steps finish at 96 s, each reported as timed out. The relaunch was not exercised |
+| B8 | `newConnectionOutputTokens(context)` (16,384, at most a quarter of the context) is the default for new LM Studio, custom and CLI connections. Saved values, curated limits and the schema default of 4,096 for old configurations stay. Files: `shared/providers.ts`, `cli/terminal-provider-editor.ts`, `renderer/components/custom-provider-editor.tsx`, `lmstudio-editor.tsx` | `providers.test.ts`: 16,384, 8,192, 2,048 and 1 for four contexts; provider editor and CLI tests pass |
+
+Not covered: none was run in the app, and the relaunch during a drain was not tested. One run of the
+combined targeted set failed once in `service.test.ts` ("keeps the creation-time next-step
+preference..."); it passed in four later runs and was not investigated. The full suite was not run.
+
+### Seventh batch: K5, P2, P3; the tokenizer finding withdrawn
+
+| Finding | Change | Checked |
+|---|---|---|
+| K5 | A foreground `run_program` waits with `waitForResult()`, as `run_command` does, so an unconfirmed Windows stop after a timeout ends the turn with `STOP_UNCONFIRMED`; the runner keeps tracking the process. Files: `core/plugins/program-tools.ts` | `program-tools.test.ts`: a run whose process has not exited returns the unconfirmed result; without the change the test hangs. Runner and command tests pass |
+| P2 | `inheritedLineEndings` keeps the settings per config file path and content (SHA-256 of at most 64 KiB); `GitReader` holds the cache, so an unchanged system or global file starts no `git config`. An edited file is parsed again whatever its modification time. Files: `main/git/repository.ts`, `read.ts` | `safe-status.test.ts`: two reads of one file start one parse; a same-size edit starts a second and gives the new value. The inherited `core.autocrlf` test passes. The 0.3 s was not measured again |
+| P3 | The ingester remembers, in memory, when the embedding of a document content failed for a model. `needsEmbedding` skips it for 10 minutes unless an explicit rebuild runs; a success clears the entry. Files: `core/knowledge/ingest.ts` | `embedding-ingest.test.ts`: with a failing model, three later passes embed nothing and the pass after 10 minutes tries again; the keyword index stays. Without the change the test fails |
+
+**Tokenizer finding withdrawn.** A missing tokenizer failing the document is specified behaviour:
+REQ-FUNC-7c394cbe verifies that "a missing manifest or tokenizer reports a terminal processing failure
+for a new document", and REQ-DATA-1ef1cbb5 bounds chunks with the configured model's tokenizer. The
+fallback to the bundled budget was written, then reverted. Changing it needs an AEGIS change to both
+requirements.
+
+Not covered: none was run in the app. The full suite was not run.
