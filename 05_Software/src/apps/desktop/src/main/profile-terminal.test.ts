@@ -1099,3 +1099,43 @@ it("validates the live masking choice and writes only new local session exports"
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it("refuses a request over the pending limit without closing the terminal or its turn", async () => {
+  const { host } = fixture();
+  const feed = terminalPromise<string | null>();
+  Object.assign(host, { update: () => feed.promise });
+  await connection(host, async ({ authenticate, call, read, socket }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const closed = vi.fn();
+    socket.once("close", closed);
+    for (let n = 2; n <= 33; n++) writeTerminalLine(socket, { n, call: { op: "update" } });
+    writeTerminalLine(socket, { n: 34, call: { op: "status" } });
+    expect(await read()).toEqual({ type: "error", n: 34, error: veraError("BUSY") });
+    feed.resolve("9.0.0");
+    for (let n = 2; n <= 33; n++) expect(await read()).toEqual({ type: "result", n, value: "9.0.0" });
+    writeTerminalLine(socket, { n: 35, call: { op: "models" } });
+    expect(await read()).toMatchObject({ type: "result", n: 35 });
+    expect(closed).not.toHaveBeenCalled();
+  });
+});
+
+it("answers an over-long prompt with an error and keeps the connection", async () => {
+  const { host, send } = fixture();
+  await connection(host, async ({ authenticate, call, read, socket }) => {
+    authenticate();
+    await call({ op: "open", folder: "board", subscription: false });
+    const closed = vi.fn();
+    socket.once("close", closed);
+    writeTerminalLine(socket, { n: 2, call: { op: "send", text: "x".repeat(1_000_001) } });
+    expect(await read()).toEqual({
+      type: "error",
+      n: 2,
+      error: { code: "INVALID", messageKey: "terminal.promptTooLong", params: { limit: 1_000_000 } },
+    });
+    writeTerminalLine(socket, { n: 3, call: { op: "send", text: "short" } });
+    expect(await read()).toEqual({ type: "result", n: 3, value: { stopReason: "end" } });
+    expect(closed).not.toHaveBeenCalled();
+  });
+  expect(send.mock.calls.map((args) => (args as unknown[])[1])).toEqual(["short"]);
+});

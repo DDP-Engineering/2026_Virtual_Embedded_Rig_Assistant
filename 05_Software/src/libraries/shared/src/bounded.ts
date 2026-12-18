@@ -10,6 +10,23 @@ export const PREVIEW_INLINE_BYTES = 8 * 1024;
 export const ARGS_INLINE_BYTES = 4 * 1024;
 
 /**
+ * The last `length` characters of `text`, starting at a whole line when the window cuts one: a line shown
+ * without its start reads as different output ("2265 : …" for "row 2265 : …"). A window inside one long
+ * line (a progress bar, minified JSON) keeps its end instead. `clipped` says `text` itself starts inside a
+ * line. The tail never starts with half a surrogate pair.
+ */
+export function lineTail(text: string, length: number, clipped = false): string {
+  const start = Math.max(0, text.length - length);
+  let tail = text.slice(start);
+  if (start > 0 ? text[start - 1] !== "\n" : clipped) {
+    const newline = tail.indexOf("\n");
+    if (newline >= 0 && newline < Math.min(2000, tail.length / 4)) tail = tail.slice(newline + 1);
+  }
+  const first = tail.charCodeAt(0);
+  return first >= 0xdc00 && first <= 0xdfff ? tail.slice(1) : tail;
+}
+
+/**
  * The longest prefix of `text` that fits `limit` UTF-8 bytes without splitting a character, and the
  * full UTF-8 size; undefined when the whole text fits. A lone surrogate counts 3 bytes (U+FFFD).
  */

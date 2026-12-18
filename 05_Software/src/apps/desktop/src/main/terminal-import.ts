@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { sessionTitle } from "@vera/core";
 import { sessionExportSchema, veraError, veraErrorSchema } from "@vera/shared";
 import { exportDestination } from "./artifacts.js";
 import { local } from "./terminal-export.js";
@@ -89,7 +90,7 @@ export async function readTranscript(
       }
     }
     if (!messages.length) throw veraError("INVALID");
-    return { digest, title: scrub(source.session.title).slice(0, 60), messages };
+    return { digest, title: sessionTitle(scrub(source.session.title)), messages };
   } catch (error) {
     throw veraErrorSchema.safeParse(error).data ?? veraError("INVALID");
   }

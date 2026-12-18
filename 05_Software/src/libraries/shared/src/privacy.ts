@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+/**
+ * The shortest stored secret VERA masks (REQ-SEC-cf3aa5a4). A shorter value is an ordinary word ("ollama",
+ * "public"): masking it would hide it in every text. Credential editors tell the user when a value is shorter.
+ */
+export const secretMinLength = 16;
+
 export const maskingAreaSchema = z.enum(["display", "runs", "agent", "exports"]);
 export type MaskingArea = z.infer<typeof maskingAreaSchema>;
 /** Defaults used when an app area preference is omitted. */

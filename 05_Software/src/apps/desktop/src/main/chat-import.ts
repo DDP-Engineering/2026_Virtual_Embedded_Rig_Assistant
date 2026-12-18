@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
+import { sessionTitle } from "@vera/core";
 import {
   type ChatImportCatalog,
   type ChatImportRequest,
@@ -92,7 +93,7 @@ export class ChatImports {
         }
         try {
           const messages = await readChat(chat);
-          const prompt = messages.find(({ role }) => role === "user")?.text.slice(0, 60) ?? "";
+          const prompt = sessionTitle(messages.find(({ role }) => role === "user")?.text ?? "");
           const title = chat.source === "claude" ? chat.title || prompt : prompt;
           const imported = await write(digest(chat.source, chat.externalId), title, messages);
           results.push({ id, status: imported ? "imported" : "duplicate" });

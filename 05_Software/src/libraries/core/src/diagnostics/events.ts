@@ -10,7 +10,8 @@ export type DiagnosticEvent = Omit<DiagnosticEntry, "t" | "seq" | "scope" | "dat
 };
 
 const RUN_LOG = /\.vera\/runs\/([0-9A-HJKMNP-TV-Z]{26})\.log/;
-const OMITTED = /\[(\d+) characters omitted here; the log has all of them\]/;
+const OMITTED =
+  /\[(\d+) characters omitted here; the log (?:has all of them|of this successful run was not kept)\]/;
 /** The runtime's last cut: a marker between the kept start and end, or at the end in older results. */
 const RESULT_LIMIT = /\n\[truncated: tool result limit(?:; \d+ characters omitted here\]\n|\]$)/;
 

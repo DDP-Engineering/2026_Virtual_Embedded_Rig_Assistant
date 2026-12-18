@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PluginCredentialList, PluginCredentialScope } from "@vera/shared";
-import { useRef, useState } from "react";
+import { type PluginCredentialList, type PluginCredentialScope, secretMinLength } from "@vera/shared";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ConsentDialog } from "./consent-dialog.js";
@@ -128,6 +128,9 @@ function PluginCredentialsForm({
     memory: t("webAccess.storage.memory"),
   };
   const [draft, setDraft] = useState<Draft>(empty);
+  const formId = useId();
+  // H6: a value too short to be masked is saved as asked, with a note that it stays visible.
+  const shortSecret = draft.password.length > 0 && draft.password.length < secretMinLength;
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -242,8 +245,14 @@ function PluginCredentialsForm({
             autoComplete="off"
             value={draft.password}
             onChange={(event) => setDraft({ ...draft, password: event.target.value })}
+            aria-describedby={shortSecret ? `${formId}-short` : undefined}
           />
         </label>
+        {shortSecret && (
+          <p id={`${formId}-short`} className="muted" data-short-secret>
+            {t("secretMasking.short", { count: secretMinLength })}
+          </p>
+        )}
         <div className="workbench-actions">
           <button
             type="button"

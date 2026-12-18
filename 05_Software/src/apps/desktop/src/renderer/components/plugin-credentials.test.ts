@@ -116,3 +116,16 @@ it.each(["en", "ro", "de"])(
     expect(vi.mocked(api.invoke).mock.calls.some(([name]) => String(name).startsWith("mqtt."))).toBe(false);
   },
 );
+
+it.each(["en", "ro"])("says while a typed secret is too short to be masked (H6): %s", async (language) => {
+  const user = await mount(language);
+  const t = i18n.getFixedT(language);
+  const notice = () => container!.querySelector("[data-short-secret]");
+  expect(notice()).toBeNull();
+  await act(async () => user.type(field(t("mqttCredentials.password")), "short-pw"));
+  expect(notice()?.textContent).toBe(t("secretMasking.short", { count: 16 }));
+  expect(field(t("mqttCredentials.password")).getAttribute("aria-describedby")).toBe(notice()?.id);
+  // Sixteen characters are masked, so the note goes away.
+  await act(async () => user.type(field(t("mqttCredentials.password")), "-12345678"));
+  expect(notice()).toBeNull();
+});

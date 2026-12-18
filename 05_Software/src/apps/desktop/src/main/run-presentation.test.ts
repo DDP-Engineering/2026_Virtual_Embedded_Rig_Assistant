@@ -51,6 +51,7 @@ function fixture() {
     },
     maskingFor: createMaskingResolver(() => app),
     scrub: (text) => text.replaceAll(secret, "[REDACTED]"),
+    secrets: () => [secret],
     runner,
   });
   return {
@@ -142,4 +143,25 @@ it.each(["close", "relocate"] as const)("refuses a pending log when its owner is
   const pending = f.presentation.log(id, run.id);
   f[change]();
   await expect(pending).rejects.toMatchObject({ code: "CONFLICT" });
+});
+
+it("masks the end of a secret a cut log tail starts with, only when runs are masked", async () => {
+  const f = fixture();
+  f.runner.log.mockResolvedValue({
+    id: run.id,
+    text: "ssword-one then more",
+    truncated: true,
+    running: false,
+  });
+  expect((await f.presentation.log(id, run.id, "preview")).text).toBe("ssword-one then more");
+  f.app(true);
+  expect((await f.presentation.log(id, run.id, "preview")).text).toBe("[REDACTED] then more");
+  // A whole log starts where the run started, never inside a secret.
+  f.runner.log.mockResolvedValue({
+    id: run.id,
+    text: "ssword-one then more",
+    truncated: false,
+    running: false,
+  });
+  expect((await f.presentation.log(id, run.id, "preview")).text).toBe("ssword-one then more");
 });

@@ -1141,6 +1141,7 @@ const runPresentation = new RunPresentation({
   current: () => workbench().getSnapshot(),
   maskingFor,
   scrub: (text) => credentials.scrub(text),
+  secrets: () => credentials.knownSecrets(),
   runner: programs,
 });
 /** A native save dialog. Exports open it outside the session queue: held inside, an open dialog stalls every session call and the quit drain. */

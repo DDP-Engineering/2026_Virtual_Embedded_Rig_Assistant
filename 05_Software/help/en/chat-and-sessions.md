@@ -74,7 +74,7 @@ The result appears at the original caret or after the selected text. If you edit
 
 While the agent works, you can keep typing and send more messages, for example "also check the errata". They show **Pending delivery** until the agent takes them in at its next step. You can keep editing the draft while VERA sends a message or waits for your approval. Send becomes available when the request is accepted or the approval is resolved. Drafts stay with their session when you switch views.
 
-During a reply, you can prepare a draft with a different model or reasoning level. Send it after the current turn finishes. With the same settings, you can still send an extra instruction to the active turn.
+During a reply, you can prepare a draft with a different model or reasoning level and send it right away. VERA holds it and starts it as the next turn, with those settings, when the current turn finishes; you can keep editing it until then. **Cancel sending** keeps the draft unsent. Stopping the turn, changing the permission mode, an error, or switching to another session before the turn finishes also keeps it unsent. With the same settings, you can still send an extra instruction to the active turn.
 
 **Stop** ends the running turn. Escape opens **Stop the running turn?** with **Stop** focused. Press Enter to stop. Work that was already completed, such as applied file changes, stays.
 

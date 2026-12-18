@@ -1,3 +1,5 @@
+import { lineTail } from "@vera/shared";
+
 /** Complete ANSI escapes: CSI, C1 CSI, string sequences (OSC, DCS, SOS, PM, APC) and other ESC forms. */
 const COMPLETE =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes are control characters.
@@ -73,14 +75,18 @@ export class TailBuffer {
     if (this.buffer.length > this.limit * 2) this.buffer = this.buffer.slice(-this.limit);
   }
 
-  /** The whole output when it fits, else whole first lines, a line counting what is left out, and the end. */
-  text(): string {
+  /**
+   * The whole output when it fits, else whole first lines, a line counting what is left out, and the end.
+   * That line points to the log only when `logKept`: a log reduced to one line has none of them.
+   */
+  text(logKept = true): string {
     if (this.count <= this.limit || !this.headLimit) return this.suffix(this.limit);
     const line = this.head.lastIndexOf("\n");
     let start = line > 0 ? this.head.slice(0, line + 1) : this.head;
     const last = start.charCodeAt(start.length - 1);
     if (last >= 0xd800 && last <= 0xdbff) start = start.slice(0, -1);
-    const note = (omitted: number) => `[${omitted} characters omitted here; the log has all of them]\n`;
+    const where = logKept ? "the log has all of them" : "the log of this successful run was not kept";
+    const note = (omitted: number) => `[${omitted} characters omitted here; ${where}]\n`;
     const separator = start.endsWith("\n") ? "" : "\n";
     // The note counts what is left out, so a shorter count leaves room for more of the end.
     let size = this.limit - start.length - separator.length - note(this.count).length;
@@ -95,11 +101,15 @@ export class TailBuffer {
     return `${start}${separator}${note(omitted)}${end}`;
   }
 
-  /** A deferred read acknowledges only the output present in this snapshot. */
+  /**
+   * The unread output; a window that leaves some of it out starts at a whole line. A deferred read
+   * acknowledges only the output present in this snapshot.
+   */
   read(consume: boolean, maxChars = this.limit) {
     const through = this.count;
     const unread = through - this.readThrough;
-    const output = this.suffix(Math.min(this.limit, maxChars, unread));
+    const size = Math.min(this.limit, maxChars, unread);
+    const output = unread > size ? this.lineSuffix(size) : this.suffix(size);
     const truncated = unread > output.length;
     if (consume) {
       this.readThrough = through;
@@ -114,15 +124,9 @@ export class TailBuffer {
     };
   }
 
-  /**
-   * The end, starting at a whole line: a line shown without its start reads as different output
-   * ("2265 : …" for "row 2265 : …"). A window inside one long line keeps its end instead.
-   */
+  /** The end, starting at a whole line (see `lineTail`). */
   private lineSuffix(length: number): string {
-    const tail = this.suffix(length);
-    if (this.buffer[this.buffer.length - tail.length - 1] === "\n") return tail;
-    const newline = tail.indexOf("\n");
-    return newline >= 0 && newline < Math.min(2000, tail.length / 4) ? tail.slice(newline + 1) : tail;
+    return lineTail(this.buffer, length, this.count > this.buffer.length);
   }
 
   private suffix(length: number): string {

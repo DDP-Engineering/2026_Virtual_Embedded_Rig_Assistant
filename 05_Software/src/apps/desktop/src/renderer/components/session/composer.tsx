@@ -188,6 +188,9 @@ export function Composer({
       ? turnDraft
       : undefined;
   const waitForIdle = running && !!configuration && !answeringQuestion;
+  // A message queued into the active turn keeps that turn's model, so a draft with next-turn choices
+  // cannot join it: Send instead holds the draft and starts it as the next turn once this one ends.
+  const [sendAfterTurn, setSendAfterTurn] = useState(false);
   const stageSelections = (running && !draftDisabled) || !!turnDraft;
   const submitting = useRef(false);
   const locked = disabled || archived || draftDisabled;
@@ -259,7 +262,7 @@ export function Composer({
   );
   const sendDisabled =
     sendingBlocked ||
-    waitForIdle ||
+    (waitForIdle && sendAfterTurn) ||
     imageDraft?.pending ||
     imageModelPending ||
     tooManyImages ||
@@ -308,6 +311,12 @@ export function Composer({
   }
   async function submit() {
     if (sendDisabled || submitting.current) return;
+    if (waitForIdle) {
+      setSendAfterTurn(true);
+      // Send is disabled while the draft is held; the draft keeps the focus.
+      input.current?.focus();
+      return;
+    }
     if (sessionId && workbenchId && attachments?.imageDraft?.(workbenchId, sessionId).pending) return;
     submitting.current = true;
     dictation.cancel();
@@ -355,6 +364,23 @@ export function Composer({
       if (!input.current?.disabled) refocus.current = false;
     }
   }
+  // The held draft is sent as it then stands, with its choices, when the turn ends without error.
+  // Stop (or any action that starts meanwhile), an emptied draft, dropped choices or leaving the
+  // session release it unsent; dictation in progress is waited for, never cut off.
+  const actionSeen = useRef(controlsDisabled);
+  useEffect(() => {
+    const actionStarted = controlsDisabled && !actionSeen.current;
+    actionSeen.current = controlsDisabled;
+    if (!sendAfterTurn) return;
+    const content = !!text.trim() || attached.length > 0 || images.length > 0;
+    if (!content || !configuration || locked || actionStarted) setSendAfterTurn(false);
+    else if (running || dictation.phase !== "idle") return;
+    else if (state.status !== "idle") setSendAfterTurn(false);
+    else if (!sendDisabled && !submitting.current) {
+      setSendAfterTurn(false);
+      void submit();
+    }
+  });
   return (
     <div className="composer">
       {sessionId && (attached.length > 0 || images.length > 0) && (
@@ -631,6 +657,7 @@ export function Composer({
                 data-action="stop-session"
                 disabled={disabled || controlsDisabled}
                 onClick={() => {
+                  setSendAfterTurn(false);
                   stop();
                   // The button leaves with the turn; what the user types next belongs in the draft.
                   input.current?.focus();
@@ -642,7 +669,23 @@ export function Composer({
             )}
           </div>
         </div>
-        {waitForIdle && <p role="status">{t("chat.nextTurnSettingsWaiting")}</p>}
+        {(waitForIdle || sendAfterTurn) && (
+          <p role="status" data-next-turn-send={sendAfterTurn ? "held" : undefined}>
+            {sendAfterTurn ? t("chat.nextTurnSendHeld") : t("chat.nextTurnSettingsWaiting")}
+          </p>
+        )}
+        {sendAfterTurn && (
+          <button
+            type="button"
+            data-action="cancel-next-turn-send"
+            onClick={() => {
+              setSendAfterTurn(false);
+              input.current?.focus();
+            }}
+          >
+            {t("chat.nextTurnSendCancel")}
+          </button>
+        )}
       </form>
       {(providers.isError || catalog.isError) && (
         <>

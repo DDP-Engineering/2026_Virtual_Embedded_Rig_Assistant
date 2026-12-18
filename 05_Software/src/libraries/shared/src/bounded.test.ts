@@ -9,6 +9,7 @@ import {
   cutUtf8,
   emptySessionState,
   foldSessionEvents,
+  lineTail,
   PREVIEW_INLINE_BYTES,
   type SessionEvent,
   sessionEventSchema,
@@ -60,6 +61,18 @@ const events: SessionEvent[] = [
     bytes: 9000,
   },
 ];
+
+describe("lineTail", () => {
+  it("starts a cut window at a whole line, keeps a window inside one long line and an uncut text", () => {
+    const rows = "row 1\nrow 2\nrow 3\nrow 4\nrow 5\nrow 6\nrow 7\nrow 8\n";
+    expect(lineTail(rows, 40)).toBe("row 3\nrow 4\nrow 5\nrow 6\nrow 7\nrow 8\n");
+    expect(lineTail(rows, 36)).toBe("row 3\nrow 4\nrow 5\nrow 6\nrow 7\nrow 8\n");
+    expect(lineTail(rows, 100)).toBe(rows);
+    expect(lineTail("ow 2\nrow 3\nrow 4\nrow 5\nrow 6\n", 100, true)).toBe("row 3\nrow 4\nrow 5\nrow 6\n");
+    expect(lineTail(`a\n${"x".repeat(50)}\n`, 20)).toBe(`${"x".repeat(19)}\n`);
+    expect(lineTail("a😀b", 2)).toBe("b");
+  });
+});
 
 describe("boundSessionState", () => {
   it("bounds previews, args and diffs and keeps small items as they are", () => {

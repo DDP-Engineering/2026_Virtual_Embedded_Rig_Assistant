@@ -42,6 +42,7 @@ import {
   resolveAdvanced,
   resolveNextSteps,
   type SessionEvent,
+  secretMinLength,
   type TerminalCall,
   veraError,
 } from "@vera/shared";
@@ -170,7 +171,16 @@ export async function withSessionHost<T>(
     );
     // MQTT broker credentials and Wokwi tokens, also environment-only and in memory: approved runs of the official
     // mqtt-tools and wokwi plugins read them.
-    await pluginCredentialsFromEnvironment(process.env, store, (secret) => logger.registerSecret(secret));
+    await pluginCredentialsFromEnvironment(
+      process.env,
+      store,
+      (secret) => logger.registerSecret(secret),
+      // H6: say which credential masking leaves visible; the value itself is never printed.
+      (id) =>
+        process.stderr.write(
+          `vera: ${id} is shorter than ${secretMinLength} characters and is not masked in output.\n`,
+        ),
+    );
     resources.push(() => parts.close());
     let gateway: LlmGateway, model: string;
     if (options.provider === "replay") {

@@ -12,6 +12,7 @@ import {
   type CommandBlockShell,
   commandBlockShellSchema,
   commandBlockTextSchema,
+  lineTail,
   type TerminalOutput,
   type TerminalRevision,
   type TerminalSnapshot,
@@ -75,6 +76,11 @@ const defaultLimits: TerminalLimits = {
 };
 /** How far past a buffer cut a line break may be for the kept output to start at a whole line. */
 const LINE_ALIGN_CHARS = 4096;
+/**
+ * The shortest end of the output held back as the possible start of a secret. One typed letter that a
+ * secret starts with is shown, with its colours, at once; a fragment this long can be a secret arriving.
+ */
+const SECRET_PREFIX_HOLD = 4;
 /** Names the switch as the Terminal tab labels it (terminal.consent in the locales). */
 const NO_SHARED_TERMINAL =
   'No terminal is shared with the agent. The user can open one in the Terminal tab and turn on "Allow agent to read this terminal".';
@@ -290,7 +296,8 @@ export class TerminalService {
     const trim = (value: string) => {
       let held = 0;
       for (const secret of secrets) {
-        for (let size = Math.min(secret.length - 1, value.length); size > held; size--) {
+        const shortest = Math.max(held + 1, SECRET_PREFIX_HOLD);
+        for (let size = Math.min(secret.length - 1, value.length); size >= shortest; size--) {
           if (value.endsWith(secret.slice(0, size))) {
             held = size;
             break;
@@ -475,7 +482,7 @@ export class TerminalService {
       : this.strip(output);
     const size = this.limits().agentChars;
     return {
-      text: text.length <= size ? text : text.slice(-size).replace(/^[\uDC00-\uDFFF]/, ""),
+      text: text.length <= size ? text : lineTail(text, size),
       ...(entry.dropped > 0 || text.length > size ? { truncated: true } : {}),
     };
   }

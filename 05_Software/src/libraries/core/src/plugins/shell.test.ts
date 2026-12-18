@@ -200,12 +200,57 @@ describe("Windows PowerShell launch", () => {
   it("leaves other shells and platforms in the command's directory", () => {
     for (const other of [
       { executable: "C:\\Windows\\System32\\cmd.exe", kind: "cmd" as const },
+      { executable: "C:\\Program Files\\Git\\bin\\bash.exe", kind: "bash" as const },
       { executable: "/usr/bin/pwsh", kind: "powershell" as const },
     ]) {
       const launch = commandInvocation(other, "pwd", env, "\\\\server\\share");
       expect(launch.cwd).toBeUndefined();
-      expect(launch.env).toEqual({});
+      expect(launch.env.VERA_COMMAND_CWD).toBeUndefined();
     }
+  });
+});
+describe("Windows Cmd and Git Bash launch", () => {
+  const env = { ComSpec: "C:\\Windows\\System32\\cmd.exe" };
+  it("runs a Cmd command under the UTF-8 code page in a second Cmd that parses it once", () => {
+    const shell = { executable: "C:\\Windows\\System32\\cmd.exe", kind: "cmd" as const };
+    const command = 'echo "A&B" ^& %OS% !x! 10 µF țintă';
+    const launch = commandInvocation(shell, command, env);
+    expect(launch).toEqual({
+      executable: shell.executable,
+      args: [
+        "/d",
+        "/v:on",
+        "/s",
+        "/c",
+        '"chcp 65001 >nul & "C:\\Windows\\System32\\cmd.exe" /d /s /c "set VERA_COMMAND_SCRIPT=& !VERA_COMMAND_SCRIPT!""',
+      ],
+      env: { VERA_COMMAND_SCRIPT: command },
+      windowsVerbatimArguments: true,
+    });
+    expect(launch.args.join(" ")).not.toContain("A&B");
+    expect(() => commandInvocation(shell, "echo first\necho second", env)).toThrow("one line");
+  });
+  it.each(["bash", "sh"] as const)(
+    "sets the UTF-8 code page on the first line of a Windows %s command",
+    (kind) => {
+      const shell = { executable: `C:\\Program Files\\Git\\bin\\${kind}.exe`, kind };
+      const command = "printf '%s\\n' '10 µF țintă'\nexit 3";
+      expect(commandInvocation(shell, command, env)).toEqual({
+        executable: shell.executable,
+        args: [kind === "bash" ? "-lc" : "-c", `chcp.com 65001 >/dev/null 2>&1 || :; ${command}`],
+        env: {},
+        windowsVerbatimArguments: false,
+      });
+    },
+  );
+  it("leaves Bash elsewhere unchanged", () => {
+    const shell = { executable: "/bin/bash", kind: "bash" as const };
+    expect(commandInvocation(shell, "echo é", env)).toEqual({
+      executable: "/bin/bash",
+      args: ["-lc", "echo é"],
+      env: {},
+      windowsVerbatimArguments: false,
+    });
   });
 });
 it("passes the user's environment on, credential variables included, without VERA's own state", () => {

@@ -47,7 +47,12 @@ exit inside the evaluated text dropped them; Out-Default fitted tables to 120 co
 therefore relays native output line by line. A command that does not parse exits 1. Full Language
 sets a no-BOM console input encoding for pipes into native programs; Constrained Language cannot. On
 Windows a network cwd travels in `VERA_COMMAND_CWD`: Cmd starts beside itself (`RunRequest.launcherCwd`)
-and PowerShell enters the cwd or stops. Commands get `PYTHONIOENCODING=utf-8` unless the user set it. `run_command {command,cwd?,timeout?,background?}` requires exact single-use user approval
+and PowerShell enters the cwd or stops. On Windows every shell runs under the UTF-8 console code page
+(`chcp 65001`), so output read as UTF-8 keeps non-ASCII text: PowerShell starts under a Cmd that sets
+it; Cmd reads the code page only at startup, so a first Cmd sets it and starts a second Cmd that gets
+the command through `VERA_COMMAND_SCRIPT` and delayed expansion (parsed once, variable cleared, exit
+status kept); Git Bash/sh run `chcp.com 65001` before the command on its first line, for native
+programs they start (Bash itself writes UTF-8 under its profile's UTF-8 locale). Commands get `PYTHONIOENCODING=utf-8` unless the user set it. `run_command {command,cwd?,timeout?,background?}` requires exact single-use user approval
 in Ask and unmatched Auto-edit commands, is absent/refused in Read-only and uses durable mode approval in Bypass. Auto-edit uses current workbench agent.allowed_commands through shared command-prefix policy; complex syntax, executable spelling changes, destructive tool families and dangerous flags cannot inherit or save a prefix. Prefix removal and mode changes are rechecked at exact grant consumption. Explicitly approved shell syntax remains unsandboxed. The shared
 program approval payload adapts command display without a plugin risk claim. The request binds the
 literal command (at most 4096 characters, matching the run-record argument bound), resolved shell/argv, canonical cwd, original cwd, timeout and background flag.

@@ -16,7 +16,7 @@ Core SessionService owns one workbench's durable sessions over injected AgentRun
 request transcript in one transaction. It retains a read-only restriction or starts in ask mode.
 It admits no turns, tools or permissions from the imported source.
 
-`SessionService.importExternalTranscript` shares the text transcript writer. Desktop main hashes the provider and stable conversation ID. The session service stores the key with the new session in a single transaction. A repeated marker in the same workbench, including from an archived session, returns a duplicate outcome. Imported sessions start in Ask or carry the workbench's read-only restriction.
+`SessionService.importExternalTranscript` shares the text transcript writer. Desktop main hashes the provider and stable conversation ID. The session service stores the key with the new session in a single transaction. A repeated marker in the same workbench, including from an archived session, returns a duplicate outcome. Imported sessions start in Ask or carry the workbench's read-only restriction. Both import paths shorten the scrubbed, trimmed title with `sessionTitle` (at a word with "…", within 60 characters), like first-message titles; Desktop main still cuts a prompt-derived title (`main/chat-import.ts`) and terminal-import titles at 60 characters before the service sees them.
 
 - The live SessionHub observer feeds the Desktop host committed successful ordinary top-level turns and
   approval requests and decisions independently of replay. `successfulOrdinaryTurn` classifies the

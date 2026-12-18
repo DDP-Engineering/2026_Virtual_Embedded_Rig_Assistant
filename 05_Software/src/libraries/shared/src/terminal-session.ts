@@ -6,6 +6,10 @@ import { modelReferenceSchema } from "./providers.js";
 import { compactionReasonSchema, sessionIdSchema, stopReasonSchema } from "./session.js";
 import { sessionExportFormatSchema } from "./session-export.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
+
+/** The longest prompt a terminal chat sends; the profile host answers a longer one with an error. */
+export const terminalPromptMax = 1_000_000;
+
 import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
 import { terminalFolder, terminalProvidersCall } from "./terminal-navigation.js";
 import { terminalPluginCall } from "./terminal-plugin-setup.js";
@@ -26,7 +30,7 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
     op: z.literal("send"),
     text: z
       .string()
-      .max(1_000_000)
+      .max(terminalPromptMax)
       .refine((text) => text.trim().length > 0),
   }),
   terminalProvidersCall,

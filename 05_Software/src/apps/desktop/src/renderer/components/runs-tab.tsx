@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ProgramRunInfo, programCommandLine } from "@vera/shared";
+import { lineTail, type ProgramRunInfo, programCommandLine } from "@vera/shared";
 import { CalendarDays, FolderOpen, MessageSquare, Puzzle, Timer } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -113,7 +113,8 @@ function RunRow({
     refetchInterval: running ? REFRESH_MS : false,
   });
   const output = useRef<HTMLPreElement>(null);
-  const text = log.data?.text.slice(-12000);
+  // The tail starts at a whole line, like every cut output.
+  const text = log.data && lineTail(log.data.text, 12000);
   useEffect(() => {
     if (text !== undefined && output.current) output.current.scrollTop = output.current.scrollHeight;
   }, [text]);

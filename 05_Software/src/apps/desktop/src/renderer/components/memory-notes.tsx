@@ -122,31 +122,43 @@ function MemoryNotesView({
   return (
     <section className="memory-notes">
       <h4>{t("memory.notes")}</h4>
-      <form
-        className="memory-search workbench-setting-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (parsed?.success === false) return;
-          setQuery(parsed?.data ?? "");
-          setPage(1);
-        }}
-      >
-        <label htmlFor={searchId}>{t("memory.search")}</label>
-        <div className="memory-search-controls">
-          <input
-            id={searchId}
-            ref={search}
-            type="search"
-            value={text}
-            onChange={(event) => setText(event.currentTarget.value)}
-            aria-invalid={parsed?.success === false}
-            aria-describedby={parsed?.success === false ? searchError : undefined}
-          />
-          <button type="submit" disabled={parsed?.success === false}>
-            {t("memory.find")}
-          </button>
-        </div>
-      </form>
+      {/* Search and Delete all share one row, Delete all at its end, to keep the list close to the search. */}
+      <div className="memory-toolbar">
+        <form
+          className="memory-search workbench-setting-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (parsed?.success === false) return;
+            setQuery(parsed?.data ?? "");
+            setPage(1);
+          }}
+        >
+          <label htmlFor={searchId}>{t("memory.search")}</label>
+          <div className="memory-search-controls">
+            <input
+              id={searchId}
+              ref={search}
+              type="search"
+              value={text}
+              onChange={(event) => setText(event.currentTarget.value)}
+              aria-invalid={parsed?.success === false}
+              aria-describedby={parsed?.success === false ? searchError : undefined}
+            />
+            <button type="submit" disabled={parsed?.success === false}>
+              {t("memory.find")}
+            </button>
+          </div>
+        </form>
+        <button
+          type="button"
+          className="memory-reset"
+          disabled={readOnly || resetting || list.isError || totalNotes === 0}
+          onClick={() => void resetNotes(totalNotes)}
+        >
+          {t("memory.reset")}
+        </button>
+      </div>
+      {resetError !== undefined && <ErrorMessage error={resetError} />}
       {parsed?.success === false && (
         <p id={searchError} role="status">
           {t("memory.invalidSearch")}
@@ -209,16 +221,6 @@ function MemoryNotesView({
           />
         )}
       </div>
-      <footer className="memory-reset">
-        {resetError !== undefined && <ErrorMessage error={resetError} />}
-        <button
-          type="button"
-          disabled={readOnly || resetting || list.isError || totalNotes === 0}
-          onClick={() => void resetNotes(totalNotes)}
-        >
-          {t("memory.reset")}
-        </button>
-      </footer>
       {confirmation}
     </section>
   );

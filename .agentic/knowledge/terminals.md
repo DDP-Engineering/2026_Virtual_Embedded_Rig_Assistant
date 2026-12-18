@@ -28,7 +28,9 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
 - Host capture retains at most the Terminal buffer the terminal had when it opened (64-1024 Ki characters,
   default 256 Ki, REQ-FUNC-240f4e02). It drops a cut leading line when a line break remains, and
   retains the tail of a line that fills the window. User snapshots follow the live Program runs choice, default off. With masking on,
-  current known credentials are masked and split secret prefixes are held. The renderer appends
+  current known credentials are masked and split secret prefixes of at least 4 characters are held
+  (`SECRET_PREFIX_HOLD`); a shorter partial match, such as a typed letter, is shown at once with its
+  colours. The renderer appends
   snapshot deltas. Polls send the last output and masking revisions so unchanged captures skip projection
   and transfer, while the response still carries live terminal status. Masking revisions rebuild the visible
   scrollback so it reflects the current policy and newly known credentials.
@@ -40,7 +42,8 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   Off uses the bounded clean OutputDecoder projection; raw authority stays in main. Finished user snapshots also
   resolve the live choice on every poll.
 - `terminal_read {terminalId?}` lists only shared terminals when omitted, with a `message` naming the consent switch when none is shared; an ID returns at most the resolved
-  Terminal output for the agent (2000-64000, default 12000) recent plain characters, capped by the session's
+  Terminal output for the agent (2000-64000, default 12000) recent plain characters, starting at a whole line
+  when the window cuts one (shared `lineTail`), capped by the session's
   resolved Tool result size passed to `publish(output, limit)` (REQ-FUNC-ef931b1f). The view's xterm scrollback is
   the resolved Terminal scrollback when it opens (1000-50000 lines, default 3000, REQ-UX-996ae06e). Consent starts false and applies to one terminal in its workbench.
 - Grant epochs and current ownership are checked again by the runtime's synchronous publication hook.

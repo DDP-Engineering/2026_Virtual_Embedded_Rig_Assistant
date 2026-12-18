@@ -14,6 +14,8 @@ export const previewCopy = {
     waiting: "Waiting for a decision. Press Esc to cancel this turn.",
     cancelled: "Turn cancelled",
     turnFailed: "Turn failed",
+    promptTooLong:
+      "This message is longer than {{limit}} characters and was not sent. Shorten it and press Enter again.",
     turnErrors: {
       "errors.OFFLINE": "Cannot reach the model provider. Retry.",
       "errors.PROVIDER": "The provider could not complete the request.",
@@ -60,6 +62,8 @@ export const previewCopy = {
     waiting: "Se așteaptă o decizie. Apasă Esc pentru a anula tura.",
     cancelled: "Tură anulată",
     turnFailed: "Tura a eșuat",
+    promptTooLong:
+      "Mesajul depășește {{limit}} de caractere și nu a fost trimis. Scurtează-l și apasă din nou Enter.",
     turnErrors: {
       "errors.OFFLINE": "Furnizorul modelului nu poate fi accesat. Reîncearcă.",
       "errors.PROVIDER": "Furnizorul nu a putut finaliza cererea.",
@@ -108,6 +112,8 @@ export const previewCopy = {
     waiting: "Eine Entscheidung steht aus. Esc bricht die Runde ab.",
     cancelled: "Runde abgebrochen",
     turnFailed: "Runde fehlgeschlagen",
+    promptTooLong:
+      "Diese Nachricht ist länger als {{limit}} Zeichen und wurde nicht gesendet. Kürze sie und drücke erneut Enter.",
     turnErrors: {
       "errors.OFFLINE": "Der Modellanbieter ist nicht erreichbar. Erneut versuchen.",
       "errors.PROVIDER": "Der Anbieter konnte die Anfrage nicht abschließen.",
@@ -157,6 +163,8 @@ export const previewCopy = {
     waiting: "En attente d’une décision. Échap annule le tour.",
     cancelled: "Tour annulé",
     turnFailed: "Échec du tour",
+    promptTooLong:
+      "Ce message dépasse {{limit}} caractères et n’a pas été envoyé. Raccourcissez-le, puis appuyez de nouveau sur Entrée.",
     turnErrors: {
       "errors.OFFLINE": "Impossible de joindre le fournisseur du modèle. Réessayez.",
       "errors.PROVIDER": "Le fournisseur n’a pas pu traiter la requête.",

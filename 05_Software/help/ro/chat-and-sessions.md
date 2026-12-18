@@ -74,7 +74,7 @@ Rezultatul apare la cursorul inițial sau după textul selectat. Dacă ai editat
 
 Cât timp agentul lucrează, poți continua să scrii și să trimiți mesaje, de exemplu „verifică și errata”. Acestea afișează **În așteptarea livrării** până când agentul le preia la pasul următor. Poți edita ciorna în timp ce VERA trimite un mesaj sau așteaptă aprobarea ta. Poți trimite din nou după acceptarea mesajului sau soluționarea aprobării. Ciorna rămâne în sesiunea ei când schimbi pagina.
 
-În timpul unui răspuns, poți pregăti o ciornă cu alt model sau alt nivel de reasoning. Trimite-o după ce se încheie tura curentă. Cu aceleași setări, poți trimite o instrucțiune suplimentară către tura activă.
+În timpul unui răspuns, poți pregăti o ciornă cu alt model sau alt nivel de reasoning și o poți trimite imediat. VERA o păstrează și o pornește ca tura următoare, cu aceste setări, după ce se încheie tura curentă; până atunci o poți edita în continuare. **Anulează trimiterea** păstrează ciorna netrimisă. Ciorna rămâne netrimisă și dacă oprești tura, dacă schimbi modul de permisiuni, dacă apare o eroare sau dacă treci la altă sesiune înainte de încheierea turei. Cu aceleași setări, poți trimite o instrucțiune suplimentară către tura activă.
 
 **Oprește** încheie execuția curentă. Escape deschide **Oprești execuția curentă?** cu butonul **Oprește** focalizat. Apasă Enter pentru a opri tura. Lucrul deja finalizat, cum ar fi modificările de fișiere aplicate, rămâne.
 

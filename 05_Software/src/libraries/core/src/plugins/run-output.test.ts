@@ -86,6 +86,33 @@ describe("TailBuffer", () => {
     const note = /\n\[(\d+) characters omitted here; the log has all of them\]\n/.exec(text);
     expect(Number(note?.[1]) + text.replace(note?.[0] ?? "", "").length).toBe(14000);
   });
+  it("starts a read that leaves unread output out at a whole line, and keeps a window inside one line", () => {
+    const tail = new TailBuffer(12000);
+    for (let row = 1; row <= 2300; row++)
+      tail.push(`row ${row} : the quick brown fox jumps over the lazy dog\n`);
+    const cut = tail.read(false, 5000);
+    expect(cut.truncated).toBe(true);
+    expect(cut.output).toMatch(/^row \d+ : the quick/);
+    expect(cut.output.endsWith("row 2300 : the quick brown fox jumps over the lazy dog\n")).toBe(true);
+    // Everything unread that fits is new output, shown from where it starts.
+    const whole = new TailBuffer(12000);
+    whole.push("first line\nsecond ");
+    whole.read(true);
+    whole.push("half\nthird\n");
+    expect(whole.read(true).output).toBe("half\nthird\n");
+    const long = new TailBuffer(12000);
+    long.push(`intro\n${"=".repeat(20000)}\n`);
+    expect(long.read(true).output).toBe(`${"=".repeat(11999)}\n`);
+  });
+  it("does not point to the log for omitted output when the log is not kept", () => {
+    const tail = new TailBuffer(12000);
+    tail.push("x".repeat(14000));
+    expect(tail.text()).toContain("characters omitted here; the log has all of them]");
+    const text = tail.text(false);
+    expect(text).not.toContain("the log has all of them");
+    expect(text).toMatch(/\n\[\d+ characters omitted here; the log of this successful run was not kept\]\n/);
+    expect(text.length).toBeLessThanOrEqual(12000);
+  });
   it("never starts with a lone low surrogate", () => {
     const tail = new TailBuffer(2);
     tail.push("a😀");

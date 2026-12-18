@@ -642,7 +642,8 @@ export class SessionService {
     key?: string,
   ): SessionSummary {
     const scrub = (value: string) => this.host.scrub?.(value) ?? value;
-    const id = this.insertSession(modelRef, mode, undefined, scrub(title).trim().slice(0, 60));
+    // Shortened like a first-message title: at a word, with "…", within 60 characters.
+    const id = this.insertSession(modelRef, mode, undefined, sessionTitle(scrub(title).trim()));
     if (key) this.hub.record(id, { type: "session.imported", key });
     const transcript: Message[] = [];
     for (const entry of messages) {

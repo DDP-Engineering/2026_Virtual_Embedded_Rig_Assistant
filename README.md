@@ -33,7 +33,7 @@ instruments.
   Answers cite pages, headings or lines, and a citation opens the built-in viewer at that place.
 - **Chat and files.** View an open document or Git diff beside the chat. Pin tabs, reopen a closed
   tab or search by title or path. A file named in a reply opens with one click. A reply cut at the
-  model's output limit goes on by itself. Dictation with Whisper works offline.
+  model's output limit is marked incomplete, and **Continue** finishes it. Dictation with Whisper works offline.
 - **Agent tools.** Read, search (`grep`, `glob`, `list`), write and edit files, read documents, parse
   logs, decode registers, keep a to-do plan, save artifacts and run shell commands, plus optional
   web search and parts search. Open plans from the chat and get an alert when a plan needs a decision

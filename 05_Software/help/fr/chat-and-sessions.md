@@ -74,7 +74,7 @@ Le résultat apparaît à la position initiale du curseur ou après le texte sé
 
 Pendant que l’agent travaille, vous pouvez continuer à écrire et envoyer d’autres messages, par exemple « vérifie aussi l’errata ». Ils affichent **En attente d’envoi** jusqu’à ce que l’agent les prenne en compte à son étape suivante. Vous pouvez modifier le brouillon pendant l’envoi d’un message ou l’attente d’une approbation. L’envoi redevient disponible après l’acceptation du message ou la décision. Le brouillon reste dans sa session quand vous changez de vue.
 
-Pendant une réponse, vous pouvez préparer un brouillon avec un autre modèle ou un autre niveau de raisonnement. Envoyez-le à la fin du tour en cours. Avec les mêmes réglages, vous pouvez encore envoyer une instruction au tour actif.
+Pendant une réponse, vous pouvez préparer un brouillon avec un autre modèle ou un autre niveau de raisonnement et l’envoyer aussitôt. VERA le met en attente et le lance comme tour suivant, avec ces réglages, à la fin du tour en cours ; vous pouvez le modifier jusque-là. **Annuler l’envoi** garde le brouillon sans l’envoyer. Il reste aussi non envoyé si vous arrêtez le tour, si vous changez le mode d’autorisation, en cas d’erreur ou si vous passez à une autre session avant la fin du tour. Avec les mêmes réglages, vous pouvez encore envoyer une instruction au tour actif.
 
 **Arrêter** termine le tour en cours. Échap ouvre **Arrêter le tour en cours ?** et place le focus sur **Arrêter**. Appuyez sur Entrée pour arrêter le tour. Le travail déjà terminé, comme les modifications de fichiers appliquées, est conservé.
 

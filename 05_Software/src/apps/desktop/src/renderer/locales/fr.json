@@ -1,4 +1,7 @@
 {
+  "secretMasking": {
+    "short": "Les valeurs de moins de {{count}} caractères ne sont pas masquées : celle-ci peut apparaître dans le chat, la sortie des programmes et les exports."
+  },
   "memory": {
     "title": "Mémoire",
     "appDefault": "Activer la mémoire de l’agent par défaut",
@@ -711,7 +714,9 @@
     "conversation": "Conversation",
     "message": "Message",
     "send": "Envoyer",
-    "nextTurnSettingsWaiting": "Vous pourrez envoyer ce brouillon à la fin du tour en cours.",
+    "nextTurnSettingsWaiting": "Envoyer met ce brouillon en attente et le lance comme tour suivant à la fin du tour en cours.",
+    "nextTurnSendHeld": "Ce brouillon sera envoyé comme tour suivant à la fin du tour en cours.",
+    "nextTurnSendCancel": "Annuler l’envoi",
     "invalidCitation": "La citation n’a pas pu être vérifiée",
     "fileLinkReveal": "Afficher dans le dossier : {{path}}",
     "fileLinkBrowser": "Ouvrir dans le navigateur",

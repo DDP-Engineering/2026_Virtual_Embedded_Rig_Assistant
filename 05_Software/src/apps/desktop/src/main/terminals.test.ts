@@ -296,7 +296,27 @@ describe("user terminal host", () => {
     const reader = f.service.reader("bench-a");
     const result = JSON.parse(reader.publish(JSON.stringify(reader.read(a.id))));
     expect(result.text.length).toBeLessThanOrEqual(12000);
-    expect(result.text).toContain("0123456789");
+    // The bounded window starts at a whole line, never inside one.
+    expect(result.text).toMatch(/^0123456789\n/);
+    expect(result.truncated).toBe(true);
+  });
+  it("passes a typed letter that a secret starts with, with its colours, and holds a longer prefix", async () => {
+    const f = fixture(),
+      a = await f.service.create("bench-a", 80, 24);
+    f.service.consent("bench-a", a.id, true);
+    const reader = f.service.reader("bench-a");
+    const agent = () => JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)))).text;
+    f.processes[0]?.print("$ p");
+    expect(f.service.output("bench-a", a.id).output).toBe("$ p");
+    expect(agent()).toBe("$ p");
+    f.processes[0]?.print("\u001b[32mr\u001b[0m");
+    expect(f.service.output("bench-a", a.id).output).toBe("$ p\u001b[32mr\u001b[0m");
+    f.processes[0]?.print("iv");
+    expect(f.service.output("bench-a", a.id).output).toBe("$ ");
+    expect(agent()).toBe("$ ");
+    f.processes[0]?.print("ate-token-123\n");
+    expect(f.service.output("bench-a", a.id).output).toBe("$ [REDACTED]\n");
+    expect(agent()).toBe("$ [REDACTED]\n");
   });
   it("says how to share a terminal when none is shared, and nothing once one is", async () => {
     const f = fixture(),
@@ -355,7 +375,7 @@ describe("user terminal host", () => {
     const redacted = f.service.output("bench-a", a.id, first.revision);
     expect(redacted.revision.output).toBe(first.revision.output);
     expect(redacted.revision.masking).not.toBe(first.revision.masking);
-    expect(redacted.output).toBe("history with [REDACTED]\nlast ");
+    expect(redacted.output).toBe("history with [REDACTED]\nlast [REDACTED]");
     f.masking(false);
     const unmasked = f.service.output("bench-a", a.id, redacted.revision);
     expect(unmasked.output).toBe(first.output);
@@ -533,11 +553,13 @@ describe("user terminal host", () => {
     const reader = f.service.reader("bench-a");
     const read = () => JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)), 64000));
     expect(read()).toMatchObject({ text: expect.any(String), truncated: true });
-    expect(read().text).toHaveLength(12000);
+    // The window is the given size, less the start of the line it cut: 11 characters a line.
+    const whole = (size: number) => Math.floor(size / 11) * 11;
+    expect(read().text).toHaveLength(whole(12000));
     f.limits.agentChars = 3000;
-    expect(read().text).toHaveLength(3000);
+    expect(read().text).toHaveLength(whole(3000));
     f.limits.agentChars = 40000;
-    expect(read().text).toHaveLength(40000);
+    expect(read().text).toHaveLength(whole(40000));
     expect(JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)))).truncated).toBe(true);
   });
   it("refuses malformed dimensions/input and limits simultaneous terminals", async () => {

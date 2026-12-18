@@ -74,7 +74,7 @@ Der Text erscheint an der ursprünglichen Cursorposition oder nach der Auswahl. 
 
 Während der Agent arbeitet, können Sie weiterschreiben und weitere Nachrichten senden, zum Beispiel „prüfe auch die Errata“. Sie zeigen **Zustellung ausstehend**, bis der Agent sie bei seinem nächsten Schritt aufnimmt. Sie können den Entwurf weiter bearbeiten, während VERA eine Nachricht sendet oder auf Ihre Freigabe wartet. Sobald die Nachricht angenommen oder über die Freigabe entschieden wurde, können Sie wieder senden. Der Entwurf bleibt beim Ansichtswechsel in seiner Sitzung.
 
-Während einer Antwort können Sie einen Entwurf mit einem anderen Modell oder einer anderen Reasoning-Stufe vorbereiten. Senden Sie ihn nach Ende des laufenden Durchlaufs. Mit denselben Einstellungen können Sie dem laufenden Durchlauf weiterhin Anweisungen hinzufügen.
+Während einer Antwort können Sie einen Entwurf mit einem anderen Modell oder einer anderen Reasoning-Stufe vorbereiten und sofort senden. VERA hält ihn zurück und startet ihn mit diesen Einstellungen als nächsten Durchlauf, sobald der laufende Durchlauf abgeschlossen ist; bis dahin können Sie ihn weiter bearbeiten. **Senden abbrechen** behält den Entwurf ungesendet. Auch wenn Sie den Durchlauf stoppen, den Berechtigungsmodus ändern, ein Fehler auftritt oder Sie vorher zu einer anderen Sitzung wechseln, bleibt er ungesendet. Mit denselben Einstellungen können Sie dem laufenden Durchlauf weiterhin Anweisungen hinzufügen.
 
 **Stoppen** beendet den laufenden Durchlauf. Escape öffnet **Laufenden Durchlauf stoppen?** mit Fokus auf **Stoppen**. Drücken Sie Enter, um den Durchlauf zu stoppen. Bereits abgeschlossene Arbeit, etwa angewendete Dateiänderungen, bleibt erhalten.
 

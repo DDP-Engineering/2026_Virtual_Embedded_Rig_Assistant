@@ -291,6 +291,8 @@ const LISTED = 50;
 const RECORD_BYTES = 512 * 1024;
 /** Default tail of a run log read for the Runs tab. */
 export const RUN_LOG_BYTES = 1024 * 1024;
+/** A cut log tail starts after its first line break only when the break is this near its start. */
+const LINE_ALIGN_BYTES = 4096;
 interface PrivateCaptureRequest {
   executable: string;
   args: readonly string[];
@@ -875,6 +877,8 @@ class Run implements ActiveRun {
     await this.file?.close().catch(() => {});
     this.result = this.snapshot(this.stopUnconfirmed ? { ...exit, error: RUN_STOP_UNCONFIRMED } : exit);
     await this.reduceLog(this.result);
+    // The output then points to no log for what it leaves out.
+    if (!this.logKept) this.result = { ...this.result, output: this.tail.text(false) };
     await this.record(this.result);
     this.observe("end", this.result);
     this.runner.release(this.id);
@@ -1609,8 +1613,16 @@ export class ProgramRunner {
         total += bytesRead;
       }
       let bytes = buffer.subarray(0, total);
-      // A cut tail starts after its first line break, never inside a line (a character or a secret).
-      if (info.size > length) bytes = bytes.subarray(bytes.indexOf(10) + 1);
+      if (info.size > length) {
+        // A cut tail starts after its first line break, never inside a line (a character or a secret).
+        // A log ending in one long line (minified JSON, a progress bar) keeps that line instead, from
+        // its first whole character: the next break can be at the very end.
+        const newline = bytes.indexOf(10);
+        let start = 0;
+        if (newline >= 0 && newline < LINE_ALIGN_BYTES) start = newline + 1;
+        else while (start < 3 && ((bytes[start] ?? 0) & 0xc0) === 0x80) start++;
+        bytes = bytes.subarray(start);
+      }
       return {
         id,
         text: new TextDecoder().decode(bytes),

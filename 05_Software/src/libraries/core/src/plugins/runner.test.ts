@@ -887,6 +887,17 @@ describe("review round 1 (spec REQ-DATA-f563074f)", () => {
     expect(await runner.log(root, run.id, 7)).toMatchObject({ text: "cccc\n", truncated: true });
     expect(await runner.log(root, run.id)).toMatchObject({ text: "aaaa\nbbbb\ncccc\n", truncated: false });
   });
+
+  it("keeps a log tail inside one long last line, from its first whole character", async () => {
+    runner = make({ host, clock: { sleep: async () => {} } });
+    const run = await runner.start(request({ background: true }));
+    host.programs[0]?.print(`start\n${"é".repeat(10000)}\n`);
+    await run.stop();
+    const tail = await runner.log(root, run.id, 9002);
+    expect(tail.truncated).toBe(true);
+    expect(tail.text).toMatch(/^é{4000,}\n/);
+    expect(tail.text).not.toContain("�");
+  });
 });
 
 // REQ-SEC-3856567c
@@ -1062,6 +1073,25 @@ describe("diagnostic metadata", () => {
     keep = true;
     const kept = await finished({ code: 0, signal: null });
     expect(kept.log).toBe("built firmware.elf\n");
+  });
+
+  it("does not point a long successful output to a log that is not kept", async () => {
+    let keep = false;
+    runner = make({ host, clock: { sleep: async () => {} }, keepLog: () => keep });
+    const finished = async () => {
+      const run = await runner.start(request());
+      host.programs.at(-1)?.print("x".repeat(30_000));
+      host.programs.at(-1)?.finish({ code: 0, signal: null });
+      return run.done;
+    };
+    const reduced = await finished();
+    expect(reduced.truncated).toBe(true);
+    expect(reduced.output).not.toContain("the log has all of them");
+    expect(reduced.output).toMatch(
+      /\[\d+ characters omitted here; the log of this successful run was not kept\]/,
+    );
+    keep = true;
+    expect((await finished()).output).toContain("characters omitted here; the log has all of them]");
   });
 
   it("keeps the log when the keep decision throws", async () => {

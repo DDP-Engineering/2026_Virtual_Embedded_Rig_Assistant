@@ -193,21 +193,22 @@ test("native reasoning persists per session and sends selected or provider-defau
     await model.selectOption(reference);
     await picker.selectOption("high");
     await draft.fill("Use the next model");
-    await expect(send).toBeDisabled();
     await page.locator(`[data-session="${other}"]`).click();
     await page.locator(`[data-session="${id}"]`).click();
     await expect(draft).toHaveValue("Use the next model");
     await expect(model).toHaveValue(reference);
     await expect(picker).toHaveValue("high");
+    // Send during the turn holds the draft and starts it as the next turn with its choices.
+    await expect(send).toBeEnabled();
+    await send.click();
+    await expect(page.locator('[data-next-turn-send="held"]')).toBeVisible();
     await expect(send).toBeDisabled();
     expect(payloads).toHaveLength(3);
     expect(payloads[2]?.model).toBe("org/plain");
     releaseReply?.();
     holdReply = undefined;
-    await expect(send).toBeEnabled();
-    expect(payloads).toHaveLength(3);
-    await send.click();
     await expect(page.locator("[data-transcript]")).toContainText("Fixture reply 4");
+    await expect(draft).toHaveValue("");
     expect(payloads[3]).toMatchObject({ model: "org/reasoner", reasoning_effort: "high" });
     expect(await outboundAttempts(running())).toEqual([]);
   } finally {

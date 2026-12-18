@@ -110,6 +110,8 @@ Profile commands `/plugins`, `/tools` and `/skills` open keyboard catalogs with 
 
 The profile terminal shows the effective model, supported reasoning, context use and permission mode next to the composer. `/status` adds the full workbench path and identifiers, input budget occupancy and recorded token totals. `/statusline` and the statusline row in `/settings` preview local preferences. Arrow keys move between scopes and fields, Space toggles a field, +/− reorder, 1/2/3 select layouts and Del previews inheritance. Enter saves and Esc discards. Rendering and resize use the last local projection. Pending decisions keep a separate action area.
 
+The terminal keeps at most one status request in flight. Events that arrive meanwhile mark the footer stale and cause one follow-up request when it returns, so a model step with many parallel tool calls cannot flood the host. The host in Desktop main `profile-terminal.ts` allows 32 pending requests per connection. Above that it answers `BUSY` to the request and keeps the connection. It also answers a send over the 1,000,000-character limit of `terminalCallSchema` with `INVALID`/`terminal.promptTooLong` instead of closing. A malformed or out-of-order request still closes the connection. The terminal refuses such a prompt before sending it. Like a prompt typed before any model is selected, the prompt stays in the composer and the status line says what to do. Tests are in `terminal-preview.test.ts` and `profile-terminal.test.ts`.
+
 REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ-SEC-25008e88 redaction; REQ-PLAT-83f14f47 ports/cleanup; REQ-NFR-3d884630 policy parity.
 
 ## Files

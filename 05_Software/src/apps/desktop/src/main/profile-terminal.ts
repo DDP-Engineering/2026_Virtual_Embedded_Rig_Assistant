@@ -19,11 +19,13 @@ import {
   type TerminalCall,
   type TerminalInvitation,
   type TerminalReply,
+  terminalPromptMax,
   terminalRequestSchema,
   veraError,
   veraErrorSchema,
   type WorkbenchSnapshot,
 } from "@vera/shared";
+import { z } from "zod";
 import type { ChatgptAuth } from "./chatgpt-auth.js";
 import type { CredentialFile } from "./credentials.js";
 import type { ProviderGateway } from "./provider-gateway.js";
@@ -57,6 +59,22 @@ interface Host extends TerminalPluginHost, TerminalProviderHost {
   auth: () => ChatgptAuth;
   project(owner: WorkbenchSnapshot, id: string, event: SessionEvent): SessionEvent;
 }
+/** Requests one terminal may have running at once. */
+const maxPending = 32;
+const promptTooLong = {
+  ...veraError("INVALID"),
+  messageKey: "terminal.promptTooLong",
+  params: { limit: terminalPromptMax },
+};
+const sendShape = z.strictObject({
+  n: z.int().positive(),
+  call: z.strictObject({ op: z.literal("send"), text: z.string() }),
+});
+/** The number of an otherwise well-formed send request whose text is over the limit. */
+function oversizedPrompt(value: unknown) {
+  const request = sendShape.safeParse(value).data;
+  return request && request.call.text.length > terminalPromptMax ? request.n : undefined;
+}
 /** Serve a single authenticated client from the owner of the VERA profile. */
 export async function connectProfileTerminal(invite: TerminalInvitation, host: Host, shutdown: AbortSignal) {
   const socket = connect(terminalAddress(invite.id));
@@ -85,9 +103,23 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
       clearTimeout(deadline);
       return;
     }
-    const { n, call } = terminalRequestSchema.parse(value);
-    if (n <= last || pending.size >= 32) throw veraError("BUSY");
+    const request = terminalRequestSchema.safeParse(value);
+    if (!request.success) {
+      // An over-long prompt is the user's mistake, not a protocol violation: refuse it and keep the chat.
+      const n = oversizedPrompt(value);
+      if (n === undefined || n <= last) throw veraError("INVALID");
+      last = n;
+      emit({ type: "error", n, error: promptTooLong });
+      return;
+    }
+    const { n, call } = request.data;
+    if (n <= last) throw veraError("BUSY");
     last = n;
+    // Too much work in flight: refuse this request, not the connection, so the chat and its turn go on.
+    if (pending.size >= maxPending) {
+      emit({ type: "error", n, error: veraError("BUSY") });
+      return;
+    }
     const task = session
       .call(call)
       .then(

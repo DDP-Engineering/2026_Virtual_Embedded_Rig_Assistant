@@ -2033,12 +2033,13 @@ test.each([false, true])(
       status: "running" as const,
     };
     const send = vi.fn(async () => false);
-    const render = (next: typeof state | ReturnType<typeof emptySessionState>) =>
+    const render = (next: typeof state | ReturnType<typeof emptySessionState>, controlsDisabled = false) =>
       createElement(Composer, {
         sessionId: "session_reasoning",
         workbenchId: bench.config.id,
         state: next,
         disabled,
+        controlsDisabled,
         send,
         stop: () => {},
         setModel: async () => {},
@@ -2058,25 +2059,44 @@ test.each([false, true])(
     expect(picker?.value).toBe("high");
     const input = container.querySelector("textarea") as HTMLTextAreaElement;
     await typeText(input, "Try this with high reasoning");
+    const rerender = (next: Parameters<typeof render>[0], controlsDisabled = false) =>
+      act(async () =>
+        root.render(createElement(QueryClientProvider, { client }, render(next, controlsDisabled))),
+      );
+    const held = () => container.querySelector("[data-next-turn-send]");
+    // Send during the turn holds the draft with its next-turn choices; it cannot join the active turn.
+    expect(button("Send").disabled).toBe(false);
+    await act(async () => button("Send").click());
+    expect(send).not.toHaveBeenCalled();
+    expect(held()?.textContent).toBe(i18n.t("chat.nextTurnSendHeld"));
     expect(button("Send").disabled).toBe(true);
+    await act(async () => button(i18n.t("chat.nextTurnSendCancel")).click());
+    expect(held()).toBeNull();
+    expect(button("Send").disabled).toBe(false);
+    // Stop (an action settling) releases a held draft unsent.
+    await act(async () => button("Send").click());
+    expect(held()).toBeTruthy();
+    await rerender(state, true);
+    await rerender({ ...state, activeTurnId: null, status: "idle" });
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+    expect(held()).toBeNull();
+    await rerender(state);
     await act(async () => userEvent.selectOptions(picker, ""));
     expect(selected).toBeNull();
     expect(button("Send").disabled).toBe(false);
     await act(async () => userEvent.selectOptions(picker, "high"));
-    await act(async () =>
-      root.render(
-        createElement(
-          QueryClientProvider,
-          { client },
-          render({ ...state, activeTurnId: null, status: "idle" }),
-        ),
-      ),
-    );
     await act(async () => button("Send").click());
+    expect(send).not.toHaveBeenCalled();
+    // The turn ends: the held draft starts the next turn with its choices.
+    await rerender({ ...state, activeTurnId: null, status: "idle" });
+    await settle();
+    expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith("Try this with high reasoning", undefined, {
       modelRef: "chatgpt/future",
       reasoning: "high",
     });
+    expect(held()).toBeNull();
     expect(input.value).toBe("Try this with high reasoning");
     expect(picker.value).toBe("high");
     send.mockResolvedValueOnce(true);

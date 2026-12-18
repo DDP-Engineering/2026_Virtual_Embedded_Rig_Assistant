@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from "node:util";
 import type { Terminal } from "@earendil-works/pi-tui";
-import type { SessionEvent } from "@vera/shared";
+import { type SessionEvent, type TerminalCall, terminalCallSchema } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import type { CliSession } from "./session-host.js";
 import { runPreview } from "./terminal-preview.js";
@@ -661,6 +661,137 @@ it("removes the setup hint when the profile acquires its first model", async () 
     ui.resize();
     await vi.waitFor(() => expect(ui.output()).toContain("ses_empty"));
     expect(ui.output()).not.toContain("Choose /providers");
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+function statusSession(model: string) {
+  let publish: (event: SessionEvent) => void = () => {};
+  const answers: ((value: unknown) => void)[] = [];
+  const status = {
+    model,
+    reasoning: null,
+    mode: "ask",
+    workbench: "Demo",
+    title: "",
+    turns: 0,
+    tools: 0,
+    usage: {},
+    layouts: {},
+  };
+  const control = vi.fn((call: TerminalCall) =>
+    call.op === "status" ? new Promise((done) => answers.push(done)) : Promise.reject(Error("offline")),
+  );
+  const session: CliSession = {
+    id: "ses_status",
+    model,
+    control,
+    subscribe(fn) {
+      publish = (event) => fn(undefined, event);
+      return () => {};
+    },
+    send: vi.fn(),
+    waitIdle: vi.fn(async () => ({ stopReason: "end" as const })),
+    stop: vi.fn(),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+  };
+  return {
+    session,
+    publish: (event: SessionEvent) => publish(event),
+    statusCalls: () => control.mock.calls.filter(([call]) => call.op === "status").length,
+    answer: (index: number) => answers[index]?.(status),
+  };
+}
+
+it("asks for the status once at a time through a burst of parallel tool calls", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const { session, publish, statusCalls, answer } = statusSession("custom:lab/two");
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    expect(statusCalls()).toBe(1);
+    publish({ type: "turn.started", turnId: "turn" } as SessionEvent);
+    for (let i = 0; i < 40; i++)
+      publish({ type: "tool.started", callId: `call-${i}`, name: "read", args: {} });
+    // The host allows 32 pending requests per terminal; the burst stays at the one in flight.
+    expect(statusCalls()).toBe(1);
+    answer(0);
+    // Events arrived meanwhile, so the answer is stale: exactly one follow-up.
+    await vi.waitFor(() => expect(statusCalls()).toBe(2));
+    answer(1);
+    await new Promise((done) => setTimeout(done, 20));
+    expect(statusCalls()).toBe(2);
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it("keeps a prompt typed before a model is selected and sends it once one is", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const { session, publish, answer } = statusSession("");
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    answer(0);
+    await vi.waitFor(() => expect(ui.output()).toContain("Choose /providers"));
+    ui.type("\x1b[200~keep me\x1b[201~");
+    ui.type("\r");
+    await new Promise((done) => setTimeout(done, 20));
+    ui.terminal.write.mockClear();
+    ui.terminal.columns = 80;
+    ui.resize();
+    // The composer still holds the prompt and the status line says what to do first.
+    await vi.waitFor(() => expect(ui.output()).toContain("keep me"));
+    expect(ui.output().split("Choose /providers").length).toBe(3);
+    expect(session.send).not.toHaveBeenCalled();
+    publish({ type: "session.updated", modelRef: "custom:lab/two" });
+    ui.type("\r");
+    await vi.waitFor(() => expect(session.send).toHaveBeenCalledWith("keep me"));
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it("refuses a prompt over the host's limit before sending and keeps it to shorten", async () => {
+  expect(terminalCallSchema.safeParse({ op: "send", text: "x".repeat(1_000_000) }).success).toBe(true);
+  expect(terminalCallSchema.safeParse({ op: "send", text: "x".repeat(1_000_001) }).success).toBe(false);
+  const ui = fixture();
+  const controller = new AbortController();
+  const { session, answer } = statusSession("custom:lab/two");
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    answer(0);
+    ui.type(`\x1b[200~${"x".repeat(1_000_001)}\x1b[201~`);
+    ui.type("\r");
+    await vi.waitFor(() =>
+      expect(ui.output()).toContain("This message is longer than 1,000,000 characters and was not sent."),
+    );
+    expect(session.send).not.toHaveBeenCalled();
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it("explains the host's refusal of an over-long prompt in the chat's language", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const { session, answer } = statusSession("custom:lab/two");
+  session.waitIdle = vi.fn(async () => {
+    throw { code: "INVALID", messageKey: "terminal.promptTooLong", params: { limit: 1_000_000 } };
+  });
+  const closed = runPreview("de", controller.signal, ui.terminal, session);
+  try {
+    answer(0);
+    ui.type("\x1b[200~hello\x1b[201~");
+    ui.type("\r");
+    await vi.waitFor(() => expect(ui.output()).toContain("länger als 1.000.000 Zeichen"));
+    expect(session.send).toHaveBeenCalledWith("hello");
   } finally {
     controller.abort();
     await closed;

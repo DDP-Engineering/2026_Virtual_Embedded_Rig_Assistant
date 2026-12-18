@@ -1,4 +1,4 @@
-import type { ProgramRunner } from "@vera/core";
+import { type ProgramRunner, scrubCutStart } from "@vera/core";
 import { type PluginProgramStatus, veraError, type WorkbenchSnapshot } from "@vera/shared";
 import { scrubProgramStatuses } from "./program-statuses.js";
 
@@ -14,6 +14,8 @@ export class RunPresentation {
       current(): WorkbenchSnapshot;
       maskingFor(config: Pick<WorkbenchSnapshot["config"], "privacy">, area: "runs"): boolean;
       scrub(text: string): string;
+      /** The secrets `scrub` masks. */
+      secrets(): Iterable<string>;
       runner: Pick<ProgramRunner, "list" | "log">;
     },
   ) {}
@@ -59,7 +61,11 @@ export class RunPresentation {
       runId,
       size === "full" ? FULL_LOG_BYTES : size === "preview" ? PREVIEW_LOG_BYTES : undefined,
     );
-    return { ...log, text: this.projector(owner)(log.text) };
+    const scrub = this.projector(owner);
+    // A cut tail can start inside one long line, so inside a secret: its end is masked as well.
+    const text =
+      log.truncated && scrub === this.host.scrub ? scrubCutStart(log.text, this.host.secrets()) : log.text;
+    return { ...log, text: scrub(text) };
   }
 
   async statuses(read: () => Promise<PluginProgramStatus[]>, id?: string) {

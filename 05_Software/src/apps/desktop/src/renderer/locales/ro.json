@@ -1,4 +1,7 @@
 {
+  "secretMasking": {
+    "short": "Valorile mai scurte de {{count}} de caractere nu sunt mascate: aceasta poate apărea în chat, în ieșirea programelor și în exporturi."
+  },
   "memory": {
     "title": "Memorie",
     "appDefault": "Activează implicit memoria agentului",
@@ -711,7 +714,9 @@
     "conversation": "Conversație",
     "message": "Mesaj",
     "send": "Trimite",
-    "nextTurnSettingsWaiting": "Poți trimite acest mesaj după ce se încheie tura curentă.",
+    "nextTurnSettingsWaiting": "Trimite păstrează acest mesaj și îl pornește ca tura următoare după ce se încheie tura curentă.",
+    "nextTurnSendHeld": "Acest mesaj va fi trimis ca tura următoare după ce se încheie tura curentă.",
+    "nextTurnSendCancel": "Anulează trimiterea",
     "invalidCitation": "Citarea nu a putut fi verificată",
     "fileLinkReveal": "Arată în folder: {{path}}",
     "fileLinkBrowser": "Deschide în browser",

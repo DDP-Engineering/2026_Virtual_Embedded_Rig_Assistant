@@ -1653,7 +1653,9 @@ it("CLI preserves pin with an MQTT username of pi and masks the password in repl
 }, 15_000);
 
 it.each([true, false])(
-  "CLI model references honor agent=%s for a later registered MQTT credential",
+  // REQ-SEC-cf3aa5a4: a credential shorter than 16 characters is not masked, whatever the agent
+  // masking choice, and the CLI says which one; the masked case is the 25-character test above.
+  "CLI leaves a short MQTT credential visible with agent=%s and names it on stderr",
   async (agent) => {
     const { workbench, dir } = await fixture();
     const config = join(workbench, ".vera/workbench.yaml");
@@ -1668,7 +1670,10 @@ it.each([true, false])(
     const refs = events(result.stdout)
       .filter((row) => row.event.type === "session.updated" && row.event.modelRef !== undefined)
       .map((row) => row.event.modelRef);
-    expect(refs).toContain(agent ? "replay/[REDACTED]" : "replay/script");
+    expect(refs).toContain("replay/script");
+    expect(result.stderr).toContain(
+      "vera: mqtt:fixture is shorter than 16 characters and is not masked in output.",
+    );
     expect(result.stderr).not.toContain("replay/script");
   },
 );

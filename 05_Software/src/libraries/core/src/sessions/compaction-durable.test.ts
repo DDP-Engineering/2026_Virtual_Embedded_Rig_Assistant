@@ -183,6 +183,17 @@ it("resumes imported plain text under new IDs without replaying or inheriting pr
   expect(JSON.stringify(gateway.requests[0]?.messages)).toContain("Reply");
 });
 
+it("shortens a long imported chat title at a word with an ellipsis, within 60 characters", async () => {
+  const env = await durableSetup(scriptedGateway(32_768, () => 0));
+  const messages = [{ role: "user", text: "Question" }] as const;
+  const long = "Bring up the UART console on the STM32 board and check the boot log output";
+  const imported = env.service.importExternalTranscript("c".repeat(64), long, messages);
+  expect(imported?.title).toBe("Bring up the UART console on the STM32 board and check the…");
+  expect(imported?.title.length).toBeLessThanOrEqual(60);
+  const restored = env.service.importTranscript(env.service.create().id, `  ${long}  `, messages);
+  expect(restored.title).toBe("Bring up the UART console on the STM32 board and check the…");
+});
+
 type Usage = Extract<SessionEvent, { type: "usage.updated" }>;
 
 it("imports an external chat into an empty workbench only once across archive and restart", async () => {

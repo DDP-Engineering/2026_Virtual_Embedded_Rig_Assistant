@@ -146,6 +146,23 @@ it("reads only a short tail for a row, once for a finished run, and the whole lo
   focusManager.setFocused(undefined);
 });
 
+it("starts a row's short tail at a whole line", async () => {
+  // 1003 rows: a 12,000-character window starts inside row 603.
+  const lines = Array.from({ length: 1003 }, (_, row) => `row ${row} : the quick brown fox\n`).join("");
+  stub(
+    [{ ...serve, state: "exited", exitCode: 0, durationMs: 5, command: { text: "make", cwd: "D:/b" } }],
+    lines,
+  );
+  await render();
+  await vi.waitFor(() =>
+    expect($("[data-run-output]")?.textContent).toContain("row 1002 : the quick brown fox"),
+  );
+  const shown = $("[data-run-output]")?.textContent ?? "";
+  expect(shown.length).toBeLessThanOrEqual(12000);
+  expect(shown).toMatch(/^row \d+ : the quick brown fox\n/);
+  expect(lines.endsWith(shown)).toBe(true);
+});
+
 it("says when the workbench has no runs", async () => {
   await i18n.changeLanguage("en");
   stub([]);

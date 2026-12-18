@@ -1,4 +1,7 @@
 {
+  "secretMasking": {
+    "short": "Werte mit weniger als {{count}} Zeichen werden nicht maskiert: Dieser kann im Chat, in Programmausgaben und in Exporten erscheinen."
+  },
   "memory": {
     "title": "Gedächtnis",
     "appDefault": "Agentengedächtnis standardmäßig aktivieren",
@@ -711,7 +714,9 @@
     "conversation": "Unterhaltung",
     "message": "Nachricht",
     "send": "Senden",
-    "nextTurnSettingsWaiting": "Du kannst diesen Entwurf senden, sobald der aktuelle Durchlauf abgeschlossen ist.",
+    "nextTurnSettingsWaiting": "Senden hält diesen Entwurf zurück und startet ihn als nächsten Durchlauf, sobald der aktuelle Durchlauf abgeschlossen ist.",
+    "nextTurnSendHeld": "Dieser Entwurf wird als nächster Durchlauf gesendet, sobald der aktuelle Durchlauf abgeschlossen ist.",
+    "nextTurnSendCancel": "Senden abbrechen",
     "invalidCitation": "Quellenverweis konnte nicht überprüft werden",
     "fileLinkReveal": "Im Ordner anzeigen: {{path}}",
     "fileLinkBrowser": "Im Browser öffnen",

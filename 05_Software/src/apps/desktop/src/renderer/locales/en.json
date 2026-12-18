@@ -1,4 +1,7 @@
 {
+  "secretMasking": {
+    "short": "Values shorter than {{count}} characters are not masked: this one can appear in chat, program output and exports."
+  },
   "memory": {
     "title": "Memory",
     "appDefault": "Enable agent memory by default",
@@ -711,7 +714,9 @@
     "conversation": "Conversation",
     "message": "Message",
     "send": "Send",
-    "nextTurnSettingsWaiting": "You can send this draft when the current turn finishes.",
+    "nextTurnSettingsWaiting": "Send holds this draft and starts it as the next turn when the current turn finishes.",
+    "nextTurnSendHeld": "This draft is sent as the next turn when the current turn finishes.",
+    "nextTurnSendCancel": "Cancel sending",
     "invalidCitation": "Citation could not be verified",
     "fileLinkReveal": "Show in folder: {{path}}",
     "fileLinkBrowser": "Open in browser",

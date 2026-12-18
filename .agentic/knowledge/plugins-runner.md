@@ -89,7 +89,11 @@ before spawning. Ordinary program calls use PathGuard.
   the line ends (4096 characters at most); the log keeps the redraws. The result carries at most 12 000
   characters (`TailBuffer.text()`: the whole output, or its first whole lines within a quarter of the
   limit, a line counting the omitted characters and the end; a buffer under 2 000 characters stays a
-  pure tail; `read()` returns background output since the previous read, a pure tail); `.vera/runs/<ULID>.log` keeps
+  pure tail; `read()` returns background output since the previous read, a pure tail). A cut end, in the
+  result and in a `read()` (program_output, program_stop) that leaves unread output out, starts at a whole
+  line when a line break lies within the first `min(2000, window/4)` characters, else keeps the window
+  inside one long line (shared `lineTail`). The omitted-characters line says the log has all of them, or,
+  for a run whose log `keepLog` reduced, that the log of this successful run was not kept. `.vera/runs/<ULID>.log` keeps
   all of it up to Run log size (`logBytes`, 64 MiB by default), then one `[VERA] log truncated` line while the
   in-memory tail keeps following, plus a line naming a start error. After a run
   opens its log, ULID-named logs and records beyond the newest Run logs kept (200 by default) are deleted, except
@@ -121,7 +125,9 @@ before spawning. Ordinary program calls use PathGuard.
   keeps them literal for PowerShell with a generated call operator before the quoted executable, and
   refuses (INVALID `{index}`) a token with `" ' & | ; < > ^ % $`, a backtick, NUL or a line break.
 - `runs.list` arguments, explicit command text/canonical cwd and errors and `runs.log` text reach the renderer with known credentials redacted; a
-  truncated log tail starts after its first line break.
+  truncated log tail starts after its first line break when that break is within its first 4096 bytes,
+  else it keeps the long line from its first whole UTF-8 character. The Runs row shows the last 12 000
+  characters of the preview, starting at a whole line (`lineTail`).
 - A run record holds the agent's arguments only, never the executable, download prefix or program prefix.
   It is written right before spawn and rewritten at the end before `done` settles (through a temporary file
   and a rename), so a list after Stop reads `stopped`; the last stop check follows the first write. The end record also holds

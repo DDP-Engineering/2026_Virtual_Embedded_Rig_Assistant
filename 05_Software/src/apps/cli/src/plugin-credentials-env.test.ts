@@ -87,3 +87,18 @@ it("holds a CODESYS device user from the environment only with its username (REQ
     ),
   ).rejects.toMatchObject({ code: "INVALID" });
 });
+
+it("names each credential too short to be masked, never its value (H6)", async () => {
+  const short: string[] = [];
+  await pluginCredentialsFromEnvironment(
+    {
+      VERA_MQTT_PASSWORD_LAB: "lab-password",
+      VERA_MQTT_PASSWORD_BENCH: "a-broker-password-long",
+      VERA_WOKWI_TOKEN_CI: "tok",
+    },
+    new MemoryCredentials(() => {}),
+    () => {},
+    (id) => short.push(id),
+  );
+  expect(short.sort()).toEqual(["mqtt:lab", "wokwi:ci"]);
+});

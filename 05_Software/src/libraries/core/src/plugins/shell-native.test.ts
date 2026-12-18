@@ -31,9 +31,9 @@ for (const option of installed) {
           clearTimeout(deadline);
         }
       };
-      // Cmd built-ins emit the console code page; the other adapters emit UTF-8, PowerShell also in
-      // Constrained Language Mode.
-      const marker = shell.kind === "cmd" ? "quote & command" : "quote & Unicode: café µF ✓ ș";
+      // Every adapter emits UTF-8, PowerShell also in Constrained Language Mode, and Cmd built-ins,
+      // which write in the console code page on Windows.
+      const marker = "quote & Unicode: café 10 µF țintă ✓";
       const command =
         shell.kind === "powershell"
           ? `Write-Output '${marker}'`
@@ -45,6 +45,21 @@ for (const option of installed) {
       expect(result.text).toContain(marker);
       const failure = await run(shell.kind === "cmd" ? "exit /b 7" : "exit 7");
       expect(failure.exit.code).toBe(7);
+      if (process.platform === "win32" && shell.kind === "cmd") {
+        // The command reaches Cmd's parser once and unchanged, under the UTF-8 code page, and its
+        // exit status is the result; the carrier variable is gone before it runs.
+        const literal = await run(`echo a ^& "b & c" %OS% 10 µF țintă & chcp & exit /b 3`);
+        expect(literal.exit.code).toBe(3);
+        expect(literal.text).toContain('a & "b & c" Windows_NT 10 µF țintă');
+        expect(literal.text).toContain("65001");
+        expect((await run("set VERA_COMMAND_SCRIPT")).exit.code).toBe(1);
+      }
+      if (process.platform === "win32" && shell.kind === "bash") {
+        // A native console program started from Git Bash writes in the console code page.
+        const native = await run(`cmd //d //c "echo 10 µF țintă"; exit 4`);
+        expect(native.exit.code).toBe(4);
+        expect(native.text).toContain("10 µF țintă");
+      }
       if (shell.kind === "powershell") {
         // Objects reach the output as a formatted table, not only strings.
         const table = await run("Get-Item -LiteralPath . | Select-Object PSIsContainer");

@@ -90,6 +90,18 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - End a `run_program` turn on Windows when a timed-out program cannot be stopped, as for commands.
 - Start Git reads about 0.3 s faster by reusing the inherited line-ending settings until their file changes.
 - Stop re-indexing every keyword-only document on each file save while the embedding model is missing.
+- Align the message box and the memory proposal with the chat column instead of spanning a wider area.
+- Show the Unstaged, Staged, Changes and Artifacts headings of the Git panel as distinct section bands.
+- Put Delete all memory notes on the same row as the note search in Data & privacy.
+- Say in the plugin credential editor, and on the CLI's error output, when a credential is shorter than 16 characters and so is not masked.
+- Start every cut program output, terminal read and Runs preview at a whole line, and keep a log that ends in one long line instead of showing an empty preview; mask the end of a secret that such a cut log starts with.
+- Stop pointing a successful run's result to its log when that log is not kept.
+- Return non-ASCII text such as `10 µF țintă` intact from Cmd and Git Bash commands on Windows.
+- Pass a typed letter that begins a stored secret straight to the terminal, with its colours, when program runs are masked.
+- Keep the terminal chat open during a model step with many parallel tool calls, answer an over-long prompt with a message instead of closing the chat, and keep a prompt typed before a model is selected.
+- Let Send hold a message while a turn runs with a next-turn model or reasoning level chosen, and send it with that choice when the turn ends.
+- Shorten imported chat titles at a word with an ellipsis.
+- Describe the output-limit stop correctly in the README: the reply is marked incomplete and Continue finishes it.
 
 ## [0.14.0] - 2026-12-16
 

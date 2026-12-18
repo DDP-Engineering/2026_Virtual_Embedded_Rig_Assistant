@@ -13,7 +13,7 @@ import {
   TuiMainScreen,
   truncateToWidth,
 } from "@earendil-works/pi-tui";
-import { type TerminalStatus, terminalStatusSchema } from "@vera/shared";
+import { type TerminalStatus, terminalPromptMax, terminalStatusSchema } from "@vera/shared";
 import type { CliSession } from "./session-host.js";
 import { terminalControlCopy } from "./terminal-control-copy.js";
 import { commandCompletion, commandLabel, type TerminalMenu, terminalControl } from "./terminal-controls.js";
@@ -26,6 +26,11 @@ import { statusLine } from "./terminal-status.js";
 import { cliVersion } from "./version.js";
 
 const plain = (value: string) => value;
+
+/** "Message too long" with the limit written for the chat's language. */
+function promptTooLongText(language: PreviewLanguage) {
+  return previewCopy[language].promptTooLong.replace("{{limit}}", terminalPromptMax.toLocaleString(language));
+}
 
 function displayText(value: string): string {
   return stripVTControlCharacters(value)
@@ -201,11 +206,23 @@ export async function runPreview(
     paint();
     activity = setInterval(paint, 1000);
   }
+  let statusLoading = false;
+  /**
+   * One status request at a time: a burst of events (a step with many parallel tool calls) marks the
+   * status stale and asks once more when the request in flight returns, instead of once per event.
+   */
   function refreshStatus() {
     if (!session?.control || closed) return;
     const request = ++revision;
-    void session
-      .control({ op: "status" })
+    if (statusLoading) return;
+    statusLoading = true;
+    let reply: Promise<unknown>;
+    try {
+      reply = session.control({ op: "status" });
+    } catch (error) {
+      reply = Promise.reject(error);
+    }
+    void reply
       .then((value) => {
         if (closed || request !== revision) return;
         footer = terminalStatusSchema.parse(value);
@@ -217,6 +234,10 @@ export async function runPreview(
           footer = undefined;
           screen.requestRender();
         }
+      })
+      .finally(() => {
+        statusLoading = false;
+        if (request !== revision) refreshStatus();
       });
   }
   refreshStatus();
@@ -327,8 +348,13 @@ export async function runPreview(
         response.disableSubmit = false;
       });
   };
+  /** The status line asks for a model because a prompt was kept back. */
+  let awaitingModel = false;
   function introduction() {
-    hint.setText(model || footer?.model ? "" : copyControl.navigation.start);
+    const ready = Boolean(model || footer?.model);
+    hint.setText(ready ? "" : copyControl.navigation.start);
+    if (ready && awaitingModel) status.setText("");
+    awaitingModel = !ready && awaitingModel;
   }
   introduction();
   function restoreHistory() {
@@ -449,6 +475,7 @@ export async function runPreview(
   async function send(input: string) {
     if (!session) return;
     editor.disableSubmit = true;
+    awaitingModel = false;
     try {
       working();
       session.send(input);
@@ -469,9 +496,12 @@ export async function runPreview(
       }
     } catch (error) {
       endActivity();
+      const failure: TurnFailure | undefined = error && typeof error === "object" ? error : undefined;
       if (!closed)
         status.setText(
-          displayText(turnFailureText(language, error && typeof error === "object" ? error : undefined)),
+          failure?.messageKey === "terminal.promptTooLong"
+            ? promptTooLongText(language)
+            : displayText(turnFailureText(language, failure)),
         );
     } finally {
       if (!closed) {
@@ -492,8 +522,18 @@ export async function runPreview(
             if (input.trim() === "/reload") refreshStatus();
             return result;
           });
-      } else if (session.control && !model && !footer?.model) introduction();
-      else void send(input);
+      } else if (session.control && !model && !footer?.model) {
+        // Nothing can answer yet: keep the prompt in the composer to send once a model is selected.
+        editor.setText(input);
+        introduction();
+        status.setText(copyControl.navigation.start);
+        awaitingModel = true;
+        screen.requestRender();
+      } else if (session.control && input.length > terminalPromptMax) {
+        editor.setText(input);
+        status.setText(promptTooLongText(language));
+        screen.requestRender();
+      } else void send(input);
       return;
     }
     history.addChild(new Text(`\n${copy.you} › ${displayText(input)}`, 0, 0));

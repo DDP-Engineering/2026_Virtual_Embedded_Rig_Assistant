@@ -29,3 +29,15 @@ it("builds the token list of a secret set once and again only after a secret is 
   expect(scrub("c fake-first-private fake-second-private", secrets)).toBe("c [REDACTED] [REDACTED]");
   expect(builds).toBe(2);
 });
+
+it("masks the end of a secret a cut text starts with, from four characters", async () => {
+  const { scrubCutStart } = await import("./scrub.js");
+  const secrets = ["mqtt-password-one", "other-long-secret"];
+  expect(scrubCutStart("ssword-one rest", secrets)).toBe("[REDACTED] rest");
+  expect(scrubCutStart("-one rest", secrets)).toBe("[REDACTED] rest");
+  // Three characters reveal almost nothing and often begin ordinary text.
+  expect(scrubCutStart("one rest", secrets)).toBe("one rest");
+  expect(scrubCutStart("plain text", secrets)).toBe("plain text");
+  // A whole secret at the start is left to scrub.
+  expect(scrubCutStart("mqtt-password-one", secrets)).toBe("mqtt-password-one");
+});

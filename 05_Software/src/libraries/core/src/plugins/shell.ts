@@ -231,19 +231,31 @@ export interface CommandInvocation {
   cwd?: string;
 }
 
-/** Carries the PowerShell wrapper past Cmd, which would otherwise parse the command's own syntax. */
+/**
+ * Carries the PowerShell wrapper or the Cmd command past the launching Cmd, which would otherwise
+ * parse the command's own syntax.
+ */
 const SCRIPT_VARIABLE = "VERA_COMMAND_SCRIPT";
 /** Carries a network working directory past Cmd, which refuses to start in one. */
 const CWD_VARIABLE = "VERA_COMMAND_CWD";
 
 /**
- * The process that runs a built-in command. On Windows, PowerShell starts under Cmd with the UTF-8
- * console code page: PowerShell reads the code page once at startup, and Constrained Language Mode
- * cannot change it afterwards, so cmdlet text such as `Get-Content` would lose every character
- * outside the OEM code page. The wrapper travels in an environment variable, which keeps the command
- * free of Cmd quoting and of Cmd's 8,191-character line limit. Cmd falls back to the Windows folder
- * when its directory is a network path (`cwd`, a share or a mapped drive resolved to one): it then
- * starts beside itself and PowerShell enters the directory, or ends without running the command.
+ * The process that runs a built-in command. On Windows every shell runs under the UTF-8 console code
+ * page, the one encoding the output is read in. PowerShell starts under Cmd that sets it: PowerShell
+ * reads the code page once at startup, and Constrained Language Mode cannot change it afterwards, so
+ * cmdlet text such as `Get-Content` would lose every character outside the OEM code page. The wrapper
+ * travels in an environment variable, which keeps the command free of Cmd quoting and of Cmd's
+ * 8,191-character line limit. Cmd falls back to the Windows folder when its directory is a network
+ * path (`cwd`, a share or a mapped drive resolved to one): it then starts beside itself and
+ * PowerShell enters the directory, or ends without running the command.
+ *
+ * Cmd also reads the code page once at startup, so built-ins such as `echo` and `dir` would write in
+ * the OEM code page: a first Cmd sets the code page and starts the Cmd that runs the command. The
+ * command travels in the same variable and reaches the second Cmd through delayed expansion, which
+ * the first Cmd does not parse again; the second Cmd parses it once, as before, clears the variable,
+ * and its exit status is the command's. Git Bash writes UTF-8 itself (its profile sets a UTF-8
+ * locale unless the user chose one), but native programs it starts follow the console code page: the
+ * Bash command sets it first, on the command's own first line, with the command's status unchanged.
  */
 export function commandInvocation(
   shell: CommandShell,
@@ -253,8 +265,28 @@ export function commandInvocation(
 ): CommandInvocation {
   const args = shellArguments(shell, command);
   const windows = win32.isAbsolute(shell.executable) && /^(?:[a-z]:|\\\\)/i.test(shell.executable);
-  if (shell.kind !== "powershell" || !windows)
+  if (!windows)
     return { executable: shell.executable, args, env: {}, windowsVerbatimArguments: shell.kind === "cmd" };
+  if (shell.kind === "bash" || shell.kind === "sh")
+    return {
+      executable: shell.executable,
+      args: [args[0] as string, `chcp.com 65001 >/dev/null 2>&1 || :; ${command}`],
+      env: {},
+      windowsVerbatimArguments: false,
+    };
+  if (shell.kind === "cmd")
+    return {
+      executable: shell.executable,
+      args: [
+        "/d",
+        "/v:on",
+        "/s",
+        "/c",
+        `"chcp 65001 >nul & "${shell.executable}" /d /s /c "set ${SCRIPT_VARIABLE}=& !${SCRIPT_VARIABLE}!""`,
+      ],
+      env: { [SCRIPT_VARIABLE]: command },
+      windowsVerbatimArguments: true,
+    };
   const variable = (name: string) =>
     Object.entries(environment).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
   const comSpec = variable("ComSpec");

@@ -259,3 +259,27 @@ it("creates the Codex session title from the surviving chat after the original p
     { role: "user", text: "Current title" },
   ]);
 });
+
+it("shortens a long first prompt to a title at a word, with an ellipsis (B10)", async () => {
+  const { root, claude, codex, codexPath } = await fixture();
+  const prompt = "Please check the boot log of the bench controller and explain why the watchdog resets";
+  await writeFile(
+    codexPath,
+    JSON.stringify({ type: "event_msg", payload: { type: "user_message", message: prompt } }),
+  );
+  const write = vi.fn(async () => true);
+  const host = new ChatImports({
+    roots: { claude, codex },
+    recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
+    scrub: (text) => text,
+    withWorkbench: async (_destination, task) => task(write),
+  });
+  const catalog = await host.list();
+  const chat = catalog.chats.find(({ source }) => source === "codex")!;
+  await host.import({ ids: [chat.id], destination: catalog.destinations[0]!.key });
+  expect(write).toHaveBeenCalledExactlyOnceWith(
+    expect.any(String),
+    "Please check the boot log of the bench controller and…",
+    [{ role: "user", text: prompt }],
+  );
+});
