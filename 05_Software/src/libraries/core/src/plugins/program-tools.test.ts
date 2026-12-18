@@ -18,6 +18,7 @@ import {
   programStopTool,
   programTimeout,
   runProgramTool,
+  timeoutNote,
 } from "./program-tools.js";
 import { ProgramRunner } from "./runner.js";
 import { type LoadedPlugin, PluginStore } from "./store.js";
@@ -317,6 +318,16 @@ describe("timeout cap (REQ-FUNC-90a95bef)", () => {
     const result = prepared.apply(signal());
     await spawned(1);
     expect(await result).toMatchObject({ timedOut: true, exitCode: null });
+    expect(((await result) as { note?: string }).note).toBe(
+      "Stopped after the 1 s timeout. For longer work, run it with background: true and poll program_output. It may also have waited for input: stdin is closed, so use non-interactive flags.",
+    );
+  });
+  it("says when a requested timeout was lowered to the ceiling", () => {
+    expect(timeoutNote(600_000, 3600)).toMatch(
+      /^Stopped after the 600 s timeout \(3600 s was requested; the ceiling is 600 s\)\./,
+    );
+    expect(timeoutNote(30_000, 30)).toMatch(/^Stopped after the 30 s timeout\. /);
+    expect(timeoutNote(undefined, 30)).toBeUndefined();
   });
   it("passes the rule timeout to the runner", async () => {
     const start = vi.spyOn(runner, "start");

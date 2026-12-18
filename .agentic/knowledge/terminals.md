@@ -48,7 +48,7 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   Tool results retain the newest text and report `truncated:true` when the buffer, agent window or JSON limit cuts output.
 - Chat code-block Run prefers the selected compatible terminal. Main checks ownership and requires an empty
   shell prompt before each execution. A private marker re-arms Run after a command returns. Pending edits
-  make a destination ineligible. Ambiguous typeahead disables dispatch tracking for that terminal. Shell
+  make a destination ineligible. Typeahead that does not end a line keeps that terminal unverified; input ending in a line break (an answer, a REPL line, a paste) makes the next prompt marker re-arm Run. Shell
   profiles that replace the integration hook and shells that miss the 5 s startup deadline are also excluded.
   VERA opens a profile-free shell when it has no eligible destination.
 - The whole block is submitted in one line. Bash uses `eval`. Full Language PowerShell uses a base64 UTF-8

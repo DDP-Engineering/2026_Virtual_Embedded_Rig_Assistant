@@ -84,7 +84,9 @@ before spawning. Ordinary program calls use PathGuard.
   2 s (`closeGraceMs`) after the program exited, when a descendant still holds them (pipes destroyed).
   `NodeProcessHost` turns a synchronous spawn throw (EINVAL, NUL argument) into a start error.
 - Output: one UTF-8 decoder (U+FFFD for invalid bytes) and one ANSI stripper per stream; escapes
-  split across chunks are held back up to 4096 characters. The result carries at most 12 000
+  split across chunks are held back up to 4096 characters. A `RedrawCollapser` per stream feeds the
+  model's tail only: CRLF becomes LF and a line redrawn with bare CRs keeps its last state, held until
+  the line ends (4096 characters at most); the log keeps the redraws. The result carries at most 12 000
   characters (`TailBuffer.text()`: the whole output, or its first whole lines within a quarter of the
   limit, a line counting the omitted characters and the end; a buffer under 2 000 characters stays a
   pure tail; `read()` returns background output since the previous read, a pure tail); `.vera/runs/<ULID>.log` keeps

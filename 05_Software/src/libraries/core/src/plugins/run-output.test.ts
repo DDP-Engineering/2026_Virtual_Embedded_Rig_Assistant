@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OutputDecoder, TailBuffer } from "./run-output.js";
+import { OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
 
 const bytes = (...parts: (string | number[])[]) =>
   Buffer.concat(parts.map((part) => (typeof part === "string" ? Buffer.from(part) : Buffer.from(part))));
@@ -92,5 +92,34 @@ describe("TailBuffer", () => {
     expect(tail.text()).toBe("😀");
     tail.push("b");
     expect(tail.text()).toBe("b");
+  });
+});
+
+describe("RedrawCollapser", () => {
+  const collapse = (...chunks: string[]) => {
+    const redraws = new RedrawCollapser();
+    return chunks.map((chunk) => redraws.push(chunk)).join("") + redraws.end();
+  };
+
+  it("keeps the last state of a progress line and reads CRLF as one line break", () => {
+    const progress = Array.from({ length: 400 }, (_, i) => `\rDownloading ${i}%`).join("");
+    expect(collapse(`start\r\n${progress}\r\n`, "result 1\r\nresult 2\r\n")).toBe(
+      "start\nDownloading 399%\nresult 1\nresult 2\n",
+    );
+  });
+
+  it("joins a CRLF split across chunks and keeps a line whose redraw is empty", () => {
+    expect(collapse("one\r", "\ntwo\r", "\r\n")).toBe("one\ntwo\n");
+  });
+
+  it("puts a redrawn line after the part of it already passed on", () => {
+    // "Downloading 5%" left before the first CR arrived; the final state follows on its own line.
+    expect(collapse("Downloading 5%", "\rDownloading 6%", "\rDownloading 100%\n")).toBe(
+      "Downloading 5%\nDownloading 100%\n",
+    );
+  });
+
+  it("releases a line still being redrawn when the output ends", () => {
+    expect(collapse("a\rb\rlast state")).toBe("last state");
   });
 });

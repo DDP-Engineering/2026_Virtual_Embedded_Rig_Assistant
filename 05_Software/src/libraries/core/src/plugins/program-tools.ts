@@ -427,7 +427,29 @@ export const refusal = (request: ProgramChangeRequest, mode: string) =>
       ? `Refused: plugin ${request.pluginId} rates this command blocked; it never runs, in ${mode} mode or any other. ${request.notes.join(" ")}`.trim()
       : `Refused: ${request.risk} commands${request.trial ? ` of trial plugin ${request.pluginId}` : ""} do not run in ${mode} mode.`,
   );
-export function foreground(result: RunResult, risk: string): Record<string, unknown> {
+/**
+ * What a timeout means for the next call: the limit that applied (a requested one above the ceiling is
+ * lowered), background runs for longer work, and that a program waiting for input never gets any.
+ */
+export function timeoutNote(
+  timeoutMs: number | undefined,
+  requested: number | undefined,
+): string | undefined {
+  if (timeoutMs === undefined) return undefined;
+  const applied = Math.round(timeoutMs / 1000);
+  const lowered =
+    requested !== undefined && requested * 1000 > timeoutMs
+      ? ` (${requested} s was requested; the ceiling is ${applied} s)`
+      : "";
+  return `Stopped after the ${applied} s timeout${lowered}. For longer work, run it with background: true and poll program_output. It may also have waited for input: stdin is closed, so use non-interactive flags.`;
+}
+
+export function foreground(
+  result: RunResult,
+  risk: string,
+  timeout?: { timeoutMs: number | undefined; requested: number | undefined },
+): Record<string, unknown> {
+  const note = result.timedOut && timeout ? timeoutNote(timeout.timeoutMs, timeout.requested) : undefined;
   return {
     exitCode: result.exitCode,
     durationMs: result.durationMs,
@@ -436,6 +458,7 @@ export function foreground(result: RunResult, risk: string): Record<string, unkn
     truncated: result.truncated,
     log: result.log,
     ...(result.timedOut ? { timedOut: true } : {}),
+    ...(note ? { note } : {}),
     ...(result.stopped ? { stopped: true } : {}),
     ...(result.signal ? { signal: result.signal } : {}),
     ...(result.error ? { error: result.error } : {}),
@@ -674,7 +697,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         programs.session.add(run);
         return { handle: run.id, risk: current.prepared.risk, log: `.vera/runs/${run.id}.log` };
       }
-      return foreground(await run.done, current.prepared.risk);
+      return foreground(await run.done, current.prepared.risk, { timeoutMs, requested: args.timeout });
     },
   });
 }

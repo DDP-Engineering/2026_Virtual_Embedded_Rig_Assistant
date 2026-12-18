@@ -58,6 +58,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Ask to sign in again when a ChatGPT model has lost its sign-in, instead of an internal error, and mark it unavailable in the model picker.
 - Offer the model the memory note limits that saving applies.
 - Show the elapsed time and the last lines of output on the card of a running command or program.
+- Say on a command or program timeout which limit applied, that background runs suit longer work and that the program may have waited for input.
+- Re-enable Run in terminal after input that answered a running command, instead of disabling it for that terminal.
+- Keep only the last state of progress redraws, and read CRLF as one line break, in the output the model reads.
 - Let the model call a tool it found with `discover_tools` instead of reporting it as unknown.
 - Recognise more context-overflow wordings, from llama.cpp and Anthropic among others.
 - End a turn after Stop when a tool ignores it, and store each reply with its event in one transaction.

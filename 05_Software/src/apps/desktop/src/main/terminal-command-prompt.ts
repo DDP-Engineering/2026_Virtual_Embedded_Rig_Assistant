@@ -74,6 +74,14 @@ export class TerminalCommandPrompt {
     if (data.startsWith("\x1b[") && /^(?:[IO]|\??\d+(?:;\d+)*[Rcn])$/.test(data.slice(2))) return;
     // Ctrl+C alone queues no input: a running command stops and the shell's next prompt proves readiness.
     if (data === "\u0003" && this.state === "running") return;
+    if (this.state === "running" || this.state === "unverified") {
+      // Input that ends a line (an answer to a prompt, a REPL line, a paste) leaves nothing queued for the
+      // shell's line editor, so the shell's next prompt marker proves readiness again. Anything else may
+      // still sit in the line editor and keeps the terminal unverified.
+      if (/[\r\n]$/.test(data)) this.state = "running";
+      else this.invalidate();
+      return;
+    }
     if (this.state !== "ready" && this.state !== "editing") {
       this.invalidate();
       return;

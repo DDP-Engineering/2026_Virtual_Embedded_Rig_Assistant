@@ -568,3 +568,14 @@ log tail. Files: `renderer/components/session/running-command.tsx`, `transcript.
 four locales. Checked by `running-command.test.ts` (the matching run's time and last lines, CRLF
 read as one line break; nothing for another call or an ended run) and the transcript and workspace
 tests. Not run in the app.
+
+### Fifth batch: K6, K7, K8
+
+| Finding | Change | Checked |
+|---|---|---|
+| K6 | A timed-out `run_command` or `run_program` result carries a `note`: the limit that applied, the requested value when the ceiling lowered it, `background: true` for longer work, and that a program may have waited for input on its closed stdin. Files: `core/plugins/program-tools.ts`, `command-tools.ts` | `program-tools.test.ts`: the note of a real 1 s timeout; a 3,600 s request lowered to 600 s; no note without a timeout |
+| K7 | From `running` or `unverified`, input that ends in a line break moves the terminal to `running`, so the next prompt marker makes it eligible again. Input without a line break still leaves it unverified. File: `main/terminal-command-prompt.ts` | `terminal-command-prompt.test.ts`: an answer `y` + Enter, a REPL with a two-line paste; typed text without Enter stays ineligible. All terminal tests pass |
+| K8 | A `RedrawCollapser` per stream feeds only the model's output buffer: CRLF becomes LF, a line redrawn with bare CRs keeps its last state until it ends. The run log keeps every redraw, so the Runs tab and the running card still show progress live. Files: `core/plugins/run-output.ts`, `runner.ts` | `run-output.test.ts`: 400 redraws plus result lines give one progress line; CRLF split across chunks; a line partly passed on before its first CR; release at the end. Runner tests pass |
+
+Not covered: none was run in the app. K8 does not cover plugin installation output (`provisioning.ts`),
+which has its own buffer. The full suite was not run.

@@ -28,7 +28,7 @@ import type { Clock, ProcessExit, ProcessHost } from "../ports.js";
 import { PathGuard } from "../workbench/path-guard.js";
 import type { HeldLeases, LeaseClaim, ResourceLeases } from "./leases.js";
 import { hostVariable, killProcessTree } from "./process-tree.js";
-import { OutputDecoder, TailBuffer } from "./run-output.js";
+import { OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
 
 export interface RunRequest {
   /** Host-quoted Windows Cmd invocation from the built-in command tool only. */
@@ -491,6 +491,8 @@ class Run implements ActiveRun {
   /** The start record is on disk, so the Runs tab lists this run until an end record replaces it. */
   private recorded = false;
   private readonly decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
+  /** The model's copy drops progress redraws; the log keeps them. */
+  private readonly redraws = { stdout: new RedrawCollapser(), stderr: new RedrawCollapser() };
   private readonly tail: TailBuffer;
   private readonly abort = () => this.kill("stopped");
   private stopUnconfirmed = false;
@@ -613,7 +615,7 @@ class Run implements ActiveRun {
           this.request.inherit,
         ),
       group: host.platform !== "win32",
-      output: (stream, chunk) => this.append(this.decoders[stream].write(chunk)),
+      output: (stream, chunk) => this.appendStream(stream, this.decoders[stream].write(chunk)),
       ...(this.request.input === undefined ? {} : { input: this.request.input }),
       ...(this.request.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
     });
@@ -829,9 +831,14 @@ class Run implements ActiveRun {
     }
   }
 
-  private append(text: string): void {
+  private appendStream(stream: "stdout" | "stderr", text: string): void {
+    this.append(text, this.redraws[stream].push(text));
+  }
+
+  /** `text` goes to the log as the program wrote it, `shown` to the output the model reads. */
+  private append(text: string, shown = text): void {
+    if (shown) this.tail.push(shown);
     if (!text) return;
-    this.tail.push(text);
     // A chatty program never fills the disk: past the cap only the in-memory tail keeps following the run.
     if (this.logged > this.settings.logBytes) return;
     this.logged += Buffer.byteLength(text);
@@ -856,8 +863,10 @@ class Run implements ActiveRun {
     clearTimeout(this.timer);
     clearTimeout(this.graceTimer);
     this.request.signal?.removeEventListener("abort", this.abort);
-    this.append(this.decoders.stdout.end());
-    this.append(this.decoders.stderr.end());
+    for (const stream of ["stdout", "stderr"] as const) {
+      this.appendStream(stream, this.decoders[stream].end());
+      this.append("", this.redraws[stream].end());
+    }
     if (exit.error) this.write(`\n[VERA] The program could not start: ${exit.error}\n`);
     // Only a run holding resources: a command may start a server on purpose, and that keeps running.
     if (exit.orphaned && this.held) await this.endDescendants();

@@ -238,3 +238,31 @@ it("rejects all startup waiters when the first timeout expires", async () => {
   expect(prompt.dispatchEligible).toBe(false);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("becomes eligible again after input answered a running command and the prompt returns", () => {
+  const prompt = new TerminalCommandPrompt();
+  prompt.output(prompt.marker, vi.fn());
+  prompt.input("pip uninstall x\r");
+  // The command asks "Proceed (y/n)?"; the user answers it while it runs.
+  prompt.input("y");
+  expect(prompt.dispatchEligible).toBe(false);
+  prompt.input("\r");
+  prompt.output(`Successfully uninstalled x\r\n${prompt.marker}`, vi.fn());
+  expect(prompt.dispatchEligible).toBe(true);
+  // A two-line paste into a REPL ends with its line break and recovers the same way.
+  prompt.input("python\r");
+  prompt.input("print(1)\rprint(2)\r");
+  prompt.input("exit()\r");
+  prompt.output(prompt.marker, vi.fn());
+  expect(prompt.dispatchEligible).toBe(true);
+});
+
+it("stays unverified while typed text may still wait in the shell's line editor", () => {
+  const prompt = new TerminalCommandPrompt();
+  prompt.output(prompt.marker, vi.fn());
+  prompt.input("long-build\r");
+  prompt.input("next-command");
+  prompt.output(prompt.marker, vi.fn());
+  expect(prompt.dispatchEligible).toBe(false);
+  expect(() => prompt.consume()).toThrow();
+});

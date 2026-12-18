@@ -131,3 +131,59 @@ export class TailBuffer {
     return first >= 0xdc00 && first <= 0xdfff ? tail.slice(1) : tail;
   }
 }
+
+/**
+ * Drops terminal redraws from one decoded stream for the model's copy of the output: CRLF becomes LF,
+ * and a line a bare CR returns over keeps only its last state, held until the line ends. A progress bar
+ * redrawn 400 times then costs one line (two when its start was passed on before the first CR).
+ */
+export class RedrawCollapser {
+  /** A CR that ended the last chunk; it may be the start of a CRLF. */
+  private carry = false;
+  /** The current line's latest state while it is being redrawn. */
+  private held: string | undefined;
+  /** Characters of the current line were already passed on. */
+  private open = false;
+
+  push(chunk: string): string {
+    let text = this.carry ? `\r${chunk}` : chunk;
+    this.carry = text.endsWith("\r");
+    if (this.carry) text = text.slice(0, -1);
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    let out = "";
+    lines.forEach((segment, index) => {
+      const cr = segment.lastIndexOf("\r");
+      if (cr >= 0) {
+        // A redraw with nothing after its CR leaves the line as it was drawn last.
+        const states = segment.split("\r").filter((state) => state.length > 0);
+        this.held = segment.slice(cr + 1) || states.at(-1) || this.held || "";
+      } else if (this.held !== undefined) this.held += segment;
+      else {
+        out += segment;
+        if (segment) this.open = true;
+      }
+      if (this.held !== undefined && this.held.length > HOLD_LIMIT) out += this.release();
+      if (index < lines.length - 1) {
+        out += `${this.release()}\n`;
+        this.open = false;
+      }
+    });
+    return out;
+  }
+
+  end(): string {
+    const out = this.release();
+    this.carry = false;
+    this.open = false;
+    return out;
+  }
+
+  private release(): string {
+    const held = this.held;
+    this.held = undefined;
+    if (!held) return "";
+    const text = `${this.open ? "\n" : ""}${held}`;
+    this.open = true;
+    return text;
+  }
+}
