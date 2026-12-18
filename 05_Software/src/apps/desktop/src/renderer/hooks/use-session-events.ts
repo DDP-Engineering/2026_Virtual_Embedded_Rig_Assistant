@@ -1,7 +1,8 @@
 // REQ-REL-4bea0006
 import { applySessionEvent, isLiveSessionEvent, type SessionEvent, type SessionState } from "@vera/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/index.js";
+import { restoreWithdrawnText } from "../components/session/composer-drafts.js";
 
 type View = {
   id: string;
@@ -59,6 +60,11 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
   const [view, setView] = useState<View>();
   const [error, setError] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
+  /** The transcript as last rendered: a withdrawal event names messages, their text is here. */
+  const shown = useRef<View>(undefined);
+  useEffect(() => {
+    shown.current = view;
+  }, [view]);
   useEffect(() => {
     void attempt; // A retry deliberately starts a fresh snapshot and subscription.
     let cancelled = false;
@@ -154,6 +160,15 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
           // The preload can report a subscription failure as a non-durable error event.
           // Always reconcile errors, even if that extra event happens to balance a missed cursor.
           if (event.type === "error") needsSnapshot = true;
+          // Stop withdraws queued messages: their text goes back to the composer (F1, 2026-12-18 review).
+          if (event.type === "message.withdrawn" && workbenchId && shown.current?.id === id) {
+            const text = shown.current.state.items
+              .flatMap((item) =>
+                item.kind === "user" && item.pending && event.messageIds.includes(item.id) ? [item.text] : [],
+              )
+              .join("\n\n");
+            restoreWithdrawnText(workbenchId, id, text);
+          }
           const live = isLiveSessionEvent(event);
           if (!live) seq++;
           queue.push(event);

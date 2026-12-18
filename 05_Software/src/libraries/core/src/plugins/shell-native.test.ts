@@ -51,6 +51,21 @@ for (const option of installed) {
         expect(table.exit.code).toBe(0);
         expect(table.text).toMatch(/PSIsContainer[\s\S]*True/);
         expect((await run("Get-Item -LiteralPath vera-missing-file")).exit.code).toBe(1);
+        // A table wider than a console keeps every column and value, and its rows carry no padding.
+        const wide = await run(
+          `1..2 | Select-Object @{n='Path';e={'p' * 150}}, @{n='Size';e={$_}}, @{n='Tail';e={'end-marker'}}`,
+        );
+        expect(wide.text).toMatch(/Path +Size +Tail/);
+        expect(wide.text).toContain(`${"p".repeat(150)}    1 end-marker`);
+        expect(wide.text).not.toContain("...");
+        expect(wide.text).not.toMatch(/ \r?\n/);
+        // A line longer than the format width is not wrapped.
+        const long = await run("'x' * 5000");
+        expect(long.text.trim()).toBe("x".repeat(5000));
+        // A command that does not parse fails; a native exit code after a table is kept.
+        expect((await run("Write-Output 'a' ) }")).exit.code).toBe(1);
+        expect((await run("Get-Item -LiteralPath . | Select-Object Name; exit 5")).exit.code).toBe(5);
+        expect((await run("return")).exit.code).toBe(0);
         // Cmd characters and a command longer than Cmd's 8,191-character line arrive unchanged.
         const special = `Write-Output "a & b | c ^ %PATH% !x! <y>"; # ${"z".repeat(9000)}`;
         const literal = await run(special);

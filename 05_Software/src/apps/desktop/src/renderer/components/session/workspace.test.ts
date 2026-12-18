@@ -1378,6 +1378,8 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
   );
   await settle();
   expect(container.textContent).toContain("Streaming mock answer");
+  // A chosen session takes typing in its message box, not on its list row.
+  expect(document.activeElement?.id).toBe("chat-message");
   expect(container.querySelector(".reasoning button")).toBeTruthy();
   expect(button("Stop").disabled).toBe(false);
   const user = userEvent.setup();
@@ -1385,6 +1387,10 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
   reasoning.focus();
   await act(async () => user.keyboard(" "));
   expect(reasoning.getAttribute("aria-expanded")).toBe("true");
+  // Escape in the model picker leaves the picker; it does not ask to stop the turn.
+  container.querySelector<HTMLSelectElement>("[data-model-picker]")?.focus();
+  await act(async () => user.keyboard("{Escape}"));
+  expect(container.querySelector("dialog[open]")).toBeNull();
   button("Stop").focus();
   await act(async () => user.keyboard("{Escape}"));
   expect(container.querySelector("dialog[open]")).toBeTruthy();

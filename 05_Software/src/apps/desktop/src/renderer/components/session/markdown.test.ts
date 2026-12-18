@@ -90,6 +90,41 @@ it("offers scoped local path actions in prose, inline code and Markdown destinat
     await act(async () => root.unmount());
   }
 });
+// F2 of the 2026-12-18 review: identifiers, numbers and units were linked; `file:line` was not.
+it("links paths with a line suffix and leaves identifiers, numbers, units and split paths as text", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Markdown, {
+          workbenchId: "wb_00000000000000000000000001",
+          sessionId: "ses_00000000000000000000000002",
+          text: [
+            "Code: `GPIOA.ODR`, `huart1.Init`, `192.168.1.10`, `3.14`, `5.1.26100.10068`, `*.map`, `.map`.",
+            "Prose: 3.3V/5.0V at 9600/115.2k, version 5.1.26100.10068.",
+            "Lines: `src/main.c:5`, src/config.h:3, `src/uart.c#L10-L20` and `docs/notes.md`.",
+            "Installed in C:\\Program Files\\App\\x.txt today; see logs/run.txt and `notes.txt`.",
+          ].join("\n\n"),
+        }),
+      ),
+    );
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>("[data-workbench-file]")];
+    expect(buttons.map((button) => button.dataset.workbenchFile)).toEqual([
+      "src/main.c",
+      "src/config.h",
+      "src/uart.c",
+      "docs/notes.md",
+      "logs/run.txt",
+      "notes.txt",
+    ]);
+    // The visible text keeps the line the reply named.
+    expect(buttons[0]?.textContent).toContain("src/main.c:5");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("opens source URLs on click, shows the dialog only after a failure, and keeps non-web URLs inert", async () => {
   const container = document.createElement("div");
   document.body.append(container);

@@ -37,6 +37,8 @@ export interface SystemPromptInput {
   help?: boolean;
   /** The host offers the built-in command shell. */
   commands?: boolean;
+  /** The workbench's resolved memory state; absent when the host has no workbench memory. */
+  memory?: "on" | "off";
   env: PromptEnvironment;
 }
 
@@ -65,6 +67,10 @@ const noDocumentsRule =
   "The workbench has no indexed documents yet: do not call search_docs. Use enabled web_search and web_read when the workbench files do not answer a factual question or the user asks for external or current information. Prefer authoritative sources and check publication dates; identify missing or conflicting evidence instead of guessing.";
 const helpRule =
   "For questions about VERA itself (its screens, settings, permissions, providers, plugins or how to do something in VERA), read VERA's help with the help tool. If it returns help:permissions#lang=en, cite it as [[help:permissions#lang=en]].";
+const memoryRules = {
+  on: "When the user asks you to remember something for later chats in this workbench, propose a note with memory_save instead of editing files. Search saved notes with memory_search when earlier workbench decisions may apply. If these tools are not offered, call discover_tools first.",
+  off: "Workbench memory is off. When the user asks you to remember something for later chats, say that it can be turned on in Edit workbench > Data & privacy.",
+} as const;
 const programRule =
   "Run declared plugin programs with run_program. Load the plugin's skill before its first use. Never guess serial ports, chip types or flash offsets: list the ports and read the build output.";
 function programLine({ name, version, plugin, description, skills, missing }: ProgramPromptEntry): string {
@@ -96,6 +102,7 @@ export function buildSystemPrompt({
   programs = [],
   help = false,
   commands = false,
+  memory,
   env,
 }: SystemPromptInput): SystemPrompt {
   const commandRule =
@@ -107,6 +114,7 @@ export function buildSystemPrompt({
     ...(commands && env.permissionMode !== "read-only" ? [commandRule] : []),
     ...(help ? [helpRule] : []),
     ...(programs.length > 0 ? [programRule] : []),
+    ...(memory ? [memoryRules[memory]] : []),
   ];
   const blocks = [
     `You are VERA, an engineering assistant for electronics and embedded work on the workbench "${workbench.name}".`,

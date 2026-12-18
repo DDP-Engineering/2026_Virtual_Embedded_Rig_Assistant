@@ -2,6 +2,7 @@ import { channels, settingsPatchSchema } from "@vera/shared";
 import { describe, expect, it } from "vitest";
 import {
   commandEnvironment,
+  commandInvocation,
   detectCommandShells,
   interactiveShellArguments,
   resolveCommandShell,
@@ -157,12 +158,55 @@ describe("literal shell syntax", () => {
       expect(args[4]).toContain("exit $LASTEXITCODE");
       // The fallback for Constrained Language Mode needs no .NET call.
       expect(args[4]).toMatch(
-        /LanguageMode -eq 'FullLanguage'.*else \{ Invoke-Expression \$veraCommand \| Out-Default \}/,
+        /LanguageMode -eq 'FullLanguage'.*else \{ Invoke-Expression \$veraCommand \| Out-String -Stream -Width 4096 \| ForEach-Object \{ \$_\.TrimEnd\(\) \} \}/,
       );
-      // The exit follows the formatted output instead of running inside the evaluated command.
-      expect(args[4]).toMatch(/\| Out-Default \}; if \(\$global:veraOk\) \{ exit 0 \}/);
+      expect(args[4]).not.toContain("Out-Default");
+      // A command that does not parse never sets veraOk: the statement's own status decides, and the
+      // exit follows the formatted output instead of running inside the evaluated command.
+      expect(args[4]).toContain("$global:veraOk = $null;");
+      expect(args[4]).toMatch(
+        /TrimEnd\(\) \} \}; \$veraRan = \$\?; if \(\$null -eq \$global:veraOk\) \{ \$global:veraOk = \$veraRan \}; if \(\$global:veraOk\) \{ exit 0 \}/,
+      );
+      // Only Full Language can drop the byte-order mark Windows PowerShell puts before piped input.
+      expect(args[4]).toMatch(
+        /'FullLanguage'\) \{[^}]*try \{ \[Console\]::InputEncoding = \$OutputEncoding \} catch \{ \}; \. \(\[scriptblock\]/,
+      );
     },
   );
+});
+describe("Windows PowerShell launch", () => {
+  const shell = {
+    executable: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    kind: "powershell" as const,
+  };
+  const env = { ComSpec: "C:\\Windows\\System32\\cmd.exe" };
+  it("starts in the command's own directory on a local drive", () => {
+    const launch = commandInvocation(shell, "Get-Location", env, "D:\\work\\bench");
+    expect(launch.cwd).toBeUndefined();
+    expect(Object.keys(launch.env)).toEqual(["VERA_COMMAND_SCRIPT"]);
+    expect(launch.args.at(-1)).not.toContain("Set-Location");
+  });
+  it("starts Cmd beside itself for a network directory and lets PowerShell enter it or stop", () => {
+    const cwd = "\\\\server\\share\\bench & co";
+    const launch = commandInvocation(shell, "Get-Location", env, cwd);
+    expect(launch.cwd).toBe("C:\\Windows\\System32");
+    expect(launch.env.VERA_COMMAND_CWD).toBe(cwd);
+    // The directory travels in the environment, never through Cmd's parser.
+    expect(launch.args.join(" ")).not.toContain("server");
+    expect(launch.args.at(-1)).toContain(
+      '"Set-Location -LiteralPath $env:VERA_COMMAND_CWD -ErrorAction Stop; Remove-Item -LiteralPath Env:VERA_COMMAND_CWD; $veraScript = $env:VERA_COMMAND_SCRIPT;',
+    );
+  });
+  it("leaves other shells and platforms in the command's directory", () => {
+    for (const other of [
+      { executable: "C:\\Windows\\System32\\cmd.exe", kind: "cmd" as const },
+      { executable: "/usr/bin/pwsh", kind: "powershell" as const },
+    ]) {
+      const launch = commandInvocation(other, "pwd", env, "\\\\server\\share");
+      expect(launch.cwd).toBeUndefined();
+      expect(launch.env).toEqual({});
+    }
+  });
 });
 it("passes the user's environment on, credential variables included, without VERA's own state", () => {
   const env = commandEnvironment({

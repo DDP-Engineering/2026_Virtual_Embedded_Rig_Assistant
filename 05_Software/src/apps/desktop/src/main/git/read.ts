@@ -167,6 +167,10 @@ const fixedSettings = [
   "diff.renameLimit=1000",
   "-c",
   "diff.renames=true",
+  // With an inherited core.autocrlf, Git warns on stderr that an LF file would be converted; any
+  // stderr fails a read, so the warning would take the comparison of every such file. Reads convert nothing.
+  "-c",
+  "core.safecrlf=false",
 ];
 
 type GitReadMode = "allow-unborn-head" | "exact-file-paths";

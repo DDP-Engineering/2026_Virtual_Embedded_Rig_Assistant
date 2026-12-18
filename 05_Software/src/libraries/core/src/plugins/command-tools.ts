@@ -95,7 +95,12 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
       if (requestSha256(prepared.request) !== requestSha256(first.request)) throw veraError("CONFLICT");
       const lifetime = background ? revocation : admission;
       // The approval names the shell and the command; the process may wrap it (see commandInvocation).
-      const launch = commandInvocation(prepared.shell, args.command, shellHost.environment());
+      const launch = commandInvocation(
+        prepared.shell,
+        args.command,
+        shellHost.environment(),
+        prepared.request.cwd,
+      );
       const run = await programs.host.runner.start({
         command: args.command,
         ...origin,
@@ -107,7 +112,14 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         args: launch.args,
         ...(launch.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
         cwd: originalCwd,
-        commandEnvironment: () => ({ ...shellHost.environment(), ...launch.env }),
+        ...(launch.cwd ? { launcherCwd: launch.cwd } : {}),
+        // Output is a pipe, where Python would write in the ANSI code page and fail on other characters.
+        // The user's own value wins.
+        commandEnvironment: () => ({
+          PYTHONIOENCODING: "utf-8",
+          ...shellHost.environment(),
+          ...launch.env,
+        }),
         background,
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
         tailChars: outputChars(ctx),

@@ -41,8 +41,13 @@ Desktop `SessionsHost` caches the `<programs>` entries until a plugin changes.
 Built-in shell commands use `plugins/command-tools.ts` and `shell.ts` with the existing runner and
 ProgramSession handles. `ProgramHost.shell` resolves current settings and supplies filtered user
 environment. PowerShell runs the command text (a dot-sourced script block, or Invoke-Expression in
-Constrained Language) piped to Out-Default and exits with its status afterwards, so formatted objects
-such as Get-Item tables reach the output (an exit inside the evaluated text dropped them). `run_command {command,cwd?,timeout?,background?}` requires exact single-use user approval
+Constrained Language) piped to `Out-String -Stream -Width 4096` with trailing spaces trimmed and exits
+with its status afterwards, so formatted objects such as Get-Item tables reach the output complete (an
+exit inside the evaluated text dropped them; Out-Default fitted tables to 120 columns). PowerShell
+therefore relays native output line by line. A command that does not parse exits 1. Full Language
+sets a no-BOM console input encoding for pipes into native programs; Constrained Language cannot. On
+Windows a network cwd travels in `VERA_COMMAND_CWD`: Cmd starts beside itself (`RunRequest.launcherCwd`)
+and PowerShell enters the cwd or stops. Commands get `PYTHONIOENCODING=utf-8` unless the user set it. `run_command {command,cwd?,timeout?,background?}` requires exact single-use user approval
 in Ask and unmatched Auto-edit commands, is absent/refused in Read-only and uses durable mode approval in Bypass. Auto-edit uses current workbench agent.allowed_commands through shared command-prefix policy; complex syntax, executable spelling changes, destructive tool families and dangerous flags cannot inherit or save a prefix. Prefix removal and mode changes are rechecked at exact grant consumption. Explicitly approved shell syntax remains unsandboxed. The shared
 program approval payload adapts command display without a plugin risk claim. The request binds the
 literal command (at most 4096 characters, matching the run-record argument bound), resolved shell/argv, canonical cwd, original cwd, timeout and background flag.

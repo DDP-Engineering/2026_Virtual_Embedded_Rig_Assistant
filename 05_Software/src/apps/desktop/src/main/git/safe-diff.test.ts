@@ -276,6 +276,20 @@ it("reads combined comparisons independently, treats pathspec syntax literally, 
   expect(await readFile(join(root, ".git", "index"))).toEqual(before);
 });
 
+// B1 of the 2026-12-18 review: with autocrlf=true Git warns on stderr about an LF file and exits 0.
+it("compares an LF file under core.autocrlf=true despite Git's line-ending warning", async () => {
+  await file("bench/lf.txt", "a\nb\n");
+  git("add", ".");
+  git("commit", "-m", "Fixture");
+  git("config", "core.autocrlf", "true");
+  git("config", "core.safecrlf", "true");
+  await file("bench/lf.txt", "a\nb\nc\n");
+  expect(await diff("lf.txt", "unstaged")).toMatchObject({
+    state: "patch",
+    patch: expect.stringContaining("+c"),
+  });
+});
+
 it("supports unborn additions and excludes untracked files", async () => {
   await file("bench/added", "new line\n");
   git("add", "bench/added");

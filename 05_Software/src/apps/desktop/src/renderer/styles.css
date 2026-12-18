@@ -585,6 +585,18 @@ main {
   padding: 0.5rem;
   min-width: 0;
 }
+.running-command {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0 0.5rem 0.5rem;
+  min-width: 0;
+}
+.running-command pre {
+  max-height: 8rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .tool-activity-body pre {
   max-height: 24rem;
   overflow: auto;

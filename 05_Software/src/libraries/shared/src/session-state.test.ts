@@ -26,6 +26,17 @@ it("projects the latest exact memory proposal and its outcome across replay", ()
   expect(pending.memoryReview?.receipt).toBeNull();
 });
 
+it("removes the memory proposal card when its turn ends and keeps one from a later turn", () => {
+  const proposalId = "95153db7-c6e9-46e6-97dc-07ab3757de03";
+  const proposed = { type: "memory.proposed", proposalId, turnId: "turn", callId: "call" } as const;
+  const settled = { type: "memory.settled", proposalId, receipt: { status: "rejected" } } as const;
+  const done = (turnId: string) => ({ type: "turn.done", turnId, stopReason: "end" }) as const;
+  expect(shared.foldSessionEvents([proposed, settled, done("turn")]).memoryReview).toBeUndefined();
+  // A stopped turn takes its pending proposal with it as well.
+  expect(shared.foldSessionEvents([proposed, done("turn")]).memoryReview).toBeUndefined();
+  expect(shared.foldSessionEvents([proposed, done("older")]).memoryReview).toMatchObject({ proposalId });
+});
+
 it("projects bookmark membership for known users without mutating prior snapshots", () => {
   const events: shared.SessionEvent[] = [
     { type: "message.bookmarked", messageId: "unknown", bookmarked: true },

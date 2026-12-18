@@ -316,3 +316,30 @@ it("names the help tool for questions about VERA only when the session offers it
   );
   expect(helped.replace(/\n- For questions about VERA itself[^\n]*/, "")).toBe(plain);
 });
+
+// REQ-FUNC-1fcffbaf, REQ-FUNC-91bd590f
+it("tells the model how to use workbench memory when it is on, and where to turn it on when it is off", () => {
+  const plain = prompt.buildSystemPrompt({ ...input(), help: true }).text;
+  const on = prompt.buildSystemPrompt({ ...input(), help: true, memory: "on" }).text;
+  const off = prompt.buildSystemPrompt({ ...input(), help: true, memory: "off" }).text;
+  const onRule = /\n- When the user asks you to remember something for later chats in this workbench[^\n]*/;
+  const offRule = /\n- Workbench memory is off[^\n]*/;
+  expect(on).toMatch(onRule);
+  expect(on.match(onRule)?.[0]).toContain("memory_save");
+  expect(on.match(onRule)?.[0]).toContain("memory_search");
+  expect(on.match(onRule)?.[0]).toContain("discover_tools");
+  expect(on).not.toMatch(offRule);
+  expect(off).toMatch(offRule);
+  expect(off.match(offRule)?.[0]).toContain("Edit workbench > Data & privacy");
+  expect(off).not.toMatch(onRule);
+  // Each comes after the optional rules and nowhere else; without a memory state the prompt is unchanged.
+  for (const [text, rule] of [
+    [on, onRule],
+    [off, offRule],
+  ] as const) {
+    expect(text.indexOf("For questions about VERA itself")).toBeLessThan(text.search(rule));
+    expect(text.search(rule)).toBeLessThan(text.indexOf("<workbench>"));
+    expect(text.replace(rule, "")).toBe(plain);
+  }
+  expect(plain).not.toContain("memory_save");
+});

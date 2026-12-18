@@ -37,6 +37,11 @@ export interface RunRequest {
   command?: string;
   /** Host-filtered full user environment for built-in shell commands only. */
   commandEnvironment?: () => Record<string, string>;
+  /**
+   * Where the built-in command tool's launcher process starts when it cannot start in the checked cwd
+   * (Cmd in a network path); the launcher then enters the checked cwd itself.
+   */
+  launcherCwd?: string;
   sessionId: string;
   /** Absolute workbench root. */
   workbench: string;
@@ -597,7 +602,7 @@ class Run implements ActiveRun {
     }
     this.started = performance.now();
     const child = host.spawn(this.request.executable, this.request.args, {
-      cwd,
+      cwd: this.request.launcherCwd ?? cwd,
       env:
         this.request.commandEnvironment?.() ??
         programEnvironment(

@@ -29,6 +29,7 @@ import { CopyAction } from "./message-actions.js";
 import { PromptUsage } from "./prompt-usage.js";
 import { QuestionCard } from "./question-card.js";
 import { RetrievalNotice } from "./retrieval-notice.js";
+import { LIVE_PROGRAM_TOOLS, RunningCommand } from "./running-command.js";
 import { useBookmarkJump, useSessionBookmarks } from "./session-bookmarks.js";
 import { ToolDetails } from "./tool-details.js";
 import { TranscriptImages } from "./transcript-images.js";
@@ -414,6 +415,7 @@ export function Transcript({
                     tools={row.tools}
                     updates={updates}
                     sessionId={sessionId}
+                    workbenchId={workbenchId}
                   />
                 );
               const item = row.item;
@@ -720,6 +722,9 @@ const ToolRow = memo(function ToolRow({
           approvals={compactError ? completedCommands : undefined}
         />
       )}
+      {workbenchId && item.status === "running" && LIVE_PROGRAM_TOOLS.has(item.name) && (
+        <RunningCommand workbenchId={workbenchId} item={item} />
+      )}
       {item.name === "web_download" && item.status === "ok" && (
         <DownloadCard result={item.preview ?? item.summary ?? ""} />
       )}
@@ -820,10 +825,12 @@ function ToolGroupRow({
   tools,
   updates,
   sessionId,
+  workbenchId,
 }: {
   tools: ToolItem[];
   updates: Record<string, string>;
   sessionId: string | undefined;
+  workbenchId: string | undefined;
 }) {
   const { t } = useTranslation();
   const running = tools.find((tool) => tool.status === "running");
@@ -841,6 +848,10 @@ function ToolGroupRow({
           <ToolDetails key={item.id} item={item} update={updates[item.id]} sessionId={sessionId} />
         ))}
       </Disclosure>
+      {/* Outside the closed group: a running command shows its progress without a click. */}
+      {workbenchId && running && LIVE_PROGRAM_TOOLS.has(running.name) && (
+        <RunningCommand workbenchId={workbenchId} item={running} />
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
+import { returnFocusToComposer } from "./composer-focus.js";
 
 function NoteVersion({ note, label }: { note: MemoryNoteInput; label: string }) {
   const { t } = useTranslation();
@@ -47,7 +48,8 @@ export function MemoryProposalCard({
   useEffect(() => {
     if (receipt && focusedDecision.current) {
       focusedDecision.current = false;
-      heading.current?.focus();
+      // The outcome is announced by its status line; focus goes on to the message box.
+      returnFocusToComposer(heading.current?.closest("section"));
     }
   }, [receipt]);
   const query = useQuery({

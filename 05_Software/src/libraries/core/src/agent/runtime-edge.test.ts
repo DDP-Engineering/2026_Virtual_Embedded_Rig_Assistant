@@ -610,6 +610,42 @@ it("hands swallowed turn-loop exceptions to the host log and survives a failing 
   });
 });
 
+it.each([
+  ["provider.signedOut", false],
+  ["errors.PROVIDER", true],
+])(
+  "reports a provider error from preparing the model as itself, not as INTERNAL (%s)",
+  async (key, retryable) => {
+    const capabilities = {
+      contextWindow: 6000,
+      maxOutputTokens: 1000,
+      safetyMargin: 1024,
+      input: ["text" as const],
+      inputBudget: 3976,
+      supportsTools: true,
+    };
+    const f = fixture(async function* () {}, [], {
+      gateway: {
+        selectedModel: () => "scenario",
+        models: async () => ({ reachability: "pass", models: [] }),
+        capabilities: () => capabilities,
+        // A signed-out ChatGPT model fails here, before any request is sent.
+        prepareModel: async () => {
+          throw { code: "PROVIDER", messageKey: key };
+        },
+        stream: async function* () {},
+      },
+    });
+    expect((await f.runtime.send("go")).stopReason).toBe("error");
+    expect(f.events.find(({ type }) => type === "error")).toEqual({
+      type: "error",
+      code: "PROVIDER",
+      messageKey: key,
+      retryable,
+    });
+  },
+);
+
 it.each(["12", "invalid provider header"])(
   "publishes only a valid rate-limit retry hint (%s)",
   async (hint) => {

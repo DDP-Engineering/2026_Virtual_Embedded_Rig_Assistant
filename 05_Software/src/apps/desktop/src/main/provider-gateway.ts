@@ -32,12 +32,22 @@ import { discoverProvider } from "./provider-discovery.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import { subscriptionStore } from "./subscription-store.js";
 
+/** How long a background read of LM Studio's loaded models may take. */
+const LOADED_WINDOW_WAIT_MS = 5000;
+
 /** Main owns gateway lifetime, current settings, credentials, and retained-secret scrubbing. */
 export class ProviderGateway {
   readonly api: LlmGateway;
   private closed = false;
   private readonly lifetime = new AbortController();
   private readonly active = new Set<Promise<unknown>>();
+  /**
+   * The context length of each LM Studio model as the server last reported it loaded, by provider and
+   * model. A model set up while unloaded saved its maximum (1,048,576 for a model LM Studio then loaded
+   * with 96,000), and budgeting for the maximum let a conversation run into the server's limit.
+   */
+  private readonly loadedWindows = new Map<string, number>();
+  private readonly refreshing = new Set<string>();
   constructor(
     private readonly settings: SettingsService,
     private readonly credentials: CredentialFile,
@@ -62,6 +72,8 @@ export class ProviderGateway {
         // The application's header wait for hosted providers, read at each request (REQ-FUNC-73ca575e).
         headerWaitMs: () =>
           resolveAdvanced("headerWait", { app: settings.get().settings.advanced }).value * 1000,
+        loadedContextWindow: (provider, id) => this.loadedWindows.get(`${provider}/${id}`),
+        localModelUsed: (provider) => this.refreshLoadedWindows(provider),
       });
   }
   modelReference(session?: string | null, workbench?: string | null): string {
@@ -80,6 +92,34 @@ export class ProviderGateway {
       () => this.active.delete(task),
     );
     return task;
+  }
+  /**
+   * Reads the loaded context lengths again after a request, in the background: nothing waits for it,
+   * and a failure keeps the last known values. The next request uses what it finds.
+   */
+  private refreshLoadedWindows(provider: string): void {
+    if (this.closed || this.refreshing.has(provider)) return;
+    const custom = this.settings.get().settings.providers.custom.find((c) => `custom:${c.slug}` === provider);
+    if (custom?.protocol !== "lmstudio") return;
+    this.refreshing.add(provider);
+    void this.track(() =>
+      discoverProvider(
+        { endpoint: custom.baseUrl, savedId: provider },
+        {
+          settings: this.settings,
+          credentials: this.credentials,
+          signal: AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(LOADED_WINDOW_WAIT_MS)]),
+          ...(this.fetcher ? { fetch: this.fetcher } : {}),
+        },
+      ),
+    )
+      .then(({ models }) => {
+        for (const model of models)
+          if (model.loadedContextWindow)
+            this.loadedWindows.set(`${provider}/${model.id}`, model.loadedContextWindow);
+      })
+      .catch(() => {})
+      .finally(() => this.refreshing.delete(provider));
   }
   discover(request: ProviderDiscoveryRequest) {
     return this.track(() =>

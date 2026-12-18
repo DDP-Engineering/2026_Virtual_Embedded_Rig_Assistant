@@ -148,7 +148,7 @@ export function App() {
     workbenchId: string | undefined;
     questionId: string | undefined;
   }>();
-  const [composerFocus, setComposerFocus] = useState<{ id: string; request: number }>();
+  const [composerFocus, setComposerFocus] = useState<{ id: string; request: number; quiet?: boolean }>();
   const composerFocusSequence = useRef(0);
   // Docs tree entries attached to each session's next message (TASK-2fef1397).
   const [attached, setAttached] = useState<Record<string, readonly string[]>>({});
@@ -287,7 +287,11 @@ export function App() {
   );
   const select = useCallback(
     async (id: string) => {
-      if (await leaveEditor()) openSession(id);
+      if (!(await leaveEditor())) return;
+      openSession(id);
+      // A chosen session is read and answered: typing goes to its message box, not the list row.
+      // Quiet: a session showing one of its documents keeps that tab.
+      setComposerFocus({ id, request: ++composerFocusSequence.current, quiet: true });
     },
     [leaveEditor, openSession],
   );
@@ -1184,6 +1188,7 @@ export function App() {
                           composerFocusRequest={
                             composerFocus && composerFocus.id === activeSession ? composerFocus.request : 0
                           }
+                          composerFocusQuiet={composerFocus?.quiet === true}
                           composerFocused={clearComposerFocus}
                         />
                       }

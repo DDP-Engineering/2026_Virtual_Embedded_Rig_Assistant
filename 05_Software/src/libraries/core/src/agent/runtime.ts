@@ -51,7 +51,9 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
     // Authentication and setup need a settings change before the request can be sent again.
     retryable:
       !limit &&
-      !["provider.auth", "provider.noModel", "provider.modelUnavailable"].includes(error.messageKey),
+      !["provider.auth", "provider.noModel", "provider.modelUnavailable", "provider.signedOut"].includes(
+        error.messageKey,
+      ),
     ...(retryAfter ? { retryAfter } : {}),
     ...(typeof seconds === "number" ? { params: { seconds } } : message ? { params: { message } } : {}),
   };
@@ -255,7 +257,8 @@ export class ReferenceRuntime implements AgentRuntime {
         this.report("Agent turn failed", error);
         const providerError = veraErrorSchema.safeParse(error);
         this.emit(
-          providerError.success && providerError.data.messageKey.startsWith("provider.")
+          providerError.success &&
+            (providerError.data.messageKey.startsWith("provider.") || providerError.data.code === "PROVIDER")
             ? providerErrorEvent(providerError.data)
             : providerError.success && providerError.data.code === "NOT_FOUND"
               ? // The session's provider or model was removed from Settings.

@@ -32,18 +32,12 @@ import { ErrorMessage } from "../error-message.js";
 import { chatModelGroups, useModelCatalog } from "../model-catalog.js";
 import { PermissionPicker } from "../permission-picker.js";
 import { useAttachments } from "./attachments.js";
+import { draftKeyOf, drafts, draftUpdates } from "./composer-drafts.js";
 import { DictationButton, DictationStatus } from "./dictation-button.js";
 import { ImageAttachmentChip } from "./image-attachment-chip.js";
 import { ReasoningPicker } from "./reasoning-picker.js";
 
-/**
- * Typed text per session, for the life of the window: the composer unmounts when the user opens another
- * session, Settings, Help or Plugins, and a long prompt must still be there on the way back.
- */
-type Draft = { text: string; revision: number };
-const drafts = new Map<string, Draft>();
 const turnDrafts = new Map<string, TurnConfiguration>();
-const draftUpdates = new EventTarget();
 
 export type ComposerState = Pick<SessionState, "mode" | "modelRef" | "status" | "activeTurnId" | "reasoning">;
 
@@ -63,6 +57,7 @@ export function Composer({
   dictationMode = defaultDictationRecordingMode,
   chatVisible = true,
   waitingForReply = false,
+  awaitingMemory = false,
   answeringQuestion = false,
   sessionId,
   workbenchId,
@@ -73,6 +68,8 @@ export function Composer({
   dictationMode?: DictationRecordingMode | undefined;
   chatVisible?: boolean;
   waitingForReply?: boolean;
+  /** A memory proposal of this turn waits for Save note or Reject. */
+  awaitingMemory?: boolean;
   answeringQuestion?: boolean;
   sessionId?: string;
   workbenchId?: string;
@@ -92,7 +89,7 @@ export function Composer({
   setMode: (mode: SessionState["mode"]) => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const draftKey = sessionId && workbenchId ? `${workbenchId}/${sessionId}` : undefined;
+  const draftKey = sessionId && workbenchId ? draftKeyOf(workbenchId, sessionId) : undefined;
   const turnDraft = useSyncExternalStore(
     useCallback(
       (notify) => {
@@ -548,7 +545,12 @@ export function Composer({
             >
               <option value="">{t("chat.defaultModelShort")}</option>
               {selectedModel && !models.some((m) => m.reference === selectedModel) && (
-                <option value={selectedModel}>{selectedModel}</option>
+                // Kept as the session's choice, but named for what it is: sending needs a new sign-in.
+                <option value={selectedModel}>
+                  {selectedModel.startsWith("chatgpt/") && subscription.data?.connected === false
+                    ? t("chat.modelUnavailable", { model: selectedModel })
+                    : selectedModel}
+                </option>
               )}
               {chatModelGroups(models, connections, t).map(({ id, label, options }) => (
                 <optgroup key={id} label={label}>
@@ -660,6 +662,7 @@ export function Composer({
         dictation={dictation}
         running={running}
         awaitingApproval={state.status === "awaiting_approval"}
+        awaitingMemory={awaitingMemory}
         waitingTurnId={waitingForReply ? state.activeTurnId : null}
       />
     </div>

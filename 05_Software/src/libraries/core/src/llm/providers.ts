@@ -66,6 +66,16 @@ export interface GatewayHost {
   presets?: readonly CuratedProviderPreset[];
   /** Milliseconds to wait for hosted response headers, read at each request; 30 s when absent (REQ-FUNC-73ca575e). */
   headerWaitMs?: () => number;
+  /**
+   * The context length LM Studio last reported for a loaded model. The server loads a model with its
+   * own setting, often far below the maximum saved at setup; the smaller value is used.
+   */
+  loadedContextWindow?: (provider: string, modelId: string) => number | undefined;
+  /**
+   * An LM Studio model's limits were read, or a request to it ended (the server has now loaded it):
+   * the host may read the loaded context length again, without delaying anything.
+   */
+  localModelUsed?: (provider: string) => void;
 }
 type Custom = Settings["providers"]["custom"][number];
 type CuratedConnection = ReturnType<typeof resolveCuratedConnection>;
@@ -74,8 +84,10 @@ function customModel(
   provider: string,
   id = config.model,
   curated?: CuratedModel,
+  loaded?: number,
 ): Model<"openai-completions"> {
   const profile = config.models?.find((m) => m.id === id);
+  const configured = profile?.contextWindow ?? config.contextWindow;
   if (config.protocol === "lmstudio" && !profile) throw veraError("NOT_FOUND");
   return {
     id,
@@ -90,7 +102,7 @@ function customModel(
         ? ["text", "image"]
         : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow: profile?.contextWindow ?? config.contextWindow,
+    contextWindow: loaded && loaded < configured ? loaded : configured,
     maxTokens: profile?.maxOutputTokens ?? config.maxOutputTokens,
     compat: { supportsStore: false, supportsDeveloperRole: false, supportsReasoningEffort: false },
   };
@@ -227,7 +239,8 @@ export function createPiAiGateway(
     if (!token) {
       live = undefined;
       generation++;
-      throw veraError("PROVIDER");
+      // Signed out (or the sign-in was removed): only signing in again in Providers helps.
+      throw { ...veraError("PROVIDER"), messageKey: "provider.signedOut" };
     }
     const credential = await (host.subscriptionCredentials ?? host.credentials).read(
       "chatgpt",
@@ -423,7 +436,8 @@ export function createPiAiGateway(
     const curated = custom.preset
       ? curatedTarget(custom, provider, id, prepared?.connection, prepared?.profiles)
       : undefined;
-    const model = curated?.model ?? customModel(custom, provider, id);
+    const model =
+      curated?.model ?? customModel(custom, provider, id, undefined, loadedWindow(custom, provider, id));
     const models = createModels(curated ? undefined : { credentials: host.credentials });
     models.setProvider(customProvider(custom, provider, model));
     return {
@@ -474,6 +488,7 @@ export function createPiAiGateway(
     },
     capabilities(reference, output) {
       const resolved = target(reference);
+      noteLocalModel(reference);
       return {
         ...limits(
           resolved.model,
@@ -620,7 +635,13 @@ export function createPiAiGateway(
               name: host.scrub(profile.name),
               reference: host.scrub(`${provider}/${profile.id}`),
               ...limits(
-                customModel(custom, provider, profile.id),
+                customModel(
+                  custom,
+                  provider,
+                  profile.id,
+                  undefined,
+                  loadedWindow(custom, provider, profile.id),
+                ),
                 profile.supportsTools,
                 undefined,
                 profile.reasoningOptions,
@@ -960,9 +981,20 @@ export function createPiAiGateway(
           error: mapProviderError(error, redact, endpoint, failure),
           aborted: request.signal.aborted,
         };
+      } finally {
+        noteLocalModel(request.model);
       }
     },
   };
+  /** Lets the host read LM Studio's loaded context again when a model's limits are read or used. */
+  function noteLocalModel(reference: string) {
+    const { provider } = splitModelReference(reference);
+    const custom = host.settings().providers.custom.find((c) => `custom:${c.slug}` === provider);
+    if (custom?.protocol === "lmstudio") host.localModelUsed?.(provider);
+  }
+  function loadedWindow(custom: Custom, provider: string, id: string) {
+    return custom.protocol === "lmstudio" ? host.loadedContextWindow?.(provider, id) : undefined;
+  }
   async function preparePresetModel(reference: string, signal?: AbortSignal) {
     const { provider, model } = splitModelReference(reference);
     if (!provider.startsWith("custom:")) return;

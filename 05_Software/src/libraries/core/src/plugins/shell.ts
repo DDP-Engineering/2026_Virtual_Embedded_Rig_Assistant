@@ -192,6 +192,12 @@ export function interactiveShellArguments(shell: CommandShell): string[] {
 }
 
 const powershellOptions = ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"];
+/**
+ * Formats objects for a wide page, not for the 120 columns of a console that is not there: Out-Default
+ * dropped table columns and cut values with "..." without a sign in the result. Lines longer than the
+ * width are not wrapped, and the padding of table rows is removed.
+ */
+const formattedOutput = "| Out-String -Stream -Width 4096 | ForEach-Object { $_.TrimEnd() }";
 
 /** Pass literal shell syntax as one argv item; PowerShell's wrapper preserves native exit status. */
 export function shellArguments(shell: CommandShell, command: string): string[] {
@@ -204,11 +210,14 @@ export function shellArguments(shell: CommandShell, command: string): string[] {
   const literal = `${command}\n$global:veraOk = $?`.replaceAll("'", "''");
   // Constrained Language Mode (WDAC, AppLocker) refuses the .NET calls. There the command still runs
   // with its exit status, and on Windows `commandInvocation` sets the UTF-8 code page before PowerShell
-  // starts. The command's objects are formatted (Out-Default) before the exit: an exit inside the
-  // evaluated text would end the process while a table is still being formatted, and its output would be lost.
+  // starts. The command's objects are formatted before the exit: an exit inside the evaluated text
+  // would end the process while a table is still being formatted, and its output would be lost.
+  // A command that does not parse never sets veraOk; the status of the statement that ran it decides.
+  // The no-BOM input encoding keeps Windows PowerShell from starting a pipe into a native program with
+  // a byte-order mark; Constrained Language cannot set it.
   return [
     ...powershellOptions,
-    `$veraCommand = '${literal}'; $global:veraOk = $true; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); . ([scriptblock]::Create($veraCommand)) | Out-Default } else { Invoke-Expression $veraCommand | Out-Default }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
+    `$veraCommand = '${literal}'; $global:veraOk = $null; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); try { [Console]::InputEncoding = $OutputEncoding } catch { }; . ([scriptblock]::Create($veraCommand)) ${formattedOutput} } else { Invoke-Expression $veraCommand ${formattedOutput} }; $veraRan = $?; if ($null -eq $global:veraOk) { $global:veraOk = $veraRan }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
   ];
 }
 
@@ -218,22 +227,29 @@ export interface CommandInvocation {
   /** Added to the command's environment. */
   env: Record<string, string>;
   windowsVerbatimArguments: boolean;
+  /** Where the process starts when it cannot start in the command's own directory. */
+  cwd?: string;
 }
 
 /** Carries the PowerShell wrapper past Cmd, which would otherwise parse the command's own syntax. */
 const SCRIPT_VARIABLE = "VERA_COMMAND_SCRIPT";
+/** Carries a network working directory past Cmd, which refuses to start in one. */
+const CWD_VARIABLE = "VERA_COMMAND_CWD";
 
 /**
  * The process that runs a built-in command. On Windows, PowerShell starts under Cmd with the UTF-8
  * console code page: PowerShell reads the code page once at startup, and Constrained Language Mode
  * cannot change it afterwards, so cmdlet text such as `Get-Content` would lose every character
  * outside the OEM code page. The wrapper travels in an environment variable, which keeps the command
- * free of Cmd quoting and of Cmd's 8,191-character line limit.
+ * free of Cmd quoting and of Cmd's 8,191-character line limit. Cmd falls back to the Windows folder
+ * when its directory is a network path (`cwd`, a share or a mapped drive resolved to one): it then
+ * starts beside itself and PowerShell enters the directory, or ends without running the command.
  */
 export function commandInvocation(
   shell: CommandShell,
   command: string,
   environment: Readonly<Record<string, string>>,
+  cwd?: string,
 ): CommandInvocation {
   const args = shellArguments(shell, command);
   const windows = win32.isAbsolute(shell.executable) && /^(?:[a-z]:|\\\\)/i.test(shell.executable);
@@ -246,7 +262,11 @@ export function commandInvocation(
     comSpec && win32.isAbsolute(comSpec) && /^cmd\.exe$/i.test(win32.basename(comSpec))
       ? comSpec
       : win32.join(variable("SystemRoot") ?? "C:\\Windows", "System32", "cmd.exe");
-  const bootstrap = `$veraScript = $env:${SCRIPT_VARIABLE}; Remove-Item -LiteralPath Env:${SCRIPT_VARIABLE}; Invoke-Expression $veraScript`;
+  const network = cwd?.startsWith("\\\\") ? cwd : undefined;
+  const enter = network
+    ? `Set-Location -LiteralPath $env:${CWD_VARIABLE} -ErrorAction Stop; Remove-Item -LiteralPath Env:${CWD_VARIABLE}; `
+    : "";
+  const bootstrap = `${enter}$veraScript = $env:${SCRIPT_VARIABLE}; Remove-Item -LiteralPath Env:${SCRIPT_VARIABLE}; Invoke-Expression $veraScript`;
   return {
     executable: cmd,
     args: [
@@ -255,8 +275,9 @@ export function commandInvocation(
       "/c",
       `"chcp 65001 >nul & "${shell.executable}" ${powershellOptions.join(" ")} "${bootstrap}""`,
     ],
-    env: { [SCRIPT_VARIABLE]: args.at(-1) as string },
+    env: { [SCRIPT_VARIABLE]: args.at(-1) as string, ...(network ? { [CWD_VARIABLE]: network } : {}) },
     windowsVerbatimArguments: true,
+    ...(network ? { cwd: win32.dirname(cmd) } : {}),
   };
 }
 

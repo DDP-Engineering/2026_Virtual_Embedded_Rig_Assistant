@@ -4,6 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api } from "../api/index.js";
+import { drafts } from "../components/session/composer-drafts.js";
 import { useSessionEvents } from "./use-session-events.js";
 
 vi.mock("../api/index.js", () => ({ api: { invoke: vi.fn(), subscribe: vi.fn() } }));
@@ -26,8 +27,8 @@ const snapshot = () => ({
   snapshot: events.reduce(applySessionEvent, emptySessionState()),
   seq: events.length,
 });
-function Probe({ id }: { id?: string }) {
-  latest = useSessionEvents(id, changed);
+function Probe({ id, workbenchId }: { id?: string; workbenchId?: string }) {
+  latest = useSessionEvents(id, changed, workbenchId);
   renders++;
   return null;
 }
@@ -242,4 +243,25 @@ it("cancels a pending frame on unmount and on session switch", async () => {
   await act(async () => root.unmount());
   expect(vi.getTimerCount()).toBe(0);
   root = createRoot(container);
+});
+
+// F1 of the 2026-12-18 review: Stop withdrew a queued message and its text was gone.
+it("puts the text of messages withdrawn by Stop back into an empty composer only", async () => {
+  await act(async () => root.render(createElement(Probe, { id: "session", workbenchId: "wb" })));
+  const queue = (messageId: string, text: string) =>
+    act(async () => on({ type: "message.queued", messageId, text, timestamp: 1 }));
+  await queue("m1", "check the UART baud rate");
+  await queue("m2", "then read config.h");
+  expect(latest.view?.state.items.filter((item) => item.kind === "user" && item.pending)).toHaveLength(2);
+  await act(async () => on({ type: "message.withdrawn", messageIds: ["m1", "m2"] }));
+  expect(drafts.get("wb/session")?.text).toBe(
+    ["check the UART baud rate", "then read config.h"].join("\n\n"),
+  );
+  expect(latest.view?.state.items.some((item) => item.kind === "user" && item.pending)).toBe(false);
+  // A draft the user has started meanwhile is not replaced.
+  drafts.set("wb/session", { text: "new draft", revision: 9 });
+  await queue("m3", "queued later");
+  await act(async () => on({ type: "message.withdrawn", messageIds: ["m3"] }));
+  expect(drafts.get("wb/session")).toEqual({ text: "new draft", revision: 9 });
+  drafts.delete("wb/session");
 });

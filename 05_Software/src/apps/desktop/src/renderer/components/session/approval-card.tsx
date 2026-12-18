@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 import { BoundedText, PLAIN_TEXT_CHARS } from "./bounded-text.js";
+import { returnFocusToComposer } from "./composer-focus.js";
 import { DiffViewer } from "./diff-viewer.js";
 import { Disclosure } from "./disclosure.js";
 
@@ -202,6 +203,8 @@ export function ApprovalCard({
         ...(commandPrefix === undefined ? {} : { commandPrefix }),
         ...(word && decision === "approved" ? { confirmation: typed } : {}),
       });
+      // The decided card collapses or leaves; the next thing to do is usually to read and type.
+      returnFocusToComposer(document.querySelector(`[data-approval-card="${approval.approvalId}"]`));
     } catch (failure) {
       setError(failure);
     } finally {

@@ -383,3 +383,43 @@ it("lists the reserved bench resources with the registry and its SHA-256", async
   expect(directories?.textContent).toContain("/outside/repository");
   expect(directories?.textContent).not.toContain("SHA-256");
 });
+
+it("puts focus in the message box after a decision made on the card, and leaves focus moved elsewhere", async () => {
+  await i18n.changeLanguage("en");
+  vi.mocked(api.invoke).mockResolvedValue(undefined as never);
+  const approval: SessionState["approvals"][number] = {
+    approvalId: "apv",
+    callId: "call",
+    requestSha256: "a".repeat(64),
+    tool: "write",
+    path: "file.txt",
+    diff: "+a\n",
+    bytes: 3,
+    decision: null,
+  };
+  container = document.createElement("div");
+  const message = document.createElement("textarea");
+  message.id = "chat-message";
+  const search = document.createElement("input");
+  container.append(message, search);
+  document.body.append(container);
+  const host = document.createElement("div");
+  container.append(host);
+  root = createRoot(host);
+  await act(async () =>
+    root?.render(createElement(ApprovalCard, { approval, sessionId: "s", disabled: false })),
+  );
+  const approve = () =>
+    [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("approval.approve"));
+  approve()?.focus();
+  await act(async () => approve()?.click());
+  expect(document.activeElement).toBe(message);
+  // Focus the user moved away while the decision was being saved stays where they put it.
+  let finish: (value: never) => void = () => {};
+  vi.mocked(api.invoke).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  approve()?.focus();
+  await act(async () => approve()?.click());
+  search.focus();
+  await act(async () => finish(undefined as never));
+  expect(document.activeElement).toBe(search);
+});

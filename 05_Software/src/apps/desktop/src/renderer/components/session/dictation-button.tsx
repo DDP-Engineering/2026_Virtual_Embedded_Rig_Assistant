@@ -94,12 +94,15 @@ export function DictationStatus({
   dictation,
   running,
   awaitingApproval,
+  awaitingMemory = false,
   waitingTurnId,
 }: {
   dictation: ReturnType<typeof useComposerDictation>;
   running: boolean;
   /** The turn waits for the user's decision on an approval card. */
   awaitingApproval: boolean;
+  /** The turn waits for Save note or Reject on a memory proposal. */
+  awaitingMemory?: boolean;
   waitingTurnId?: string | null;
 }) {
   const { t } = useTranslation();
@@ -133,6 +136,8 @@ export function DictationStatus({
         <span className="muted" role="status" data-chat-working="">
           {awaitingApproval ? (
             t("chat.awaitingApproval")
+          ) : awaitingMemory ? (
+            t("chat.awaitingMemory")
           ) : waitingTurnId ? (
             <>
               <span className="sr-only">{t("chat.working")}</span>

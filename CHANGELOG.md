@@ -21,6 +21,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Tell the model to use workbench memory when it is on, and where to turn it on when it is off.
 - Raise the default output limit of LM Studio models and mark the LM Studio API key as optional.
 - After two output-limit stops in a row, name Maximum output in the notice; the cut tool call says why.
 - Keep documents searchable by keyword when the embedding model is missing or an embedding fails.
@@ -43,6 +44,20 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - Keep non-ASCII command output intact when PowerShell runs in ConstrainedLanguage mode.
+- Keep every column and full values of PowerShell tables in command output instead of fitting 120 columns.
+- Report a PowerShell command that does not parse as failed instead of exit code 0.
+- Run PowerShell commands in a workbench on a network path there, not in the Windows folder.
+- Let Python print non-ASCII text in `run_command` instead of failing in the ANSI code page.
+- Budget an LM Studio model for the context the server loaded it with, when smaller than the saved one.
+- Put the text of queued messages back into the empty message box when Stop withdraws them.
+- Link `file:line` references in chat, and stop linking identifiers, numbers, units and versions.
+- Show the inline Git comparison of LF files when Git for Windows sets `core.autocrlf=true`.
+- Remove the memory proposal card when its turn ends, and say in the status line that VERA waits for its decision.
+- Put focus in the message box after Approve, Deny, Save note, Reject, Stop and choosing a session.
+- Open the Stop dialog with Escape only from the conversation, not from a picker, field or menu.
+- Ask to sign in again when a ChatGPT model has lost its sign-in, instead of an internal error, and mark it unavailable in the model picker.
+- Offer the model the memory note limits that saving applies.
+- Show the elapsed time and the last lines of output on the card of a running command or program.
 - Let the model call a tool it found with `discover_tools` instead of reporting it as unknown.
 - Recognise more context-overflow wordings, from llama.cpp and Anthropic among others.
 - End a turn after Stop when a tool ignores it, and store each reply with its event in one transaction.

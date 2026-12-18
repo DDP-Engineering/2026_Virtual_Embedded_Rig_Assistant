@@ -506,6 +506,15 @@ describe("model gateway", () => {
     expect(() => gateway.capabilities("chatgpt/model")).toThrow();
     expect(() => gateway.capabilities("openai/invented-model")).toThrow();
   });
+  it("asks for a new sign-in when the ChatGPT subscription has none", async () => {
+    const { gateway } = setup("http://127.0.0.1:9/v1");
+    const signedOut = { code: "PROVIDER", messageKey: "provider.signedOut" };
+    await expect(gateway.prepareModel?.("chatgpt/model")).rejects.toMatchObject(signedOut);
+    expect((await events(gateway, undefined, undefined, "chatgpt/model")).at(-1)).toMatchObject({
+      type: "error",
+      error: signedOut,
+    });
+  });
   it("maps a connection that closes during the reply OFFLINE, not as a provider failure", async () => {
     const { url } = await endpoint((_req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream" });
@@ -719,6 +728,62 @@ it("reports provider activity for every streamed reasoning delta", async () => {
   );
   // The three reasoning deltas each add at least one activity report beyond the same answer without them.
   expect(reasoning - plain).toBeGreaterThanOrEqual(3);
+});
+
+// H2 of the 2026-12-18 review: 1,048,576 tokens saved at setup, 96,000 loaded by LM Studio.
+it("budgets an LM Studio model for the context the server loaded when it is smaller than the saved one", async () => {
+  const { url } = await endpoint((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end(
+        `data: ${JSON.stringify({ id: "t", model: "org/model", choices: [{ index: 0, delta: { content: "OK" }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+      );
+    });
+  });
+  const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
+  settings.providers.custom = [
+    {
+      slug: "local",
+      name: "Local",
+      baseUrl: url,
+      model: "org/model",
+      contextWindow: 32768,
+      maxOutputTokens: 4096,
+      protocol: "lmstudio",
+      models: [
+        {
+          id: "org/model",
+          name: "Big",
+          maxContextWindow: 1048576,
+          contextWindow: 1048576,
+          maxOutputTokens: 16384,
+          reasoningOptions: [],
+        },
+      ],
+    },
+  ];
+  const loaded = new Map<string, number>();
+  const used: string[] = [];
+  const gateway = createPiAiGateway({
+    settings: () => settings,
+    credentials,
+    scrub: (s) => s,
+    now: () => 0,
+    loadedContextWindow: (provider, id) => loaded.get(`${provider}/${id}`),
+    localModelUsed: (provider) => used.push(provider),
+  });
+  // Unknown until the server reports a loaded instance: the saved value stands.
+  expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(1048576);
+  await events(gateway);
+  // Reading the limits and ending a request both let the host read the loaded context again.
+  expect(used).toEqual(["custom:local", "custom:local"]);
+  loaded.set("custom:local/org/model", 96000);
+  expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(96000);
+  expect((await gateway.models("custom:local")).models[0]?.contextWindow).toBe(96000);
+  // A loaded context larger than the saved one does not raise it: the user's value is a ceiling.
+  loaded.set("custom:local/org/model", 2_000_000);
+  expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(1048576);
 });
 
 it("uses per-model discovered context and optional LM Studio generation parameters", async () => {

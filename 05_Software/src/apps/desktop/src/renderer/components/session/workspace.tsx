@@ -32,6 +32,14 @@ import { ContextIndicator } from "./usage-meter.js";
 const pendingSends = new Set<string>();
 /** A transcript search mounts and marks every row, so it follows the typing once it pauses (3.4). */
 const SEARCH_DELAY_MS = 250;
+/** Controls where Escape already means "leave this control": there it never asks to stop the turn. */
+const OWN_ESCAPE =
+  "select, input, textarea:not(#chat-message), [contenteditable], [role=combobox], [role=listbox], [role=menu], [role=menuitem], details[open]";
+
+/** Escape asks to stop the running turn from the conversation, not from a picker, field or menu. */
+function escapeStopsTurn(target: EventTarget | null): boolean {
+  return !(target instanceof Element) || !target.closest(OWN_ESCAPE);
+}
 const sendUpdates = new EventTarget();
 
 export function SessionWorkspace({
@@ -50,6 +58,7 @@ export function SessionWorkspace({
   questionFocusId,
   transcriptOpened,
   composerFocusRequest = 0,
+  composerFocusQuiet = false,
   composerFocused,
 }: {
   id?: string | undefined;
@@ -67,6 +76,8 @@ export function SessionWorkspace({
   questionFocusId?: string | undefined;
   transcriptOpened?: (id: string) => void;
   composerFocusRequest?: number;
+  /** The request focuses the message box only when the Chat tab is already shown. */
+  composerFocusQuiet?: boolean;
   /** Called once a focus request is taken, so the app drops it and never replays it. */
   composerFocused?: () => void;
 }) {
@@ -219,10 +230,11 @@ export function SessionWorkspace({
   useEffect(() => {
     if (!composerFocusRequest || composerFocusRequest === lastComposerFocus.current) return;
     lastComposerFocus.current = composerFocusRequest;
-    pendingFocus.current = true;
     composerFocused?.();
+    if (!shown && composerFocusQuiet) return;
+    pendingFocus.current = true;
     if (!shown) tabs?.select(CHAT);
-  }, [composerFocusRequest, composerFocused, shown, tabs]);
+  }, [composerFocusRequest, composerFocusQuiet, composerFocused, shown, tabs]);
   useEffect(() => {
     void composerFocusRequest;
     if (!pendingFocus.current || !shown || !composerReady) return;
@@ -380,7 +392,8 @@ export function SessionWorkspace({
         !readOnly &&
         !actionPending &&
         activeTurnId &&
-        !stopDialog.current?.open
+        !stopDialog.current?.open &&
+        escapeStopsTurn(event.target)
       ) {
         event.preventDefault();
         stopOrigin.current = document.activeElement as HTMLElement;
@@ -536,6 +549,7 @@ export function SessionWorkspace({
           nextStepOnTab={nextStepOnTab}
           state={controls.state}
           answeringQuestion={!!view?.state.questions.some((question) => question.outcome === null)}
+          awaitingMemory={!!view?.state.memoryReview && !view.state.memoryReview.receipt}
           waitingForReply={
             view?.state.status === "running" &&
             !view.state.items.findLast(
@@ -599,8 +613,13 @@ export function SessionWorkspace({
         className="pinned-dialog"
         aria-labelledby="stop-title"
         onClose={() => {
-          if (stopOrigin.current?.isConnected) stopOrigin.current.focus();
-          else workspace.current?.querySelector<HTMLElement>("[data-transcript]")?.focus();
+          const origin = stopOrigin.current;
+          if (origin?.isConnected && origin !== document.body) origin.focus();
+          else
+            (
+              workspace.current?.querySelector<HTMLElement>("#chat-message:not(:disabled)") ??
+              workspace.current?.querySelector<HTMLElement>("[data-transcript]")
+            )?.focus();
         }}
       >
         <h3 id="stop-title">{t("chat.stopConfirm")}</h3>

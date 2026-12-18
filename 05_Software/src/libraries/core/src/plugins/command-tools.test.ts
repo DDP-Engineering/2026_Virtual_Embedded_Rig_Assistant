@@ -99,8 +99,21 @@ it("starts Windows PowerShell under Cmd with the UTF-8 code page while the appro
   expect(started?.args.at(-1)).toMatch(/^"chcp 65001 >nul & "C:\\Windows\\.*powershell\.exe" -NoLogo/);
   // The command itself never reaches Cmd's parser; it travels in the environment.
   expect(started?.args.join(" ")).not.toContain("a & b.txt");
-  expect(started?.options.env).toMatchObject({ PATH: "C:\\bin" });
+  // Python writes UTF-8 to the captured pipe instead of failing in the ANSI code page.
+  expect(started?.options.env).toMatchObject({ PATH: "C:\\bin", PYTHONIOENCODING: "utf-8" });
   expect(started?.options.env.VERA_COMMAND_SCRIPT).toContain(command.replaceAll("'", "''"));
+  // A local directory needs no detour past Cmd.
+  expect(started?.options.cwd).toBe(root);
+  expect(started?.options.env.VERA_COMMAND_CWD).toBeUndefined();
+  await runner.stopRun(root, String(result.handle));
+});
+
+it("keeps the user's own Python output encoding", async () => {
+  if (!ctx.programs?.host.shell) throw Error("Missing shell host");
+  ctx.programs.host.shell.environment = () => ({ PATH: "/bin", PYTHONIOENCODING: "latin-1" });
+  const call = await prepare({ command: "python tool.py", background: true });
+  const result = await call.apply(signal());
+  expect(host.programs[0]?.options.env).toMatchObject({ PYTHONIOENCODING: "latin-1" });
   await runner.stopRun(root, String(result.handle));
 });
 

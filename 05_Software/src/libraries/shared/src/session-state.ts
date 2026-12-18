@@ -421,6 +421,9 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     case "turn.done": {
       s.activeTurnId = null;
+      // The proposal belongs to its turn: the tool result in the transcript keeps the outcome, and a
+      // card left in place covered the transcript for every later turn (F4 of the 2026-12-18 review).
+      if (s.memoryReview?.turnId === event.turnId) delete s.memoryReview;
       const lastQuestion = s.questions.at(-1);
       if (lastQuestion?.turnId === event.turnId && lastQuestion.outcome === null)
         d.at("questions", s.questions.length - 1).outcome = { kind: "cancelled", source: "stopped" };

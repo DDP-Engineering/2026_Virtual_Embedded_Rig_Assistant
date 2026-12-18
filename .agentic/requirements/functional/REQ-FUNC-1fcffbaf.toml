@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-1fcffbaf"
+
+title = "Tell the model to use workbench memory when it is on"
+
+status = "active"
+
+requirement = """
+When building a system prompt for a session whose workbench memory is on, VERA shall add a rule telling the model to propose a note with memory_save when the user asks it to remember something for later chats in the workbench, to search saved notes with memory_search when earlier workbench decisions may apply, and to call discover_tools first when these tools are not offered.
+"""
+
+verification = "Build the prompt with memory on, off and absent: the memory rule appears exactly once, after the canonical and optional command, help and program rules, only with memory on; a review prompt passes no memory state and has no memory rule."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts", "05_Software/src/apps/desktop/src/main/plan-review.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The model was never told memory exists, so remember requests turned into file edits (review 2026-12-18 F3)."
+
+created = 2026-12-18
+updated = 2026-12-18

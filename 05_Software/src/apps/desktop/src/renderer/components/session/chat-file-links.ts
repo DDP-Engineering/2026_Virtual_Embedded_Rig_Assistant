@@ -21,7 +21,23 @@ function linkedPath(url: string): string | undefined {
   }
 }
 
-const fileSuffix = /\.[\p{L}\p{N}]{1,16}$/u;
+// An extension starts with a letter: `3.14`, `192.168.1.10`, `3.3V/5.0V` and version numbers are not files.
+const fileSuffix = /\.\p{L}[\p{L}\p{N}]{0,15}$/u;
+/** A line or range after a path (`main.c:5`, `main.c:5:2`, `main.c#L5-L9`) still names the file. */
+const lineSuffix = /(?::\d+(?:[-:]\d+)?|#L\d+(?:-L?\d+)?)$/;
+/** The folder part of a Windows path with a space, which prose matching would split at the space. */
+const splitWindowsPath = /(?:^|\s)[A-Za-z]:[\\/][^\s.]*\s$/;
+
+/**
+ * A token is linked when it is a path (it has a folder) or a document VERA hands to another app.
+ * Bare dotted names such as `GPIOA.ODR` or `huart1.Init` are identifiers far more often than files.
+ */
+function chatPath(token: string): string | undefined {
+  const literal = token.replace(lineSuffix, "");
+  if (!fileSuffix.test(literal) || /[*?]/.test(literal)) return undefined;
+  const path = normalizeChatFilePath(literal);
+  return path && (path.includes("/") || opensExternally(path) || chatHtmlReport(path)) ? path : undefined;
+}
 const prosePath =
   /(?<![\p{L}\p{N}_:/\\.-])(?:(?:[A-Za-z]:[\\/]|\/(?!\/)|\.[\\/]|[\p{L}\p{N}_.-]+[\\/])[^\s<>"'()[\]{}|\x60]+|[\p{L}\p{N}_.-]+\.[\p{L}\p{N}_.-]+(?![\p{L}\p{N}_.\\/-]))/gu;
 
@@ -34,8 +50,8 @@ function proseLinks(text: string): Node[] {
   let end = 0;
   for (const match of text.matchAll(prosePath)) {
     const literal = match[0].replace(/[.,;:!?]+$/, "");
-    const path = fileSuffix.test(literal) ? normalizeChatFilePath(literal) : undefined;
-    if (!path || (!path.includes("/") && !opensExternally(path) && !chatHtmlReport(path))) continue;
+    const path = chatPath(literal);
+    if (!path || splitWindowsPath.test(text.slice(0, match.index))) continue;
     if (end < match.index) pieces.push({ type: "text", value: text.slice(end, match.index) });
     pieces.push(fileNode(path, [{ type: "text", value: literal }]));
     end = match.index + literal.length;
@@ -62,7 +78,7 @@ export function remarkChatFileLinks() {
         }
         if (child.type === "inlineCode") {
           const value = child.value ?? "";
-          const path = fileSuffix.test(value) && normalizeChatFilePath(value);
+          const path = chatPath(value.trim());
           return path ? [fileNode(path, [child])] : [child];
         }
         if (child.type === "text" && child.value) return proseLinks(child.value);

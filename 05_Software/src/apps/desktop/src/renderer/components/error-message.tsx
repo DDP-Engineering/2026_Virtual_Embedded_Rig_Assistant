@@ -81,6 +81,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "provider.noProvider": t("provider.noProvider"),
     "provider.modelUnavailable": t("provider.modelUnavailable"),
     "provider.auth": t("provider.auth", options),
+    "provider.signedOut": t("provider.signedOut"),
     "provider.openCodePlan": t("provider.openCodePlan"),
     "provider.openCodeCatalog": t("provider.openCodeCatalog"),
     "provider.openCodeBudget": t("provider.openCodeBudget"),
@@ -125,6 +126,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "provider.noModel",
     "provider.noProvider",
     "provider.auth",
+    "provider.signedOut",
     "provider.modelUnavailable",
     "provider.emptyReply",
   ].includes(key);

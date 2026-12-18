@@ -137,7 +137,8 @@ export class SessionsHost {
           name === "pwsh"
             ? "PowerShell 7 (pwsh)"
             : name === "powershell"
-              ? "Windows PowerShell 5.1 (no && or ||; use ; and if ($?))"
+              ? // Under Constrained Language the pipe starts with a byte-order mark and loses non-ASCII text.
+                "Windows PowerShell 5.1 (no && or ||; use ; and if ($?); give a native program a file argument, not piped text: the pipe can add a byte-order mark)"
               : kind === "cmd"
                 ? "cmd.exe (one line; use & or &&)"
                 : kind;
@@ -388,6 +389,16 @@ export class SessionsHost {
               !!this.programHost?.shell &&
               !(this.config?.tools.disabled ?? []).includes("run_command"),
             help: !review && !!options.help && !(this.config?.tools.disabled ?? []).includes("help"),
+            ...(review
+              ? {}
+              : {
+                  memory: resolveMemoryEnabled(
+                    options.settings.get().settings.memoryEnabled,
+                    options.workbench.getSnapshot().config.memory,
+                  )
+                    ? ("on" as const)
+                    : ("off" as const),
+                }),
             env: {
               clock: options.clock,
               osFamily: process.platform === "win32" ? "windows" : "linux",
