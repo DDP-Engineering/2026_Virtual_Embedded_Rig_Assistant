@@ -1,4 +1,4 @@
-/** Playwright 1.66.0 is tested against the Chrome 159 stable channel. */
+/** Playwright 1.66.1 is tested against the Chrome 159 stable channel. */
 const chromiumVersion = "159.0.8154.107";
 const releaseRoot = `https://storage.googleapis.com/chrome-for-testing-public/${chromiumVersion}`;
 

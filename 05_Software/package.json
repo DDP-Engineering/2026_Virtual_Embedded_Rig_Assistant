@@ -108,7 +108,7 @@
     "node-pty@1.1.0": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
-    "better-sqlite3@13.0.3": false,
+    "better-sqlite3@13.2.0": false,
     "onnxruntime-node@1.30.0": false,
     "protobufjs@7.6.6": false,
     "electron-winstaller@5.4.0": false

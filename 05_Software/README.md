@@ -221,7 +221,7 @@ Native dependencies use their pinned N-API prebuilds. Their install scripts are 
 including ONNX optional CUDA downloads; packaging retains host x64 runtime files, filters Linux
 CUDA/TensorRT binaries and uses the CPU execution provider. Windows keeps upstream ORT companion DLLs.
 
-Packaging uses electron-builder 26.17.0, better-sqlite3 13.0.3, transformers 4.3.1 and
+Packaging uses electron-builder 26.18.0, better-sqlite3 13.2.0, transformers 4.3.2 and
 onnxruntime-node 1.30.0. Each `src/models/<model-id>/model-manifest.json` pins the q8 assets
 for that model to an immutable upstream revision by size and SHA-256. `npm run prepare:model`
 verifies the BGE Small EN v1.5 and Multilingual E5 Small assets. Downloaded assets are ignored
