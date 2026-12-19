@@ -105,13 +105,14 @@ it("refuses retargeted saved workbench and additional-folder roots", async () =>
   }
 });
 
-it("shows the canonical report path and defaults to Cancel", () => {
+// F9: the user clicked the link to open the report, so Enter opens it; Escape still cancels.
+it("shows the canonical report path, defaults to Open and cancels on Escape", () => {
   const path = "D:\\swap\\Vision-C\\Raport.html";
   expect(chatHtmlConfirmation("ro", path)).toMatchObject({
     message: "Deschide în browser",
     detail: path,
     buttons: ["Anulează", "Deschide în browser"],
-    defaultId: 0,
+    defaultId: 1,
     cancelId: 0,
   });
 });

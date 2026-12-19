@@ -56,9 +56,8 @@ function LocalGroup({
   const open = useDocumentViewer();
   const tabs = useDocumentTabs();
   const active = tabs?.tabs.find((tab) => tab.key === tabs.active);
-  const items = entries.filter(
-    (entry) => entry.conflict || (entry[comparison] !== null && entry[comparison] !== "?"),
-  );
+  // A new, untracked file is an unstaged change: it opens as a comparison where every line is added.
+  const items = entries.filter((entry) => entry.conflict || entry[comparison] !== null);
   const { rows, pager } = usePaged(items);
   return (
     <section className="git-review-group" data-git-local={comparison}>

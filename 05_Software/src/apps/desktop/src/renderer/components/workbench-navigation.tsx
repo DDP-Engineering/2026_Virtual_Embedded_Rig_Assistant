@@ -267,7 +267,15 @@ export function WorkbenchNavigation({
                   rowKeys(entry, "summary")(event);
                 }}
               >
-                <summary aria-label={`${t("projects.menu")}: ${entry.name}`}>⋯</summary>
+                {/* A summary has no button role in every accessibility tree, so its name is also its
+                    (visually hidden) text, not only aria-label (F9). */}
+                <summary
+                  aria-label={`${t("projects.menu")}: ${entry.name}`}
+                  title={`${t("projects.menu")}: ${entry.name}`}
+                >
+                  <span aria-hidden="true">⋯</span>
+                  <span className="sr-only">{`${t("projects.menu")}: ${entry.name}`}</span>
+                </summary>
                 <div>
                   <button
                     type="button"

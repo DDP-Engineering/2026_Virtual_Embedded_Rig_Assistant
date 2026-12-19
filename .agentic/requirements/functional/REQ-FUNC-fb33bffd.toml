@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-fb33bffd"
+
+title = "Skip an unusable agent instructions file"
+
+status = "active"
+
+requirement = "When an agent instructions file found while inspecting a folder for workbench creation is a symbolic link, is not a regular file, is larger than 128 KiB or is not valid UTF-8, VERA shall skip it and try the next file in order, without failing the inspection."
+
+verification = "service.test.ts: an AGENTS.md folder, a CLAUDE.md of 128 KiB plus one byte, a QWEN.md with invalid UTF-8 bytes and a .github link (a junction on Windows) to a folder outside give no draft while the inspection succeeds; a GEMINI.md of exactly 128 KiB is then returned. On POSIX file systems, a CLAUDE.md link to a file outside is skipped and QWEN.md is returned."
+
+affected_paths = ["05_Software/src/libraries/core/src/workbench/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/workbench/service.test.ts::skips a linked, oversized, non-file or non-UTF-8 agent instructions file", "05_Software/src/libraries/core/src/workbench/service.test.ts::skips a linked agent instructions file and tries every spelling of a name"]
+
+spec = ""
+
+priority = "normal"
+rationale = "A link can point outside the folder, and 128 KiB is the largest WORKBENCH.md context limit."
+
+created = 2026-12-18
+updated = 2026-12-18

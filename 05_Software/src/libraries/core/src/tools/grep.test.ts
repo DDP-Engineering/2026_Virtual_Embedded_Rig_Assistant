@@ -126,6 +126,39 @@ it("returns up to the session's Grep results and skips files above its Grep file
   expect(api.grepParams.safeParse({ pattern: "x", maxResults: 2000 }).success).toBe(true);
 });
 
+it("returns the matches that fit and says how many were found, returned and how to narrow", async () => {
+  // H4: the default 500 matches never fit the tool result size, and the cut was silent.
+  root = await mkdtemp(join(tmpdir(), "vera-grep-fit-"));
+  await writeFile(join(root, "many.log"), Array.from({ length: 700 }, (_, i) => `needle ${i}`).join("\n"));
+  await writeFile(join(root, "few.log"), "needle\n".repeat(30));
+  pool = new api.NodeWorkerPool(bundle.url);
+  const ctx = api.createToolContext(root, pool);
+  const result = await api.grepTool.execute(ctx, { pattern: "needle" }, new AbortController().signal);
+  const matches = result.matches as unknown[];
+  expect(JSON.stringify(result).length).toBeLessThanOrEqual(api.TOOL_RESULT_CAP);
+  expect(matches.length).toBeGreaterThan(0);
+  expect(result).toMatchObject({
+    found: 500,
+    returned: matches.length,
+    truncated: true,
+    note: expect.stringMatching(/stopped at 500 matches.*Narrow/),
+  });
+  expect(matches.length).toBeLessThan(500);
+  // Under maxResults but over the tool result size, the note says the rest did not fit.
+  const sized = { ...ctx, advanced: ((key: string) => (key === "toolResultChars" ? 2_000 : 500)) as never };
+  const small = await api.grepTool.execute(
+    sized,
+    { pattern: "needle", path: "few.log" },
+    new AbortController().signal,
+  );
+  expect(small).toMatchObject({ found: 30, truncated: true, note: expect.stringMatching(/did not fit/) });
+  expect(JSON.stringify(small).length).toBeLessThanOrEqual(2_000);
+  // A result that fits is unchanged.
+  expect(
+    await api.grepTool.execute(ctx, { pattern: "needle", path: "few.log" }, new AbortController().signal),
+  ).not.toHaveProperty("found");
+}, 15_000);
+
 it("limits files and count by matching paths without cutting the totals within a file", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-modes-"));
   await writeFile(join(root, "a.txt"), "needle\n".repeat(20));

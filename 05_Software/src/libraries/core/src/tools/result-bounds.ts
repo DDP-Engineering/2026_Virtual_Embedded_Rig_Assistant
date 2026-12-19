@@ -176,7 +176,11 @@ export function capToolResult(
           : undefined;
     const browserSnapshot = toolName === "browser_snapshot";
     for (let round = 0; text.length > limit && round < 100; round++) {
-      let best: { owner: Record<string, unknown>; key: string; size: number } | undefined;
+      type Candidate = { owner: Record<string, unknown>; key: string; size: number };
+      let best: Candidate | undefined;
+      // A one-element array is shortened inside its element, not emptied: one very long grep match keeps
+      // its path, line and the start of its text (H4). Emptying it is the last resort.
+      let single: Candidate | undefined;
       const visit = (owner: Record<string, unknown>) => {
         for (const [key, item] of Object.entries(owner)) {
           const shrinkable =
@@ -185,14 +189,19 @@ export function capToolResult(
               key !== "ref" &&
               key !== "path" &&
               (!browserSnapshot || key === "title" || key === "text")) ||
-            (Array.isArray(item) && item.length > 0);
+            (Array.isArray(item) && item.length > 1);
           const size = shrinkable ? JSON.stringify(item).length : 0;
           if (size > (best?.size ?? 0)) best = { owner, key, size };
-          if (item && typeof item === "object" && !Array.isArray(item))
+          if (Array.isArray(item) && item.length === 1) {
+            const size = JSON.stringify(item).length;
+            if (size > (single?.size ?? 0)) single = { owner, key, size };
+          }
+          if (item && typeof item === "object" && (!Array.isArray(item) || item.length === 1))
             visit(item as Record<string, unknown>);
         }
       };
       visit(result);
+      best ??= single;
       if (!best) {
         text = JSON.stringify({
           truncated: true,
@@ -226,9 +235,15 @@ export function capToolResult(
         text = JSON.stringify(result);
         continue;
       }
-      best.owner[best.key] = Array.isArray(item)
-        ? item.slice(0, kept)
-        : `${resultPrefix(String(item), kept, tokens)}\n[truncated]`;
+      if (Array.isArray(item)) {
+        best.owner[best.key] = item.slice(0, kept);
+        // The model is told how many elements it does not see, e.g. "matchesOmitted": 312.
+        if (!Array.isArray(best.owner)) {
+          const counter = `${best.key}Omitted`;
+          const before = best.owner[counter];
+          best.owner[counter] = (typeof before === "number" ? before : 0) + item.length - kept;
+        }
+      } else best.owner[best.key] = `${resultPrefix(String(item), kept, tokens)}\n[truncated]`;
       if (typeof result.ref === "string" && typeof result.text === "string") {
         const ref = parseLineRef(result.ref);
         const last = [...result.text.matchAll(/(?:^|\n)(\d+): /g)].at(-1);

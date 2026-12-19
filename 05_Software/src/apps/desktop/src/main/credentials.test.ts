@@ -309,3 +309,19 @@ describe("main encrypted credential store", () => {
     }
   });
 });
+
+it("reads the credential file again after a failed read instead of staying unavailable (B6)", async () => {
+  const raw = readFileSync(
+    new URL("../../../../../tests/fixtures/app-data/credentials.json", import.meta.url),
+    "utf8",
+  );
+  const h = harness();
+  h.disk.set("/data/credentials.json", raw);
+  h.files.read.mockRejectedValueOnce(Object.assign(new Error("locked"), { code: "EBUSY" }));
+  await expect(h.store.list()).rejects.toThrow("locked");
+  expect(await h.store.list()).toEqual([
+    { providerId: "openai", type: "api_key" },
+    { providerId: "chatgpt", type: "oauth" },
+  ]);
+  expect(await h.store.read("openai")).toEqual({ type: "api_key", key: "synthetic-WP32-key-only" });
+});

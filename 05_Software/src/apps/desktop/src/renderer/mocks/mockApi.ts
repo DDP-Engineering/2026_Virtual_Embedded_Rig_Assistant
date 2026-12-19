@@ -957,6 +957,7 @@ export function createMockApi(
           name: folder.split(/[\\/]/).filter(Boolean).at(-1) ?? "",
           existing: benches.has(folder),
           instructions: benches.get(folder)?.pinned ?? folderNotes.get(folder) ?? null,
+          agentInstructions: null,
           skills: skillSummaries(["user"], []),
         };
         break;

@@ -290,16 +290,32 @@ it("compares an LF file under core.autocrlf=true despite Git's line-ending warni
   });
 });
 
-it("supports unborn additions and excludes untracked files", async () => {
+it("supports unborn additions and shows an untracked file as added, never an ignored one", async () => {
   await file("bench/added", "new line\n");
   git("add", "bench/added");
-  await file("bench/untracked", "untracked content\n");
+  await file("bench/untracked", "untracked content\nlast line");
+  await file("bench/.gitignore", "local.env\n");
+  await file("bench/local.env", "TOKEN=fake-local-value\n");
+  await file("bench/empty", "");
   expect(await diff("added", "staged")).toMatchObject({
     state: "patch",
     base: "empty-tree",
     patch: expect.stringContaining("+new line"),
   });
-  expect(await diff("untracked", "unstaged")).toMatchObject({ state: "empty" });
+  expect(await diff("untracked", "unstaged")).toEqual({
+    state: "patch",
+    base: "index",
+    patch:
+      "new file mode 100644\n@@ -0,0 +1,2 @@\n+untracked content\n+last line\n\\ No newline at end of file",
+  });
+  expect(await diff("empty", "unstaged")).toEqual({
+    state: "patch",
+    base: "index",
+    patch: "new file mode 100644",
+  });
+  // An ignored file never reaches the comparison.
+  expect(await diff("local.env", "unstaged")).toMatchObject({ state: "empty" });
+  expect(await diff("untracked", "staged")).toMatchObject({ state: "empty" });
   expect(await diff("added", "unstaged")).toMatchObject({ state: "empty" });
 });
 

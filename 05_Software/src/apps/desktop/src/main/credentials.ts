@@ -109,7 +109,12 @@ export class CredentialFile implements CredentialStore {
     return walk(value) as T;
   }
   load(): Promise<void> {
-    this.loading ??= this.initialize();
+    // A failed read (a file locked by a scanner, a drive not ready) is tried again by the next
+    // operation instead of leaving credentials unavailable until restart.
+    this.loading ??= this.initialize().catch((error: unknown) => {
+      this.loading = undefined;
+      throw error;
+    });
     return this.loading;
   }
   private async initialize(): Promise<void> {

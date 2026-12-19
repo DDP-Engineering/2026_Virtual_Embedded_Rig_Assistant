@@ -5,7 +5,7 @@ import {
   veraError,
   veraErrorSchema,
 } from "@vera/shared";
-import { Copy, Play } from "lucide-react";
+import { Check, Copy, Play } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -19,24 +19,43 @@ export function blockShell(language: string): CommandBlockShell | undefined {
   return undefined;
 }
 
+/** How long a copy button shows its check mark and the status says "copied". */
+export const COPIED_FEEDBACK_MS = 2000;
+
 export function CopyAction({ text, response = false }: { text: string; response?: boolean }) {
   const { t } = useTranslation();
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const pending = useRef(false);
+  const live = useRef(true);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      clearTimeout(copiedTimer.current);
+    };
+  }, []);
   const label = response ? t("chatActions.copyResponse") : t("chatActions.copyCode");
   async function copy() {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(undefined);
+    clearTimeout(copiedTimer.current);
+    setCopied(false);
     try {
       await api.invoke("app.clipboard.write", { text });
+      if (!live.current) return;
+      // F9: the button shows a check mark and a polite status confirms the copy, then both reset.
+      setCopied(true);
+      copiedTimer.current = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
     } catch {
-      setError({ ...veraError("INTERNAL"), messageKey: "chatActions.clipboardFailed" });
+      if (live.current) setError({ ...veraError("INTERNAL"), messageKey: "chatActions.clipboardFailed" });
     } finally {
       pending.current = false;
-      setBusy(false);
+      if (live.current) setBusy(false);
     }
   }
   return (
@@ -45,14 +64,19 @@ export function CopyAction({ text, response = false }: { text: string; response?
         type="button"
         className={response ? "copy-response message-action" : "message-action"}
         aria-label={label}
-        title={label}
+        title={copied ? t("documents.copied") : label}
+        data-copied={copied || undefined}
         disabled={busy}
         onClick={() => {
           void copy();
         }}
       >
-        <Copy aria-hidden="true" />
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       </button>
+      {/* Present before the copy, so screen readers announce the change. */}
+      <span className="sr-only" aria-live="polite" data-copy-status>
+        {copied ? t("documents.copied") : ""}
+      </span>
       {error !== undefined && <ErrorMessage error={error} />}
     </>
   );

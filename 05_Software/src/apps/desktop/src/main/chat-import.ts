@@ -11,7 +11,13 @@ import {
   type Settings,
   veraError,
 } from "@vera/shared";
-import { ChatTooLargeError, discoverChats, readChat, type SourceChat } from "./chat-import-source.js";
+import {
+  ChatTooLargeError,
+  ChatUnreadableError,
+  discoverChats,
+  readChat,
+  type SourceChat,
+} from "./chat-import-source.js";
 
 type Destination = Pick<Settings["recentWorkbenches"][number], "id" | "name" | "folder">;
 type WriteChat = (
@@ -101,7 +107,9 @@ export class ChatImports {
           results.push(
             error instanceof ChatTooLargeError
               ? { id, status: "failed", reason: "too-large" }
-              : { id, status: "failed" },
+              : error instanceof ChatUnreadableError
+                ? { id, status: "failed", reason: error.reason }
+                : { id, status: "failed" },
           );
         }
       }

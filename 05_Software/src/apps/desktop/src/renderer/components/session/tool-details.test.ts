@@ -227,6 +227,20 @@ it("shows returned search counts, change counts and readable errors without inve
   expect(container.querySelector(".tool-activity-body > pre")?.textContent).toBe("File not found");
 });
 
+it("marks a result snippet it cuts with the characters left out", async () => {
+  // H4: a snippet was cut at 2,000 characters with no marker.
+  const long = `${"a".repeat(2000)}${"b".repeat(345)}`;
+  const matches = [
+    { path: "boot.log", line: 1, text: long },
+    { path: "boot.log", line: 2, text: "short" },
+  ];
+  await render(tool({ name: "grep", args: { pattern: "a" }, summary: JSON.stringify({ matches }) }));
+  await expand();
+  const snippets = [...container.querySelectorAll(".tool-result-list pre")].map((node) => node.textContent);
+  expect(snippets[0]).toBe(`${"a".repeat(2000)} … (+345)`);
+  expect(snippets[1]).toBe("short");
+});
+
 it("shows that a file was saved even while change history is pending", async () => {
   await render(
     tool({

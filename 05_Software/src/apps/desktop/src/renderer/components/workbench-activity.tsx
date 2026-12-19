@@ -72,6 +72,8 @@ export function WorkbenchActivity({
       <summary aria-label={label} title={label}>
         <ActivityIcon status={marker} />
         <span aria-hidden="true">{activity.sessions.length}</span>
+        {/* Named by its hidden text too: a summary has no button role in every accessibility tree (F9). */}
+        <span className="sr-only">{label}</span>
       </summary>
       <div>
         {activity.sessions.map((session) => {

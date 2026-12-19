@@ -1,5 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
-import { type BigIntStats, existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  type BigIntStats,
+  constants,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  type Stats,
+  writeFileSync,
+} from "node:fs";
 import { link, lstat, mkdir, open, readdir, realpath, rename, rm, unlink } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import {
@@ -148,6 +156,90 @@ async function ordinary(path: string, directory: boolean): Promise<boolean> {
     throw error;
   }
 }
+/** Agent instructions files, in the order a new workbench takes them from; the folder is a root folder. */
+const AGENT_INSTRUCTIONS: readonly (readonly [folder: string, file: string])[] = [
+  ["", "AGENTS.md"],
+  ["", "CLAUDE.md"],
+  ["", "QWEN.md"],
+  ["", "GEMINI.md"],
+  [".github", "copilot-instructions.md"],
+];
+/** The largest pinned-context limit a workbench can set: a longer file is not instructions. */
+const AGENT_INSTRUCTIONS_BYTES = 128 * 1024;
+
+/** The entries of `names` matching `name` without regard to case: the conventional spelling first. */
+function spellings(names: readonly string[], name: string): string[] {
+  const lower = name.toLowerCase();
+  const found = names.filter((entry) => entry !== name && entry.toLowerCase() === lower).sort();
+  return names.includes(name) ? [name, ...found] : found;
+}
+
+/** The same entry, unchanged: a swapped link, file or folder fails the comparison. */
+const sameEntry = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino;
+
+/**
+ * The text of the regular file at `path` when it is UTF-8 and within the bound, else undefined. It is
+ * opened without following links and read through that handle only, never past the bound, and it must
+ * be the entry that `lstat` saw (Windows has no O_NOFOLLOW: the identity check stands in for it).
+ */
+async function boundedText(path: string): Promise<string | undefined> {
+  const info = await lstat(path);
+  if (!info.isFile() || info.size > AGENT_INSTRUCTIONS_BYTES) return undefined;
+  const handle = await open(
+    path,
+    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+  );
+  try {
+    const opened = await handle.stat();
+    if (!opened.isFile() || !sameEntry(info, opened) || opened.size > AGENT_INSTRUCTIONS_BYTES)
+      return undefined;
+    const buffer = Buffer.alloc(AGENT_INSTRUCTIONS_BYTES + 1);
+    let length = 0;
+    while (length < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
+      if (bytesRead === 0) break;
+      length += bytesRead;
+    }
+    // A file that grew past the bound meanwhile is skipped too.
+    if (length > AGENT_INSTRUCTIONS_BYTES) return undefined;
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, length));
+  } finally {
+    await handle.close();
+  }
+}
+
+/**
+ * The first usable agent instructions file in the root of `folder`, with its root-relative name. A link,
+ * a non-file, a file over the size bound or one that is not UTF-8 is skipped; nothing here fails.
+ */
+async function agentInstructions(folder: string): Promise<{ file: string; text: string } | null> {
+  const list = (path: string) => readdir(path).catch(() => [] as string[]);
+  const root = await list(folder);
+  for (const [parent, name] of AGENT_INSTRUCTIONS) {
+    for (const directory of parent ? spellings(root, parent) : [""]) {
+      try {
+        const base = directory ? join(folder, directory) : folder;
+        const folderInfo = directory ? await lstat(base) : undefined;
+        if (folderInfo && !folderInfo.isDirectory()) continue;
+        for (const file of spellings(directory ? await list(base) : root, name)) {
+          try {
+            const text = await boundedText(join(base, file));
+            if (text === undefined) continue;
+            // The subfolder must still be the one checked: a folder swapped for a link reads outside.
+            if (folderInfo && !sameEntry(folderInfo, await lstat(base))) continue;
+            return { file: directory ? `${directory}/${file}` : file, text };
+          } catch {
+            // Unreadable or not UTF-8: the next spelling or file.
+          }
+        }
+      } catch {
+        // An unreadable subfolder: the next candidate.
+      }
+    }
+  }
+  return null;
+}
+
 async function exclusive(path: string, text: string): Promise<void> {
   const handle = await open(path, "wx", 0o600);
   try {
@@ -784,6 +876,8 @@ export class WorkbenchService {
         name: basename(folder),
         existing: await ordinary(join(folder, ".vera/workbench.yaml"), false),
         instructions,
+        // A kept WORKBENCH.md wins; otherwise the instructions written for another coding agent.
+        agentInstructions: instructions === null ? await agentInstructions(folder) : null,
         skills,
       };
     });

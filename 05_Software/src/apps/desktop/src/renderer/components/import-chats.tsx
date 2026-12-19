@@ -33,7 +33,16 @@ export function ImportChats() {
   const chats = catalog.data?.chats ?? [];
   const selectedIds = chats.filter(({ id }) => selected.has(id)).map(({ id }) => id);
   const results = new Map(result.map(({ id, status }) => [id, status]));
-  const tooLarge = new Set(result.filter(({ reason }) => reason === "too-large").map(({ id }) => id));
+  const reasons = new Map(result.map(({ id, reason }) => [id, reason]));
+  const failureLabels = {
+    "too-large": t("importChats.tooLarge"),
+    "in-progress": t("importChats.inProgress"),
+    rewound: t("importChats.rewound"),
+  };
+  const failureLabel = (id: string) => {
+    const reason = reasons.get(id);
+    return reason ? failureLabels[reason] : t("importChats.failed");
+  };
   const labels = { claude: "Claude Code", codex: "Codex" };
   const chooseFolder = t("workbench.chooseFolder");
   const language = i18n.resolvedLanguage ?? "en";
@@ -226,11 +235,7 @@ export function ImportChats() {
                             <small>{labels[chat.source]}</small>
                             {status === "imported" && <small>{t("importChats.imported")}</small>}
                             {status === "duplicate" && <small>{t("importChats.duplicate")}</small>}
-                            {status === "failed" && (
-                              <small>
-                                {tooLarge.has(chat.id) ? t("importChats.tooLarge") : t("importChats.failed")}
-                              </small>
-                            )}
+                            {status === "failed" && <small>{failureLabel(chat.id)}</small>}
                           </span>
                         </span>
                       </label>

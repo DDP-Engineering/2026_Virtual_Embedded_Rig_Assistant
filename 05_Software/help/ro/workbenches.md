@@ -10,7 +10,7 @@ Un workbench este un folder de proiect în care lucrează VERA: surse, fișe teh
 4. Opțional, ajustează celelalte secțiuni (vezi tabelul de mai jos).
 5. Selectează **Creează un workbench** din dreapta sus.
 
-Dacă folderul este deja un workbench, VERA oferă în schimb **Deschide acest workbench**. Un fișier `.vera/WORKBENCH.md` existent este păstrat neschimbat.
+Dacă folderul este deja un workbench, VERA oferă în schimb **Deschide acest workbench**. Un fișier `.vera/WORKBENCH.md` existent este păstrat neschimbat. Altfel, dacă rădăcina folderului conține `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md` sau `.github/copilot-instructions.md`, primul dintre ele, în această ordine, completează **Instrucțiuni**; modifică textul înainte de **Creează un workbench**. Modificările ulterioare ale acelui fișier nu sunt copiate.
 
 Folosește un folder de pe un disc local. Folderele partajate în rețea nu sunt acceptate.
 
@@ -22,6 +22,7 @@ Folosește un folder de pe un disc local. Folderele partajate în rețea nu sunt
 - **Elimină din listă** elimină doar intrarea; niciun fișier nu este șters.
 - Dacă un folder a fost mutat sau șters, intrarea sa afișează **Folder lipsă**. Elimină-l din listă sau deschide folderul din noua locație.
 - **Arată sesiunile** și **Ascunde sesiunile** extind sau restrâng sesiunile unui workbench în bara laterală.
+- La pornire, VERA redeschide workbench-ul deschis la ultima închidere, cu ultima sa sesiune. După **Închide workbench-ul**, VERA pornește fără workbench.
 
 Selectează numele unui workbench pentru a vedea **Prezentare workbench**: modelul de conversație, modul de permisiuni, sursele indexate și excluse și sesiunile.
 

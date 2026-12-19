@@ -378,6 +378,7 @@
     "notificationSoundImportDuration": "Sunetul trebuie să dureze între 0,3 și 5 secunde.",
     "notificationSoundImportUnreadable": "Sunetul nu a putut fi citit sau salvat.",
     "notificationSoundLibraryError": "Biblioteca locală de sunete nu a putut fi deschisă.",
+    "notificationsPortable": "Versiunea portabilă pentru Windows nu poate afișa notificări desktop și nici nu le poate reda sunetele, așa că aceste setări nu au efect. Indicatorii sesiunilor, cardurile de aprobare și cardurile de întrebare din VERA te anunță în continuare. Instalează VERA pentru a folosi notificările desktop.",
     "notificationSoundUnavailable": "Sunet indisponibil",
     "notificationNever": "Niciodată",
     "notificationBackground": "În fundal",
@@ -420,7 +421,9 @@
     "imported": "Importată",
     "duplicate": "Deja importată",
     "failed": "Import eșuat",
-    "tooLarge": "Prea mare pentru import: cel mult 4 MiB de text și 20.000 de mesaje"
+    "tooLarge": "Prea mare pentru import: cel mult 4 MiB de text și 20.000 de mesaje",
+    "inProgress": "Această conversație este încă în curs de scriere. Importă-o din nou după ce se încheie.",
+    "rewound": "Această conversație Claude Code readusă la un mesaj anterior nu poate fi citită: ramura sa curentă este incompletă."
   },
   "appearance": {
     "interfaceGroup": "Interfață",
@@ -1635,6 +1638,7 @@
     "noFolder": "Niciun folder selectat. Alege unul ca să poți configura celelalte secțiuni.",
     "existing": "Acest folder este deja un workbench.",
     "openExisting": "Deschide acest workbench",
+    "instructionsFromAgent": "Preluat din {{file}} din acest folder. Modifică textul aici înainte de a crea workbench-ul; modificările ulterioare din {{file}} nu sunt copiate.",
     "instructionsKept": "Acest folder are deja .vera/WORKBENCH.md. Crearea workbench-ului îl păstrează neschimbat; îl poți edita apoi din editorul de workbench.",
     "noSkills": "Nu s-au găsit skill-uri. Le poți adăuga ulterior din editorul de workbench."
   },

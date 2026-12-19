@@ -85,6 +85,7 @@ export function Settings({
           notifications={snapshot.settings.notifications}
           appPreferences={snapshot.settings}
           traySupported={supportsMinimizeToTray(info?.platform)}
+          notificationsUnavailable={info?.platform === "win32" && info.portable}
           saving={saving}
           update={update}
           dirtyChanged={dirtyChanged}

@@ -120,7 +120,13 @@ it("handles empty files, offset beyond end, line limit and byte ceiling", async 
     await api.readTool.execute(ctx, { path: "large.txt", offset: 2, limit: 1 }, new AbortController().signal),
   ).toMatchObject({ text: "2: last line", totalLines: 2, truncated: false, ref: "large.txt#L2-L2" });
   const large = await api.readTool.execute(ctx, { path: "large.txt" }, new AbortController().signal);
-  expect(large).toMatchObject({ truncated: true, lineClipped: true, nextOffset: 2 });
+  // The clipped line continues where it was cut.
+  expect(large).toMatchObject({
+    truncated: true,
+    lineClipped: true,
+    nextOffset: 1,
+    nextColumn: String(large.text).length - 2,
+  });
   expect(large.ref).toBe("large.txt#L1-L1");
   expect(JSON.stringify(large).length).toBeLessThanOrEqual(32000);
   const target = await (await api.PathGuard.create(root)).resolve("large.txt");
@@ -147,6 +153,52 @@ it("returns a binary file's size and SHA-256 instead of text, refuses PDFs and r
   expect(
     await api.readTool.execute(ctx, { path: "notes.txt", limit: 1 }, new AbortController().signal),
   ).toMatchObject({ text: "1: a", sha256: createHash("sha256").update("a\nb\n").digest("hex") });
+});
+it("decodes text that is not UTF-8 as Windows-1252, not as C1 control characters (H4)", async () => {
+  // cp1252: euro sign, curly quotes, en dash and every byte the encoding leaves undefined.
+  const bytes = Buffer.concat([
+    Buffer.from("price "),
+    Buffer.from([0x80, 0x20, 0x93]),
+    Buffer.from("rated"),
+    Buffer.from([0x94, 0x20, 0x96, 0x20, 0xb0, 0x81, 0x8d, 0x8f, 0x90, 0x9d]),
+    Buffer.from(`\n${"/* vendor header */ ".repeat(8)}\n`),
+  ]);
+  await writeFile(join(root, "cp1252.txt"), bytes);
+  expect(
+    await api.readTool.execute(context(), { path: "cp1252.txt", limit: 1 }, new AbortController().signal),
+  ).toMatchObject({ text: "1: price € “rated” – °\u0081\u008d\u008f\u0090\u009d" });
+  expect(api.decodeCp1252(bytes)).toBe(new TextDecoder("windows-1252").decode(bytes));
+  expect(api.encodeCp1252(api.decodeCp1252(bytes))).toEqual(bytes);
+  expect(api.encodeCp1252("Ω")).toBeUndefined();
+});
+it("reads a short single-byte text that looks binary when asked to read it as text (H4)", async () => {
+  const ctx = context();
+  // 16 bytes of Latin-1 text: more than 10% of it is not UTF-8.
+  const latin1 = Buffer.from("Température 25°C", "latin1");
+  await writeFile(join(root, "short.txt"), latin1);
+  expect(await api.readTool.execute(ctx, { path: "short.txt" }, new AbortController().signal)).toMatchObject({
+    binary: true,
+  });
+  expect(
+    await api.readTool.execute(ctx, { path: "short.txt", asText: true }, new AbortController().signal),
+  ).toMatchObject({ text: "1: Température 25°C", totalLines: 1 });
+  // A real binary file read as text is still bounded text, and stays binary without asText.
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]),
+    Buffer.from("IHDR"),
+    Buffer.alloc(64),
+  ]);
+  await writeFile(join(root, "image.png"), png);
+  expect(await api.readTool.execute(ctx, { path: "image.png" }, new AbortController().signal)).toMatchObject({
+    binary: true,
+    bytes: png.length,
+  });
+  expect(
+    await api.readTool.execute(ctx, { path: "image.png", asText: true }, new AbortController().signal),
+  ).toMatchObject({
+    text: expect.stringMatching(/^1: ‰PNG\n/),
+    sha256: createHash("sha256").update(png).digest("hex"),
+  });
 });
 it("counts mixed line endings when a CRLF crosses a read block boundary", async () => {
   const path = "mixed.txt";
@@ -256,7 +308,7 @@ it("registry capping of escaped numbered text retains the exact visible line ran
   expect(JSON.parse(next.text)).toMatchObject({ text: `${lines.length + 1}: ${line}` });
 });
 
-it("marks a partial first line and continues at the second line when serialized text is too long", async () => {
+it("marks a partial first line and continues inside it when serialized text is too long", async () => {
   const path = "wide-escaped.txt";
   await writeFile(join(root, path), `${'"'.repeat(24000)}\ntail\n`);
   const outcome = await new api.ToolRegistry().execute(
@@ -266,11 +318,45 @@ it("marks a partial first line and continues at the second line when serialized 
     new AbortController().signal,
   );
   expect(outcome.text.length).toBeLessThanOrEqual(32000);
-  expect(JSON.parse(outcome.text)).toMatchObject({
+  const page = JSON.parse(outcome.text);
+  expect(page).toMatchObject({
     text: expect.stringMatching(/^1: "+$/),
     lineClipped: true,
-    nextOffset: 2,
+    nextOffset: 1,
+    nextColumn: page.text.length - 2,
     ref: `${path}#L1-L1`,
     truncated: true,
   });
+  const rest = JSON.parse(
+    (
+      await new api.ToolRegistry().execute(
+        context(),
+        "read",
+        { path, offset: 1, column: page.nextColumn },
+        new AbortController().signal,
+      )
+    ).text,
+  );
+  expect(rest.text).toBe(`1: ${'"'.repeat(24000 - (page.nextColumn - 1))}\n2: tail`);
+});
+
+it("reads the whole of an over-long line by following nextOffset and nextColumn (H4)", async () => {
+  // A one-line JSON document of 226,900 characters, with a multi-byte character across page ends.
+  const line = `{"data":"${"ab€😀".repeat(45_378)}"}`.slice(0, 226_900);
+  await writeFile(join(root, "wide.json"), `${line}\nafter\n`);
+  const registry = new api.ToolRegistry();
+  let args: Record<string, unknown> = { path: "wide.json" };
+  let collected = "";
+  for (let pages = 0; pages < 50; pages++) {
+    const outcome = await registry.execute(context(), "read", args, new AbortController().signal);
+    const page = JSON.parse(outcome.text);
+    expect(outcome.text.length).toBeLessThanOrEqual(32000);
+    const first = String(page.text).split("\n")[0] ?? "";
+    expect(first.startsWith("1: ")).toBe(true);
+    collected += first.slice(3);
+    if (!page.nextColumn) break;
+    expect(page).toMatchObject({ lineClipped: true, nextOffset: 1 });
+    args = { path: "wide.json", offset: page.nextOffset, column: page.nextColumn };
+  }
+  expect(collected).toBe(line);
 });

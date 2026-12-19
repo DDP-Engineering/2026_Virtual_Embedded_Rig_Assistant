@@ -6,7 +6,16 @@ import {
   type WorkbenchSnapshot,
 } from "@vera/shared";
 import { Activity } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity as KeepMounted,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./api/index.js";
 import { ActivityView } from "./components/activity-view.js";
@@ -61,6 +70,8 @@ const Settings = lazy(() =>
 const TerminalTab = lazy(() =>
   import("./components/terminal-tab.js").then(({ TerminalTab }) => ({ default: TerminalTab })),
 );
+/** The folder of the workbench open when VERA last ran; the next start reopens it (F9). */
+const LAST_WORKBENCH_KEY = "vera.workbench.last";
 
 export function App() {
   const { t } = useTranslation();
@@ -237,6 +248,12 @@ export function App() {
    * the user opened while the close was pending, such as New Workbench or Plugins, stays open.
    */
   const benchClosed = useCallback(() => {
+    // A workbench the engineer closed is not reopened at the next start.
+    try {
+      localStorage.removeItem(LAST_WORKBENCH_KEY);
+    } catch {
+      /* Disabled storage. */
+    }
     setLinkedTranscript(undefined);
     setActiveSession(undefined);
     setChat(false);
@@ -340,6 +357,61 @@ export function App() {
     },
     [changed],
   );
+  // F9: a start reopens the workbench that was open when VERA last ran, and its last session.
+  const lastFolder = activeWorkbench?.folder;
+  useEffect(() => {
+    if (!lastFolder) return;
+    try {
+      localStorage.setItem(LAST_WORKBENCH_KEY, lastFolder);
+    } catch {
+      /* Disabled storage. */
+    }
+  }, [lastFolder]);
+  /** A page the engineer opened while the start was reopening the workbench; it stays shown. */
+  const otherPage = useRef(false);
+  otherPage.current = settings || plugins || help !== undefined || newWorkbench || !!editor;
+  const restoreStarted = useRef(false);
+  const [restoreChat, setRestoreChat] = useState(false);
+  useEffect(() => {
+    if (restoreStarted.current || bench.isPending || !recent.data) return;
+    restoreStarted.current = true;
+    if (bench.data || benchFailure) return;
+    let folder: string | null = null;
+    try {
+      folder = localStorage.getItem(LAST_WORKBENCH_KEY);
+    } catch {
+      /* Disabled storage. */
+    }
+    // Only a listed workbench whose folder is still there; a missing one stays listed for removal.
+    const entry = recent.data.find((row) => row.folder === folder && !row.missing);
+    if (!entry) return;
+    void operation(async () => {
+      const opened = await api.invoke("workbench.open", { folder: entry.folder }).catch(() => undefined);
+      // A workbench the engineer opened meanwhile stays the shown one.
+      if (!opened || client.getQueryData(["workbench.active"])) return;
+      benchChanged(opened, true);
+      if (!otherPage.current) setRestoreChat(true);
+      await recent.refetch();
+    });
+  }, [
+    bench.isPending,
+    bench.data,
+    benchFailure,
+    recent.data,
+    recent.refetch,
+    operation,
+    client,
+    benchChanged,
+  ]);
+  useEffect(() => {
+    if (!restoreChat || !benchId || !sessions.data) return;
+    // Waits for the effect above that selects the remembered session.
+    if (sessions.data.length > 0 && !activeSession) return;
+    setRestoreChat(false);
+    if (!activeSession || otherPage.current) return;
+    setChat(true);
+    setComposerFocus({ id: activeSession, request: ++composerFocusSequence.current, quiet: true });
+  }, [restoreChat, benchId, sessions.data, activeSession]);
   const showVerifiedSession = useCallback(
     (target: { workbench: WorkbenchSnapshot; sessionId: string }, questionId?: string) => {
       if (target.workbench.folder !== bench.data?.folder || target.workbench.config.id !== benchId)
@@ -1157,42 +1229,48 @@ export function App() {
                       <ErrorMessage error={{ code: "INVALID", messageKey: "provider.noProvider" }} />
                     </div>
                   )}
-                  {chatShown && benchId && (
-                    <DocumentTabs
-                      chat={
-                        <SessionWorkspace
-                          key={`${benchId}/${activeSession}`}
-                          id={activeSession}
-                          dictationMode={snapshot.data?.settings.dictationRecordingMode}
-                          workbenchId={benchId}
-                          defaultModelRef={
-                            bench.data?.config.agent.model ?? snapshot.data?.settings.defaultModel
-                          }
-                          detail={bench.data?.config.chat.detail ?? "normal"}
-                          changed={changed}
-                          readOnly={readOnly}
-                          browserEnabled={
-                            snapshot.data?.settings.interactiveBrowser === true &&
-                            bench.data?.config.interactive_browser === true
-                          }
-                          archived={selected?.archived ?? true}
-                          delegation={selected?.delegation}
-                          openPlan={openPlan}
-                          focusTranscript={
-                            !!linkedTranscript &&
-                            linkedTranscript.sessionId === activeSession &&
-                            linkedTranscript.workbenchId === benchId
-                          }
-                          questionFocusId={linkedTranscript?.questionId}
-                          transcriptOpened={clearLinkedTranscript}
-                          composerFocusRequest={
-                            composerFocus && composerFocus.id === activeSession ? composerFocus.request : 0
-                          }
-                          composerFocusQuiet={composerFocus?.quiet === true}
-                          composerFocused={clearComposerFocus}
-                        />
-                      }
-                    />
+                  {/* Settings, Help and Plugins hide the conversation instead of unmounting it (F9): its
+                      search, open disclosures and place survive, while hidden it is out of the focus
+                      order and the accessibility tree, and its effects (shortcuts, timers, observers)
+                      are released until it shows again. */}
+                  {chat && benchId && !newWorkbench && !editor && (
+                    <KeepMounted mode={chatShown ? "visible" : "hidden"}>
+                      <DocumentTabs
+                        chat={
+                          <SessionWorkspace
+                            key={`${benchId}/${activeSession}`}
+                            id={activeSession}
+                            dictationMode={snapshot.data?.settings.dictationRecordingMode}
+                            workbenchId={benchId}
+                            defaultModelRef={
+                              bench.data?.config.agent.model ?? snapshot.data?.settings.defaultModel
+                            }
+                            detail={bench.data?.config.chat.detail ?? "normal"}
+                            changed={changed}
+                            readOnly={readOnly}
+                            browserEnabled={
+                              snapshot.data?.settings.interactiveBrowser === true &&
+                              bench.data?.config.interactive_browser === true
+                            }
+                            archived={selected?.archived ?? true}
+                            delegation={selected?.delegation}
+                            openPlan={openPlan}
+                            focusTranscript={
+                              !!linkedTranscript &&
+                              linkedTranscript.sessionId === activeSession &&
+                              linkedTranscript.workbenchId === benchId
+                            }
+                            questionFocusId={linkedTranscript?.questionId}
+                            transcriptOpened={clearLinkedTranscript}
+                            composerFocusRequest={
+                              composerFocus && composerFocus.id === activeSession ? composerFocus.request : 0
+                            }
+                            composerFocusQuiet={composerFocus?.quiet === true}
+                            composerFocused={clearComposerFocus}
+                          />
+                        }
+                      />
+                    </KeepMounted>
                   )}
                 </Shell>
               </SessionBookmarksProvider>

@@ -417,40 +417,43 @@ export function WorkbenchConfigForm({
                     ))}
                   </select>
                 </label>
-                <label>
-                  {t("projects.chunkSize")}
-                  <input
-                    type="number"
-                    min={200}
-                    max={1400}
-                    data-project-chunk
-                    value={config.embeddings.chunkSize}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        embeddings: { ...config.embeddings, chunkSize: Number(e.target.value) },
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  {t("projects.overlap")}
-                  <input
-                    type="number"
-                    min={0}
-                    max={Math.min(600, config.embeddings.chunkSize - 1)}
-                    aria-invalid={invalidOverlap || undefined}
-                    aria-describedby={invalidOverlap ? overlapErrorId : undefined}
-                    data-project-overlap
-                    value={config.embeddings.overlap}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        embeddings: { ...config.embeddings, overlap: Number(e.target.value) },
-                      })
-                    }
-                  />
-                </label>
+                {/* Chunk size and overlap share a row, level with Results per search. */}
+                <div className="index-number-row">
+                  <label>
+                    {t("projects.chunkSize")}
+                    <input
+                      type="number"
+                      min={200}
+                      max={1400}
+                      data-project-chunk
+                      value={config.embeddings.chunkSize}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          embeddings: { ...config.embeddings, chunkSize: Number(e.target.value) },
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    {t("projects.overlap")}
+                    <input
+                      type="number"
+                      min={0}
+                      max={Math.min(600, config.embeddings.chunkSize - 1)}
+                      aria-invalid={invalidOverlap || undefined}
+                      aria-describedby={invalidOverlap ? overlapErrorId : undefined}
+                      data-project-overlap
+                      value={config.embeddings.overlap}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          embeddings: { ...config.embeddings, overlap: Number(e.target.value) },
+                        })
+                      }
+                    />
+                  </label>
+                </div>
                 {invalidOverlap && (
                   <p role="alert" id={overlapErrorId}>
                     {t("projects.overlapInvalid")}

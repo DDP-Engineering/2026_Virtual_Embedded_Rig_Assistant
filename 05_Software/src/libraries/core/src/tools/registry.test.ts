@@ -177,6 +177,35 @@ it("caps nested text and arrays to valid JSON within32000 characters with trunca
   }
   expect(api.capToolResult({ x: 1 })).toMatchObject({ text: '{"x":1}', truncated: false });
 });
+it("shortens the one element an array cannot drop and counts the dropped elements", () => {
+  // H4: one very long grep match returned {"matches":[]}.
+  const match = {
+    path: "logs/boot.log",
+    line: 7,
+    text: `hit${"x".repeat(40_000)}`,
+    ref: "logs/boot.log#L7-L7",
+  };
+  const one = api.capToolResult({ matches: [match] }, [], 8_000, "grep");
+  expect(one.text.length).toBeLessThanOrEqual(8_000);
+  const kept = JSON.parse(one.text);
+  expect(kept.matches).toHaveLength(1);
+  expect(kept.matches[0]).toMatchObject({ path: match.path, line: 7, ref: match.ref });
+  expect(kept.matches[0].text).toMatch(/^hitx{1000,}\n\[truncated\]$/);
+  const several = { matches: [match, ...Array.from({ length: 5 }, () => ({ ...match, text: "hit" }))] };
+  const first = JSON.parse(api.capToolResult(several, [], 8_000, "grep").text);
+  expect(first.matches).toHaveLength(1);
+  expect(first.matches[0].text).toMatch(/\[truncated\]$/);
+  expect(first.matchesOmitted).toBe(5);
+  // An array that only needed fewer elements says how many it lost.
+  const rows = JSON.parse(
+    api.capToolResult(
+      { rows: Array.from({ length: 100 }, (_, i) => ({ text: "d".repeat(100), i })) },
+      [],
+      4_000,
+    ).text,
+  );
+  expect(rows.rows.length + rows.rowsOmitted).toBe(100);
+});
 it("removes only the excess when a result is slightly over the limit", () => {
   for (const toolName of [undefined, "run_command", "terminal_read"]) {
     const key = toolName === "run_command" ? "output" : "text";

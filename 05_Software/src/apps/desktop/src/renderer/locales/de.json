@@ -378,6 +378,7 @@
     "notificationSoundImportDuration": "Der Ton muss 0,3 bis 5 Sekunden dauern.",
     "notificationSoundImportUnreadable": "Der Ton konnte nicht gelesen oder gespeichert werden.",
     "notificationSoundLibraryError": "Die lokale Tonbibliothek konnte nicht geöffnet werden.",
+    "notificationsPortable": "Die portable Windows-Version kann keine Desktop-Benachrichtigungen anzeigen und keine Benachrichtigungstöne abspielen, daher haben diese Einstellungen keine Wirkung. Sitzungsanzeigen, Freigabekarten und Fragekarten in VERA weisen weiterhin auf Ereignisse hin. Installiere VERA, um Desktop-Benachrichtigungen zu nutzen.",
     "notificationSoundUnavailable": "Ton nicht verfügbar",
     "notificationNever": "Nie",
     "notificationBackground": "Im Hintergrund",
@@ -420,7 +421,9 @@
     "imported": "Importiert",
     "duplicate": "Bereits importiert",
     "failed": "Import fehlgeschlagen",
-    "tooLarge": "Zu groß für den Import: höchstens 4 MiB Text und 20.000 Nachrichten"
+    "tooLarge": "Zu groß für den Import: höchstens 4 MiB Text und 20.000 Nachrichten",
+    "inProgress": "Dieser Chat wird noch geschrieben. Importiere ihn erneut, wenn er beendet ist.",
+    "rewound": "Dieser zurückgesetzte Claude-Code-Chat kann nicht gelesen werden: sein aktueller Zweig ist unvollständig."
   },
   "appearance": {
     "interfaceGroup": "Oberfläche",
@@ -1635,6 +1638,7 @@
     "noFolder": "Kein Ordner ausgewählt. Wähle einen, um die anderen Abschnitte einzurichten.",
     "existing": "Dieser Ordner ist bereits ein Workbench.",
     "openExisting": "Diesen Workbench öffnen",
+    "instructionsFromAgent": "Aus {{file}} in diesem Ordner übernommen. Bearbeiten Sie den Text hier vor dem Erstellen des Workbenchs; spätere Änderungen an {{file}} werden nicht übernommen.",
     "instructionsKept": "Dieser Ordner enthält bereits .vera/WORKBENCH.md. Beim Erstellen des Workbenchs bleibt die Datei unverändert; bearbeiten Sie sie anschließend im Workbench-Editor.",
     "noSkills": "Keine Skills gefunden. Skills können später im Workbench-Editor hinzugefügt werden."
   },

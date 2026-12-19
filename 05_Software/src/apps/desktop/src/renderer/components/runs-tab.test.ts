@@ -125,6 +125,39 @@ it.each(["en", "ro", "de", "fr"])(
   },
 );
 
+it("follows live output only while the view is at its end", async () => {
+  const state = stub([{ ...serve, command: { text: "node server.cjs", cwd: "D:/b" } }], "line 1\n");
+  await render();
+  await vi.waitFor(() => expect($("[data-run-output]")?.textContent).toBe("line 1\n"));
+  // jsdom has no layout: give the view a 100-pixel window on 1000 pixels of output.
+  const view = $("[data-run-output]");
+  let top = 0;
+  Object.defineProperties(view, {
+    scrollHeight: { configurable: true, get: () => 1000 },
+    clientHeight: { configurable: true, get: () => 100 },
+    scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = Math.min(value, 900)) },
+  });
+  const scrollTo = async (value: number) => {
+    top = value;
+    await act(async () => view.dispatchEvent(new Event("scroll")));
+  };
+  const print = async (text: string) => {
+    state.log += text;
+    await vi.waitFor(() => expect(view.textContent).toContain(text), { timeout: 3000 });
+  };
+  await print("line 2\n");
+  expect(top).toBe(900);
+  // Reading back: new output arrives every second and leaves the view where the user put it.
+  await scrollTo(200);
+  await print("line 3\n");
+  await print("line 4\n");
+  expect(top).toBe(200);
+  // Back within a few pixels of the end: following resumes.
+  await scrollTo(897);
+  await print("line 5\n");
+  expect(top).toBe(900);
+});
+
 it("reads only a short tail for a row, once for a finished run, and the whole log in the dialog", async () => {
   stub([
     { ...serve, state: "exited", exitCode: 0, durationMs: 5, command: { text: "make", cwd: "D:/board" } },

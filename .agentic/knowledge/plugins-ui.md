@@ -130,7 +130,9 @@ provisions the plugins installed before it.
   tests and native tests/e2e/run-masking.spec.ts (REQ-FUNC-2bd4a3a4/7ddb3926, REQ-SEC-ff8ae422).
 - The global manager starts with compact accessible rows and unknown dependency state, grouped top catalog/folder/zip/refresh/check-all actions, explicit Check/Install controls, expandable descriptions/program diagnostics, and secondary export/uninstall actions. Find-only tools retain vendor guidance, including when ready, and never enable automatic installation. Ready managed fallbacks keep a correctly labeled Install action. Managed version/range failures permit repair (uv reinstall); discovered hybrid tools explicitly mark external:true and retain the no-replacement policy unless preferDownload permits it. Same-hash reinstallation clears old dependency UI observations. Redaction is followed by schema-length caps. Workbench selection stays draft-only and compact, with no implicit enablement.
 - Renderer: `Plugins({workbench?})` (`renderer/components/plugins.tsx`), `RunsTab({workbenchId})`
-  (`renderer/components/runs-tab.tsx`), a `runs` slot in `Shell`.
+  (`renderer/components/runs-tab.tsx`), a `runs` slot in `Shell`. A row's live output follows its end
+  only while the view is within 4 pixels of it (`FOLLOW_SLACK_PX`); scrolling up stops following until
+  the user scrolls back down (runs-tab.test.ts).
 
 ## Invariants
 

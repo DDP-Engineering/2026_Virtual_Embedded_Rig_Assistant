@@ -378,6 +378,7 @@
     "notificationSoundImportDuration": "Le son doit durer entre 0,3 et 5 secondes.",
     "notificationSoundImportUnreadable": "Le son n’a pas pu être lu ou enregistré.",
     "notificationSoundLibraryError": "La bibliothèque locale de sons n’a pas pu être ouverte.",
+    "notificationsPortable": "La version portable pour Windows ne peut ni afficher de notifications de bureau ni jouer leurs sons : ces paramètres sont donc sans effet. Les indicateurs de session, les cartes d’approbation et les cartes de question dans VERA continuent de vous alerter. Installez VERA pour utiliser les notifications de bureau.",
     "notificationSoundUnavailable": "Son indisponible",
     "notificationNever": "Jamais",
     "notificationBackground": "En arrière-plan",
@@ -420,7 +421,9 @@
     "imported": "Importée",
     "duplicate": "Déjà importée",
     "failed": "Échec de l’importation",
-    "tooLarge": "Trop volumineuse pour l’import : au plus 4 Mio de texte et 20 000 messages"
+    "tooLarge": "Trop volumineuse pour l’import : au plus 4 Mio de texte et 20 000 messages",
+    "inProgress": "Cette discussion est encore en cours d’écriture. Importez-la de nouveau quand elle sera terminée.",
+    "rewound": "Cette discussion Claude Code rembobinée ne peut pas être lue : sa branche actuelle est incomplète."
   },
   "appearance": {
     "interfaceGroup": "Interface",
@@ -1635,6 +1638,7 @@
     "noFolder": "Aucun dossier sélectionné. Choisissez-en un pour configurer les autres sections.",
     "existing": "Ce dossier est déjà un banc de travail.",
     "openExisting": "Ouvrir ce banc de travail",
+    "instructionsFromAgent": "Repris de {{file}} dans ce dossier. Modifiez le texte ici avant de créer le banc de travail ; les modifications ultérieures de {{file}} ne sont pas copiées.",
     "instructionsKept": "Ce dossier contient déjà .vera/WORKBENCH.md. La création du banc de travail le conserve tel quel ; modifiez-le ensuite depuis l’éditeur du banc de travail.",
     "noSkills": "Aucune compétence trouvée. Ajoutez-en plus tard depuis l’éditeur du banc de travail."
   },

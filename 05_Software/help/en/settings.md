@@ -21,7 +21,7 @@ Open **Import chats** to list conversations from the local Claude Code projects 
 
 VERA imports visible user and assistant messages as separate sessions. A repeated import into the same workbench reports the conversation as already imported. After you send a new message in an imported session, its visible history can become context for the selected provider.
 
-Select Claude Code’s `projects` folder or the Codex profile folder when choosing a source manually. VERA reads plain JSONL transcripts. A Claude chat with a detected rewind branch is reported as an import failure.
+Select Claude Code’s `projects` folder or the Codex profile folder when choosing a source manually. VERA reads plain JSONL transcripts. For a rewound Claude chat, VERA imports the branch that Claude Code resumes; if that branch is incomplete, the row says so. A chat that is still being written fails with that reason: import it again when it ends.
 
 ## Data & privacy
 
@@ -39,7 +39,7 @@ Select a sound from **Classic** or **Cinema** and use **Preview sound** to hear 
 
 Click a notification banner while VERA is running to open its session. VERA asks before discarding unsaved edits.
 
-On Windows, desktop alerts require an installed copy of VERA. The portable ZIP uses the session indicators, approval cards and question cards in VERA. On Linux, desktop alerts require a desktop notification service. Where desktop alerts are supported, the operating system controls whether they appear while VERA is running. If alerts are missing, check VERA’s system notification settings and Do Not Disturb. The in-app session indicators, approval cards and question cards remain available.
+On Windows, desktop alerts require an installed copy of VERA. The portable ZIP uses the session indicators, approval cards and question cards in VERA; there, the Notifications settings and sounds are unavailable and the page says so. On Linux, desktop alerts require a desktop notification service. Where desktop alerts are supported, the operating system controls whether they appear while VERA is running. If alerts are missing, check VERA’s system notification settings and Do Not Disturb. The in-app session indicators, approval cards and question cards remain available.
 
 ### Masking stored secrets
 

@@ -1,5 +1,6 @@
 import { advancedSettings } from "@vera/shared";
 import { z } from "zod";
+import type { GrepMatch } from "../ports.js";
 import { type ToolDefinition, toolExcludedRoots, toolLimit, toolPathGuard } from "./context.js";
 
 export const grepParams = z.strictObject({
@@ -63,6 +64,43 @@ export const grepTool: ToolDefinition = {
     if (parsed.output === "files")
       return { paths: (result.files ?? []).map((file) => file.path), ...metadata };
     if (parsed.output === "count") return { counts: result.files ?? [], ...metadata };
-    return { matches: result.matches, ...metadata };
+    return fitMatches(result.matches ?? [], metadata, args.maxResults, toolLimit(ctx, "toolResultChars"));
   },
 };
+
+/**
+ * Keeps the leading matches that fit the tool result size, and says how many were found and how many
+ * are returned, so the model narrows the search instead of reading a silently shortened list (H4).
+ * The first match is always kept; the result bound shortens its text if it alone is too long.
+ */
+function fitMatches(
+  matches: readonly GrepMatch[],
+  metadata: { truncated: boolean | undefined } & Record<string, unknown>,
+  maxResults: number,
+  limit: number,
+) {
+  const found = matches.length;
+  const limited = found >= maxResults;
+  const note = (returned: number) =>
+    limited
+      ? `Returned ${returned} of the first ${found} matches; the search stopped at ${maxResults} matches, so more may exist. Narrow pattern, path or glob, or use output "count" for totals per file.`
+      : `Returned ${returned} of ${found} matches; the rest did not fit the tool result size. Narrow pattern, path or glob, or use output "count" for totals per file.`;
+  if (!limited && JSON.stringify({ matches, ...metadata }).length <= limit) return { matches, ...metadata };
+  // Measured with the largest counts, so the final note and numbers are never longer than reserved.
+  let remaining =
+    limit - JSON.stringify({ matches: [], ...metadata, found, returned: found, note: note(found) }).length;
+  let returned = 0;
+  for (const match of matches) {
+    remaining -= JSON.stringify(match).length + (returned ? 1 : 0);
+    if (returned && remaining < 0) break;
+    returned++;
+  }
+  return {
+    matches: matches.slice(0, returned),
+    ...metadata,
+    truncated: metadata.truncated || limited || returned < found,
+    found,
+    returned,
+    note: note(returned),
+  };
+}

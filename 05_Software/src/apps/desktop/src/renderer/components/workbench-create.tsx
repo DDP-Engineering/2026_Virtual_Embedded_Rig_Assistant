@@ -10,7 +10,7 @@ import {
   workbenchSchema,
   workbenchTemplate,
 } from "@vera/shared";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
@@ -20,6 +20,28 @@ import { WorkbenchConfigForm } from "./workbench-config-form.js";
 /** Defaults for the draft; the real identity is assigned when the workbench is created. */
 const draftDefaults = () => workbenchSchema.parse({ format: 1, id: `wb_0${"0".repeat(25)}`, name: "draft" });
 const lines = (value: readonly string[]) => value.map((s) => s.trim()).filter(Boolean);
+
+/**
+ * A folder path that wraps after its separators, not inside a folder name (F9); a single name longer
+ * than the line still breaks, as a last resort.
+ */
+function WrappingPath({ path }: { path: string }) {
+  let offset = 0;
+  return (
+    <>
+      {path.split(/(?<=[\\/])/).map((part) => {
+        const start = offset;
+        offset += part.length;
+        return (
+          <Fragment key={start}>
+            {start > 0 && <wbr />}
+            {part}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
 
 export function WorkbenchCreate({
   created,
@@ -111,7 +133,10 @@ export function WorkbenchCreate({
     await client.invalidateQueries({ queryKey: ["workbench.recent"] });
   }
   const kept = inspection?.instructions ?? null;
-  const shownInstructions = kept ?? instructions ?? workbenchTemplate(name.trim() || inspection?.name || "");
+  // A folder prepared for another coding agent starts from that agent's instructions file.
+  const agent = kept === null ? (inspection?.agentInstructions ?? null) : null;
+  const shownInstructions =
+    kept ?? instructions ?? agent?.text ?? workbenchTemplate(name.trim() || inspection?.name || "");
   function create() {
     if (!inspection || inspection.existing || !name.trim() || !valid) return;
     return perform(async () => {
@@ -165,7 +190,7 @@ export function WorkbenchCreate({
         </button>
         {inspection ? (
           <span className="path-text" data-selected-folder>
-            {inspection.folder}
+            <WrappingPath path={inspection.folder} />
           </span>
         ) : (
           <span className="muted">{t("create.noFolder")}</span>
@@ -238,7 +263,18 @@ export function WorkbenchCreate({
             disabled={disabled}
             locked={!ready}
             instructionsReadOnly={kept !== null}
-            instructionsNotice={kept !== null && <p role="status">{t("create.instructionsKept")}</p>}
+            instructionsNotice={
+              kept !== null ? (
+                <p role="status">{t("create.instructionsKept")}</p>
+              ) : (
+                agent &&
+                instructions === undefined && (
+                  <p role="status" data-agent-instructions>
+                    {t("create.instructionsFromAgent", { file: agent.file })}
+                  </p>
+                )
+              )
+            }
             notices={error !== undefined && <ErrorMessage error={error} />}
             general={generalFields}
             skills={

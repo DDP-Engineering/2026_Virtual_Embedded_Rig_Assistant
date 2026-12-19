@@ -7,6 +7,7 @@ import { api } from "../../api/index.js";
 import i18n from "../../i18n.js";
 import { TerminalNavigation } from "../terminal-navigation.js";
 import { Markdown } from "./markdown.js";
+import { COPIED_FEEDBACK_MS } from "./message-actions.js";
 import { Transcript } from "./transcript.js";
 
 vi.mock("../../api/index.js", () => ({ api: { invoke: vi.fn() } }));
@@ -97,6 +98,39 @@ it("uses the active compatible terminal without asking to choose or creating ano
   expect(container.querySelector("dialog")).toBeNull();
   expect(api.invoke).not.toHaveBeenCalledWith("terminal.create", expect.anything());
   expect(reveal).toHaveBeenCalledExactlyOnceWith(terminal(2).id);
+});
+
+it("confirms a copy with a check mark and a polite announcement for two seconds; a failure clears it (F9)", async () => {
+  await render();
+  const button = container.querySelector<HTMLButtonElement>('[aria-label="Copy code block"]')!;
+  const status = () => container.querySelector("[data-copy-status]");
+  expect(status()?.getAttribute("aria-live")).toBe("polite");
+  expect(status()?.textContent).toBe("");
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await act(async () => button.click());
+    expect(copy).toHaveBeenLastCalledWith(text);
+    expect(button.hasAttribute("data-copied")).toBe(true);
+    expect(button.querySelector("svg")?.classList.contains("lucide-check")).toBe(true);
+    // The name stays the action; the tooltip and the live region confirm it.
+    expect(button.getAttribute("aria-label")).toBe("Copy code block");
+    expect(button.title).toBe(i18n.t("documents.copied"));
+    expect(status()?.textContent).toBe(i18n.t("documents.copied"));
+    await act(async () => vi.advanceTimersByTime(COPIED_FEEDBACK_MS - 1));
+    expect(button.hasAttribute("data-copied")).toBe(true);
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(button.hasAttribute("data-copied")).toBe(false);
+    expect(button.title).toBe("Copy code block");
+    expect(status()?.textContent).toBe("");
+    await act(async () => button.click());
+    expect(status()?.textContent).toBe(i18n.t("documents.copied"));
+    copy.mockRejectedValueOnce(Error("clipboard denied"));
+    await act(async () => button.click());
+    expect(status()?.textContent).toBe("");
+    expect(button.hasAttribute("data-copied")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("keeps incomplete streaming blocks disabled and makes completed blocks usable", async () => {

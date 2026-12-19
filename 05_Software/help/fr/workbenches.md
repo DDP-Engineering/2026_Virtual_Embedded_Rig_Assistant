@@ -10,7 +10,7 @@ Un banc de travail est un dossier de projet dans lequel VERA travaille : source
 4. Ajustez éventuellement les autres sections (voir le tableau ci-dessous).
 5. Sélectionnez **Créer un banc de travail** en haut à droite.
 
-Si le dossier est déjà un banc de travail, VERA propose **Ouvrir ce banc de travail** à la place. Un fichier `.vera/WORKBENCH.md` existant est conservé tel quel.
+Si le dossier est déjà un banc de travail, VERA propose **Ouvrir ce banc de travail** à la place. Un fichier `.vera/WORKBENCH.md` existant est conservé tel quel. Sinon, si la racine du dossier contient `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md` ou `.github/copilot-instructions.md`, le premier d’entre eux, dans cet ordre, remplit **Instructions** ; modifiez le texte avant **Créer un banc de travail**. Les modifications ultérieures de ce fichier ne sont pas copiées.
 
 Utilisez un dossier sur un disque local. Les partages réseau ne sont pas pris en charge.
 
@@ -22,6 +22,7 @@ Utilisez un dossier sur un disque local. Les partages réseau ne sont pas pris e
 - **Retirer de la liste** retire uniquement l’entrée ; aucun fichier n’est supprimé.
 - Si un dossier a été déplacé ou supprimé, son entrée affiche **Dossier introuvable**. Retirez-le de la liste ou ouvrez le dossier à son nouvel emplacement.
 - **Afficher les sessions** et **Masquer les sessions** développent ou réduisent les sessions d’un banc de travail dans la barre latérale.
+- Au démarrage, VERA rouvre le banc de travail ouvert lors de sa dernière fermeture, sur sa dernière session. Après **Fermer le banc de travail**, VERA démarre sans banc de travail.
 
 Sélectionnez le nom d’un banc de travail pour afficher sa **Vue d’ensemble du banc de travail** : le modèle de conversation, le mode d’autorisation, les sources indexées et exclues, et les sessions.
 

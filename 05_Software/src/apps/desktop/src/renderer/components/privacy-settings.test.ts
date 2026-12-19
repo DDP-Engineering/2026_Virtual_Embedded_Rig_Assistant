@@ -166,3 +166,53 @@ it.each(["en", "ro", "de", "fr"])(
     }
   },
 );
+
+// F9: on the Windows portable build these settings did nothing and said nothing.
+it.each([
+  [true, true],
+  [false, false],
+])(
+  "explains and disables notification settings in the Windows portable build (%s)",
+  async (portable, locked) => {
+    await i18n.changeLanguage("en");
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const client = new QueryClient();
+    const info = await api.getAppInfo();
+    try {
+      await act(async () =>
+        root.render(
+          createElement(
+            QueryClientProvider,
+            { client },
+            createElement(Settings, {
+              section: "data",
+              snapshot: {
+                settings: { ...settings, notifications: { ...settings.notifications, sound: "bell" } },
+              },
+              info: { ...info, platform: "win32", portable },
+              saving: false,
+              error: undefined,
+              update: vi.fn(),
+            }),
+          ),
+        ),
+      );
+      const group = container.querySelector(".notification-controls")!.closest("section")!;
+      const note = group.querySelector("[data-notifications-unavailable]");
+      expect(note?.textContent ?? null).toBe(locked ? i18n.t("settings.notificationsPortable") : null);
+      const controls = [...group.querySelectorAll<HTMLInputElement | HTMLSelectElement>("select, input")];
+      expect(controls).toHaveLength(4);
+      expect(controls.map((control) => control.disabled)).toEqual(controls.map(() => locked));
+      const preview = [...group.querySelectorAll("button")].find(
+        (button) => button.textContent === i18n.t("settings.notificationSoundPreview"),
+      )!;
+      expect(preview.disabled).toBe(locked);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      client.clear();
+    }
+  },
+);

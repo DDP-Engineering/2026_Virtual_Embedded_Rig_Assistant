@@ -13,13 +13,17 @@ import { playNotificationSound } from "../lib/notification-sound.js";
 export function NotificationControls({
   preferences,
   disabled,
+  nativeUnavailable = false,
   change,
 }: {
   preferences: NotificationPreferences;
   disabled: boolean;
+  /** The Windows portable build presents no desktop alerts, so these settings would have no effect. */
+  nativeUnavailable?: boolean;
   change: (patch: Partial<NotificationPreferences>) => void;
 }) {
   const { t } = useTranslation();
+  const locked = disabled || nativeUnavailable;
   const titleId = useId();
   const [sounds, setSounds] = useState<ImportedNotificationSound[] | null>(null);
   const [importing, setImporting] = useState(false);
@@ -93,13 +97,14 @@ export function NotificationControls({
   return (
     <section className="data-settings-group" aria-labelledby={titleId}>
       <h3 id={titleId}>{t("settings.notifications")}</h3>
+      {nativeUnavailable && <p data-notifications-unavailable>{t("settings.notificationsPortable")}</p>}
       <div className="settings-columns notification-controls">
         <label htmlFor="notification-turn-completion">
           {t("settings.notificationTurnCompletion")}
           <select
             id="notification-turn-completion"
             value={preferences.turnCompletion}
-            disabled={disabled}
+            disabled={locked}
             onChange={(event) =>
               change({
                 turnCompletion: event.currentTarget.value as NotificationPreferences["turnCompletion"],
@@ -119,7 +124,7 @@ export function NotificationControls({
             role="switch"
             checked={preferences.approvalRequests}
             aria-checked={preferences.approvalRequests}
-            disabled={disabled}
+            disabled={locked}
             onChange={(event) => change({ approvalRequests: event.currentTarget.checked })}
           />
         </label>
@@ -131,7 +136,7 @@ export function NotificationControls({
             role="switch"
             checked={preferences.questionRequests}
             aria-checked={preferences.questionRequests}
-            disabled={disabled}
+            disabled={locked}
             onChange={(event) => change({ questionRequests: event.currentTarget.checked })}
           />
         </label>
@@ -142,7 +147,7 @@ export function NotificationControls({
           <select
             id="notification-sound"
             value={selectedSound}
-            disabled={disabled}
+            disabled={locked}
             onChange={(event) =>
               change({ sound: event.currentTarget.value as NotificationPreferences["sound"] })
             }
@@ -171,7 +176,7 @@ export function NotificationControls({
         </label>
         <button
           type="button"
-          disabled={disabled || unavailable || selectedSound === "off"}
+          disabled={locked || unavailable || selectedSound === "off"}
           onClick={() => {
             if (selectedSound !== "off") void playNotificationSound(selectedSound);
           }}
@@ -180,7 +185,7 @@ export function NotificationControls({
         </button>
         <button
           type="button"
-          disabled={disabled || importing || sounds === null}
+          disabled={locked || importing || sounds === null}
           onClick={() => void importSounds()}
         >
           {t("settings.notificationSoundImport")}

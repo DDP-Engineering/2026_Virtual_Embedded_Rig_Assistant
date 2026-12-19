@@ -84,6 +84,84 @@ function fixture(changed?: (owner: string, id: string) => void) {
   };
 }
 
+/**
+ * ConPTY's echo of keys typed one by one into PSReadLine, as captured from powershell.exe at 36 columns:
+ * each key is drawn at an explicit position, and a key in the last column is followed by a space and a
+ * CR that wrap the row.
+ */
+function conptyEcho(text: string, row: number, column: number, columns: number): string {
+  let out = "";
+  for (const char of text) {
+    const at = `\x1b[${row};${column}H`;
+    out += `${at}${at}${char}`;
+    if (column === columns) {
+      out += " \r";
+      row++;
+      column = 1;
+    } else column++;
+  }
+  const at = `\x1b[${row};${column}H`;
+  return `${out}${at}${at}`;
+}
+
+describe("agent copy of a terminal narrower than its lines", () => {
+  const command = "Write-Output 'TERMINAL-MARKER-7731'; Get-Content -Encoding UTF8 nothing.txt";
+  // The capture, byte for byte: startup queries, the prompt, a first frame, then one frame per key.
+  const capture = `\x1b[1t\x1b[c\x1b[?1004h\x1b[?9001hPS C:\\> \x1b[1;9H${command.slice(0, 16)}${conptyEcho(command.slice(16), 1, 25, 36)}\r\nTERMINAL-MARKER-7731\r\n`;
+  async function shared() {
+    const f = fixture();
+    const terminal = await f.service.create("bench-a", 36, 24);
+    f.service.consent("bench-a", terminal.id, true);
+    const reader = f.service.reader("bench-a");
+    const agent = () => JSON.parse(reader.publish(JSON.stringify(reader.read(terminal.id)))).text as string;
+    return { f, terminal, agent, print: (text: string) => f.processes[0]?.print(text) };
+  }
+
+  it.each([true, false])(
+    "joins a typed command the line editor wrapped at the panel width (agent masking %s)",
+    async (mask) => {
+      const { f, terminal, agent, print } = await shared();
+      f.agent(mask);
+      // PTY callbacks split anywhere.
+      for (let at = 0; at < capture.length; at += 7) print(capture.slice(at, at + 7));
+      expect(capture).toContain("E \r\x1b[2;1H");
+      expect(agent()).toBe(`PS C:\\> ${command}\r\nTERMINAL-MARKER-7731\r\n`);
+      // The panel keeps the raw stream; its emulator draws the wrap itself.
+      f.masking(false);
+      expect(f.service.output("bench-a", terminal.id).output).toContain("E \r\x1b[2;1H");
+      await f.service.closeAll();
+    },
+  );
+
+  it("joins readline's wrap without cursor positioning and follows a resize", async () => {
+    const { f, terminal, agent, print } = await shared();
+    // Two PTY callbacks: one ends with the wrap's space, the next starts with its CR.
+    print(`$ ${"x".repeat(34)} `);
+    print("\ryz\r\n");
+    expect(agent()).toBe(`$ ${"x".repeat(34)}yz\r\n`);
+    f.service.resize("bench-a", terminal.id, 20, 24);
+    print(`$ ${"a".repeat(18)} \rbc\r\n$ ${"d".repeat(33)} \re\r\n`);
+    expect(agent()).toBe(`$ ${"x".repeat(34)}yz\r\n$ ${"a".repeat(18)}bc\r\n$ ${"d".repeat(33)} \re\r\n`);
+    await f.service.closeAll();
+  });
+
+  it("keeps redraws, full-width lines and a space typed in the last column", async () => {
+    const { f, agent, print } = await shared();
+    const full = "y".repeat(36);
+    print(`50% \r60% \r70%\r\n${full}\r\n${full}\r${full}\r\n`);
+    print(`${"z".repeat(35)}  \rw\r\n`);
+    expect(agent()).toBe(`50% \r60% \r70%\r\n${full}\r\n${full}\r${full}\r\n${"z".repeat(35)} w\r\n`);
+    await f.service.closeAll();
+  });
+
+  it("masks a credential typed across the row end", async () => {
+    const { f, agent, print } = await shared();
+    print(`$ echo ${"a".repeat(21)} private \r-token-123\r\n`);
+    expect(agent()).toBe(`$ echo ${"a".repeat(21)} [REDACTED]\r\n`);
+    await f.service.closeAll();
+  });
+});
+
 describe("user terminal host", () => {
   it("coalesces PTY notifications and stops them when the terminal is closed", async () => {
     vi.useFakeTimers();

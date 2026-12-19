@@ -121,6 +121,28 @@ it("lists default depth and depths1 to3 with ignores and confined ordinary entri
     expect.objectContaining({ name: "docs/nested/deep/test.txt" }),
   );
 });
+it("lists every shallower entry before a large folder's children and says how to see more", async () => {
+  // H4: depth-first, one folder with many files hid every later top-level folder.
+  await mkdir(join(root, "area/aaa"), { recursive: true });
+  await mkdir(join(root, "area/zzz"), { recursive: true });
+  await writeFile(join(root, "area/zzz.md"), "z");
+  await Promise.all(
+    Array.from({ length: 80 }, (_, index) => writeFile(join(root, "area/aaa", `${index}.md`), "")),
+  );
+  const ctx = {
+    ...api.createToolContext(root),
+    advanced: ((key: string) => (key === "toolResultChars" ? 2000 : 0)) as never,
+  };
+  const listed = await api.listTool.execute(ctx, { path: "area", depth: 2 }, signal());
+  const names = (listed.entries as { name: string }[]).map((entry) => entry.name);
+  expect(names).toEqual(expect.arrayContaining(["area/aaa", "area/zzz", "area/zzz.md"]));
+  // Returned in tree order: a folder's children follow it, before its next sibling.
+  expect(names.indexOf("area/aaa/0.md")).toBe(names.indexOf("area/aaa") + 1);
+  expect(names.indexOf("area/zzz")).toBeGreaterThan(names.indexOf("area/aaa/0.md"));
+  expect(names.length).toBeLessThan(83);
+  expect(listed).toMatchObject({ truncated: true, note: expect.stringMatching(/list a subfolder/) });
+  expect(JSON.stringify(listed).length).toBeLessThanOrEqual(2000);
+});
 it("globs newest first with relative base and caps at500", async () => {
   expect(api.globTool).toBeDefined();
   const ctx = api.createToolContext(root);

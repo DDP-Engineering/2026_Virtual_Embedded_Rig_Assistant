@@ -51,6 +51,7 @@ function TerminalSurface({
   recovered,
   freshTerminals,
   closingTerminal,
+  focusRequest,
 }: {
   workbenchId: string;
   terminal: TerminalSummary;
@@ -60,6 +61,8 @@ function TerminalSurface({
   recovered: () => void;
   freshTerminals: Set<string>;
   closingTerminal: RefObject<string | undefined>;
+  /** The terminal the user just created or selected; only that one takes keyboard focus as it opens. */
+  focusRequest: RefObject<string | undefined>;
 }) {
   const { t } = useTranslation();
   const container = useRef<HTMLElement>(null);
@@ -315,7 +318,12 @@ function TerminalSurface({
     });
     preferences.observe(root, { attributes: true, attributeFilter: ["style", "data-theme"] });
     size();
-    term.focus();
+    // A mount on panel restore, a panel tab change or a re-render leaves focus where it is; the user can
+    // still click or Tab into the terminal.
+    if (focusRequest.current === terminal.id) {
+      focusRequest.current = undefined;
+      term.focus();
+    }
     let polling = false;
     let wakePending: number | undefined;
     function schedule(delay: number) {
@@ -386,7 +394,16 @@ function TerminalSurface({
       term.dispose();
       styles.dispose();
     };
-  }, [workbenchId, terminal.id, failure, transient, recovered, freshTerminals, closingTerminal]);
+  }, [
+    workbenchId,
+    terminal.id,
+    failure,
+    transient,
+    recovered,
+    freshTerminals,
+    closingTerminal,
+    focusRequest,
+  ]);
   return (
     <section
       className="terminal-surface"
@@ -429,6 +446,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   const revision = useRef(0);
   const freshTerminals = useRef(new Set<string>());
   const closingTerminal = useRef<string | undefined>(undefined);
+  const focusRequest = useRef<string | undefined>(undefined);
   const selected = terminals.find((terminal) => terminal.id === active);
   useEffect(() => {
     if (!target) return;
@@ -491,6 +509,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
     try {
       const terminal = await api.invoke("terminal.create", { workbenchId, cols: 80, rows: 24 });
       freshTerminals.current.add(terminal.id);
+      focusRequest.current = terminal.id;
       setTerminals((rows) => [...rows, terminal]);
       setActive(terminal.id);
     } catch (failure) {
@@ -575,7 +594,11 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
               aria-selected={terminal.id === active}
               aria-controls="terminal-active"
               id={`terminal-${terminal.id}`}
-              onClick={() => setActive(terminal.id)}
+              onClick={() => {
+                // Selecting another terminal opens its view, which then takes the keyboard.
+                if (terminal.id !== active) focusRequest.current = terminal.id;
+                setActive(terminal.id);
+              }}
             >
               {t("terminal.name", { number: terminal.number })}
               {!terminal.running && ` (${terminal.exitCode ?? ""})`}
@@ -607,6 +630,7 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
               recovered={recovered}
               freshTerminals={freshTerminals.current}
               closingTerminal={closingTerminal}
+              focusRequest={focusRequest}
             />
           </div>
         </>

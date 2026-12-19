@@ -228,7 +228,10 @@ export const workbenchInspectionSchema = z.strictObject({
   folder: z.string().min(1),
   name: z.string(),
   existing: z.boolean(),
+  /** The kept .vera/WORKBENCH.md. */
   instructions: z.string().nullable(),
+  /** Without a kept WORKBENCH.md: the first agent instructions file in the folder root, as a draft. */
+  agentInstructions: z.strictObject({ file: z.string().min(1), text: z.string() }).nullable(),
   skills: z.array(skillSummarySchema).max(2048),
 });
 export type WorkbenchInspection = z.infer<typeof workbenchInspectionSchema>;

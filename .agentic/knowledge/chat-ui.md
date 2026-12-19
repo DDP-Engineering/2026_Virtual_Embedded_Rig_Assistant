@@ -104,6 +104,8 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   and otherwise creates a new clean terminal (no shell profile). Streaming blocks cannot run.
 - A tool row shows a short action, the affected file, page or command and its status; Technical
   details holds the tool name, duration and the raw arguments and result (`session/tool-details.tsx`).
+  A result row's snippet shows its first 2,000 characters; a longer one ends in `… (+N)`, N being the
+  characters left out.
 - A decided approval card states whether the user or the permission mode decided it.
 - While the history summary runs, the composer's context indicator turns from a gauge into a spinner
   and its tooltip names the step (`usage-meter.tsx`).

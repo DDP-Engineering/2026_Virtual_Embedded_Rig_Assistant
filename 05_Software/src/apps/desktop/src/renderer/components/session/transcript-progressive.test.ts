@@ -40,7 +40,9 @@ const ROW = 100;
 const VIEWPORT = 500;
 const positions = new WeakMap<Element, number>();
 const transcriptOf = (node: Element) => node.hasAttribute("data-transcript");
-const height = (node: Element) => node.querySelectorAll("article").length * ROW;
+/** Extra height from text that rewrapped when the transcript got narrower (the right panel opened). */
+let rewrapped = 0;
+const height = (node: Element) => node.querySelectorAll("article").length * ROW + rewrapped;
 const descriptors = {
   scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight"),
   clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight"),
@@ -52,6 +54,7 @@ let container: HTMLDivElement;
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   idle.clear();
+  rewrapped = 0;
   Object.defineProperty(Element.prototype, "scrollHeight", {
     configurable: true,
     get(this: Element) {
@@ -273,6 +276,39 @@ it("cancels pending idle work on unmount", async () => {
   await act(async () => root.unmount());
   expect(cancel).toHaveBeenCalled();
   root = createRoot(container);
+});
+
+it("keeps a reader at the end there when a width change rewraps the text, and leaves one who scrolled up (F9)", async () => {
+  const callbacks: (() => void)[] = [];
+  const original = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(callback: () => void) {
+      callbacks.push(callback);
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    await render(conversation(3));
+    const node = viewport();
+    expect(node.scrollTop).toBe(6 * ROW - VIEWPORT);
+    /** The right panel opens: the text rewraps, taller, with no scroll event and no new content. */
+    const narrow = async (extra: number) => {
+      rewrapped += extra;
+      await act(async () => {
+        for (const callback of callbacks) callback();
+      });
+    };
+    await narrow(200);
+    expect(node.scrollTop).toBe(6 * ROW + 200 - VIEWPORT);
+    node.scrollTop = 0;
+    await act(async () => node.dispatchEvent(new Event("scroll")));
+    await narrow(100);
+    expect(node.scrollTop).toBe(0);
+  } finally {
+    globalThis.ResizeObserver = original;
+  }
 });
 // REQ-UX-a4cf0527
 it("mounts the resolved first rows and chunk size, read when the session is shown", async () => {

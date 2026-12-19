@@ -44,7 +44,12 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
 - `terminal_read {terminalId?}` lists only shared terminals when omitted, with a `message` naming the consent switch when none is shared; an ID returns at most the resolved
   Terminal output for the agent (2000-64000, default 12000) recent plain characters, starting at a whole line
   when the window cuts one (shared `lineTail`), capped by the session's
-  resolved Tool result size passed to `publish(output, limit)` (REQ-FUNC-ef931b1f). The view's xterm scrollback is
+  resolved Tool result size passed to `publish(output, limit)` (REQ-FUNC-ef931b1f). The agent's copy drops
+  the line editor's wrap marks, so a typed command longer than the panel width reads as one logical line:
+  `WrapMarks` follows the cursor column at the PTY width (create and resize) and records each space that
+  a line editor (PSReadLine through ConPTY, readline) prints while a wrap is pending and follows with a
+  CR. Other space-CR pairs (progress redraws) stay; the user view keeps the raw stream. Masking runs on
+  the joined text, so a credential typed across a row end is masked. The view's xterm scrollback is
   the resolved Terminal scrollback when it opens (1000-50000 lines, default 3000, REQ-UX-996ae06e). Consent starts false and applies to one terminal in its workbench.
 - Grant epochs and current ownership are checked again by the runtime's synchronous publication hook.
   Revocation/close/switch refuses unpublished captures; already shared results remain in transcript history.
@@ -58,7 +63,9 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   script block. Constrained Language PowerShell uses UTF-16 code units with `Invoke-Expression` and reports
   a separate marker (REQ-PLAT-36fa33bf).
 - Ctrl+Shift+T opens/focuses Terminal and is editable in Keyboard shortcuts. Terminal input captures
-  keys for the shell. Interface/help/release notes have en/ro/de/fr entries.
+  keys for the shell. A terminal view takes keyboard focus as it opens only when the user created it
+  with New, selected its tab, or revealed it (shortcut, chat Run); a mount on panel open or restore,
+  a panel tab change or a re-render leaves focus where it is (`focusRequest`, terminal-tab.test.ts). Interface/help/release notes have en/ro/de/fr entries.
   Interactive paste checks 16,384 UTF-16 code units of text and forwards complete bracketed-paste delimiters.
 
 ## Invariants

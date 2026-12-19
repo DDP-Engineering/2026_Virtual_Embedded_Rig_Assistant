@@ -8,6 +8,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Added
 
+- Prefill a new workbench's instructions from AGENTS.md, CLAUDE.md, QWEN.md, GEMINI.md or .github/copilot-instructions.md in the chosen folder, naming the file used.
 - Show live model reasoning and the progress of a tool call being written while a reply is still running.
 - Set context and output limits for each ticked model of a curated provider, not only its main model.
 - Keep the right panel and the transcript working when one of them fails to render, and log the error.
@@ -43,6 +44,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Open a cited line range of a file whose indexing failed or is still pending, instead of refusing it as a stale index.
 - Keep non-ASCII command output intact when PowerShell runs in ConstrainedLanguage mode.
 - Keep every column and full values of PowerShell tables in command output instead of fitting 120 columns.
 - Report a PowerShell command that does not parse as failed instead of exit code 0.
@@ -102,6 +104,30 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Let Send hold a message while a turn runs with a next-turn model or reasoning level chosen, and send it with that choice when the turn ends.
 - Shorten imported chat titles at a word with an ellipsis.
 - Describe the output-limit stop correctly in the README: the reply is marked incomplete and Continue finishes it.
+- Read the credential file again after a failed read instead of leaving credentials unavailable until restart.
+- List new, untracked files under Local changes in the Git panel and open them as added lines; ignored files stay out.
+- List every shallower entry before a large folder's contents in `list`, and say when the listing was cut.
+- Shorten a single over-long grep match instead of returning no matches, and say how many matches were found and returned.
+- On an output-limit stop, tell only the tool call that was being written that it was cut; complete calls are told to run again.
+- Mark a tool detail snippet cut at 2,000 characters with the number of characters left out.
+- Match `edit` text across mixed CRLF and LF lines, keeping each line's ending.
+- Report unknown line counts instead of 0/0 when an edit's diff runs out of time.
+- Let `read` continue inside an over-long line, and read a short single-byte text file as text on request.
+- Read and edit files that are not UTF-8 as Windows-1252, so `€` and curly quotes arrive intact; citations show them the same way.
+- Give `terminal_read` typed commands whole, without the wrap marks the narrow terminal panel inserted.
+- Focus the terminal only when it is opened by the user, not on every mount.
+- Keep the Runs tab where the user is reading instead of following new output to the bottom.
+- Reopen the last workbench and its session after a restart.
+- Keep the chat, its search text and open sections, behind Settings, Help and Plugins.
+- Keep Send and Stop visible below 1,280 pixels when the right panel is open.
+- Keep the transcript at its last line when the right panel opens or closes.
+- Confirm a copied message.
+- Name the sidebar menu buttons for screen readers.
+- Break the New Workbench folder path at folder separators.
+- Let the workbench editor fields end under Save, give a long workbench name room to show whole, and put chunk size, overlap and results per search on one row.
+- Make Open the default button when an HTML chat link asks for confirmation.
+- Import a rewound Claude chat from its surviving branch, and say why a chat cannot be imported.
+- Say in Settings that notifications and sounds are not available in the Windows portable build.
 
 ## [0.14.0] - 2026-12-16
 

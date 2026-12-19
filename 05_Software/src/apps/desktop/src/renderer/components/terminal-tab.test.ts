@@ -17,6 +17,7 @@ const native = vi.hoisted(() => ({
   dispose: vi.fn(),
   created: vi.fn(),
   fit: vi.fn(),
+  focus: vi.fn(),
   workbenchEvent: (_event: WorkbenchEvent) => {},
 }));
 vi.mock("../api/index.js", () => ({
@@ -42,7 +43,7 @@ vi.mock("@xterm/xterm", () => ({
     }
     loadAddon() {}
     open() {}
-    focus() {}
+    focus = native.focus;
     reset = native.reset;
     write(data: string, parsed?: () => void) {
       native.write(data);
@@ -120,6 +121,64 @@ it("forwards a paste intact at the text limit and explains a rejected paste", as
     }
     await act(async () => native.input("short text"));
     expect(container.querySelector('[role="alert"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
+it("takes keyboard focus only for a terminal the user creates or selects, not on every mount", async () => {
+  const owner = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
+  const first: TerminalSummary = {
+    id: "00000000-0000-4000-8000-000000000001",
+    number: 1,
+    shared: false,
+    shell: "bash",
+    dispatchEligible: false,
+    running: true,
+  };
+  const second = { ...first, id: "00000000-0000-4000-8000-000000000002", number: 2 };
+  let rows = [first];
+  vi.mocked(api.invoke).mockImplementation(async (channel) => {
+    if (channel === "terminal.list") return rows as never;
+    if (channel === "terminal.create") {
+      rows = [first, second];
+      return second as never;
+    }
+    if (channel === "terminal.output")
+      return { ...first, output: "$ ", start: 0, revision: initialRevision } as never;
+    return {} as never;
+  });
+  const container = document.createElement("div");
+  document.body.append(container);
+  let root = createRoot(container);
+  const tab = (number: number) =>
+    [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((button) =>
+      button.textContent?.startsWith(i18n.t("terminal.name", { number })),
+    );
+  try {
+    // Opening the panel (or restoring it) mounts the view without moving focus.
+    await act(async () => root.render(createElement(TerminalTab, { workbenchId: owner })));
+    expect(container.querySelector("[data-terminal-id]")).not.toBeNull();
+    expect(native.focus).not.toHaveBeenCalled();
+    await act(async () =>
+      [...container.querySelectorAll("button")]
+        .find((button) => button.getAttribute("aria-label") === i18n.t("terminal.new"))
+        ?.click(),
+    );
+    expect(container.querySelector("[data-terminal-id]")?.getAttribute("data-terminal-id")).toBe(second.id);
+    expect(native.focus).toHaveBeenCalledTimes(1);
+    await act(async () => tab(1)?.click());
+    expect(container.querySelector("[data-terminal-id]")?.getAttribute("data-terminal-id")).toBe(first.id);
+    expect(native.focus).toHaveBeenCalledTimes(2);
+    // Clicking the tab that is already shown remounts nothing and focuses nothing.
+    await act(async () => tab(1)?.click());
+    expect(native.focus).toHaveBeenCalledTimes(2);
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await act(async () => root.render(createElement(TerminalTab, { workbenchId: owner })));
+    expect(container.querySelector("[data-terminal-id]")).not.toBeNull();
+    expect(native.focus).toHaveBeenCalledTimes(2);
   } finally {
     await act(async () => root.unmount());
     container.remove();

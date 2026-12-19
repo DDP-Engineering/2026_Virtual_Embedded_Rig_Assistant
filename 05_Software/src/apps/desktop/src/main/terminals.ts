@@ -61,6 +61,8 @@ type Entry = {
   headDecoder?: OutputDecoder | undefined;
   /** Characters of output kept: the Terminal buffer when the terminal opened. */
   buffer: number;
+  /** Line-editor wrap marks in `output`, dropped from the agent's copy. */
+  wraps: WrapMarks;
   listeners: { dispose(): void }[];
 };
 /** The application's terminal limits, in characters; read when a terminal opens or the agent reads one. */
@@ -95,6 +97,157 @@ const readSchema = z.strictObject({
     )
     .max(advancedSettings.terminals.max),
 });
+
+/** CSI final bytes that neither move the cursor nor end a pending wrap: SGR, modes, reports, save. */
+const KEEPS_WRAP = new Set(["m", "h", "l", "n", "q", "s", "t"]);
+/** Code point ranges of wide (two-column) East Asian and emoji characters. */
+const WIDE: readonly (readonly [number, number])[] = [
+  [0x1100, 0x115f],
+  [0x2e80, 0x303e],
+  [0x3041, 0x33ff],
+  [0x3400, 0x4dbf],
+  [0x4e00, 0x9fff],
+  [0xa000, 0xa4cf],
+  [0xac00, 0xd7a3],
+  [0xf900, 0xfaff],
+  [0xfe30, 0xfe4f],
+  [0xff00, 0xff60],
+  [0xffe0, 0xffe6],
+  [0x1f300, 0x1f64f],
+  [0x1f900, 0x1f9ff],
+  [0x20000, 0x3fffd],
+];
+/** Columns a character takes: none for combining marks, zero-width joiners and variation selectors. */
+function columnsOf(code: number, char: string): number {
+  if ((code >= 0x200b && code <= 0x200f) || (code >= 0xfe00 && code <= 0xfe0f) || /\p{M}/u.test(char))
+    return 0;
+  return WIDE.some(([first, last]) => code >= first && code <= last) ? 2 : 1;
+}
+
+/**
+ * Finds the soft-wrap marks a line editor writes when typed text fills the last column. PSReadLine
+ * (through ConPTY) and readline then write a space, which the terminal wraps onto the next row, and a
+ * carriage return back to its start: on screen the row simply continues, but a plain copy of the
+ * stream gets `'T \rERMINAL'`. The tracker follows the cursor column at the terminal's width and
+ * records where each such space starts, as an absolute output offset, so the agent's copy can drop the
+ * pair and keep one logical line. A space and CR anywhere else (a progress redraw) is not a wrap mark.
+ */
+export class WrapMarks {
+  /** Absolute offsets of the space of each wrap mark, ascending. */
+  readonly marks: number[] = [];
+  private column = 0;
+  /** The last column is written: the next printed character starts the next row. */
+  private pending = false;
+  /** The offset of a space just printed while a wrap was pending. */
+  private space = -1;
+  /** An escape sequence still arriving: "esc", "csi" (with its parameters) or "string" (OSC, DCS...). */
+  private escape: "" | "esc" | "csi" | "string" | "string-esc" = "";
+  private parameters = "";
+  constructor(public columns: number) {}
+
+  write(text: string, offset: number): void {
+    for (let index = 0; index < text.length; ) {
+      const code = text.codePointAt(index) ?? 0;
+      const char = String.fromCodePoint(code);
+      const at = offset + index;
+      index += char.length;
+      if (this.escape) {
+        this.continueEscape(char);
+        continue;
+      }
+      if (code === 0x1b || code === 0x9b) {
+        this.space = -1;
+        this.escape = code === 0x1b ? "esc" : "csi";
+        this.parameters = "";
+      } else if (code === 0x0d) {
+        if (this.space === at - 1) this.marks.push(this.space);
+        this.space = -1;
+        this.column = 0;
+        this.pending = false;
+      } else if (code === 0x08) {
+        if (this.pending) this.pending = false;
+        else this.column = Math.max(0, this.column - 1);
+        this.space = -1;
+      } else if (code === 0x09) {
+        this.column = Math.min(this.columns - 1, (Math.floor(this.column / 8) + 1) * 8);
+        this.pending = false;
+        this.space = -1;
+      } else if (code < 0x20 || code === 0x7f || (code >= 0x80 && code < 0xa0)) {
+        // LF, VT and FF keep the column; other controls print nothing.
+        if (code >= 0x0a && code <= 0x0c) this.pending = false;
+        this.space = -1;
+      } else this.print(char, at);
+    }
+  }
+
+  /** Forgets marks wholly before `start`, the first offset still held. */
+  drop(start: number): void {
+    let count = 0;
+    while (count < this.marks.length && (this.marks[count] ?? 0) + 1 < start) count++;
+    if (count) this.marks.splice(0, count);
+  }
+
+  private print(char: string, at: number): void {
+    const width = columnsOf(char.codePointAt(0) ?? 0, char);
+    if (!width) return;
+    const wrapped = this.pending;
+    if (this.pending || this.column + width > this.columns) {
+      this.column = 0;
+      this.pending = false;
+    }
+    this.space = wrapped && char === " " ? at : -1;
+    const next = this.column + width;
+    if (next >= this.columns) {
+      this.column = this.columns - 1;
+      this.pending = true;
+    } else this.column = next;
+  }
+
+  private continueEscape(char: string): void {
+    const code = char.codePointAt(0) ?? 0;
+    switch (this.escape) {
+      case "esc":
+        if (char === "[") this.escape = "csi";
+        else if ("]PX^_".includes(char)) this.escape = "string";
+        else if (code < 0x20 || code > 0x2f) {
+          // ESC 7/8, IND, NEL, RIS... all move or restore the cursor.
+          this.escape = "";
+          this.pending = false;
+          if (char === "E" || char === "c") this.column = 0;
+        }
+        return;
+      case "string":
+        if (code === 0x07) this.escape = "";
+        else if (code === 0x1b) this.escape = "string-esc";
+        return;
+      case "string-esc":
+        // ST ends the string; any other ESC aborts it and starts a new sequence.
+        this.escape = char === "\\" ? "" : "esc";
+        if (this.escape) this.continueEscape(char);
+        return;
+      case "csi":
+        if (code >= 0x40 && code <= 0x7e) {
+          this.escape = "";
+          this.csi(char);
+        } else if (this.parameters.length < 64) this.parameters += char;
+        return;
+    }
+  }
+
+  private csi(final: string): void {
+    if (KEEPS_WRAP.has(final) || /^[<=>?]/.test(this.parameters)) return;
+    const values = this.parameters.split(";").map((value) => Number.parseInt(value, 10));
+    const first = values[0] || 1;
+    this.pending = false;
+    let column = this.column;
+    if (final === "H" || final === "f") column = (values[1] || 1) - 1;
+    else if (final === "G" || final === "`") column = first - 1;
+    else if (final === "C" || final === "a") column += first;
+    else if (final === "D") column -= first;
+    else if (final === "E" || final === "F" || final === "r") column = 0;
+    this.column = Math.max(0, Math.min(this.columns - 1, column));
+  }
+}
 
 function withoutClippedSecret(text: string, secrets: readonly string[]): string {
   const first = text[0];
@@ -247,6 +400,7 @@ export class TerminalService {
         outputRevision: ++this.outputRevision,
         dropped: 0,
         buffer: this.limits().bufferChars,
+        wraps: new WrapMarks(cols),
         listeners: [],
       };
       this.entries.set(entry.id, entry);
@@ -257,6 +411,7 @@ export class TerminalService {
             ? entry.commandPrompt.output(data, (reply) => pty.write(reply))
             : data;
           if (!visible) return;
+          entry.wraps.write(visible, entry.dropped + entry.output.length);
           entry.output += visible;
           entry.outputRevision = ++this.outputRevision;
           if (entry.output.length > entry.buffer) {
@@ -274,6 +429,7 @@ export class TerminalService {
             }
             entry.output = entry.output.slice(cut);
             entry.dropped += cut;
+            entry.wraps.drop(entry.dropped);
           }
           this.notifyOutput(entry);
         }),
@@ -289,8 +445,7 @@ export class TerminalService {
       this.creating--;
     }
   }
-  private publicOutput(entry: Entry): string {
-    const text = entry.output;
+  private publicOutput(entry: Entry, text = entry.output): string {
     const secrets = this.host.secrets();
     // A secret split over PTY callbacks must not reveal its leading fragment on an interim poll.
     const trim = (value: string) => {
@@ -392,7 +547,9 @@ export class TerminalService {
   resize(owner: string, id: string, cols: number, rows: number): void {
     terminalSizeSchema.parse({ cols, rows });
     const entry = this.entry(owner, id);
-    if (entry.running) entry.pty.resize(cols, rows);
+    if (!entry.running) return;
+    entry.pty.resize(cols, rows);
+    entry.wraps.columns = cols;
   }
   consent(owner: string, id: string, shared: boolean): TerminalSummary {
     const entry = this.entry(owner, id);
@@ -473,8 +630,28 @@ export class TerminalService {
       },
     };
   }
+  /**
+   * The captured output without the line editor's wrap marks: the agent reads one logical line where the
+   * terminal panel showed a typed command over several rows. Masking then also sees a credential that
+   * was typed across a row end as one piece.
+   */
+  private unwrapped(entry: Entry): string {
+    const { output, dropped } = entry;
+    let text = "";
+    let from = 0;
+    for (const mark of entry.wraps.marks) {
+      // A mark the buffer cut keeps only its CR in the window.
+      const start = Math.max(0, mark - dropped);
+      const end = Math.min(output.length, mark - dropped + 2);
+      if (end <= start || start < from) continue;
+      text += output.slice(from, start);
+      from = end;
+    }
+    return from ? text + output.slice(from) : output;
+  }
   private recent(entry: Entry, mask: boolean): { text: string; truncated?: true } {
-    const output = mask ? this.publicOutput(entry) : entry.output;
+    const raw = this.unwrapped(entry);
+    const output = mask ? this.publicOutput(entry, raw) : raw;
     const text = entry.headDecoder
       ? mask
         ? output

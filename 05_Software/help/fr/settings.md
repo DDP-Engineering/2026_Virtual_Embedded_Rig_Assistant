@@ -20,7 +20,7 @@ Ouvrez **Importer des discussions** pour afficher les conversations locales des 
 
 VERA importe les messages visibles de l’utilisateur et de l’assistant dans des sessions distinctes. Si vous importez à nouveau une discussion dans le même banc, elle est signalée comme déjà importée. Lorsque vous envoyez un nouveau message dans une session importée, son historique visible peut servir de contexte au fournisseur choisi.
 
-Pour choisir la source manuellement, sélectionnez le dossier `projects` de Claude Code ou le dossier de profil Codex. VERA lit les transcriptions JSONL non compressées. Si VERA détecte un retour à une branche antérieure dans une discussion Claude, l’importation est signalée comme ayant échoué.
+Pour choisir la source manuellement, sélectionnez le dossier `projects` de Claude Code ou le dossier de profil Codex. VERA lit les transcriptions JSONL non compressées. Pour une discussion Claude rembobinée, VERA importe la branche que Claude Code reprend ; si cette branche est incomplète, la ligne l’indique. Une discussion encore en cours d’écriture échoue avec ce motif : importez-la de nouveau quand elle sera terminée.
 
 ## Données et confidentialité
 
@@ -38,7 +38,7 @@ L’option **Notifications de questions** est activée par défaut. Vous recevez
 
 Cliquez sur la bannière d’une alerte pendant que VERA fonctionne pour ouvrir sa session. VERA vous demande confirmation avant d’abandonner les modifications non enregistrées.
 
-Sous Windows, les alertes du bureau nécessitent une version installée de VERA. La version ZIP portable utilise les indicateurs de session, les cartes d’approbation et les cartes de questions dans VERA. Sous Linux, les alertes du bureau nécessitent un service de notifications du bureau. Dans les environnements compatibles, le système décide si les alertes s’affichent pendant que VERA fonctionne. Si elles n’apparaissent pas, vérifiez les notifications système pour VERA et le mode Ne pas déranger. Les indicateurs de session, les cartes d’approbation et les cartes de questions restent disponibles dans VERA.
+Sous Windows, les alertes du bureau nécessitent une version installée de VERA. La version ZIP portable utilise les indicateurs de session, les cartes d’approbation et les cartes de questions dans VERA ; les paramètres de notifications et les sons y sont indisponibles, et la page l’indique. Sous Linux, les alertes du bureau nécessitent un service de notifications du bureau. Dans les environnements compatibles, le système décide si les alertes s’affichent pendant que VERA fonctionne. Si elles n’apparaissent pas, vérifiez les notifications système pour VERA et le mode Ne pas déranger. Les indicateurs de session, les cartes d’approbation et les cartes de questions restent disponibles dans VERA.
 
 ### Masquage des secrets enregistrés
 

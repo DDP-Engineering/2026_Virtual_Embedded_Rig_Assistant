@@ -11,6 +11,7 @@ import {
 } from "@vera/shared";
 import type Database from "better-sqlite3";
 import { DocumentsRepository, keywordEpoch } from "../storage/repos/documents.js";
+import { decodeCp1252 } from "../tools/binary.js";
 import { readGuardedFile, textLines } from "../tools/files.js";
 import { readWindow } from "../tools/read-window.js";
 import { PathGuard, runLogLocation } from "../workbench/path-guard.js";
@@ -68,7 +69,8 @@ export class DocumentViewer {
         if (parsed.end > window.totalLines) throw Error("Line bounds.");
         if (logSha256 && (window.prefixSha256 ?? window.sha256) !== logSha256)
           throw Error("Log changed since it was parsed.");
-        if (!utf8Log && doc && (doc.status !== "indexed" || doc.sha256 !== window.sha256))
+        // Only an index can be stale: a file whose indexing failed or is pending is read as it is.
+        if (!utf8Log && doc?.status === "indexed" && doc.sha256 !== window.sha256)
           throw Error("Stale index.");
         const bytes =
           utf8Log || managedLog
@@ -105,8 +107,9 @@ export class DocumentViewer {
         const lines = large
           ? []
           : textLines(
+              // Single-byte text reads as Windows-1252, as the read tool shows it.
               encoding === "latin1"
-                ? Buffer.from(bytes).toString("latin1")
+                ? decodeCp1252(bytes)
                 : new TextDecoder(encoding, { fatal: !utf8Log }).decode(bytes),
             );
         return {

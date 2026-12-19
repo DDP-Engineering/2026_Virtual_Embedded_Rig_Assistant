@@ -12,6 +12,7 @@ export function PrivacySettings({
   notifications,
   appPreferences,
   traySupported = false,
+  notificationsUnavailable = false,
   saving: savingPreferences,
   update,
   dirtyChanged,
@@ -20,6 +21,8 @@ export function PrivacySettings({
   notifications: Settings["notifications"];
   appPreferences: Pick<Settings, "keepComputerAwake" | "minimizeToTrayOnClose" | "memoryEnabled">;
   traySupported?: boolean;
+  /** Desktop notifications and their sounds do nothing in the Windows portable build. */
+  notificationsUnavailable?: boolean;
   saving: boolean;
   update: (patch: SettingsPatch) => Promise<boolean>;
   dirtyChanged?: ((dirty: boolean) => void) | undefined;
@@ -92,7 +95,12 @@ export function PrivacySettings({
           />
         </label>
       </section>
-      <NotificationControls preferences={alerts.draft} disabled={saving} change={alerts.set} />
+      <NotificationControls
+        preferences={alerts.draft}
+        disabled={saving}
+        nativeUnavailable={notificationsUnavailable}
+        change={alerts.set}
+      />
       <section className="data-settings-group" aria-labelledby="settings-background-heading">
         <h3 id="settings-background-heading">{t("privacy.backgroundGroup")}</h3>
         <div className="background-controls">

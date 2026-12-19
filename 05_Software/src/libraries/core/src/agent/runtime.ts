@@ -679,7 +679,19 @@ export class ReferenceRuntime implements AgentRuntime {
           final.stopReason === "length"
             ? `Not executed: your reply reached the output limit of ${view.reservedOutputTokens} tokens before this tool call was complete. Split large content into several smaller calls (for example, write the first part, then append the rest with edit).`
             : "Not executed: incomplete model response.";
-        for (const call of calls) this.transcript.push(toolResult(call, reason, true, this.host.now()));
+        // Only the call still being written when the limit hit (the reply's last block) was cut; an
+        // earlier call is complete and is told why it did not run instead of being called cut (H4).
+        const cut = final.content.at(-1);
+        const complete = `Not executed: this tool call was complete, but your reply reached the output limit of ${view.reservedOutputTokens} tokens later on, so the turn stopped before running any tool call. Call it again when you continue.`;
+        for (const call of calls)
+          this.transcript.push(
+            toolResult(
+              call,
+              final.stopReason === "length" && call !== cut ? complete : reason,
+              true,
+              this.host.now(),
+            ),
+          );
         if (final.stopReason === "length") this.outputLimit = true;
         return final.stopReason === "length" ? "limit" : final.stopReason;
       }

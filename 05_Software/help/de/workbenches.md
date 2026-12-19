@@ -10,7 +10,7 @@ Ein Workbench ist ein Projektordner, in dem VERA arbeitet: Quellcode, Datenblät
 4. Passen Sie bei Bedarf die anderen Abschnitte an (siehe Tabelle unten).
 5. Wählen Sie oben rechts **Workbench erstellen**.
 
-Ist der Ordner bereits ein Workbench, bietet VERA stattdessen **Diesen Workbench öffnen** an. Eine vorhandene `.vera/WORKBENCH.md` bleibt unverändert.
+Ist der Ordner bereits ein Workbench, bietet VERA stattdessen **Diesen Workbench öffnen** an. Eine vorhandene `.vera/WORKBENCH.md` bleibt unverändert. Andernfalls füllt die erste vorhandene Datei aus `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md` und `.github/copilot-instructions.md` im Stammordner, in dieser Reihenfolge, die **Anweisungen**; bearbeiten Sie den Text vor **Workbench erstellen**. Spätere Änderungen an dieser Datei werden nicht übernommen.
 
 Verwenden Sie einen Ordner auf einem lokalen Laufwerk. Netzwerkfreigaben werden nicht unterstützt.
 
@@ -22,6 +22,7 @@ Verwenden Sie einen Ordner auf einem lokalen Laufwerk. Netzwerkfreigaben werden 
 - **Aus Liste entfernen** entfernt nur den Eintrag; es wird keine Datei gelöscht.
 - Wurde ein Ordner verschoben oder gelöscht, zeigt sein Eintrag **Ordner fehlt**. Entfernen Sie ihn aus der Liste oder öffnen Sie den Ordner an seinem neuen Ort.
 - **Sitzungen anzeigen** und **Sitzungen ausblenden** klappen die Sitzungen eines Workbenchs in der Seitenleiste auf oder zu.
+- Beim Start öffnet VERA den Workbench wieder, der beim letzten Beenden geöffnet war, mit seiner letzten Sitzung. Nach **Workbench schließen** startet VERA ohne Workbench.
 
 Wählen Sie den Namen eines Workbenchs, um seine **Workbench-Übersicht** zu sehen: das Konversationsmodell, den Berechtigungsmodus, die indizierten und ausgeschlossenen Quellen und die Sitzungen.
 

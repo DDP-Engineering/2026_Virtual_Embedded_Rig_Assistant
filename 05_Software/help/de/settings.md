@@ -20,7 +20,7 @@
 
 VERA importiert sichtbare Nachrichten von Nutzer und Assistent in separate Sitzungen. Beim erneuten Import in dieselbe Workbench erscheint die Unterhaltung als bereits importiert. Wenn du in einer importierten Sitzung eine neue Nachricht sendest, kann der sichtbare Verlauf dem gewählten Anbieter als Kontext dienen.
 
-Wähle bei der manuellen Quellenauswahl den Ordner `projects` von Claude Code oder den Profilordner von Codex. VERA liest unkomprimierte JSONL-Transkripte. Bei einem erkannten Rücksprung zu einem früheren Zweig einer Claude-Unterhaltung meldet VERA einen Importfehler.
+Wähle bei der manuellen Quellenauswahl den Ordner `projects` von Claude Code oder den Profilordner von Codex. VERA liest unkomprimierte JSONL-Transkripte. Bei einer zurückgesetzten Claude-Unterhaltung importiert VERA den Zweig, mit dem Claude Code sie fortsetzt; ist dieser Zweig unvollständig, nennt die Zeile den Grund. Ein Chat, der noch geschrieben wird, schlägt mit diesem Grund fehl: Importiere ihn erneut, wenn er beendet ist.
 
 ## Daten & Datenschutz
 
@@ -38,7 +38,7 @@ Die Option **Freigabeanfragen im Hintergrund** ist standardmäßig aktiviert. Pr
 
 Klicke auf das Banner eines Hinweises, während VERA läuft, um die zugehörige Sitzung zu öffnen. VERA fragt nach, bevor ungespeicherte Änderungen verworfen werden.
 
-Unter Windows setzen Desktop-Hinweise eine installierte Version von VERA voraus. Die portable ZIP-Version nutzt die Sitzungsanzeigen, Freigabekarten und Fragekarten in VERA. Unter Linux benötigen Desktop-Hinweise einen Benachrichtigungsdienst. In unterstützten Umgebungen entscheidet das Betriebssystem, ob es Hinweise anzeigt, während VERA läuft. Wenn Hinweise ausbleiben, prüfe die Systembenachrichtigungen für VERA und den Modus „Nicht stören“. Die Sitzungsanzeigen, Freigabekarten und Fragekarten bleiben in VERA verfügbar.
+Unter Windows setzen Desktop-Hinweise eine installierte Version von VERA voraus. Die portable ZIP-Version nutzt die Sitzungsanzeigen, Freigabekarten und Fragekarten in VERA; dort sind die Benachrichtigungseinstellungen und Töne nicht verfügbar, und die Seite weist darauf hin. Unter Linux benötigen Desktop-Hinweise einen Benachrichtigungsdienst. In unterstützten Umgebungen entscheidet das Betriebssystem, ob es Hinweise anzeigt, während VERA läuft. Wenn Hinweise ausbleiben, prüfe die Systembenachrichtigungen für VERA und den Modus „Nicht stören“. Die Sitzungsanzeigen, Freigabekarten und Fragekarten bleiben in VERA verfügbar.
 
 ### Maskierung gespeicherter Geheimnisse
 

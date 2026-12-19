@@ -209,27 +209,72 @@ it("keeps the Codex thread identity and visible completed items after a rollback
   ]);
 });
 
-it.each(["base", null])("fails closed on a Claude rewind to %s", async (parent) => {
+const claudeMessage = (
+  role: "user" | "assistant",
+  uuid: string,
+  parentUuid: string | null,
+  content: string,
+) => ({ type: role, uuid, parentUuid, message: { role, content } });
+
+// F9: a rewound Claude chat failed with no reason; it now imports the branch Claude Code resumes.
+it.each([
+  ["base", ["First prompt", "Rewound prompt", "Rewound reply"]],
+  [null, ["Rewound prompt", "Rewound reply"]],
+])("imports the surviving branch of a Claude rewind to %s", async (parent, texts) => {
   const { claude, claudePath } = await fixture();
-  const message = (role: "user" | "assistant", uuid: string, parentUuid: string | null, content: string) => ({
-    type: role,
-    uuid,
-    parentUuid,
-    message: { role, content },
-  });
   await writeFile(
     claudePath,
     [
-      message("user", "base", null, "First prompt"),
-      message("assistant", "branch", "base", "Earlier reply"),
-      message("user", "old", "branch", "Abandoned prompt"),
-      message("user", "new", parent, "Rewound prompt"),
+      claudeMessage("user", "base", null, "First prompt"),
+      claudeMessage("assistant", "branch", "base", "Earlier reply"),
+      claudeMessage("user", "old", "branch", "Abandoned prompt"),
+      claudeMessage("user", "new", parent, "Rewound prompt"),
+      { type: "system", uuid: "note", parentUuid: "new", content: "Internal" },
+      claudeMessage("assistant", "answer", "note", "Rewound reply"),
     ]
       .map((line) => JSON.stringify(line))
       .join("\n"),
   );
   const chat = (await discoverChats("claude", claude)).chats[0]!;
-  await expect(readChat(chat)).rejects.toThrow("branched Claude chat");
+  expect((await readChat(chat)).map(({ text }) => text)).toEqual(texts);
+});
+
+// F9: the user learns why a chat could not be imported instead of a bare "Import failed".
+it("says a chat is still being written or a rewound Claude chat has no complete branch", async () => {
+  const { root, claude, codex, claudePath, codexPath } = await fixture();
+  await writeFile(
+    claudePath,
+    [
+      claudeMessage("user", "base", null, "First prompt"),
+      claudeMessage("assistant", "branch", "base", "Earlier reply"),
+      claudeMessage("user", "new", "base", "Rewound prompt"),
+      claudeMessage("assistant", "answer", "lost", "Reply to a missing record"),
+    ]
+      .map((line) => JSON.stringify(line))
+      .join("\n"),
+  );
+  const complete = JSON.stringify({ type: "event_msg", payload: { type: "user_message", message: "Hi" } });
+  await writeFile(codexPath, `${complete}\n{"type":"event_msg","payload":{"type":"agent_mes`);
+  const write = vi.fn(async () => true);
+  const host = new ChatImports({
+    roots: { claude, codex },
+    recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
+    scrub: (text) => text,
+    withWorkbench: async (_destination, task) => task(write),
+  });
+  const catalog = await host.list();
+  const id = (source: string) => catalog.chats.find((chat) => chat.source === source)!.id;
+  expect(
+    await host.import({ destination: catalog.destinations[0]!.key, ids: [id("codex"), id("claude")] }),
+  ).toEqual([
+    { id: id("codex"), status: "failed", reason: "in-progress" },
+    { id: id("claude"), status: "failed", reason: "rewound" },
+  ]);
+  // A damaged record before the end is not a chat in progress.
+  await writeFile(codexPath, `{"type":\n${complete}`);
+  const [result] = await host.import({ destination: catalog.destinations[0]!.key, ids: [id("codex")] });
+  expect(result).toEqual({ id: id("codex"), status: "failed" });
+  expect(write).not.toHaveBeenCalled();
 });
 
 it("creates the Codex session title from the surviving chat after the original prompt was rolled back", async () => {

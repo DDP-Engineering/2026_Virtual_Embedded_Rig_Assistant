@@ -27,9 +27,9 @@ through its API. [IPC boundary](ipc-boundary.md) owns shared contracts, dispatch
 
 ## Public interface
 
-- Open in browser on a scoped HTML chat link shows the canonical file in a native confirmation with Cancel as the default. Main resolves the approved path again before handing it to the OS HTML file association.
+- Open in browser on a scoped HTML chat link shows the canonical file in a native confirmation on every activation, with Open as the default button and Cancel as the Escape/close response (no remembered approval). Main resolves the approved path again before handing it to the OS HTML file association.
 
-- Settings > Import chats asynchronously lists plain Claude Code project and Codex session and archive JSONL metadata from local roots. Source selection can open a native folder dialog. The page uses a typed batch import, retains selected rows across pager pages, offers a recent workbench as destination, and shows imported, duplicate and failed outcomes. Codex uses completed display messages and applies rollback markers; a detected Claude rewind branch fails that item. The native `import-chats.spec.ts` verifies the main window stays on its original workbench while a background destination receives the new sessions.
+- Settings > Import chats asynchronously lists plain Claude Code project and Codex session and archive JSONL metadata from local roots. Source selection can open a native folder dialog. The page uses a typed batch import, retains selected rows across pager pages, offers a recent workbench as destination, and shows imported, duplicate and failed outcomes. Codex uses completed display messages and applies rollback markers; a detected Claude rewind imports the parent chain of the last linked record (the branch Claude Code resumes) and fails with reason `rewound` when that chain has a missing or repeated link or a visible unlinked message. An unparsable final record fails with reason `in-progress` (the source tool is still writing); one earlier fails without a reason. The page shows each reason. The native `import-chats.spec.ts` verifies the main window stays on its original workbench while a background destination receives the new sessions.
 
 Desktop main requests silent generic localized notifications for eligible ordinary completions, pending
 approvals and pending questions. Dispatch reads saved preferences and the native window state.
@@ -45,7 +45,8 @@ delivery, invalidates a matching click token and dismisses the native alert when
 restores and focuses the window. Packaged Windows uses the NSIS production or test AppUserModelID and
 an opaque toast launch tag for Electron's current-process click callback. OS delivery and dismissal are
 best effort. Windows portable mode uses in-app Activity, session indicators and request cards. It bypasses the
-Electron presenter and its Start Menu and COM registration (REQ-PLAT-99eec2f1). The Linux desktop needs
+Electron presenter and its Start Menu and COM registration (REQ-PLAT-99eec2f1); Settings learns this from
+`app.info` (win32 and `portable`) and shows a note above disabled Notifications controls. The Linux desktop needs
 a notification service. Approval and question responses stay in the chat. Closing the last window
 follows the saved tray preference when that capability is available.
 

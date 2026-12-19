@@ -119,7 +119,11 @@ after trimming) are required; every block has its schema default.
 
 - WorkbenchService.inspect(folder) returns the canonical folder, its final segment as suggested name,
   whether .vera/workbench.yaml exists, existing .vera/WORKBENCH.md text or null and the workbench/user
-  skills for that folder, without writing. IPC `workbench.inspect`.
+  skills for that folder, without writing. IPC `workbench.inspect`. Without a kept WORKBENCH.md,
+  `agentInstructions` is `{ file, text }` of the first usable root file among AGENTS.md, CLAUDE.md,
+  QWEN.md, GEMINI.md and .github/copilot-instructions.md (names compared without case, the conventional
+  spelling preferred, `file` in its real spelling); a link, a non-file, a file over 128 KiB or one that is
+  not UTF-8 is skipped; otherwise null. The text is a draft only: nothing is copied until Create.
 - WorkbenchService.scanDocuments(folder), previewDocuments(folder, docs) and relativeFolder(root, picked)
   (core workbench/documents-scan.ts; IPC workbench.scanDocs/previewDocs/relativeFolder). The scan walks at most
   20000 entries and 8 levels without links or ignored paths and returns first-level folders holding PDF, office,
@@ -217,6 +221,7 @@ after trimming) are required; every block has its schema default.
 - REQ-FUNC-bfd14725 — confined bounded ignored-path completion.
 - REQ-DATA-dfbfac7c — persisted recent lifecycle and derived missing state.
 - REQ-FUNC-81ce68df — non-writing folder inspection.
+- REQ-FUNC-edbecac8 / REQ-FUNC-fb33bffd — agent instructions file found by inspection, and the files it skips.
 - REQ-FUNC-3815bacc / REQ-FUNC-38107da8 — create with initial configuration; invalid draft rejected before writes.
 - REQ-FUNC-4ee03ca8 / REQ-FUNC-ad5868a2 / REQ-FUNC-817bbf83 / REQ-FUNC-03b73d56 — bounded documentation scan, selection preview with its count guard and in-workbench relative folders.
 - REQ-TEST-6a6c266d — compiled instrumented picker and release exclusion.

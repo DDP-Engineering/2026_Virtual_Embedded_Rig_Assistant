@@ -336,6 +336,7 @@ export function SessionList({
             aria-expanded={open}
             aria-controls={group}
             aria-label={t("chat.childSessions", { title: s.title || t("chat.untitled") })}
+            title={t("chat.childSessions", { title: s.title || t("chat.untitled") })}
             onClick={() => {
               const next = new Set(collapsed);
               if (open) next.add(s.id);
@@ -405,8 +406,15 @@ export function SessionList({
             rowKeys(true)(event);
           }}
         >
-          <summary aria-label={t("chat.actionsNamed", { title: s.title || t("chat.untitled") })}>
+          {/* Named by its hidden text too: a summary has no button role in every accessibility tree (F9). */}
+          <summary
+            aria-label={t("chat.actionsNamed", { title: s.title || t("chat.untitled") })}
+            title={t("chat.actionsNamed", { title: s.title || t("chat.untitled") })}
+          >
             <Ellipsis aria-hidden="true" />
+            <span className="sr-only">
+              {t("chat.actionsNamed", { title: s.title || t("chat.untitled") })}
+            </span>
           </summary>
           <div className="session-actions">
             {movable && (

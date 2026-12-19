@@ -378,6 +378,7 @@
     "notificationSoundImportDuration": "Audio must last 0.3 to 5 seconds.",
     "notificationSoundImportUnreadable": "This sound could not be read or saved.",
     "notificationSoundLibraryError": "The local sound library could not be opened.",
+    "notificationsPortable": "The Windows portable version cannot show desktop notifications or play their sounds, so these settings have no effect. Session indicators, approval cards and question cards in VERA still alert you. Install VERA to use desktop notifications.",
     "notificationSoundUnavailable": "Sound unavailable",
     "notificationNever": "Never",
     "notificationBackground": "In background",
@@ -420,7 +421,9 @@
     "imported": "Imported",
     "duplicate": "Already imported",
     "failed": "Import failed",
-    "tooLarge": "Too large to import: at most 4 MiB of text and 20,000 messages"
+    "tooLarge": "Too large to import: at most 4 MiB of text and 20,000 messages",
+    "inProgress": "This chat is still being written. Import it again when it ends.",
+    "rewound": "This rewound Claude Code chat cannot be read: its current branch is incomplete."
   },
   "appearance": {
     "interfaceGroup": "Interface",
@@ -1635,6 +1638,7 @@
     "noFolder": "No folder selected. Choose one to set up the other sections.",
     "existing": "This folder is already a workbench.",
     "openExisting": "Open this workbench",
+    "instructionsFromAgent": "Taken from {{file}} in this folder. Edit it here before creating the workbench; later changes to {{file}} are not copied.",
     "instructionsKept": "This folder already has .vera/WORKBENCH.md. Creating the workbench keeps it unchanged; edit it afterwards from the workbench editor.",
     "noSkills": "No skills found. Add skills later from the workbench editor."
   },

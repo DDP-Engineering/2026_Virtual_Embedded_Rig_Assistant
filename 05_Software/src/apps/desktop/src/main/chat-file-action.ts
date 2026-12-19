@@ -20,7 +20,10 @@ const browserLabels = {
   fr: ["Annuler", "Ouvrir dans le navigateur"],
 } as const;
 
-/** Supplies the resolved path and an explicit, non-default Open action. */
+/**
+ * Supplies the resolved path for an explicit Open action (REQ-UX-5c3a76db). The user activated the
+ * link to open the report, so Enter opens it; Escape and closing the dialog still cancel.
+ */
 export function chatHtmlConfirmation(language: HelpLanguage, path: string) {
   const [cancel, open] = browserLabels[language];
   return {
@@ -28,7 +31,7 @@ export function chatHtmlConfirmation(language: HelpLanguage, path: string) {
     message: open,
     detail: path,
     buttons: [cancel, open],
-    defaultId: 0,
+    defaultId: 1,
     cancelId: 0,
     noLink: true,
   };

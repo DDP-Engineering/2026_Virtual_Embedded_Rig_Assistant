@@ -18,6 +18,16 @@ export class ChatTooLargeError extends Error {
     this.name = "ChatTooLargeError";
   }
 }
+/**
+ * A chat the user can import later or not at all, with the reason to show: its last record is
+ * still being written, or a rewound Claude chat whose surviving branch cannot be followed.
+ */
+export class ChatUnreadableError extends Error {
+  constructor(readonly reason: "in-progress" | "rewound") {
+    super(reason === "in-progress" ? "chat is still being written" : "branched Claude chat");
+    this.name = "ChatUnreadableError";
+  }
+}
 const uuidPattern = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const claudeName = new RegExp(`^(${uuidPattern})\\.jsonl$`, "i");
 const codexName = new RegExp(`^rollout-.+-(${uuidPattern})(?:_${uuidPattern})?\\.jsonl$`, "i");
@@ -275,9 +285,15 @@ export async function readChat(chat: SourceChat): Promise<Message[]> {
   const projection: Message[] = [];
   const pending: Projected[] = [];
   const claudeAncestors = new Map<string, number>();
+  // Every linked Claude record, so a rewound chat can be read along the branch that survived.
+  const claudeRecords = new Map<string, { parent: unknown; message: Message | undefined }>();
+  let claudeLeaf: string | undefined;
+  let claudeRewound = false;
+  let claudeUnlinked = false;
   let candidates = 0;
   let textBytes = 0;
   let claudeVisible = 0;
+  let unfinished = false;
 
   function flush() {
     const priorities: Record<MessageRole, number> = { user: 0, assistant: 0 };
@@ -290,7 +306,16 @@ export async function readChat(chat: SourceChat): Promise<Message[]> {
 
   for await (const line of lines(chat, false)) {
     if (!line.trim()) continue;
-    const record = object(JSON.parse(line));
+    // Only the last record may be cut off: the source tool is still appending to the chat.
+    if (unfinished) throw new Error("invalid chat record");
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      unfinished = true;
+      continue;
+    }
+    const record = object(parsed);
     if (!record) throw new Error("invalid chat record");
     const message = projectMessage(chat.source, record);
     if (chat.source === "codex") {
@@ -319,17 +344,51 @@ export async function readChat(chat: SourceChat): Promise<Message[]> {
       const ancestor = typeof parent === "string" ? claudeAncestors.get(parent) : undefined;
       const rewound =
         parent === null ? claudeVisible > 0 : ancestor !== undefined && ancestor < claudeVisible;
-      if (message?.role === "user" && message.text && rewound) throw new Error("branched Claude chat");
+      if (message?.role === "user" && message.text && rewound) claudeRewound = true;
       claudeAncestors.set(record.uuid, claudeVisible + (message?.text ? 1 : 0));
-    }
+      claudeRecords.set(record.uuid, {
+        parent,
+        message: message?.text ? { role: message.role, text: message.text } : undefined,
+      });
+      claudeLeaf = record.uuid;
+    } else if (chat.source === "claude" && message?.text) claudeUnlinked = true;
     if (!message) continue;
     if (chat.source === "claude" && message.text) claudeVisible++;
     textBytes += Buffer.byteLength(message.text);
     if (textBytes > maxTextBytes || ++candidates > maxMessages) throw new ChatTooLargeError();
     pending.push(message);
   }
+  if (unfinished) throw new ChatUnreadableError("in-progress");
   flush();
-  const messages = projection.filter(({ text }) => text);
+  const messages = claudeRewound
+    ? survivingClaudeBranch(claudeRecords, claudeLeaf, claudeUnlinked)
+    : projection.filter(({ text }) => text);
   if (!messages.length) throw new Error("empty chat");
   return messages;
+}
+
+/**
+ * Claude Code appends a rewound conversation as a new branch whose first record points back to the
+ * message it was rewound to. The chat shown on resume is the chain from the last record to its root.
+ */
+function survivingClaudeBranch(
+  records: ReadonlyMap<string, { parent: unknown; message: Message | undefined }>,
+  leaf: string | undefined,
+  unlinked: boolean,
+): Message[] {
+  // A visible message outside the chain, or a chain with a missing or repeated link, has no
+  // single surviving branch to import.
+  if (unlinked || !leaf) throw new ChatUnreadableError("rewound");
+  const branch: Message[] = [];
+  const visited = new Set<string>();
+  let id: unknown = leaf;
+  while (typeof id === "string") {
+    const record = records.get(id);
+    if (!record || visited.has(id)) throw new ChatUnreadableError("rewound");
+    visited.add(id);
+    if (record.message) branch.push(record.message);
+    id = record.parent;
+  }
+  if (id !== null && id !== undefined) throw new ChatUnreadableError("rewound");
+  return branch.reverse();
 }

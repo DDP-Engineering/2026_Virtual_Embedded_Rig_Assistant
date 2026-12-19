@@ -203,6 +203,28 @@ export function Transcript({
     node.addEventListener(TRANSCRIPT_FOLLOW, follow);
     return () => node.removeEventListener(TRANSCRIPT_FOLLOW, follow);
   }, []);
+  // A width change (the right panel opening or closing, a window resize) rewraps the text without a
+  // scroll event: a reader at the end stays at the end (F9).
+  useEffect(() => {
+    const node = scroll.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      // Hidden (behind Settings, Help or Plugins) there is no layout to follow.
+      if (!node.clientHeight) return;
+      if (following.current && !away.current && suspended.current === null && !toTop.current)
+        node.scrollTop = node.scrollHeight;
+    });
+    observer.observe(node);
+    if (content.current) observer.observe(content.current);
+    return () => observer.disconnect();
+  }, []);
+  // Hiding the conversation drops its layout and with it the scroll offset: shown again, a reader who
+  // had scrolled up is back where they left (a following reader is pinned by the effect below).
+  useLayoutEffect(() => {
+    const node = scroll.current;
+    if (!node || following.current || Math.abs(node.scrollTop - lastTop.current) < 2) return;
+    node.scrollTop = lastTop.current;
+  }, []);
   // Outside the verbose view a reply that is still only reasoning shows that it is working (A10).
   const lastReasoning = Object.keys(reasoning).at(-1);
   const thinking =

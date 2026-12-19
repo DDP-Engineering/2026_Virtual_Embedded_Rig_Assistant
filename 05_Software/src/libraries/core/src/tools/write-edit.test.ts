@@ -195,6 +195,69 @@ it("matches an LF passage of a file with mixed line endings as it is written", a
     "int a;\r\nint e;\r\nint b;\nint C;\nint d;\r\n",
   );
 });
+it("matches a passage that crosses CRLF and LF lines and keeps each line's ending (H4)", async () => {
+  await writeFile(join(root, "file.txt"), "int a;\r\nint b;\r\nint c;\nint d;\nint e;\r\n");
+  const ctx = context();
+  await read(ctx);
+  // Neither as written (LF) nor as CRLF: the passage changes ending style after its first line.
+  expect(await edit(ctx, "int b;\nint c;\nint d;", "int B;\nint C;\nint D;")).toMatchObject({
+    replacements: 1,
+  });
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe(
+    "int a;\r\nint B;\r\nint C;\nint D;\nint e;\r\n",
+  );
+  // A longer replacement continues with the last ending of the text it replaces; the rest is untouched.
+  ctx.change.callId = crypto.randomUUID();
+  await edit(ctx, "int a;\nint B;\nint C;\n", "int a;\nint B;\nint x;\nint y;\n");
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe(
+    "int a;\r\nint B;\r\nint x;\nint y;\nint D;\nint e;\r\n",
+  );
+  // Matches are still counted: an ambiguous passage needs replaceAll.
+  await writeFile(join(root, "file.txt"), "x\r\ny\nx\ny\r\n");
+  await read(ctx);
+  ctx.change.callId = crypto.randomUUID();
+  await expect(edit(ctx, "x\r\ny\r\n", "z\n")).rejects.toThrow(/2 matches/);
+  ctx.change.callId = crypto.randomUUID();
+  expect(await edit(ctx, "x\r\ny\r\n", "z\n", true)).toMatchObject({ replacements: 2 });
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe("z\r\nz\n");
+});
+it("reports unknown line counts when the diff runs out of its budget (H4)", async () => {
+  const before = Array.from({ length: 3000 }, (_, index) => `old ${index}`).join("\n");
+  const after = Array.from({ length: 3000 }, (_, index) => `new ${index}`).join("\n");
+  await writeFile(join(root, "file.txt"), `${before}\n`);
+  const ctx = context();
+  await read(ctx);
+  const result = await edit(ctx, before, after);
+  expect(result).toMatchObject({ replacements: 1, diffIncomplete: true });
+  expect(result).not.toHaveProperty("added");
+  expect(result).not.toHaveProperty("removed");
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe(`${after}\n`);
+});
+it("edits a Windows-1252 file with the characters read shows (H4)", async () => {
+  // A euro sign and curly quotes are bytes 0x80, 0x93 and 0x94; read shows them as such.
+  const original = Buffer.concat([
+    Buffer.from("// price "),
+    Buffer.from([0x80, 0x20, 0x93]),
+    Buffer.from("net"),
+    Buffer.from([0x94]),
+    Buffer.from("\nint gain = 1;\n"),
+  ]);
+  await writeFile(join(root, "file.txt"), original);
+  const ctx = context();
+  expect(await read(ctx)).toMatchObject({ text: "1: // price € “net”\n2: int gain = 1;" });
+  await edit(ctx, "€ “net”", "€ “gross”");
+  expect(await readFile(join(root, "file.txt"))).toEqual(
+    Buffer.concat([
+      Buffer.from("// price "),
+      Buffer.from([0x80, 0x20, 0x93]),
+      Buffer.from("gross"),
+      Buffer.from([0x94]),
+      Buffer.from("\nint gain = 1;\n"),
+    ]),
+  );
+  ctx.change.callId = crypto.randomUUID();
+  await expect(edit(ctx, "gain", "Ω")).rejects.toThrow(/Windows-1252/);
+});
 it("keeps CRLF, the BOM and a Latin-1 encoding when a file is overwritten", async () => {
   const ctx = context();
   const overwrite = async (before: string | Buffer, content: string) => {

@@ -10,7 +10,7 @@ A workbench is a project folder that VERA works in: sources, datasheets, schemat
 4. Optionally adjust the other sections (see the table below).
 5. Select **Create a workbench** at the top right.
 
-If the folder already is a workbench, VERA offers **Open this workbench** instead. An existing `.vera/WORKBENCH.md` is kept unchanged.
+If the folder already is a workbench, VERA offers **Open this workbench** instead. An existing `.vera/WORKBENCH.md` is kept unchanged. Otherwise, if the folder root holds `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md` or `.github/copilot-instructions.md`, the first of them in that order fills **Instructions**; edit the text before **Create a workbench**. Later changes to that file are not copied.
 
 Use a folder on a local disk. Network shares are not supported.
 
@@ -22,6 +22,7 @@ Use a folder on a local disk. Network shares are not supported.
 - **Remove from list** only removes the entry; no file is deleted.
 - If a folder was moved or deleted, its entry shows **Folder missing**. Remove it from the list, or open the folder at its new place.
 - **Show sessions** and **Hide sessions** expand or collapse the sessions of a workbench in the sidebar.
+- When VERA starts, it reopens the workbench that was open when it last closed, on its last session. After **Close workbench**, VERA starts without a workbench.
 
 Select a workbench name to see its **Workbench overview**: the conversation model, the permission mode, the indexed and excluded sources and the sessions.
 

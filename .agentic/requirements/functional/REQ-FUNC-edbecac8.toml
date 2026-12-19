@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-edbecac8"
+
+title = "Find an agent instructions file when inspecting a folder"
+
+status = "active"
+
+requirement = "When a folder without .vera/WORKBENCH.md is inspected for workbench creation, VERA shall return as the instructions draft the text of the first usable file among AGENTS.md, CLAUDE.md, QWEN.md, GEMINI.md and .github/copilot-instructions.md in the folder root, in that order and matching each name without regard to letter case, together with that file's root-relative name, and shall return no draft and no name when none of them is usable."
+
+verification = "service.test.ts: a folder holding CLAUDE.md and QWEN.md returns CLAUDE.md's text and name; adding agents.md (lower case) returns its text instead; a folder holding only .github/copilot-instructions.md returns that file; an AGENTS.md inside a subfolder is not returned; a folder with .vera/WORKBENCH.md returns WORKBENCH.md as kept instructions and no agent draft; inspection writes nothing to the folder; on POSIX file systems, a usable agents.md is returned when AGENTS.md is a folder."
+
+affected_paths = ["05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/workbench/service.test.ts::drafts instructions from the first agent instructions file in the folder root", "05_Software/src/libraries/shared/src/workbench-create-ipc.test.ts", "05_Software/src/libraries/core/src/workbench/service.test.ts::skips a linked agent instructions file and tries every spelling of a name"]
+
+spec = ""
+
+priority = "normal"
+rationale = "A folder prepared for another coding agent already holds the instructions the engineer wants in VERA."
+
+created = 2026-12-18
+updated = 2026-12-18

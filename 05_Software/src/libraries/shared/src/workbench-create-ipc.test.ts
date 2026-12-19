@@ -42,9 +42,20 @@ it("validates strict workbench creation drafts and inspection results", () => {
       name: "bench",
       existing: false,
       instructions: null,
+      agentInstructions: { file: "AGENTS.md", text: "# Rules" },
       skills: [],
     }),
   ).toBeTruthy();
+  expect(
+    inspect.response.safeParse({
+      folder: "C:/bench",
+      name: "bench",
+      existing: false,
+      instructions: null,
+      agentInstructions: { file: "", text: "# Rules" },
+      skills: [],
+    }).success,
+  ).toBe(false);
   expect(
     inspect.response.safeParse({ folder: "C:/bench", name: "bench", existing: false, skills: [] }).success,
   ).toBe(false);

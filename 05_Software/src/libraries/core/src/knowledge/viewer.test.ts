@@ -171,8 +171,29 @@ it("opens exact page ranges, duplicate heading anchors and unindexed file-tool l
       "missing#L1-L1",
     ])
       await expect(viewer.open(ref)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    // A file whose indexing failed (or is still pending) has no index to be stale: its lines open as read.
+    await writeFile(join(root, "README.md"), "# Project\nBuild with npm.\n");
+    for (const status of ["failed", "pending"] as const) {
+      rows.save({
+        path: "README.md",
+        kind: "markdown",
+        sha256: status === "failed" ? "0".repeat(64) : null,
+        bytes: 26,
+        mtime: new Date().toISOString(),
+        pages: null,
+        status,
+        error: status === "failed" ? "PROCESSING" : null,
+        indexedAt: null,
+      });
+      expect(await viewer.open("README.md#L2-L2")).toMatchObject({
+        start: 2,
+        lines: ["# Project", "Build with npm."],
+      });
+    }
     await writeFile(join(root, "docs/a.md"), "# Changed\n");
     await expect(viewer.open("docs/a.md#h=power")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    // An indexed file changed since indexing is still refused.
+    await expect(viewer.open("docs/a.md#L1-L1")).rejects.toMatchObject({ code: "NOT_FOUND" });
     await writeFile(join(root, "binary.log"), new Uint8Array([0, 1, 2]));
     await expect(viewer.open("binary.log#L1-L1")).rejects.toMatchObject({ code: "NOT_FOUND" });
     await writeFile(join(root, ".vera/.veraignore"), "boot.log\n");

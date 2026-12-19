@@ -8,9 +8,10 @@ import { replaceFile } from "../artifacts/store.js";
 import type { ProgramChangeRequest } from "../plugins/program-request.js";
 import { type GuardedPath, PathGuard } from "../workbench/path-guard.js";
 import type { WriteQueue } from "../workbench/write-queue.js";
-import { isBinary, utf16Bom } from "./binary.js";
+import { decodeCp1252, encodeCp1252, isBinary, utf16Bom } from "./binary.js";
 import type { ToolContext } from "./context.js";
 import { toolPathGuard } from "./context.js";
+import { lineEndingMatches, replaceKeepingLineEndings } from "./line-endings.js";
 
 export const writeParams = z.strictObject({ path: z.string().min(1), content: z.string() });
 export const editParams = z.strictObject({
@@ -161,24 +162,23 @@ export async function prepareChange(
   if (before !== null && isBinary(before)) throw Error("Cannot change a binary file with text tools.");
   let replacements = 0;
   let output: string;
-  // A file that is not valid UTF-8 (cp1252 vendor sources) is changed byte for byte as latin1; decoding it
-  // as UTF-8 would turn every such byte in the whole file into U+FFFD on save. A rewrite keeps that
-  // encoding while its text fits it, and becomes UTF-8 only when it brings a character Latin-1 lacks.
-  const latin1Text = (value: string) => !Array.from(value).some((char) => char.charCodeAt(0) > 0xff);
+  // A file that is not valid UTF-8 (cp1252 vendor sources) is changed byte for byte as Windows-1252, the
+  // decoding read shows; decoding it as UTF-8 would turn every such byte in the whole file into U+FFFD on
+  // save. Every byte decodes and encodes back to itself. A rewrite keeps that encoding while its text
+  // fits it, and becomes UTF-8 only when it brings a character Windows-1252 lacks.
   const legacy = before !== null && !Buffer.from(before.toString("utf8"), "utf8").equals(before);
-  const encoding: BufferEncoding =
-    legacy && (!("content" in args) || latin1Text(args.content)) ? "latin1" : "utf8";
-  const original = before?.toString(encoding) ?? "";
-  if (encoding === "latin1" && "newString" in args && !latin1Text(args.newString))
+  const singleByte = legacy && (!("content" in args) || encodeCp1252(args.content) !== undefined);
+  const original = before === null ? "" : singleByte ? decodeCp1252(before) : before.toString("utf8");
+  if (singleByte && "newString" in args && encodeCp1252(args.newString) === undefined)
     throw Error(
-      "This file is not UTF-8. Use only Latin-1 characters in newString, or rewrite it with write.",
+      "This file is not UTF-8. Use only Windows-1252 characters in newString, or rewrite it with write.",
     );
   if ("content" in args) {
     output = args.content;
     if (before !== null) {
       // An overwrite keeps the file's format, as edit does: models write LF and no BOM, and a file that
       // silently changes its line endings shows every line as changed in the approval and in Git.
-      const bom = encoding === "utf8" && original.startsWith("\ufeff") && !output.startsWith("\ufeff");
+      const bom = !singleByte && original.startsWith("\ufeff") && !output.startsWith("\ufeff");
       if (original.includes("\r\n") && !/(?<!\r)\n/.test(original) && !output.includes("\r"))
         output = output.replace(/\n/g, "\r\n");
       if (bom) output = `\ufeff${output}`;
@@ -193,19 +193,24 @@ export async function prepareChange(
     // Then the CRLF form, for a model that sends LF for a CRLF file.
     const exact = text.split(args.oldString);
     const parts = exact.length > 1 ? exact : text.split(normalize(args.oldString));
-    // The replacement follows the line endings of what it replaces.
-    const newString =
-      exact.length > 1 && /(?<!\r)\n/.test(args.oldString) ? args.newString : normalize(args.newString);
-    replacements = parts.length - 1;
+    // Last, with CRLF and LF alike: a passage that crosses from CRLF lines into LF lines.
+    const mixed = parts.length > 1 ? [] : lineEndingMatches(text, args.oldString);
+    replacements = parts.length > 1 ? parts.length - 1 : mixed.length;
     if (!replacements)
       throw Error(
         "oldString was not found. Read the file and use its exact text, without the line-number prefix.",
       );
     if (replacements > 1 && !args.replaceAll)
       throw Error(`oldString has ${replacements} matches. Use unique text or replaceAll.`);
-    output = bom + parts.join(newString);
+    // The replacement follows the line endings of what it replaces.
+    const newString =
+      exact.length > 1 && /(?<!\r)\n/.test(args.oldString) ? args.newString : normalize(args.newString);
+    output =
+      bom +
+      (parts.length > 1 ? parts.join(newString) : replaceKeepingLineEndings(text, mixed, args.newString));
   }
-  const after = Buffer.from(output, encoding);
+  const after = singleByte ? encodeCp1252(output) : Buffer.from(output, "utf8");
+  if (!after) throw Error("This file is not UTF-8. Use only Windows-1252 characters.");
   const afterSha256 = hash(after);
   const unchanged = beforeSha256 === afterSha256;
   const changePath = guard.scope === "filesystem" ? target.absolute.replaceAll("\\", "/") : target.relative;
@@ -237,10 +242,13 @@ export async function prepareChange(
     protected: protectedPath(target.relative),
     ...(guard.scope === "filesystem" ? { scope: "filesystem" as const } : {}),
   });
+  // A diff that ran out of its budget counted nothing: the line counts are unknown, not zero.
   const result =
     tool === "write"
       ? { path: changePath, bytes: after.length, created: before === null }
-      : { path: changePath, replacements, added, removed };
+      : !unchanged && !patch
+        ? { path: changePath, replacements, diffIncomplete: true }
+        : { path: changePath, replacements, added, removed };
   if (unchanged)
     return Object.freeze({
       request,

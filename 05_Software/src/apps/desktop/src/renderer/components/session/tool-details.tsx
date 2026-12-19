@@ -98,6 +98,8 @@ const actionIndex = {
   ask_user: 34,
   discover_tools: 35,
 } as const;
+/** The characters of one result row's snippet shown in the details. */
+const SNIPPET_CHARS = 2000;
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -268,7 +270,13 @@ export const ToolDetails = memo(function ToolDetails({
                 return name || snippet ? (
                   <li key={String(index)}>
                     {name && <strong>{name}</strong>}
-                    {snippet && <pre>{snippet.slice(0, 2000)}</pre>}
+                    {snippet && (
+                      <pre>
+                        {snippet.slice(0, SNIPPET_CHARS)}
+                        {/* A cut snippet says so, with the characters it leaves out (H4). */}
+                        {snippet.length > SNIPPET_CHARS && ` … (+${snippet.length - SNIPPET_CHARS})`}
+                      </pre>
+                    )}
                   </li>
                 ) : null;
               })}

@@ -9,6 +9,8 @@ import { ErrorMessage } from "./error-message.js";
 
 /** The Runs list refreshes this often while the tab is shown. */
 const REFRESH_MS = 1000;
+/** Live output this close to its end (fractional scroll positions, zoom) still counts as at the end. */
+const FOLLOW_SLACK_PX = 4;
 
 function useStateLabels() {
   const { t } = useTranslation();
@@ -113,10 +115,14 @@ function RunRow({
     refetchInterval: running ? REFRESH_MS : false,
   });
   const output = useRef<HTMLPreElement>(null);
+  // Live output follows its end only while the view is at the end: reading back stops it until the user
+  // scrolls down again.
+  const following = useRef(true);
   // The tail starts at a whole line, like every cut output.
   const text = log.data && lineTail(log.data.text, 12000);
   useEffect(() => {
-    if (text !== undefined && output.current) output.current.scrollTop = output.current.scrollHeight;
+    if (text !== undefined && output.current && following.current)
+      output.current.scrollTop = output.current.scrollHeight;
   }, [text]);
   const duration = run.durationMs ?? Math.max(0, now - Date.parse(run.startedAt));
   const seconds = (duration / 1000).toFixed(3);
@@ -197,8 +203,17 @@ function RunRow({
       )}
       {run.command && log.isError && <ErrorMessage error={log.error} />}
       {run.command && text?.trim() && (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the live log supports keyboard scrolling.
-        <pre ref={output} className="run-log run-live-output" data-run-output tabIndex={0}>
+        <pre
+          ref={output}
+          className="run-log run-live-output"
+          data-run-output
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: the live log supports keyboard scrolling.
+          tabIndex={0}
+          onScroll={(event) => {
+            const view = event.currentTarget;
+            following.current = view.scrollHeight - view.scrollTop - view.clientHeight <= FOLLOW_SLACK_PX;
+          }}
+        >
           {text}
         </pre>
       )}

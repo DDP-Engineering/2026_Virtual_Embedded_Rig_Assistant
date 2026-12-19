@@ -138,9 +138,13 @@ test("each workbench heading shows its running and awaiting sessions, background
   expect(shown(alpha)).toBe(false);
   expect(toggle(alpha).getAttribute("aria-expanded")).toBe("false");
   expect(control(alpha)?.dataset.activity).toBe("awaiting_approval");
-  expect(summary(alpha).textContent).toBe("1");
+  expect(summary(alpha).querySelector("span[aria-hidden]")?.textContent).toBe("1");
   expect(summary(alpha).getAttribute("aria-label")).toBe(
     "Active sessions in Alpha: running 0, awaiting approval 1",
+  );
+  // Named by its text too, where a summary has no button role (F9).
+  expect(summary(alpha).querySelector(".sr-only")?.textContent).toBe(
+    summary(alpha).getAttribute("aria-label"),
   );
   // A workbench that is not open lists nothing.
   expect(heading(gamma)).toBeTruthy();

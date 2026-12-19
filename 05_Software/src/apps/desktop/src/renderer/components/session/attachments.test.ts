@@ -188,7 +188,8 @@ test("a taken composer focus request never pulls a later document tab back to Ch
   expect(document.activeElement).toBe(message());
   // Leave the chat area and come back through a document: the old request is gone.
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="plugins-nav"]')?.click());
-  expect(container.querySelector("[data-document-tabs]")).toBeNull();
+  // Plugins hides the chat area, which stays mounted (F9).
+  expect(container.querySelector<HTMLElement>(".document-tabs")?.style.display).toBe("none");
   await openDocs();
   await expand("docs");
   await act(async () => container.querySelector<HTMLElement>('[data-document="docs/a.md"]')?.click());

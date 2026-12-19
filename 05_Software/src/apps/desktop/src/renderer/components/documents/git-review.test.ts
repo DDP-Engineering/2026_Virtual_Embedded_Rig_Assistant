@@ -82,7 +82,7 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
               status: {
                 state: "ready",
                 branch: { kind: "named", name: "main" },
-                changed: 24,
+                changed: 25,
                 conflicts: 0,
                 entries: [
                   {
@@ -93,6 +93,8 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
                     conflict: false,
                     virtual: false,
                   },
+                  // A new, untracked file is listed as unstaged.
+                  { path: "new-notes.md", staged: null, unstaged: "?", conflict: false, virtual: false },
                   ...Array.from({ length: 23 }, (_, at) => ({
                     path: `extra-${at}.md`,
                     staged: "M" as const,
@@ -212,7 +214,8 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
       ),
     );
     const side = container.querySelector("#panel-changes");
-    await vi.waitFor(() => expect(side?.textContent).toContain("Unstaged (1)"));
+    await vi.waitFor(() => expect(side?.textContent).toContain("Unstaged (2)"));
+    expect(side?.querySelector('[data-git-local="unstaged"]')?.textContent).toContain("new-notes.md");
     expect(side?.textContent).toContain("Staged (24)");
     expect(side?.querySelector(".git-review-modes [aria-pressed='true']")?.textContent).toBe("Local changes");
     expect(invoke).not.toHaveBeenCalledWith("git.branchTips", expect.anything());

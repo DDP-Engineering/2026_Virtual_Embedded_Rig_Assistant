@@ -2821,21 +2821,21 @@ legend {
   min-width: 0;
   padding: 0.2rem 0.35rem 1rem;
   scrollbar-gutter: stable;
+  /* The scrollbar has a fixed width and sits in the card's margin, so the fields end where Save ends. */
+  margin-inline-end: calc(-10px - 0.35rem);
   /* Two-column sections (Documents, Skills, Plugins) stack when this area, not the window, is narrow. */
   container-type: inline-size;
 }
-.workbench-editor-content > * {
-  max-inline-size: 64rem;
+.workbench-editor-content::-webkit-scrollbar {
+  width: 10px;
 }
-.workbench-editor-content:is(
-    [data-workbench-section="general"],
-    [data-workbench-section="interface"],
-    [data-workbench-section="agent"],
-    [data-workbench-section="privacy"],
-    [data-workbench-section="advanced"]
-  )
-  > * {
-  max-inline-size: 53rem;
+.workbench-editor-content::-webkit-scrollbar-thumb {
+  border: 0.2rem solid transparent;
+  border-radius: 0.75rem;
+  background: var(--border) padding-box;
+}
+.workbench-editor-content::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground, var(--border));
 }
 .workbench-settings-heading {
   margin: 0 0 1.25rem;
@@ -2891,13 +2891,20 @@ legend {
 }
 .workbench-editor-content :is(.workbench-setting-row, .permission-field) {
   display: grid;
-  grid-template-columns: minmax(9rem, 15rem) minmax(0, 24rem);
+  /* The field takes the rest of the row, so every section ends at the right edge of Save. */
+  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
   align-items: center;
   gap: 0.4rem 1rem;
   overflow-wrap: anywhere;
 }
 .workbench-editor-content .workbench-description {
   align-items: start;
+}
+/* General: short labels (name, folder, description), so a long workbench name shows whole. */
+@container (width >= 34rem) {
+  .workbench-editor-content[data-workbench-section="general"] .workbench-setting-row {
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+  }
 }
 .workbench-editor-content .create-folder {
   padding-block-end: 0.75rem;
@@ -3577,6 +3584,19 @@ legend {
   min-width: 0;
   margin-inline: calc(var(--transcript-navigation-width) + var(--transcript-padding) + var(--chat-spare))
     calc(var(--transcript-padding) + var(--chat-spare));
+}
+/* Below 1280px the right panel overlays the centre (REQ-UX-4a040002). The message box and the memory
+   proposal end 0.75rem before the panel, so Send and Stop stay visible and usable (F9). Outside split
+   view the workspace ends at the window edge, 1.5rem (its padding) past its content. */
+@media (width < 1280px) {
+  .shell-body:has(> .right-panel)
+    .session-workspace:not([data-split-view] *)
+    > :is(.composer, .memory-proposal) {
+    margin-inline-end: max(
+      calc(var(--transcript-padding) + var(--chat-spare)),
+      calc(min(var(--right-width), 50vw) - 0.75rem)
+    );
+  }
 }
 .composer form {
   padding: 0.75rem;
@@ -5260,6 +5280,11 @@ fieldset.workbench-capabilities {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The chosen folder wraps after its separators (<wbr>), not inside a folder name (F9). */
+.create-folder .path-text[data-selected-folder] {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 .create-folder button {
   flex-shrink: 0;
 }
@@ -5279,6 +5304,11 @@ fieldset.workbench-capabilities {
 }
 .index-card input[type="number"] {
   max-inline-size: 10rem;
+}
+.index-number-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 10rem));
+  gap: 0.75rem 1rem;
 }
 /* Workbench settings: fields in two columns, one when narrow. */
 .settings-columns {
@@ -5770,7 +5800,8 @@ fieldset.workbench-capabilities {
   opacity: 0;
 }
 .transcript-item.assistant:hover > .copy-response,
-.transcript-item.assistant:focus-within > .copy-response {
+.transcript-item.assistant:focus-within > .copy-response,
+.copy-response[data-copied] {
   opacity: 1;
 }
 .transcript-item.assistant > .markdown:first-of-type {

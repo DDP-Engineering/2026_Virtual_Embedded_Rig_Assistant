@@ -1,4 +1,5 @@
 // REQ-FUNC-da6632e8 REQ-SEC-aacbd514 REQ-REL-c097dfac
+import type { Stats } from "node:fs";
 import {
   GIT_DIFF_LINE_LIMIT,
   GIT_DIFF_PATCH_LIMIT,
@@ -13,7 +14,12 @@ const sourceLimit = 512 * 1024;
 const rawLimit = 4 * 1024 * 1024;
 const zeroOid = "0".repeat(40);
 const decode = (bytes: Buffer) => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-type Index = { gitlinks: ReadonlySet<string>; unmerged: ReadonlySet<string> };
+type Index = {
+  gitlinks: ReadonlySet<string>;
+  unmerged: ReadonlySet<string>;
+  /** Tracked scoped paths and their folders. */
+  tracked: ReadonlySet<string>;
+};
 type Change = {
   raw: string;
   oldMode: string;
@@ -106,6 +112,60 @@ export function patchResult(
   return patch ? { ...context, state: "patch", patch } : { ...context, state: "empty" };
 }
 
+/**
+ * A new file that Git does not track or ignore, compared with the index: every line is added. Read
+ * from the checked worktree path within the source limit, and only while the file stays unchanged.
+ */
+async function untrackedDiff(
+  repo: GitRepository,
+  path: string,
+  literal: string,
+  selected: { location: string; stat: Stats | undefined },
+  index: Index,
+  run: GitCommand,
+  signal: AbortSignal,
+): Promise<GitDiffResult> {
+  const base = "index";
+  const others = await run(
+    ["ls-files", "--others", "--exclude-standard", "--full-name", "-z", "--", exactFilePathspec(literal)],
+    64 * 1024,
+    "exact-file-paths",
+  );
+  // An ignored file (a local .env, build output) stays out of the comparison.
+  if (decode(others) !== `${literal}\0`) return { state: "empty", base };
+  const stat = selected.stat as Stats;
+  if (stat.size > sourceLimit) return { state: "too-large", base };
+  const bytes = await boundedFile(selected.location, sourceLimit);
+  if (!bytes) return { state: "unavailable", base };
+  if (!isText(bytes)) return { state: "binary", base };
+  const latest = await checkedPath(repo, path, index, signal);
+  if (
+    !latest.stat ||
+    latest.stat.ino !== stat.ino ||
+    latest.stat.mtimeMs !== stat.mtimeMs ||
+    latest.stat.ctimeMs !== stat.ctimeMs ||
+    latest.stat.size !== stat.size
+  )
+    return { state: "unavailable", base };
+  const text = decode(bytes);
+  const lines = text.split("\n");
+  if (text.endsWith("\n")) lines.pop();
+  const executable = process.platform !== "win32" && (stat.mode & 0o100) !== 0;
+  const patch = [
+    `new file mode ${executable ? "100755" : "100644"}`,
+    ...(text
+      ? [
+          `@@ -0,0 +1${lines.length === 1 ? "" : `,${lines.length}`} @@`,
+          ...lines.map((line) => `+${line}`),
+          ...(text.endsWith("\n") ? [] : ["\\ No newline at end of file"]),
+        ]
+      : []),
+  ].join("\n");
+  if (patch.length > GIT_DIFF_PATCH_LIMIT || lines.length > GIT_DIFF_LINE_LIMIT)
+    return { state: "too-large", base };
+  return { state: "patch", base, patch };
+}
+
 /** Reads a single path comparison inside the isolated Git metadata snapshot. */
 export async function readPathDiff(
   repo: GitRepository,
@@ -145,7 +205,10 @@ export async function readPathDiff(
     const { changes, next } = records(output);
     if (next !== output.length) throw new GitReadError("failed");
     const matching = changes.filter((change) => change.from === literal || change.to === literal);
-    if (!matching.length) return { state: "empty", base };
+    if (!matching.length)
+      return comparison === "unstaged" && !index.tracked.has(path) && selected.stat?.isFile()
+        ? await untrackedDiff(repo, path, literal, selected, index, run, signal)
+        : { state: "empty", base };
     if (matching.length !== 1) return { state: "unavailable", base };
     const change = matching[0] as Change;
     const from = scoped(change.from, repo.prefix);

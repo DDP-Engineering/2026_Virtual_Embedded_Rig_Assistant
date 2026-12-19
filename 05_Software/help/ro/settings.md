@@ -20,7 +20,7 @@ Deschide **Importă conversații** pentru a lista conversațiile locale din proi
 
 Mesajele vizibile ale utilizatorului și asistentului devin sesiuni separate. Dacă imporți din nou aceeași conversație în același workbench, VERA o marchează ca deja importată. Când trimiți un mesaj nou într-o sesiune importată, istoricul vizibil poate deveni context pentru furnizorul ales.
 
-La alegerea manuală a sursei, selectează dosarul `projects` pentru Claude Code sau dosarul de profil Codex. VERA citește transcrieri JSONL necomprimate. O conversație Claude în care se detectează o revenire la o ramură anterioară apare ca import eșuat.
+La alegerea manuală a sursei, selectează dosarul `projects` pentru Claude Code sau dosarul de profil Codex. VERA citește transcrieri JSONL necomprimate. Pentru o conversație Claude readusă la un mesaj anterior, VERA importă ramura pe care o reia Claude Code; dacă ramura este incompletă, rândul arată motivul. O conversație aflată încă în curs de scriere eșuează cu acest motiv: importă-o din nou după ce se încheie.
 
 ## Date și confidențialitate
 
@@ -38,7 +38,7 @@ Opțiunea **Notificări pentru întrebări** este activată implicit. Primești 
 
 Apasă pe bannerul unei alerte cât timp rulează VERA pentru a deschide sesiunea. VERA îți cere confirmarea înainte de a renunța la modificările nesalvate.
 
-Pe Windows, alertele desktop necesită instalarea VERA. Versiunea ZIP portabilă folosește indicatorii sesiunilor și cardurile de aprobare și de întrebări din VERA. Pe Linux, alertele desktop necesită un serviciu de notificări desktop. În mediile compatibile, sistemul de operare decide dacă afișează alertele cât timp rulează VERA. Dacă alertele lipsesc, verifică setările de notificări ale sistemului pentru VERA și modul Nu deranja. Indicatorii sesiunilor și cardurile de aprobare și de întrebări rămân disponibile în aplicație.
+Pe Windows, alertele desktop necesită instalarea VERA. Versiunea ZIP portabilă folosește indicatorii sesiunilor și cardurile de aprobare și de întrebări din VERA; acolo, setările de notificări și sunetele nu sunt disponibile, iar pagina arată acest lucru. Pe Linux, alertele desktop necesită un serviciu de notificări desktop. În mediile compatibile, sistemul de operare decide dacă afișează alertele cât timp rulează VERA. Dacă alertele lipsesc, verifică setările de notificări ale sistemului pentru VERA și modul Nu deranja. Indicatorii sesiunilor și cardurile de aprobare și de întrebări rămân disponibile în aplicație.
 
 ### Mascarea secretelor
 

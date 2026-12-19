@@ -1952,6 +1952,7 @@ it("inspects a chosen folder without writing: name, existing workbench, instruct
     name: "esp32-s3-devkit",
     existing: false,
     instructions: null,
+    agentInstructions: null,
     skills: [
       expect.objectContaining({ name: "create-plugin", source: "official", enabled: true }),
       { name: "flash-esp32", source: "user", description: "Flash ESP32 boards", enabled: true },
@@ -1975,6 +1976,75 @@ it("inspects a chosen folder without writing: name, existing workbench, instruct
   await expect(h.service.inspect(join(h.root, "absent"))).rejects.toMatchObject({ code: "NOT_FOUND" });
   await expect(h.service.inspect("relative")).rejects.toMatchObject({ code: "INVALID" });
 });
+// REQ-FUNC-edbecac8
+it("drafts instructions from the first agent instructions file in the folder root", async () => {
+  const h = await harness();
+  const folder = join(h.root, "agent-files");
+  await mkdir(join(folder, "docs"), { recursive: true });
+  const draft = async () => (await h.service.inspect(folder)).agentInstructions;
+  expect(await draft()).toBeNull();
+  await writeFile(join(folder, "docs/AGENTS.md"), "nested, not used");
+  await mkdir(join(folder, ".github"));
+  await writeFile(join(folder, ".github/copilot-instructions.md"), "copilot rules");
+  expect(await draft()).toEqual({ file: ".github/copilot-instructions.md", text: "copilot rules" });
+  await writeFile(join(folder, "GEMINI.md"), "gemini rules");
+  expect(await draft()).toEqual({ file: "GEMINI.md", text: "gemini rules" });
+  await writeFile(join(folder, "QWEN.md"), "qwen rules");
+  await writeFile(join(folder, "CLAUDE.md"), "claude rules");
+  expect(await draft()).toEqual({ file: "CLAUDE.md", text: "claude rules" });
+  // Letter case does not matter; the file's own spelling is named.
+  await writeFile(join(folder, "agents.md"), "# Agents\nshared rules ă\n");
+  expect(await draft()).toEqual({ file: "agents.md", text: "# Agents\nshared rules ă\n" });
+  const names = (await readdir(folder)).sort();
+  // A kept WORKBENCH.md wins: no agent draft is offered.
+  await mkdir(join(folder, ".vera"));
+  await writeFile(join(folder, ".vera/WORKBENCH.md"), "kept notes");
+  const kept = await h.service.inspect(folder);
+  expect(kept.instructions).toBe("kept notes");
+  expect(kept.agentInstructions).toBeNull();
+  // Inspection wrote nothing.
+  expect((await readdir(folder)).filter((name) => name !== ".vera").sort()).toEqual(
+    names.filter((name) => name !== ".vera"),
+  );
+});
+// REQ-FUNC-fb33bffd
+it("skips a linked, oversized, non-file or non-UTF-8 agent instructions file", async () => {
+  const h = await harness();
+  const folder = join(h.root, "unusable-agent-files");
+  const outside = join(h.root, "outside-rules");
+  await mkdir(folder);
+  await mkdir(outside);
+  await writeFile(join(outside, "copilot-instructions.md"), "outside rules");
+  const draft = async () => (await h.service.inspect(folder)).agentInstructions;
+  // Only unusable candidates: the inspection still succeeds, with no draft.
+  await mkdir(join(folder, "AGENTS.md"));
+  await writeFile(join(folder, "CLAUDE.md"), Buffer.alloc(128 * 1024 + 1, 0x61));
+  await writeFile(join(folder, "QWEN.md"), Buffer.from([0x23, 0x20, 0xc3, 0x28]));
+  await symlink(outside, join(folder, ".github"), process.platform === "win32" ? "junction" : "dir");
+  expect(await draft()).toBeNull();
+  // A file of exactly 128 KiB is usable.
+  await writeFile(join(folder, "GEMINI.md"), Buffer.alloc(128 * 1024, 0x62));
+  expect((await draft())?.file).toBe("GEMINI.md");
+});
+// REQ-FUNC-fb33bffd REQ-FUNC-edbecac8 — file links and two spellings of one name need a POSIX file system.
+it.skipIf(process.platform === "win32")(
+  "skips a linked agent instructions file and tries every spelling of a name",
+  async () => {
+    const h = await harness();
+    const folder = join(h.root, "linked-agent-files");
+    const outside = join(h.root, "outside-file");
+    await mkdir(folder);
+    await writeFile(outside, "outside rules");
+    await writeFile(join(folder, "QWEN.md"), "qwen rules");
+    await symlink(outside, join(folder, "CLAUDE.md"));
+    const draft = async () => (await h.service.inspect(folder)).agentInstructions;
+    expect(await draft()).toEqual({ file: "QWEN.md", text: "qwen rules" });
+    // An unusable conventional spelling does not hide a usable other spelling of the same name.
+    await mkdir(join(folder, "AGENTS.md"));
+    await writeFile(join(folder, "agents.md"), "agents rules");
+    expect(await draft()).toEqual({ file: "agents.md", text: "agents rules" });
+  },
+);
 // REQ-FUNC-3815bacc
 it("creates with an initial configuration and instructions, keeping an existing WORKBENCH.md", async () => {
   const h = await harness();

@@ -148,3 +148,31 @@ it("includes visibility in a new workbench configuration", async () => {
     config: { interface: { right_panel_tabs: defaultRightPanelTabs.filter((id) => id !== "terminal") } },
   });
 });
+
+it("wraps the chosen folder after its separators, not inside a folder name (F9)", async () => {
+  stub();
+  const fallback = vi.mocked(api.invoke).getMockImplementation();
+  for (const breaks of [
+    ["C:\\", "Users\\", "engineer\\", "Projects\\", "motor-controller-rev-b"],
+    ["/", "home/", "engineer/", "motor-controller"],
+  ]) {
+    const chosen = breaks.join("");
+    if (container?.isConnected) {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+    vi.mocked(api.invoke).mockImplementation((async (channel: string, request: unknown) => {
+      if (channel === "app.chooseFolder") return { folder: chosen };
+      if (channel === "workbench.inspect")
+        return { folder: chosen, name: "Motor", existing: false, instructions: null, skills: [] };
+      return fallback?.(channel as never, request as never);
+    }) as never);
+    await mount(createElement(WorkbenchCreate, { created: vi.fn() }));
+    await click('[data-action="choose-create"]');
+    const path = container.querySelector("[data-selected-folder]") as HTMLElement;
+    expect(path.textContent).toBe(chosen);
+    // A line break opportunity follows each separator and nothing else.
+    const parts = path.innerHTML.split("<wbr>");
+    expect(parts).toEqual(breaks);
+  }
+});

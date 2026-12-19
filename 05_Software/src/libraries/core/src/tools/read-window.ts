@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, open } from "node:fs/promises";
 import { fileRevision } from "../workbench/file-revision.js";
 import type { PathGuard } from "../workbench/path-guard.js";
-import { isBinary, utf16Bom } from "./binary.js";
+import { decodeCp1252, isBinary, utf16Bom } from "./binary.js";
 import { assertNotSpecialFile } from "./files.js";
 
 class LegacyText extends Error {
@@ -28,6 +28,13 @@ type ReadWindowOptions = {
   prefixBytes?: number | undefined;
   /** A binary file is hashed whole instead of refused; the result has no lines and `binary` set. */
   describeBinary?: boolean;
+  /** Decode the file as text even when its first bytes look binary (a single-byte Cyrillic or Greek text). */
+  asText?: boolean;
+  /**
+   * The first line (`offset`) starts at this character, counted from 1 in code points: the rest of a line
+   * that an earlier window clipped.
+   */
+  column?: number;
 };
 
 /**
@@ -74,11 +81,12 @@ async function scanWindow(
     const latin1 = fallback !== undefined;
     const hash = createHash("sha256");
     let encoding: "utf-8" | "utf-16le" | "utf-16be" | "latin1" = latin1 ? "latin1" : "utf-8";
+    // "latin1" names the single-byte fallback for text that is not UTF-8; it decodes as Windows-1252.
     // A log is read as parse_log read it: stray bytes become replacement characters.
     let decoder = new TextDecoder("utf-8", { fatal: !options.utf8Log });
     const prefix = options.prefixBytes === undefined ? undefined : createHash("sha256");
     const decode = (bytes?: Buffer) => {
-      if (latin1) return bytes?.toString("latin1") ?? "";
+      if (latin1) return bytes ? decodeCp1252(bytes) : "";
       try {
         return decoder.decode(bytes, { stream: bytes !== undefined });
       } catch (error) {
@@ -99,6 +107,7 @@ async function scanWindow(
     let clipped = false;
     let lineClipped = false;
     let retentionEnded = false;
+    let skip = Math.max(0, (options.column ?? 1) - 1);
     const wanted = () => !retentionEnded && totalLines + 1 >= offset && totalLines + 1 < offset + limit;
     const endLine = () => {
       totalLines++;
@@ -106,7 +115,9 @@ async function scanWindow(
         const prefix = `${totalLines}: `;
         const available = maxChars - outputCharacters - prefix.length - 1;
         if (available >= 0) {
-          const text = current.slice(0, available);
+          let text = current.slice(0, available);
+          // A clipped line never ends inside a surrogate pair, so its continuation column is exact.
+          if (text.length < current.length) text = text.replace(/[\uD800-\uDBFF]$/, "");
           lineClipped = clipped || text.length < current.length;
           clipped = lineClipped;
           selected.push({ line: totalLines, text });
@@ -122,6 +133,10 @@ async function scanWindow(
       hasContent = true;
       if (clipped || !wanted()) return;
       for (const char of text.slice(start, end)) {
+        if (skip > 0 && totalLines + 1 === offset) {
+          skip--;
+          continue;
+        }
         const bytes = Buffer.byteLength(char);
         if (sourceBytes + bytes > maxSourceBytes || outputCharacters + current.length >= maxChars - 20) {
           clipped = true;
@@ -160,7 +175,7 @@ async function scanWindow(
           if (latin1) throw Error("File changed while reading. Read it again.");
           encoding = bom;
           decoder = new TextDecoder(bom, { fatal: !options.utf8Log });
-        } else if (!options.utf8Log && isBinary(bytes)) {
+        } else if (!options.utf8Log && !options.asText && isBinary(bytes)) {
           if (!options.describeBinary) throw Error("Cannot read a binary file. Choose a text file.");
           binary = true;
         }

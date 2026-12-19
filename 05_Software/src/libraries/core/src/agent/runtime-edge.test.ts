@@ -396,6 +396,26 @@ it("never executes truncated model tool arguments", async () => {
     /reached the output limit of \d+ tokens[\s\S]*smaller calls/,
   );
 });
+it("tells only the tool call written when the output limit hit that it was cut", async () => {
+  // H4: every call of the reply was told it was cut, including the complete ones before it.
+  const complete = { ...call, id: "complete" };
+  const last = { ...call, id: "last", arguments: { path: "b" } };
+  const f = fixture(async function* () {
+    yield { type: "done", message: message([complete, last], "length") };
+  });
+  expect((await f.runtime.send("two calls")).stopReason).toBe("limit");
+  const results = f.runtime.messages().filter((m) => m.role === "toolResult");
+  const text = (id: string) => JSON.stringify(results.find((m) => m.toolCallId === id));
+  expect(text("last")).toMatch(/before this tool call was complete[\s\S]*smaller calls/);
+  expect(text("complete")).toMatch(/this tool call was complete[\s\S]*Call it again when you continue/);
+  expect(text("complete")).not.toMatch(/before this tool call was complete/);
+  // A reply that ended in text after its calls cut none of them.
+  const g = fixture(async function* () {
+    yield { type: "done", message: message([complete, { type: "text", text: "and then" }], "length") };
+  });
+  await g.runtime.send("call then text");
+  expect(JSON.stringify(g.runtime.messages().at(-1))).toMatch(/this tool call was complete/);
+});
 it("stops a reply cut at the output limit at once, with the output notice", async () => {
   let n = 0;
   const f = fixture(async function* () {

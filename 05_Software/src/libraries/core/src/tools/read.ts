@@ -15,12 +15,69 @@ import { toolLimit, toolPathGuard } from "./context.js";
 import { entryDisappeared } from "./discovery.js";
 import { readWindow } from "./read-window.js";
 
+type Line = { line: number; text: string };
+
+/**
+ * A page whose serialized result exceeds the Tool result size would be cut by the registry, which can not
+ * know where a clipped line continues. The page is fitted here instead: trailing lines are dropped, and a
+ * single line too long on its own is clipped, with nextOffset naming that line and nextColumn the
+ * character (counted from 1 in code points) its rest starts at.
+ */
+function fitPage<T extends Record<string, unknown>>(
+  lines: readonly Line[],
+  clipped: boolean,
+  offset: number,
+  column: number,
+  cap: number,
+  build: (lines: readonly Line[], next: { offset?: number; column?: number }, cut: boolean) => T,
+): T {
+  const page = (kept: readonly Line[], lineClipped: boolean, cut: boolean) => {
+    const last = kept.at(-1);
+    const start = (line: number) => (line === offset ? column : 1);
+    return build(
+      kept,
+      !last
+        ? {}
+        : lineClipped
+          ? { offset: last.line, column: start(last.line) + Array.from(last.text).length }
+          : { offset: last.line + 1 },
+      cut,
+    );
+  };
+  const fits = (value: object) => JSON.stringify(value).length <= cap;
+  const whole = page(lines, clipped, false);
+  if (!Number.isFinite(cap) || fits(whole) || !lines.length) return whole;
+  let low = 1;
+  let high = lines.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(page(lines.slice(0, middle), false, true))) low = middle;
+    else high = middle - 1;
+  }
+  if (high >= 1 && fits(page(lines.slice(0, low), false, true)))
+    return page(lines.slice(0, low), false, true);
+  const first = lines[0] as Line;
+  const characters = Array.from(first.text);
+  const clip = (count: number) => [{ line: first.line, text: characters.slice(0, count).join("") }];
+  low = 1;
+  high = characters.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(page(clip(middle), true, true))) low = middle;
+    else high = middle - 1;
+  }
+  // When not even one character fits, the registry's own bound applies.
+  return high >= 1 ? page(clip(low), true, true) : whole;
+}
+
 async function readArtifact(
   host: NonNullable<ToolContext["artifacts"]>,
   path: string,
   offset: number,
+  column: number,
   limit: number,
   maxChars: number,
+  cap: number,
   signal: AbortSignal,
 ) {
   // The name as it was saved: with the spaces or accents it was asked for, or in another letter case.
@@ -35,42 +92,51 @@ async function readArtifact(
   const { content, sha256 } = artifact;
   const lines = content.split(/\r\n|[\r\n]/);
   if (lines.at(-1) === "") lines.pop();
-  const selected: string[] = [];
+  const selected: Line[] = [];
   let index = offset - 1;
   let remaining = maxChars;
   let lineClipped = false;
-  for (const line of lines.slice(index, index + limit)) {
-    const numbered = `${index + 1}: ${line}`;
+  for (const whole of lines.slice(index, index + limit)) {
+    const line =
+      index === offset - 1 && column > 1
+        ? Array.from(whole)
+            .slice(column - 1)
+            .join("")
+        : whole;
+    const prefix = `${index + 1}: `;
     const available = remaining - (selected.length ? 1 : 0);
-    if (numbered.length > available) {
+    if (prefix.length + line.length > available) {
       if (selected.length === 0) {
-        selected.push(numbered.slice(0, available).replace(/[\uD800-\uDBFF]$/, ""));
+        selected.push({
+          line: index + 1,
+          text: line.slice(0, available - prefix.length).replace(/[\uD800-\uDBFF]$/, ""),
+        });
         lineClipped = true;
-        index++;
       }
       break;
     }
-    selected.push(numbered);
-    remaining = available - numbered.length;
+    selected.push({ line: index + 1, text: line });
+    remaining = available - prefix.length - line.length;
     index++;
   }
   signal.throwIfAborted();
-  return {
-    text: selected.join("\n"),
+  return fitPage(selected, lineClipped, offset, column, cap, (kept, next, cut) => ({
+    text: kept.map(({ line, text }) => `${line}: ${text}`).join("\n"),
     totalLines: lines.length,
-    truncated: lineClipped || index < lines.length,
-    ...(lineClipped ? { lineClipped } : {}),
-    ...(index < lines.length ? { nextOffset: index + 1 } : {}),
+    truncated: cut || lineClipped || index < lines.length,
+    ...(next.column !== undefined ? { lineClipped: true } : {}),
+    ...(next.offset !== undefined && next.offset <= lines.length ? { nextOffset: next.offset } : {}),
+    ...(next.column !== undefined ? { nextColumn: next.column } : {}),
     ref: formatArtifactRef(artifact.name),
     sha256,
-  };
+  }));
 }
 
 export const readTool: ToolDefinition = {
   name: "read",
   class: "read",
   description:
-    "Read numbered text from a workbench file or exact current-session artifact:<name>. Continue at nextOffset when present; lineClipped means the last line is partial; growing means the file was being appended to, so read again for newer lines. Every read returns the whole file's SHA-256; a binary file (firmware image, flash backup) returns binary, bytes and sha256 instead of text, so use read to hash a file. Use read_doc for PDFs.",
+    "Read numbered text from a workbench file or exact current-session artifact:<name>. Continue at nextOffset (and column nextColumn) when present; lineClipped means the last line is partial; growing means the file was being appended to, so read again for newer lines. Every read returns the whole file's SHA-256; a binary file (firmware image, flash backup) returns binary, bytes and sha256 instead of text, so use read to hash a file; asText reads a single-byte text reported as binary. Use read_doc for PDFs.",
   params: z.strictObject({
     path: z
       .string()
@@ -85,16 +151,34 @@ export const readTool: ToolDefinition = {
       .max(advancedSettings.readLines.max)
       .optional()
       .describe("Number of lines to read."),
+    column: z.number().int().min(1).optional().describe("First character of the first line, from 1."),
+    asText: z.boolean().optional(),
   }),
   async execute(ctx, raw, signal) {
-    const args = readTool.params.parse(raw) as { path: string; offset?: number; limit?: number };
+    const args = readTool.params.parse(raw) as {
+      path: string;
+      offset?: number;
+      limit?: number;
+      column?: number;
+      asText?: boolean;
+    };
     const offset = args.offset ?? 1;
+    const column = args.column ?? 1;
     const lines = toolLimit(ctx, "readLines");
     const limit = Math.min(args.limit ?? lines, lines);
     const maxChars = toolLimit(ctx, "readChars");
     if (args.path.startsWith("artifact:")) {
       if (!ctx.artifacts) throw veraError("NOT_FOUND");
-      return readArtifact(ctx.artifacts, args.path, offset, limit, maxChars, signal);
+      return readArtifact(
+        ctx.artifacts,
+        args.path,
+        offset,
+        column,
+        limit,
+        maxChars,
+        toolLimit(ctx, "toolResultChars"),
+        signal,
+      );
     }
     const guard = await toolPathGuard(ctx, true, { allowRunLogs: true });
     const target = await guard.resolve(args.path);
@@ -114,6 +198,8 @@ export const readTool: ToolDefinition = {
       maxChars,
       allowGrowth: true,
       describeBinary: true,
+      column,
+      ...(args.asText ? { asText: true } : {}),
     }).catch((error) => {
       // Deleted between the check and the read.
       if (entryDisappeared(error)) throw missing();
@@ -131,25 +217,37 @@ export const readTool: ToolDefinition = {
         ...(file.growing ? { growing: true } : {}),
       };
     }
+    // A clipped line after others is left for the next page, where it starts whole.
     const deferClippedLine = file.lineClipped && file.selected.length > 1;
     const selected = deferClippedLine ? file.selected.slice(0, -1) : file.selected;
-    const end = selected.at(-1)?.line;
-    const ref =
-      end && (!isAbsolute(file.target.relative) || parseLineRef(`${file.target.relative}#L${offset}-L${end}`))
-        ? formatLineRef({ path: file.target.relative, start: offset, end })
-        : undefined;
     guard.assertAuthorized();
     ctx.lastReads.set(file.target.key, { sha256: file.sha256, mtimeMs: file.mtimeMs });
-    return {
-      text: selected.map((line) => `${line.line}: ${line.text}`).join("\n"),
-      ...(isAbsolute(file.target.relative) ? { path: file.target.relative } : {}),
-      totalLines: file.totalLines,
-      truncated: file.truncated,
-      ...(file.lineClipped && !deferClippedLine ? { lineClipped: true } : {}),
-      ...(file.growing ? { growing: true } : {}),
-      ...(end !== undefined && end < file.totalLines ? { nextOffset: end + 1 } : {}),
-      ...(ref ? { ref } : {}),
-      sha256: file.sha256,
-    };
+    return fitPage(
+      selected,
+      file.lineClipped && !deferClippedLine,
+      offset,
+      column,
+      toolLimit(ctx, "toolResultChars"),
+      (kept, next, cut) => {
+        const end = kept.at(-1)?.line;
+        const ref =
+          end &&
+          (!isAbsolute(file.target.relative) || parseLineRef(`${file.target.relative}#L${offset}-L${end}`))
+            ? formatLineRef({ path: file.target.relative, start: offset, end })
+            : undefined;
+        return {
+          text: kept.map((line) => `${line.line}: ${line.text}`).join("\n"),
+          ...(isAbsolute(file.target.relative) ? { path: file.target.relative } : {}),
+          totalLines: file.totalLines,
+          truncated: cut || file.truncated,
+          ...(next.column !== undefined ? { lineClipped: true } : {}),
+          ...(file.growing ? { growing: true } : {}),
+          ...(next.offset !== undefined && next.offset <= file.totalLines ? { nextOffset: next.offset } : {}),
+          ...(next.column !== undefined ? { nextColumn: next.column } : {}),
+          ...(ref ? { ref } : {}),
+          sha256: file.sha256,
+        };
+      },
+    );
   },
 };

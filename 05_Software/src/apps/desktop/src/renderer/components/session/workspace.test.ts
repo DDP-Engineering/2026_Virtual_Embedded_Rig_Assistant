@@ -727,6 +727,35 @@ test("New Workbench keeps a typed name and offers Open for an existing workbench
   await settle();
   expect(container.querySelector('[data-workbench="active"] h3')?.textContent).toBe("Existing board");
 });
+// REQ-UX-7f289a2c
+test("New Workbench prefills Instructions from the folder's agent instructions file and names it", async () => {
+  const invoke = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "app.chooseFolder") return { folder: "/mock/agent-rules" };
+    const value = await invoke(channel as "app.info", request as never);
+    if (channel !== "workbench.inspect") return value;
+    return {
+      ...(value as object),
+      agentInstructions: { file: "AGENTS.md", text: "# Bench rules\nUse 3V3.\n" },
+    };
+  }) as typeof api.invoke);
+  await mount();
+  await act(async () => button("New Workbench").click());
+  const page = container.querySelector<HTMLElement>("[data-workbench-create]");
+  if (!page) throw Error("Missing creation page");
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-action="choose-create"]')?.click());
+  await settle();
+  await act(async () =>
+    page.querySelector<HTMLButtonElement>('[data-project-section="instructions"]')?.click(),
+  );
+  const instructions = page.querySelector<HTMLTextAreaElement>("#pinned-content");
+  expect(instructions?.value).toBe("# Bench rules\nUse 3V3.\n");
+  expect(instructions?.readOnly).toBe(false);
+  expect(page.querySelector("[data-agent-instructions]")?.textContent).toContain("AGENTS.md");
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-action="create-workbench"]')?.click());
+  await settle();
+  expect((await api.invoke("workbench.pinned.get", {})).content).toBe("# Bench rules\nUse 3V3.\n");
+});
 // REQ-UX-7f289a2c REQ-FUNC-3815bacc
 test("New Workbench drafts skills, keeps existing instructions, ignores Enter and resets after Create", async () => {
   pickFolder("/mock/with-notes", [{ name: "flash-esp32", description: "Flash ESP32 boards" }]);
@@ -2915,4 +2944,132 @@ test("inspector discards stale OpenAI limit reads on credential invalidation and
   expect(container.textContent).not.toContain("Remaining321");
   await act(async () => pending[4]?.(null));
   expect(container.textContent).toContain("Provider limits unavailable");
+});
+
+/** Restarts the renderer: a new mount and query cache over the same localStorage, nothing open in main. */
+async function restart() {
+  await act(async () => root.unmount());
+  container.remove();
+  await api.invoke("workbench.close", {});
+  await mount();
+}
+test("a start reopens the workbench open at the last run, expanded, on its last session; Close forgets it (F9)", async () => {
+  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  await mount();
+  const list = await api.invoke("session.list", {});
+  const target = list.find((s) => s.title === "Tool rows");
+  if (!target) throw Error("Missing fixture session");
+  await act(async () => container.querySelector<HTMLButtonElement>(`[data-session="${target.id}"]`)?.click());
+  await settle();
+  await restart();
+  await vi.waitFor(() =>
+    expect(container.querySelector(".session-workspace h2")?.textContent).toBe("Tool rows"),
+  );
+  expect(container.querySelector("[data-empty-workbench]")).toBeNull();
+  expect(container.querySelector(`[data-session="${target.id}"]`)?.getAttribute("aria-current")).toBe("page");
+  const heading = container
+    .querySelector('.workbench-group-name[aria-current="page"]')
+    ?.closest(".workbench-group-heading");
+  expect(heading?.textContent).toContain("VERA-DEMO-01");
+  expect(heading?.querySelector(".workbench-sessions-toggle")?.getAttribute("aria-expanded")).toBe("true");
+  expect((await api.invoke("workbench.config.get", {})).folder).toBe("/mock/demo-board");
+  // A workbench the engineer closed stays closed at the next start.
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[data-action="close-workbench"]')?.click(),
+  );
+  await settle();
+  await restart();
+  await vi.waitFor(() => expect(container.querySelector("[data-empty-workbench]")).toBeTruthy());
+  await settle();
+  await expect(api.invoke("workbench.config.get", {})).rejects.toMatchObject({ code: "NOT_FOUND" });
+});
+
+test("Settings, Help and Plugins hide the chat without unmounting it: search and disclosures survive (F9)", async () => {
+  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  await mount();
+  const user = userEvent.setup();
+  const list = await api.invoke("session.list", {});
+  const target = list.find((s) => s.title === "Tool rows");
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>(`[data-session="${target?.id}"]`)?.click(),
+  );
+  await settle();
+  await expandAll();
+  const expanded = () => container.querySelectorAll('.disclosure-toggle[aria-expanded="true"]').length;
+  const opened = expanded();
+  expect(opened).toBeGreaterThan(0);
+  await act(async () => user.keyboard("{Control>}f{/Control}"));
+  const box = () => container.querySelector<HTMLInputElement>('.transcript-search input[type="search"]');
+  await act(async () => user.type(box() as HTMLInputElement, "board"));
+  const workspace = container.querySelector(".session-workspace");
+  /** Hidden by the Activity boundary: display none keeps it out of the focus order and the a11y tree. */
+  const chatHidden = () => !!workspace?.closest('[style*="display: none"]');
+  const detours: [string, () => Promise<void>, string][] = [
+    [
+      "Settings",
+      () =>
+        act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click()),
+      "leave-settings",
+    ],
+    [
+      "Help",
+      () =>
+        act(async () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "F1" }));
+        }),
+      "leave-detour",
+    ],
+    [
+      "Plugins",
+      () =>
+        act(async () => container.querySelector<HTMLButtonElement>('[data-action="plugins-nav"]')?.click()),
+      "leave-detour",
+    ],
+  ];
+  for (const [page, open, leave] of detours) {
+    (container.querySelector("[data-transcript]") as HTMLElement).focus();
+    await open();
+    await settle();
+    expect(workspace?.isConnected, page).toBe(true);
+    expect(chatHidden(), page).toBe(true);
+    // The hidden chat's window shortcuts are released: Find does not reach its search box. (A browser
+    // blurs an element that display none hides; jsdom does not.)
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => user.keyboard("{Control>}f{/Control}"));
+    expect(workspace?.contains(document.activeElement), page).toBe(false);
+    await act(async () => container.querySelector<HTMLButtonElement>(`[data-action="${leave}"]`)?.click());
+    await settle();
+    expect(container.querySelector(".session-workspace"), page).toBe(workspace);
+    expect(chatHidden(), page).toBe(false);
+    expect(box()?.value, page).toBe("board");
+    expect(expanded(), page).toBe(opened);
+  }
+});
+
+test("sidebar menu triggers and icon-only buttons have names; summaries carry theirs as text (F9)", async () => {
+  await api.invoke("workbench.open", { folder: "/mock/demo-board" });
+  await mount();
+  await vi.waitFor(() => expect(container.querySelector(".session-options")).toBeTruthy());
+  /** The text a role-less summary is named by: its content without aria-hidden children. */
+  const text = (node: Element) =>
+    [...node.childNodes]
+      .map((child) =>
+        child instanceof Element && child.getAttribute("aria-hidden") === "true" ? "" : child.textContent,
+      )
+      .join("")
+      .trim();
+  const summaries = [
+    ...container.querySelectorAll<HTMLElement>(
+      "#sidebar .workbench-menu > summary, #sidebar .session-options > summary",
+    ),
+  ];
+  expect(summaries.length).toBeGreaterThan(2);
+  for (const summary of summaries) {
+    const label = summary.getAttribute("aria-label");
+    expect(label).toBeTruthy();
+    expect(text(summary)).toBe(label);
+    expect(summary.title).toBe(label);
+  }
+  for (const control of container.querySelectorAll<HTMLButtonElement>("#sidebar button"))
+    expect(control.getAttribute("aria-label") || text(control), control.outerHTML).toBeTruthy();
 });
