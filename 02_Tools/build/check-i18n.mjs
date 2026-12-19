@@ -70,7 +70,10 @@ export function auditCatalogs(catalogs, sources) {
   }
   const english = flatten(catalogs.en);
   for (const key of used) if (!english.has(key)) errors.add(`missing source key: ${key}`);
-  for (const key of english) if (!used.has(key)) errors.add(`unused source key: ${key}`);
+  // t("key", { count }) also reaches i18next's plural forms such as key_one.
+  const plural = (key) => /^(.+)_(zero|one|two|few|many|other)$/.exec(key)?.[1];
+  for (const key of english)
+    if (!used.has(key) && !used.has(plural(key))) errors.add(`unused source key: ${key}`);
   for (const [language, catalog] of Object.entries(catalogs)) {
     if (language === "en") continue;
     const keys = flatten(catalog);

@@ -27,6 +27,18 @@ it("shows an unknown key by its code, and anything that is not an error as an in
   expect((await shown(new Error("boom"))).key).toBe("errors.INTERNAL");
 });
 
+it.each([
+  ["INVALID", "workbench.databaseIncompatible", { reason: "schema 99" }],
+  ["BUSY", "workbench.databaseLocked", undefined],
+  ["INTERNAL", "provider.credentialsUnsaved", undefined],
+] as const)("shows the %s error %s with its own message", async (code, messageKey, params) => {
+  const { key, text } = await shown({ code, messageKey, ...(params ? { params } : {}) });
+  expect(key).toBe(messageKey);
+  expect(text).toBeTruthy();
+  expect(text).not.toBe(messageKey);
+  if (params) expect(text).toContain(params.reason);
+});
+
 it("says a provider failure had no details instead of an empty message", async () => {
   expect(
     (await shown({ code: "PROVIDER", messageKey: "provider.failure", params: { message: "overloaded" } }))

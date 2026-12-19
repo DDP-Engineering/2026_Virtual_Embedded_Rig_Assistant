@@ -22,6 +22,13 @@ test("i18n audit rejects missing, unused and translation-only keys including dyn
   expect(auditCatalogs({ en, ro: en, de: en }, ['t("screen.title");'])).toContain(
     "unused source key: screen.count",
   );
+  // A plural form counts as used through its base key, but not without it.
+  const plurals = { screen: { ...en.screen, files: "{{count}} files", files_one: "{{count}} file" } };
+  expect(auditCatalogs({ en: plurals }, [`${source}t("screen.files", { count });`])).toEqual([]);
+  expect(auditCatalogs({ en: plurals }, [source])).toEqual([
+    "unused source key: screen.files",
+    "unused source key: screen.files_one",
+  ]);
   expect(auditCatalogs({ en, ro: en, de: { ...en, extra: "Only here" } }, [source])).toContain(
     "de translation-only key: extra",
   );

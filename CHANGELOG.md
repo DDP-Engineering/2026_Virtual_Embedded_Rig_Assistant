@@ -49,6 +49,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Show the specific message when a provider key cannot be saved or a workbench database is locked or from another VERA version, instead of a generic error.
 - Open a cited line range of a file whose indexing failed or is still pending, instead of refusing it as a stale index.
 - Keep non-ASCII command output intact when PowerShell runs in ConstrainedLanguage mode.
 - Keep every column and full values of PowerShell tables in command output instead of fitting 120 columns.
