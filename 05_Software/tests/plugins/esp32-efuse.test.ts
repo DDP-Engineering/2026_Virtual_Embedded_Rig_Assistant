@@ -123,6 +123,12 @@ it("classifies all actual v5 commands, normalized spellings and highest-risk col
       classifyCommand(m.rules ?? [], "espefuse", [command, "--help"], undefined, subcommandHelp).risk,
       command,
     ).toBe("safe");
+  // A safe help line naming a burn builds into the catalog only once a maintainer marked it reviewed.
+  const catalog = parse(await readFile(new URL("../../plugins/catalog.yaml", import.meta.url), "utf8"));
+  const reviewed = (catalog.reviewed as { plugin: string; match: string }[])
+    .filter((mark) => mark.plugin === "esp32-efuse")
+    .map((mark) => mark.match);
+  for (const command of burns) expect(reviewed).toContain(`espefuse ${command} --help`);
 });
 
 it("keeps espsecure local file operations safe and blocks HSM forms", async () => {

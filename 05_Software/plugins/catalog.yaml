@@ -202,6 +202,7 @@ reviewed:
   # Espressif v5 uses an in-memory transport with skip_connect for exact help.
   - { plugin: esp32-efuse, match: "espefuse burn-efuse --help" }
   - { plugin: esp32-efuse, match: "espefuse burn-key --help" }
+  - { plugin: esp32-efuse, match: "espefuse burn-key-digest --help" }
   - { plugin: esp32-efuse, match: "espefuse burn-block-data --help" }
   - { plugin: esp32-efuse, match: "espefuse burn-bit --help" }
   - { plugin: esp32-efuse, match: "espefuse burn-custom-mac --help" }
