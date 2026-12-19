@@ -84,7 +84,10 @@ const targets: Record<string, ViewerTarget> = {
   log: { textPath: "logs/uart.log" },
   pdf: { path: "docs/a.pdf" },
   md: { path: "docs/a.md" },
+  png: { path: "img/board.png" },
 };
+// The first bytes of a PNG file.
+const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 async function mount() {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
@@ -110,6 +113,25 @@ async function mount() {
         offset: data.offset,
         size: bytes.length,
         data: btoa(String.fromCharCode(...bytes.slice(data.offset, data.offset + data.length))),
+      } as never;
+    if (channel === "docs.stat" && data.path === "img/board.png")
+      return {
+        workbenchId: id,
+        properties: {
+          path: data.path,
+          extension: ".png",
+          type: "file",
+          size: png.length,
+          modified: "2026-11-17T00:00:00.000Z",
+        },
+      } as never;
+    if (channel === "docs.readBytes" && data.path === "img/board.png")
+      return {
+        workbenchId: id,
+        path: data.path,
+        offset: data.offset,
+        size: png.length,
+        data: btoa(String.fromCharCode(...png.slice(data.offset, data.offset + data.length))),
       } as never;
     if (channel === "docs.read" && data.path === "logs/uart.log")
       return { workbenchId: id, content: log } as never;
@@ -273,4 +295,16 @@ it("offers only Copy for other documents and zooms a PDF from its menu like the 
   await h.rightClick(h.panel()?.querySelector(".pdf-scroll") ?? null);
   await h.choose("find");
   expect(document.activeElement).toBe(h.view.querySelector("[data-document-search]"));
+});
+
+it("opens no document menu for an image, which has no document commands", async () => {
+  // jsdom has no object URLs.
+  Object.assign(URL, { createObjectURL: () => "blob:board", revokeObjectURL: () => {} });
+  const h = await mount();
+  await h.open("png");
+  await vi.waitFor(() => expect(h.panel()?.querySelector("img")).not.toBeNull(), { timeout: 3000 });
+  await h.rightClick(h.panel()?.querySelector("img") ?? null);
+  expect(h.menu()).toBeNull();
+  await h.key(h.panel(), "F10", { shiftKey: true });
+  expect(h.menu()).toBeNull();
 });

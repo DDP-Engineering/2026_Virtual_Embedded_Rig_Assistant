@@ -576,7 +576,8 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
   };
   const openMenu = (x: number, y: number) => {
     const panel = node.current;
-    if (!panel || !content) return;
+    // An image has no document commands: no menu rather than an empty one.
+    if (!panel || !content || menuItems().length === 0) return;
     // The selection is kept now: the menu takes focus, and Copy must copy what was selected.
     const current = window.getSelection();
     const range =

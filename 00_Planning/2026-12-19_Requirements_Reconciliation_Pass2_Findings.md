@@ -27,14 +27,14 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 
 ## Possible code defects (not changed)
 
-1. **Approval text misstates the command** (`plugins/firmware-static-analysis/plugin.yaml`, rule
+1. FIXED (a28010a9). **Approval text misstates the command** (`plugins/firmware-static-analysis/plugin.yaml`, rule
    `static-analysis {analyze,compare} *`): the note says it runs the pinned clang-tidy, but
    `analyze --engine cppcheck` runs cppcheck and `compare` runs no engine. The security posture counts
    approval text that misstates a command as a real defect.
-2. **Helper version differs from the manifest** in four official plugins (no test enforces it):
+2. FIXED (45ff6b7c, guarded by `tests/plugins/helper-versions.test.ts`). **Helper version differs from the manifest** in four official plugins (no test enforces it):
    kicad-layout 0.3.2 vs 0.3.3 (`kicad-layout.test.ts:317` expects 0.3.2), hil-testing 0.2.4 vs 0.2.5,
    parts-search 0.4.0 vs 0.4.3, renode 0.3.1 vs 0.3.2.
-3. **Empty context menu on image tabs**: `menuItems()` returns `[]` for an image
+3. FIXED (an image opens no document menu; `document-menu.test.ts`). **Empty context menu on image tabs**: `menuItems()` returns `[]` for an image
    (`renderer/components/documents/document-tabs.tsx:614`), but right-click and Shift+F10 still open a
    menu (`viewer-context.tsx:1092-1097`, `document-tabs.tsx:672-687`, `774-779`).
 4. **Edit history records 0/0 for an unknown diff**: when an edit's diff runs out of its budget the tool
@@ -42,7 +42,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
    `added: 0, removed: 0` (`core/src/tools/changes.ts:250-252`, `420-426`, recovery `478-486`).
 5. **New session reuse** looks only at the newest empty session; an older matching empty session is
    ignored and a new one is created (`core/src/sessions/service.ts:593-607`).
-6. **Knowledge page lags**: the evidence table in `.agentic/knowledge/official-plugins.md` shows older
+6. PARTLY FIXED (the per-area pages carry the current versions; the evidence table records proven versions). **Knowledge page lags**: the evidence table in `.agentic/knowledge/official-plugins.md` shows older
    plugin versions (for example analysis-skills 0.3.0 vs 0.4.2, git 0.3.0 vs 0.4.0).
 
 ## Behavior to confirm as intended (requirements now describe it)
