@@ -207,7 +207,7 @@ it("publishes the official kicad-layout package, its pack and skill (REQ-PLAT-39
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "kicad-layout",
-    version: "0.3.3",
+    version: "0.3.4",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -314,7 +314,7 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
 
   it("prints its version and help (REQ-DATA-891d5b5d)", () => {
     const version = spawnSync(python, [tool, "--version"], { encoding: "utf8", env: baseEnv() });
-    expect(version.stdout.trim()).toMatch(/^kicad-layout-tool 0.3.2$/);
+    expect(version.stdout.trim()).toMatch(/^kicad-layout-tool 0.3.4$/);
     const help = spawnSync(python, [tool, "--help"], { encoding: "utf8", env: baseEnv() });
     for (const word of ["open", "edit", "close", "--board", "--run", "--json"])
       expect(help.stdout).toContain(word);

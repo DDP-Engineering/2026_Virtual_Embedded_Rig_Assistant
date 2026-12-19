@@ -47,7 +47,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `renode` 0.3.1, ecosystem `lab` (pack Embedded lab, group Virtual boards (Renode), default on; activities
+- `renode` 0.3.3, ecosystem `lab` (pack Embedded lab, group Virtual boards (Renode), default on; activities
   testing/firmware-analysis), Windows x64/Linux x64.
   - Engine program `renode`: found (`==1.17.0`), or downloaded and SHA-256-checked from the 1.17.0 portable archives
     (`renode_1.17.0-portable/renode[.exe]`). Every direct call is blocked.

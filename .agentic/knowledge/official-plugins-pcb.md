@@ -58,7 +58,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   demos (Jetson's 88 MB board included); the Linux clone runs only the cases without KiCad; native Ubuntu and
   Flatpak not run.
 
-- `kicad-layout` 0.3.1, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
+- `kicad-layout` 0.3.4, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
   (KiCad)", default off; activity `design`), Windows x64 and Linux x64. Program `kicad-cli`: found as the kicad
   plugin finds it, range `>=10.0,<11`, every `kicad-cli {sch,pcb,fp,sym,jobset}` command blocked. Program
   `kicad-layout-tool` = `scripts/kicad_layout_tool.py` (PEP 723: kicad-python 0.8.0, protobuf 5.29.6, pynng 0.9.0),

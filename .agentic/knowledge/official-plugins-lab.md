@@ -107,7 +107,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   3 incomplete/error; printed documents at most 11 000 UTF-16 units. No network, process or language model. Evidence:
   Windows 11 (toolchain CPython 3.12 and 3.11, VERA's real runner, real uv provisioning); no
   real capture of a real circuit and no native Ubuntu run yet.
-- `hil-testing` 0.2.0, ecosystem `lab` (pack Embedded lab, group Hardware-in-the-loop tests, default on; activities
+- `hil-testing` 0.2.6, ecosystem `lab` (pack Embedded lab, group Hardware-in-the-loop tests, default on; activities
   `measurement`, `debug`, `flash`), Windows x64/Linux x64. Program `hil` = `scripts/hil_tool.py` (PEP 723, standard
   library) with `plan: hil`: `hil check <plan>` (safe, compiled by core, nothing started) and `hil run <plan>` (rule
   device-read, raised to the plan's highest operation risk and the firmware effect; one approval; core executes) never

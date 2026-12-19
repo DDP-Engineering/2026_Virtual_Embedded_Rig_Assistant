@@ -166,7 +166,7 @@ describe("package", { timeout: 60_000 }, () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "renode",
-      version: "0.3.2",
+      version: "0.3.3",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
