@@ -10,7 +10,7 @@ requirement = """
 When a user submits a terminal session command, VERA shall operate the requested session control locally using the active host and display its result.
 """
 
-verification = "Use the terminal to select a model, set its reasoning and inspect capabilities; verify the host calls and that no slash command was sent as a prompt."
+verification = "terminal-controls.test.ts \"limits direct selections to enabled models and the current model's offered reasoning\" (model and reasoning changes reach the host, unoffered values are refused) and \"shows host capabilities, status and available commands without a model turn\" (/tools, /plugins, /skills, /status and /help answer locally, nothing is sent as a prompt); terminal-preview.test.ts \"keeps local model selection out of the model conversation\"."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-preview.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

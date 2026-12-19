@@ -6,7 +6,7 @@ title = "Device commands carry the sibling plugin's approval and effect acknowle
 
 status = "active"
 
-requirement = "When prepare hands out an automatic step, the commissioning-tool shall print the exact modbus-tool or opcua-tool argument list for the declared resource, profile, point and value, without --acknowledge-effect, together with the point's declared effect, so that the write is classified device-write by that plugin's rules and its effect is acknowledged by the user."
+requirement = "When prepare hands out an automatic step, the commissioning-tool shall print the exact modbus-tool or opcua-tool argument list for the declared resource, profile, point and value, without --acknowledge-effect, together with the point's declared effect and whether the write needs that acknowledgement, so that the write is classified device-write by that plugin's rules and the agent adds --acknowledge-effect only after telling the user the effect."
 
 verification = "Helper test prepares the write step and classifies the printed command with the modbus manifest rules as device-write; the effect text is shown and the arguments never contain --acknowledge-effect; a read step is classified device-read."
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

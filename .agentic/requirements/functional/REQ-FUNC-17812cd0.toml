@@ -6,9 +6,9 @@ title = "Install a dictation model from a picked archive"
 
 status = "active"
 
-requirement = "When the user picks a ZIP with Install from file on a dictation model, VERA shall extract it into that model's staging folder, verify the exact pinned file inventory and publish the model atomically under its application data directory, without any network request."
+requirement = "When the user picks a ZIP with Install from file on a dictation model, VERA shall extract it into that model's staging folder, verify the exact pinned file inventory and publish the model atomically under its application data directory, without any network request, refusing a second install while one runs with BUSY, and failing with an integrity failure (publishing nothing) for extra, missing, changed or escaping members or a non-ZIP file and with a space failure when extraction fills the disk."
 
-verification = "Install a fixture model from a ZIP of its catalog files with a transfer that fails when called. Assert the model becomes installed and selectable, nothing is published under the model name before verification completes, and the transfer was never called; a second request while it runs is refused as busy."
+verification = "models.test.ts installs a fixture model from a ZIP of its catalog files with a transfer that must not be called and asserts the model becomes installed and selectable, nothing is published under the model name before verification completes, a second archive install while it runs is refused as BUSY, archives with an extra member, the other model, a changed byte, a path outside the model or non-ZIP bytes fail with integrity and publish nothing, and a full disk during extraction fails with space and removes the staging folder."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/dictation/models.ts", "05_Software/src/apps/desktop/src/main/dictation/archive.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/dictation.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

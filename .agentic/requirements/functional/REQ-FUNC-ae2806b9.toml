@@ -7,7 +7,7 @@ title = "Cap shell commands at the resolved shell command timeout ceiling"
 status = "active"
 
 requirement = """
-When run_command is prepared, VERA shall bind the smaller of the requested timeout and the resolved Shell command timeout ceiling, an integer from 60 to 3600 seconds with default 600 set per workbench or application, into the approval request and end the foreground command after it.
+When run_command is prepared, VERA shall bind the smaller of the requested timeout and the resolved Shell command timeout ceiling, an integer from 60 to 3600 seconds with default 600 set per workbench or application, into the approval request, a foreground command without a requested timeout getting the ceiling and a background command without one getting no timeout, and end the command after the bound time.
 """
 
 verification = "With a workbench value of 1200, a request of 3000 s binds 1200000 ms into the approval and one without a timeout binds 1200000 ms; with no value it binds 600000 ms."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 When an agent reads an exact artifact reference, VERA shall return bounded text and the verified hash from the current session's named artifact or refuse invalid, missing, inaccessible or modified evidence.
 """
 
-verification = "Reopen the saved session, read a bounded window and verify its citation; another session and changed bytes cannot disclose the report."
+verification = "sessions/artifacts.test.ts reopens the saved session and reads a bounded window of an artifact with its SHA-256, nextOffset and citation, while a read from another session and a read after the stored bytes changed return errors without the content; continued pages of escaped content resume at the last complete line; file links, a hash mismatch and foreign artifact citations are refused."
 
 affected_paths = ["05_Software/src/libraries/core/src/tools/read.ts", "05_Software/src/libraries/core/src/artifacts/store.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-26
-updated = 2026-11-26
+updated = 2026-12-19

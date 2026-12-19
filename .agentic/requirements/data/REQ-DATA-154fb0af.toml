@@ -14,7 +14,7 @@ title = "Atomic local embedding lifecycle"
 status = "active"
 
 requirement = """
-When document content or the local embedding descriptor changes, the owned ingest system shall atomically publish current chunks, full extraction and model-identified normalized float32 vectors from local worker batches of32, preserving abort, ownership, delete, reindex and read-only lifecycle.
+When document content or the local embedding descriptor changes, the owned ingest system shall atomically publish current chunks, full extraction and model-identified normalized float32 vectors from local worker batches of 32, preserving abort, ownership, delete, reindex and read-only lifecycle.
 """
 
 verification = "Real SQLite schema/repository rollback and ingest cases verify vectors/extraction with chunks, source/model invalidation and cleanup; compiled worker tests verify batching/local CPU/finite normalized dimensions, errors, timeout and abort."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-12
-updated = 2026-11-01
+updated = 2026-12-19

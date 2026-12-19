@@ -6,7 +6,7 @@ title = "Keep a workbench's place when it is opened"
 
 status = "active"
 
-requirement = "When a listed workbench is opened, VERA shall update its name, id and last-opened time in place without changing its position, and shall insert a workbench that is not yet listed at the front."
+requirement = "When a listed workbench is opened, VERA shall update its folder spelling, name, id and last-opened time in place without changing its position, matching listed folders case-insensitively on Windows and dropping any duplicate entry of the same folder, and shall insert a workbench that is not yet listed at the front."
 
 verification = "Core workbench service test: opening a listed workbench that is not first keeps its position with a newer lastOpened; opening a new folder puts it first; native e2e: opening other workbenches leaves the arranged order unchanged across a restart."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-19

@@ -7,7 +7,7 @@ title = "Report mounting holes that miss the enclosure's standoffs"
 status = "active"
 
 requirement = """
-For each mounting-hole footprint, the helper shall report the offset between the hole axis and the nearest enclosure screw-hole axis and fail when it exceeds the hole tolerance.
+For each mounting-hole footprint (a library id containing MountingHole, or a reference H<n> or MH<n>), the helper shall report the offset between the hole axis and the axis of the nearest vertical cylindrical enclosure face and fail when it exceeds the hole tolerance (holeTolerance, default 0.1 mm) or when the enclosure has no vertical screw hole or standoff.
 """
 
 verification = "The fixture's holes H1..H4 pass with offsets below 0.001 mm; an enclosure whose first hole lies 1 mm to the right fails H1 (the hole at board 3.5, 3.5) with a 1 mm offset."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

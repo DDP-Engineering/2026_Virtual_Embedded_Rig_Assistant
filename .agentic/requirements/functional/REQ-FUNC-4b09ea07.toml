@@ -6,7 +6,7 @@ title = "Capture declared points at a bounded interval and duration"
 
 status = "active"
 
-requirement = "When modbus-tool captures points, it shall read them once per interval for the requested duration within the spec's limits and write a capture.csv and per-point statistics, reporting missing samples and ending as incomplete after three timed-out cycles in a row."
+requirement = "When modbus-tool captures points, it shall read them once per interval slot (--interval 100 to 60000 ms) for the requested duration (--duration 1 to 3500 s, at most 10000 cycles), skipping the slots a slow cycle overran, and write a capture.csv and per-point statistics with the samples that got no answer, ending incomplete with missing-samples when any sample got no answer and with device-silent after three cycles in a row without any answer."
 
 verification = "Helper test captures two points for 2 s at 200 ms and checks the CSV rows, the statistics against the CSV and status pass; a capture of a bit gives min, max and mean as 0/1; with one point silent the capture still ends near its duration with missing-samples; a simulator that stops answering gives device-silent with status incomplete."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

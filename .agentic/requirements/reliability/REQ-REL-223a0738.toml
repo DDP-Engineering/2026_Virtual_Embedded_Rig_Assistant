@@ -7,7 +7,7 @@ title = "Never change solver options behind the user's netlist"
 status = "active"
 
 requirement = """
-The helper shall add no solver option to the effective netlist and shall report the netlist's own option cards as written.
+The helper shall add no solver option to the effective netlist (ngspice-tool's control block sets only the request's temperature, as `option temp`, when the request gives one) and shall report the netlist's own option cards as written (ltspice-tool replaces an absolute path in them by its file name).
 """
 
 verification = "The effective netlist of every fixture contains no `.option` the source lacks; a netlist with `.option reltol=1e-4` reports it in result.json; ltspice-tool's effective netlist of every LTspice fixture contains no `.options` card the source lacks and result.json reports the source's `.options` cards as written."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

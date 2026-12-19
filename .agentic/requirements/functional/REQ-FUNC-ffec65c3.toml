@@ -10,7 +10,7 @@ requirement = """
 VERA shall ship an official `firmware-rust-quality` plugin package (format 1, windows-x64 and linux-x64) whose program `cargo` is found in the user's Rust installation and blocked for direct use, and whose script program `rust-quality` uses it, with rules that classify `inspect`, `fixes`, `compare` and `report` as safe and `clippy`, `fetch`, `fuzz` and `reproduce` as device-write, plus the `rust-embedded-quality` skill, help in en, ro, de and fr, a README, a catalog entry and a pack group.
 """
 
-verification = "Plugin test: the manifest validates; cargo is a find program with a rustup hint; classifyCommand gives blocked for `cargo build`, safe for inspect/fixes/compare/report and device-write for clippy/fetch/fuzz/reproduce; catalog and pack list the plugin; help pages and the skill exist. `vera catalog check --source plugins` reports nothing."
+verification = "Plugin test: the manifest validates; cargo is a find program with a rustup hint; classifyCommand gives blocked for `cargo build`, safe for inspect/fixes/compare/report and device-write for clippy/fetch/fuzz/reproduce; the README names rustup component add clippy, cargo install cargo-fuzz, --locked and Cargo.lock; catalog.yaml lists the plugin as official and packs.yaml holds it in the firmware-quality group \"Rust (clippy, cargo-fuzz)\" with default false; the help pages and the skill exist (firmware-rust-quality.test.ts). The catalog check of the plugins folder, asserted by other plugin tests such as binutils.test.ts, reports no issue."
 
 affected_paths = ["05_Software/plugins/firmware-rust-quality/plugin.yaml", "05_Software/plugins/firmware-rust-quality/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

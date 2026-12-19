@@ -10,11 +10,11 @@ requirement = """
 Where a Linux x64 host has tshark installed, when the agent analyses a capture file, VERA shall find tshark and run the capture-file analysis as on Windows x64.
 """
 
-verification = "Manual: on a Linux x64 host with tshark and the pinned Linux Node runtime, run tests/plugins/wireshark-tshark.test.ts; the sample-capture replay must run (not skip) and pass; record the host (native or WSL2), tshark version and result."
+verification = "On a Linux x64 host with tshark and the pinned Linux Node runtime, run tests/plugins/wireshark-tshark.test.ts: the find test resolves tshark from a Linux PATH, and the typed offline replay and the sample-capture test must run (not skip) and pass; record the host (native or WSL2), tshark version and result. No CI job runs it on Linux."
 
 affected_paths = ["05_Software/plugins/wireshark-tshark/plugin.yaml"]
 
-linked_tests = []
+linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts::finds tshark on PATH or in the Wireshark folder and shows the hint when it is missing", "05_Software/tests/plugins/wireshark-tshark.test.ts::replays typed Windows or Linux offline analysis with independent PCAP and PCAPNG evidence", "05_Software/tests/plugins/wireshark-tshark.test.ts::answers questions about the sample capture without approvals and gates live capture"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-11
-updated = 2026-11-11
+updated = 2026-12-19

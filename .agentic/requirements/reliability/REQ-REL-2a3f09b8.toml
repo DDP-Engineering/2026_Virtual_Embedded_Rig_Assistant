@@ -7,7 +7,7 @@ title = "Refuse a malformed edit request before KiCad is used"
 status = "active"
 
 requirement = """
-If an edit request is not valid JSON or has keys or operations outside the spec, wrong types, units other than mm, values outside the limits, a reference repeated in an align or a footprint named by two place or align operations, then the helper shall refuse it with exit 2 and the problem `request` naming the operation index (or the request field `format`, `candidate`, `units` or `operations` it concerns), before it connects to KiCad.
+If an edit request is not valid JSON or has keys or operations outside the spec, wrong types, units other than mm, values outside the limits, a reference repeated in an align or a footprint named by two place or align operations, then the helper shall refuse it with exit 2 and the problem `request` naming the operation index, the request field (`format`, `candidate`, `units` or `operations`) it concerns, or `request` for a document that is not valid JSON, not an object, larger than 1 MiB or with missing or unknown top-level keys, before it connects to KiCad.
 """
 
 verification = "Offline: malformed requests (format 2, units inch, op replace, width 0 and 11, via diameter equal to drill, a 2-point polygon, coordinate 1001, a number as a string, a repeated align reference, a footprint placed twice, a footprint placed and aligned, an unknown key, 1025 operations read with --request) each exit 2 with problem request, the second placement naming operations[1] and the first, with no KiCad running and the run folder's files unchanged."

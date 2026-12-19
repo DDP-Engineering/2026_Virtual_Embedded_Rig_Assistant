@@ -7,10 +7,10 @@ title = "Report a missing or stale vulnerability database distinctly and never p
 status = "active"
 
 requirement = """
-When the Grype database is missing or invalid, `supply-chain scan` shall refuse with `db-missing` and exit 2; when it is older than `--max-db-age` days (default 7), the scan shall complete with `database.stale` true and a verdict that is never `pass`.
+When the Grype database is missing or invalid, `supply-chain scan` shall refuse with `db-missing` and exit 2; when it is older than `--max-db-age` days (a whole number from 1 to 365, default 7) or its build time cannot be read, the scan shall complete with `database.stale` true and a verdict that is never `pass`: `fail` (exit 1) when a match reaches `--fail-on`, otherwise `unknown` (exit 3).
 """
 
-verification = "Plugin test: scan with an empty --db-dir exits 2 with code db-missing and writes nothing; with a fake database status built 30 days ago and no match the verdict is unknown and exit 3, with --max-db-age 60 the verdict is pass and exit 0."
+verification = "Plugin test: scan with an empty --db-dir exits 2 with code db-missing and writes nothing; with a fake database status built 30 days ago and no match the verdict is unknown and exit 3, with --max-db-age 60 it exits 0 (pass) (firmware-supply-chain.test.ts)."
 
 affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/scan.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

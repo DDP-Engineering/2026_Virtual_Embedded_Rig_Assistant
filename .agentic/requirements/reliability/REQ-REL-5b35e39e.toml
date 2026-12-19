@@ -6,9 +6,9 @@ title = "Report an unavailable microphone"
 
 status = "active"
 
-requirement = "If the microphone is missing, disabled or busy, VERA shall return a microphone-unavailable outcome."
+requirement = "If the microphone is missing, disabled or busy, or does not open within 15 seconds, VERA shall return a microphone-unavailable outcome."
 
-verification = "Reject acquisition with missing-device and device-read failures and verify cleanup and retry."
+verification = "`capture.test.ts`: acquisition rejected with NotFoundError or NotReadableError returns microphone-unavailable, a late acquisition after cancel is closed and the next capture starts; an opening request that never settles returns microphone-unavailable after the 15-second connection timeout and admits another capture."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/dictation/capture.ts", "05_Software/src/apps/desktop/src/renderer/dictation/microphone.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

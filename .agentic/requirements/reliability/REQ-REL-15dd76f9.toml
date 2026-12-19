@@ -7,7 +7,7 @@ title = "Stop FreeCAD on a time limit or Stop without publishing a partial run"
 status = "active"
 
 requirement = """
-If FreeCAD runs past the operation's time limit or the run is stopped, then the helper shall kill FreeCAD, publish no run folder and leave the source model unchanged, exiting 3 on the time limit.
+If FreeCAD runs past the operation's time limit (--time-limit, 5..1800 s, default 300 s), its output grows beyond 8 MiB or the run is stopped, then the helper shall kill FreeCAD with its child processes, publish no run folder and leave the source model unchanged, exiting 3 (code timeout for the time limit); a later run removes staging folders left for more than 6 hours.
 """
 
 verification = "With VERA_TEST=1 and VERA_FREECAD_TEST_SLEEP=60 an inspect with --time-limit 5 exits 3 with code timeout, leaves no run folder and no staging folder under the results directory, and the model hash is unchanged."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-19

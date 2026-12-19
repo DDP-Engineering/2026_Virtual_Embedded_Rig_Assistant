@@ -10,7 +10,7 @@ requirement = """
 When the user stops an ngspice-tool run, VERA shall leave no engine process running.
 """
 
-verification = "Stopping a long real run through VERA's runner ends the helper and its ngspice child; no ngspice process remains."
+verification = "With the real engine, a long run whose helper process tree is ended as VERA's runner ends it (taskkill /T /F on Windows, SIGKILL to its process group on Linux) leaves no ngspice process running, and a run stopped at its time limit leaves none either."
 
 affected_paths = ["05_Software/plugins/ngspice/scripts/ngspice_support/engine.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

@@ -7,7 +7,7 @@ title = "Simulate a battery-ups-sizing export with its identity and conditions"
 status = "active"
 
 requirement = """
-When a simulation project names a battery-ups-sizing export as its profile, the helper shall simulate its per-cell power steps divided by the cells in parallel at each series position (parallelCells, default 1), take the ambient from it when the project gives none, record the export's files and identity in the result, and refuse an export whose battery chemistry is not lithium-ion.
+When a simulation project names a battery-ups-sizing export as its profile, the helper shall simulate its per-cell power steps divided by the cells in parallel at each series position (parallelCells, default 1), take the ambient from it when the project gives none, record the export's files and identity in the result, mark the result preliminary when the export is, and refuse with exit code 2 an export whose battery chemistry is not lithium-ion or whose profile.csv does not cover the export's required autonomy.
 """
 
 verification = "A test exports a lithium-ion system with two steps (one label holding a quote and a comma) from battery-ups-sizing, simulates it (2 of 2 steps, the per-cell power, the ambient from the export, the export's profile.csv in files, the identity assumption; parallelCells 2 halves the power) and refuses an export of a lead-acid battery with exit 2."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

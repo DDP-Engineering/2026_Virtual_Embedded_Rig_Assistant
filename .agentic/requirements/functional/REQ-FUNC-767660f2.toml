@@ -7,7 +7,7 @@ title = "Compare two dataset runs"
 status = "active"
 
 requirement = """
-When vision-inspect compare runs on two evaluate-dataset runs, the helper shall list every image both evaluated with its label, split and both verdicts, mark those whose verdicts differ, and give per split the differences of false-accept, false-reject and unknown rates.
+When vision-inspect compare runs on two dataset runs (evaluate-dataset, or edge-inference's infer-dataset), the helper shall list every image both evaluated, matched by content hash, with its label, split and both verdicts, mark those whose verdicts differ, give per split the differences of false-accept, false-reject and unknown rates and note a partial overlap, and it shall refuse a run that is not a dataset run or two runs with no image in common.
 """
 
 verification = "A test compares runs of a recipe and of a stricter copy: every common image is listed, the disagreeing images are exactly those whose verdict differs and the test false-reject difference equals the difference of the two runs' rates; comparing a compare run is refused."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

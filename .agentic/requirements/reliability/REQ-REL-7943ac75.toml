@@ -10,7 +10,7 @@ requirement = """
 When an interactive workbench session host closes, VERA shall release its owned resources and invalidate its session handle.
 """
 
-verification = "Close with a subscribed turn, reopen a workbench, and verify an old handle and foreign session ID cannot target the previous session."
+verification = "tests/integration/cli-session.test.ts \"reuses context after cancellation, releases the workbench, and rejects stale and foreign session access\": after the host closes the workbench can be opened again, and the old session handle and a session ID from another workbench cannot reach the previous session; terminal-preview.test.ts covers releasing the terminal on failure and host signal."
 
 affected_paths = ["05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/run.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

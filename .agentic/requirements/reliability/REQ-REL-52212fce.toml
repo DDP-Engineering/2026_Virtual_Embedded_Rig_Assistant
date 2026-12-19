@@ -7,10 +7,10 @@ title = "Recover leases left by a lost process"
 status = "active"
 
 requirement = """
-If a lease file names a process that no longer runs, then the next claim of that key shall remove the stale lease and, when the lost run could actuate the resource, record the resource's physical state as unknown.
+If a lease file names a process that no longer runs, was taken more than a minute before the machine last started, or names a process id that now belongs to a process started more than 10 seconds away from the lease holder's recorded start, then the next claim of that key shall remove the stale lease and, when the lost run could actuate the resource, record the resource's physical state as unknown with reason holder-lost; a lease whose holder is alive, or whose process start cannot be determined, stays BUSY.
 """
 
-verification = "A leases test writes a lease for a dead pid with actuates true and false: the claim succeeds, the actuating one leaves an unknown state marker naming the lost run and the read-only one none; a lease of a live process stays BUSY; a corrupt lease file is BUSY, never deleted."
+verification = "leases.test.ts writes a lease for a dead pid with actuates true and false: the claim succeeds, the actuating one leaves an unknown state marker naming the lost run and the read-only one none; a lease of a live process stays BUSY; a lease taken before the machine started is removed although its pid is alive; a lease whose pid now names a process started an hour later is removed, while one started within the margin or with an unknown start stays BUSY; a corrupt lease file is BUSY, never deleted."
 
 affected_paths = ["05_Software/src/libraries/core/src/plugins/leases.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

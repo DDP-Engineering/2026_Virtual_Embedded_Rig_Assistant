@@ -7,7 +7,7 @@ title = "Wait for a HIL event with a timeout"
 status = "active"
 
 requirement = """
-When an `await` step runs, the executor shall wait for the named background step to end, at most the await's timeout, and take its outcome.
+When an `await` step runs, the executor shall wait for the named background step to end, at most the await's timeout (by default and at most the background step's own timeout) and the remaining budget, and take its outcome; when that time runs out first, it shall stop the background step and record the await incomplete (await-timeout), and an await whose background step never started shall be error.
 """
 
 verification = "Tests await a background serial capture that matches (pass) and one that never matches (fail, exit 4); an await timeout stops the step and is incomplete."

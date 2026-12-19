@@ -6,7 +6,7 @@ title = "Confine help reads to the help folders"
 
 status = "active"
 
-requirement = """If a help request names a page outside lowercase letters, digits and hyphens or a language other than en, ro, de or fr, or a help file resolves outside the help root, then VERA shall read no file outside the help root, rejecting the request as INVALID or treating the file as absent."""
+requirement = """If a help request names a page that is not 1 to 64 lowercase letters, digits and hyphens starting with a letter or digit, or a language other than en, ro, de or fr, or a help file resolves outside the help root, then VERA shall read no file outside the help root, rejecting the request as INVALID or treating the file as absent."""
 
 verification = """Schema tests reject ../index, index.md, an uppercase name and language it; a library test with a symlinked page pointing outside the root returns NOT_FOUND and never its content."""
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

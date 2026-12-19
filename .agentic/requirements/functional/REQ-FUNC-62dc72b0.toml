@@ -7,7 +7,7 @@ title = "Report the manufacturer runtime and the deviation for a constant load"
 status = "active"
 
 requirement = """
-When the UPS has a runtime chart for a system's battery configuration and the profile has one step, the helper shall report the manufacturer runtime interpolated at the step's load and the deviation of the computed autonomy from it.
+When the UPS has a runtime chart for a system's battery, blocks per string and strings and the profile has one step whose load lies within the chart, the helper shall report the manufacturer runtime read log-log at the step's load and, when the computed autonomy is not a lower bound, the deviation of the computed autonomy from it.
 """
 
 verification = "A test gives a chart whose points come from the same table and efficiency: the deviation is within 1 %; a two-step profile or a different string count reports no manufacturer runtime."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

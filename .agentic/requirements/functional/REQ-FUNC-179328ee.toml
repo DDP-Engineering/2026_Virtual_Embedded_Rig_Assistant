@@ -7,10 +7,10 @@ title = "Propose the simplest feasible method per motor and mark an unestablishe
 status = "active"
 
 requirement = """
-When motor_drives has evaluated a motor's methods, VERA shall propose the first passing method in the order dol, reversing, star-delta, softstarter, vfd, shall mark the proposal unknown (conditional) when an earlier method or the proposed assembly is not established, and shall fail it when every method fails.
+When motor_drives has evaluated a motor's methods, VERA shall propose the method the request names for the motor or, when it names none, the first passing method in the order dol, reversing, star-delta, softstarter, vfd (the first not established one when none passes), and size that method's assembly; it shall mark the proposal unknown (conditional) when the proposed method, an earlier method or a part of the assembly is not established, fail it when the proposed method or a part of its assembly fails, and fail the motor's proposal without an assembly when every method fails.
 """
 
-verification = "motor-drives engine tests (motor-drives.test.ts): the fan, the pump started against a closed valve and the conveyor propose dol, star-delta and vfd, each pass or conditional as their copied protective-device verdict; the loaded pump's star-delta fails on the delta-stage current and the proposal moves on; with the fan's pull-up torque removed the fan proposal is conditional; with speed control and no drive item the proposal is unknown, not pass."
+verification = "motor-drives engine tests (motor-drives.test.ts): the fan, the pump started against a closed valve and the conveyor propose dol, star-delta and vfd, each pass or conditional as their copied protective-device verdict; the loaded pump's star-delta fails on the delta-stage current and the proposal moves on; with the fan's pull-up torque removed the fan proposal is conditional; with speed control and no drive item the proposal is unknown, not pass; the fan with method vfd in the request is proposed and sized as vfd although dol passes."
 
 affected_paths = ["05_Software/plugins/motor-drives/src/motor-drives.ts"]
 

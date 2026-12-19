@@ -7,14 +7,14 @@ title = "Skip files above the resolved grep file size"
 status = "active"
 
 requirement = """
-When grep meets a file larger than the resolved Grep file size, an integer from 1 to 50 MiB with default 5 set for the application, VERA shall skip that file.
+When grep meets a file larger than the resolved Grep file size, an integer from 1 to 50 MiB with default 5 set for the application, VERA shall skip that file and count it in skippedFiles, or, when that file is the one file the search names, fail with an error giving the file's size and the limit and pointing to read in pages or parse_log.
 """
 
-verification = "With 1, a 2 MiB file containing the pattern gives no match while a 0.5 MiB file with it does; with 3 the 2 MiB file matches."
+verification = "grep.test.ts: with 1, a 2 MiB file containing the pattern gives no match while a 0.5 MiB file with it does; with 3 the 2 MiB file matches; a log above 2 MiB named as the path with a 1 MiB limit is refused with \"above the 1 MB grep limit\" and a pointer to read."
 
 affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/tools/grep.ts", "05_Software/src/libraries/core/src/tools/grep-worker.ts", "05_Software/src/libraries/core/src/ports.ts"]
 
-linked_tests = ["05_Software/src/libraries/shared/src/advanced-settings.test.ts", "05_Software/src/libraries/core/src/tools/grep.test.ts"]
+linked_tests = ["05_Software/src/libraries/shared/src/advanced-settings.test.ts", "05_Software/src/libraries/core/src/tools/grep.test.ts::returns up to the session's Grep results and skips files above its Grep file size", "05_Software/src/libraries/core/src/tools/grep.test.ts::skips a large binary file from its first bytes and still searches a large text file"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 When the terminal preview ends, the CLI shall release its owned interactive terminal state on ordinary exit, interruption and runtime failure.
 """
 
-verification = "Run the preview with a controlled terminal, request exit and inject a rendering failure; check restoration after both paths."
+verification = "terminal-preview.test.ts: \"releases a partially started terminal after failure\", \"releases the owned terminal on a host signal\" and \"restores the shell when a scheduled replay frame fails after input was accepted\" check the terminal is stopped and restored after a failure, a signal and a rendering failure."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/terminal-command.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

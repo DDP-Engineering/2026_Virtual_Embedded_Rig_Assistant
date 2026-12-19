@@ -10,7 +10,7 @@ requirement = """
 When entering a web API key, the terminal shall confine it to masked input and provider-bound test or save requests with explicit consent for insecure persistence.
 """
 
-verification = "Paste a synthetic key, inspect output, change provider, test and verify storage choices."
+verification = "terminal-web.test.ts: \"masks pending keys, discards them on provider changes and tests without saving\" (the pasted key is shown as dots, tested without a save and dropped on a provider change), \"rejects oversized or multiline pastes without accepting a preceding fragment\" and \"requires confirmation for removal and replacement and supports memory only\" (without secure storage the save carries storageConsent false); profile-terminal.test.ts routes web edits to the bound workbench."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-web.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

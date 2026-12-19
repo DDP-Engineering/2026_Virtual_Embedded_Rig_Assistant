@@ -10,7 +10,7 @@ requirement = """
 When editing Web Access in terminal settings, the user shall see a breadcrumb and keyboard choices that preserve the draft on Back and discard it on cancellation.
 """
 
-verification = "Navigate choices and browser switches, cancel and verify zero writes."
+verification = "terminal-web.test.ts \"keeps browser draft on back and discards it on cancel\" and \"cancels a pending connection test on Esc without saving or leaving the draft\": the Settings › Web access breadcrumb is shown, Back keeps the draft, cancel discards it and no save is sent."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-web.ts", "05_Software/src/apps/cli/src/terminal-menu.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

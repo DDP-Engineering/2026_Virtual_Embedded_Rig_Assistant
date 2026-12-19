@@ -10,7 +10,7 @@ requirement = """
 VERA shall ship an official `firmware-supply-chain` plugin package (format 1, windows-x64 and linux-x64) whose programs `syft` (1.57.2) and `grype` (0.122.1) are SHA-256-pinned downloads that are blocked for direct use, and whose script program `supply-chain` uses them, with rules that classify `inspect`, `generate`, `validate`, `db-status`, `scan`, `compare` and `report` as safe and `db-update` and `db-import` as device-write, plus the `sbom-vulnerability-triage` skill, help in en, ro, de and fr, a README, a catalog entry and a pack group.
 """
 
-verification = "Plugin test: the manifest validates with no issues; syft and grype download entries carry the published SHA-256 and size for windows-x64 and linux-x64; classifyCommand gives blocked for any direct syft or grype command, safe for each listed operation and device-write for db-update and db-import; catalog.yaml and packs.yaml list the plugin; help pages and skill exist. `vera catalog check --source plugins` reports nothing."
+verification = "Plugin test: the manifest validates with no issues; syft and grype download entries carry the published SHA-256 and size for windows-x64 and linux-x64; classifyCommand gives blocked for any direct syft or grype command, safe for each listed operation and device-write for db-update and db-import; the README names Syft 1.57.2, Grype 0.122.1, Apache-2.0, dependencies.lock and db-update; catalog.yaml lists the plugin as official and packs.yaml holds it in the firmware-quality group \"SBOM and vulnerabilities (Syft, Grype)\" with default true; the help pages and the skill exist (firmware-supply-chain.test.ts). prepare-plugins.test.ts packages it as official; the catalog check of the plugins folder, asserted by other plugin tests such as binutils.test.ts, reports no issue."
 
 affected_paths = ["05_Software/plugins/firmware-supply-chain/plugin.yaml", "05_Software/plugins/firmware-supply-chain/README.md", "05_Software/plugins/firmware-supply-chain/help/en.md", "05_Software/plugins/firmware-supply-chain/help/ro.md", "05_Software/plugins/firmware-supply-chain/help/de.md", "05_Software/plugins/firmware-supply-chain/help/fr.md", "05_Software/plugins/firmware-supply-chain/skills/sbom-vulnerability-triage/SKILL.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/tests/packaging/prepare-plugins.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -7,7 +7,7 @@ title = "Line up virtual results with HIL results by requirement"
 status = "active"
 
 requirement = """
-When report is given a HIL run folder, renode-sim shall list each requirement id of the virtual test set with its virtual status and the status of the HIL steps the test set maps to it in a separate column, and shall label the virtual column as simulation evidence that does not replace hardware evidence.
+When report is given a finished HIL run folder, renode-sim shall list each requirement id of the virtual test set with its virtual status and the status of the HIL steps the test set maps to it in a separate column (not in the HIL run for a mapped step the HIL run lacks, not run on hardware for a requirement without mapped steps), shall label the virtual column as simulation evidence that does not replace hardware evidence, and shall refuse with exit 2 a --hil folder that is not a finished hil-test-result.
 """
 
 verification = "Report a virtual run with a hil-testing result fixture: the comparison has one row per requirement id with separate virtual and hardware columns, a mapped step missing from the HIL run shows not in the HIL run, and report.md holds the Requirement / Virtual (simulation) / Hardware (HIL) table and says only the hardware column is evidence from the board; a --hil folder that is not a hil-test-result is refused with exit 2 and code request."

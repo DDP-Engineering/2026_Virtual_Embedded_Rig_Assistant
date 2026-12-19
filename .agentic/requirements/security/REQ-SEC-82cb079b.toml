@@ -10,7 +10,7 @@ requirement = """
 When the platformio helper builds or tests an environment, it shall name PlatformIO's targets itself (buildprog for build, nobuild and upload only in the upload program) and pass `-e` with the requested environment, so that a targets, default_envs, upload, uploadfs, erase or custom target of the project is never run by build, test-host or test-device, except that test-device --port on an esptool board lets PlatformIO's test runner upload each suite over the named port.
 """
 
-verification = "The stand-in PlatformIO records its argv: build passes `run -e <env> -t buildprog`, test-device passes `--without-uploading --without-testing`, test-host passes `-e <native env>` with filters; a project whose env sets targets = upload is refused by preflight (finding targets) before any process."
+verification = "The stand-in PlatformIO records its argv: build passes `run -d <project> -e <env> -t buildprog`, test-device passes `--without-uploading --without-testing`, test-host passes `-e <native env>` with filters; a project whose env sets targets = upload is refused by preflight (finding targets) before any process."
 
 affected_paths = ["05_Software/plugins/platformio/scripts/pio_support/ops.py", "05_Software/plugins/platformio/scripts/pio_support/tests.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-12-01
+updated = 2026-12-19

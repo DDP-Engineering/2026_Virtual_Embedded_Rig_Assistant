@@ -7,7 +7,7 @@ title = "Mark a cppcheck unit not analysed when a project header is missing or t
 status = "active"
 
 requirement = """
-When cppcheck reports a missing project header (`missingInclude`), a syntax, preprocessor or internal error, or no result for a unit, the `static-analysis` helper shall mark that unit `failed` for cppcheck with the reason (every unit when the report lies in a header or carries no location) and make the run `incomplete`; missing system headers do not count.
+When cppcheck reports a missing project header (`missingInclude`), a syntax, preprocessor, unknown-macro or internal error, or no result for a unit, or its XML output is larger than 200 MiB or cannot be read, the `static-analysis` helper shall mark that unit `failed` for cppcheck with the reason (every unit when the report lies in a header or carries no location, or the output cannot be used) and make the run `incomplete`; missing system headers do not count.
 """
 
 verification = "Plugin tests with a fake cppcheck: board.c without its include folder gives a cppcheck unit `failed` with reason `missing-include` and the run `incomplete` while parser.c is analysed; an error reported in a header fails every unit; a unit cppcheck never processed is `failed` with reason `not-processed`; no missingIncludeSystem finding is recorded. With VERA_TEST_CPPCHECK set, the real cppcheck gives the same `missing-include` failure."

@@ -7,7 +7,7 @@ title = "Offer Compact now in the session Advanced dialog"
 status = "active"
 
 requirement = """
-When the session Advanced dialog is open, VERA shall offer Compact now, disable it while the session is busy, and show the result, or a refusal (archived session, read-only workbench) as the localized error, in the dialog.
+When the session Advanced dialog is open, VERA shall offer Compact now, disable it while the session runs a turn, awaits an approval, summarizes its history or the request is in progress, and show in the dialog a Summarizing status, then the outcome (nothing to summarize, history summarized, not enough history yet, or summary failed), or a refusal (archived session, read-only workbench) as the localized error.
 """
 
 verification = "Open the dialog on an idle session and press Compact now: it shows a completed status; during a running turn the button is disabled; a refusal shows the localized error."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

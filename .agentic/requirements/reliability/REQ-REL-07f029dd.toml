@@ -7,7 +7,7 @@ title = "Report a CAN interface that cannot be opened with its driver hint"
 status = "active"
 
 requirement = """
-If python-can cannot open the requested interface, then the can-python script shall exit 3 with the error and the backend's driver or link-setup hint.
+If python-can cannot open the requested interface, or the bus fails during a capture, send or replay, then the can-python script shall exit 3 with the error (for a send or replay, the number of frames sent before it) and the backend's driver or link-setup hint.
 """
 
 verification = "With the fake python-can failing to open a pcan bus, check exit 3, the error text, the PEAK hint and that the new output file was removed; the opt-in real run opens a missing PCAN channel and checks exit 3 with the hint."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-11
-updated = 2026-11-11
+updated = 2026-12-19

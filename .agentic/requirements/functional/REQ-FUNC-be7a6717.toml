@@ -6,9 +6,9 @@ title = "Confirm an OPC UA write by reading the point back once"
 
 status = "active"
 
-requirement = "When the server accepts a write of a point with readback, opcua-tool shall read the point once and report readback confirmed when the value equals the written one within the point's tolerance, and otherwise end with status fail and the code readback-mismatch."
+requirement = "When the server accepts a write of a point with readback, opcua-tool shall read the point once and report readback confirmed when that read has a good status and a value equal to the written one within the point's tolerance (a Float after rounding to single precision), end with status fail and the code readback-mismatch when it has not, and end with status incomplete and the code timeout when the read gets no answer."
 
-verification = "Helper test writes Double and Int16 points and sees readback confirmed and exactly one Write and one following Read in the proxy log; a server that clamps the value gives readback-mismatch."
+verification = "Helper tests write Double, Int16, String and Float points and see readback confirmed and exactly one Write and one following Read in the proxy log; a server that clamps the value gives readback-mismatch."
 
 affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/operations.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

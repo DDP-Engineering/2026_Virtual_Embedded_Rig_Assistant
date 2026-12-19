@@ -6,7 +6,7 @@ title = "Decide scenario verdicts from samples, never pass what did not run"
 
 status = "active"
 
-requirement = "When plc-test-tool evaluates observations, it shall decide each scenario from the samples against the prepared expectations as failed at the first unsatisfied expect (naming step, tag, expected and observed value and time), passed only when every step was executed and every expect satisfied, skipped when the backend skipped it and incomplete when it was aborted, not started or missing steps, and shall report the overall status pass only when every scenario passed."
+requirement = "When plc-test-tool evaluates observations, it shall decide each scenario from the samples against the prepared expectations as failed at the first unsatisfied expect (naming step, tag, expected and observed value and time), passed only when every step was executed and every expect satisfied, skipped when the backend skipped it and incomplete when it was aborted, not started, missing steps, had a step that ended in error or samples too short for a hold, and shall report the overall status fail when any scenario failed, pass only when every scenario passed and incomplete otherwise."
 
 verification = "Package test: fixture scenarios pass; planted defects (an interlock removed from prg_main.st, inverted alternation, a feedback time of 50 s) fail the scenario that covers them with the failing tag; observations with an aborted, a not-started and a skipped scenario, or samples that contradict a backend outcome, give incomplete or skipped or failed, never passed."
 
@@ -20,4 +20,4 @@ priority = "high"
 rationale = ""
 
 created = 2026-12-02
-updated = 2026-12-02
+updated = 2026-12-19

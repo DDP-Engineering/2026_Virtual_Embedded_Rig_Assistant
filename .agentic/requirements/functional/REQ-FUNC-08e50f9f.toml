@@ -7,7 +7,7 @@ title = "Never report pass for an unexecuted or failed test"
 status = "active"
 
 requirement = """
-The HIL run status shall follow blocked > error > fail > incomplete > pass and be `pass` only when every test step ran and passed.
+The HIL run status shall follow blocked > error > fail > incomplete > pass, be error also after an internal error of the executor, and be `pass` only when the run was not stopped, at least one test step ran and every step passed, a background step the plan stopped at the end of its steps excepted.
 """
 
 verification = "Tests run a plan with a failing assertion (fail), an absent instrument in setup (blocked), a skipped test step (incomplete), a stopped run (incomplete) and an all-pass plan (pass)."

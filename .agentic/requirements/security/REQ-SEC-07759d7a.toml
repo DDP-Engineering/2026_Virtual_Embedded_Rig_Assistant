@@ -10,7 +10,7 @@ requirement = """
 When disabling profile masking for agents from the terminal, VERA shall require a separate confirmation before applying the change.
 """
 
-verification = "Cancel the warning, check no save occurred, confirm deliberately, and reject an unconfirmed direct request."
+verification = "terminal-controls.test.ts \"requires a second deliberate choice before disabling agent masking\": leaving the warning sends nothing, the second choice sends the change with confirmMaskOff; profile-terminal.test.ts \"projects only allowed keys and applies override, reset and default changes to the bound owner\": a direct maskAgent=false request without that confirmation is refused with DENIED."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts", "05_Software/src/libraries/shared/src/terminal-settings.ts", "05_Software/src/apps/desktop/src/main/terminal-settings.ts", "05_Software/src/apps/desktop/src/main/terminal-preferences.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

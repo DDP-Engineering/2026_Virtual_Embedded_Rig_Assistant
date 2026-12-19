@@ -7,7 +7,7 @@ title = "Rate a HIL plan at its highest compiled risk"
 status = "active"
 
 requirement = """
-The risk of `hil run <plan>` shall be the highest rule risk of every compiled step and cleanup operation and, when a step flashes or resets the board, of the setup's declared firmware effect.
+The risk of `hil run <plan>` shall be the highest of the `hil run` rule's own risk (device-read), the rule risk of every compiled step and cleanup operation and, when a step or cleanup operation flashes or resets the board, the setup's declared firmware effect; an irreversible plan shall ask the plan id as confirmation word.
 """
 
 verification = "Tests compile a plan of device-read steps with firmwareEffect irreversible plus a reset step and expect irreversible with the plan id as confirmation word; without the reset step they expect device-read."

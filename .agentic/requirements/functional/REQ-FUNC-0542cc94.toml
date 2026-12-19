@@ -7,7 +7,7 @@ title = "Normalize VISA resource names to identity keys"
 status = "active"
 
 requirement = """
-The plugin platform shall derive identity keys from a declared VISA resource so that spellings of one connection share a key: ASRL by port (COMn upper-cased, /dev paths verbatim) as `serial:<port>`, USB by vendor, product and serial number in any number base and letter case, TCPIP by host for INSTR, inst/hislip devices and SOCKET, GPIB by board and address, plus `serial-number:<value>` when the entry declares the instrument's serial number, and shall reject any other resource syntax as an invalid registry entry.
+The plugin platform shall derive identity keys from a declared VISA resource so that spellings of one connection share a key: ASRL by port (COMn upper-cased, /dev paths verbatim) as `serial:<port>`, USB (INSTR or RAW) by vendor and product id in any number base and the serial number in any letter case, TCPIP by host for INSTR without a device name, inst/hislip devices and SOCKET (port 1 to 65535) and by host and device name for any other INSTR device, GPIB by board, primary address 0 to 30 and optional secondary address 96 to 126, plus `serial-number:<value lower-case>` when the entry declares the instrument's serial number, and shall reject any other resource syntax as an invalid registry entry.
 """
 
 verification = "Shared tests map pairs such as USB0::0x1AB1::0x0E11::DP8C1::INSTR and USB::6833::3601::dp8c1::0::INSTR, TCPIP0::10.0.0.5::inst0::INSTR and TCPIP::10.0.0.5::5025::SOCKET, ASRL3::INSTR and ASRLCOM3::INSTR to one key each, keep different hosts or serial numbers apart, add the serial-number key, and reject `PXI0::1::INSTR` and malformed strings."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

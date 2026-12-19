@@ -17,7 +17,7 @@ requirement = """
 When built with VERA_TEST=1, the desktop build shall compile its test-build constant to true, and compile it to false for ordinary builds, with its identity fixed independently of runtime environment overrides.
 """
 
-verification = "Build both modes; inspect emitted build identity and execute the emitted ESM flag module with Node; runtime VERA_TEST does not change an ordinary build."
+verification = "tests/tooling/build-mode.test.ts \"compiles the test flag %s from a fresh source checkout independently of runtime overrides\": builds the desktop app with VERA_TEST=1 and 0 and executes the emitted build-mode.js ESM module with Node and VERA_TEST=1 in its environment, which prints true for the test build and false for the ordinary build."
 
 affected_paths = ["05_Software/src/apps/desktop/electron.vite.config.ts", "05_Software/src/apps/desktop/src/main/build-mode.ts"]
 
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-10
-updated = 2026-10-11
+updated = 2026-12-19

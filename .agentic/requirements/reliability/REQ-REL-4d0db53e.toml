@@ -7,7 +7,7 @@ title = "Report a failed Zephyr build with log-cited diagnostics and unchanged i
 status = "active"
 
 requirement = """
-If a build fails, the zephyr helper shall report status fail with diagnostics that cite the log file and line of each recognized CMake, Kconfig, devicetree, compiler, linker or toolchain error and shall leave the configuration and overlay files unchanged, reporting input-changed if any of them changed during the build.
+If a build fails, the zephyr helper shall report status fail (build-failed) with diagnostics that cite the log file and line of each recognized CMake, Kconfig, devicetree, compiler, linker, toolchain or Ninja FAILED line, at most 50 per log, and shall leave the configuration and overlay files unchanged, reporting status error with input-changed if any of them changed during the build.
 """
 
 verification = "Build a fixture whose extra .conf sets an undefined symbol and one whose overlay has a syntax error: exit 1, status fail with code build-failed, a kconfig diagnostic whose cited line in the cited log holds the undefined symbol, and a devicetree diagnostic citing configure.log and the overlay; the configuration and overlay hashes before and after are equal."

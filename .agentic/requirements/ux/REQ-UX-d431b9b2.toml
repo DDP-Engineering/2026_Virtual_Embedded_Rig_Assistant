@@ -6,9 +6,9 @@ title = "Show name, version, type and summary on the catalog card"
 
 status = "active"
 
-requirement = "When the Plugins page shows a catalog plugin that is not installed, its card shall show the name, the version with the maturity badge, the tier badge, the ecosystem and the summary, and shall not show the full description, which stays in the install review."
+requirement = "When the Plugins page shows a catalog plugin that is not installed, its card shall show the name, the version with the maturity badge, the tier badge and the summary, and shall show the ecosystem and the full description only in the card's Details and in the install review."
 
-verification = "Renderer component test: a catalog card shows name, version, Pre-release badge, Official badge, ecosystem and summary text, and not the description text; the catalog review still shows the full description, programs and rules (existing review tests)."
+verification = "Renderer component test: a catalog card shows name, version, Pre-release badge, Official badge and summary text, and not the description text; after Details and About open, they show the ecosystem and the description; the catalog review still shows the full description, programs and rules (existing review tests)."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/plugin-catalog.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

@@ -6,7 +6,7 @@ title = "Retry a timed-out plain read a bounded number of times"
 
 status = "active"
 
-requirement = "If a plain read gets no response within the timeout, then modbus-tool shall send it again at most --retries times and then end with status incomplete and the code timeout, while a read of a readClears point is sent exactly once."
+requirement = "If a plain read gets no response within the timeout, then modbus-tool shall send it again at most --retries times (0 to 2, default 1) and then end with status incomplete and the code timeout, while a read of a readClears point is sent exactly once; an answer with another function code counts as no answer."
 
 verification = "Helper tests make the simulator ignore one request (the read passes after one retry), ignore all (timeout after 1 + 2 requests with --retries 2), ignore a readClears read named with --clears (one request, timeout), and answer once with another function code, which counts as no answer (the read passes on its retry)."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

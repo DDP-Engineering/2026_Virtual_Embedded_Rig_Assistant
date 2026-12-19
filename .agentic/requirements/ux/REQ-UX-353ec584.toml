@@ -10,7 +10,7 @@ requirement = """
 When the active conversation composer contains a leading slash command name prefix, VERA shall suggest the matching local session commands as the operator types.
 """
 
-verification = "Type / and /re, navigate matches, complete with Tab, invoke with Enter, dismiss with Escape and verify that command arguments and ordinary prompts remain editable."
+verification = "terminal-controls.test.ts \"limits suggestions to available commands at the end of one command name\"; terminal-preview.test.ts \"lists slash commands while typing and completes or invokes only the selected local command\" (/ and a prefix list matches, Tab completes, Enter invokes, Escape dismisses, arguments and ordinary prompts stay editable)."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-preview.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

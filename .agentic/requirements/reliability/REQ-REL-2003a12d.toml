@@ -7,7 +7,7 @@ title = "Bound fuzzing time, memory, input time and corpus size and keep a corre
 status = "active"
 
 requirement = """
-The `fuzz run` operation shall stop the target at its time budget, its per-input timeout, its memory limit or its corpus limit (files or MB), classify a timeout or out-of-memory ending as a `resource` finding and a corpus limit as state `limit`, distinct from an application defect, and, when it is stopped or killed, leave a run record with state `interrupted` and the findings saved so far.
+The `fuzz run` operation shall stop the target at its time budget (--seconds 1-3000, default 60), its per-input timeout (--input-timeout 1-60 s, default 10), its memory limit (--rss-mb 64-8192, default 2048) or its corpus limit (--max-corpus-files, default 10 000; --max-corpus-mb, default 1024), classify a timeout or out-of-memory ending as a `resource` finding and a corpus limit or a target output above 256 MiB as state `limit`, distinct from an application defect, kill a target still running 60 seconds after its budget and record the run `interrupted`, and, when it is stopped or killed, leave a run record with state `interrupted` and the findings saved so far.
 """
 
 verification = "A default test classifies recorded libFuzzer timeout and out-of-memory outputs as `resource` findings. Real-clang tests: a hang input gives a `timeout` finding, an allocation input with --rss-mb 64 an `oom` finding, a target that crashes in the harness a `harness` classification, a clean module ends `completed` with outcome `no-crash` at the time budget and verdict `unknown`, --max-corpus-files 3 ends with state `limit` and exit 3; a run killed during fuzzing leaves fuzz.json with state `interrupted`, its findings so far and no target process."

@@ -10,7 +10,7 @@ requirement = """
 If a session starts a background program or a hardware hold while it already has the resolved Background programs per session running, an integer from 1 to 16 with default 4 set for the application, VERA shall refuse it with BUSY naming the limit.
 """
 
-verification = "With 2, a third background run of one session is refused with BUSY and limit 2 while another session can still start one; with 8 a fifth run starts."
+verification = "runner.test.ts: with the default, a fifth background run of one session is refused with BUSY and limit 4 while another session and a foreground run still start, and a slot freed by an ended run admits a new one; with a host limit of 2 read at each start, a third background run is refused with limit 2 and raising it to 3 admits it."
 
 affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/cli/src/run.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

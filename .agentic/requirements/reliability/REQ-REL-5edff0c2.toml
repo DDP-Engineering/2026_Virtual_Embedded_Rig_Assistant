@@ -7,10 +7,10 @@ title = "Reject unreadable can-decode inputs"
 status = "active"
 
 requirement = """
-If the can-decode database or log file is missing or unreadable, or an --id is not hexadecimal, then the can-dbc script shall exit 2 with the reason.
+If the can-decode database or log file is missing or unreadable, an --id is not hexadecimal or --limit is not a positive integer, then the can-dbc script shall exit 2 with the reason.
 """
 
-verification = "Run can-decode with a missing log, a missing database and an invalid --id and check exit 2 and the reason before any database is loaded."
+verification = "can.test.ts runs can-decode with a missing log, a missing database, an invalid --id and --limit 0 or -1 and checks exit 2 with the reason (no such file, --id must be hexadecimal, --limit: must be a positive integer) before any database is loaded."
 
 affected_paths = ["05_Software/plugins/can-dbc/scripts/can_decode.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-11
-updated = 2026-11-11
+updated = 2026-12-19

@@ -7,10 +7,10 @@ title = "Per-terminal agent read consent"
 status = "active"
 
 requirement = """
-When an agent requests terminal output, VERA shall return bounded recent output only for the requested terminal whose user has explicitly enabled agent reads.
+When an agent requests terminal output, VERA shall return recent output, bounded by the Tool result size, only of a terminal of the session's workbench that the user has explicitly shared for agent reads: the named terminal, or, when none is named, the list of shared terminals with the output of the only one when exactly one is shared; a named terminal that is not shared, and a share revoked before publication, are refused.
 """
 
-verification = "Create two terminals, refuse reads before consent, grant one and read its output, refuse the other and revoke the first; terminal_read exposes no input authority."
+verification = "terminals.test.ts denies reads by default, shares one terminal and revokes captured leases immediately, refuses foreign or stale workbenches and closed IDs at read and publication, returns the output of the only shared terminal with the list, and masks and bounds recent output; terminal-read.test.ts asserts a strict read-only tool without input authority that publishes with the session Tool result size and rechecks a revoked lease at publication; terminal.spec.ts isolates consent between two terminals in the desktop app."
 
 affected_paths = ["05_Software/src/libraries/core/src/tools/terminal-read.ts", "05_Software/src/apps/desktop/src/main/terminals.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-19

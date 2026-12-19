@@ -10,7 +10,7 @@ requirement = """
 If a terminal settings change is outside the registered scope or value range, VERA shall reject it without mutating saved settings.
 """
 
-verification = "Submit a session-only key at workbench scope and an out-of-range value, verify rejected writes and unchanged sources."
+verification = "profile-terminal.test.ts \"projects only allowed keys and applies override, reset and default changes to the bound owner\": a session-only key (autoCompaction) at workbench scope, a profile key at session scope and out-of-range or unknown values (toolCallsPerTurn 501, an unknown language) are rejected with INVALID and the saved values stay unchanged."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/libraries/core/src/workbench/service.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

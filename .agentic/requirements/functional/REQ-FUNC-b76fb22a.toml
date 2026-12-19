@@ -7,7 +7,7 @@ title = "Refuse a template request whose parameters contradict the template rule
 status = "active"
 
 requirement = """
-If a template request or a change to a template-made model breaks a template rule (a hole outside the board or inside the standoff wall, a corner radius not larger than the wall, a cutout off the flat part of its wall, a non-positive length), then the helper shall report each broken rule by parameter and produce no candidate.
+If a template request or a change to a template-made model breaks a template rule (a hole off the board or whose standoff does not fit inside the cavity, overlapping standoffs, a screw hole not smaller than the standoff, a corner radius neither 0 nor larger than the wall, a cutout off the flat part of its wall or overlapping another, a non-positive length), then the helper shall report each broken rule by parameter and produce no candidate: a generate request is refused with exit 2, a modify run completes with verdict fail.
 """
 
 verification = "A generate request with cornerRadius 1.5 and wall 2 exits 2 naming both parameters; a modify that moves a hole outside the board completes with verdict fail, the rule in diagnostics and no state.json."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-19

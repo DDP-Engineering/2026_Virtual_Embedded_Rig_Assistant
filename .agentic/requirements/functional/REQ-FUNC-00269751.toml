@@ -7,7 +7,7 @@ title = "sweep-bounded runs the listed cases within case and time budgets and ke
 status = "active"
 
 requirement = """
-When cell-sim sweep-bounded runs, the helper shall simulate one case per listed value of the sweep variable until the values, maxCases or maxSeconds run out, write one case series per executed case and a summary row per case, list the cases not run, and mark the run incomplete with exit code 3 when a budget ended it.
+When cell-sim sweep-bounded runs, the helper shall simulate one case per listed value of the sweep variable until the values, maxCases or maxSeconds run out, write a case series for each case that solved and a summary row for each executed case, list the cases not run, and mark the run incomplete with exit code 3 when a budget ended it or a case failed in the solver, or error with exit code 4 when every executed case failed and none was left out; a value outside the declared domain without extrapolate is refused with exit code 2 before any case runs.
 """
 
 verification = "A test sweeps the ambient over 5, 25 and 40 C with extrapolation (3 cases, capacities increasing with temperature, 3 case files), the same with maxCases 2 (2 case files, the third not run, incomplete, exit 3), a parameter:<name> sweep, an initialSoc sweep with socMin that stops every case at socMin, a sweep whose second case fails in the solver (incomplete, exit 3), a 1 s maxSeconds budget (cases not run, exit 3), and refuses a value outside the domain before any case."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

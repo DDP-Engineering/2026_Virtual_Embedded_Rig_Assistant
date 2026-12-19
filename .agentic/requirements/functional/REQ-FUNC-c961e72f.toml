@@ -7,7 +7,7 @@ title = "Retry only declared repeatable HIL steps"
 status = "active"
 
 requirement = """
-The HIL executor shall repeat a step `repeat` times and retry a failed attempt up to `retries` times only for repeatable adapters, and shall run flash, reset, output and configure operations once.
+The HIL executor shall repeat a step `repeat` times and retry an attempt that did not pass up to `retries` times only for repeatable adapters, ending the repetitions at the first one that does not pass, and shall refuse `repeat` or `retries` at compilation for the steps that run once: flash, reset, a serial capture with reset, scpi configure, output and close, lab-validate compare and await.
 """
 
 verification = "A test runs a serial send that fails twice then passes with retries 2 (pass after three attempts) and a flash that fails (error after one attempt); retries on a flash step is refused at compilation."

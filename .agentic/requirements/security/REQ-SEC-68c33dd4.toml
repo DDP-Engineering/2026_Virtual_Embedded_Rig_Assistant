@@ -10,7 +10,7 @@ requirement = """
 When a request, source, `--path`, `--run` or `--results-dir` path lies outside the working directory by its text or after links are followed (unless VERA runs it in Bypass, VERA_PATH_SCOPE=filesystem, or, for a source, the host's HIL input policy VERA_HIL_INPUT_POLICY grants scope `filesystem`), a source lies inside an excluded root of that policy, or a results directory lies inside `.vera`, `lab-validate` shall refuse with exit 2 before reading the file or creating a folder.
 """
 
-verification = "Tests pass an absolute outside path, a `..` path, a link to outside `.vera/x` as results dir and an outside `--run` and expect exit 2 with a `path` problem and no new folder; HIL tests run the real helper with a host policy and expect an outside source read under scope `filesystem`, confined without a policy, and refused inside an excluded root."
+verification = "Tests pass an absolute outside path, a `..` path, `.vera/results` as results dir and an outside `--run` and expect exit 2 with a `path` problem and no new folder, and (except on Windows) a source linked to an outside file and expect exit 2; HIL tests run the real helper with a host policy and expect an outside source read under scope `filesystem`, confined without a policy, and refused inside an excluded root."
 
 affected_paths = ["05_Software/plugins/lab-validation/scripts/lab_validation/workspace.py", "05_Software/plugins/lab-validation/scripts/lab_validation/input_paths.py", "05_Software/plugins/lab-validation/scripts/lab_validation/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-30
+updated = 2026-12-19

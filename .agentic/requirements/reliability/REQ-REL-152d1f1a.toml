@@ -6,7 +6,7 @@ title = "Reject out-of-range dictation audio"
 
 status = "active"
 
-requirement = "If submitted dictation audio exceeds the recording bound or contains invalid samples, the typed boundary shall reject it."
+requirement = "If submitted dictation audio is not a packed Float32Array of at most 30 seconds of 16 kHz mono samples (480000) whose every sample is finite and within -1 to 1, the typed boundary shall reject it."
 
 verification = "Submit an oversized Float32Array and non-finite or out-of-range values and verify rejection before the worker."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

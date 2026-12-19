@@ -10,7 +10,7 @@ requirement = """
 When collect-results names a run-scenario folder, wokwi-tool shall derive the outcome from its exit record and CLI logs, rewrite result.json, and report a folder without an exit record as incomplete with outcome interrupted and remote state unknown.
 """
 
-verification = "Helper test: deleting result.json's outcome and running collect-results reproduces it; a folder with result.json running and no exit.json gives incomplete interrupted remote unknown; a folder of another tool gives run-invalid."
+verification = "Helper test: after result.json's status and outcome are reset to incomplete/running, collect-results derives virtual-timeout again with exit 1; on Windows a run stopped by VERA's ProgramRunner (result.json running, no exit.json) gives exit 3, incomplete, interrupted, remote unknown; a prepare-job folder gives run-invalid with exit 2."
 
 affected_paths = ["05_Software/plugins/wokwi/scripts/wokwi_support/collect.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

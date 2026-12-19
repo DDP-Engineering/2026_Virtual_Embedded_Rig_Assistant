@@ -10,7 +10,7 @@ requirement = """
 If a supplier answers 401 or 403, then the host shall report that supplier with status `auth` and a message to check its credential, after one token refresh for suppliers that use access tokens.
 """
 
-verification = "Fixture 401 and 403 answers give `auth` for Mouser, Farnell and Rutronik with one request; for DigiKey and TME a 401 causes one new token and one repeated search, and a second 401 gives `auth`."
+verification = "The transport maps 401 and 403 answers to `auth` with the fixed message; a 403 from Farnell and from Rutronik gives `auth` after one request; for DigiKey and TME a 401 causes one new token and one repeated search, and a second 401 gives `auth`."
 
 affected_paths = ["05_Software/plugins/parts-search/src/http.ts", "05_Software/plugins/parts-search/src/configured.ts"]
 

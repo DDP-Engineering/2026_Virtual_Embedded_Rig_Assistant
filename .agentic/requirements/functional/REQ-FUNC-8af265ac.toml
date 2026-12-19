@@ -7,10 +7,10 @@ title = "Plugin page operations come from the rules approvals classify with"
 status = "active"
 
 requirement = """
-The shared plugin operations grouping shall display ordinary manifest rules at their declared risks, with exact subcommand help classified and shown in the declaring program's details.
+The shared plugin operations grouping shall display the manifest rules at their declared risks, one group per risk that has rules in the order safe, device-read, device-write, irreversible, blocked, keeping manifest order and every rule field within a group, with each exact subcommand help command line shown in the declaring program's details at its effective risk: safe when its arguments match rules none of which is blocked, blocked when a blocked rule matches, and device-write when no rule matches.
 """
 
-verification = "Core: installed bus-tools rules group by risk in manifest order and identify carries its device-read note. Desktop: review displays the literal help command lines with the effective safe, blocked and unmatched risks."
+verification = "Shared: plugins.test.ts groups rules by risk in risk order keeping manifest order. Core: installed bus-tools rules group by risk in manifest order and identify carries its device-read note. Desktop: review displays the literal help command lines with the effective safe, blocked and unmatched risks."
 
 affected_paths = ["05_Software/src/libraries/shared/src/plugins.ts", "05_Software/src/apps/desktop/src/renderer/components/plugin-contents.tsx"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-24
+updated = 2026-12-19

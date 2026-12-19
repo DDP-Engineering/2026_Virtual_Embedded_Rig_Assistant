@@ -6,9 +6,9 @@ title = "Report missing licence, denied access and unavailable runtime without r
 
 status = "active"
 
-requirement = "When the adapter script reports a missing licence, denied access or an unavailable runtime, codesys-tool shall end blocked with licence-missing, blocked with access-denied or incomplete with runtime-unavailable after exactly one CODESYS launch."
+requirement = "When the adapter script reports a missing licence, denied access or an unavailable runtime, codesys-tool shall end blocked with licence-missing, blocked with access-denied or incomplete with runtime-unavailable after exactly one CODESYS launch; when the licence or access failure comes after a download has begun, it shall end fail with that code and record the runtime's physical state unknown."
 
-verification = "Package test sets each stand-in fault for login and download: the matching code and exit code, one launch in the call log and an unchanged stand-in runtime state."
+verification = "Package test sets each stand-in fault for login and download: the matching code and exit code, one launch in the call log and an unchanged stand-in runtime state; the stand-in's download-error fault (access denied after the download began) gives exit 1 access-denied with lifecycle.physical unknown after one launch."
 
 affected_paths = ["05_Software/plugins/codesys/scripts/codesys_support/runtime.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

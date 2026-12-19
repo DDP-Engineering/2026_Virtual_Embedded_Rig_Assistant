@@ -7,7 +7,7 @@ title = "Refuse a run outside the declared domain unless extrapolation is reques
 status = "active"
 
 requirement = """
-If a profile or ambient lies outside the parameter set's declared temperature range or discharge rate, then the helper shall refuse the writing operation with exit code 2 naming the bound, and when the project sets extrapolate true it shall run, mark the result preliminary and fail the parameter-domain criterion with the bound.
+If a profile or ambient lies outside the parameter set's declared temperature range or the discharge rate declared for the model and thermal option (with 1 % allowance), or the profile charges the cell, then the helper shall refuse the writing operation with exit code 2 naming the bound, and when the project sets extrapolate true it shall run, mark the result preliminary and fail the parameter-domain criterion with the bound.
 """
 
 verification = "A test runs an ambient of 60 C on a set declared to 27.5 C (exit 2, the message naming 60 C and 27.5 C) and with extrapolate true (exit 0, preliminary, parameter-domain fail measuring 60 C against 27.5 C); SPM lumped at C/2 is refused naming the 0.1C limit of SPM/lumped; a charging step is refused and with extrapolate runs preliminary to the voltage-max event."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

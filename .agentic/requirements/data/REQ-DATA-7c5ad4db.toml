@@ -10,7 +10,7 @@ requirement = "While a dictation job is active, VERA shall hold its audio only i
 
 verification = "Inspection: trace PCM from the renderer through typed IPC to the worker, including error paths, and confirm no logging or file or chat writes."
 
-affected_paths = ["05_Software/src/apps/desktop/src/main/dictation/worker-host.ts", "05_Software/src/apps/desktop/src/main/dictation/whisper-worker.ts", "05_Software/src/apps/desktop/src/renderer/dictation/capture.ts"]
+affected_paths = ["05_Software/src/apps/desktop/src/main/dictation/worker-host.ts", "05_Software/src/apps/desktop/src/main/dictation/whisper-worker.ts", "05_Software/src/apps/desktop/src/main/dictation/capture-jobs.ts", "05_Software/src/apps/desktop/src/renderer/dictation/capture.ts", "05_Software/src/apps/desktop/src/renderer/dictation/pcm-worklet.ts"]
 
 linked_tests = []
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

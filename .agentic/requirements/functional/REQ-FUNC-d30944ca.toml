@@ -7,10 +7,10 @@ title = "Report the artifacts and memory use of an owned Zephyr build"
 status = "active"
 
 requirement = """
-When artifacts is requested, the zephyr helper shall report from the existing owned build folder, without building, each available image and configuration output with its SHA-256 and size, the ELF section sizes and the linker's memory region use, and shall report a folder with an unfinished or failed build as incomplete.
+When artifacts is requested, the zephyr helper shall report from the existing owned build folder, without building, each available image and configuration output with its SHA-256 and size, the ELF section sizes and the linker's memory region use, shall report incomplete a folder whose last build is unfinished or failed (build-unfinished) or that lacks its ELF, HEX or BIN image (artifact-missing), and shall refuse a folder built for another configuration than the request with build-dir-mismatch.
 """
 
-verification = "Run artifacts after the fixture build: the hashes equal those of the build run, FLASH and RAM regions show used and total bytes; after deleting zephyr.hex the HEX is listed missing and the status is incomplete; on a foreign folder exit 2."
+verification = "Run artifacts after the fixture build: a request with another configuration is refused build-dir-mismatch, the hashes equal those of the build run, FLASH and RAM regions are reported and no further CMake call is made; after deleting zephyr.hex the HEX is listed missing and the status is incomplete with code artifact-missing (exit 3); on a folder without marker exit 2; the stop test shows build-unfinished for an interrupted build."
 
 affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/artifacts.py", "05_Software/plugins/zephyr/scripts/zephyr_support/ops.py", "05_Software/plugins/zephyr/scripts/zephyr_support/elf.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

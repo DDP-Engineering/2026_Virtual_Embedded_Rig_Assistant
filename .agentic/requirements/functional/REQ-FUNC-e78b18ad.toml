@@ -14,7 +14,7 @@ title = "Document extraction and precise chunks"
 status = "active"
 
 requirement = """
-While supported documents enter owned ingest, the processor shall extract PDF page text in a dedicated worker and UTF8 Markdown, HTML and plain text into ordered chunks with precise page, full heading-path or physical-line locators and a workbench-configured character budget capped at1400 and below512 tokens including prefixes and special tokens measured by the packaged tokenizer, paragraph splitting and bounded configured character overlap within source pages/sections/text streams with CSV header repetition, and classify PDFs averaging fewer than20 text characters per page as needs_ocr.
+While supported documents enter owned ingest, the processor shall extract PDF page text in a dedicated worker and UTF8 Markdown, HTML and plain text into ordered chunks with precise page, full heading-path or physical-line locators and a workbench-configured character budget capped at 1400 and below 512 tokens including prefixes and special tokens measured by the packaged tokenizer, paragraph splitting and bounded configured character overlap within source pages/sections/text streams with CSV header repetition, and classify PDFs averaging fewer than 20 text characters per page as needs_ocr.
 """
 
 verification = "Fixture extraction/chunk tests inspect heading trees, decoded HTML, UTF8 lines, long paragraphs and exact locators/configured overlap; real PDF worker exercises multiple pages, raster-only OCR and malformed PDF."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-12
-updated = 2026-10-28
+updated = 2026-12-19

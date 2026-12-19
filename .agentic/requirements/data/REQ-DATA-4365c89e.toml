@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "The `components` part shall include `THIRD-PARTY-NOTICES.md`, which names each shipped component with its version or revision, its official source URL and its licence, and contains the full Apache License 2.0 text."
 
-verification = "Build the fixture part and read the notices file: it names Chrome for Testing with the pinned version and source, and each Whisper model with its repository, revision and licence, and it contains the Apache License 2.0 text."
+verification = "tests/tooling/components.test.ts \"the notices name each component with its version, source and licence and carry the Apache text\": the notices file of a fixture part names Chrome for Testing with the pinned version and source, and each Whisper model with its repository, revision and licence, and contains the Apache License 2.0 text."
 
 affected_paths = ["02_Tools/delivery/components.mjs", "02_Tools/delivery/licenses/Apache-2.0.txt"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = "Redistributed third-party files travel with their notices."        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

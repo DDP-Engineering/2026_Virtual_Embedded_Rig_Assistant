@@ -7,7 +7,7 @@ title = "validate-profile resolves the load profile and writes nothing"
 status = "active"
 
 requirement = """
-When ups-sizing validate-profile runs on a valid project, the helper shall print the resolved steps (start, duration, active and apparent power, energy), the peak and average power and the load energy over the required autonomy, write nothing, and exit 0 when every step power is known or 3 naming the loads whose power is unknown.
+When ups-sizing validate-profile runs on a valid project, the helper shall print the first 40 resolved steps (start, duration, active and apparent power, energy) with the step count, the peak and average power and the load energy over the required autonomy computed over every step, write nothing, and exit 0 when every step power is known and the profile is reconciled with the model, or 3 naming the loads whose power is unknown or the reconciliation findings.
 """
 
 verification = "A test validates the reference project (exit 0, step powers equal the sum of the model loads, peak and energy as computed in the test, no results folder); removing a load's activePower and ratedPower gives exit 3 naming that load."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

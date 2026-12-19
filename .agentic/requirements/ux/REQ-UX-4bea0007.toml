@@ -3,7 +3,7 @@ id = "REQ-UX-4bea0007"
 title = "Workspace context panel"
 status = "active"
 requirement = """
-When a workbench is open and its right panel shows the Instructions and skills tab, that tab shall display the current WORKBENCH.md in a collapsed, word-wrapped, scrollable block and the available-skill state; it is one of the right panel tabs Files, Changes and artifacts, Plan, Bookmarks, Runs, Terminal and Instructions and skills.
+When a workbench is open and its right panel shows the Instructions and skills tab, that tab shall display the skill settings, the current `.vera/WORKBENCH.md` rendered as Markdown in a collapsed, word-wrapped block that scrolls beyond 60% of the window height, with an error and Retry when it cannot be read, and the enabled skills or a no-skills state; it is one of the right panel tabs Files, Changes and artifacts, Plan, Bookmarks, Runs, Terminal and Instructions and skills.
 """
 verification = "Component/mock Context preview (collapsed by default) and empty skills; API failure Retry."
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/", "05_Software/src/apps/desktop/package.json", "05_Software/package-lock.json", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/tests/fixtures/llm-scripts/"]

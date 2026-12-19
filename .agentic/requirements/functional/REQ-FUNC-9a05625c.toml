@@ -7,14 +7,14 @@ title = "Stop indexing a selection above the workbench file limit"
 status = "active"
 
 requirement = """
-When a reconciliation or Reindex selects more indexable documents than the workbench file limit (the larger of docs.maxFiles and 120 % of the approved count, rounded down), the Ingester shall create, change or remove no document row and shall emit an index.guard event with the selected count, that limit and the top folders.
+When a reconciliation or Reindex selects more indexable documents than the workbench file limit (the larger of docs.maxFiles and 120 % of the approved count, rounded down), the Ingester shall create, change or remove no document row and shall emit an index.guard event with the selected count, that limit and up to ten top folders by selected file count.
 """
 
-verification = "Core test over a generated temporary workbench of 12,000 small Markdown files with docs.maxFiles 10,000: the guard event reports files 12,000 and limit 10,000, no document row exists and no document was opened after Reindex; a workbench with rows indexed earlier keeps them unchanged when its selection grows past the limit."
+verification = "ingest-guard.test.ts generates 12,000 Markdown files under the default docs.maxFiles of 10,000 and asserts the guard reports files 12,000 and limit 10,000 with no document row and no document processed; over 120 files with docs.maxFiles 100 it asserts the guard with its top folders, no rows, indexing once the selection drops to 100, a guarded Reindex that keeps the existing rows when the selection grows again, indexing after Index anyway approves 120, and a new stop at limit 144 when the selection doubles; guard.test.ts covers the limit arithmetic and that only a selection above the limit stops."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/events.ts", "05_Software/src/libraries/core/src/knowledge/ingest.ts", "05_Software/src/libraries/core/src/knowledge/guard.ts", "05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/documents.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::stops an oversized selection before indexing anything and indexes after Index anyway", "05_Software/src/libraries/core/src/knowledge/guard.test.ts::stops only a selection above the limit", "05_Software/src/libraries/shared/src/documents-ipc.test.ts::carries the count guard on docs.volume and index.guard and approves only a positive count", "05_Software/src/apps/desktop/src/main/events.test.ts::transports ingest progress and redacts document paths while preserving status/hash/reason"]
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::stops an oversized selection before indexing anything and indexes after Index anyway", "05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::counts all 12000 actual files before refusing the default indexing limit", "05_Software/src/libraries/core/src/knowledge/guard.test.ts::stops only a selection above the limit", "05_Software/src/libraries/shared/src/documents-ipc.test.ts::carries the count guard on docs.volume and index.guard and approves only a positive count", "05_Software/src/apps/desktop/src/main/events.test.ts::transports ingest progress and redacts document paths while preserving status/hash/reason"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-19

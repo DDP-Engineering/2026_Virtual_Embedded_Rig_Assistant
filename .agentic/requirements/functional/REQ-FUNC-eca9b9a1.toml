@@ -14,7 +14,7 @@ title = "Replay session subscriptions before live events"
 status = "active"
 
 requirement = """
-When subscribing with sinceSeq, the session service shall deliver persisted events after that sequence before subsequent live events, with main coalescing live text updates at50ms and flushing before persisted events.
+When subscribing with sinceSeq, the session service shall deliver persisted events after that sequence before subsequent live events, with main coalescing live text updates per item over 50 ms and flushing before persisted events.
 """
 
 verification = "Subscribe after partial history, compare ordered replay/live and coalesced text, terminal ordering, cleanup and detached subscribers."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-11
-updated = 2026-10-11
+updated = 2026-12-19

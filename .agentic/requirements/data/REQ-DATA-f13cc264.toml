@@ -7,7 +7,7 @@ title = "Declare a power monitor in the bench registry by its device path"
 status = "active"
 
 requirement = """
-The bench registry shall accept an entry of kind power-monitor whose resource is a Joulescope device path u/js220/<serial> and give it the identity key power-monitor:js220:<serial in lower case>, refusing any other resource syntax.
+The bench registry shall accept an entry of kind power-monitor with an alias, a resource that is a Joulescope device path u/js220/<serial> (a serial of 1 to 32 letters, digits, underscores or dashes), a profile id and an optional note, and give it the identity key power-monitor:js220:<serial in lower case>, refusing any other resource syntax or field.
 """
 
 verification = "lab-resources tests parse a registry with a power-monitor entry and check its key, and refuse another model, a missing serial, odd characters and unknown fields; the scpi helper still reads a registry that holds such an entry."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

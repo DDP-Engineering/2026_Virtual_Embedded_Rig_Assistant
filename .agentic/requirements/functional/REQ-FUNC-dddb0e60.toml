@@ -7,7 +7,7 @@ title = "Bind the results to the model, material, mesh and solver versions"
 status = "active"
 
 requirement = """
-A fea result shall record the model's sha256, the material values and their source, each level's mesh size, order, node and element counts, the selected faces with centre and area, and the FreeCAD, CalculiX and Gmsh versions, and keep each level's inp, dat and frd files.
+A fea result shall record the model's sha256, the material values and their source, each level's mesh size, order, node and element counts, the selected faces with centre and area, and the FreeCAD, CalculiX and Gmsh versions, and keep each level's inp, dat and frd files of at most 64 MiB, listing larger ones as skipped.
 """
 
 verification = "Plugin test with FreeCAD: the cantilever run records the beam's sha256, the material source text, three levels with sizes 4, 2.6667 and 1.7778 mm and rising node counts, Face1/Face2 fingerprints with centre and area, FreeCAD 1.1.x, CalculiX 2.x and Gmsh 4.x versions, and each level's inp, dat and frd files."

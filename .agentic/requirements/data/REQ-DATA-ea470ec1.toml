@@ -7,7 +7,7 @@ title = "Declare a debug probe in the bench registry by its serial"
 status = "active"
 
 requirement = """
-The bench registry `lab/resources.json` shall accept an entry of kind `probe` with an alias, a probe resource `VID:PID:SERIAL` naming the probe's serial and a profile id, and shall give it the identity keys `probe:<vid>:<pid>:<serial>` and `probe:<vid>:<pid>` in lower case.
+The bench registry `lab/resources.json` shall accept an entry of kind `probe` with an alias, a probe resource `VID:PID:SERIAL` (four hex digits each and a serial of 1 to 64 letters, digits, dots, underscores or dashes), a profile id and an optional note, refusing any other field, and shall give it the identity keys `probe:<vid>:<pid>:<serial>` and `probe:<vid>:<pid>` in lower case.
 """
 
 verification = "Tests validate a probe entry, its keys for upper- and lower-case spellings, and refuse an entry without a serial, with a non-hexadecimal VID/PID or with an unknown field."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

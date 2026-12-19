@@ -7,10 +7,10 @@ title = "Keep virtual and real time separate"
 status = "active"
 
 requirement = """
-The renode-sim helper shall record the virtual time and the real duration of every run, case and step in separate fields, accept separate virtual and real budgets, and state in every result that virtual time is not physical timing and that no power consumption was measured.
+The renode-sim helper shall record the virtual time and the real duration of every run, case and step in separate fields, accept separate budgets - a virtual budget of 0.001 to 3600 s (by default 1 s for run, 5 s for capture-uart and the sum of the case budgets for test) and a real budget of 1 to 3500 s (300 s by default) - and state in every result that virtual time is not physical timing and that no power consumption was measured.
 """
 
-verification = "Check result.json of a test run: virtualSeconds and realSeconds differ and both budgets are recorded; the coverage section names electrical timing and analog consumption as not covered."
+verification = "Check result.json of a board-basics test run with --real-timeout 120: the budgets are virtual 4 s (the sum of the case budgets) and real 120 s, virtualSeconds and realSeconds differ and every case carries both; the statement says neither is physical timing and no power consumption was measured, and the not-covered list names electrical timing, power consumption, EMI and SPICE."
 
 affected_paths = ["05_Software/plugins/renode/scripts/renode_support/result.py", "05_Software/plugins/renode/scripts/renode_support/operations.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

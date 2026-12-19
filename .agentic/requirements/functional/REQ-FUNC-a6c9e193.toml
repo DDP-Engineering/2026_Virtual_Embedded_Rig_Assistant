@@ -7,10 +7,10 @@ title = "compare-measured reproduces an independent measured discharge within de
 status = "active"
 
 requirement = """
-When cell-sim compare-measured runs, the helper shall simulate the measured current from the initial SOC, compute the voltage RMSE and the discharged-capacity difference against the measured data, and pass or fail each against the declared tolerance in a run folder.
+When cell-sim compare-measured runs, the helper shall simulate the measured current from the initial SOC (continued at the last measured current to its own cut-off, with profile-completed not evaluated, when the measurement ended within 50 mV of voltageMin), compute the voltage RMSE over the measured points inside the simulated time and the discharged-capacity difference against the measured data, and pass or fail each against the declared tolerance in a run folder, leaving the RMSE not evaluated when fewer than 2 measured points lie inside the simulated time.
 """
 
-verification = "A test compares a measured file generated in the test from PyBaMM with another model (SPMe versus DFN, both lumped: RMSE within the declared 30 mV, pass), with a 0.2 V offset (fail), and with a 2-point measurement (a valid result whose capacity difference is evaluated and profile-completed not-evaluated); validation compares an independent published discharge (REN-03-A)."
+verification = "A test compares a measured file generated in the test from PyBaMM with another model (SPMe versus DFN, both lumped: RMSE within the declared 30 mV, pass), with a 0.2 V offset (fail), and with a 2-point measurement that ends at the cut-off (a valid result whose capacity difference is evaluated and profile-completed not-evaluated); a one-time manual validation compared the plugin against independent published LG M50 discharges."
 
 affected_paths = ["05_Software/plugins/battery-simulation/scripts/cell_sim_support/engine.py", "05_Software/plugins/battery-simulation/scripts/cell_sim_support/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

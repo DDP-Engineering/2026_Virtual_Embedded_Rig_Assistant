@@ -6,7 +6,7 @@ title = "Open documents in tabs of the chat area"
 
 status = "active"
 
-requirement = "When the user opens a document that has no tab in the session from a valid citation chip, a Files tree row or search result, a download or an artifact, the desktop app shall add its tab after the last tab of the chat area, select it and show the document at the requested place, without a modal dialog."
+requirement = "When the user opens a document that has no tab in the session from a valid citation chip, a Files tree row or search result, a download or an artifact, the desktop app shall add its tab after the last tab of the chat area, select it and show the document at the requested place, without a modal dialog; a Files row opened as a preview replaces the session's current preview tab instead."
 
 verification = "Renderer test with the mock API: a citation chip and a Files row each add a selected tab after the last one with the viewer body at the cited lines or heading, no dialog is shown and the right panel stays closed; native e2e opens PDF, heading, slide and line citations, a Files result and a download in tabs."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-11-01
+updated = 2026-12-19

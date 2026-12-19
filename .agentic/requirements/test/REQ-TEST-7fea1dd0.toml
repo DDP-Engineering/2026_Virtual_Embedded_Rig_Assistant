@@ -3,10 +3,10 @@ id = "REQ-TEST-7fea1dd0"
 title = "Exclude packaging probes from release output"
 status = "active"
 requirement = "When producing a release build, the build shall emit application code free of packaging probe entries and switches regardless of runtime VERA_TEST, while instrumented packages remain separately labelled."
-verification = "Build both compile-time modes and inspect all emitted and packaged application code for probe switch/worker/SQLite fixture markers; release includes none, test includes the probe; existing built identity assertions still execute with runtime VERA_TEST=1."
-affected_paths = ["05_Software/src/apps/desktop/electron.vite.config.ts", "05_Software/src/apps/desktop/src/main/index.ts", "02_Tools/release/package.mjs"]
-linked_tests = ["05_Software/tests/tooling/build-mode.test.ts"]
+verification = "tests/tooling/build-mode.test.ts \"compiles the test flag %s from a fresh source checkout independently of runtime overrides\": the ordinary build's emitted main code has no VERA Test label, no packaging-probe or replay markers and no releaseHooks findings, while the test build carries the VERA Test label and the probe; the emitted flag module still prints false under runtime VERA_TEST=1. Inspection: package.mjs runs releaseHooks from package-checks.mjs on the packaged code of a non-test build."
+affected_paths = ["05_Software/src/apps/desktop/electron.vite.config.ts", "05_Software/src/apps/desktop/src/main/index.ts", "02_Tools/release/package.mjs", "02_Tools/release/package-checks.mjs"]
+linked_tests = ["05_Software/tests/tooling/build-mode.test.ts", "05_Software/tests/packaging/packaging.test.ts::rejects every release test hook including the audit environment name"]
 spec = "specs/REQ-PLAT-e5a51348.md"
 priority = "high"
 created = 2026-10-11
-updated = 2026-10-11
+updated = 2026-12-19

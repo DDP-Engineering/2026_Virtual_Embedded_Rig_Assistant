@@ -7,7 +7,7 @@ title = "Test a supplier connection from Settings"
 status = "active"
 
 requirement = """
-When the user tests a supplier in the parts-search plugin's Configuration, the host shall run one keyword search with the stored credential and report ok, partial, failed, key required, credential refused, rate limited, timed out, unavailable, Web access disabled or cancelled; a second test while one runs shall be refused with BUSY.
+When the user tests a supplier in the parts-search plugin's Configuration, the host shall run one keyword search with the stored credential and report ok, partial, failed, key required, credential refused, rate limited, timed out, unavailable, Web access disabled or cancelled; a second test while one runs shall be refused with BUSY and a test after the host has closed with DENIED.
 """
 
 verification = "plugins/parts-search/src/parts-access.test.ts: with injected supplier answers the test reports ok, auth, rate-limited and timeout; with no credential key-required, with Web access off disabled, a cancel gives cancelled, a second test while one runs is BUSY and a test after close is DENIED; parts.test.ts checks the provider test runs one keyword search needing only Web access; the renderer parts-access test shows the outcome text after Test."

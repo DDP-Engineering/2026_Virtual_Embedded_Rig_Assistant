@@ -6,7 +6,7 @@ title = "Write a valid electrical result that turns stale when an input io chang
 
 status = "active"
 
-requirement = "When plc-tool design completes, it shall write result.json as a format-1 vera-electrical-result of producer plc-engineering with the model path and SHA-256, the catalog stamp, the read model entities as input snapshots, the request and catalog files with their SHA-256, the reconciliation and hardware criteria and preliminary true."
+requirement = "When plc-tool design completes, it shall write result.json as a format-1 vera-electrical-result of producer plc-engineering with the model path and SHA-256, the catalog id and version, the model entities it read as input snapshots (at most 1000, with a message naming how many more were not snapshotted), the request and catalog files with their SHA-256, the reconciliation, hardware, requirement-trace and static-check criteria and preliminary true."
 
 verification = "Package test checks result.json with core checkResult, finds it current with resultFreshness against the model, and stale after one io object's signal attribute changes."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -6,7 +6,7 @@ title = "Present localized keyboard-accessible Activity across workbenches"
 
 status = "active"
 
-requirement = "The desktop shall provide keyboard-accessible Activity for running sessions, pending approvals, pending questions and unread completions with controls and Help in all four supported languages."
+requirement = "The desktop shall provide keyboard-accessible Activity for running sessions, pending approvals, pending questions, plans awaiting a decision and unread completions (which Mark all as read clears), with controls and Help in all four supported languages."
 
 verification = "Open and dismiss Activity by keyboard, activate an entry by keyboard, and compare localized control, Help and release text as UTF-8 for en, ro, de and fr."
 
@@ -41,4 +41,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-24
-updated = 2026-11-24
+updated = 2026-12-19

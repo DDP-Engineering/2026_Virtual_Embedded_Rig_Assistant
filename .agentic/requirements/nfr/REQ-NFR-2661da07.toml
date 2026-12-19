@@ -6,7 +6,7 @@ title = "Bound browser results and operation count"
 
 status = "active"
 
-requirement = "When the agent calls a browser tool, Desktop shall cap browser operation admission and the size of each textual result."
+requirement = "When the agent calls a browser tool, Desktop shall refuse it with operation-limit after 80 operations under one browser network grant or while 8 operations are pending, always leaving room for close, and shall bound each page reading to a 240-character title, 4,000 characters of text and at most 48 links with 160-character labels within 24,000 bytes, marking the result truncated when anything was left out."
 
 verification = "Read a long link-heavy fixture, assert the result cap and truncation flag, and exhaust the operation budget while retaining close."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

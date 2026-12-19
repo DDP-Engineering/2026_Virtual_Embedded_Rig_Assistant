@@ -7,7 +7,7 @@ title = "Never keep catalog source links that carry credentials"
 status = "active"
 
 requirement = """
-VERA shall not keep a catalog source or distributor link that is not http(s) or carries user credentials or a query or fragment parameter named like a key, token, secret, password, signature, credential, session or bearer token: the link is left out of the catalog as read, with a warning, and the rest of the catalog stays usable; VERA shall never read the credential store or open a network connection to read, select from or import a catalog.
+VERA shall not keep a catalog source or distributor link that is not http(s) or carries user credentials or a query or fragment parameter whose name contains key, token, secret, passw, auth, sig, credential, session, sid, jwt, bearer or cookie (in any case): the link is left out of the catalog as read, with a warning, and the rest of the catalog stays usable; VERA shall never read the credential store or open a network connection to read, select from or import a catalog.
 """
 
 verification = "industrial-catalog tests (catalog.test.ts, catalog-tool.test.ts, catalog-import.test.ts): a source or distributor uri with user:password@, ?apikey=, ?X-Amz-Signature=, ?sig=, ?X-Amz-Credential=, #access_token= or a file: link is absent from the catalog as read, a warning names its path, and the rest of the catalog is read; a catalog file reached through a link leaving the workbench is listed invalid and not read (Linux test); the catalog tool's selection and the import run from files only (no web or parts host is given to them)."

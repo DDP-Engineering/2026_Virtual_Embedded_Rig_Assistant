@@ -6,7 +6,7 @@ title = "Declare an OPC UA server as an opcua-server registry entry keyed by its
 
 status = "active"
 
-requirement = "The lab registry shall accept entries of kind opcua-server with an alias, an opc.tcp endpoint URL of a host, an optional port (4840 when absent) and an optional path, and an optional note, refusing unknown fields and other URL schemes, and shall key such an entry `opcua:<host lower-case>:<port>`."
+requirement = "The lab registry shall accept entries of kind opcua-server with an alias, an opc.tcp endpoint URL of at most 256 characters naming a host, an optional port from 1 to 65535 (4840 when absent) and an optional path, and an optional note, refusing unknown fields, other URL schemes and URLs with user info, a query or a fragment, and shall key such an entry `opcua:<host lower-case>:<port>`."
 
 verification = "lab-resources tests validate an entry and see the key opcua:plc.local:4840 for opc.tcp://PLC.local/ua and opcua:10.0.0.5:48010 for an explicit port, and refuse an http URL, a URL with user info and an unknown field; the runner test sees the claim resource shown as the endpoint URL."
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

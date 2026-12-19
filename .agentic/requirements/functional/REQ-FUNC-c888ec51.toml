@@ -10,7 +10,7 @@ requirement = """
 When starting an interactive workbench, VERA shall select the explicit language, otherwise the profile language or the system language for automatic selection.
 """
 
-verification = "Check explicit override, profile and system fallback at startup."
+verification = "terminal-command.test.ts \"prefers an explicit language then the shared profile then the system\": an explicit --lang wins, otherwise the saved profile language, otherwise the system language."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-command.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

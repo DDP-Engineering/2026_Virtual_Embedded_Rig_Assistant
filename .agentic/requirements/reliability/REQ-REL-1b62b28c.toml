@@ -6,7 +6,7 @@ title = "Report a timeout or a lost connection without reconnecting"
 
 status = "active"
 
-requirement = "If a connect, read, write or notification wait exceeds its timeout or the device disconnects, then ble-tool shall end the operation with connect-timeout, timeout or disconnected, status incomplete (or blocked for a connect timeout), and shall neither reconnect nor send anything again."
+requirement = "If a connect, a read, a write or enabling notifications exceeds its timeout (the profile's connectTimeoutS or operationTimeoutS; 20 s and 10 s without a profile) or the device disconnects, then ble-tool shall end the operation with connect-timeout, timeout or disconnected, status incomplete (or blocked for a connect timeout), and shall neither reconnect nor send anything again."
 
 verification = "A fake connect that hangs gives connect-timeout; a fake disconnect after three notifications gives disconnected with three recorded and one connect in the log."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

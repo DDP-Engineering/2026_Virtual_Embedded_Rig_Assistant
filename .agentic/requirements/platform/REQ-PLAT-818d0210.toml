@@ -2,7 +2,7 @@ schema = 1
 id = "REQ-PLAT-818d0210"
 title = "Distinguish live capture prerequisites and native failures"
 status = "active"
-requirement = "If acquisition cannot start or finish, VERA shall classify missing Dumpcap, missing Npcap, denied capture access, invalid filter, unavailable interface and native startup or capture failure with distinct diagnostics."
+requirement = "If acquisition cannot start or finish, VERA shall classify missing Dumpcap, a Dumpcap older than Wireshark 4.2, missing Npcap, denied capture access, invalid filter, unavailable interface, native startup or capture failure and unavailable capture storage with distinct diagnostics, each with its remedy hint."
 verification = "Exercise simulated missing program, driver, permission, interface, syntax and startup errors; verify the native Windows prerequisite diagnostic."
 affected_paths = [
   "05_Software/plugins/wireshark-dumpcap/src/live-native.ts",

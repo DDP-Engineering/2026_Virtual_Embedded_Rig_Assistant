@@ -6,9 +6,9 @@ title = "Stimuli that do not match the IO list are refused before the test"
 
 status = "active"
 
-requirement = "When a plan is validated or started, the commissioning-tool shall refuse an automatic step whose profile point is missing or carries another tag than the step's IO, whose unit differs from the IO unit, whose stimulus writes an input signal (DI or AI), a point the profile does not declare writable, or a value outside the IO range, before any run folder exists."
+requirement = "When a plan is validated or started, the commissioning-tool shall refuse an automatic step that uses a resource the plan does not declare or a profile point that does not exist, whose profile point carries another tag than the step's IO, whose unit differs from the IO unit, whose stimulus writes an IO that is not a software tag (a DI, DO, AI or AO would be forced), a point the profile does not declare writable, or a value outside the IO range, and a plan resource that lab/resources.json does not declare with its kind, before any run folder exists."
 
-verification = "Helper test mutates the fixture plan one case at a time and sees io-mismatch, unit-mismatch, forcing-refused, not-writable and stimulus-out-of-range with exit 2 and no run folder."
+verification = "Helper test mutates the fixture plan and profile one case at a time and sees io-mismatch (another tag and no tag), unit-mismatch, forcing-refused, not-writable, stimulus-out-of-range, unknown-point, unknown-resource and resource-missing with exit 2 and no run folder."
 
 affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/plan.py", "05_Software/plugins/commissioning/scripts/commissioning_support/bindings.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

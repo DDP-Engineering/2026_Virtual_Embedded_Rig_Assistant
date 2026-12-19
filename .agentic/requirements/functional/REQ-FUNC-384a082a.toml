@@ -7,7 +7,7 @@ title = "Merge candidates of one manufacturer and manufacturer part number into 
 status = "active"
 
 requirement = """
-When candidates share manufacturer, by its aliases, and manufacturer part number, parts-compare shall treat them as one device with all their offers whatever package text the suppliers give, warn when the packages differ, and keep candidates of different manufacturer part numbers as separate devices.
+When candidates share manufacturer, by its aliases, and manufacturer part number, ignoring letter case and spaces, parts-compare shall treat them as one device with all their offers whatever package text the suppliers give, warn when the packages differ, and keep candidates of different manufacturer part numbers as separate devices.
 """
 
 verification = "Cut-tape and reel entries of one MPN become one device with two offers and a merge warning; `TI` and `Texas Instruments` listings with the package texts SOT-23-5 and `SC-74A, SOT-753` become one device whose cheaper offer is planned; one MPN listed as SOT-23 and DFN-6 is one device with a package warning; two pinout variants with different MPNs stay two devices."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19

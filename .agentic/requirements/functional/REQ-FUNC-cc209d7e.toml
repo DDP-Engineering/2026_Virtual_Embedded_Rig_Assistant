@@ -14,7 +14,7 @@ title = "Bounded document tools and CLI retrieval"
 status = "active"
 
 requirement = """
-When an agent or CLI requests workbench document retrieval, the system shall provide confined read-class search_docs and exact-locator read_doc results bounded to12000 characters, actionable argument/index errors and owned index/search commands, enabling a replay answer with a valid issued PDF page citation.
+When an agent or CLI requests workbench document retrieval, the system shall provide confined read-class search_docs and exact-locator read_doc results bounded to 12000 characters, actionable argument/index errors and owned index/search commands, enabling a replay answer with a valid issued PDF page citation.
 """
 
 verification = "Registry and real session replay search/read/page citation test rejects invented or stale PDF refs; document bounds/mixed locators/path guards and CLI processes verify output, exits, lock/read-only behavior and cleanup."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-12
-updated = 2026-11-01
+updated = 2026-12-19

@@ -6,7 +6,7 @@ title = "Confirm before leaving the workbench editor with unsaved changes"
 
 status = "active"
 
-requirement = "If the engineer leaves the workbench editor page through other navigation while its configuration or instructions differ from the loaded values, then the desktop app shall ask for confirmation and shall stay on the editor with the edits kept when the engineer declines."
+requirement = "If the engineer leaves the workbench editor page through other navigation while its configuration or instructions differ from the loaded values, then the desktop app shall ask for confirmation and shall stay on the editor with the edits kept when the engineer declines; the Plugins and Help detours keep the editor and its draft without asking."
 
 verification = "Renderer test: open the editor, change the name, navigate to Settings with confirm declined and assert the editor and edited value remain; accept and assert Settings shows; with no change, navigation asks nothing."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-19

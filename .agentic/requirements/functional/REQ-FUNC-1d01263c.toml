@@ -7,7 +7,7 @@ title = "Price offers at the requested quantity, plan the purchase from stock an
 status = "active"
 
 requirement = """
-When parts-compare prices an offer, it shall raise the order quantity to the first price break, the minimum and the multiple, order a larger break when it costs less within the stated stock, plan each device's purchase from offers whose stock covers the order or split over offers in stock, compare prices in one currency or through given exchange rates with a warning for every offer left out, and label the offer as a snapshot that is stale when captured more than 24 hours before the run.
+When parts-compare prices an offer, it shall raise the order quantity to the first price break, the minimum and the multiple, order a larger break when it costs less within the stated stock, plan each device's purchase from the cheapest offer whose stock covers the order, else split over offers in stock, else from an offer of unstated stock, compare prices in one currency or through exchange rates given with a request currency, with a warning naming the currencies left out, and label the offer as a snapshot that is stale when captured more than 24 hours before the run.
 """
 
 verification = "At quantity 100 the fixture offers give the hand-derived order quantities, unit and extended prices; 90 pieces with a 100 break at 0.20 order 100 for 20.00 instead of 45.00; a zero-stock offer is never planned before one in stock and two offers of 60 and 70 cover 100 for 22.00; EUR and USD offers without a request currency compare in EUR with a warning, and rates of 0.5 EUR per USD rank a 15 USD offer at 7.50 EUR; an offer captured 25 hours earlier is stale."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19

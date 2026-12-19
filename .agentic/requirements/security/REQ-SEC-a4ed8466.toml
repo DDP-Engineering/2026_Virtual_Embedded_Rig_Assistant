@@ -7,10 +7,10 @@ title = "Refuse unverified flash runners, runner arguments and images"
 status = "active"
 
 requirement = """
-If a flash request names another runner, the build's runners.yaml holds an argument outside the verified runner's allowlist, the HEX differs from the build run or has a record outside the flash region, or the probe alias is not a declared probe, then zephyr-flash shall refuse before opening the probe.
+If the build's runners.yaml does not configure the stm32cubeprogrammer runner, holds a runner argument outside the verified allowlist (--port=swd, --reset-mode=hw), an unknown config key or another HEX file than zephyr.hex, the build folder's HEX is missing, differs from the build run's HEX or has a record outside the flash region, or the probe alias is not a declared probe with a VID:PID:SERIAL resource whose serial starts with a letter or digit, then zephyr-flash shall refuse with exit 2 before opening the probe.
 """
 
-verification = "Flash with runners.yaml argument --tool-opt=-script x, a HEX edited after the build, a HEX record at 0x1FFFC000 (option bytes) and an alias of kind visa: each exits 2 with its code and the stand-in CLI records no call."
+verification = "Flash with runners.yaml argument --tool-opt=-script x (runner), a HEX edited after the build (image-changed), a HEX record at 0x1FFFC000 (image), an alias of kind visa, an undeclared alias and a serial starting with a dash (request): each exits 2 with its code and the stand-in CLI records no call."
 
 affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/flash.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

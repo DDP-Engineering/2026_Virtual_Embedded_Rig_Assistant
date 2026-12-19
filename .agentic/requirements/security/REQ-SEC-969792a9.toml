@@ -7,7 +7,7 @@ title = "Never change the KiCad project or the enclosure during a fit"
 status = "active"
 
 requirement = """
-The fit operation shall read the KiCad files and the enclosure only through copies and shall leave the KiCad project, its runs and the enclosure unchanged.
+The fit operation shall let FreeCAD open the enclosure and the board STEP only as copies, shall only read and hash the KiCad board file and the kicad-tool result files, shall leave the KiCad project, its runs and the enclosure unchanged, and shall discard the run (exit 3) when one of them changed while FreeCAD ran.
 """
 
 verification = "After fit runs the SHA-256 of the board, project, both kicad-tool run folders and the enclosure are unchanged."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 While a terminal session has a pending approval or question, VERA shall accept an explicit keyboard decision for that request with its original identity and confirmation constraints.
 """
 
-verification = "Present and settle an identified request; check the submitted identity and confirmation and preserve the composer draft across focus changes."
+verification = "terminal-decisions.test.ts: \"requires the live digest and typed confirmation for an irreversible decision\", \"can send a literal numeric answer or reserved word as free text\" and \"shows the recommended choice and the host's automatic-answer deadline\"; terminal-preview.test.ts \"answers a question in a separate editor and restores the composer draft\" and \"keeps decision keys on the pending request if a model catalog arrives after F2\"."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-decisions.ts", "05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/profile-terminal.ts", "05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

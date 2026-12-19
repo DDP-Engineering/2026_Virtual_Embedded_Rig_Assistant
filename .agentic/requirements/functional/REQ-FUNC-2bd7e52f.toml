@@ -3,9 +3,9 @@ id = "REQ-FUNC-2bd7e52f"
 title = "Provision official eFuse programs from esptool v5"
 status = "active"
 requirement = """When the engineer installs esp32-efuse programs, VERA shall provision espefuse and espsecure from esptool>=5,<6 with help-based version probes in range >=5,<6."""
-verification = """Install catalog zip through PluginStore and actual uv Provisioner, assert both ready and resolved at v5; uninstalled binaries are missing. Check official ESP32 Security group default false."""
+verification = """esp32-efuse.test.ts checks both programs install from pip esptool>=5,<6 with --help version probes in range >=5,<6, and the official ESP32 Security (irreversible) group with default false; the opt-in real test (VERA_EFUSE_UV) installs the built catalog zip through PluginStore and the uv Provisioner and asserts both programs missing before and ready at 5.x after."""
 affected_paths = ["05_Software/plugins/esp32-efuse/", "05_Software/plugins/packs.yaml", "05_Software/plugins/catalog.yaml"]
 linked_tests = ["05_Software/tests/plugins/esp32-efuse.test.ts"]
 priority = "high"
 created = 2026-11-04
-updated = 2026-11-04
+updated = 2026-12-19

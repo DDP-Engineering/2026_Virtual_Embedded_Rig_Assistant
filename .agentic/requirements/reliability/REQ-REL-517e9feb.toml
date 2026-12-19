@@ -7,7 +7,7 @@ title = "Refuse requests beyond the run profile limits and stop LTspice beyond i
 status = "active"
 
 requirement = """
-If a request exceeds its profile's point, vector or time limits, then the helper shall refuse it with exit 2 before the engine runs, and while LTspice runs it shall stop the engine when the time limit passes (status timeout) or the raw file grows beyond the profile's data limit (status failed, problem limit), exit 3.
+If a request exceeds its profile's limits - 1 to 32 vectors; on the standard profile 1 000 000 transient points, 100 000 points of the other analyses and a time limit of 600 s; on the long profile 5 000 000 transient points, 100 000 other points and 1700 s; points counted over every sweep step - then the helper shall refuse it with exit 2 before the engine runs, and while LTspice runs (by default for at most 120 s) it shall stop the engine when the time limit passes (status timeout) or the raw file grows beyond the profile's data limit (status failed, problem limit), exit 3.
 """
 
 verification = "A transient of 2 000 000 points on the standard profile is refused with exit 2; the long switching fixture with a 2 s time limit ends with status timeout, exit 3, the log and partial raw kept; the same fixture with its data limit lowered by the test hook ends with problem limit; no LTspice process remains after either."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

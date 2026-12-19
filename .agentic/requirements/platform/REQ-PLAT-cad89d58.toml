@@ -7,10 +7,10 @@ title = "Run parts-compare on Windows x64 and native Ubuntu x64"
 status = "active"
 
 requirement = """
-The parts-compare program shall run on Windows x64 and native Ubuntu x64 with the standard library only.
+The parts-compare program shall run on Windows x64 and native Ubuntu x64 with Python 3.11 or newer and the standard library only.
 """
 
-verification = "The fixture tests pass on Windows x64 with the toolchain Python and through VERA's provisioner with uv's managed CPython; Manual: the same tests on native Ubuntu x64."
+verification = "The fixture tests pass on Windows x64 with the toolchain Python, and, when VERA_PARTS_UV names a uv executable, the opt-in test runs the program offline through VERA's provisioner on uv's managed CPython; Manual: the same tests on native Ubuntu x64."
 
 affected_paths = ["05_Software/plugins/parts-search/scripts/parts_compare.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

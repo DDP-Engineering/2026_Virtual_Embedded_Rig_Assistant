@@ -10,7 +10,7 @@ requirement = """
 When an operator uses /permissions in a profile terminal, VERA shall apply the selected permission mode to the connected session only.
 """
 
-verification = "Select a mode by keyboard and verify the host sets the bound session mode while the workbench default remains unchanged."
+verification = "terminal-controls.test.ts \"requires review and explicit consent before Bypass in %s\" (session case): /permissions sends the change at session scope; profile-terminal.test.ts \"projects only allowed keys and applies override, reset and default changes to the bound owner\": a session-scope permission change calls setMode for the bound session and leaves the workbench permission_mode as it was."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

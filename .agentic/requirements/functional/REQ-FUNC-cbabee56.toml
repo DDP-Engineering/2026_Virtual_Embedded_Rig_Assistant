@@ -6,7 +6,7 @@ title = "Reconcile requested signals with the model's io, terminals, sensors, ac
 
 status = "active"
 
-requirement = "When plc-tool design maps a requested signal to a model io object, it shall record one criterion per signal and aspect (signal class, field device link, terminal, tag name, analog unit) with verdict pass when the model agrees, fail when it disagrees and unknown when the model lacks the data, and list model io objects of the PLC that no requested signal uses."
+requirement = "When plc-tool design maps a requested signal to a model io object, it shall record one criterion per signal and aspect (signal class, containment in the PLC, field device link, terminal, tag name and, for analog signals, the range against the field device's output) with verdict pass when the model agrees, fail when it disagrees and unknown when the model lacks the data, record an unknown criterion for a signal that names no model io, and list model io objects of the PLC that no requested signal uses, each with a fail criterion."
 
 verification = "Package test designs the consistent example (all reconciliation criteria pass) and a model with a DI io wired as DO, a terminal on another io and a renamed tag; each mismatch gives a fail criterion naming the signal, and an unused model io is listed."
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

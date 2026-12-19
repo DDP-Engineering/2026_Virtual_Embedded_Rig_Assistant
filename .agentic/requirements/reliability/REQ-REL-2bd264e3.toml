@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If a component file that the delivery tool fetches cannot be read or differs from its pinned length or SHA-256, the tool shall fail with that file named and leave any existing `components` part unchanged."
 
-verification = "Serve one fixture file with a changed byte, and in a second run a truncated file, then a failed request. Assert a nonzero result naming the file, no staging folder left behind and an earlier `components` part still byte-identical."
+verification = "tests/tooling/components.test.ts \"%s fails the build with the file named and keeps the earlier part\": a changed byte, a truncated file, a failed request and an unreachable host each fail with the file (or ZIP and member) named, leave no staging folder and keep the earlier components part and its SHA256SUMS."
 
 affected_paths = ["02_Tools/delivery/components.mjs", "02_Tools/delivery/build-components.mjs"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

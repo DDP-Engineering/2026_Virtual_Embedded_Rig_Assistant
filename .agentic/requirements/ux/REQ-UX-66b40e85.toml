@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When a Desktop user selects a child row or its parent row in the session sidebar tree, VERA shall open that session's existing transcript."
 
-verification = "In Electron, open a child from the parent's sidebar group and return by selecting the parent row, verifying the selected transcript changes in both directions and the child chat has no parent link. After a separate Help detour, verify a newly opened document remains selected."
+verification = "Native Electron test `native Desktop follows live delegated sessions, stops one and reopens durable outcomes` in `tests/e2e/session-delegation.spec.ts`: selecting a child row nested under its parent opens the child's transcript with its heading focused and the row current; the child chat has no parent link button, and selecting the parent row opens the parent's transcript again."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/delegation-links.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/components/session/session-list.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-25
+updated = 2026-12-19

@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When model, reasoning and permission controls appear in the chat composer, VERA shall present them as distinct bordered fields that can wrap within the available width."
 
-verification = "At a narrow viewport, inspect visible borders on all three fields and check the controls and Send stay within the viewport and are usable."
+verification = "Browser test `browser reasoning controls remain usable at 760px` in `tests/e2e/session-reasoning.spec.ts`: at a 760 px wide viewport the model, reasoning and permission pickers each have a visible (non-transparent) top border, the page has no horizontal overflow, the three pickers and Send end within the viewport, and the reasoning and model pickers accept a selection."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/styles.css"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-23
-updated = 2026-11-23
+updated = 2026-12-19

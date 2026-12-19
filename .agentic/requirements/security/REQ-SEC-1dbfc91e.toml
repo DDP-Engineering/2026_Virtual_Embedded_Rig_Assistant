@@ -10,7 +10,7 @@ requirement = """
 When changing the session or workbench to Bypass in a profile terminal, VERA shall require explicit confirmation of the Desktop warning with applicable irreversible plugin rules before granting access.
 """
 
-verification = "Choose Bypass at both scopes, inspect the warning and a synthetic rule, cancel and retry, verify an unacknowledged write is denied."
+verification = "terminal-controls.test.ts \"requires review and explicit consent before Bypass in %s\" (session and workbench): the warning lists the plugin rule, Escape sends nothing and the confirmed choice sends the reviewed rules token; profile-terminal.test.ts \"projects only allowed keys and applies override, reset and default changes to the bound owner\": Bypass without confirmation is refused with DENIED and a token from rules that changed since review with CONFLICT, leaving the mode unchanged."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

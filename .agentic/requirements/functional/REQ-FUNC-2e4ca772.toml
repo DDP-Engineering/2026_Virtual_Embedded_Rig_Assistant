@@ -7,7 +7,7 @@ title = "Report collisions between board components and the enclosure"
 status = "active"
 
 requirement = """
-When a board component, its copper or the board body overlaps an enclosure solid, the helper shall fail a collision check that names the component reference, the enclosure object and the overlapping volume.
+When a placed board component overlaps an enclosure solid by more than 1e-6 mm^3, the helper shall fail its collision-<ref> check naming the component reference, the enclosure object and the overlapping volume; when the board body or its copper overlaps one, it shall fail collision-board naming the object and the volume.
 """
 
 verification = "With componentHeight 7 the capacitor C1 collides with Lid with a positive volume; with the fixture enclosure no collision check fails."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

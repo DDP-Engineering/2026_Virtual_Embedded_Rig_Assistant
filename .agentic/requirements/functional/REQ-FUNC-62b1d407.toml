@@ -7,7 +7,7 @@ title = "Flash an owned Zephyr build through the verified runner with a reserved
 status = "active"
 
 requirement = """
-When flash is requested for a build run, zephyr-flash shall reserve the named probe, check the workspace again with the preflight, check that the build folder's HEX equals the build run's HEX by SHA-256 and lies inside the board's flash region, and flash it through west's stm32cubeprogrammer runner with that probe's serial and the CLI VERA found, reporting the runner's exit and output in the run folder.
+When flash is requested for a build run, while VERA reserves the named probe for the run, zephyr-flash shall check that the run is a passed build of the request's owned build folder, that the folder's HEX equals the build run's HEX by SHA-256 and lies inside the flash region the build's devicetree names, check the build's runners.yaml and the probe entry, check the workspace again with the preflight, and flash the HEX through west's stm32cubeprogrammer runner with that probe's serial (--dev-id) and the CLI VERA found (--cli), reporting the runner's exit and output in the run folder (fail with flash-failed on a non-zero exit, stopped when VERA asks the run to stop).
 """
 
 verification = "Offline: flash the fixture build with a stand-in STM32_Programmer_CLI: the CLI receives sn=<serial> and the build folder's zephyr.hex, the result records exit 0; under VERA's runner with the probe lease a second session naming the probe is BUSY. Manual: the real STM32_Programmer_CLI 2.23.0 receives the serial and reports no probe (no board attached). Open: flash a real STM32F4 Discovery and read its UART."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

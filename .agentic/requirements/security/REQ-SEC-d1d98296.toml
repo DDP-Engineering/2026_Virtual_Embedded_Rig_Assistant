@@ -7,10 +7,10 @@ title = "Keep SBOM generation and scans offline and update the vulnerability dat
 status = "active"
 
 requirement = """
-The `supply-chain` helper shall run Syft and Grype only with argument lists it builds itself, with update checks, automatic database updates and remote licence or package lookups disabled for `inspect`, `generate`, `validate`, `db-status`, `scan`, `compare` and `report`, and shall contact the network only in `db-update`.
+The `supply-chain` helper shall run Syft and Grype only with argument lists it builds itself and its own `-c` config file, in an environment without any inherited `SYFT_*` or `GRYPE_*` variable, with update checks, automatic database updates and remote licence or package lookups disabled for `inspect`, `generate`, `validate`, `db-status`, `scan`, `compare` and `report`, and shall contact the network only in `db-update`, which leaves Grype's database update check unset while application update checks stay off.
 """
 
-verification = "Plugin test with fake programs that log their argv and environment: generate passes a `dir:` source with its outputs inside the run folder and scan an `sbom:` source copied into the run folder, every call with the helper's own `-c` config file, and the logged environment holds SYFT_CHECK_FOR_APP_UPDATE=false, GRYPE_DB_AUTO_UPDATE=false, GRYPE_CHECK_FOR_APP_UPDATE=false and the remote-lookup switches set to false; with the real tools, generate and scan complete while HTTPS_PROXY and HTTP_PROXY point to a closed local port."
+verification = "Plugin test with fake programs that log their argv and environment: generate passes a `dir:` source with its outputs inside the run folder and scan an `sbom:` source copied into the run folder, every call with the helper's own `-c` config file, and the logged environment holds SYFT_CHECK_FOR_APP_UPDATE=false, GRYPE_DB_AUTO_UPDATE=false, GRYPE_CHECK_FOR_APP_UPDATE=false and the remote-lookup switches set to false, with an inherited GRYPE_DB_UPDATE_URL removed and an inherited SYFT_ENRICH replaced by an empty value; db-update runs `grype db update` with GRYPE_DB_REQUIRE_UPDATE_CHECK unset and GRYPE_CHECK_FOR_APP_UPDATE=false; with the real tools, generate and scan complete while HTTPS_PROXY and HTTP_PROXY point to a closed local port."
 
 affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/tools.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/cli.py", "05_Software/plugins/firmware-supply-chain/plugin.yaml"]
 

@@ -10,7 +10,7 @@ requirement = """
 When a profile terminal user browses settings, VERA shall separate localized ordinary preferences in /settings from scoped advanced keys in /advanced.
 """
 
-verification = "Open each picker and verify disjoint lists, focus language on entry and change scope."
+verification = "terminal-controls.test.ts \"separates regular preferences from advanced controls and saves the shared language\": /settings lists Language and Web access without Advanced keys and saves the language at the profile scope, /advanced profile lists toolCallsPerTurn and webSearchResults without Language; \"browses scoped settings without provider calls and refreshes on conflicts\" switches the scope."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-settings.ts", "05_Software/src/apps/cli/src/terminal-preferences-copy.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

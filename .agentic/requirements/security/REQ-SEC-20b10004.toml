@@ -3,10 +3,10 @@ id = "REQ-SEC-20b10004"
 title = "Classify local ELF analysis as safe"
 status = "active"
 requirement = "When any declared binutils program is run on a local ELF, the plugin rules shall classify its command as safe under the existing argument refusals and runner limits."
-verification = "Enumerate ten programs and representative arguments, asserting safe classification and @file refusal; replay verifies safe executions in read-only with full logs and bounded disassembly."
+verification = "binutils.test.ts classifies --version, -A <elf> and --disassemble=grow <elf> as safe for each of the ten programs and checks that an @file argument is refused as an argument file; the opt-in real test (VERA_BINUTILS_ARCHIVES) runs 14 commands through replay in a read-only session, every run log ends with exit 0 and the targeted objdump log stays under 12000 characters."
 affected_paths = ["05_Software/plugins/binutils/plugin.yaml"]
 linked_tests = ["05_Software/tests/plugins/binutils.test.ts"]
 spec = ""
 priority = "normal"
 created = 2026-11-03
-updated = 2026-11-03
+updated = 2026-12-19

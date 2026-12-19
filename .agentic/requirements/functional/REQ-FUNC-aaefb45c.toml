@@ -6,7 +6,7 @@ title = "Browse an OPC UA server within declared roots and limits"
 
 status = "active"
 
-requirement = "When browse runs, opcua-tool shall follow hierarchical forward references only from the profile's declared roots, to at most the declared depth and reference count, and shall report each found node with its node id by namespace URI, browse name, node class and the declared point or method it matches."
+requirement = "When browse runs, opcua-tool shall follow hierarchical forward references only from the profile's declared roots, to the depth --depth gives (1 to 3, by default the profile's browse.maxDepth) and at most the profile's browse.maxReferences references in all, and shall report each found node with its node id by namespace URI, browse name, node class and the declared point or method it matches."
 
 verification = "Helper test browses the pump root at depth 2 and sees its variables and method with their declarations; with a reference limit of 3 it sees 3 nodes and truncated true; an undeclared root name is refused with exit 2."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

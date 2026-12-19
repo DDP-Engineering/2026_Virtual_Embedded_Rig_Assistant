@@ -32,6 +32,7 @@ const audited: Record<string, Record<string, string[]>> = {
     espefuse: [
       "burn-efuse",
       "burn-key",
+      "burn-key-digest",
       "burn-block-data",
       "burn-bit",
       "burn-custom-mac",

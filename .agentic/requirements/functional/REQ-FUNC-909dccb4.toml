@@ -7,7 +7,7 @@ title = "Verify board size, thickness and side before judging the fit"
 status = "active"
 
 requirement = """
-Before judging the fit, the helper shall check that the STEP board body matches the inspected board width, height and thickness in mm, the enclosure template's board size, and that front-side components lie above and back-side components below the board, failing each mismatch.
+Before judging the fit, the helper shall check that the STEP board body's x/y size matches the inspected board width and height within 0.01 mm and, for an enclosure made by the template, its board length and width after rotation (board-size); that the body is not thicker than the inspected board thickness and at least 80 % of it (board-thickness); and that front-side components reach above and back-side components below the board (board-side), failing each mismatch.
 """
 
 verification = "The fixture passes board-size, board-thickness and board-side; an enclosure generated from the same numbers in inches (units in, a 1524 x 1016 mm board) fails board-size naming both sizes."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

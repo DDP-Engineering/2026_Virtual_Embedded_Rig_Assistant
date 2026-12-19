@@ -7,7 +7,7 @@ title = "Run the authorized cleanup after an interrupted actuation"
 status = "active"
 
 requirement = """
-If an actuating run with resource leases ends without its program reporting a released resource whose physical state is confirmed or unchanged, after a stop, a timeout, a kill or a crash, then the runner shall start the program's declared cleanup command for the claimed resource once, without a new approval, under the cleanup timeout and before releasing the lease.
+If an actuating run with resource leases ends, by its own exit, a stop, a timeout, a kill or a crash, without its program reporting a released resource whose physical state is confirmed or unchanged, then the runner shall start the program's declared cleanup arguments with the same executable once, without a new approval, killing it at the cleanup timeout, before releasing the leases.
 """
 
 verification = "Runner tests cover a crash (cleanup spawned with the declared args), a confirmed release (no cleanup), a read-only run (no cleanup) and a hanging cleanup (killed at its timeout); the integration test kills a helper that ignores the stop request and finds the cleanup run's output in the same log and the instrument's output off."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

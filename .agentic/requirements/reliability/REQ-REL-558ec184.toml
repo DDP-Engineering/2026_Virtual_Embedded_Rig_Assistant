@@ -7,7 +7,7 @@ title = "Leave the candidate untouched when routing fails, times out or is stopp
 status = "active"
 
 requirement = """
-If the DSN export fails, Freerouting fails or exceeds the time budget, or the SES cannot be read, then the tool shall end Freerouting's process, report status failed with exit 3 and the problem `kicad`, `router` or `ses`, write no request, and leave the candidate and state.json unchanged.
+If the DSN export fails, Freerouting fails or exceeds the time budget, the SES cannot be read, the routes need more than 1024 operations or the candidate changed while routing, then the tool shall end Freerouting's process, report status failed with exit 3 and the problem `kicad`, `router` or `ses` in the printed result and the folder's result.json and report.md, write no request, and leave the candidate and state.json unchanged.
 """
 
 verification = "tests/plugins/freerouting.test.ts with the real Freerouting: a 1-second budget exits 3 with problem router, and a corrupt SES given through the FREEROUTING_TEST_SES seam exits 3 with problem ses, each with no request.json and the candidate's SHA-256 unchanged. Inspection: freerouting_support/cli.py kills Freerouting's process when the budget passes and maps a failed DSN export to kicad."

@@ -7,10 +7,10 @@ title = "Provision the pinned wokwi-cli and block its direct use"
 status = "active"
 
 requirement = """
-The wokwi plugin shall install wokwi-cli 0.29.1 only from its official GitHub release file checked by SHA-256 for windows-x64 and linux-x64 and shall rate every direct wokwi-cli command blocked.
+The wokwi plugin shall install wokwi-cli 0.29.1 only from its official GitHub release file checked by SHA-256 for windows-x64 and linux-x64, prefer that download over a wokwi-cli found on PATH (accepted only at version 0.29.1), and shall rate every direct wokwi-cli command blocked.
 """
 
-verification = "Helper test of plugin.yaml: both downloads name the v0.29.1 release URLs with the release digests and preferDownload; classifying `wokwi-cli lint x`, `wokwi-cli mcp` and `wokwi-cli .` with the manifest rules gives blocked; `wokwi-tool capabilities` gives safe."
+verification = "Helper test of plugin.yaml: both downloads name the v0.29.1 release URLs with the release digests and preferDownload; classifying `wokwi-cli lint x`, `wokwi-cli mcp`, `wokwi-cli .` and `wokwi-cli init` with the manifest rules gives blocked; `wokwi-tool capabilities` gives safe."
 
 affected_paths = ["05_Software/plugins/wokwi/plugin.yaml", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

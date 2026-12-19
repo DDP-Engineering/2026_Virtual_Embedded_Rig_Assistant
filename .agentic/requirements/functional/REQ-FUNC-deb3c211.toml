@@ -7,10 +7,10 @@ title = "Test web configuration from terminal settings"
 status = "active"
 
 requirement = """
-When a profile terminal requests a connection test, VERA shall show the temporary test outcome and cancel its own pending test on user cancellation or disconnect.
+When a profile terminal requests a connection test, VERA shall run it through the profile web service, return the test's status and duration without saving anything, refuse a second test from the same terminal while one runs with BUSY, and cancel only its own pending test on user cancellation or disconnect.
 """
 
-verification = "Check success and cancel through a mock provider, disconnect with an ongoing test."
+verification = "profile-terminal.test.ts starts a web connection test from a terminal with a pending mock test and asserts that disconnecting the terminal cancels exactly that test. Inspection: terminal-web.ts refuses a second concurrent test with BUSY and cancels only its own test on a cancel request."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-web.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

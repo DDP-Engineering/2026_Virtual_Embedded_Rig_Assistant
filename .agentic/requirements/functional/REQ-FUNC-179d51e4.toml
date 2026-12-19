@@ -6,9 +6,9 @@ title = "Detect the spoken language offline"
 
 status = "active"
 
-requirement = "When the dictation language is automatic, VERA shall select a Whisper language from the multilingual decoder's first-step language-token scores."
+requirement = "When the dictation language is automatic, VERA shall select, among the spoken languages VERA offers, the one with the highest score from the multilingual decoder's first-step language tokens, and fail the transcription when a language score is missing."
 
-verification = "Recognize non-English fixtures with both models and assert the detected language and expected text."
+verification = "whisper-runtime.test.ts (runs when the built models are present) recognizes English, Romanian, German and French fixtures with both the base and small models, once with automatic detection and once with the explicit language, and asserts the detected language and expected text."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/dictation/whisper.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

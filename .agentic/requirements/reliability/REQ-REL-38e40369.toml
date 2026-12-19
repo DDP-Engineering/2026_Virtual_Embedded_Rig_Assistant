@@ -10,7 +10,7 @@ requirement = """
 If an embedding asset is missing in offline mode or its bytes fail their pinned integrity check, model preparation shall fail.
 """
 
-verification = "Test a missing offline asset, corrupt cached and fetched assets and an escaping path; assert rejection and no network in offline mode."
+verification = "tests/packaging/packaging.test.ts \"verifies immutable model assets and refuses altered cache/downloads or escaping paths\": a missing asset in offline mode, a tampered cached file, wrong downloaded bytes and an escaping path each make prepareModel fail, offline mode makes no request, and a wrong download leaves no file."
 
 affected_paths = ["02_Tools/environment/prepare-model.mjs"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-19
+updated = 2026-12-19

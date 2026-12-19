@@ -7,7 +7,7 @@ title = "Evaluate a HIL capture with lab-validate"
 status = "active"
 
 requirement = """
-When a `lab-validate.compare` step runs, the executor shall write the LAB-02 request with each `step` source replaced by the capture folder that step created and each `path` source's hash, run `lab-validate compare` and take its verdict as the step outcome.
+When a `lab-validate.compare` step runs, the executor shall write the lab-validation request with each `step` source replaced by the capture folder of that step's last passing attempt (a path lab-validate refuses when the step has no passing capture) and each `path` source's hash, run `lab-validate compare` and take its verdict as the step outcome.
 """
 
 verification = "An integration test captures with scpi on its fake PyVISA inside a plan, evaluates it with the real lab-validate helper and expects pass for a met criterion and fail for a violated one."

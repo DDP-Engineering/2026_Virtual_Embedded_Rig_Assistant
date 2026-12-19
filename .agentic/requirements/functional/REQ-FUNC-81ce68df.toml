@@ -6,7 +6,7 @@ title = "Inspect a folder before workbench creation"
 
 status = "active"
 
-requirement = "When asked to inspect a chosen folder, VERA shall return its canonical absolute folder, its final path segment as the suggested name, whether .vera/workbench.yaml exists, the content of an existing .vera/WORKBENCH.md or null, and the workbench and user skills discovered for that folder, without writing to the folder."
+requirement = "When asked to inspect a chosen folder, VERA shall return its canonical absolute folder, its final path segment as the suggested name, whether .vera/workbench.yaml exists, the content of an existing .vera/WORKBENCH.md or null, when there is no WORKBENCH.md the first usable agent instructions file of another coding agent with its folder-relative name or null, and the workbench and user skills discovered for that folder (none when the skill catalog cannot be read), without writing to the folder."
 
 verification = "Core service test on temporary folders: empty folder, folder with .vera/WORKBENCH.md and a .vera/skills skill, existing workbench; assert returned fields and unchanged directory listing; missing folder returns NOT_FOUND."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-19

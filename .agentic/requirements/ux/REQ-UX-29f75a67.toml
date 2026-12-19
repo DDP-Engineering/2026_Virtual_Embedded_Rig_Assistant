@@ -10,7 +10,7 @@ requirement = """
 When an engineer opens chat without workbench connection options in an interactive terminal, the CLI shall provide a local, editable, multiline terminal preview with a deterministic streamed sample.
 """
 
-verification = "Submit a multiline draft and observe the local replay; edit a second draft as the sample streams and resize the terminal."
+verification = "terminal-preview.test.ts \"keeps a second draft through a streamed reply and resize and treats multiline paste as text\": a multiline paste stays one draft, the sample streams while a second draft is edited and the terminal is resized."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/terminal-copy.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

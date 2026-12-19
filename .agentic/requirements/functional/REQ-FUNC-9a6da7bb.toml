@@ -7,7 +7,7 @@ title = "Reuse an unused session on New session without rapid-click duplicates"
 status = "active"
 
 requirement = """
-When New session is requested, VERA shall select the most recently updated idle unarchived session in that workbench that has no submitted or queued user messages and was created with the current next-step suggestion setting, preserving its identity and configuration and focusing the composer, or create exactly one if none exists, including rapid concurrent requests.
+When New session is requested, VERA shall take the most recently updated idle unarchived session in that workbench that has no submitted or queued user messages and, when that session was created with the current next-step suggestion setting, select it, preserving its identity and configuration and focusing the composer; otherwise it shall create exactly one new session, including for rapid concurrent requests.
 """
 
 verification = "Reuse a renamed empty session, preserve model/mode/history, exclude used/queued/archived/foreign sessions and an empty session created with the other next-step suggestion setting, verify concurrent opt-in requests and rapid UI/shortcut clicks produce one ID, verify failures release UI protection and reuse preserves a current unsent draft; ordinary explicit session.create still creates a separate session."

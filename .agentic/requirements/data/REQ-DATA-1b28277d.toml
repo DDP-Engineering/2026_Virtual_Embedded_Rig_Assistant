@@ -6,7 +6,7 @@ title = "Declare a Modbus device as a modbus-device registry entry keyed by its 
 
 status = "active"
 
-requirement = "The lab registry shall accept entries of kind modbus-device with an alias, a unit and either transport tcp with a host and an optional port (502 when absent) or transport rtu with a serial port, a baud rate and optional parity and stop bits, an optional expected identity and a note, refusing unknown fields and fields of the other transport, and shall key a tcp entry `modbus-tcp:<host lower-case>:<port>` and an rtu entry by its serial port key."
+requirement = "The lab registry shall accept entries of kind modbus-device with an alias, a unit from 1 to 255 (1 to 247 for rtu) and either transport tcp with a host and an optional port (502 when absent) or transport rtu with a serial port, a baud rate of 1200, 2400, 4800, 9600, 19200, 38400, 57600 or 115200 and optional parity (none, even or odd) and stop bits (1 or 2), an optional expected identity naming at least one of vendor, product and revision, and an optional note, refusing unknown fields and fields of the other transport, and shall key a tcp entry `modbus-tcp:<host lower-case>:<port>` and an rtu entry by its serial port key."
 
 verification = "lab-resources tests validate a tcp entry and an rtu entry and see the keys modbus-tcp:plc.local:502 and serial:COM7, and refuse unit 0, an rtu entry with a host, a tcp entry without a host, a baud rate outside the list and an unknown field; modbus-tool's own registry check refuses unit 0 with code registry."
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

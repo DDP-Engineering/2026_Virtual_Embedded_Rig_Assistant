@@ -7,7 +7,7 @@ title = "Judge each HIL step by its program's outcome"
 status = "active"
 
 requirement = """
-The HIL executor shall classify each attempt as pass, fail, blocked, error or incomplete by its start error, stop, timeout (error), adapter's exit-code mapping and `expect`, turn a fail, error or blocked outcome of a setup step into blocked while a stopped one stays incomplete, and turn a blocked outcome of a test step into error.
+The HIL executor shall classify each attempt as pass, fail, blocked, error or incomplete by its start error, stop, timeout (error), adapter's exit-code mapping and `expect`, turn a fail, error or blocked outcome of a setup step into blocked while a stopped one stays incomplete, turn a blocked outcome of a test step into error, and record a start refused because an approved file changed or a resource is busy as error in any phase.
 """
 
 verification = "Tests run fake programs exiting 0, 1, 2, 3 and 4 and timing out, in test and setup phase, and expect the spec's statuses."

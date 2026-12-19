@@ -7,10 +7,10 @@ title = "Retry a rate-limited supplier once after a bounded wait"
 status = "active"
 
 requirement = """
-If a supplier answers 429, then the host shall repeat the request once after the stated Retry-After seconds bounded to 5 s, or after 1 s without the header, and report status `rate-limited` when the repeat is limited too.
+If a supplier answers 429, then the host shall repeat the request once after the whole seconds of its Retry-After header bounded to 5 s, or after 1 s when the header is missing or not a whole number of seconds, and report status `rate-limited` when the repeat is limited too.
 """
 
-verification = "A fixture 429 then 200 gives `ok` after one repeat; two 429 answers give `rate-limited` with exactly two requests; a Retry-After of 120 waits at most 5 s."
+verification = "A fixture 429 then 200 returns the answer after one repeat; two 429 answers give `rate-limited` with exactly two requests; Retry-After values of 120 and 2, none and an HTTP date wait 5 s, 2 s, 1 s and 1 s."
 
 affected_paths = ["05_Software/plugins/parts-search/src/http.ts"]
 

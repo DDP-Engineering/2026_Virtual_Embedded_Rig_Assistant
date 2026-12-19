@@ -7,7 +7,7 @@ title = "Read an incomplete comparison request with defaults and clean up a fail
 status = "active"
 
 requirement = """
-If a comparison request misses a field, misspells it or gives a value out of range, then parts-compare shall take a default or a tolerant reading, list each one as an assumption and complete the run; it shall refuse with exit 2 only text that is not one JSON object or a path the path rules refuse, and if writing the run fails, it shall remove what the run created and exit 3.
+If a comparison request misses a field, misspells it or gives a value out of range, then parts-compare shall take a default or a tolerant reading, list each one as an assumption and complete the run; it shall refuse with exit 2 only a command line it cannot parse, input that is not one UTF-8 JSON object of at most 4 MiB, a path the path rules refuse, or a run id whose folders up to `<id>-999` all exist, and if writing the run fails, it shall remove what the run created and exit 3.
 """
 
 verification = "A request without quantity, with a constraint value without a number, a constraint id used twice, a capture time in the future, an unknown field and a replaced part without a pinout exits 0 and lists all six assumptions, the unreadable constraint leaving every device unknown on it; a repeated key exits 0 with an assumption; invalid JSON and a results directory inside .vera exit 2; a run whose input file changes after the comparison exits 3 and leaves no run folder."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19
