@@ -172,6 +172,8 @@ describe("package", () => {
     for (const op of ["inspect", "checks", "analyze", "fixes", "compare", "report"])
       expect(risk([op, "--compile-db", "build"])).toBe("safe");
     expect(risk(["--version"])).toBe("safe");
+    const host = m.rules?.find((r) => r.match === "static-analysis {analyze,compare} *")?.note ?? "";
+    for (const text of ["clang-tidy", "cppcheck", "compare runs no analyzer"]) expect(host).toContain(text);
     expect(risk(["analyze", "--compile-db", "b", "--query-driver", "C:/x/*-gcc.exe"])).toBe("device-write");
     expect(risk(["build", "x"])).toBe("device-write");
     for (const language of ["en", "ro", "de", "fr"])

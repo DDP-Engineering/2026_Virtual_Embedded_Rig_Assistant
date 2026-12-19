@@ -22,7 +22,7 @@ ELF size, symbols and crash addresses belong to
 
 ## Purpose and boundaries
 
-`firmware-static-analysis` 0.2.1 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
+`firmware-static-analysis` 0.2.2 (general pack `firmware-quality`, windows-x64 and linux-x64) analyses C/C++ sources
 in the configuration a compile database records. Its script program `static-analysis` (PEP 723, `clang-tidy==23.1.6`,
 `cppcheck==1.5.3` for cppcheck 2.22.0, otherwise standard library; `analyze --engine clang-tidy|cppcheck|both`) treats the database as data: it never runs the recorded command, never builds, and never
 writes a source file. Fix candidates are applied by the agent through VERA's edit tool.

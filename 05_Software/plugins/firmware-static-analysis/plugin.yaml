@@ -1,6 +1,6 @@
 format: 1
 id: firmware-static-analysis
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Firmware static analysis (clang-tidy, cppcheck)
 summary: Analyse C/C++ firmware in its real build configuration with clang-tidy, the Clang Static Analyzer and cppcheck - findings, SARIF, baselines.
@@ -29,7 +29,7 @@ rules:
     note: Reads the compile database, a run folder or the engine's check list; runs no compiler and writes nothing (report rewrites the run's report.md).
   - match: "static-analysis {analyze,compare} *"
     risk: safe
-    note: Host analysis. Runs the pinned clang-tidy on the project's sources with arguments rebuilt from an allow-list (the recorded build command never runs) and writes a new run folder under the results directory (default firmware-quality-results); it never changes a source file.
+    note: Host analysis. analyze runs the pinned clang-tidy (the default), the pinned cppcheck or both on the project's sources with arguments rebuilt from an allow-list (the recorded build command never runs); compare runs no analyzer and compares two existing run folders. Both write a new run folder under the results directory (default firmware-quality-results) and never change a source file.
     timeout: 3600
   - match: "static-analysis analyze * --query-driver *"
     risk: device-write
