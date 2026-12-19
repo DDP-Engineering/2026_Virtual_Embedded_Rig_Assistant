@@ -49,7 +49,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 
 - CONFIRMED (user, 2026-12-19: transient timeouts and busy ports justify it; an absent device fails fast). HIL executor retries any attempt that did not pass, including error and blocked ones such as an absent
   instrument (`plugins/hil-testing/src/executor.ts:515`).
-- Battery sizing: a Peukert estimate below the required autonomy reports `unknown`, never `fail`
+- CONFIRMED (user, 2026-12-20: Peukert extrapolated to short UPS discharges can err either way; the minutes stay visible). Battery sizing: a Peukert estimate below the required autonomy reports `unknown`, never `fail`
   (`engine.py:270`).
 - Parts evaluation: a range condition counts when the ranges overlap, not when the row covers the wanted
   range (`parts-search/scripts/parts_support/evaluate.py:157-161`).
