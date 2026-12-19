@@ -25,7 +25,7 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 - plugins-7: gdb-debug.test.ts:330 describe cites REQ-SEC-ad412ce8 (check it still exists). CHECKED: it exists and is active; no change.
 - plugins-9: firmware-rust-quality plugin.yaml says `rust-quality fetch` "changes no project file" but fetch creates Cargo.lock (cli.py:251-266) - doc note wrong. FIXED: note and README corrected, plugin 0.1.2.
 - plugins-9: esp32-efuse `burn-key-digest --help` asks irreversible confirmation (missing from subcommandHelp). FIXED: added to subcommandHelp and to the catalog reviewed list, with a test, plugin 0.2.3.
-- renderer-other-workbench: REQ-UX-4a040007 AA contrast "in both themes" - e2e checks light/dark only, not named themes.
+- renderer-other-workbench: REQ-UX-4a040007 AA contrast "in both themes" - e2e checks light/dark only, not named themes. FIXED: a unit test checks AA token contrast for all 13 themes; linked.
 - shared-2: embedding model switch: confirmation carries `count` (shared/workbench.ts:81) but save never compares it (removed in 1796caec) - REQ-FUNC-c746b7e9 rewritten to code.
 - core-sessions: DEPTH - ~40 of 100 compared line by line; the rest path/test-name/title level only.
 - core-sessions: session-notifications MAX_SEEN 2000 - an older replayed alert could alert again (REQ-REL-0d7ecd44).
