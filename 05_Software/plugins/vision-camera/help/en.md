@@ -32,6 +32,7 @@ A camera is never chosen by index: a missing or ambiguous camera is refused. Not
 ## Limits
 
 - Windows x64 and Linux x64; live capture is proven on Windows with a USB webcam, not yet on a native Linux host.
+- A camera often opens at 640x480. The agent asks for the largest supported resolution for frames it looks at; you can name one, such as "at 1920x1080".
 - A capture holds at most 200 frames; images of at most 40 megapixels. A watch lasts at most 60 seconds and measures up to 16 lights.
 - A watch resolves blinks up to half the camera's frame rate (about 15 Hz on a 30 fps webcam); faster or PWM-dimmed LEDs are reported as too fast or steady.
 - Control values are as the camera's driver reports them, in its own units.

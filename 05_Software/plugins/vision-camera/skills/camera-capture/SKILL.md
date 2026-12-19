@@ -22,7 +22,8 @@ bounded number of PNG frames in a new run folder of the workbench (default `visi
 `camera inspect --camera cam1` records the negotiated format (width, height, fps, FourCC), tries resolutions
 (`--resolutions 1280x720,1920x1080`) and reads the controls as the backend reports them. Values are in the
 backend's own units (DirectShow exposure is a log2 seconds value such as -6); 0 or -1 can mean the camera lacks
-the control. Use the supported resolutions for capture.
+the control. Use the supported resolutions for capture: inspect once before the first capture of a camera so
+you know its largest supported size.
 
 ## 3. Capture
 
@@ -30,6 +31,13 @@ the control. Use the supported resolutions for capture.
 (device-read). `--warmup` (default 5) frames are read and dropped so exposure settles. For measurement work
 lock the optics: `--focus <v>` and `--exposure <v>` (device-write) switch the automatic mode off, set the value,
 read it back and restore the earlier values at the end.
+
+Always pass `--resolution`. Without it a capture keeps the size the camera opens with, often 640x480, which is
+too coarse to read silkscreen, part markings or jumpers. For a frame you will look at with `view_image` or
+measure in, ask for the largest size `inspect` reported as supported (view_image keeps up to 2048 px on the long
+side; 1920x1080 is a good default when inspect lists it). A calibration fixes the size: capture at the
+resolution of the calibration you will apply. Say the resolution you used; if it read back differently
+(`setting-unsupported`), retry with the next smaller supported size and say so.
 
 Read the result:
 - `status`: completed, incomplete (dropped reads, flagged frames, a setting the backend refused or read back
@@ -50,6 +58,8 @@ open it with `view_image` (vision models); to tell whether an LED blinks, use wa
   brightness: a steady LED, or a dim one (for example under a short locked exposure), needs `--region`.
 - With names from a still: `--region PWR=412,230,20,20 --region HB=470,231,20,20` (pixels of the frame, up to 16)
   measures exactly those, steady ones included. Use the frame size of the still (same `--resolution`).
+- Watch does not need the large still size: without regions, a smaller `--resolution` (such as 1280x720 or
+  640x480) usually keeps the frame rate, and so the fastest blink it resolves, higher.
 - For stable levels lock the exposure (`--exposure <v>`, device-write, restored afterwards); a short exposure keeps
   a lit LED from blooming into its neighbours.
 

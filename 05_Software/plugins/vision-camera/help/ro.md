@@ -32,6 +32,7 @@ O cameră nu este aleasă niciodată după index: o cameră lipsă sau ambiguă 
 ## Limite
 
 - Windows x64 și Linux x64; captura live este dovedită pe Windows cu o cameră web USB, încă nu pe un Linux nativ.
+- O cameră pornește adesea la 640x480. Agentul cere cea mai mare rezoluție acceptată pentru cadrele pe care le privește; poți numi una, de exemplu „la 1920x1080”.
 - O captură are cel mult 200 de cadre; imagini de cel mult 40 de megapixeli. O urmărire durează cel mult 60 de secunde și măsoară până la 16 lumini.
 - O urmărire distinge clipiri de până la jumătate din rata de cadre a camerei (circa 15 Hz la o cameră web de 30 fps); LED-urile mai rapide sau reglate prin PWM apar ca prea rapide sau continue.
 - Valorile controalelor sunt cele raportate de driverul camerei, în unitățile lui.

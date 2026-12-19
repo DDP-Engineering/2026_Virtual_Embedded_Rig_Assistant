@@ -32,6 +32,7 @@ Une caméra n’est jamais choisie par son index : une caméra absente ou ambigu
 ## Limites
 
 - Windows x64 et Linux x64 ; la capture en direct est prouvée sous Windows avec une webcam USB, pas encore sur un Linux natif.
+- Une caméra démarre souvent en 640x480. L’agent demande la plus grande résolution prise en charge pour les images qu’il regarde ; vous pouvez en nommer une, par exemple « en 1920x1080 ».
 - Une capture compte au plus 200 images ; des images d’au plus 40 mégapixels. Une observation dure au plus 60 secondes et mesure jusqu’à 16 lumières.
 - Une observation distingue les clignotements jusqu’à la moitié de la fréquence d’images de la caméra (environ 15 Hz pour une webcam à 30 i/s) ; les LED plus rapides ou gradées par MLI apparaissent trop rapides ou continues.
 - Les valeurs des réglages sont celles que rapporte le pilote de la caméra, dans ses propres unités.

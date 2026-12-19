@@ -32,6 +32,7 @@ Eine Kamera wird nie über einen Index gewählt: Eine fehlende oder mehrdeutige 
 ## Grenzen
 
 - Windows x64 und Linux x64; die Live-Aufnahme ist unter Windows mit einer USB-Webcam belegt, noch nicht auf einem nativen Linux.
+- Eine Kamera startet oft mit 640x480. Der Agent fordert für Bilder, die er ansieht, die größte unterstützte Auflösung an; Sie können eine nennen, etwa „mit 1920x1080“.
 - Eine Aufnahme umfasst höchstens 200 Bilder; Bilder mit höchstens 40 Megapixeln. Eine Beobachtung dauert höchstens 60 Sekunden und misst bis zu 16 Lichter.
 - Eine Beobachtung löst Blinken bis zur halben Bildrate der Kamera auf (etwa 15 Hz bei einer 30-fps-Webcam); schnellere oder per PWM gedimmte LEDs erscheinen als zu schnell oder dauernd an.
 - Reglerwerte sind so, wie der Kameratreiber sie meldet, in seinen eigenen Einheiten.
