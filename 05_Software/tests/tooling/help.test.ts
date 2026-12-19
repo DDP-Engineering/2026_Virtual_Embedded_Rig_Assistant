@@ -1,6 +1,8 @@
 // REQ-TEST-9f88aab3, REQ-TEST-af2cc3f5, REQ-TEST-781459ea
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { advancedKeys } from "@vera/shared";
 import { expect, test } from "vitest";
 
 const path = "../02_Tools/build/check-help.mjs";
@@ -82,4 +84,14 @@ test("help links are taken from prose and reference definitions, not from code",
     "[ref]: ref.md",
   ].join("\n");
   expect(links(text)).toEqual(["a.md", "b.md", "c.md", "img.png", "mailto:x@example.com", "ref.md"]);
+});
+
+test("the Advanced settings help page lists every advanced setting by its label in each language", () => {
+  for (const lang of ["en", "ro", "de", "fr"]) {
+    const page = readFileSync(`help/${lang}/advanced-settings.md`, "utf8");
+    const locale = JSON.parse(readFileSync(`src/apps/desktop/src/renderer/locales/${lang}.json`, "utf8"));
+    const labels: Record<string, string> = locale.advanced.settings;
+    const missing = advancedKeys.filter((key) => !page.includes(`\n| ${labels[key]} |`));
+    expect(missing, lang).toEqual([]);
+  }
 });

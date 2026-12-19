@@ -40,6 +40,7 @@ Fiecare setare apare doar la nivelurile enumerate. Un comutator oferă **Moșten
 | Sesiuni delegate per workbench | aplicație | 1–8 | 3 | Imediat |
 | Ture simultane | aplicație | 1–16 | 4 | Imediat |
 | Compactare automată | sesiune | Activat / Dezactivat | Activat | Imediat |
+| Limită instrucțiuni (KiB) | workbench | 1–128 | 16 | La următoarea operație |
 | Mărimea rezultatului unui instrument (caractere) | aplicație | 8000–128000 | 32000 | Imediat |
 | Fereastra de citire (linii) | aplicație | 500–10000 | 2000 | Imediat |
 | Mărimea textului citit (caractere) | aplicație | 10000–120000 | 30000 | Imediat |

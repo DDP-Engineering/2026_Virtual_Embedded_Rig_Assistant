@@ -10,11 +10,11 @@ requirement = """
 VERA shall provide the help page advanced-settings in English, Romanian, German and French that explains the Show advanced settings switch, the scope precedence, the apply-timing icons and each registered Advanced setting with its range and default.
 """
 
-verification = "Run the help check: the advanced-settings page exists in en, ro, de and fr with valid links and an index entry. Inspection: each page has the same sections and lists every registered setting with the registry's levels, range, default and timing, the page has a Compact now section and the chat-and-sessions page also names Compact now."
+verification = "Run the help check: the advanced-settings page exists in en, ro, de and fr with valid links and an index entry. The tooling help test finds a table row for every registered setting, by its interface label, in each language. Inspection: each page has the same sections and gives each setting the registry's levels, range, default and timing, the page has a Compact now section and the chat-and-sessions page also names Compact now."
 
 affected_paths = ["05_Software/help/en/advanced-settings.md", "05_Software/help/ro/advanced-settings.md", "05_Software/help/de/advanced-settings.md", "05_Software/help/fr/advanced-settings.md", "05_Software/help/en/index.md"]
 
-linked_tests = []
+linked_tests = ["05_Software/tests/tooling/help.test.ts::the Advanced settings help page lists every advanced setting by its label in each language"]
 
 
 spec = ""

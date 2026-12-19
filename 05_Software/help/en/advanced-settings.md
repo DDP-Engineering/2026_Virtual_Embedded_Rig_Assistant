@@ -40,6 +40,7 @@ Each setting appears only at the levels listed. A switch offers **Inherit**, **O
 | Delegated sessions per workbench | application | 1–8 | 3 | Right away |
 | Concurrent turns | application | 1–16 | 4 | Right away |
 | Automatic compaction | session | On / Off | On | Right away |
+| Workbench instructions limit (KiB) | workbench | 1–128 | 16 | For the next operation |
 | Tool result size (characters) | application | 8000–128000 | 32000 | Right away |
 | Read window (lines) | application | 500–10000 | 2000 | Right away |
 | Read output size (characters) | application | 10000–120000 | 30000 | Right away |

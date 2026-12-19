@@ -40,6 +40,7 @@ Jede Einstellung erscheint nur auf den genannten Ebenen. Ein Schalter bietet **�
 | Delegierte Sitzungen pro Workbench | Anwendung | 1–8 | 3 | Sofort |
 | Gleichzeitige Durchläufe | Anwendung | 1–16 | 4 | Sofort |
 | Automatische Kompaktierung | Sitzung | Ein / Aus | Ein | Sofort |
+| Limit für Arbeitsbereichsanweisungen (KiB) | Workbench | 1–128 | 16 | Ab dem nächsten Vorgang |
 | Größe eines Werkzeugergebnisses (Zeichen) | Anwendung | 8000–128000 | 32000 | Sofort |
 | Lesefenster (Zeilen) | Anwendung | 500–10000 | 2000 | Sofort |
 | Lesegröße (Zeichen) | Anwendung | 10000–120000 | 30000 | Sofort |

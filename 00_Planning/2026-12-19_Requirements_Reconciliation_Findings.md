@@ -39,7 +39,7 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 - plugins-4: analysis-skills behavior (ambiguous runs, register decoding, etc.) now verified by Inspection only - real-model harnesses deleted in 7cf68776; 23 verifications rewritten.
 - plugins-5: arduino-tool --network without --password-file sends empty password= (upload.py:219-220).
 - plugins-5: mqtt-tools stop says (SIGTERM) on Windows too.
-- tests-evaluators-misc: help advanced-settings.md (4 langs) lacks the pinnedContextKiB row ("Workbench instructions limit (KiB)"), 54 rows for 55 settings.
+- tests-evaluators-misc: help advanced-settings.md (4 langs) lacks the pinnedContextKiB row ("Workbench instructions limit (KiB)"), 54 rows for 55 settings. FIXED: row added in four languages; a tooling help test now checks every setting has a row.
 - shared-1: DEPTH - two sub-agents cut off partway; files they passed were counted unchanged, 5 spot-checked.
 - core-tools-knowledge: DEPTH - indices 57-125 (knowledge, skills, help, diagnostics, storage, downloads) checked constants + test existence, not traced in depth.
 - wireshark-core-root: DEPTH - long lineage/provenance requirements not traced clause by clause.

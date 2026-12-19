@@ -40,6 +40,7 @@ Chaque paramètre n’apparaît qu’aux niveaux indiqués. Un interrupteur prop
 | Sessions déléguées par banc de travail | application | 1–8 | 3 | Immédiatement |
 | Tours simultanés | application | 1–16 | 4 | Immédiatement |
 | Compactage automatique | session | Activé / Désactivé | Activé | Immédiatement |
+| Limite des instructions du banc (Kio) | banc | 1–128 | 16 | À la prochaine opération |
 | Taille d’un résultat d’outil (caractères) | application | 8000–128000 | 32000 | Immédiatement |
 | Fenêtre de lecture (lignes) | application | 500–10000 | 2000 | Immédiatement |
 | Taille de lecture (caractères) | application | 10000–120000 | 30000 | Immédiatement |
